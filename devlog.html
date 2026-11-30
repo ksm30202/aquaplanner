@@ -15,6 +15,8 @@
   <meta property="og:url" content="https://aquaplanner.kr/devlog.html" />
   <meta property="og:image" content="https://aquaplanner.kr/img/tr_angelfish.jpg" />
   <link rel="alternate" hreflang="ko" href="https://aquaplanner.kr/devlog.html" />
+  <link rel="alternate" hreflang="en" href="https://aquaplanner.kr/en/devlog.html" />
+  <link rel="alternate" hreflang="ja" href="https://aquaplanner.kr/ja/devlog.html" />
   <link rel="alternate" hreflang="x-default" href="https://aquaplanner.kr/devlog.html" />
   <meta property="og:site_name" content="아쿠아플래너" />
   <meta name="twitter:card" content="summary" />
@@ -58,11 +60,11 @@ p,li{color:#d6dee9}.lead{color:var(--muted)}.muted{color:var(--muted);font-size:
 .ad-slot ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}
 footer.site{border-top:1px solid var(--border);padding:18px 16px;text-align:center;color:var(--muted);font-size:13px}footer.site nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:6px}
 table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border:1px solid var(--border);padding:6px 8px;text-align:left}th{background:#0b1324}
-.card.g img.noimg{background:#0a2238 url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 60%27%3E%3Ctext x=%2750%27 y=%2740%27 font-size=%2730%27 text-anchor=%27middle%27%3E%F0%9F%90%A0%3C/text%3E%3C/svg%3E") center/40% no-repeat}.langsw{display:flex;gap:4px;margin-left:8px}.langsw a{font-size:12px;padding:2px 8px;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:#cbd5e1}.langsw a.on{background:#0e7490;color:#fff;border-color:#22d3ee}@media(max-width:600px){header.site .brand{width:auto}.langsw{margin-left:auto}}.ms{font-size:.85rem;color:var(--muted);font-weight:400}td:first-child{white-space:nowrap;font-weight:700;color:#7dd3fc}.road li{margin:4px 0}th{white-space:nowrap}
+.card.g img.noimg{background:#0a2238 url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 60%27%3E%3Ctext x=%2750%27 y=%2740%27 font-size=%2730%27 text-anchor=%27middle%27%3E%F0%9F%90%A0%3C/text%3E%3C/svg%3E") center/40% no-repeat}.langsw{display:flex;gap:4px;margin-left:8px}.langsw a{font-size:12px;padding:2px 8px;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:#cbd5e1}.langsw a.on{background:#0e7490;color:#fff;border-color:#22d3ee}@media(max-width:600px){header.site .brand{width:auto}.langsw{margin-left:auto}}.ms{font-size:.85rem;color:var(--muted);font-weight:400}td:first-child{white-space:nowrap;font-weight:700;color:#7dd3fc}.road li{margin:4px 0}th{white-space:nowrap}.facts td{white-space:normal!important;font-weight:400!important;color:inherit!important}
 </style>
 </head>
 <body>
-<header class="site"><div class="in"><a class="brand" href="index.html">🐠 아쿠아플래너</a><nav><a href="index.html">시뮬레이터</a><a href="guide.html">생물·수초 도감</a><a href="articles.html" class="on">어항 가이드</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a></nav></div></header>
+<header class="site"><div class="in"><a class="brand" href="index.html">🐠 아쿠아플래너</a><nav class="langsw" aria-label="Language"><a href="devlog.html" hreflang="ko" lang="ko" class="on">한국어</a><a href="en/devlog.html" hreflang="en" lang="en">EN</a><a href="ja/devlog.html" hreflang="ja" lang="ja">日本語</a></nav><nav><a href="index.html">시뮬레이터</a><a href="guide.html">생물·수초 도감</a><a href="articles.html" class="on">어항 가이드</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a></nav></div></header>
 <main>
 <h1>아쿠아플래너 개발 마일스톤</h1>
 <p class="lead">어항 시뮬레이터 아쿠아플래너가 r8부터 r29까지 어떻게 만들어졌는지, 단계별 주요 변경과 앞으로의 고도화 방향을 정리했습니다.</p>
@@ -71,13 +73,7 @@ table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border:1px soli
 
 <h2 id="overview">개요</h2>
 <p>아쿠아플래너는 현재 <b>v2026.11.30-r29</b>이며, <a href="https://aquaplanner.kr">aquaplanner.kr</a>에서 누구나 무료로 쓸 수 있습니다. 어항 레이아웃과 물고기·새우·거북이 생태를 미리 계산해 보는 웹앱에 한국어·영어·일본어 가이드를 함께 제공합니다.</p>
-<table><tbody>
-<tr><th>서비스명</th><td style="white-space:normal;font-weight:400;color:inherit">아쿠아플래너 / AquaPlanner / アクアプランナー</td></tr>
-<tr><th>주소</th><td style="white-space:normal;font-weight:400;color:inherit">https://aquaplanner.kr</td></tr>
-<tr><th>앱 버전</th><td style="white-space:normal;font-weight:400;color:inherit">v2026.11.30-r29</td></tr>
-<tr><th>지원 언어</th><td style="white-space:normal;font-weight:400;color:inherit">한국어, 영어, 일본어</td></tr>
-<tr><th>콘텐츠</th><td style="white-space:normal;font-weight:400;color:inherit">언어별 가이드 글 14편, 생물·수초·구조물 도감</td></tr>
-</tbody></table>
+<table class="facts"><tbody><tr><th>서비스명</th><td>아쿠아플래너 / AquaPlanner / アクアプランナー</td></tr><tr><th>주소</th><td>https://aquaplanner.kr</td></tr><tr><th>앱 버전</th><td>v2026.11.30-r29</td></tr><tr><th>지원 언어</th><td>한국어, 영어, 일본어</td></tr><tr><th>콘텐츠</th><td>언어별 가이드 글 14편, 생물·수초·구조물 도감</td></tr></tbody></table>
 <p>앱은 생물 궁합(수온·pH·식성·생활층), 수질 사이클과 이끼 성장, 여과·히터·조명 장비와 전기세를 한 화면에서 계산합니다. 사진을 올리면 레이아웃을 자동으로 잡아 주고, 경험 수준별 추천 세팅을 바로 적용할 수 있습니다.</p>
 <p>아래는 r8부터 r29까지 다섯 단계로 쌓아 온 과정입니다. 최근 단계가 위에 오고, 각 표 안에서도 최신 버전이 위에 있습니다.</p>
 
@@ -100,26 +96,11 @@ table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border:1px soli
 <h2 id="next">고도화 방향</h2>
 <p>다음 개발은 세 단계로 갑니다. 지금 기능을 더 편하게 만들고, 계산을 실제 어항에 가깝게 다듬은 뒤, 사용자끼리 나누는 서비스로 넓힙니다. 1단계는 현재 앱 구조 안에서 바로 만들 수 있고, 3단계의 갤러리 공유는 로그인과 서버 저장소가 있어야 합니다.</p>
 <h3>1단계 · 쓰기 편하게</h3>
-<ul class="road">
-<li><b>세팅 여러 개 저장</b>: 지금은 하나만 저장됩니다. 이름을 붙여 여러 어항을 저장하고 비교합니다.</li>
-<li><b>공유 링크·이미지 저장</b>: 세팅을 주소 하나로 보내거나 어항 그림을 이미지로 저장합니다.</li>
-<li><b>물잡이·환수 일정 알림</b>: 세팅에 맞춘 관리 일정을 만들고 달력에 추가합니다.</li>
-<li><b>휴대폰 터치 편집 개선</b>: 작은 화면에서 구조물을 옮기고 크기를 바꾸기 쉽게 합니다.</li>
-</ul>
+<ul class="road"><li><b>세팅 여러 개 저장</b>: 지금은 하나만 저장됩니다. 이름을 붙여 여러 어항을 저장하고 비교합니다.</li><li><b>공유 링크·이미지 저장</b>: 세팅을 주소 하나로 보내거나 어항 그림을 이미지로 저장합니다.</li><li><b>물잡이·환수 일정 알림</b>: 세팅에 맞춘 관리 일정을 만들고 달력에 추가합니다.</li><li><b>휴대폰 터치 편집 개선</b>: 작은 화면에서 구조물을 옮기고 크기를 바꾸기 쉽게 합니다.</li></ul>
 <h3>2단계 · 더 정확한 시뮬레이션</h3>
-<ul class="road">
-<li><b>수질 측정 기록</b>: 실제 측정값을 입력하면 그래프로 보여 주고 시뮬레이션과 비교합니다.</li>
-<li><b>수질 항목 확장</b>: GH·KH·인산염을 더해 수초·이끼 계산을 더 정확하게 합니다.</li>
-<li><b>성장·번식·질병</b>: 물고기가 자라고 늘어나는 상황과 스트레스에 따른 질병 위험을 보여 줍니다.</li>
-<li><b>도감 확대</b>: 생물·수초·장비 종류를 늘리고 자주 찾는 종부터 더합니다.</li>
-</ul>
+<ul class="road"><li><b>수질 측정 기록</b>: 실제 측정값을 입력하면 그래프로 보여 주고 시뮬레이션과 비교합니다.</li><li><b>수질 항목 확장</b>: GH·KH·인산염을 더해 수초·이끼 계산을 더 정확하게 합니다.</li><li><b>성장·번식·질병</b>: 물고기가 자라고 늘어나는 상황과 스트레스에 따른 질병 위험을 보여 줍니다.</li><li><b>도감 확대</b>: 생물·수초·장비 종류를 늘리고 자주 찾는 종부터 더합니다.</li></ul>
 <h3>3단계 · 함께 쓰는 서비스</h3>
-<ul class="road">
-<li><b>레이아웃 갤러리</b>: 다른 사용자의 어항 세팅을 보고 내 어항으로 불러옵니다.</li>
-<li><b>사진 분석 정확도</b>: 실제 어항 사진에서 생물과 수초를 더 정확하게 알아봅니다.</li>
-<li><b>앱 설치·오프라인</b>: 홈 화면에 설치하고 인터넷이 없어도 씁니다.</li>
-<li><b>새 어항 유형</b>: 해수항, 비바리움·팔루다리움 등으로 넓힙니다.</li>
-</ul>
+<ul class="road"><li><b>레이아웃 갤러리</b>: 다른 사용자의 어항 세팅을 보고 내 어항으로 불러옵니다.</li><li><b>사진 분석 정확도</b>: 실제 어항 사진에서 생물과 수초를 더 정확하게 알아봅니다.</li><li><b>앱 설치·오프라인</b>: 홈 화면에 설치하고 인터넷이 없어도 씁니다.</li><li><b>새 어항 유형</b>: 해수항, 비바리움·팔루다리움 등으로 넓힙니다.</li></ul>
 <p class="muted">기능 제안이나 버그 제보는 <a href="about.html">소개·문의</a> 페이지의 메일로 보내 주세요.</p>
 
 <div class="ad-slot" hidden></div>
@@ -133,6 +114,26 @@ if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
 var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
+</script>
+<script>
+/* 언어 기본값: 저장된 선택 > 브라우저 언어(ko/ja/en, 그 외 en). 검색·광고 로봇은 제외 */
+(function(){var K='aq_lang',page=(document.documentElement.lang||'ko').slice(0,2);
+function get(){try{return localStorage.getItem(K)}catch(e){return null}}
+function set(v){try{localStorage.setItem(K,v)}catch(e){}}
+document.querySelectorAll('.langsw a[hreflang]').forEach(function(a){a.addEventListener('click',function(){set(a.getAttribute('hreflang'))})});
+if(/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent||''))return;
+var pref=get();if(!/^(ko|en|ja)$/.test(pref||'')){pref=null;var L=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||''];
+for(var i=0;i<L.length&&!pref;i++){var c=String(L[i]).toLowerCase().slice(0,2);if(c==='ko'||c==='en'||c==='ja')pref=c}pref=pref||'en'}
+if(pref===page)return;try{if(localStorage.getItem('aq_hint_off'))return}catch(e){}var a=document.querySelector('.langsw a[hreflang="'+pref+'"]');if(!a)return;
+var msg={ko:'이 페이지를 한국어로 보기',en:'View this page in English',ja:'このページを日本語で見る'}[pref];
+var bar=document.createElement('div');bar.setAttribute('role','note');
+bar.style.cssText='max-width:880px;margin:10px auto 0;padding:8px 12px;display:flex;align-items:center;gap:10px;border:1px solid rgba(125,211,252,.35);border-radius:12px;background:#0d1628;font-size:14px;box-sizing:border-box;width:calc(100% - 32px)';
+var go=document.createElement('a');go.href=a.getAttribute('href');go.textContent='\uD83C\uDF10 '+msg+' \u2192';go.style.cssText='flex:1;color:#7dd3fc;text-decoration:none;font-weight:700';
+go.addEventListener('click',function(){set(pref)});
+var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','close');x.textContent='\u00D7';
+x.style.cssText='border:0;background:none;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:0 4px';
+x.addEventListener('click',function(){try{localStorage.setItem('aq_hint_off','1')}catch(e){}bar.remove()});
+bar.appendChild(go);bar.appendChild(x);var h=document.querySelector('header.site');(h&&h.parentNode?h.parentNode.insertBefore(bar,h.nextSibling):document.body.prepend(bar));})();
 </script>
 </body>
 </html>

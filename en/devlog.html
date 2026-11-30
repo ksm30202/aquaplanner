@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaPlanner Development Milestones | AquaPlanner</title>
+  <meta name="google-site-verification" content="XwX7hGdrW_X2k-45K0xhMlYtGEHuKNYO5XNcbMKLKm0" />
+  <meta name="naver-site-verification" content="909f4d72afa3394adc150dd0648e4ad2140859e0" />
+  <meta name="naver-site-verification" content="3e7902c1821473a9cb1c5d551193b0ae93e2aa8e" />
+  <meta name="description" content="How the AquaPlanner aquarium simulator was built from r8 to r29: the key changes at each stage and where development goes next." />
+  <meta property="og:title" content="AquaPlanner Development Milestones" />
+  <meta property="og:description" content="How the AquaPlanner aquarium simulator was built from r8 to r29: the key changes at each stage and where development goes next." />
+  <meta property="og:type" content="article" />
+  <link rel="canonical" href="https://aquaplanner.kr/en/devlog.html" />
+  <meta property="og:url" content="https://aquaplanner.kr/en/devlog.html" />
+  <meta property="og:image" content="https://aquaplanner.kr/img/tr_angelfish.jpg" />
+  <link rel="alternate" hreflang="ko" href="https://aquaplanner.kr/devlog.html" />
+  <link rel="alternate" hreflang="en" href="https://aquaplanner.kr/en/devlog.html" />
+  <link rel="alternate" hreflang="ja" href="https://aquaplanner.kr/ja/devlog.html" />
+  <link rel="alternate" hreflang="x-default" href="https://aquaplanner.kr/devlog.html" />
+  <meta property="og:site_name" content="AquaPlanner" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#040914" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%A0%3C/text%3E%3C/svg%3E" />
+  <!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script>
+    window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
+    window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
+  </script>
+  <style>
+:root{--bg:#040914;--panel:#0d1628;--border:rgba(125,211,252,.18);--text:#e8eef6;--muted:#94a3b8;--accent:#38bdf8;--teal:#2dd4bf}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.75;font-size:16px}
+a{color:#7dd3fc}header.site{position:sticky;top:0;z-index:5;background:rgba(4,9,20,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
+header.site .in{max-width:880px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+header.site .brand{font-weight:800;color:#fff;text-decoration:none;margin-right:auto}header.site nav{display:flex;flex-wrap:nowrap;gap:14px;font-size:14px;overflow-x:auto;white-space:nowrap;max-width:100%;scrollbar-width:none}header.site nav::-webkit-scrollbar{display:none}@media(max-width:600px){header.site .brand{width:100%}}
+header.site nav a{text-decoration:none;color:#cbd5e1}header.site nav a.on{color:var(--accent);font-weight:700}
+main{max-width:880px;margin:0 auto;padding:18px 16px 40px}h1{font-size:1.6rem;line-height:1.35;margin:.4em 0 .3em}h2{font-size:1.25rem;margin:1.8em 0 .5em;padding-top:.4em;border-top:1px solid var(--border)}h3{font-size:1.06rem;margin:1.3em 0 .3em}
+p,li{color:#d6dee9}.lead{color:var(--muted)}.muted{color:var(--muted);font-size:.9rem}
+.cta{display:inline-block;margin:6px 0 14px;padding:10px 16px;border-radius:12px;background:#0e7490;color:#fff;text-decoration:none;font-weight:700}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.toc a{padding:4px 10px;border:1px solid var(--border);border-radius:999px;text-decoration:none;font-size:14px;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.card h3{margin:0 0 2px;font-size:1.02rem}.card .en{color:var(--muted);font-size:.82rem;margin-bottom:6px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0;font-size:.9rem}.card dt{color:var(--muted)}.card dd{margin:0}
+.card ul{margin:6px 0 0;padding-left:18px;font-size:.9rem}.tag{display:inline-block;font-size:.75rem;padding:1px 7px;border-radius:999px;border:1px solid var(--border);color:#cbd5e1;margin-right:4px}
+.card.g img{display:block;width:calc(100% + 28px);height:auto;aspect-ratio:16/10;object-fit:cover;margin:-12px -14px 10px;border-radius:14px 14px 0 0;background:#0a2238}
+#guideList{align-items:start}.card[hidden]{display:none}.guide-tools{position:sticky;top:52px;z-index:4;background:#040914;box-shadow:0 6px 10px -6px #000;padding:8px 0;margin:8px 0;display:grid;gap:6px}.guide-tools[hidden]{display:none}
+.gtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.gtabs::-webkit-scrollbar{display:none}
+.gt{flex:0 0 auto;border:1px solid var(--border);background:#0b1324;color:#cbd5e1;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}.gt small{color:var(--muted)}.gt.on{background:#0e7490;color:#fff;border-color:#22d3ee}.gt.on small{color:#cffafe}
+#gSearch{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:#0b1324;color:var(--text);font:inherit;font-size:15px}
+.pager{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:18px 0}.pager button{min-width:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:#0b1324;color:#cbd5e1;font:inherit;cursor:pointer}.pager button.on{background:#0e7490;color:#fff;border-color:#22d3ee}.pager button:disabled{opacity:.35;cursor:default}
+.tips{margin-top:6px;font-size:.9rem}.tips summary{cursor:pointer;color:#7dd3fc;font-size:.85rem}
+@media(max-width:600px){#guideList{grid-template-columns:1fr 1fr;gap:8px}.card.g{padding:8px 10px}.card.g img{width:calc(100% + 20px);margin:-8px -10px 6px;aspect-ratio:16/11}
+.card.g h3{font-size:.92rem;line-height:1.35}.card.g .en{font-size:.72rem;line-height:1.35}.card.g .tag{font-size:.68rem;padding:0 6px;margin-bottom:2px}
+.card.g dl{grid-template-columns:auto 1fr;gap:1px 6px;font-size:.76rem;line-height:1.4}.card.g dt{font-size:.7rem}.card.g p.muted{font-size:.78rem;line-height:1.5}
+.tips{font-size:.8rem}.tips ul{padding-left:14px}}
+.howto{margin:6px 0 4px;color:#d6dee9}.howto summary{cursor:pointer;color:#7dd3fc}
+.ad-slot{margin:22px 0;padding-top:6px;border-top:1px dashed rgba(148,163,184,.25)}.ad-slot[hidden]{display:none}.ad-slot::before{content:'Ad';display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.ad-slot ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}
+footer.site{border-top:1px solid var(--border);padding:18px 16px;text-align:center;color:var(--muted);font-size:13px}footer.site nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border:1px solid var(--border);padding:6px 8px;text-align:left}th{background:#0b1324}
+.card.g img.noimg{background:#0a2238 url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 60%27%3E%3Ctext x=%2750%27 y=%2740%27 font-size=%2730%27 text-anchor=%27middle%27%3E%F0%9F%90%A0%3C/text%3E%3C/svg%3E") center/40% no-repeat}.langsw{display:flex;gap:4px;margin-left:8px}.langsw a{font-size:12px;padding:2px 8px;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:#cbd5e1}.langsw a.on{background:#0e7490;color:#fff;border-color:#22d3ee}@media(max-width:600px){header.site .brand{width:auto}.langsw{margin-left:auto}}.ms{font-size:.85rem;color:var(--muted);font-weight:400}td:first-child{white-space:nowrap;font-weight:700;color:#7dd3fc}.road li{margin:4px 0}th{white-space:nowrap}.facts td{white-space:normal!important;font-weight:400!important;color:inherit!important}
+</style>
+</head>
+<body>
+<header class="site"><div class="in"><a class="brand" href="../index.html?lang=en">🐠 AquaPlanner</a><nav class="langsw" aria-label="Language"><a href="../devlog.html" hreflang="ko" lang="ko">한국어</a><a href="../en/devlog.html" hreflang="en" lang="en" class="on">EN</a><a href="../ja/devlog.html" hreflang="ja" lang="ja">日本語</a></nav><nav><a href="../index.html?lang=en">Simulator</a><a href="guide.html">Species & Plant Guide</a><a href="articles.html" class="on">Aquarium Guides</a><a href="about.html">About & Contact</a><a href="privacy.html">Privacy Policy</a></nav></div></header>
+<main>
+<h1>AquaPlanner Development Milestones</h1>
+<p class="lead">How the AquaPlanner aquarium simulator was built from r8 to r29: the key changes at each stage and where development goes next.</p>
+<p class="muted">Written by: Seongmin Kim · December 1, 2026</p>
+<nav class="toc"><a href="#overview">Overview</a><a href="#m5">Public launch</a><a href="#m4">Turtle tanks</a><a href="#m3">More species</a><a href="#m2">UI cleanup</a><a href="#m1">Beginner help</a><a href="#next">Roadmap</a></nav>
+
+<h2 id="overview">Overview</h2>
+<p>AquaPlanner is currently at <b>v2026.11.30-r29</b> and is free for anyone to use at <a href="https://aquaplanner.kr">aquaplanner.kr</a>. It is a web app for planning an aquarium layout and simulating the ecology of fish, shrimp and turtles before you set anything up, with guides in Korean, English and Japanese.</p>
+<table class="facts"><tbody><tr><th>Name</th><td>아쿠아플래너 / AquaPlanner / アクアプランナー</td></tr><tr><th>Address</th><td>https://aquaplanner.kr</td></tr><tr><th>App version</th><td>v2026.11.30-r29</td></tr><tr><th>Languages</th><td>Korean, English, Japanese</td></tr><tr><th>Content</th><td>14 guides per language; species, plant and decor guide</td></tr></tbody></table>
+<p>On one screen the app checks livestock compatibility (temperature, pH, diet, swimming level), models the nitrogen cycle and algae growth, and works out filtration, heating and lighting along with their electricity cost. Upload a photo and it lays out the tank for you, or apply a recommended setup for your experience level in one tap.</p>
+<p>Below is how the app was built up in five stages from r8 to r29. The most recent stage comes first, and within each table the newest version is on top.</p>
+
+<h2 id="m5">Milestone 5 · Public launch <span class="ms">(r24–r29)</span></h2>
+<p>The app launched publicly at aquaplanner.kr, with a first screen and guide content that let first-time visitors start right away.</p>
+<table><thead><tr><th>Version</th><th>Key changes</th></tr></thead><tbody><tr><td>r29</td><td>First visit opens an empty tank with a getting-started card (recommended setups, turtle tank, build your own, start from a photo); saved setups reopen where you left off. 10 new guides (14 per language); site logo unified as AquaPlanner</td></tr><tr><td>r28</td><td>Canonical address unified as https://aquaplanner.kr</td></tr><tr><td>r26–r27</td><td>Page titles and descriptions tidied for search results</td></tr><tr><td>r25</td><td>Domain aquaplanner.kr and brand name 아쿠아플래너 / AquaPlanner / アクアプランナー finalized</td></tr><tr><td>r24</td><td>Three-language site: species guide, articles, about page, privacy policy</td></tr></tbody></table>
+
+<h2 id="m4">Milestone 4 · Better turtle tanks <span class="ms">(r16–r23)</span></h2>
+<table><thead><tr><th>Version</th><th>Key changes</th></tr></thead><tbody><tr><td>r23</td><td>More space between the basking dock and the lamp; fixed turtles disappearing behind the lamp when climbing onto the dock</td></tr><tr><td>r22</td><td>Turtle lamp light beam now shows at any water level (linear gradient, minimum length)</td></tr><tr><td>r21</td><td>Turtle tank default water level 80%, step-by-step climbing on the ramp, turtle lineup trimmed to three (common musk, razorback musk, terrapin)</td></tr><tr><td>r20</td><td>Ceiling lights added: 3-head (45 W) and 5-head (100 W) track spots, 2-head pendant (60 W)</td></tr><tr><td>r19</td><td>Dock follows the water level, lamp mounted higher when placed outside the tank, heater always stays submerged (tilted or laid flat, clearance warning)</td></tr><tr><td>r18</td><td>Docks reorganized into tank-top and side-mounted types, natural-stone basking removed, layout and livestock lists paged (10 per page)</td></tr><tr><td>r17</td><td>Terrapin setup: tank-top basking dock (topper) with a low water level, awkward decor removed</td></tr><tr><td>r16</td><td>Turtle species replaced with those commonly kept at home, improved dock shapes</td></tr></tbody></table>
+
+<h2 id="m3">Milestone 3 · More species and decor <span class="ms">(r14–r15)</span></h2>
+<table><thead><tr><th>Version</th><th>Key changes</th></tr></thead><tbody><tr><td>r15</td><td>24 tropical fish added (9 new body patterns), turtles and turtle-tank decor added, four turtle-tank setups from beginner to expert</td></tr><tr><td>r14</td><td>Labels shown on the layout after photo analysis now use icons for livestock, plants and decor</td></tr></tbody></table>
+
+<h2 id="m2">Milestone 2 · UI cleanup <span class="ms">(r12–r13)</span></h2>
+<table><thead><tr><th>Version</th><th>Key changes</th></tr></thead><tbody><tr><td>r13</td><td>Fixed broken line wrapping on the tank tab, per-device electricity cost in Details, top buttons reduced to Change layout and Add livestock</td></tr><tr><td>r12</td><td>Tank selection moved to the Tank tab under Change layout, Details shows a summary of tank, layout and livestock</td></tr></tbody></table>
+
+<h2 id="m1">Milestone 1 · Beginner help <span class="ms">(r8–r11)</span></h2>
+<table><thead><tr><th>Version</th><th>Key changes</th></tr></thead><tbody><tr><td>r11</td><td>Algae growth model rewritten (hourly steps; light, nutrients and plant competition), stronger algae visuals, reset the date only</td></tr><tr><td>r10</td><td>"Apply recommended values" button in livestock details (sets up the required equipment and water automatically)</td></tr><tr><td>r9</td><td>One-tap recommended setups for beginner, novice, intermediate and expert</td></tr><tr><td>r8</td><td>Auto-arrange uses real layout images, fixed the plant tab count</td></tr></tbody></table>
+
+<h2 id="next">Roadmap</h2>
+<p>The next round of work comes in three stages: make the current features easier to use, bring the calculations closer to a real tank, then grow into a service users share with each other. Stage 1 fits inside the current app; the gallery in stage 3 needs sign-in and server storage.</p>
+<h3>Stage 1 · Easier to use</h3>
+<ul class="road"><li><b>Multiple saved setups</b>: Only one setup can be saved today. Save several tanks by name and compare them.</li><li><b>Share links and images</b>: Send a setup as a single link, or save the tank picture as an image.</li><li><b>Cycling and water-change reminders</b>: Build a care schedule for your setup and add it to your calendar.</li><li><b>Better touch editing on phones</b>: Make it easier to move and resize decor on small screens.</li></ul>
+<h3>Stage 2 · More accurate simulation</h3>
+<ul class="road"><li><b>Water test log</b>: Enter real test results, see them as a chart and compare them with the simulation.</li><li><b>More water parameters</b>: Add GH, KH and phosphate for more accurate plant and algae calculations.</li><li><b>Growth, breeding and disease</b>: Show fish growing and multiplying, and the disease risk that comes with stress.</li><li><b>Bigger species guide</b>: Add more livestock, plants and equipment, starting with the most searched.</li></ul>
+<h3>Stage 3 · Shared with others</h3>
+<ul class="road"><li><b>Layout gallery</b>: Browse other users' setups and load them into your own tank.</li><li><b>Better photo analysis</b>: Recognize livestock and plants in real aquarium photos more accurately.</li><li><b>Install and offline use</b>: Install to your home screen and use it without a connection.</li><li><b>New tank types</b>: Expand to marine tanks, vivariums and paludariums.</li></ul>
+<p class="muted">Send feature ideas or bug reports to the email address on the <a href="about.html">About &amp; Contact</a> page.</p>
+
+<div class="ad-slot" hidden></div>
+<a class="cta" href="../index.html?lang=en">🐠 Open the simulator</a>
+<p><a href="articles.html">← All guides</a></p>
+</main>
+<footer class="site">Aquarium Layout &amp; Fish Ecosystem Simulator · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="../index.html?lang=en">Simulator</a><a href="guide.html">Species & Plant Guide</a><a href="articles.html">Aquarium Guides</a><a href="about.html">About & Contact</a><a href="privacy.html">Privacy Policy</a></nav></footer>
+<script>
+(function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
+if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
+var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!/^\d{6,}$/.test(s))return;
+document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
+</script>
+<script>
+/* 언어 기본값: 저장된 선택 > 브라우저 언어(ko/ja/en, 그 외 en). 검색·광고 로봇은 제외 */
+(function(){var K='aq_lang',page=(document.documentElement.lang||'ko').slice(0,2);
+function get(){try{return localStorage.getItem(K)}catch(e){return null}}
+function set(v){try{localStorage.setItem(K,v)}catch(e){}}
+document.querySelectorAll('.langsw a[hreflang]').forEach(function(a){a.addEventListener('click',function(){set(a.getAttribute('hreflang'))})});
+if(/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent||''))return;
+var pref=get();if(!/^(ko|en|ja)$/.test(pref||'')){pref=null;var L=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||''];
+for(var i=0;i<L.length&&!pref;i++){var c=String(L[i]).toLowerCase().slice(0,2);if(c==='ko'||c==='en'||c==='ja')pref=c}pref=pref||'en'}
+if(pref===page)return;try{if(localStorage.getItem('aq_hint_off'))return}catch(e){}var a=document.querySelector('.langsw a[hreflang="'+pref+'"]');if(!a)return;
+var msg={ko:'이 페이지를 한국어로 보기',en:'View this page in English',ja:'このページを日本語で見る'}[pref];
+var bar=document.createElement('div');bar.setAttribute('role','note');
+bar.style.cssText='max-width:880px;margin:10px auto 0;padding:8px 12px;display:flex;align-items:center;gap:10px;border:1px solid rgba(125,211,252,.35);border-radius:12px;background:#0d1628;font-size:14px;box-sizing:border-box;width:calc(100% - 32px)';
+var go=document.createElement('a');go.href=a.getAttribute('href');go.textContent='\uD83C\uDF10 '+msg+' \u2192';go.style.cssText='flex:1;color:#7dd3fc;text-decoration:none;font-weight:700';
+go.addEventListener('click',function(){set(pref)});
+var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','close');x.textContent='\u00D7';
+x.style.cssText='border:0;background:none;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:0 4px';
+x.addEventListener('click',function(){try{localStorage.setItem('aq_hint_off','1')}catch(e){}bar.remove()});
+bar.appendChild(go);bar.appendChild(x);var h=document.querySelector('header.site');(h&&h.parentNode?h.parentNode.insertBefore(bar,h.nextSibling):document.body.prepend(bar));})();
+</script>
+</body>
+</html>

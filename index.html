@@ -2253,7 +2253,15 @@
       // 5. APPLICATION STATE
       // =========================================================================
       const state = {
-        lang: (() => { try { const q = new URLSearchParams(location.search).get('lang'); return ['ko', 'en', 'ja'].includes(q) ? q : 'ko'; } catch (_) { return 'ko'; } })(),
+        lang: (() => { try {
+          // 언어 기본값: ?lang= > 직접 고른 언어(aq_lang) > 브라우저 언어(ko/ja/en, 그 외 en). 검색·광고 로봇은 한국어
+          const ok = (v) => ['ko', 'en', 'ja'].includes(v);
+          const q = new URLSearchParams(location.search).get('lang'); if (ok(q)) return q;
+          let p = null; try { p = localStorage.getItem('aq_lang'); } catch (_) {} if (ok(p)) return p;
+          if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return 'ko';
+          for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) { const c = String(l).toLowerCase().slice(0, 2); if (ok(c)) return c; }
+          return 'en';
+        } catch (_) { return 'ko'; } })(),
         tankCollapsed: false,
         mainTab: 'layout',
         view: 'home',
@@ -10726,6 +10734,7 @@
         document.getElementById('selLang').addEventListener('change', (e) => {
           setTimeout(renderPhotoBar, 0);
           state.lang = e.target.value;
+          try { localStorage.setItem('aq_lang', state.lang); } catch (_) {}
           recalcAndRenderAll(true);
           renderLogs();
         });
@@ -11353,7 +11362,8 @@
           if (!raw) return false;
           const data = JSON.parse(raw);
           const urlLang = new URLSearchParams(location.search).get('lang');
-          if (['ko', 'en', 'ja'].includes(urlLang)) delete data.lang;
+          let prefLang = null; try { prefLang = localStorage.getItem('aq_lang'); } catch (_) {}
+          if (['ko', 'en', 'ja'].includes(urlLang) || ['ko', 'en', 'ja'].includes(prefLang)) delete data.lang;
           Object.assign(state, data);
           return true;
         } catch (_) { return false; }

@@ -1234,5 +1234,25 @@ var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous'
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>
+<script>
+/* 언어 기본값: 저장된 선택 > 브라우저 언어(ko/ja/en, 그 외 en). 검색·광고 로봇은 제외 */
+(function(){var K='aq_lang',page=(document.documentElement.lang||'ko').slice(0,2);
+function get(){try{return localStorage.getItem(K)}catch(e){return null}}
+function set(v){try{localStorage.setItem(K,v)}catch(e){}}
+document.querySelectorAll('.langsw a[hreflang]').forEach(function(a){a.addEventListener('click',function(){set(a.getAttribute('hreflang'))})});
+if(/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent||''))return;
+var pref=get();if(!/^(ko|en|ja)$/.test(pref||'')){pref=null;var L=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||''];
+for(var i=0;i<L.length&&!pref;i++){var c=String(L[i]).toLowerCase().slice(0,2);if(c==='ko'||c==='en'||c==='ja')pref=c}pref=pref||'en'}
+if(pref===page)return;try{if(localStorage.getItem('aq_hint_off'))return}catch(e){}var a=document.querySelector('.langsw a[hreflang="'+pref+'"]');if(!a)return;
+var msg={ko:'이 페이지를 한국어로 보기',en:'View this page in English',ja:'このページを日本語で見る'}[pref];
+var bar=document.createElement('div');bar.setAttribute('role','note');
+bar.style.cssText='max-width:880px;margin:10px auto 0;padding:8px 12px;display:flex;align-items:center;gap:10px;border:1px solid rgba(125,211,252,.35);border-radius:12px;background:#0d1628;font-size:14px;box-sizing:border-box;width:calc(100% - 32px)';
+var go=document.createElement('a');go.href=a.getAttribute('href');go.textContent='\uD83C\uDF10 '+msg+' \u2192';go.style.cssText='flex:1;color:#7dd3fc;text-decoration:none;font-weight:700';
+go.addEventListener('click',function(){set(pref)});
+var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','close');x.textContent='\u00D7';
+x.style.cssText='border:0;background:none;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:0 4px';
+x.addEventListener('click',function(){try{localStorage.setItem('aq_hint_off','1')}catch(e){}bar.remove()});
+bar.appendChild(go);bar.appendChild(x);var h=document.querySelector('header.site');(h&&h.parentNode?h.parentNode.insertBefore(bar,h.nextSibling):document.body.prepend(bar));})();
+</script>
 </body>
 </html>
