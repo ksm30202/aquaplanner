@@ -999,6 +999,8 @@
     .ad-slot { margin: 14px 0 4px; padding: 6px 0 0; border-top: 1px dashed rgba(148, 163, 184, 0.25); min-height: 0; }
     .ad-slot[hidden] { display: none; }
     .ad-slot::before { content: '광고'; display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 4px; letter-spacing: 0.05em; }
+    html[lang="en"] .ad-slot::before { content: 'Ad'; }
+    html[lang="ja"] .ad-slot::before { content: '広告'; }
     .ad-slot ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
     .app-footer-note { margin-top: 6px; font-size: 10.5px; line-height: 1.5; opacity: 0.6; }
     .app-ver { opacity: 0.55; font-size: 10.5px; margin-left: 4px; white-space: nowrap; }
