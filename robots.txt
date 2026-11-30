@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.aquaplanner.kr/sitemap.xml
+Sitemap: https://aquaplanner.kr/sitemap.xml
