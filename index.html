@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    /* theme: saved choice (aq_theme) > device setting; set before first paint */
+    (function () { try { var t = localStorage.getItem('aq_theme'); if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); } })();
+  </script>
   <title>아쿠아플래너 | 어항 레이아웃·물고기 생태 시뮬레이터</title>
   <meta name="google-site-verification" content="XwX7hGdrW_X2k-45K0xhMlYtGEHuKNYO5XNcbMKLKm0" />
   <meta name="naver-site-verification" content="909f4d72afa3394adc150dd0648e4ad2140859e0" />
@@ -1027,8 +1031,8 @@
     html[lang="en"] .ad-slot::before { content: 'Ad'; }
     html[lang="ja"] .ad-slot::before { content: '広告'; }
     .ad-slot ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
-    .app-footer-note { margin-top: 6px; font-size: 10.5px; line-height: 1.5; opacity: 0.6; }
-    .app-ver { opacity: 0.55; font-size: 10.5px; margin-left: 4px; white-space: nowrap; }
+    .app-footer-note { margin-top: 6px; font-size: 10.5px; line-height: 1.5; opacity: 0.85; }
+    .app-ver { opacity: 0.8; font-size: 10.5px; margin-left: 4px; white-space: nowrap; }
     .site-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 8px; font-size: 12px; }
     .site-links a { color: #7dd3fc; text-decoration: none; }
     .site-links a:hover { text-decoration: underline; }
@@ -1458,6 +1462,202 @@
         flex: 1 1 auto;
       }
     }
+  
+    /* ===== LIGHT THEME =====
+       Generated from the dark rules above (light text → dark until readable, dark surfaces → light; accent fills kept),
+       followed by a few hand-written rules. The tank canvas keeps drawing its own dark water.
+       Regenerate this block whenever colours above change. */
+    :root { --c-ok: #6ee7b7; --c-warn: #fde68a; --c-info: #93c5fd; --c-sky: #7dd3fc; --c-bad: #fca5a5; --c-amber: #fcd34d; --c-skyl: #bae6fd; }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #eef3f8; --bg-elevated: #ffffff; --panel: rgba(255, 255, 255, 0.94); --panel-2: rgba(241, 245, 250, 0.97);
+      --border: rgba(14, 116, 144, 0.24); --border-strong: rgba(3, 105, 161, 0.5);
+      --text: #0f172a; --muted: #475569; --accent: #0369a1; --teal: #0f766e; --green: #047857; --amber: #b45309; --red: #b91c1c; --purple: #6d28d9;
+      --shadow-card: 0 10px 24px -12px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      --c-ok: #047857; --c-warn: #92400e; --c-info: #1d4ed8; --c-sky: #0369a1; --c-bad: #b91c1c; --c-amber: #b45309; --c-skyl: #075985;
+    }
+:root[data-theme="light"] ::-webkit-scrollbar-track { background: rgba(248, 249, 253, 0.6); }
+:root[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.3); }
+:root[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.52); }
+:root[data-theme="light"], :root[data-theme="light"] body { background: radial-gradient(ellipse 80% 50% at 15% -10%, rgba(14, 116, 144, 0.25) 0%, transparent 60%),
+        radial-gradient(ellipse 65% 45% at 88% 5%, rgba(13, 148, 136, 0.16) 0%, transparent 55%),
+        linear-gradient(180deg, #f7f8fd 0%, #fafbfe 100%); }
+:root[data-theme="light"] .top-pinned-shell { background: rgba(249, 250, 253, 0.94); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.154); }
+:root[data-theme="light"] .app-header { border-bottom: 1px solid rgba(3, 102, 150, 0.187); }
+:root[data-theme="light"] .brand-icon { background: linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%); box-shadow: 0 5px 16px rgba(14, 165, 233, 0.35); }
+:root[data-theme="light"] .brand-title { color: #060a0e; }
+:root[data-theme="light"] .creator-pill { background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(7, 140, 199, 0.68); color: #03608c; }
+:root[data-theme="light"] .lang-select { background: rgba(240, 243, 250, 0.95); border: 1px solid rgba(7, 140, 199, 0.714); color: #011929; }
+:root[data-theme="light"] .pinned-tank-title { color: #060a0e; }
+:root[data-theme="light"] .canvas-shell { border: 1px solid rgba(7, 140, 199, 0.578); background: radial-gradient(circle at 50% 0%, #eef3fa 0%, #fafbfd 85%); box-shadow: inset 0 0 32px rgba(15, 23, 42, 0.238); }
+:root[data-theme="light"] .start-overlay { background: rgba(250, 251, 253, 0.55); }
+:root[data-theme="light"] .start-card { background: rgba(242, 244, 250, 0.94); border: 1px solid rgba(7, 140, 199, 0.765); box-shadow: 0 8px 28px rgba(15, 23, 42, 0.126); }
+:root[data-theme="light"] .start-card h3 { color: #011929; }
+:root[data-theme="light"] .start-card p { color: #4b5b71; }
+:root[data-theme="light"] .start-btn { border: 1px solid rgba(7, 140, 199, 0.595); background: rgba(236, 240, 245, 0.9); color: #121a24; }
+:root[data-theme="light"] .start-btn small { color: #4b5b71; }
+:root[data-theme="light"] .start-btn.primary { border-color: #2dd4bf; background: rgba(20, 184, 166, 0.22); }
+:root[data-theme="light"] .start-btn:hover { border-color: #15a18b; }
+:root[data-theme="light"] .start-close { color: #4b5b71; }
+:root[data-theme="light"] .canvas-hint { color: rgba(18, 26, 36, 0.92); background: rgba(249, 250, 253, 0.68); border: 1px solid rgba(71, 86, 107, 0.272); }
+:root[data-theme="light"] .canvas-light-badge { color: #705a02; }
+:root[data-theme="light"] .btn:hover { border-color: rgba(7, 140, 199, 0.935); background: rgba(229, 235, 245, 0.95); }
+:root[data-theme="light"] .btn-primary { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: rgba(3, 102, 150, 0.765); color: #fff; }
+:root[data-theme="light"] .btn-teal { background: rgba(13, 148, 136, 0.25); border-color: rgba(45, 212, 191, 0.48); color: #0d6658; }
+:root[data-theme="light"] .btn-amber { background: rgba(217, 119, 6, 0.25); border-color: rgba(219, 159, 4, 0.816); color: #705a02; }
+:root[data-theme="light"] .btn-danger { background: rgba(220, 38, 38, 0.22); border-color: rgba(146, 7, 7, 0.765); color: #640303; }
+:root[data-theme="light"] .btn.active { background: rgba(14, 165, 233, 0.3); border-color: #078cc7; color: #011929; }
+:root[data-theme="light"] .kpi-card::before { background: linear-gradient(90deg, rgba(56, 189, 248, 0.55), rgba(45, 212, 191, 0.4), transparent); }
+:root[data-theme="light"] .kpi-val { color: #050505; }
+:root[data-theme="light"] .sim-clock { background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(7, 140, 199, 0.612); color: #03608c; }
+:root[data-theme="light"] .card-title { color: #060a0e; }
+:root[data-theme="light"] #flowBlueprintCanvas { background: radial-gradient(circle at 50% 50%, #f1f5fb 0%, #f9fafd 100%); border: 1px solid rgba(7, 140, 199, 0.442); }
+:root[data-theme="light"] .flow-summary-box { color: #222d3a; }
+:root[data-theme="light"] .diag-item { background: rgba(240, 243, 250, 0.78); }
+:root[data-theme="light"] .diag-item.warn { background: rgba(217, 119, 6, 0.14); color: #423501; }
+:root[data-theme="light"] .diag-item.bad { background: rgba(220, 38, 38, 0.16); color: #3f0101; }
+:root[data-theme="light"] .guide-steps .gs { background: rgba(243, 246, 251, 0.9); }
+:root[data-theme="light"] .guide-steps .gs.done { color: #116a47; border-color: rgba(52, 211, 153, 0.45); }
+:root[data-theme="light"] .guide-steps .gs.cur { color: #fff; background: #0e7490; border-color: #22d3ee; }
+:root[data-theme="light"] .autosave-btn.on { border-color: #2dd4bf; color: #096654; background: rgba(13, 148, 136, 0.22); }
+:root[data-theme="light"] .autosave-notes { color: #1a2330; }
+:root[data-theme="light"] .guide-next button { border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #def5f4); color: #fff; }
+:root[data-theme="light"] .guide-next small { color: #01353a; }
+:root[data-theme="light"] .compat-box.info { border-color: rgba(7, 140, 199, 0.68); background: rgba(56, 189, 248, 0.08); }
+:root[data-theme="light"] .diag-item.info { border-left-color: #078cc7; background: rgba(56, 189, 248, 0.1); }
+:root[data-theme="light"] .diag-item.ok { background: rgba(16, 185, 129, 0.13); color: #06371e; }
+:root[data-theme="light"] .log-box { background: #f8fafd; }
+:root[data-theme="light"] .main-tabs { background: rgba(248, 249, 253, 0.72); }
+:root[data-theme="light"] .tab-btn.active { background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(13, 148, 136, 0.28)); border-color: rgba(7, 140, 199, 0.935); color: #050505; }
+:root[data-theme="light"] .section-label { color: #121a24; }
+:root[data-theme="light"] .choice-card:hover { border-color: rgba(7, 140, 199, 0.765); }
+:root[data-theme="light"] .choice-card.active { background: rgba(14, 165, 233, 0.24); border-color: #078cc7; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25); }
+:root[data-theme="light"] input[type="number"], :root[data-theme="light"] input[type="text"], :root[data-theme="light"] select { background: #f5f7fc; }
+:root[data-theme="light"] .sub-tab-btn.active { background: rgba(45, 212, 191, 0.22); color: #053c31; }
+:root[data-theme="light"] .catalog-item:hover { border-color: rgba(7, 140, 199, 0.765); background: rgba(232, 238, 247, 0.9); }
+:root[data-theme="light"] .catalog-item.has-count { border-color: rgba(45, 212, 191, 0.55); background: rgba(13, 148, 136, 0.15); }
+:root[data-theme="light"] .item-thumb { background: #f4f7fc; border: 1px solid rgba(71, 86, 107, 0.374); }
+:root[data-theme="light"] .item-name { color: #060a0e; }
+:root[data-theme="light"] .cnt-btn { background: #f3f6fb; color: #060a0e; }
+:root[data-theme="light"] .cnt-btn:hover { border-color: #078cc7; }
+:root[data-theme="light"] .gear-pos-box { background: rgba(245, 247, 252, 0.85); border: 1px solid rgba(7, 140, 199, 0.425); }
+:root[data-theme="light"] .modal-backdrop { background: rgba(249, 250, 253, 0.82); }
+:root[data-theme="light"] .modal-card { background: #f2f5fb; border: 1px solid rgba(7, 140, 199, 0.714); box-shadow: 0 24px 60px rgba(15, 23, 42, 0.218); }
+:root[data-theme="light"] .detail-hero { background: rgba(240, 243, 250, 0.88); }
+:root[data-theme="light"] .detail-canvas { background: #f6f8fc; border: 1px solid rgba(7, 140, 199, 0.425); }
+:root[data-theme="light"] .detail-stat { background: rgba(245, 247, 252, 0.88); }
+:root[data-theme="light"] .detail-stat-v { color: #060a0e; }
+:root[data-theme="light"] .summary-pre { background: #f8fafd; color: #121a24; }
+:root[data-theme="light"] .toast { background: #f2f4fa; border: 1px solid #078cc7; color: #060a0e; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.154); }
+:root[data-theme="light"] .toast.ok { border-color: #34d399; }
+:root[data-theme="light"] .ad-slot { border-top: 1px dashed rgba(71, 86, 107, 0.425); }
+:root[data-theme="light"] .site-links a { color: #03608c; }
+:root[data-theme="light"] .photo-bar { border: 1px solid rgba(7, 140, 199, 0.765); background: rgba(248, 249, 253, 0.88); }
+:root[data-theme="light"] .photo-bar-head { color: #02354f; }
+:root[data-theme="light"] .pa-sheet { background: #f3f5fb; border: 1px solid #2a0693; box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.154); }
+:root[data-theme="light"] .sub-calc { border: 1px solid rgba(42, 6, 147, 0.68); background: rgba(232, 231, 246, 0.3); }
+:root[data-theme="light"] .sub-calc-head { color: #0a0133; }
+:root[data-theme="light"] .sub-calc-grid > div { background: rgba(249, 250, 253, 0.45); }
+:root[data-theme="light"] .sub-calc-buy { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.4); }
+:root[data-theme="light"] .sz-box { border: 1px solid rgba(7, 140, 199, 0.595); background: rgba(235, 243, 249, 0.35); }
+:root[data-theme="light"] .sz-head { color: #02354f; }
+:root[data-theme="light"] .sz-chip { background: #f3f6fb; color: #222d3a; }
+:root[data-theme="light"] .sz-chip.on { background: #0e7490; color: #fff; border-color: #22d3ee; }
+:root[data-theme="light"] .sz-custom input { background: #f3f6fb; }
+:root[data-theme="light"] .pg-section { color: #03608c; }
+:root[data-theme="light"] .pg-card.ok { background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.45); }
+:root[data-theme="light"] .pg-card.bad { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.5); }
+:root[data-theme="light"] .pa-box { border: 1px dashed rgba(42, 6, 147, 0.935); background: rgba(232, 231, 246, 0.35); }
+:root[data-theme="light"] .pa-head { color: #0a0133; }
+:root[data-theme="light"] .pa-chip { border: 1px solid var(--pa, #47566b); color: #121a24; }
+:root[data-theme="light"] .pa-chip.on { background: color-mix(in srgb, var(--pa, #94a3b8) 16%, transparent); }
+:root[data-theme="light"] .pa-thumb { background: #f4f7fc; border: 1px solid rgba(71, 86, 107, 0.374); }
+:root[data-theme="light"] .fix-box { border: 1px solid rgba(45,212,191,0.45); background: rgba(45,212,191,0.07); }
+:root[data-theme="light"] .fix-row { border-bottom: 1px dashed rgba(71, 86, 107, 0.306); }
+:root[data-theme="light"] .fix-row b { color: #121a24; }
+:root[data-theme="light"] .fix-note { color: #222d3a; }
+:root[data-theme="light"] .fix-plan + .fix-plan { border-top: 1px solid rgba(71, 86, 107, 0.425); }
+:root[data-theme="light"] .fix-sub { color: #121a24; }
+:root[data-theme="light"] .pw-box { border: 1px solid rgba(250,204,21,0.3); background: rgba(250,204,21,0.04); }
+:root[data-theme="light"] .pw-head b { color: #705a02; }
+:root[data-theme="light"] .pw-side span { color: #121a24; }
+:root[data-theme="light"] .pw-row { border-top: 1px dashed rgba(71, 86, 107, 0.306); }
+:root[data-theme="light"] .pw-top { color: #121a24; }
+:root[data-theme="light"] .pw-top b { color: #705a02; }
+:root[data-theme="light"] .pw-bar { background: rgba(148,163,184,0.15); }
+:root[data-theme="light"] .pw-bar i { background: linear-gradient(90deg, #facc15, #fb923c); }
+:root[data-theme="light"] .ov-box { border: 1px solid rgba(45,212,191,0.35); background: rgba(45,212,191,0.05); }
+:root[data-theme="light"] .ov-grid b { color: #121a24; }
+:root[data-theme="light"] .ov-sec { color: #121a24; }
+:root[data-theme="light"] .ov-chip { border: 1px solid rgba(71, 86, 107, 0.51); color: #121a24; }
+:root[data-theme="light"] .ps-legal { color: #705a02; background: rgba(250,204,21,0.08); border: 1px solid rgba(250,204,21,0.35); }
+:root[data-theme="light"] .cp-btn { background: #f3f6fb; color: #222d3a; }
+:root[data-theme="light"] .cp-btn.on { background: #0e7490; color: #fff; border-color: #22d3ee; }
+:root[data-theme="light"] .ps-title { color: #090f15; }
+:root[data-theme="light"] .ps-desc { color: #222d3a; }
+:root[data-theme="light"] .ps-spec span { background: rgba(148,163,184,0.12); color: #222d3a; }
+:root[data-theme="light"] .ps-tips { color: #222d3a; }
+:root[data-theme="light"] .ps-banner { border: 1px dashed rgba(45,212,191,0.55); background: rgba(45,212,191,0.08); color: #121a24; }
+:root[data-theme="light"] .pa-cnt { border: 1px solid rgba(7, 140, 199, 0.85); background: #f3f6fb; color: #03608c; }
+:root[data-theme="light"] .photo-preview { background: #ffffff; }
+:root[data-theme="light"] .photo-verdict.ok { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.5); }
+:root[data-theme="light"] .photo-verdict.warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.55); }
+:root[data-theme="light"] .photo-verdict.bad { background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(146, 7, 7, 0.935); }
+:root[data-theme="light"] .toast-action { border: 1px solid #db9f04; background: rgba(251, 191, 36, 0.16); color: #705a02; }
+:root[data-theme="light"] .toast.warn { border-color: #f59e0b; background: #fdfbf7; }
+:root[data-theme="light"] .toast.bad { border-color: #920707; background: #fcf5f5; }
+:root[data-theme="light"] .top-header-shell { background: rgba(249, 250, 253, 0.94); }
+:root[data-theme="light"] .canvas-detail-btn { border: 1px solid #078cc7; background: rgba(249, 250, 253, 0.85); color: #011929; }
+:root[data-theme="light"] .canvas-detail-btn:hover { border-color: #078cc7; }
+:root[data-theme="light"] .home-btn:hover { border-color: #078cc7; }
+:root[data-theme="light"] .home-btn.layout { background: linear-gradient(135deg, rgba(13, 148, 136, 0.34), rgba(242, 245, 251, 0.92)); }
+:root[data-theme="light"] .home-btn.fish { background: linear-gradient(135deg, rgba(2, 132, 199, 0.36), rgba(242, 245, 251, 0.92)); }
+:root[data-theme="light"] .home-btn-sub { color: #222d3a; }
+:root[data-theme="light"] .shop-summary { color: #222d3a; }
+:root[data-theme="light"] .compat-badge.ok { background: rgba(16, 185, 129, 0.18); color: #116a47; border-color: rgba(52, 211, 153, 0.45); }
+:root[data-theme="light"] .compat-badge.warn { background: rgba(217, 119, 6, 0.2); color: #705a02; border-color: rgba(219, 159, 4, 0.85); }
+:root[data-theme="light"] .compat-badge.bad { background: rgba(220, 38, 38, 0.2); color: #640303; border-color: rgba(146, 7, 7, 0.85); }
+:root[data-theme="light"] .item-compat.warn { color: #715702; }
+:root[data-theme="light"] .item-compat.bad { color: #640303; }
+:root[data-theme="light"] .catalog-item.compat-bad { border-color: rgba(146, 7, 7, 0.714); }
+:root[data-theme="light"] .compat-box { background: rgba(245, 247, 252, 0.88); }
+:root[data-theme="light"] .compat-box.ok { border-color: rgba(52, 211, 153, 0.5); }
+:root[data-theme="light"] .compat-box.warn { border-color: rgba(219, 159, 4, 0.85); }
+:root[data-theme="light"] .compat-box.bad { border-color: rgba(146, 7, 7, 0.935); }
+:root[data-theme="light"] .compat-reason { color: #222d3a; }
+:root[data-theme="light"] .compat-reason.warn { color: #423501; }
+:root[data-theme="light"] .compat-reason.bad { color: #3f0101; }
+:root[data-theme="light"] .need-item { background: rgba(240, 243, 250, 0.78); }
+:root[data-theme="light"] .need-item.ok { background: rgba(16, 185, 129, 0.13); color: #06371e; }
+:root[data-theme="light"] .need-item.warn { background: rgba(217, 119, 6, 0.14); color: #423501; }
+:root[data-theme="light"] .need-item.bad { background: rgba(220, 38, 38, 0.16); color: #3f0101; }
+:root[data-theme="light"] .modal-section-title { color: #121a24; }
+:root[data-theme="light"] .size-chip.active { border-color: #078cc7; background: rgba(14, 165, 233, 0.24); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25); }
+:root[data-theme="light"] .pc-grid { color: #222d3a; }
+:root[data-theme="light"] .pc-col { background: rgba(245, 247, 252, 0.85); }
+:root[data-theme="light"] .pc-col.pros { border-color: rgba(52, 211, 153, 0.4); }
+:root[data-theme="light"] .pc-col.cons { border-color: rgba(146, 7, 7, 0.595); }
+:root[data-theme="light"] .pc-title { color: #060a0e; }
+:root[data-theme="light"] .gauge-label { color: #222d3a; }
+:root[data-theme="light"] .gauge-label strong { color: #060a0e; }
+:root[data-theme="light"] .gauge-track { background: rgba(148, 163, 184, 0.18); }
+:root[data-theme="light"] .gauge-track.turnover { background: linear-gradient(90deg, rgba(248, 113, 113, 0.32) 0 26.7%, rgba(52, 211, 153, 0.32) 26.7% 66.7%, rgba(251, 191, 36, 0.32) 66.7% 100%); }
+:root[data-theme="light"] .gauge-fill { background: linear-gradient(90deg, #0ea5e9, #2dd4bf); }
+:root[data-theme="light"] .gauge-fill.warn { background: #f59e0b; }
+:root[data-theme="light"] .gauge-fill.bad { background: #ef4444; }
+:root[data-theme="light"] .sel-bar { background: rgba(249, 250, 253, 0.9); border: 1px solid #db9f04; }
+:root[data-theme="light"] .sel-name small { color: #715702; }
+:root[data-theme="light"] .sel-name { color: #705a02; }
+:root[data-theme="light"] .sel-btn.active { background: rgba(251, 191, 36, 0.28); border-color: #db9f04; color: #423501; }
+:root[data-theme="light"] .sel-btn.bad { border-color: #920707; color: #640303; }
+:root[data-theme="light"] .sel-btn.danger { color: #640303; border-color: rgba(146, 7, 7, 0.85); }
+:root[data-theme="light"] .catalog-item.is-selected { border-color: #db9f04; box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.45); }
+    /* hand-written light-theme rules */
+    :root[data-theme="light"] .ps-level, :root[data-theme="light"] .ps-stars { color: color-mix(in srgb, var(--ps) 52%, #000); }
+    :root[data-theme="light"] .tool-btn:disabled { opacity: 0.45; }
+    :root[data-theme="light"] .app-ver, :root[data-theme="light"] .app-footer-note { opacity: 1; color: #475569; }
+    :root[data-theme="light"] .compat-badge.ok { color: #065f46; }
+    :root[data-theme="light"] { --c-ok: #065f46; }
   </style>
 </head>
 <body>
@@ -1485,6 +1685,7 @@
           <button id="btnLoadLocal" class="btn btn-sm" type="button">📂 불러오기</button>
           <button id="btnResetTank" class="btn btn-danger btn-sm" type="button">🔄 초기화</button>
           <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동 저장: 끔</button>
+          <button id="btnTheme" class="btn btn-sm" type="button">☀️ 라이트</button>
         </div>
       </div>
     </header>
@@ -1606,7 +1807,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r42</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r43</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1756,7 +1957,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r42';
+    window.APP_VERSION = '2026.12.01-r43';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3754,7 +3955,7 @@
           const cm = getItemCm(it.id, it.size);
           return cm.w > dims.w - 2 || cm.d > dims.d - 3 || cm.h > getTankSpace().innerH;
         }).length;
-        return `<div class="shop-summary">📏 ${L('수조', 'Tank', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm · ${L('수심', 'Water', '水深')} ~${waterH}cm · ${L('바닥 점유', 'Floor used', '床占有')} <span style="${fp > 75 ? 'color:#fcd34d;font-weight:700;' : ''}">${fp}%</span>${misfit ? ` · <span style="color:#fca5a5;font-weight:700;">⛔ ${L(`안 들어가는 구조물 ${misfit}개`, `${misfit} item(s) don't fit`, `入らない素材 ${misfit}個`)}</span>` : ''}</div>`;
+        return `<div class="shop-summary">📏 ${L('수조', 'Tank', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm · ${L('수심', 'Water', '水深')} ~${waterH}cm · ${L('바닥 점유', 'Floor used', '床占有')} <span style="${fp > 75 ? 'color:var(--c-amber);font-weight:700;' : ''}">${fp}%</span>${misfit ? ` · <span style="color:var(--c-bad);font-weight:700;">⛔ ${L(`안 들어가는 구조물 ${misfit}개`, `${misfit} item(s) don't fit`, `入らない素材 ${misfit}個`)}</span>` : ''}</div>`;
       }
 
       // ---- Substrate pros/cons · compatibility · color preview ----
@@ -3955,7 +4156,7 @@
                   <button type="button" class="choice-card ${cur.id === s.id ? 'active' : ''}" data-substrate="${s.id}">
                     <canvas class="sub-swatch" width="240" height="44" data-swatch-id="${s.id}"></canvas>
                     <span class="choice-title">${loc(s.name)}</span>
-                    <span class="choice-meta" style="color:#93c5fd">${SUB_USE[s.id] ? SUB_USE[s.id]() : ''}</span>
+                    <span class="choice-meta" style="color:var(--c-info)">${SUB_USE[s.id] ? SUB_USE[s.id]() : ''}</span>
                     <span class="choice-meta">pH ${s.phDelta >= 0 ? '+' : ''}${s.phDelta}</span>
                   </button>`;
                 return `
@@ -8330,21 +8531,21 @@
       };
       function heaterHintHTML(h) {
         const r = stockTempRange();
-        if (!r) return `<span class="choice-meta" style="color:#93c5fd">${L('용도', 'For', '用途')}: ${HEATER_USE[h.id] ? HEATER_USE[h.id]() : ''}</span>`;
-        if (r[0] > r[1]) return `<span class="choice-meta" style="color:#fde68a">${L('지금 생물들의 적정 수온이 겹치지 않아요', 'Your livestock have no shared temperature range', '今の生体の適温が重なりません')}</span>`;
+        if (!r) return `<span class="choice-meta" style="color:var(--c-info)">${L('용도', 'For', '用途')}: ${HEATER_USE[h.id] ? HEATER_USE[h.id]() : ''}</span>`;
+        if (r[0] > r[1]) return `<span class="choice-meta" style="color:var(--c-warn)">${L('지금 생물들의 적정 수온이 겹치지 않아요', 'Your livestock have no shared temperature range', '今の生体の適温が重なりません')}</span>`;
         return h.target >= r[0] && h.target <= r[1]
-          ? `<span class="choice-meta" style="color:#6ee7b7">👍 ${L('지금 생물에 알맞음', 'Suits your livestock', '今の生体に適合')} (${r[0]}~${r[1]}°C)</span>`
-          : `<span class="choice-meta" style="color:#fde68a">${L('적정 수온 밖', 'Outside their range', '適温の範囲外')} (${r[0]}~${r[1]}°C)</span>`;
+          ? `<span class="choice-meta" style="color:var(--c-ok)">👍 ${L('지금 생물에 알맞음', 'Suits your livestock', '今の生体に適合')} (${r[0]}~${r[1]}°C)</span>`
+          : `<span class="choice-meta" style="color:var(--c-warn)">${L('적정 수온 밖', 'Outside their range', '適温の範囲外')} (${r[0]}~${r[1]}°C)</span>`;
       }
       function lightHintHTML(l) {
         const lv = lightLevelFor(l);
         if (!lv) return '';
         const need = plantLightNeed();
         const base = `${L('이 수조에서', 'In this tank', 'この水槽で')} ${LIGHT_LV(lv)}`;
-        if (!need) return `<span class="choice-meta" style="color:#93c5fd">${base}${lv === 3 ? L(' · CO₂ 권장', ' · CO₂ advised', ' · CO₂推奨') : ''}</span>`;
+        if (!need) return `<span class="choice-meta" style="color:var(--c-info)">${base}${lv === 3 ? L(' · CO₂ 권장', ' · CO₂ advised', ' · CO₂推奨') : ''}</span>`;
         return lv >= need
-          ? `<span class="choice-meta" style="color:#6ee7b7">👍 ${base} · ${L('지금 수초에 충분', 'enough for your plants', '今の水草に十分')}</span>`
-          : `<span class="choice-meta" style="color:#fde68a">${base} · ${L(`수초에 ${LIGHT_LV(need)} 필요`, `plants need ${LIGHT_LV(need)}`, `水草に${LIGHT_LV(need)}が必要`)}</span>`;
+          ? `<span class="choice-meta" style="color:var(--c-ok)">👍 ${base} · ${L('지금 수초에 충분', 'enough for your plants', '今の水草に十分')}</span>`
+          : `<span class="choice-meta" style="color:var(--c-warn)">${base} · ${L(`수초에 ${LIGHT_LV(need)} 필요`, `plants need ${LIGHT_LV(need)}`, `水草に${LIGHT_LV(need)}が必要`)}</span>`;
       }
 
       function renderFiltrationCheckHTML() {
@@ -8357,7 +8558,7 @@
           <div class="section-block">
             <div class="section-label">
               <span>${L('🧪 여과 능력 체크', '🧪 Filtration Check', '🧪 ろ過能力チェック')}</span>
-              ${noPickYet ? `<span class="compat-badge" style="color:#bae6fd;border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.12)">${L('선택 전', 'Not chosen', '未選択')}</span>` : `<span class="compat-badge ${fc.level}">${COMPAT_LABEL[fc.level]()}</span>`}
+              ${noPickYet ? `<span class="compat-badge" style="color:var(--c-skyl);border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.12)">${L('선택 전', 'Not chosen', '未選択')}</span>` : `<span class="compat-badge ${fc.level}">${COMPAT_LABEL[fc.level]()}</span>`}
             </div>
             <div class="gauge">
               <div class="gauge-label"><span>${L('순환 횟수 (권장 4~10회/h)', 'Turnover (ideal 4–10x/h)', '循環回数（推奨 4〜10回/h）')}</span><strong>${c.turnover}x/h</strong></div>
@@ -10343,6 +10544,7 @@
         document.getElementById('btnShopBack').textContent = L('← 홈', '← Home', '← ホーム');
         document.getElementById('btnShopBackBottom').textContent = L('← 홈으로', '← Back to home', '← ホームへ');
         updateAutoSaveButton();
+        updateThemeButton();
         document.getElementById('txtAutoSaveTitle').textContent = L('⟳ 자동 저장 켜기', '⟳ Turn on auto-save', '⟳ 自動保存をオン');
         document.getElementById('btnAutoSaveCancel').textContent = L('취소', 'Cancel', 'キャンセル');
         document.getElementById('btnAutoSaveOn').textContent = L('주의 사항 확인, 켜기', 'Got it, turn on', '確認してオン');
@@ -10589,9 +10791,9 @@
                       <span class="choice-title">${active ? '✅ ' : ''}${loc(f.name)}</span>
                       <span class="choice-meta">${f.lph}L/h · Bio ${f.bio} · ${f.watts}W</span>
                       ${(() => { const net = Math.max(1, state.computed.netL || 1), t = f.lph / net;
-                        return t >= 4 && t <= 10 ? `<span class="choice-meta" style="color:#6ee7b7">👍 ${L('이 수조에 알맞음', 'Good fit for this tank', 'この水槽に適合')} · ${t.toFixed(1)}${L('회/h', 'x/h', '回/h')}</span>`
-                          : t < 4 ? `<span class="choice-meta" style="color:#fde68a">${L('용량 부족', 'Too small', '容量不足')} · ${t.toFixed(1)}${L('회/h', 'x/h', '回/h')}</span>`
-                          : `<span class="choice-meta" style="color:#93c5fd">${L('물살 강함', 'Strong flow', '水流が強い')} · ${t.toFixed(1)}${L('회/h', 'x/h', '回/h')}</span>`; })()}
+                        return t >= 4 && t <= 10 ? `<span class="choice-meta" style="color:var(--c-ok)">👍 ${L('이 수조에 알맞음', 'Good fit for this tank', 'この水槽に適合')} · ${t.toFixed(1)}${L('회/h', 'x/h', '回/h')}</span>`
+                          : t < 4 ? `<span class="choice-meta" style="color:var(--c-warn)">${L('용량 부족', 'Too small', '容量不足')} · ${t.toFixed(1)}${L('회/h', 'x/h', '回/h')}</span>`
+                          : `<span class="choice-meta" style="color:var(--c-info)">${L('물살 강함', 'Strong flow', '水流が強い')} · ${t.toFixed(1)}${L('회/h', 'x/h', '回/h')}</span>`; })()}
                     </button>
                   `;
                 }).join('')}
@@ -10605,7 +10807,7 @@
                   const pos = ensureCanisterPosKey(fid);
                   return `
                     <div class="gear-pos-box">
-                      <div style="font-size:12px;font-weight:700;color:#7dd3fc;">🔧 ${fName}</div>
+                      <div style="font-size:12px;font-weight:700;color:var(--c-sky);">🔧 ${fName}</div>
                       <div class="grid-2">
                         <div class="field">
                           <label>${isEn ? 'Intake' : (isJa ? '入水口' : '입수구')}</label>
@@ -10667,7 +10869,7 @@
                 if (f.type === 'overhead') {
                   return `
                     <div class="gear-pos-box">
-                      <div style="font-size:12px;font-weight:700;color:#7dd3fc;">🏗️ ${fName}</div>
+                      <div style="font-size:12px;font-weight:700;color:var(--c-sky);">🏗️ ${fName}</div>
                       <div class="grid-2">
                         <div class="field"><label>${isEn ? 'Intake' : (isJa ? '入水' : '입수')}</label><select id="selOverheadIn"><option value="left" ${state.filterPositions.overhead_intake === 'left' ? 'selected' : ''}>Left / 左 / 좌</option><option value="right" ${state.filterPositions.overhead_intake === 'right' ? 'selected' : ''}>Right / 右 / 우</option></select></div>
                         <div class="field"><label>${isEn ? 'Outflow' : (isJa ? '排水' : '출수')}</label><select id="selOverheadOut"><option value="right" ${state.filterPositions.overhead_outflow === 'right' ? 'selected' : ''}>Right / 右 / 우</option><option value="left" ${state.filterPositions.overhead_outflow === 'left' ? 'selected' : ''}>Left / 左 / 좌</option></select></div>
@@ -10678,7 +10880,7 @@
                 if (f.type === 'sump') {
                   return `
                     <div class="gear-pos-box">
-                      <div style="font-size:12px;font-weight:700;color:#7dd3fc;">🏛️ ${fName}</div>
+                      <div style="font-size:12px;font-weight:700;color:var(--c-sky);">🏛️ ${fName}</div>
                       <div class="grid-2">
                         <div class="field"><label>${isEn ? 'Overflow' : (isJa ? '入水' : '입수')}</label><select id="selSumpIn"><option value="left" ${state.filterPositions.sump_intake === 'left' ? 'selected' : ''}>Left / 左 / 좌</option><option value="right" ${state.filterPositions.sump_intake === 'right' ? 'selected' : ''}>Right / 右 / 우</option></select></div>
                         <div class="field"><label>${isEn ? 'Return' : (isJa ? '排水' : '출수')}</label><select id="selSumpOut"><option value="right" ${state.filterPositions.sump_outflow === 'right' ? 'selected' : ''}>Right / 右 / 우</option><option value="left" ${state.filterPositions.sump_outflow === 'left' ? 'selected' : ''}>Left / 左 / 좌</option></select></div>
@@ -11661,6 +11863,13 @@
             document.getElementById('autoSaveModal').classList.add('open');
           }
         });
+        document.getElementById('btnTheme').addEventListener('click', () => setTheme(currentTheme() === 'light' ? 'dark' : 'light', true));
+        try {   // follow the device while the user has not picked a theme
+          matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+            let saved = null; try { saved = localStorage.getItem('aq_theme'); } catch (_) {}
+            if (saved !== 'light' && saved !== 'dark') setTheme(e.matches ? 'light' : 'dark', false);
+          });
+        } catch (_) {}
         document.getElementById('btnAutoSaveCancel').addEventListener('click', () => document.getElementById('autoSaveModal').classList.remove('open'));
         document.getElementById('btnAutoSaveOn').addEventListener('click', () => {
           document.getElementById('autoSaveModal').classList.remove('open');
@@ -11804,6 +12013,22 @@
           lastSavedJson = json;
           return true;
         } catch (_) { return false; }
+      }
+      function currentTheme() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+      function updateThemeButton() {
+        const b = document.getElementById('btnTheme');
+        if (!b) return;
+        const light = currentTheme() === 'light';
+        b.textContent = light ? L('🌙 다크', '🌙 Dark', '🌙 ダーク') : L('☀️ 라이트', '☀️ Light', '☀️ ライト');
+        b.setAttribute('aria-label', light ? L('어두운 화면으로', 'Switch to dark theme', 'ダークテーマに切り替え') : L('밝은 화면으로', 'Switch to light theme', 'ライトテーマに切り替え'));
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', light ? '#eef3f8' : '#040914');
+      }
+      function setTheme(t, remember) {
+        document.documentElement.setAttribute('data-theme', t);
+        if (remember) { try { localStorage.setItem('aq_theme', t); } catch (_) {} }
+        updateThemeButton();
+        try { drawAllThumbnails(); } catch (_) {}
       }
       function autoSaveOn() { try { return localStorage.getItem('aq_autosave') === '1'; } catch (_) { return false; } }
       function setAutoSave(on) {

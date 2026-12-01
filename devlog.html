@@ -2,14 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
+  <script>(function(){try{var t=localStorage.getItem('aq_theme');if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>아쿠아플래너 개발 마일스톤 | 아쿠아플래너</title>
   <meta name="google-site-verification" content="XwX7hGdrW_X2k-45K0xhMlYtGEHuKNYO5XNcbMKLKm0" />
   <meta name="naver-site-verification" content="909f4d72afa3394adc150dd0648e4ad2140859e0" />
   <meta name="naver-site-verification" content="3e7902c1821473a9cb1c5d551193b0ae93e2aa8e" />
-  <meta name="description" content="어항 시뮬레이터 아쿠아플래너가 r8부터 r42까지 어떻게 만들어졌는지, 단계별 주요 변경과 앞으로의 고도화 방향을 정리했습니다." />
+  <meta name="description" content="어항 시뮬레이터 아쿠아플래너가 r8부터 r43까지 어떻게 만들어졌는지, 단계별 주요 변경과 앞으로의 고도화 방향을 정리했습니다." />
   <meta property="og:title" content="아쿠아플래너 개발 마일스톤" />
-  <meta property="og:description" content="어항 시뮬레이터 아쿠아플래너가 r8부터 r42까지 어떻게 만들어졌는지, 단계별 주요 변경과 앞으로의 고도화 방향을 정리했습니다." />
+  <meta property="og:description" content="어항 시뮬레이터 아쿠아플래너가 r8부터 r43까지 어떻게 만들어졌는지, 단계별 주요 변경과 앞으로의 고도화 방향을 정리했습니다." />
   <meta property="og:type" content="article" />
   <link rel="canonical" href="https://aquaplanner.kr/devlog.html" />
   <meta property="og:url" content="https://aquaplanner.kr/devlog.html" />
@@ -62,25 +63,60 @@ footer.site{border-top:1px solid var(--border);padding:18px 16px;text-align:cent
 table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border:1px solid var(--border);padding:6px 8px;text-align:left}th{background:#0b1324}
 .card.g img.noimg{background:#0a2238 url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 60%27%3E%3Ctext x=%2750%27 y=%2740%27 font-size=%2730%27 text-anchor=%27middle%27%3E%F0%9F%90%A0%3C/text%3E%3C/svg%3E") center/40% no-repeat}.langsw{display:flex;gap:4px;margin-left:8px}.langsw a{font-size:12px;padding:2px 8px;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:#cbd5e1}.langsw a.on{background:#0e7490;color:#fff;border-color:#22d3ee}@media(max-width:600px){header.site .brand{width:auto}.langsw{margin-left:auto}}.ms{font-size:.85rem;color:var(--muted);font-weight:400}td:first-child{white-space:nowrap;font-weight:700;color:#7dd3fc}.road li{margin:4px 0}th{white-space:nowrap}.facts td{white-space:normal!important;font-weight:400!important;color:inherit!important}
 @media(max-width:600px){table{font-size:.82rem}th,td{padding:5px 6px}}
+
+/* ===== LIGHT THEME (generated from the rules above + a few hand-written ones; regenerate when colours change) ===== */
+:root[data-theme="light"]{color-scheme:light;--bg:#f4f7fb;--panel:#ffffff;--border:rgba(14,116,144,.22);--text:#0f172a;--muted:#475569;--accent:#0369a1;--teal:#0f766e}
+:root[data-theme="light"] a { color: #03608c; }
+:root[data-theme="light"] header.site { background: rgba(249, 250, 253, 0.94); }
+:root[data-theme="light"] header.site .brand { color: #050505; }
+:root[data-theme="light"] header.site nav a { color: #222d3a; }
+:root[data-theme="light"] p, :root[data-theme="light"] li { color: #1a2330; }
+:root[data-theme="light"] .cta { background: #0e7490; color: #fff; }
+:root[data-theme="light"] .toc a { color: #222d3a; }
+:root[data-theme="light"] .tag { color: #222d3a; }
+:root[data-theme="light"] .card.g img { background: #eff5fa; }
+:root[data-theme="light"] .guide-tools { background: #f9fafd; box-shadow: 0 6px 10px -6px rgba(15, 23, 42, 0.28); }
+:root[data-theme="light"] .gt { background: #f3f6fb; color: #222d3a; }
+:root[data-theme="light"] .gt.on { background: #0e7490; color: #fff; border-color: #22d3ee; }
+:root[data-theme="light"] .gt.on small { color: #01353a; }
+:root[data-theme="light"] #gSearch { background: #f3f6fb; }
+:root[data-theme="light"] .pager button { background: #f3f6fb; color: #222d3a; }
+:root[data-theme="light"] .pager button.on { background: #0e7490; color: #fff; border-color: #22d3ee; }
+:root[data-theme="light"] .tips summary { color: #03608c; }
+:root[data-theme="light"] .howto { color: #1a2330; }
+:root[data-theme="light"] .howto summary { color: #03608c; }
+:root[data-theme="light"] .ad-slot { border-top: 1px dashed rgba(71, 86, 107, 0.425); }
+:root[data-theme="light"] th { background: #f3f6fb; }
+:root[data-theme="light"] .card.g img.noimg { background: #eff5fa url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 60%27%3E%3Ctext x=%2750%27 y=%2740%27 font-size=%2730%27 text-anchor=%27middle%27%3E%F0%9F%90%A0%3C/text%3E%3C/svg%3E") center/40% no-repeat; }
+:root[data-theme="light"] .langsw a { color: #222d3a; }
+:root[data-theme="light"] .langsw a.on { background: #0e7490; color: #fff; border-color: #22d3ee; }
+:root[data-theme="light"] td:first-child { color: #03608c; }
+header.site .langsw a.on,:root[data-theme="light"] header.site .langsw a.on{color:#fff}
+:root[data-theme="light"] .cta,:root[data-theme="light"] .gt.on,:root[data-theme="light"] .pager button.on{color:#fff}
+:root[data-theme="light"] .gt.on small{color:#cffafe}
+.theme-btn{font:inherit;font-size:13px;line-height:1;padding:3px 8px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);cursor:pointer;margin-left:6px}
+:root[data-theme="light"] div[role="note"]{background:#ffffff!important;border-color:rgba(3,105,161,.35)!important}
+:root[data-theme="light"] div[role="note"] a{color:#0369a1!important}
+:root[data-theme="light"] div[role="note"] button{color:#475569!important}
 </style>
 </head>
 <body>
-<header class="site"><div class="in"><a class="brand" href="index.html">🐠 아쿠아플래너</a><nav class="langsw" aria-label="Language"><a href="devlog.html" hreflang="ko" lang="ko" class="on">한국어</a><a href="en/devlog.html" hreflang="en" lang="en">EN</a><a href="ja/devlog.html" hreflang="ja" lang="ja">日本語</a></nav><nav><a href="index.html">시뮬레이터</a><a href="guide.html">생물·수초 도감</a><a href="articles.html" class="on">어항 가이드</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a></nav></div></header>
+<header class="site"><div class="in"><a class="brand" href="index.html">🐠 아쿠아플래너</a><nav class="langsw" aria-label="Language"><a href="devlog.html" hreflang="ko" lang="ko" class="on">한국어</a><a href="en/devlog.html" hreflang="en" lang="en">EN</a><a href="ja/devlog.html" hreflang="ja" lang="ja">日本語</a><button type="button" class="theme-btn" data-theme-toggle aria-label="theme">☀️</button></nav><nav><a href="index.html">시뮬레이터</a><a href="guide.html">생물·수초 도감</a><a href="articles.html" class="on">어항 가이드</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a></nav></div></header>
 <main>
 <h1>아쿠아플래너 개발 마일스톤</h1>
-<p class="lead">어항 시뮬레이터 아쿠아플래너가 r8부터 r42까지 어떻게 만들어졌는지, 단계별 주요 변경과 앞으로의 고도화 방향을 정리했습니다.</p>
+<p class="lead">어항 시뮬레이터 아쿠아플래너가 r8부터 r43까지 어떻게 만들어졌는지, 단계별 주요 변경과 앞으로의 고도화 방향을 정리했습니다.</p>
 <p class="muted">작성: Seongmin Kim · 2026년 12월 1일</p>
 <nav class="toc"><a href="#overview">개요</a><a href="#m5">서비스 공개</a><a href="#m4">거북이항</a><a href="#m3">생물 확장</a><a href="#m2">화면 정리</a><a href="#m1">초보자 안내</a><a href="#next">고도화 방향</a></nav>
 
 <h2 id="overview">개요</h2>
-<p>아쿠아플래너는 현재 <b>v2026.12.01-r42</b>이며, <a href="https://aquaplanner.kr">aquaplanner.kr</a>에서 누구나 무료로 쓸 수 있습니다. 어항 레이아웃과 물고기·새우·거북이 생태를 미리 계산해 보는 웹앱에 한국어·영어·일본어 가이드를 함께 제공합니다.</p>
-<table class="facts"><tbody><tr><th>서비스명</th><td>아쿠아플래너 / AquaPlanner / アクアプランナー</td></tr><tr><th>주소</th><td>https://aquaplanner.kr</td></tr><tr><th>앱 버전</th><td>v2026.12.01-r42</td></tr><tr><th>지원 언어</th><td>한국어, 영어, 일본어</td></tr><tr><th>콘텐츠</th><td>언어별 가이드 글 14편, 생물·수초·구조물 도감</td></tr></tbody></table>
+<p>아쿠아플래너는 현재 <b>v2026.12.01-r43</b>이며, <a href="https://aquaplanner.kr">aquaplanner.kr</a>에서 누구나 무료로 쓸 수 있습니다. 어항 레이아웃과 물고기·새우·거북이 생태를 미리 계산해 보는 웹앱에 한국어·영어·일본어 가이드를 함께 제공합니다.</p>
+<table class="facts"><tbody><tr><th>서비스명</th><td>아쿠아플래너 / AquaPlanner / アクアプランナー</td></tr><tr><th>주소</th><td>https://aquaplanner.kr</td></tr><tr><th>앱 버전</th><td>v2026.12.01-r43</td></tr><tr><th>지원 언어</th><td>한국어, 영어, 일본어</td></tr><tr><th>콘텐츠</th><td>언어별 가이드 글 14편, 생물·수초·구조물 도감</td></tr></tbody></table>
 <p>앱은 생물 궁합(수온·pH·식성·생활층), 수질 사이클과 이끼 성장, 여과·히터·조명 장비와 전기세를 한 화면에서 계산합니다. 사진을 올리면 레이아웃을 자동으로 잡아 주고, 경험 수준별 추천 세팅을 바로 적용할 수 있습니다.</p>
-<p>아래는 r8부터 r42까지 다섯 단계로 쌓아 온 과정입니다. 최근 단계가 위에 오고, 각 표 안에서도 최신 버전이 위에 있습니다.</p>
+<p>아래는 r8부터 r43까지 다섯 단계로 쌓아 온 과정입니다. 최근 단계가 위에 오고, 각 표 안에서도 최신 버전이 위에 있습니다.</p>
 
-<h2 id="m5">마일스톤 5 · 서비스 공개 <span class="ms">(r24~r42)</span></h2>
+<h2 id="m5">마일스톤 5 · 서비스 공개 <span class="ms">(r24~r43)</span></h2>
 <p>앱을 aquaplanner.kr로 정식 공개하고, 처음 온 사람도 바로 시작할 수 있도록 첫 화면과 가이드 콘텐츠를 갖췄습니다.</p>
-<table><thead><tr><th>버전</th><th>주요 변경</th></tr></thead><tbody><tr><td>r42</td><td>🎯 추천·📷 사진 버튼 글자 크기를 옆의 '수조 접기' 등 다른 작은 버튼과 같게 줄임</td></tr><tr><td>r41</td><td>자동 저장 켜기/끄기 추가(기본은 끔). 켤 때 주의 사항(💾 저장과 같은 칸에 덮어씀, 초기화도 저장되니 되돌리기 사용, 이 브라우저에만 저장, 시크릿 창·사이트 데이터 삭제 시 사라짐) 안내 후 켜짐. 켜 두면 바뀐 내용을 몇 초마다, 그리고 창을 닫거나 다른 앱으로 넘어갈 때 저장. 아이콘 버튼에 글자 추가(🎯 추천, 📷 사진)</td></tr><tr><td>r40</td><td>'안내 끄기'를 눌러도 단계 표시가 남던 문제 수정(숨김 처리가 화면 스타일에 덮이던 문제를 사이트 전체에서 차단). Esc 키로 맨 위 팝업 닫기. 용품 고르기 화면 맨 아래에도 '← 홈으로' 버튼. 아이콘 버튼(↶ ↷ 🎯 📷)에 화면 읽기용 이름 추가. 홈·수조·선택 막대·용품 화면의 버튼 전체를 눌러 동작 점검</td></tr><tr><td>r39</td><td>장비 탭: 히터·냉각기마다 생물이 없으면 용도(토종어·열대어·우파루파 등), 생물이 있으면 적정 수온에 맞는지 👍 표시. 조명마다 이 수조 크기 기준 저광·중광·고광 표시와 심은 수초에 빛이 충분한지 안내. 바닥재 탭: 생물·수초가 없을 때는 모두 '적합' 대신 바닥재별 용도와 고르는 요령 표시</td></tr><tr><td>r38</td><td>레이아웃 탭 순서를 단계 안내와 같게(수조 → 바닥재 → 장비 → 수초·구조물), 시작 카드·홈 버튼 설명도 같은 순서로. 장비 탭: 여과기를 고르기 전에는 '위험' 대신 '선택 전'과 수조 실수량 안내, 여과기마다 이 수조 기준 순환 횟수와 👍 알맞음·용량 부족·물살 강함 표시. 여과기가 없을 때 생물 목록 전체가 빨간 '위험'으로 뜨던 것을 '주의 · 여과기를 먼저 골라 주세요'로. 목록 이름이 잘리지 않게 두 줄까지 표시. 직접 꾸미기 중에는 수초 탭의 추천 세팅 배너 숨김</td></tr><tr><td>r37</td><td>직접 꾸미기 단계 안내 추가: ① 수조 → ② 바닥재 → ③ 장비 → ④ 수초·구조물 → ⑤ 생물 진행 표시와 각 단계 아래 '다음' 버튼, 마지막에 '완성! 홈에서 시뮬레이션 보기'. 단계는 눌러서 건너뛸 수 있고 '안내 끄기'나 홈으로 나가면 사라짐</td></tr><tr><td>r36</td><td>시작 안내 카드가 떠 있는 동안 수조 아래 버튼(먹이 급여·이끼 청소·야간 모드·눈금 안내·확대/축소)과 안내 줄도 숨김. 첫 화면에 예전 예시 수질 값(질산염 6·이끼 8%)이 잠깐 보이던 것 수정</td></tr><tr><td>r35</td><td>빈 어항 시작 안내 카드가 떠 있는 동안에는 아래쪽 레이아웃 변경·생물 추가·시뮬레이션·리포트 영역을 숨기고, 추천 세팅·직접 꾸미기·사진으로 시작·닫기 중 하나를 고르면 표시(저장해 둔 세팅이 있으면 바로 표시). 직접 꾸미기를 고르면 수조 탭에서 큐브 종류가 먼저 선택되도록 수정</td></tr><tr><td>r34</td><td>레이아웃 변경을 열면 수조 탭·큐브 종류가 먼저 선택되도록 변경. 하이큐브·초하이큐브 5종 추가(20·30·45 하이, 30·45 초하이, 총 23종+직접 입력)</td></tr><tr><td>r33</td><td>수조 규격을 종류(큐브·표준·광폭·슬림·직접 입력)부터 고른 뒤 크기를 고르는 방식으로 변경, 종류별 설명 표시. 슬림 수조 4종 추가(1.5자·2자·3자·4자 슬림, 총 18종+직접 입력)</td></tr><tr><td>r32</td><td>빈 어항에 질산염·이끼 값이 남던 문제 수정(저장할 때 수질·날짜도 함께 저장, 예전 저장본이 빈 어항이면 0에서 시작), 생물이 없을 때 여과기 없음은 '위험' 대신 안내로 표시하고 리포트에 '빈 어항' 표시. 수조 규격 추가: 20·45·60 큐브, 1자 소형, 2자 초광폭, 3자·4자 광폭, 5자 대형(총 14종+사용자 정의)</td></tr><tr><td>r31</td><td>사진 속 물고기 추정 확대: 은색 몸의 피라미·긴몰개·왜몰개, 체고가 높은 납자루류, 바닥의 갈색 미꾸리류까지 추정(색 보정 전 원래 색으로 갈색 판별, 유목·돌·바닥재와 구분). 검색 결과용 구조화 데이터(WebApplication) 추가</td></tr><tr><td>r30</td><td>수초 12종(아나카리스·워터 스프라이트 등)과 한국 민물고기 12종(납자루·참종개·동사리 등, 멸종위기종 제외) 추가, '암브리아'로 검색 가능. 회전한 유목·돌이 유리 밖으로 나가지 않고 벽에 닿으면 '벽에 붙음'·간격(cm) 표시. 사진 분석 안내 문구를 실제 동작(물고기 종류·수 추정)에 맞게 수정. 브라우저 언어로 첫 언어 자동 선택, 언어별 광고 라벨. 가이드 글 42편(3개 언어) 보강, 개발 마일스톤 페이지 추가</td></tr><tr><td>r29</td><td>첫 방문 시 빈 어항과 시작 안내 카드(추천 세팅·거북이항·직접 꾸미기·사진으로 시작), 저장한 세팅은 이어서 열기. 가이드 글 10편 추가(언어별 14편), 사이트 로고를 아쿠아플래너로 통일</td></tr><tr><td>r28</td><td>대표 주소를 https://aquaplanner.kr로 통일</td></tr><tr><td>r26~r27</td><td>검색 결과에 맞게 페이지 제목·설명 정리</td></tr><tr><td>r25</td><td>도메인 aquaplanner.kr과 브랜드명 아쿠아플래너 / AquaPlanner / アクアプランナー 확정</td></tr><tr><td>r24</td><td>3개 언어 사이트 구성: 도감, 가이드 글, 소개, 개인정보처리방침</td></tr></tbody></table>
+<table><thead><tr><th>버전</th><th>주요 변경</th></tr></thead><tbody><tr><td>r43</td><td>라이트 테마 추가: 기기의 다크/라이트 설정을 따르고, 시뮬레이터 상단 '☀️ 라이트/🌙 다크'와 가이드·도감 등 모든 페이지 상단 ☀️/🌙 버튼으로 바꿀 수 있음(선택은 기억). 수조 그림은 실제 어항처럼 어두운 물빛 유지. 글자와 배경의 명암 대비를 자동 측정해 라이트·다크 모두 읽기 어려운 곳을 고침(활성 언어 버튼 글자, 시뮬레이터 하단 안내 글자 등 다크 테마의 기존 문제 포함)</td></tr><tr><td>r42</td><td>🎯 추천·📷 사진 버튼 글자 크기를 옆의 '수조 접기' 등 다른 작은 버튼과 같게 줄임</td></tr><tr><td>r41</td><td>자동 저장 켜기/끄기 추가(기본은 끔). 켤 때 주의 사항(💾 저장과 같은 칸에 덮어씀, 초기화도 저장되니 되돌리기 사용, 이 브라우저에만 저장, 시크릿 창·사이트 데이터 삭제 시 사라짐) 안내 후 켜짐. 켜 두면 바뀐 내용을 몇 초마다, 그리고 창을 닫거나 다른 앱으로 넘어갈 때 저장. 아이콘 버튼에 글자 추가(🎯 추천, 📷 사진)</td></tr><tr><td>r40</td><td>'안내 끄기'를 눌러도 단계 표시가 남던 문제 수정(숨김 처리가 화면 스타일에 덮이던 문제를 사이트 전체에서 차단). Esc 키로 맨 위 팝업 닫기. 용품 고르기 화면 맨 아래에도 '← 홈으로' 버튼. 아이콘 버튼(↶ ↷ 🎯 📷)에 화면 읽기용 이름 추가. 홈·수조·선택 막대·용품 화면의 버튼 전체를 눌러 동작 점검</td></tr><tr><td>r39</td><td>장비 탭: 히터·냉각기마다 생물이 없으면 용도(토종어·열대어·우파루파 등), 생물이 있으면 적정 수온에 맞는지 👍 표시. 조명마다 이 수조 크기 기준 저광·중광·고광 표시와 심은 수초에 빛이 충분한지 안내. 바닥재 탭: 생물·수초가 없을 때는 모두 '적합' 대신 바닥재별 용도와 고르는 요령 표시</td></tr><tr><td>r38</td><td>레이아웃 탭 순서를 단계 안내와 같게(수조 → 바닥재 → 장비 → 수초·구조물), 시작 카드·홈 버튼 설명도 같은 순서로. 장비 탭: 여과기를 고르기 전에는 '위험' 대신 '선택 전'과 수조 실수량 안내, 여과기마다 이 수조 기준 순환 횟수와 👍 알맞음·용량 부족·물살 강함 표시. 여과기가 없을 때 생물 목록 전체가 빨간 '위험'으로 뜨던 것을 '주의 · 여과기를 먼저 골라 주세요'로. 목록 이름이 잘리지 않게 두 줄까지 표시. 직접 꾸미기 중에는 수초 탭의 추천 세팅 배너 숨김</td></tr><tr><td>r37</td><td>직접 꾸미기 단계 안내 추가: ① 수조 → ② 바닥재 → ③ 장비 → ④ 수초·구조물 → ⑤ 생물 진행 표시와 각 단계 아래 '다음' 버튼, 마지막에 '완성! 홈에서 시뮬레이션 보기'. 단계는 눌러서 건너뛸 수 있고 '안내 끄기'나 홈으로 나가면 사라짐</td></tr><tr><td>r36</td><td>시작 안내 카드가 떠 있는 동안 수조 아래 버튼(먹이 급여·이끼 청소·야간 모드·눈금 안내·확대/축소)과 안내 줄도 숨김. 첫 화면에 예전 예시 수질 값(질산염 6·이끼 8%)이 잠깐 보이던 것 수정</td></tr><tr><td>r35</td><td>빈 어항 시작 안내 카드가 떠 있는 동안에는 아래쪽 레이아웃 변경·생물 추가·시뮬레이션·리포트 영역을 숨기고, 추천 세팅·직접 꾸미기·사진으로 시작·닫기 중 하나를 고르면 표시(저장해 둔 세팅이 있으면 바로 표시). 직접 꾸미기를 고르면 수조 탭에서 큐브 종류가 먼저 선택되도록 수정</td></tr><tr><td>r34</td><td>레이아웃 변경을 열면 수조 탭·큐브 종류가 먼저 선택되도록 변경. 하이큐브·초하이큐브 5종 추가(20·30·45 하이, 30·45 초하이, 총 23종+직접 입력)</td></tr><tr><td>r33</td><td>수조 규격을 종류(큐브·표준·광폭·슬림·직접 입력)부터 고른 뒤 크기를 고르는 방식으로 변경, 종류별 설명 표시. 슬림 수조 4종 추가(1.5자·2자·3자·4자 슬림, 총 18종+직접 입력)</td></tr><tr><td>r32</td><td>빈 어항에 질산염·이끼 값이 남던 문제 수정(저장할 때 수질·날짜도 함께 저장, 예전 저장본이 빈 어항이면 0에서 시작), 생물이 없을 때 여과기 없음은 '위험' 대신 안내로 표시하고 리포트에 '빈 어항' 표시. 수조 규격 추가: 20·45·60 큐브, 1자 소형, 2자 초광폭, 3자·4자 광폭, 5자 대형(총 14종+사용자 정의)</td></tr><tr><td>r31</td><td>사진 속 물고기 추정 확대: 은색 몸의 피라미·긴몰개·왜몰개, 체고가 높은 납자루류, 바닥의 갈색 미꾸리류까지 추정(색 보정 전 원래 색으로 갈색 판별, 유목·돌·바닥재와 구분). 검색 결과용 구조화 데이터(WebApplication) 추가</td></tr><tr><td>r30</td><td>수초 12종(아나카리스·워터 스프라이트 등)과 한국 민물고기 12종(납자루·참종개·동사리 등, 멸종위기종 제외) 추가, '암브리아'로 검색 가능. 회전한 유목·돌이 유리 밖으로 나가지 않고 벽에 닿으면 '벽에 붙음'·간격(cm) 표시. 사진 분석 안내 문구를 실제 동작(물고기 종류·수 추정)에 맞게 수정. 브라우저 언어로 첫 언어 자동 선택, 언어별 광고 라벨. 가이드 글 42편(3개 언어) 보강, 개발 마일스톤 페이지 추가</td></tr><tr><td>r29</td><td>첫 방문 시 빈 어항과 시작 안내 카드(추천 세팅·거북이항·직접 꾸미기·사진으로 시작), 저장한 세팅은 이어서 열기. 가이드 글 10편 추가(언어별 14편), 사이트 로고를 아쿠아플래너로 통일</td></tr><tr><td>r28</td><td>대표 주소를 https://aquaplanner.kr로 통일</td></tr><tr><td>r26~r27</td><td>검색 결과에 맞게 페이지 제목·설명 정리</td></tr><tr><td>r25</td><td>도메인 aquaplanner.kr과 브랜드명 아쿠아플래너 / AquaPlanner / アクアプランナー 확정</td></tr><tr><td>r24</td><td>3개 언어 사이트 구성: 도감, 가이드 글, 소개, 개인정보처리방침</td></tr></tbody></table>
 
 <h2 id="m4">마일스톤 4 · 거북이항 고도화 <span class="ms">(r16~r23)</span></h2>
 <table><thead><tr><th>버전</th><th>주요 변경</th></tr></thead><tbody><tr><td>r23</td><td>육지와 램프 간격 확보, 거북이가 육지로 오를 때 램프에 가려 사라지던 문제 수정</td></tr><tr><td>r22</td><td>수위와 상관없이 거북이 램프 빛줄기가 보이도록 수정(선형 그라데이션, 최소 길이)</td></tr><tr><td>r21</td><td>거북이항 기본 수위 80%, 경사로를 계단처럼 오르내리는 동작, 거북이 3종(커먼 머스크·레이저백·테라핀)으로 정리</td></tr><tr><td>r20</td><td>천장형 조명 추가: 트랙 스팟 3구(45W)·5구(100W), 펜던트 2구(60W)</td></tr><tr><td>r19</td><td>육지가 수위를 따라 움직임, 수조 밖 거치 시 램프를 더 높게, 히터가 항상 물에 잠기도록(기울임·눕힘, 간격 경고)</td></tr><tr><td>r18</td><td>육지를 수조 위 거치형·좌우 부착형으로 정리, 자연석 바스킹 삭제, 레이아웃·생물 목록 페이지 나누기(10개씩)</td></tr><tr><td>r17</td><td>테라핀 세팅 반영: 수조 위 거치형 육지(토퍼)와 낮은 수위, 어색한 구조물 정리</td></tr><tr><td>r16</td><td>거북이 종을 가정에서 많이 기르는 종 위주로 교체, 육지 모양 개선</td></tr></tbody></table>
@@ -135,6 +171,14 @@ var x=document.createElement('button');x.type='button';x.setAttribute('aria-labe
 x.style.cssText='border:0;background:none;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:0 4px';
 x.addEventListener('click',function(){try{localStorage.setItem('aq_hint_off','1')}catch(e){}bar.remove()});
 bar.appendChild(go);bar.appendChild(x);var h=document.querySelector('header.site');(h&&h.parentNode?h.parentNode.insertBefore(bar,h.nextSibling):document.body.prepend(bar));})();
+</script>
+<script>
+(function(){var b=document.querySelector('[data-theme-toggle]');if(!b)return;var lg=(document.documentElement.lang||'ko').slice(0,2);
+function cur(){return document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';}
+function upd(){var l=cur()==='light';b.textContent=l?'\uD83C\uDF19':'\u2600\uFE0F';var t={ko:[l?'어두운 화면으로':'밝은 화면으로'],en:[l?'Switch to dark theme':'Switch to light theme'],ja:[l?'ダークテーマに切り替え':'ライトテーマに切り替え']}[lg]||['theme'];b.setAttribute('aria-label',t[0]);b.title=t[0];var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',l?'#f4f7fb':'#040914');}
+b.addEventListener('click',function(){var t=cur()==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('aq_theme',t);}catch(e){}upd();});
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(e){var s=null;try{s=localStorage.getItem('aq_theme');}catch(_){}if(s!=='light'&&s!=='dark'){document.documentElement.setAttribute('data-theme',e.matches?'light':'dark');upd();}});}catch(e){}
+upd();})();
 </script>
 </body>
 </html>

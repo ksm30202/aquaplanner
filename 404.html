@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
+  <script>(function(){try{var t=localStorage.getItem('aq_theme');if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
   <title>페이지를 찾을 수 없어요 · Page not found</title>
@@ -12,9 +13,24 @@
     .links{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
     a{color:#fff;background:#0e7490;border:1px solid #22d3ee;border-radius:12px;padding:9px 14px;text-decoration:none;font-weight:700}
     a.s{background:#0b1324;border-color:rgba(125,211,252,.25);color:#cbd5e1}
-  </style>
+  
+/* ===== LIGHT THEME (generated from the rules above + a few hand-written ones; regenerate when colours change) ===== */
+:root[data-theme="light"]{color-scheme:light;--bg:#f4f7fb;--panel:#ffffff;--border:rgba(14,116,144,.22);--text:#0f172a;--muted:#475569;--accent:#0369a1;--teal:#0f766e}
+:root[data-theme="light"] body { background: #f9fafd; color: #121a24; }
+:root[data-theme="light"] p { color: #4b5b71; }
+:root[data-theme="light"] a { color: #fff; background: #0e7490; border: 1px solid #22d3ee; }
+:root[data-theme="light"] a.s { background: #f3f6fb; border-color: rgba(3, 102, 150, 0.425); color: #222d3a; }
+header.site .langsw a.on,:root[data-theme="light"] header.site .langsw a.on{color:#fff}
+:root[data-theme="light"] .cta,:root[data-theme="light"] .gt.on,:root[data-theme="light"] .pager button.on{color:#fff}
+:root[data-theme="light"] .gt.on small{color:#cffafe}
+.theme-btn{font:inherit;font-size:13px;line-height:1;padding:3px 8px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);cursor:pointer;margin-left:6px}
+:root[data-theme="light"] div[role="note"]{background:#ffffff!important;border-color:rgba(3,105,161,.35)!important}
+:root[data-theme="light"] div[role="note"] a{color:#0369a1!important}
+:root[data-theme="light"] div[role="note"] button{color:#475569!important}
+</style>
 </head>
 <body>
+<div style="position:fixed;top:8px;right:8px;z-index:9"><button type="button" class="theme-btn" data-theme-toggle aria-label="theme">☀️</button></div>
   <div>
     <div class="f">🐠</div>
     <h1>페이지를 찾을 수 없어요</h1>
@@ -27,5 +43,13 @@
       <a class="s" href="/ja/guide.html">日本語</a>
     </div>
   </div>
+<script>
+(function(){var b=document.querySelector('[data-theme-toggle]');if(!b)return;var lg=(document.documentElement.lang||'ko').slice(0,2);
+function cur(){return document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';}
+function upd(){var l=cur()==='light';b.textContent=l?'\uD83C\uDF19':'\u2600\uFE0F';var t={ko:[l?'어두운 화면으로':'밝은 화면으로'],en:[l?'Switch to dark theme':'Switch to light theme'],ja:[l?'ダークテーマに切り替え':'ライトテーマに切り替え']}[lg]||['theme'];b.setAttribute('aria-label',t[0]);b.title=t[0];var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',l?'#f4f7fb':'#040914');}
+b.addEventListener('click',function(){var t=cur()==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('aq_theme',t);}catch(e){}upd();});
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(e){var s=null;try{s=localStorage.getItem('aq_theme');}catch(_){}if(s!=='light'&&s!=='dark'){document.documentElement.setAttribute('data-theme',e.matches?'light':'dark');upd();}});}catch(e){}
+upd();})();
+</script>
 </body>
 </html>

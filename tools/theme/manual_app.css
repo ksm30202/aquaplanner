@@ -1,0 +1,6 @@
+    /* hand-written light-theme rules */
+    :root[data-theme="light"] .ps-level, :root[data-theme="light"] .ps-stars { color: color-mix(in srgb, var(--ps) 52%, #000); }
+    :root[data-theme="light"] .tool-btn:disabled { opacity: 0.45; }
+    :root[data-theme="light"] .app-ver, :root[data-theme="light"] .app-footer-note { opacity: 1; color: #475569; }
+    :root[data-theme="light"] .compat-badge.ok { color: #065f46; }
+    :root[data-theme="light"] { --c-ok: #065f46; }
