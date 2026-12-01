@@ -1599,7 +1599,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r38</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r39</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1737,7 +1737,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r38';
+    window.APP_VERSION = '2026.12.01-r39';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3908,12 +3908,23 @@
         return { sub, cfg, dims, avg, front, back, slope, volL, needL, kg, need, plan: packPlan(need, cfg.packs) };
       }
 
+      const SUB_USE = {
+        bare: () => L('용도: 청소 쉬움 · 치어·우파루파', 'For: easy cleaning · fry, axolotls', '用途：掃除が楽・稚魚・ウーパー'),
+        black_sand: () => L('용도: 무난 · 열대어 전반', 'For: all-round · most tropicals', '用途：万能・熱帯魚全般'),
+        river_sand: () => L('용도: 코리도라스·미꾸리·우파루파', 'For: corydoras, loaches, axolotls', '用途：コリドラス・ドジョウ・ウーパー'),
+        akadama: () => L('용도: 새우·음성수초', 'For: shrimp, low-light plants', '用途：エビ・陰性水草'),
+        aqua_soil: () => L('용도: 수초 위주 레이아웃', 'For: planted layouts', '用途：水草中心のレイアウト'),
+        adsorp_soil: () => L('용도: CRS·비쉬림프', 'For: crystal / bee shrimp', '用途：ビーシュリンプ'),
+        gravel: () => L('용도: 금붕어·계류어', 'For: goldfish, stream fish', '用途：金魚・渓流魚'),
+        coral_sand: () => L('용도: 아프리카 시클리드(경수)', 'For: African cichlids (hard water)', '用途：アフリカンシクリッド（硬水）')
+      };
       function renderSubstrateHTML() {
         const cur = getSubstrate();
         const { dims } = getTankSpace();
         const prev = state.prevSubstrateId && state.prevSubstrateId !== cur.id ? SUBSTRATES.find(s => s.id === state.prevSubstrateId) : null;
         const info = SUBSTRATE_INFO[cur.id] || { pros: [], cons: [] };
         const compat = checkSubstrateCompat(cur);
+        const nothingYet = !Object.values(state.stockCounts || {}).some(n => n > 0) && !(state.plantItems || []).length;
         const volL = Math.round(dims.w * dims.d * state.substrateDepthCm / 100) / 10;
         return `
           <div class="section-block">
@@ -3921,6 +3932,13 @@
             <div class="grid-2">
               ${SUBSTRATES.map(s => {
                 const cc = checkSubstrateCompat(s);
+                if (nothingYet) return `
+                  <button type="button" class="choice-card ${cur.id === s.id ? 'active' : ''}" data-substrate="${s.id}">
+                    <canvas class="sub-swatch" width="240" height="44" data-swatch-id="${s.id}"></canvas>
+                    <span class="choice-title">${loc(s.name)}</span>
+                    <span class="choice-meta" style="color:#93c5fd">${SUB_USE[s.id] ? SUB_USE[s.id]() : ''}</span>
+                    <span class="choice-meta">pH ${s.phDelta >= 0 ? '+' : ''}${s.phDelta}</span>
+                  </button>`;
                 return `
                   <button type="button" class="choice-card ${cur.id === s.id ? 'active' : ''}" data-substrate="${s.id}">
                     <canvas class="sub-swatch" width="240" height="44" data-swatch-id="${s.id}"></canvas>
@@ -3937,10 +3955,10 @@
               <div class="pc-col pros"><div class="pc-title">👍 ${L('장점', 'Pros', '長所')}</div>${info.pros.map(p => `<div>• ${tri(p)}</div>`).join('')}</div>
               <div class="pc-col cons"><div class="pc-title">👎 ${L('단점', 'Cons', '短所')}</div>${info.cons.map(p => `<div>• ${tri(p)}</div>`).join('')}</div>
             </div>
-            <div class="compat-box ${compat.level}">
+            ${nothingYet ? `<div class="compat-box info"><div class="compat-reason info">• ${L('아직 생물·수초가 없어 궁합 대신 용도를 보여 드려요. 수초를 심을 계획이면 영양소일, 바닥을 뒤지는 물고기(코리도라스·미꾸리)는 고운 모래가 좋아요. 생물·수초를 넣으면 여기서 궁합을 확인할 수 있어요.', 'No livestock or plants yet, so each substrate shows what it is for. Planning rooted plants? Nutrient soil. Bottom-sifting fish (corydoras, loaches)? Fine sand. Once you add livestock or plants, the match shows here.', 'まだ生体・水草がないので、相性の代わりに用途を表示しています。水草を植えるなら栄養系ソイル、底をあさる魚（コリドラス・ドジョウ）なら細かい砂がおすすめ。生体・水草を入れるとここで相性を確認できます。')}</div></div>` : `<div class="compat-box ${compat.level}">
               <div class="compat-head">${COMPAT_LABEL[compat.level]()} · ${L('현재 생물·수초와의 궁합', 'Match with current livestock & plants', '現在の生体・水草との相性')}</div>
               ${compat.reasons.map(r => `<div class="compat-reason ${r.level}">• ${r.text}</div>`).join('')}
-            </div>
+            </div>`}
             <div class="shop-summary">💧 ${L('예상 수질', 'Expected water', '予想水質')}: pH ${compat.water.ph} · GH ${compat.water.gh}</div>
             ${cur.id !== 'bare' ? `
               <div>
@@ -8269,6 +8287,47 @@
         return { level, reasons, perFilter };
       }
 
+      // ---- fit hints for the equipment step ----
+      const LIGHT_LV = (i) => ['', L('저광', 'Low', '弱光'), L('중광', 'Medium', '中光'), L('고광', 'High', '強光')][i];
+      function lightLevelFor(l) {
+        if (!l || !l.watts) return 0;
+        const wpl = l.watts / Math.max(1, state.computed.netL || 1);
+        return wpl < 0.25 ? 1 : (wpl < 0.55 ? 2 : 3);
+      }
+      function plantLightNeed() {
+        const rank = { '저광': 1, '중광': 2, '고광': 3 };
+        return (state.plantItems || []).reduce((m, it) => Math.max(m, rank[PLANTS.find(p => p.id === it.id)?.lightNeed?.ko] || 0), 0);
+      }
+      function stockTempRange() {
+        const sp = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id]) => SPECIES.find(x => x.id === id)).filter(Boolean);
+        if (!sp.length) return null;
+        return [Math.max(...sp.map(x => x.temp[0])), Math.min(...sp.map(x => x.temp[1]))];
+      }
+      const HEATER_USE = {
+        none: () => L('토종어·금붕어·송사리', 'Native fish, goldfish, medaka', '日本の淡水魚・金魚・メダカ'),
+        heater_25: () => L('열대어 일반·새우', 'Most tropical fish, shrimp', '一般的な熱帯魚・エビ'),
+        heater_27: () => L('고온성 열대어·치료', 'Warm-water tropicals, treatment', '高温性の熱帯魚・治療'),
+        chiller_18: () => L('우파루파·계류어', 'Axolotls, stream fish', 'ウーパールーパー・渓流魚')
+      };
+      function heaterHintHTML(h) {
+        const r = stockTempRange();
+        if (!r) return `<span class="choice-meta" style="color:#93c5fd">${L('용도', 'For', '用途')}: ${HEATER_USE[h.id] ? HEATER_USE[h.id]() : ''}</span>`;
+        if (r[0] > r[1]) return `<span class="choice-meta" style="color:#fde68a">${L('지금 생물들의 적정 수온이 겹치지 않아요', 'Your livestock have no shared temperature range', '今の生体の適温が重なりません')}</span>`;
+        return h.target >= r[0] && h.target <= r[1]
+          ? `<span class="choice-meta" style="color:#6ee7b7">👍 ${L('지금 생물에 알맞음', 'Suits your livestock', '今の生体に適合')} (${r[0]}~${r[1]}°C)</span>`
+          : `<span class="choice-meta" style="color:#fde68a">${L('적정 수온 밖', 'Outside their range', '適温の範囲外')} (${r[0]}~${r[1]}°C)</span>`;
+      }
+      function lightHintHTML(l) {
+        const lv = lightLevelFor(l);
+        if (!lv) return '';
+        const need = plantLightNeed();
+        const base = `${L('이 수조에서', 'In this tank', 'この水槽で')} ${LIGHT_LV(lv)}`;
+        if (!need) return `<span class="choice-meta" style="color:#93c5fd">${base}${lv === 3 ? L(' · CO₂ 권장', ' · CO₂ advised', ' · CO₂推奨') : ''}</span>`;
+        return lv >= need
+          ? `<span class="choice-meta" style="color:#6ee7b7">👍 ${base} · ${L('지금 수초에 충분', 'enough for your plants', '今の水草に十分')}</span>`
+          : `<span class="choice-meta" style="color:#fde68a">${base} · ${L(`수초에 ${LIGHT_LV(need)} 필요`, `plants need ${LIGHT_LV(need)}`, `水草に${LIGHT_LV(need)}が必要`)}</span>`;
+      }
+
       function renderFiltrationCheckHTML() {
         const c = state.computed;
         const fc = checkFiltration();
@@ -10617,6 +10676,7 @@
                   <button type="button" class="choice-card ${state.heaterId === h.id ? 'active' : ''}" data-heater-id="${h.id}">
                     <span class="choice-title">${loc(h.name)}</span>
                     <span class="choice-meta">${h.watts}W</span>
+                    ${heaterHintHTML(h)}
                   </button>
                 `).join('')}
               </div>
@@ -10632,6 +10692,7 @@
                   <button type="button" class="choice-card ${state.lightId === l.id ? 'active' : ''}" data-light-id="${l.id}">
                     <span class="choice-title">${loc(l.name)}</span>
                     <span class="choice-meta">${l.watts}W</span>
+                    ${lightHintHTML(l)}
                   </button>
                 `).join('')}
               </div>
