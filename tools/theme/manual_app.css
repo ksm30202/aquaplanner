@@ -4,3 +4,4 @@
     :root[data-theme="light"] .app-ver, :root[data-theme="light"] .app-footer-note { opacity: 1; color: #475569; }
     :root[data-theme="light"] .compat-badge.ok { color: #065f46; }
     :root[data-theme="light"] { --c-ok: #065f46; }
+    @media (min-width: 1100px) { :root[data-theme="light"] .app-split > .top-pinned-shell { background: transparent; box-shadow: none; } }

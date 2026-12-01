@@ -1469,6 +1469,18 @@
       }
     }
   
+
+    /* ===== PC layout (≥1100px): tank column stays in view on the left, panels scroll on the right ===== */
+    @media (min-width: 1100px) {
+      .app-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(420px, 1fr); gap: 0 18px; max-width: 1640px; margin: 0 auto; padding: 0 16px; align-items: start; }
+      .app-split > .top-pinned-shell { top: 0; max-height: 100vh; overflow-y: auto; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; box-shadow: none; }
+      .app-split .pinned-tank-band { max-width: none; padding: 12px 0 14px; }
+      .app-split #aquariumCanvas { height: min(60vh, 600px); }
+      .app-split .pinned-tank-band.wiring #aquariumCanvas { height: min(70vh, 700px); }
+      .app-split .pinned-tank-band.collapsed #aquariumCanvas { height: 0px; }
+      .app-split > main.container { max-width: none; padding: 12px 0 36px; min-width: 0; }
+      .app-split .home-actions { grid-template-columns: 1fr 1fr; }
+    }
     /* ===== LIGHT THEME =====
        Generated from the dark rules above (light text → dark until readable, dark surfaces → light; accent fills kept),
        followed by a few hand-written rules. The tank canvas keeps drawing its own dark water.
@@ -1666,6 +1678,7 @@
     :root[data-theme="light"] .app-ver, :root[data-theme="light"] .app-footer-note { opacity: 1; color: #475569; }
     :root[data-theme="light"] .compat-badge.ok { color: #065f46; }
     :root[data-theme="light"] { --c-ok: #065f46; }
+    @media (min-width: 1100px) { :root[data-theme="light"] .app-split > .top-pinned-shell { background: transparent; box-shadow: none; } }
   </style>
 </head>
 <body>
@@ -1700,6 +1713,8 @@
     </header>
   </div>
 
+  <!-- PC (≥1100px): tank on the left, panels on the right; phones: tank pinned on top -->
+  <div class="app-split">
   <!-- Pinned 2D Tank Stage -->
   <div class="top-pinned-shell">
     <section id="pinnedTankBand" class="pinned-tank-band">
@@ -1814,9 +1829,10 @@
       <div class="ad-slot" data-ad-key="shop" hidden></div>
     </section>
   </main>
+  </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r46</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r47</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1966,7 +1982,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r46';
+    window.APP_VERSION = '2026.12.01-r47';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3808,10 +3824,11 @@
         }
       }
 
+      const isSplitLayout = () => window.matchMedia('(min-width: 1100px)').matches;
       function scrollToShopTop() {
         const pinned = document.querySelector('.top-pinned-shell');
         const target = document.getElementById('shopView');
-        const y = target.getBoundingClientRect().top + window.scrollY - (pinned ? pinned.offsetHeight : 0) - 8;
+        const y = target.getBoundingClientRect().top + window.scrollY - (pinned && !isSplitLayout() ? pinned.offsetHeight : 0) - 8;
         window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
       }
 
@@ -11459,7 +11476,7 @@
           renderCatalogList();
           const list = document.getElementById('catalogList');
           const pinned = document.querySelector('.top-pinned-shell');
-          if (list) window.scrollTo({ top: list.getBoundingClientRect().top + window.scrollY - (pinned ? pinned.offsetHeight : 0) - 60, behavior: 'smooth' });
+          if (list) window.scrollTo({ top: list.getBoundingClientRect().top + window.scrollY - (pinned && !isSplitLayout() ? pinned.offsetHeight : 0) - 60, behavior: 'smooth' });
         });
         document.getElementById('shopTabs').addEventListener('click', (e) => {
           const b = e.target.closest('[data-shop-tab]');
