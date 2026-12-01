@@ -591,6 +591,7 @@
     .guide-next button { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
     .guide-next small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: #cffafe; }
     body.start-pending #homeView, body.start-pending .stage-infobar, body.start-pending .stage-toolbar { display: none !important; }
+    .compat-box.info { border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.08); }
     .diag-item.info {
       border-left-color: #38bdf8;
       background: rgba(56, 189, 248, 0.1);
@@ -842,9 +843,12 @@
       font-size: 12.5px;
       font-weight: 700;
       color: #f8fafc;
-      white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-height: 1.35;
+      word-break: keep-all;
     }
 
     .item-spec {
@@ -1533,7 +1537,7 @@
       <div class="home-actions">
         <button id="btnOpenLayoutShop" class="home-btn layout" type="button">
           <span id="txtHomeLayoutTitle" class="home-btn-title">🪴 레이아웃 변경</span>
-          <span id="txtHomeLayoutSub" class="home-btn-sub">수초·구조물 · 바닥재 · 여과기</span>
+          <span id="txtHomeLayoutSub" class="home-btn-sub">수조 · 바닥재 · 장비 · 수초·구조물</span>
         </button>
         <button id="btnOpenFishShop" class="home-btn fish" type="button">
           <span id="txtHomeFishTitle" class="home-btn-title">🐟 생물 추가</span>
@@ -1595,7 +1599,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r37</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r38</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1733,7 +1737,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r37';
+    window.APP_VERSION = '2026.12.01-r38';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2875,7 +2879,7 @@
         const add = (level, text) => reasons.push({ level, text });
 
         if (!state.selectedFilterIds.length) {
-          add('bad', L('여과기가 없어 생물을 들이기 어렵습니다', 'No filter installed', 'ろ過器がありません'));
+          add('warn', L('여과기를 먼저 골라 주세요', 'Choose a filter first', '先にろ過器を選んでください'));
         }
 
         if (c.temp < sp.temp[0] || c.temp > sp.temp[1]) {
@@ -3502,9 +3506,9 @@
       const SHOP_TABS = {
         layout: [
           { id: 'tank', label: () => L('📏 수조', '📏 Tank', '📏 水槽') },
-          { id: 'layout', label: () => L('🌿 수초·구조물', '🌿 Plants·Rocks', '🌿 水草·素材') },
           { id: 'substrate', label: () => L('🟫 바닥재', '🟫 Substrate', '🟫 底床') },
-          { id: 'gear', label: () => L('⚙️ 장비', '⚙️ Gear', '⚙️ 機器') }
+          { id: 'gear', label: () => L('⚙️ 장비', '⚙️ Gear', '⚙️ 機器') },
+          { id: 'layout', label: () => L('🌿 수초·구조물', '🌿 Plants·Rocks', '🌿 水草·素材') }
         ],
         fish: []
       };
@@ -3536,8 +3540,8 @@
       const GUIDE_STEPS = [
         { mode: 'layout', tab: 'tank', label: () => L('수조', 'Tank', '水槽'), next: () => L('수조 크기·수위를 정했으면 바닥재를 골라요', 'Tank and water level set? Pick a substrate next', '水槽と水位が決まったら底床を選びましょう') },
         { mode: 'layout', tab: 'substrate', label: () => L('바닥재', 'Substrate', '底床'), next: () => L('여과기·히터·조명 같은 장비를 골라요', 'Choose a filter, heater and light', 'ろ過器・ヒーター・照明を選びましょう') },
-        { mode: 'layout', tab: 'gear', label: () => L('장비', 'Equipment', '機材'), next: () => L('유목·돌·수초로 레이아웃을 꾸며요', 'Decorate with wood, stones and plants', '流木・石・水草でレイアウトを作りましょう') },
-        { mode: 'layout', tab: 'layout', label: () => L('수초·구조물', 'Plants & hardscape', '水草・素材'), next: () => L('궁합을 확인하며 생물을 들여요', 'Add livestock with compatibility checks', '相性を確かめながら生体を入れましょう') },
+        { mode: 'layout', tab: 'gear', label: () => L('장비', 'Gear', '機器'), next: () => L('유목·돌·수초로 레이아웃을 꾸며요', 'Decorate with wood, stones and plants', '流木・石・水草でレイアウトを作りましょう') },
+        { mode: 'layout', tab: 'layout', label: () => L('수초·구조물', 'Plants·Rocks', '水草·素材'), next: () => L('궁합을 확인하며 생물을 들여요', 'Add livestock with compatibility checks', '相性を確かめながら生体を入れましょう') },
         { mode: 'fish', tab: 'fish', label: () => L('생물', 'Livestock', '生体'), next: () => '' }
       ];
       function guideIndex() {
@@ -8268,13 +8272,14 @@
       function renderFiltrationCheckHTML() {
         const c = state.computed;
         const fc = checkFiltration();
+        const noPickYet = !state.selectedFilterIds.length && !Object.values(state.stockCounts || {}).some(n => n > 0);
         const turnPct = Math.min(100, (c.turnover / 15) * 100);
         const bioPct = Math.min(100, c.stockingPct);
         return `
           <div class="section-block">
             <div class="section-label">
               <span>${L('🧪 여과 능력 체크', '🧪 Filtration Check', '🧪 ろ過能力チェック')}</span>
-              <span class="compat-badge ${fc.level}">${COMPAT_LABEL[fc.level]()}</span>
+              ${noPickYet ? `<span class="compat-badge" style="color:#bae6fd;border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.12)">${L('선택 전', 'Not chosen', '未選択')}</span>` : `<span class="compat-badge ${fc.level}">${COMPAT_LABEL[fc.level]()}</span>`}
             </div>
             <div class="gauge">
               <div class="gauge-label"><span>${L('순환 횟수 (권장 4~10회/h)', 'Turnover (ideal 4–10x/h)', '循環回数（推奨 4〜10回/h）')}</span><strong>${c.turnover}x/h</strong></div>
@@ -8284,9 +8289,11 @@
               <div class="gauge-label"><span>${L('생물 여과 사용률', 'Bio-filter load', '生物ろ過の負荷')}</span><strong>${c.stockingPct}%</strong></div>
               <div class="gauge-track"><div class="gauge-fill ${c.stockingPct > 100 ? 'bad' : (c.stockingPct > 75 ? 'warn' : '')}" style="width:${bioPct}%"></div></div>
             </div>
-            <div class="compat-box ${fc.level}">
+            ${noPickYet
+              ? `<div class="compat-box info"><div class="compat-reason info">• ${L(`실수량 ${c.netL}L 수조예요. 👍 표시된 여과기는 혼자서 권장 순환(시간당 4~10회)을 맞춰요.`, `This tank holds ${c.netL} L net. Filters marked 👍 reach the ideal 4–10 turnovers per hour on their own.`, `実水量${c.netL}Lの水槽です。👍の付いたろ過器は単体で推奨循環（1時間に4〜10回）を満たします。`)}</div></div>`
+              : `<div class="compat-box ${fc.level}">
               ${fc.reasons.map(r => `<div class="compat-reason ${r.level}">• ${r.text}</div>`).join('')}
-            </div>
+            </div>`}
             ${fc.perFilter.length ? `
               <div class="modal-section-title">🛠 ${L('설치 방법 (위 수조에 설치 모습 표시)', 'How to install (shown in the tank above)', '設置方法（上の水槽に表示）')}</div>
               <div class="need-list">
@@ -10252,7 +10259,7 @@
 
         document.getElementById('btnTankInfo').textContent = L('📐 상세', '📐 Details', '📐 詳細');
         document.getElementById('txtHomeLayoutTitle').textContent = L('🪴 레이아웃 변경', '🪴 Change Layout', '🪴 レイアウト変更');
-        document.getElementById('txtHomeLayoutSub').textContent = L('수초·구조물 · 바닥재 · 여과기', 'Plants · Hardscape · Substrate · Filter', '水草・素材 · 底床 · ろ過器');
+        document.getElementById('txtHomeLayoutSub').textContent = L('수조 · 바닥재 · 장비 · 수초·구조물', 'Tank · Substrate · Gear · Plants', '水槽 · 底床 · 機器 · 水草・素材');
         document.getElementById('txtHomeFishTitle').textContent = L('🐟 생물 추가', '🐟 Add Livestock', '🐟 生体を追加');
         document.getElementById('txtHomeFishSub').textContent = L('궁합 확인 · 부족한 장비 안내', 'Compatibility · Missing gear', '相性チェック · 不足機器の案内');
         document.getElementById('btnShopBack').textContent = L('← 홈', '← Home', '← ホーム');
@@ -10495,6 +10502,10 @@
                     <button type="button" class="choice-card ${active ? 'active' : ''}" data-filter-id="${f.id}">
                       <span class="choice-title">${active ? '✅ ' : ''}${loc(f.name)}</span>
                       <span class="choice-meta">${f.lph}L/h · Bio ${f.bio} · ${f.watts}W</span>
+                      ${(() => { const net = Math.max(1, state.computed.netL || 1), t = f.lph / net;
+                        return t >= 4 && t <= 10 ? `<span class="choice-meta" style="color:#6ee7b7">👍 ${L('이 수조에 알맞음', 'Good fit for this tank', 'この水槽に適合')} · ${t.toFixed(1)}${L('회/h', 'x/h', '回/h')}</span>`
+                          : t < 4 ? `<span class="choice-meta" style="color:#fde68a">${L('용량 부족', 'Too small', '容量不足')} · ${t.toFixed(1)}${L('회/h', 'x/h', '回/h')}</span>`
+                          : `<span class="choice-meta" style="color:#93c5fd">${L('물살 강함', 'Strong flow', '水流が強い')} · ${t.toFixed(1)}${L('회/h', 'x/h', '回/h')}</span>`; })()}
                     </button>
                   `;
                 }).join('')}
@@ -10672,7 +10683,7 @@
             { id: 'turtle', label: `🐢 ${L('거북 육지', 'Turtle', 'カメ用')} (${lc('turtle')})` }
           ].filter(c => c.id === 'all' || lc(c.id) > 0);
           container.innerHTML = `
-            <button type="button" class="ps-banner" data-preset-open="1"><span>🎯 ${L('처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', 'Not sure where to start? Try a recommended setup by level', '何から始めるか迷ったら、経験別おすすめセットから')}</span><b>${L('보기 ›', 'Open ›', '見る ›')}</b></button>
+            ${state.guided ? '' : `<button type="button" class="ps-banner" data-preset-open="1"><span>🎯 ${L('처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', 'Not sure where to start? Try a recommended setup by level', '何から始めるか迷ったら、経験別おすすめセットから')}</span><b>${L('보기 ›', 'Open ›', '見る ›')}</b></button>`}
             <div class="sub-tabs">
               ${cats.map(c => `<button type="button" class="sub-tab-btn ${state.layoutCat === c.id ? 'active' : ''}" data-layout-cat="${c.id}">${c.label}</button>`).join('')}
             </div>
@@ -10914,7 +10925,7 @@
             <div class="start-grid">
               <button type="button" class="start-btn primary" data-start="fish">🐟 ${L('추천 세팅', 'Fish setups', 'おすすめセット')}<small>${L('입문·초보·중수·고수', 'Starter to advanced', '入門〜上級')}</small></button>
               <button type="button" class="start-btn primary" data-start="turtle">🐢 ${L('거북이항 추천', 'Turtle setups', 'カメ水槽セット')}<small>${L('머스크·레이저백·테라핀', 'Musk · razorback · terrapin', 'ニオイガメ・カブト・テラピン')}</small></button>
-              <button type="button" class="start-btn" data-start="diy">🌿 ${L('직접 꾸미기', 'Build my own', '自分で作る')}<small>${L('수조 → 바닥재 → 장비 → 생물', 'Tank, gear, plants, fish', '水槽→底床→機材→生体')}</small></button>
+              <button type="button" class="start-btn" data-start="diy">🌿 ${L('직접 꾸미기', 'Build my own', '自分で作る')}<small>${L('수조 → 바닥재 → 장비 → 수초 → 생물', 'Tank → substrate → gear → plants → fish', '水槽→底床→機器→水草→生体')}</small></button>
               <button type="button" class="start-btn" data-start="photo">📷 ${L('사진으로 시작', 'Start from a photo', '写真から始める')}<small>${L('내 어항 사진 불러오기', 'Use a photo of my tank', '水槽の写真を使う')}</small></button>
             </div>
           </div>`;
