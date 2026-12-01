@@ -1724,8 +1724,8 @@
     .intro-mean b { color: #5eead4; font-weight: 800; }
     :root[data-theme="light"] .intro-mean b { color: #0f766e; }
     .intro-skip { position: absolute; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); font: 600 12.5px system-ui, sans-serif; color: inherit; opacity: 0.75; background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
-    .intro .sj-rim { stroke-dasharray: 360; stroke-dashoffset: 360; }
-    .intro .sj-lid { stroke-dasharray: 70; stroke-dashoffset: 70; }
+    .intro .sj-rim { stroke-dasharray: 400; stroke-dashoffset: 400; }
+    .intro .sj-lid { stroke-dasharray: 90; stroke-dashoffset: 90; }
     .intro .sj-water { transform: translateY(62px); }
     .intro .sj-wave { animation: sjWave 2.4s linear infinite; }
     .intro .sj-plant { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 100%; }
@@ -1767,6 +1767,7 @@
       <svg class="intro-logo" viewBox="0 0 120 120" aria-hidden="true">
         <defs>
           <linearGradient id="ijRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+          <linearGradient id="ijLid" gradientUnits="userSpaceOnUse" x1="28" y1="0" x2="92" y2="0"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
           <linearGradient id="ijWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#0e7490"/></linearGradient>
           <clipPath id="ijInner"><rect x="17" y="25" width="86" height="74" rx="13"/></clipPath>
         </defs>
@@ -1784,7 +1785,7 @@
           <circle class="sj-bub b2" cx="85" cy="70" r="1.8" fill="none" stroke="#e0f2fe" stroke-width="1.3"/>
         </g>
         <rect class="sj-rim" x="17" y="25" width="86" height="74" rx="13" fill="none" stroke="url(#ijRim)" stroke-width="6" pathLength="360"/>
-        <path class="sj-lid" d="M28 18 H 92" stroke="url(#ijRim)" stroke-width="5" stroke-linecap="round" pathLength="70"/>
+        <path class="sj-lid" d="M28 18 H 92" stroke="url(#ijLid)" stroke-width="5" stroke-linecap="round" pathLength="70"/>
       </svg>
       <div class="intro-word" id="introWord">수조다</div>
       <div class="intro-sub">SUJODA</div>
@@ -1979,7 +1980,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r56</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r57</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2129,7 +2130,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r56';
+    window.APP_VERSION = '2026.12.01-r57';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
