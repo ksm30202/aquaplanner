@@ -11,7 +11,7 @@ ROOT = '''
 MANUAL = '''header.site .langsw a.on,:root[data-theme="light"] header.site .langsw a.on{color:#fff}
 :root[data-theme="light"] .cta,:root[data-theme="light"] .gt.on,:root[data-theme="light"] .pager button.on{color:#fff}
 :root[data-theme="light"] .gt.on small{color:#cffafe}
-.theme-btn{font:inherit;font-size:13px;line-height:1;padding:3px 8px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);cursor:pointer;margin-left:6px}
+.theme-btn{font:inherit;font-size:13px;line-height:1;padding:4px 9px;min-height:30px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);cursor:pointer;margin-left:6px}
 :root[data-theme="light"] div[role="note"]{background:#ffffff!important;border-color:rgba(3,105,161,.35)!important}
 :root[data-theme="light"] div[role="note"] a{color:#0369a1!important}
 :root[data-theme="light"] div[role="note"] button{color:#475569!important}
