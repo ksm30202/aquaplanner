@@ -14,6 +14,7 @@
   <link rel="canonical" href="https://aquaplanner.kr/" />
   <meta property="og:url" content="https://aquaplanner.kr/" />
   <meta property="og:image" content="https://aquaplanner.kr/img/tr_angelfish.jpg" />
+  <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "아쿠아플래너", "alternateName": ["AquaPlanner", "アクアプランナー"], "url": "https://aquaplanner.kr/", "description": "수초·유목 배치와 물고기·새우·거북이 궁합, 수온·pH, 여과, 전기세까지 미리 계산하는 무료 어항 설계 도구.", "applicationCategory": "LifestyleApplication", "operatingSystem": "Web", "inLanguage": ["ko", "en", "ja"], "isAccessibleForFree": true, "image": "https://aquaplanner.kr/img/tr_angelfish.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "author": {"@type": "Person", "name": "Seongmin Kim"}}, {"@context": "https://schema.org", "@type": "WebSite", "name": "아쿠아플래너", "alternateName": ["AquaPlanner", "アクアプランナー"], "url": "https://aquaplanner.kr/", "inLanguage": ["ko", "en", "ja"]}]</script>
   <link rel="alternate" hreflang="ko" href="https://aquaplanner.kr/" />
   <link rel="alternate" hreflang="en" href="https://aquaplanner.kr/?lang=en" />
   <link rel="alternate" hreflang="ja" href="https://aquaplanner.kr/?lang=ja" />
@@ -1578,7 +1579,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r30</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r31</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1716,7 +1717,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r30';
+    window.APP_VERSION = '2026.12.01-r31';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -9381,7 +9382,7 @@
       }
 
       // ---- fish estimate: small blobs in open water that stand out from the background ----
-      function detectFishInPhoto(floorN) {
+      function detectFishInPhoto(floorN, hardBoxes = []) {
         const img = photo.img;
         if (!img) return [];
         const t = photo._tank || { w: 600, h: 360 };
@@ -9392,11 +9393,20 @@
         cx.imageSmoothingQuality = 'high';
         cx.drawImage(img, dr.x * FW / t.w, dr.y * FH / t.h, dr.w * FW / t.w, dr.h * FH / t.h);
         const d = cx.getImageData(0, 0, FW, FH).data;
+        const raw = new Uint8ClampedArray(d);   // white balance turns brown bodies grey-blue, so judge "brown" on the original colours
         normalizePhotoColors(d);
         const bg = learnBackground(d, FW, FH);
         const bgV = bg ? Math.max(bg[0], bg[1], bg[2]) / 255 : 0.25;
         const yMax = Math.min(FH, Math.round(FH * Math.min(0.97, floorN - 0.02)));
-        const cand = new Uint8Array(FW * FH), hsv = new Array(FW * FH);
+        const yMaxLow = Math.min(FH, Math.round(FH * Math.min(0.99, floorN + 0.04)));   // loaches lie on the substrate line
+        const cand = new Uint8Array(FW * FH), candB = new Uint8Array(FW * FH), hsv = new Array(FW * FH), brownPx = new Uint8Array(FW * FH);
+        // substrate colour (just below the floor line): brown pixels that match it are sand/soil, not a fish
+        let subRGB = null;
+        { let n = 0, sr = 0, sg = 0, sb = 0;
+          for (let y = Math.round(FH * Math.min(0.98, floorN + 0.04)); y < Math.min(FH, Math.round(FH * Math.min(1, floorN + 0.1))); y++)
+            for (let x = 0; x < FW; x += 2) { const p = (y * FW + x) * 4; sr += raw[p]; sg += raw[p + 1]; sb += raw[p + 2]; n++; }
+          if (n) subRGB = [sr / n, sg / n, sb / n]; }
+        const isBrown = (q) => q[0] >= 15 && q[0] <= 48 && q[1] >= 0.3 && q[1] <= 0.75 && q[2] >= 0.22 && q[2] <= 0.68;
         // local surroundings (box mean, radius ~6 cells) so light beams and gradients don't count as fish
         const IW = FW + 1, ir = new Float64Array(IW * (FH + 1)), ig = new Float64Array(IW * (FH + 1)), ib = new Float64Array(IW * (FH + 1));
         for (let y = 0; y < FH; y++) {
@@ -9415,7 +9425,7 @@
           const box = (A) => (A[yb * IW + xb] - A[ya * IW + xb] - A[yb * IW + xa] + A[ya * IW + xa]) / n;
           return [box(ir), box(ig), box(ib)];
         };
-        for (let y = Math.round(FH * 0.05); y < yMax; y++) for (let x = 0; x < FW; x++) {
+        for (let y = Math.round(FH * 0.05); y < yMaxLow; y++) for (let x = 0; x < FW; x++) {
           const i = y * FW + x, p = i * 4;
           if (d[p + 3] < 128) continue;
           const hv = rgbToHsv(d[p], d[p + 1], d[p + 2]);
@@ -9429,7 +9439,14 @@
           const dLocal = Math.hypot(d[p] - lm[0], d[p + 1] - lm[1], d[p + 2] - lm[2]);
           const bright = hv[2] > 0.35 && hv[2] - lmV > 0.12;
           const vivid = hv[1] > 0.45 && hv[2] > 0.3 && (cl === 'red' || (hv[0] >= 170 && hv[0] <= 260) || (hv[0] >= 35 && hv[0] < 65)) && dLocal > 32;
-          if ((bright || vivid) && dist > 40) cand[i] = 1;
+          // brown bodies (loaches, gobies, crucian carp) are darker than the water, so test them separately,
+          // skipping areas already read as driftwood/stone
+          const rawHv = rgbToHsv(raw[p], raw[p + 1], raw[p + 2]);
+          if (isBrown(hv) || isBrown(rawHv)) brownPx[i] = 1;
+          const earthy = brownPx[i] && dLocal > 26 && !(subRGB && Math.hypot(raw[p] - subRGB[0], raw[p + 1] - subRGB[1], raw[p + 2] - subRGB[2]) < 30)
+            && !hardBoxes.some(bx => bx && x / FW >= bx[0] && x / FW <= bx[2] && y / FH >= bx[1] && y / FH <= bx[3]);
+          if (y < yMax && (bright || vivid) && dist > 40) cand[i] = 1;
+          else if (earthy) candB[i] = 1;
         }
         const dims = getTankDims();
         const seen = new Uint8Array(FW * FH);
@@ -9437,13 +9454,14 @@
         for (let i = 0; i < FW * FH; i++) {
           if (!cand[i] || seen[i]) continue;
           const st = [i]; seen[i] = 1;
-          let x0 = FW, x1 = 0, y0 = FH, y1 = 0, n = 0, white = 0, blue = 0, red = 0, orange = 0, yellow = 0;
+          let x0 = FW, x1 = 0, y0 = FH, y1 = 0, n = 0, white = 0, blue = 0, red = 0, orange = 0, yellow = 0, grey = 0;
           while (st.length) {
             const j = st.pop(), x = j % FW, y = (j / FW) | 0;
             n++;
             if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
             const [h, s, v] = hsv[j];
             if (s < 0.28 && v > 0.55) white++;
+            else if (s < 0.28 && v > 0.3) grey++;
             else if (h >= 175 && h <= 255 && s > 0.35) blue++;
             else if ((h <= 20 || h >= 335) && s > 0.45) red++;
             else if (h > 20 && h <= 40 && s > 0.45) orange++;
@@ -9473,6 +9491,10 @@
           else if (f(blue) >= 0.4 && f(red) >= 0.04 && tall < 0.6) id = 'tr_neon';           // slim blue fish with a red tail
           else if (f(white) >= 0.45 && cyN > floorN - 0.14 && tall < 0.7) id = 'tr_cory_panda'; // pale fish on the bottom
           else if (pale >= 0.4 && tall >= 0.75 && lenCm >= 3.5) id = 'tr_angelfish';   // tall, flat, pale body with long fins
+          else if (f(white) + f(grey) + f(red) + f(orange) >= 0.55 && tall >= 0.4 && tall < 0.75 && lenCm >= 4 && lenCm < 11)
+            id = lenCm < 7 ? 'kr_rosy_bitterling' : 'kr_lanceolate_bitterling';                 // deep, flat silvery body (bitterlings)
+          else if (f(white) + f(grey) >= 0.55 && tall < 0.45 && lenCm >= 4.5)                      // slim silver Korean minnows
+            id = lenCm < 6 ? 'kr_dwarf_minnow' : (lenCm < 9.5 ? 'kr_slender_gudgeon' : 'kr_pale_chub');
           else if (f(white) >= 0.45) id = lenCm < 5 ? 'tr_white_cloud' : 'kr_pale_chub';
           else if (f(red) >= 0.4) id = lenCm < 6 ? 'tr_cherry_barb' : 'tr_swordtail';
           else if (f(orange) >= 0.35) id = lenCm < 3.5 ? 'tr_ember' : (lenCm < 9 ? 'tr_platy' : 'tr_goldfish');
@@ -9480,6 +9502,40 @@
           else if (f(blue) >= 0.35 && n >= 8 && tall >= 0.25 && tall < 0.7) id = lenCm < 4 ? 'tr_green_neon' : 'tr_dwarf_gourami';
           if (!id || !SPECIES.find(sp => sp.id === id)) continue;
           blobs.push({ id, n, x: (x0 + bw / 2) / FW, y: (y0 + bh / 2) / FH });
+        }
+        // second pass: brown bodies only (kept apart so they don't merge with bright blobs, sand edges or wood)
+        for (let i = 0; i < FW * FH; i++) {
+          if (!candB[i] || seen[i]) continue;
+          const st = [i]; seen[i] = 1;
+          let x0 = FW, x1 = 0, y0 = FH, y1 = 0, n = 0;
+          while (st.length) {
+            const j = st.pop(), x = j % FW, y = (j / FW) | 0;
+            n++;
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
+              const xx = x + dx, yy = y + dy;
+              if (xx < 0 || xx >= FW || yy < 0 || yy >= FH) continue;
+              const q = yy * FW + xx;
+              if (candB[q] && !seen[q]) { seen[q] = 1; st.push(q); }
+            }
+          }
+          const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+          const wCm = bw / FW * dims.w, hCm = bh / FH * dims.h, cyN = (y0 + bh / 2) / FH;
+          // loaches resting side by side on the bottom merge into one long, thin strip: split it by a typical body length
+          const pieces = cyN > floorN - 0.2 && hCm < 3.2 && wCm > 14 ? Math.min(8, Math.round(wCm / 9)) : 1;
+          if (n < 5 || bw / pieces > FW * 0.2 || bh > FH * 0.25 || n / (bw * bh) < 0.35) continue;   // thin twigs and big wood areas are not fish
+          // the visible edge of a bigger brown object (rock, wood, leaf litter) has more brown right above it; a fish has water there
+          { let above = 0, tot = 0;
+            for (let yy = Math.max(0, y0 - 3); yy < y0; yy++) for (let xx = x0; xx <= x1; xx++) { tot++; if (brownPx[yy * FW + xx]) above++; }
+            if (tot && above / tot > 0.4) continue; }
+          const lenCm = Math.max(wCm / pieces, hCm);
+          const tall = hCm / Math.max(0.5, wCm / pieces);
+          let id = null;
+          if (cyN > floorN - 0.2 && tall >= 0.08 && tall < 0.32 && lenCm >= 4 && lenCm < 20)          // brown, slim, on the bottom
+            id = lenCm < 7 ? 'kr_eight_barbel_loach' : (lenCm < 12 ? 'kr_spined_loach' : 'kr_loach');
+          else if (tall >= 0.35 && tall < 0.75 && lenCm >= 7 && lenCm < 25 && n >= 12) id = 'kr_crucian';
+          if (!id || !SPECIES.find(sp => sp.id === id)) continue;
+          for (let k = 0; k < pieces; k++) blobs.push({ id, n: n / pieces, x: (x0 + bw * (k + 0.5) / pieces) / FW, y: (y0 + bh / 2) / FH });
         }
         // fish swimming close together merge into one blob: estimate how many by size vs. a typical single fish
         const groups = {};
@@ -9668,7 +9724,7 @@
         const pr = analyzePhotoLayout();
         if (!pr) return;
         pr.on = pr.items.map(() => true);
-        try { pr.fish = detectFishInPhoto(pr.floor); } catch (_) { pr.fish = []; }
+        try { pr.fish = detectFishInPhoto(pr.floor, pr.items.filter(it => it.kind === 'hardscape').map(it => it.box)); } catch (_) { pr.fish = []; }
         pr.fishOn = pr.fish.map(() => true);
         pr.useSub = !!pr.subGuess && pr.subGuess !== state.substrateId;
         photo.proposal = pr;
