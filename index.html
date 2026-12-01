@@ -1583,7 +1583,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r32</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r33</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1721,7 +1721,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r32';
+    window.APP_VERSION = '2026.12.01-r33';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -1925,21 +1925,25 @@
       // 2. CATALOG DATA (TANKS, SUBSTRATES, FILTERS, HEATERS, LIGHTS)
       // =========================================================================
       const TANK_PRESETS = [
-        { id: 'cube20', name: { ko: '20 큐브 (20×20×20)', en: '20 Cube (20×20×20)', ja: '20キューブ (20×20×20)' }, w: 20, d: 20, h: 20 },
-        { id: 'nano30', name: { ko: '30 큐브 (30×30×30)', en: '30 Cube (30×30×30)', ja: '30キューブ (30×30×30)' }, w: 30, d: 30, h: 30 },
-        { id: 'cube45', name: { ko: '45 큐브 (45×45×45)', en: '45 Cube (45×45×45)', ja: '45キューブ (45×45×45)' }, w: 45, d: 45, h: 45 },
-        { id: 'cube60', name: { ko: '60 큐브 (60×60×60)', en: '60 Cube (60×60×60)', ja: '60キューブ (60×60×60)' }, w: 60, d: 60, h: 60 },
-        { id: 'tank30', name: { ko: '1자 소형 (30×20×25)', en: '30 Standard (30×20×25)', ja: '30cm水槽 (30×20×25)' }, w: 30, d: 20, h: 25 },
-        { id: 'tank45', name: { ko: '1.5자 (45×30×30)', en: '45 Standard (45×30×30)', ja: '45cm水槽 (45×30×30)' }, w: 45, d: 30, h: 30 },
-        { id: 'tank60', name: { ko: '2자 표준 (60×30×36)', en: '60 Standard (60×30×36)', ja: '60cm規格水槽 (60×30×36)' }, w: 60, d: 30, h: 36 },
-        { id: 'tank60w', name: { ko: '2자 광폭 (60×45×45)', en: '60 Wide (60×45×45)', ja: '60cmワイド (60×45×45)' }, w: 60, d: 45, h: 45 },
-        { id: 'tank60xw', name: { ko: '2자 초광폭 (60×60×45)', en: '60 Extra-wide (60×60×45)', ja: '60cmスーパーワイド (60×60×45)' }, w: 60, d: 60, h: 45 },
-        { id: 'tank90', name: { ko: '3자 표준 (90×45×45)', en: '90 Standard (90×45×45)', ja: '90cm水槽 (90×45×45)' }, w: 90, d: 45, h: 45 },
-        { id: 'tank90w', name: { ko: '3자 광폭 (90×60×45)', en: '90 Wide (90×60×45)', ja: '90cmワイド (90×60×45)' }, w: 90, d: 60, h: 45 },
-        { id: 'tank120', name: { ko: '4자 표준 (120×45×45)', en: '120 Standard (120×45×45)', ja: '120cm水槽 (120×45×45)' }, w: 120, d: 45, h: 45 },
-        { id: 'tank120w', name: { ko: '4자 광폭 (120×60×50)', en: '120 Wide (120×60×50)', ja: '120cmワイド (120×60×50)' }, w: 120, d: 60, h: 50 },
-        { id: 'tank150', name: { ko: '5자 대형 (150×60×60)', en: '150 Large (150×60×60)', ja: '150cm大型水槽 (150×60×60)' }, w: 150, d: 60, h: 60 },
-        { id: 'custom', name: { ko: '사용자 정의 규격', en: 'Custom Dimensions', ja: 'カスタム寸法' }, w: 60, d: 30, h: 36 }
+        { id: 'cube20', group: 'cube', name: { ko: '20 큐브 (20×20×20)', en: '20 Cube (20×20×20)', ja: '20キューブ (20×20×20)' }, w: 20, d: 20, h: 20 },
+        { id: 'nano30', group: 'cube', name: { ko: '30 큐브 (30×30×30)', en: '30 Cube (30×30×30)', ja: '30キューブ (30×30×30)' }, w: 30, d: 30, h: 30 },
+        { id: 'cube45', group: 'cube', name: { ko: '45 큐브 (45×45×45)', en: '45 Cube (45×45×45)', ja: '45キューブ (45×45×45)' }, w: 45, d: 45, h: 45 },
+        { id: 'cube60', group: 'cube', name: { ko: '60 큐브 (60×60×60)', en: '60 Cube (60×60×60)', ja: '60キューブ (60×60×60)' }, w: 60, d: 60, h: 60 },
+        { id: 'tank30', group: 'std', name: { ko: '1자 소형 (30×20×25)', en: '30 Standard (30×20×25)', ja: '30cm水槽 (30×20×25)' }, w: 30, d: 20, h: 25 },
+        { id: 'tank45', group: 'std', name: { ko: '1.5자 (45×30×30)', en: '45 Standard (45×30×30)', ja: '45cm水槽 (45×30×30)' }, w: 45, d: 30, h: 30 },
+        { id: 'tank60', group: 'std', name: { ko: '2자 표준 (60×30×36)', en: '60 Standard (60×30×36)', ja: '60cm規格水槽 (60×30×36)' }, w: 60, d: 30, h: 36 },
+        { id: 'tank60w', group: 'wide', name: { ko: '2자 광폭 (60×45×45)', en: '60 Wide (60×45×45)', ja: '60cmワイド (60×45×45)' }, w: 60, d: 45, h: 45 },
+        { id: 'tank60xw', group: 'wide', name: { ko: '2자 초광폭 (60×60×45)', en: '60 Extra-wide (60×60×45)', ja: '60cmスーパーワイド (60×60×45)' }, w: 60, d: 60, h: 45 },
+        { id: 'tank90', group: 'std', name: { ko: '3자 표준 (90×45×45)', en: '90 Standard (90×45×45)', ja: '90cm水槽 (90×45×45)' }, w: 90, d: 45, h: 45 },
+        { id: 'tank90w', group: 'wide', name: { ko: '3자 광폭 (90×60×45)', en: '90 Wide (90×60×45)', ja: '90cmワイド (90×60×45)' }, w: 90, d: 60, h: 45 },
+        { id: 'tank120', group: 'std', name: { ko: '4자 표준 (120×45×45)', en: '120 Standard (120×45×45)', ja: '120cm水槽 (120×45×45)' }, w: 120, d: 45, h: 45 },
+        { id: 'tank120w', group: 'wide', name: { ko: '4자 광폭 (120×60×50)', en: '120 Wide (120×60×50)', ja: '120cmワイド (120×60×50)' }, w: 120, d: 60, h: 50 },
+        { id: 'tank150', group: 'std', name: { ko: '5자 대형 (150×60×60)', en: '150 Large (150×60×60)', ja: '150cm大型水槽 (150×60×60)' }, w: 150, d: 60, h: 60 },
+        { id: 'tank45s', group: 'slim', name: { ko: '1.5자 슬림 (45×20×25)', en: '45 Slim (45×20×25)', ja: '45cmスリム (45×20×25)' }, w: 45, d: 20, h: 25 },
+        { id: 'tank60s', group: 'slim', name: { ko: '2자 슬림 (60×20×30)', en: '60 Slim (60×20×30)', ja: '60cmスリム (60×20×30)' }, w: 60, d: 20, h: 30 },
+        { id: 'tank90s', group: 'slim', name: { ko: '3자 슬림 (90×30×36)', en: '90 Slim (90×30×36)', ja: '90cmスリム (90×30×36)' }, w: 90, d: 30, h: 36 },
+        { id: 'tank120s', group: 'slim', name: { ko: '4자 슬림 (120×30×40)', en: '120 Slim (120×30×40)', ja: '120cmスリム (120×30×40)' }, w: 120, d: 30, h: 40 },
+        { id: 'custom', group: 'custom', name: { ko: '사용자 정의 규격', en: 'Custom Dimensions', ja: 'カスタム寸法' }, w: 60, d: 30, h: 36 }
       ];
 
       const SUBSTRATES = [
@@ -3378,8 +3382,20 @@
               <span>${isEn ? 'Tank Dimensions' : (isJa ? '水槽サイズ選択' : '어항 규격 선택')}</span>
               <span>${isEn ? 'Net' : (isJa ? '実水量' : '실수량')} ${state.computed.netL}L</span>
             </div>
+            ${(() => {
+              const cur = TANK_PRESETS.find(x => x.id === state.tankPresetId);
+              const grp = state.tankGroup || cur?.group || 'std';
+              const groups = [['cube', L('🧊 큐브', '🧊 Cube', '🧊 キューブ')], ['std', L('▭ 표준(자)', '▭ Standard', '▭ 規格')], ['wide', L('⬛ 광폭', '⬛ Wide', '⬛ ワイド')], ['slim', L('▯ 슬림', '▯ Slim', '▯ スリム')], ['custom', L('✏️ 직접 입력', '✏️ Custom', '✏️ 自由入力')]];
+              const note = { cube: L('가로·깊이·높이가 같은 정육면체 · 작은 공간·수초 레이아웃용', 'Same width, depth and height · compact spaces and planted layouts', '幅・奥行・高さが同じ立方体 · 省スペース・水草レイアウト向け'),
+                std: L('1자=30cm, 2자=60cm… 가장 흔한 직사각형 규격', '1 ja = 30 cm, 2 ja = 60 cm… the most common rectangular sizes', '1尺=30cm、2尺=60cm…最も一般的な長方形'),
+                wide: L('깊이(앞뒤)가 넓어 레이아웃 원근감·거북이항에 유리', 'Extra front-to-back depth for perspective in layouts and for turtles', '奥行きが広くレイアウトの奥行き感やカメ水槽に有利'),
+                slim: L('깊이가 얕아 좁은 선반·책상 위에 두기 좋음', 'Shallow depth for narrow shelves and desks', '奥行きが浅く狭い棚や机の上に置きやすい'),
+                custom: L('가로·깊이·높이를 직접 입력', 'Enter width, depth and height yourself', '幅・奥行・高さを直接入力') }[grp];
+              return `<div class="sub-tabs">${groups.map(([g, lb]) => `<button type="button" class="sub-tab-btn ${grp === g ? 'active' : ''}" data-tank-group="${g}">${lb}</button>`).join('')}</div>
+                <p class="choice-meta" style="margin:2px 0 8px">${note}${cur && cur.group !== grp ? ` · ${L('현재', 'Now', '現在')}: ${loc(cur.name)}` : ''}</p>`;
+            })()}
             <div class="grid-2">
-              ${TANK_PRESETS.map(tp => `
+              ${TANK_PRESETS.filter(tp => tp.group === (state.tankGroup || TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || 'std')).map(tp => `
                 <button type="button" class="choice-card ${state.tankPresetId === tp.id ? 'active' : ''}" data-tank-preset="${tp.id}">
                   <span class="choice-title">${loc(tp.name)}</span>
                   <span class="choice-meta">${tp.id === 'custom' ? (isEn ? 'W × D × H input' : (isJa ? '幅・奥行・高さを入力' : '가로·세로·높이 직접 입력')) : `${((tp.w * tp.d * tp.h) / 1000).toFixed(1)}L`}</span>
@@ -11112,8 +11128,14 @@
           const compatToggle = e.target.closest('[data-fish-compat-toggle]');
           if (compatToggle) { state.fishCompatOnly = !state.fishCompatOnly; renderControlTab(); return; }
 
+          const tankGrpBtn = e.target.closest('[data-tank-group]');
+          if (tankGrpBtn) {
+            state.tankGroup = tankGrpBtn.dataset.tankGroup;
+            if (state.tankGroup === 'custom') { state.tankPresetId = 'custom'; recalcAndRenderAll(true); } else renderControlTab();
+            return;
+          }
           const tankBtn = e.target.closest('[data-tank-preset]');
-          if (tankBtn) { state.tankPresetId = tankBtn.dataset.tankPreset; recalcAndRenderAll(true); return; }
+          if (tankBtn) { state.tankPresetId = tankBtn.dataset.tankPreset; state.tankGroup = null; recalcAndRenderAll(true); return; }
 
           const subBtn = e.target.closest('[data-substrate]');
           if (subBtn) {
