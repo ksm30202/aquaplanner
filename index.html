@@ -7,7 +7,7 @@
     /* theme: saved choice (aq_theme) > device setting; set before first paint */
     (function () { try { var t = localStorage.getItem('aq_theme'); if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); } })();
   </script>
-  <title>아쿠아플래너 | 어항 레이아웃·물고기 생태 시뮬레이터</title>
+  <title>수조다 | 어항 레이아웃·물고기 생태 시뮬레이터</title>
   <meta name="google-site-verification" content="XwX7hGdrW_X2k-45K0xhMlYtGEHuKNYO5XNcbMKLKm0" />
   <meta name="naver-site-verification" content="909f4d72afa3394adc150dd0648e4ad2140859e0" />
   <meta name="naver-site-verification" content="3e7902c1821473a9cb1c5d551193b0ae93e2aa8e" />
@@ -15,16 +15,16 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%A0%3C/text%3E%3C/svg%3E" />
   <meta name="theme-color" content="#040914" />
   <meta property="og:type" content="website" />
-  <link rel="canonical" href="https://aquaplanner.kr/" />
-  <meta property="og:url" content="https://aquaplanner.kr/" />
-  <meta property="og:image" content="https://aquaplanner.kr/img/tr_angelfish.jpg" />
-  <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "아쿠아플래너", "alternateName": ["AquaPlanner", "アクアプランナー"], "url": "https://aquaplanner.kr/", "description": "수초·유목 배치와 물고기·새우·거북이 궁합, 수온·pH, 여과, 전기세까지 미리 계산하는 무료 어항 설계 도구.", "applicationCategory": "LifestyleApplication", "operatingSystem": "Web", "inLanguage": ["ko", "en", "ja"], "isAccessibleForFree": true, "image": "https://aquaplanner.kr/img/tr_angelfish.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "author": {"@type": "Person", "name": "Seongmin Kim"}}, {"@context": "https://schema.org", "@type": "WebSite", "name": "아쿠아플래너", "alternateName": ["AquaPlanner", "アクアプランナー"], "url": "https://aquaplanner.kr/", "inLanguage": ["ko", "en", "ja"]}]</script>
-  <link rel="alternate" hreflang="ko" href="https://aquaplanner.kr/" />
-  <link rel="alternate" hreflang="en" href="https://aquaplanner.kr/?lang=en" />
-  <link rel="alternate" hreflang="ja" href="https://aquaplanner.kr/?lang=ja" />
-  <link rel="alternate" hreflang="x-default" href="https://aquaplanner.kr/" />
-  <meta property="og:site_name" content="아쿠아플래너 AquaPlanner" />
-  <meta property="og:title" content="아쿠아플래너 | 어항 레이아웃·물고기 생태 시뮬레이터" />
+  <link rel="canonical" href="https://sujoda.kr/" />
+  <meta property="og:url" content="https://sujoda.kr/" />
+  <meta property="og:image" content="https://sujoda.kr/img/tr_angelfish.jpg" />
+  <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "수조다", "alternateName": ["Sujoda", "スジョダ"], "url": "https://sujoda.kr/", "description": "수초·유목 배치와 물고기·새우·거북이 궁합, 수온·pH, 여과, 전기세까지 미리 계산하는 무료 어항 설계 도구.", "applicationCategory": "LifestyleApplication", "operatingSystem": "Web", "inLanguage": ["ko", "en", "ja"], "isAccessibleForFree": true, "image": "https://sujoda.kr/img/tr_angelfish.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "author": {"@type": "Person", "name": "Seongmin Kim"}}, {"@context": "https://schema.org", "@type": "WebSite", "name": "수조다", "alternateName": ["Sujoda", "スジョダ"], "url": "https://sujoda.kr/", "inLanguage": ["ko", "en", "ja"]}]</script>
+  <link rel="alternate" hreflang="ko" href="https://sujoda.kr/" />
+  <link rel="alternate" hreflang="en" href="https://sujoda.kr/?lang=en" />
+  <link rel="alternate" hreflang="ja" href="https://sujoda.kr/?lang=ja" />
+  <link rel="alternate" hreflang="x-default" href="https://sujoda.kr/" />
+  <meta property="og:site_name" content="수조다 Sujoda" />
+  <meta property="og:title" content="수조다 | 어항 레이아웃·물고기 생태 시뮬레이터" />
   <meta property="og:description" content="수초·유목 배치와 물고기·새우·거북이 궁합, 수온·pH, 여과, 전기세까지 미리 계산하는 무료 어항 설계 도구." />
   <meta name="twitter:card" content="summary" />
   <!-- ===================== Google AdSense 설정 =====================
@@ -599,6 +599,8 @@
     .lang-pill.on { background: #0e7490; color: #fff; border-color: #22d3ee; font-weight: 700; }
     .theme-icon-btn { margin-left: 0; font-size: 13px; padding: 4px 8px; min-height: 30px; }
     .lang-compact { padding: 4px 6px; min-height: 30px; font-size: 12px; max-width: 84px; }
+    .brand-name { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin-bottom: 1px; font-size: 11.5px; color: var(--muted); }
+    .brand-name b { font-size: 14px; font-weight: 900; color: var(--teal); letter-spacing: 0.02em; }
     .autosave-btn.on { border-color: #2dd4bf; color: #99f6e4; background: rgba(13, 148, 136, 0.22); }
     .autosave-notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: #d6dee9; line-height: 1.55; }
     .shop-back-bottom { display: block; width: 100%; margin: 10px 0 4px; padding: 11px; }
@@ -1689,6 +1691,7 @@
         <div class="brand">
           <div class="brand-icon">🐠</div>
           <div>
+            <div class="brand-name"><b id="txtBrandName">수조다</b><span id="txtBrandMeaning">수조(어항)를 다 담다 · 수조를 디자인하다</span></div>
             <h1 class="brand-title">
               <span id="txtBrandTitle">어항 레이아웃 & 물고기 생태 시뮬레이터</span>
               <span class="app-topbar">
@@ -1832,7 +1835,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r47</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r48</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1982,7 +1985,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r47';
+    window.APP_VERSION = '2026.12.01-r48';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -10572,6 +10575,8 @@
         document.getElementById('btnShopBackBottom').textContent = L('← 홈으로', '← Back to home', '← ホームへ');
         updateAutoSaveButton();
         updateThemeButton();
+        document.getElementById('txtBrandName').textContent = L('수조다', 'Sujoda', 'Sujoda（スジョダ）');
+        document.getElementById('txtBrandMeaning').textContent = L('수조(어항)를 다 담다 · 수조를 디자인하다', 'Korean for “all of the tank” · plan and design your aquarium', '韓国語で「水槽をまるごと」· 水槽をデザインする');
         document.getElementById('txtAutoSaveTitle').textContent = L('⟳ 자동 저장 켜기', '⟳ Turn on auto-save', '⟳ 自動保存をオン');
         document.getElementById('btnAutoSaveCancel').textContent = L('취소', 'Cancel', 'キャンセル');
         document.getElementById('btnAutoSaveOn').textContent = L('주의 사항 확인, 켜기', 'Got it, turn on', '確認してオン');

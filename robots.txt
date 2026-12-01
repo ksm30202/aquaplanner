@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /tools/
 
-Sitemap: https://aquaplanner.kr/sitemap.xml
+Sitemap: https://sujoda.kr/sitemap.xml
