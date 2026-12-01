@@ -1784,9 +1784,10 @@
       if (!el) return;
       try {
         if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
+        var force = /[?&]intro=1\b/.test(location.search);   // ?intro=1 always plays it (for checking)
         var sv = null; try { sv = JSON.parse(localStorage.getItem('aquarium_sim_save_v2') || 'null'); } catch (e) {}
-        if (sv && ((sv.hardscapeItems || []).length || (sv.plantItems || []).length || Object.keys(sv.stockCounts || {}).some(function (k) { return sv.stockCounts[k] > 0; }))) return;   // a set-up tank opens straight away
-        if (sessionStorage.getItem('aq_intro_seen')) return;
+        if (!force && sv && ((sv.hardscapeItems || []).length || (sv.plantItems || []).length || Object.keys(sv.stockCounts || {}).some(function (k) { return sv.stockCounts[k] > 0; }))) return;   // a set-up tank opens straight away
+        if (!force && sessionStorage.getItem('aq_intro_seen')) return;
         sessionStorage.setItem('aq_intro_seen', '1');
       } catch (e) { return; }
       var ok = function (v) { return v === 'ko' || v === 'en' || v === 'ja'; };
@@ -1963,7 +1964,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r52</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r53</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2113,7 +2114,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r52';
+    window.APP_VERSION = '2026.12.01-r53';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
