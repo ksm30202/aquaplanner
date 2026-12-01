@@ -15,6 +15,10 @@ MANUAL = '''header.site .langsw a.on,:root[data-theme="light"] header.site .lang
 :root[data-theme="light"] div[role="note"]{background:#ffffff!important;border-color:rgba(3,105,161,.35)!important}
 :root[data-theme="light"] div[role="note"] a{color:#0369a1!important}
 :root[data-theme="light"] div[role="note"] button{color:#475569!important}
+figure.ph{margin:18px 0}figure.ph img{display:block;max-width:100%;width:auto;height:auto;max-height:460px;margin:0 auto;border-radius:12px;border:1px solid var(--border)}
+figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin-top:6px;text-align:center}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:14px 0}.ph-grid figure.ph{margin:0}.ph-grid figure.ph img{width:100%;height:220px;object-fit:cover}
+.ph-note{color:var(--muted);font-size:.84rem}
 '''
 BTN = '<button type="button" class="theme-btn" data-theme-toggle aria-label="theme">☀️</button>'
 JS = '''<script>
