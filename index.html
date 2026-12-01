@@ -8,6 +8,7 @@
     (function () { try { var t = localStorage.getItem('aq_theme'); if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); } })();
   </script>
   <title>수조다 | 어항 레이아웃·물고기 생태 시뮬레이터</title>
+  <meta name="google-site-verification" content="0Zw4kUuHKGwWxtPdtoghcVCqr_IJZIx4NJ2a6SRWVOk" />
   <meta name="google-site-verification" content="XwX7hGdrW_X2k-45K0xhMlYtGEHuKNYO5XNcbMKLKm0" />
   <meta name="naver-site-verification" content="909f4d72afa3394adc150dd0648e4ad2140859e0" />
   <meta name="naver-site-verification" content="3e7902c1821473a9cb1c5d551193b0ae93e2aa8e" />
@@ -1835,7 +1836,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r48</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r49</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1985,7 +1986,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r48';
+    window.APP_VERSION = '2026.12.01-r49';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
