@@ -600,8 +600,17 @@
     .lang-pill.on { background: #0e7490; color: #fff; border-color: #22d3ee; font-weight: 700; }
     .theme-icon-btn { margin-left: 0; font-size: 13px; padding: 4px 8px; min-height: 30px; }
     .lang-compact { padding: 4px 6px; min-height: 30px; font-size: 12px; max-width: 84px; }
-    .brand-name { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin-bottom: 1px; font-size: 11.5px; color: var(--muted); }
-    .brand-name b { font-size: 14px; font-weight: 900; color: var(--teal); letter-spacing: 0.02em; }
+    .brand-text { min-width: 0; flex: 1 1 auto; }
+    .brand #txtBrandName { font-size: 19px; font-weight: 900; letter-spacing: 0.03em; color: var(--teal); }
+    .brand-meaning { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .app-topbar { flex-shrink: 0; align-self: center; }
+    @media (max-width: 640px) {
+      .brand-sub { display: none; }
+      .pinned-tank-title { display: none; }
+      .bm-more { display: none; }
+      .pinned-tank-head { margin-bottom: 4px; }
+    }
     .autosave-btn.on { border-color: #2dd4bf; color: #99f6e4; background: rgba(13, 148, 136, 0.22); }
     .autosave-notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: #d6dee9; line-height: 1.55; }
     .shop-back-bottom { display: block; width: 100%; margin: 10px 0 4px; padding: 11px; }
@@ -1408,7 +1417,7 @@
       /* one tidy row: language · save · load · reset */
       .header-actions {
         display: grid;
-        grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.25fr);
         gap: 5px;
         width: 100%;
         align-items: stretch;
@@ -1775,6 +1784,8 @@
       if (!el) return;
       try {
         if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
+        var sv = null; try { sv = JSON.parse(localStorage.getItem('aquarium_sim_save_v2') || 'null'); } catch (e) {}
+        if (sv && ((sv.hardscapeItems || []).length || (sv.plantItems || []).length || Object.keys(sv.stockCounts || {}).some(function (k) { return sv.stockCounts[k] > 0; }))) return;   // a set-up tank opens straight away
         if (sessionStorage.getItem('aq_intro_seen')) return;
         sessionStorage.setItem('aq_intro_seen', '1');
       } catch (e) { return; }
@@ -1809,27 +1820,25 @@
       <div class="header-inner">
         <div class="brand">
           <div class="brand-icon"><img src="img/logo.svg" alt="" width="40" height="40"></div>
-          <div>
-            <div class="brand-name"><b id="txtBrandName">수조다</b><span id="txtBrandMeaning">수조(어항)를 다 담다 · 수조를 디자인하다</span></div>
-            <h1 class="brand-title">
-              <span id="txtBrandTitle">어항 레이아웃 & 물고기 생태 시뮬레이터</span>
-              <span class="app-topbar">
-                <select id="selLang" class="lang-select lang-compact" aria-label="Language">
-                  <option value="ko">🇰🇷 KO</option>
-                  <option value="en">🇺🇸 EN</option>
-                  <option value="ja">🇯🇵 JA</option>
-                </select>
-                <button id="btnTheme" class="theme-icon-btn" type="button">☀️</button>
-              </span>
-            </h1>
+          <div class="brand-text">
+            <h1 class="brand-title"><span id="txtBrandName">수조다</span><span id="txtBrandTitle" class="sr-only">어항 레이아웃 & 물고기 생태 시뮬레이터</span></h1>
+            <div class="brand-meaning"><span id="txtBrandMeaning">수조(어항)를 다 담다</span><span id="txtBrandMeaning2" class="bm-more"> · 어항 설계 시뮬레이터</span></div>
             <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · {N}종 생물 · 질소 사이클 & 이끼 관리</div>
           </div>
+          <span class="app-topbar">
+            <select id="selLang" class="lang-select lang-compact" aria-label="Language">
+              <option value="ko">🇰🇷 KO</option>
+              <option value="en">🇺🇸 EN</option>
+              <option value="ja">🇯🇵 JA</option>
+            </select>
+            <button id="btnTheme" class="theme-icon-btn" type="button">☀️</button>
+          </span>
         </div>
         <div class="header-actions">
           <button id="btnSaveLocal" class="btn btn-teal btn-sm" type="button">💾 저장</button>
           <button id="btnLoadLocal" class="btn btn-sm" type="button">📂 불러오기</button>
           <button id="btnResetTank" class="btn btn-danger btn-sm" type="button">🔄 초기화</button>
-          <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동 저장: 끔</button>
+          <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동저장 끔</button>
         </div>
       </div>
     </header>
@@ -1954,7 +1963,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r51</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r52</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2104,7 +2113,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r51';
+    window.APP_VERSION = '2026.12.01-r52';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2188,8 +2197,8 @@
           summary: '📋 Summary & Power',
           reset: '🔄 Reset',
           stageTitle: '🖼️ 2D Front Tank Layout & Live Ecosystem Simulation',
-          collapseOn: '📌 Collapse Tank',
-          collapseOff: '📌 Expand Tank',
+          collapseOn: '📌 Collapse',
+          collapseOff: '📌 Expand',
           zoomLabel: (z) => `Zoom ${Math.round(z * 100)}%`,
           canvasHint: '💡 Tap an item to select → drag to move · S/M/L on top to resize',
           lightOn: (b) => `☀️ Lights ON (${b}%)`,
@@ -10694,8 +10703,9 @@
         document.getElementById('btnShopBackBottom').textContent = L('← 홈으로', '← Back to home', '← ホームへ');
         updateAutoSaveButton();
         updateThemeButton();
-        document.getElementById('txtBrandName').textContent = L('수조다', 'Sujoda', 'Sujoda（スジョダ）');
-        document.getElementById('txtBrandMeaning').textContent = L('수조(어항)를 다 담다 · 수조를 디자인하다', 'Korean for “all of the tank” · plan and design your aquarium', '韓国語で「水槽をまるごと」· 水槽をデザインする');
+        document.getElementById('txtBrandName').textContent = L('수조다', 'Sujoda', 'Sujoda');
+        document.getElementById('txtBrandMeaning').textContent = L('수조(어항)를 다 담다', '“All of the tank”', '「水槽をまるごと」');
+        document.getElementById('txtBrandMeaning2').textContent = L(' · 어항 설계 시뮬레이터', ' · aquarium planner & simulator', ' · 水槽設計シミュレーター');
         document.getElementById('txtAutoSaveTitle').textContent = L('⟳ 자동 저장 켜기', '⟳ Turn on auto-save', '⟳ 自動保存をオン');
         document.getElementById('btnAutoSaveCancel').textContent = L('취소', 'Cancel', 'キャンセル');
         document.getElementById('btnAutoSaveOn').textContent = L('주의 사항 확인, 켜기', 'Got it, turn on', '確認してオン');
@@ -12197,7 +12207,8 @@
         const b = document.getElementById('btnAutoSave');
         if (!b) return;
         const on = autoSaveOn();
-        b.textContent = on ? L('⟳ 자동 저장: 켬', '⟳ Auto-save: on', '⟳ 自動保存: オン') : L('⟳ 자동 저장: 끔', '⟳ Auto-save: off', '⟳ 自動保存: オフ');
+        b.textContent = on ? L('⟳ 자동저장 켬', '⟳ Auto: on', '⟳ 自動: オン') : L('⟳ 자동저장 끔', '⟳ Auto: off', '⟳ 自動: オフ');
+        b.title = L('자동 저장', 'Auto-save', '自動保存');
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       }
