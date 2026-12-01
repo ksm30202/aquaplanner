@@ -581,7 +581,7 @@
       color: #fecaca;
     }
 
-    body.start-pending #homeView { display: none !important; }
+    body.start-pending #homeView, body.start-pending .stage-infobar, body.start-pending .stage-toolbar { display: none !important; }
     .diag-item.info {
       border-left-color: #38bdf8;
       background: rgba(56, 189, 248, 0.1);
@@ -1539,8 +1539,8 @@
           <div class="chem-badges">
             <span id="chemNh3" class="chem-pill">NH₃ 암모니아: 0.00 ppm</span>
             <span id="chemNo2" class="chem-pill">NO₂ 아질산: 0.00 ppm</span>
-            <span id="chemNo3" class="chem-pill">NO₃ 질산염: 6.0 ppm</span>
-            <span id="chemAlgae" class="chem-pill">🟢 이끼: 8%</span>
+            <span id="chemNo3" class="chem-pill">NO₃ 질산염: 0.0 ppm</span>
+            <span id="chemAlgae" class="chem-pill">🟢 이끼: 0%</span>
           </div>
         </div>
         <div class="sim-controls">
@@ -1584,7 +1584,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r35</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r36</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1722,7 +1722,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r35';
+    window.APP_VERSION = '2026.12.01-r36';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
