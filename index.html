@@ -593,6 +593,11 @@
     .guide-steps .gs-arrow { color: var(--muted); font-size: 11px; }
     .guide-steps .gs-off { margin-left: auto; background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px; text-decoration: underline; cursor: pointer; padding: 4px 2px; }
     .guide-next { margin: 12px 0 4px; }
+    .app-topbar { max-width: 1500px; margin: 0 auto 6px; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+    .lang-pills { display: flex; gap: 4px; }
+    .lang-pill, .theme-icon-btn { font: inherit; font-size: 12px; line-height: 1; padding: 5px 10px; min-height: 26px; border: 1px solid rgba(125, 211, 252, 0.3); border-radius: 999px; background: transparent; color: #cbd5e1; cursor: pointer; }
+    .lang-pill.on { background: #0e7490; color: #fff; border-color: #22d3ee; font-weight: 700; }
+    .theme-icon-btn { margin-left: 6px; font-size: 13px; padding: 4px 9px; }
     .autosave-btn.on { border-color: #2dd4bf; color: #99f6e4; background: rgba(13, 148, 136, 0.22); }
     .autosave-notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: #d6dee9; line-height: 1.55; }
     .shop-back-bottom { display: block; width: 100%; margin: 10px 0 4px; padding: 11px; }
@@ -1519,6 +1524,8 @@
 :root[data-theme="light"] .guide-steps .gs { background: rgba(243, 246, 251, 0.9); }
 :root[data-theme="light"] .guide-steps .gs.done { color: #116a47; border-color: rgba(52, 211, 153, 0.45); }
 :root[data-theme="light"] .guide-steps .gs.cur { color: #fff; background: #0e7490; border-color: #22d3ee; }
+:root[data-theme="light"] .lang-pill, :root[data-theme="light"] .theme-icon-btn { border: 1px solid rgba(3, 102, 150, 0.51); color: #222d3a; }
+:root[data-theme="light"] .lang-pill.on { background: #0e7490; color: #fff; border-color: #22d3ee; }
 :root[data-theme="light"] .autosave-btn.on { border-color: #2dd4bf; color: #096654; background: rgba(13, 148, 136, 0.22); }
 :root[data-theme="light"] .autosave-notes { color: #1a2330; }
 :root[data-theme="light"] .guide-next button { border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #def5f4); color: #fff; }
@@ -1664,6 +1671,14 @@
   <!-- Header (scrolls away so the pinned tank leaves more room on mobile) -->
   <div class="top-header-shell">
     <header class="app-header">
+      <div class="app-topbar">
+        <nav class="lang-pills" aria-label="Language">
+          <button type="button" class="lang-pill" data-lang-pick="ko" lang="ko">한국어</button>
+          <button type="button" class="lang-pill" data-lang-pick="en" lang="en">EN</button>
+          <button type="button" class="lang-pill" data-lang-pick="ja" lang="ja">日本語</button>
+        </nav>
+        <button id="btnTheme" class="theme-icon-btn" type="button">☀️</button>
+      </div>
       <div class="header-inner">
         <div class="brand">
           <div class="brand-icon">🐠</div>
@@ -1676,7 +1691,7 @@
           </div>
         </div>
         <div class="header-actions">
-          <select id="selLang" class="lang-select" aria-label="Language">
+          <select id="selLang" class="lang-select" aria-label="Language" hidden>
             <option value="ko">🇰🇷 한국어</option>
             <option value="en">🇺🇸 English</option>
             <option value="ja">🇯🇵 日本語</option>
@@ -1685,7 +1700,6 @@
           <button id="btnLoadLocal" class="btn btn-sm" type="button">📂 불러오기</button>
           <button id="btnResetTank" class="btn btn-danger btn-sm" type="button">🔄 초기화</button>
           <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동 저장: 끔</button>
-          <button id="btnTheme" class="btn btn-sm" type="button">☀️ 라이트</button>
         </div>
       </div>
     </header>
@@ -1807,7 +1821,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r43</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r44</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1957,7 +1971,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r43';
+    window.APP_VERSION = '2026.12.01-r44';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -10487,6 +10501,7 @@
       function applyLanguageStaticLabels() {
         document.documentElement.lang = state.lang;
         document.getElementById('selLang').value = state.lang;
+        document.querySelectorAll('[data-lang-pick]').forEach(b => { const on = b.dataset.langPick === state.lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
         document.getElementById('txtBrandTitle').textContent = t('brandTitle');
         document.getElementById('txtBrandSub').textContent = t('brandSub');
         document.getElementById('btnSaveLocal').textContent = t('save');
@@ -11863,6 +11878,12 @@
             document.getElementById('autoSaveModal').classList.add('open');
           }
         });
+        document.querySelectorAll('[data-lang-pick]').forEach(b => b.addEventListener('click', () => {
+          const sel = document.getElementById('selLang');
+          if (sel.value === b.dataset.langPick) return;
+          sel.value = b.dataset.langPick;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }));
         document.getElementById('btnTheme').addEventListener('click', () => setTheme(currentTheme() === 'light' ? 'dark' : 'light', true));
         try {   // follow the device while the user has not picked a theme
           matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
@@ -12019,7 +12040,8 @@
         const b = document.getElementById('btnTheme');
         if (!b) return;
         const light = currentTheme() === 'light';
-        b.textContent = light ? L('🌙 다크', '🌙 Dark', '🌙 ダーク') : L('☀️ 라이트', '☀️ Light', '☀️ ライト');
+        b.textContent = light ? '🌙' : '☀️';
+        b.title = light ? L('어두운 화면으로', 'Switch to dark theme', 'ダークテーマに切り替え') : L('밝은 화면으로', 'Switch to light theme', 'ライトテーマに切り替え');
         b.setAttribute('aria-label', light ? L('어두운 화면으로', 'Switch to dark theme', 'ダークテーマに切り替え') : L('밝은 화면으로', 'Switch to light theme', 'ライトテーマに切り替え'));
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', light ? '#eef3f8' : '#040914');
