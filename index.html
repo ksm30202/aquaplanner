@@ -242,6 +242,7 @@
     }
 
     .start-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(3, 7, 18, 0.55); backdrop-filter: blur(1.5px); z-index: 3; }
+    [hidden] { display: none !important; }   /* the hidden attribute always wins over component display rules */
     .start-overlay[hidden] { display: none; }
     .start-card { position: relative; width: min(440px, 100%); background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 14px; padding: 12px 12px 10px; text-align: center; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
     .start-card h3 { margin: 0 22px 2px; font-size: 15px; color: #e0f2fe; }
@@ -588,6 +589,7 @@
     .guide-steps .gs-arrow { color: var(--muted); font-size: 11px; }
     .guide-steps .gs-off { margin-left: auto; background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px; text-decoration: underline; cursor: pointer; padding: 4px 2px; }
     .guide-next { margin: 12px 0 4px; }
+    .shop-back-bottom { display: block; width: 100%; margin: 10px 0 4px; padding: 11px; }
     .guide-next button { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
     .guide-next small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: #cffafe; }
     body.start-pending #homeView, body.start-pending .stage-infobar, body.start-pending .stage-toolbar { display: none !important; }
@@ -1594,12 +1596,13 @@
         <div id="tabContent"></div>
       </aside>
       <div id="guideNext" class="guide-next" hidden></div>
+      <button id="btnShopBackBottom" class="btn shop-back-bottom" type="button">← 홈으로</button>
       <div class="ad-slot" data-ad-key="shop" hidden></div>
     </section>
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r39</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r40</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1737,7 +1740,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r39';
+    window.APP_VERSION = '2026.12.01-r40';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -10322,6 +10325,8 @@
         document.getElementById('txtHomeFishTitle').textContent = L('🐟 생물 추가', '🐟 Add Livestock', '🐟 生体を追加');
         document.getElementById('txtHomeFishSub').textContent = L('궁합 확인 · 부족한 장비 안내', 'Compatibility · Missing gear', '相性チェック · 不足機器の案内');
         document.getElementById('btnShopBack').textContent = L('← 홈', '← Home', '← ホーム');
+        document.getElementById('btnShopBackBottom').textContent = L('← 홈으로', '← Back to home', '← ホームへ');
+        ['btnUndo', 'btnRedo', 'btnPreset', 'btnPhoto'].forEach(id => { const el = document.getElementById(id); if (el && el.title) el.setAttribute('aria-label', el.title); });
         document.getElementById('txtTankInfoTitle').textContent = L('📐 어항 상세 정보', '📐 Tank Details', '📐 水槽の詳細');
         document.getElementById('btnCloseTankInfo').textContent = t('close');
         document.getElementById('txtGearCheckTitle').textContent = L('🧰 장비 점검', '🧰 Equipment Check', '🧰 機器チェック');
@@ -11122,6 +11127,14 @@
         // any click / committed input may have changed the layout → record a checkpoint afterwards
         document.addEventListener('click', () => setTimeout(historyCheckpoint, 0), true);
         document.addEventListener('change', () => setTimeout(historyCheckpoint, 0), true);
+        // Esc closes the top-most open popup the same way a tap outside it does
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          const open = [...document.querySelectorAll('.modal-backdrop.open')];
+          if (!open.length) return;
+          const top = open.find(m => m.classList.contains('on-top')) || open[open.length - 1];
+          top.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
         document.addEventListener('keydown', (e) => {
           if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
           if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
@@ -11204,6 +11217,7 @@
         document.getElementById('btnOpenLayoutShop').addEventListener('click', () => openShop('layout'));
         document.getElementById('btnOpenFishShop').addEventListener('click', () => openShop('fish', 'fish'));
         document.getElementById('btnShopBack').addEventListener('click', goHome);
+        document.getElementById('btnShopBackBottom').addEventListener('click', goHome);
         document.addEventListener('click', (e) => {
           const b = e.target.closest('[data-cat-page]');
           if (!b || b.disabled) return;
