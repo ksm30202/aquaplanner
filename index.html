@@ -581,6 +581,15 @@
       color: #fecaca;
     }
 
+    .guide-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0 2px; font-size: 12px; }
+    .guide-steps .gs { border: 1px solid var(--border); background: rgba(11, 19, 36, 0.9); color: var(--muted); border-radius: 999px; padding: 4px 9px; font: inherit; cursor: pointer; }
+    .guide-steps .gs.done { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
+    .guide-steps .gs.cur { color: #fff; background: #0e7490; border-color: #22d3ee; font-weight: 800; }
+    .guide-steps .gs-arrow { color: var(--muted); font-size: 11px; }
+    .guide-steps .gs-off { margin-left: auto; background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px; text-decoration: underline; cursor: pointer; padding: 4px 2px; }
+    .guide-next { margin: 12px 0 4px; }
+    .guide-next button { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .guide-next small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: #cffafe; }
     body.start-pending #homeView, body.start-pending .stage-infobar, body.start-pending .stage-toolbar { display: none !important; }
     .diag-item.info {
       border-left-color: #38bdf8;
@@ -1575,16 +1584,18 @@
         <span id="shopTitle" class="shop-title"></span>
       </div>
       <div id="shopTabs"></div>
+      <div id="guideSteps" class="guide-steps" hidden></div>
       <div id="shopNotice" class="shop-notice"></div>
       <aside class="control-panel">
         <div id="tabContent"></div>
       </aside>
+      <div id="guideNext" class="guide-next" hidden></div>
       <div class="ad-slot" data-ad-key="shop" hidden></div>
     </section>
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r36</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r37</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1722,7 +1733,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r36';
+    window.APP_VERSION = '2026.12.01-r37';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3518,6 +3529,50 @@
         } else {
           noticeEl.innerHTML = '';
         }
+        renderGuide();
+      }
+
+      // ---- "build my own" step guide: tank → substrate → equipment → plants & hardscape → livestock ----
+      const GUIDE_STEPS = [
+        { mode: 'layout', tab: 'tank', label: () => L('수조', 'Tank', '水槽'), next: () => L('수조 크기·수위를 정했으면 바닥재를 골라요', 'Tank and water level set? Pick a substrate next', '水槽と水位が決まったら底床を選びましょう') },
+        { mode: 'layout', tab: 'substrate', label: () => L('바닥재', 'Substrate', '底床'), next: () => L('여과기·히터·조명 같은 장비를 골라요', 'Choose a filter, heater and light', 'ろ過器・ヒーター・照明を選びましょう') },
+        { mode: 'layout', tab: 'gear', label: () => L('장비', 'Equipment', '機材'), next: () => L('유목·돌·수초로 레이아웃을 꾸며요', 'Decorate with wood, stones and plants', '流木・石・水草でレイアウトを作りましょう') },
+        { mode: 'layout', tab: 'layout', label: () => L('수초·구조물', 'Plants & hardscape', '水草・素材'), next: () => L('궁합을 확인하며 생물을 들여요', 'Add livestock with compatibility checks', '相性を確かめながら生体を入れましょう') },
+        { mode: 'fish', tab: 'fish', label: () => L('생물', 'Livestock', '生体'), next: () => '' }
+      ];
+      function guideIndex() {
+        return GUIDE_STEPS.findIndex(st => st.mode === state.shopMode && st.tab === state.mainTab);
+      }
+      function renderGuide() {
+        const stepsEl = document.getElementById('guideSteps');
+        const nextEl = document.getElementById('guideNext');
+        if (!stepsEl || !nextEl) return;
+        const idx = state.guided ? guideIndex() : -1;
+        if (idx < 0) { stepsEl.hidden = true; nextEl.hidden = true; return; }
+        const nums = ['①', '②', '③', '④', '⑤'];
+        stepsEl.innerHTML = GUIDE_STEPS.map((st, i) => `${i ? '<span class="gs-arrow">→</span>' : ''}<button type="button" class="gs ${i < idx ? 'done' : (i === idx ? 'cur' : '')}" data-guide-go="${i}">${i < idx ? '✓' : nums[i]} ${st.label()}</button>`).join('')
+          + `<button type="button" class="gs-off" data-guide-off="1">${L('안내 끄기', 'Hide steps', '案内を閉じる')}</button>`;
+        const last = idx === GUIDE_STEPS.length - 1;
+        nextEl.innerHTML = last
+          ? `<button type="button" data-guide-done="1">✓ ${L('완성! 홈에서 시뮬레이션 보기', 'Done! See the simulation', '完成！ホームでシミュレーションを見る')}<small>${L('시간을 넘기며 수질·이끼 변화를 확인해요', 'Advance time to watch water quality and algae', '時間を進めて水質やコケの変化を確かめましょう')}</small></button>`
+          : `<button type="button" data-guide-go="${idx + 1}">${L('다음', 'Next', '次へ')}: ${nums[idx + 1]} ${GUIDE_STEPS[idx + 1].label()} →<small>${GUIDE_STEPS[idx].next()}</small></button>`;
+        stepsEl.hidden = false; nextEl.hidden = false;
+      }
+      function handleGuideClick(e) {
+        const go = e.target.closest('[data-guide-go]');
+        if (go) {
+          const st = GUIDE_STEPS[+go.dataset.guideGo];
+          if (!st) return;
+          if (st.tab === 'tank' && !state.tankGroup) state.tankGroup = 'cube';
+          openShop(st.mode, st.tab);
+          return;
+        }
+        if (e.target.closest('[data-guide-off]')) { state.guided = false; renderGuide(); return; }
+        if (e.target.closest('[data-guide-done]')) {
+          state.guided = false;
+          goHome();
+          showToast(L('🎉 완성! +24시간으로 시간을 넘기며 수질 변화를 확인해 보세요', '🎉 Done! Use +24h to watch the water change', '🎉 完成！+24時間で水質の変化を確かめましょう'), 'ok');
+        }
       }
 
       function scrollToShopTop() {
@@ -3541,6 +3596,7 @@
 
       function goHome() {
         state.view = 'home';
+        state.guided = false;
         syncWiringAuto();
         document.getElementById('shopView').hidden = true;
         document.getElementById('homeView').hidden = false;
@@ -10872,7 +10928,7 @@
         if (act === 'fish' || act === 'turtle') { presetGroup = act; openPresetModal(); return; }
         startDismissed = true;
         updateStartOverlay();
-        if (act === 'diy') { openShop('layout', 'tank'); state.tankGroup = 'cube'; renderControlTab(); }
+        if (act === 'diy') { state.guided = true; state.tankGroup = 'cube'; openShop('layout', 'tank'); }
         else if (act === 'photo') document.getElementById('btnPhoto').click();
       }
 
@@ -11640,6 +11696,7 @@
         if (!restored) { setEmptyTank(); state.cycleMaturity = 100; }
         bindEvents();
         document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
+        document.getElementById('shopView').addEventListener('click', handleGuideClick);
         recalcAndRenderAll(true);
         renderLogs();
         historyCheckpoint();
