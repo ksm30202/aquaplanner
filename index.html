@@ -1169,6 +1169,14 @@
     .ps-banner b { color: var(--teal); white-space: nowrap; }
     .pa-thumb.sub { width: 34px; height: 20px; }
     .pa-fish { display: inline-flex; align-items: center; gap: 3px; }
+    .home-stock { border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; padding: 10px 12px; background: rgba(13, 22, 40, 0.7); display: grid; gap: 6px; }
+    .home-stock[hidden] { display: none; }
+    .hs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; color: #e2e8f0; }
+    .hs-head span { font-size: 11px; color: var(--muted); }
+    .hs-sec { font-size: 11.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+    .hs-pick { background: transparent; font: inherit; font-size: 11.5px; }
+    .hs-pick.sel { outline: 2px solid #fbbf24; outline-offset: 1px; }
+    .pa-cnt.del { border-color: rgba(248, 113, 113, 0.5); color: #fca5a5; font-size: 11px; }
     .pa-cnt { width: 24px; height: 24px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.5); background: #0b1324; color: #7dd3fc; font: inherit; font-weight: 800; line-height: 1; cursor: pointer; padding: 0; }
     .pa-note, .pa-empty { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
     .pa-actions { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -1630,6 +1638,10 @@
 :root[data-theme="light"] .ps-spec span { background: rgba(148,163,184,0.12); color: #222d3a; }
 :root[data-theme="light"] .ps-tips { color: #222d3a; }
 :root[data-theme="light"] .ps-banner { border: 1px dashed rgba(45,212,191,0.55); background: rgba(45,212,191,0.08); color: #121a24; }
+:root[data-theme="light"] .home-stock { border: 1px solid rgba(7, 140, 199, 0.425); background: rgba(242, 245, 251, 0.7); }
+:root[data-theme="light"] .hs-head { color: #121a24; }
+:root[data-theme="light"] .hs-pick.sel { outline: 2px solid #db9f04; }
+:root[data-theme="light"] .pa-cnt.del { border-color: rgba(146, 7, 7, 0.85); color: #640303; }
 :root[data-theme="light"] .pa-cnt { border: 1px solid rgba(7, 140, 199, 0.85); background: #f3f6fb; color: #03608c; }
 :root[data-theme="light"] .photo-preview { background: #ffffff; }
 :root[data-theme="light"] .photo-verdict.ok { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.5); }
@@ -1872,7 +1884,7 @@
       <!-- info row lives outside the tank so it never covers the layout -->
       <div class="stage-infobar">
         <div class="canvas-hint">
-          <span id="txtCanvasHint" class="canvas-hint-text">💡 구조물·수초를 탭해 선택 → 드래그로 이동 · 위쪽 S/M/L로 크기 변경</span>
+          <span id="txtCanvasHint" class="canvas-hint-text">💡 수초·구조물·물고기를 탭해 선택 → 드래그로 이동 · 위쪽 버튼으로 크기·수량 조절</span>
           <span id="lightStatusBadge" class="canvas-light-badge">☀️ 주간 점등 중</span>
         </div>
         <button id="btnTankInfo" class="canvas-detail-btn" type="button">📐 상세</button>
@@ -1907,6 +1919,7 @@
           <span id="txtHomeFishSub" class="home-btn-sub">궁합 확인 · 부족한 장비 안내</span>
         </button>
       </div>
+      <div id="homeStock" class="home-stock" hidden></div>
       <button id="btnHomePreset" type="button" class="ps-banner" data-preset-open="1"><span id="txtHomePreset">🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요</span><b id="txtHomePresetGo">보기 ›</b></button>
 
       <section class="sim-bar">
@@ -1964,7 +1977,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r54</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r55</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2114,7 +2127,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r54';
+    window.APP_VERSION = '2026.12.01-r55';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2143,7 +2156,7 @@
           collapseOn: '📌 수조 접기',
           collapseOff: '📌 수조 펼치기',
           zoomLabel: (z) => `확대 ${Math.round(z * 100)}%`,
-          canvasHint: '💡 구조물·수초를 탭해 선택 → 드래그로 이동 · 위쪽 S/M/L로 크기 변경',
+          canvasHint: '💡 수초·구조물·물고기를 탭해 선택 → 드래그로 이동 · 위쪽 버튼으로 크기·수량 조절',
           lightOn: (b) => `☀️ 점등 중 (${b}%)`,
           lightOff: '🌙 소등 / 야간 상태',
           feed: '🍖 먹이 급여',
@@ -2201,7 +2214,7 @@
           collapseOn: '📌 Collapse',
           collapseOff: '📌 Expand',
           zoomLabel: (z) => `Zoom ${Math.round(z * 100)}%`,
-          canvasHint: '💡 Tap an item to select → drag to move · S/M/L on top to resize',
+          canvasHint: '💡 Tap a plant, decor or fish to select → drag to move · buttons on top change size or count',
           lightOn: (b) => `☀️ Lights ON (${b}%)`,
           lightOff: '🌙 Lights OFF / Night',
           feed: '🍖 Feed Fish',
@@ -2259,7 +2272,7 @@
           collapseOn: '📌 水槽を畳む',
           collapseOff: '📌 水槽を開く',
           zoomLabel: (z) => `拡大 ${Math.round(z * 100)}%`,
-          canvasHint: '💡 タップで選択 → ドラッグで移動 · 上のS/M/Lでサイズ変更',
+          canvasHint: '💡 水草・素材・魚をタップで選択 → ドラッグで移動 · 上のボタンでサイズ・数を変更',
           lightOn: (b) => `☀️ 点灯中 (${b}%)`,
           lightOff: '🌙 消灯 / 夜間モード',
           feed: '🍖 給餌する',
@@ -7944,6 +7957,8 @@
         }
 
         const floorNyNow = state._floorNy ?? 0.9;
+        const fishHits = [];
+        state._fishHits = fishHits;
         const drawEnt = (ent) => {
           const px = tank.x + (ent.nx + (ent.jx || 0)) * tank.w;
           const py = tank.y + ent.ny * tank.h;
@@ -7964,6 +7979,13 @@
           if (ent.squash && ent.squash !== 1) ctx.scale(1, ent.squash);
           drawFishIllustration(ctx, ent.sp, fishLen, fishLen * 3, ent.phase);
           ctx.restore();
+          fishHits.push({ id: ent.sp.id, x: px, y: py - by * lift, r: Math.max(fishLen * 0.55, 12) });
+          if (state.selectedFishId === ent.sp.id) {
+            ctx.save();
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.arc(px, py - by * lift, Math.max(fishLen * 0.62, 10), 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
         };
         // turtles on a topper's ramp or land are drawn after the topper and outside the water clip, so they never get cut at the rim
         const aboveRim = (ent) => toppers.length && ent.sp.cat === 'turtle' && (ent.onRamp || ent.mode === 'basking' || ent.ny < surfNy() - 0.02);
@@ -9291,7 +9313,7 @@
         state.pellets = [];
         state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3;
         state.cycleMaturity = 100;
-        state.selectedUid = null; state.draggingUid = null; state.zoom = 1.0;
+        state.selectedUid = null; state.selectedFishId = null; state.draggingUid = null; state.zoom = 1.0;
         if (photo.proposal) { photo.proposal = null; renderProposalSheet(); }
         if (typeof syncWiringAuto === 'function') syncWiringAuto();
         recalcAndRenderAll(true);
@@ -10553,8 +10575,22 @@
         const bar = document.getElementById('selBar');
         if (!bar) return;
         const it = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
-        bar.parentElement?.classList.toggle('has-sel', !!it);
-        if (!it) {
+        if (it) state.selectedFishId = null;
+        if (state.selectedFishId && !(state.stockCounts[state.selectedFishId] > 0)) state.selectedFishId = null;
+        const fsp = !it && state.selectedFishId ? SPECIES.find(x => x.id === state.selectedFishId) : null;
+        bar.parentElement?.classList.toggle('has-sel', !!(it || fsp));
+        if (fsp) {
+          const n = state.stockCounts[fsp.id] || 0;
+          const unit = L('마리', '', '匹');
+          bar.hidden = false;
+          bar.innerHTML = `
+            <span class="sel-name" title="${loc(fsp.name)}">${fsp.cat === 'turtle' ? '🐢' : '🐟'} ${loc(fsp.name)} <small>· ×${n}${unit} · ${fsp.sizeCm}cm</small></span>
+            <button type="button" class="sel-btn" data-sel-fish="-1" title="${L('1마리 빼기', 'Remove one', '1匹減らす')}">−1</button>
+            <button type="button" class="sel-btn" data-sel-fish="1" title="${L('1마리 더하기', 'Add one', '1匹増やす')}">+1</button>
+            <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}">ⓘ</button>
+            <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('이 종 모두 빼기', 'Remove all of this species', 'この種をすべて外す')}">🗑</button>
+            <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>`;
+        } else if (!it) {
           state.selectedUid = null;
           bar.hidden = true;
           bar.innerHTML = '';
@@ -10581,6 +10617,33 @@
 
       function handleSelectionBarClick(e) {
         const it = findPlacedItem(state.selectedUid);
+        if (!it && state.selectedFishId) {
+          const id = state.selectedFishId;
+          const sp = SPECIES.find(x => x.id === id);
+          const fd = e.target.closest('[data-sel-fish]');
+          const act = e.target.closest('[data-sel-act]')?.dataset.selAct;
+          const before = state.stockCounts[id] || 0;
+          if (fd) {
+            const delta = Number(fd.dataset.selFish);
+            state.stockCounts[id] = Math.max(0, before + delta);
+            if (!state.stockCounts[id]) state.selectedFishId = null;
+            recalcAndRenderAll(true);
+            if (state.stockCounts[id] !== before) notifyFishChange(id, delta);
+          } else if (act === 'info') {
+            openDetailModal('fish', id);
+          } else if (act === 'delete') {
+            state.stockCounts[id] = 0; state.selectedFishId = null;
+            recalcAndRenderAll(true);
+            showToast(L(`🗑 ${loc(sp?.name)} ${before}마리 모두 뺐어요`, `🗑 Removed all ${before} ${loc(sp?.name)}`, `🗑 ${loc(sp?.name)} ${before}匹をすべて外しました`), '', {
+              label: L('되돌리기', 'Undo', '元に戻す'),
+              fn: () => { state.stockCounts[id] = before; state.selectedFishId = id; recalcAndRenderAll(true); showToast(L('↩ 되돌렸습니다', '↩ Restored', '↩ 元に戻しました'), 'ok'); }
+            });
+          } else if (act === 'close') {
+            state.selectedFishId = null;
+            renderSelectionBar(); renderHomeStock(true);
+          }
+          return;
+        }
         if (!it) return;
         const kind = placedKind(it);
         const sizeBtn = e.target.closest('[data-sel-size]');
@@ -11351,7 +11414,7 @@
         state.wiringMode = 'off';
         state.wiringAuto = false;
         state.wiringUserOff = false;
-        state.selectedUid = null;
+        state.selectedUid = null; state.selectedFishId = null;
         state.draggingUid = null;
         state.zoom = 1.0;
       }
@@ -11405,6 +11468,35 @@
         }
         renderSelectionBar();
         updateStartOverlay();
+        renderHomeStock();
+      }
+
+      // 🗂️ home: everything in the tank as chips — tap to select it in the tank, −/+ to change counts right here
+      function renderHomeStock(force) {
+        const box = document.getElementById('homeStock');
+        if (!box) return;
+        const short = (o) => loc(o?.name).split(' (')[0].split('（')[0];
+        const group = (arr) => { const m = {}; arr.forEach(x => { m[x.id] = (m[x.id] || 0) + 1; }); return Object.entries(m); };
+        const fish = Object.entries(state.stockCounts).filter(([, n]) => n > 0);
+        const plants = group(state.plantItems), hard = group(state.hardscapeItems);
+        const selItem = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
+        const sig = JSON.stringify([state.lang, fish, plants, hard, state.selectedFishId, selItem?.id]);
+        if (!force && box._sig === sig) return;
+        box._sig = sig;
+        if (!fish.length && !plants.length && !hard.length) { box.hidden = true; box.innerHTML = ''; return; }
+        const chip = (kind, id, name, n, clr) => {
+          const sel = kind === 'fish' ? state.selectedFishId === id : selItem?.id === id;
+          const dAttr = (d) => kind === 'fish' ? `data-fish-delta="${d}" data-fish-id="${id}"` : `data-layout-delta="${d}" data-layout-kind="${kind}" data-layout-id="${id}"`;
+          return `<span class="pa-fish"><button type="button" class="pa-chip on hs-pick ${sel ? 'sel' : ''}" style="--pa:${clr}" data-hs-pick="${kind}:${id}" title="${L('수조에서 선택', 'Select in the tank', '水槽で選択')}"><canvas class="pa-thumb" width="102" height="81" data-thumb-kind="${kind}" data-thumb-id="${id}"></canvas>${name} <small>×${n}</small></button><button type="button" class="pa-cnt" ${dAttr(-1)} aria-label="${L('하나 빼기', 'Remove one', '1つ減らす')}">−</button><button type="button" class="pa-cnt" ${dAttr(1)} aria-label="${L('하나 더하기', 'Add one', '1つ増やす')}">+</button></span>`;
+        };
+        const sec = (label, html) => html ? `<div class="hs-sec">${label}</div><div class="pa-list">${html}</div>` : '';
+        const nFish = fish.reduce((a, [, n]) => a + n, 0);
+        box.hidden = false;
+        box.innerHTML = `<div class="hs-head"><b>🗂️ ${L('내 어항 구성', 'In my tank', 'わたしの水槽')}</b><span>${L('이름을 누르면 수조에서 선택 · −/+로 바로 조절', 'Tap a name to select it in the tank · −/+ to adjust', '名前をタップで水槽内を選択 · −/+で調整')}</span></div>
+          ${sec(`🐟 ${L(`생물 ${nFish}마리`, `Livestock ${nFish}`, `生体 ${nFish}匹`)}`, fish.map(([id, n]) => chip('fish', id, short(SPECIES.find(s => s.id === id)), n, '#38bdf8')).join(''))}
+          ${sec(`🌿 ${L(`수초 ${state.plantItems.length}포기`, `Plants ${state.plantItems.length}`, `水草 ${state.plantItems.length}株`)}`, plants.map(([id, n]) => chip('plant', id, short(PLANTS.find(p => p.id === id)), n, '#4ade80')).join(''))}
+          ${sec(`🪨 ${L(`구조물 ${state.hardscapeItems.length}개`, `Hardscape ${state.hardscapeItems.length}`, `素材 ${state.hardscapeItems.length}個`)}`, hard.map(([id, n]) => chip('hardscape', id, short(HARDSCAPES.find(h => h.id === id)), n, '#d6a36b')).join(''))}`;
+        drawAllThumbnails();
       }
 
       function getNormalizedPointFromEvent(e) {
@@ -11760,6 +11852,25 @@
           }
         };
         tabContent.addEventListener('click', handlePanelClick);
+        document.getElementById('homeStock').addEventListener('click', (e) => {
+          const pick = e.target.closest('[data-hs-pick]');
+          if (pick) {
+            const [kind, id] = pick.dataset.hsPick.split(':');
+            if (kind === 'fish') { state.selectedUid = null; state.selectedFishId = state.selectedFishId === id ? null : id; }
+            else {
+              const list = kind === 'hardscape' ? state.hardscapeItems : state.plantItems;
+              const cur = findPlacedItem(state.selectedUid);
+              const same = list.filter(x => x.id === id);
+              // tapping again steps through items of the same kind
+              const i = cur && cur.id === id ? (same.indexOf(cur) + 1) % same.length : same.length - 1;
+              state.selectedFishId = null; state.selectedUid = same[i]?.uid || null;
+            }
+            renderSelectionBar(); renderHomeStock(true);
+            if (window.matchMedia('(min-width: 1100px)').matches === false) document.getElementById('pinnedTankBand')?.scrollIntoView?.({ block: 'nearest' });
+            return;
+          }
+          handlePanelClick(e);
+        });
         tankOverview.addEventListener('click', (e) => {
           const b = e.target.closest('[data-ov-go]');
           if (!b) return;
@@ -11933,6 +12044,15 @@
           return best ? best.uid : null;
         };
 
+        const findFishAt = (x, y) => {
+          let best = null;
+          (state._fishHits || []).forEach(h => {
+            const d = Math.hypot(x - h.x, y - h.y);
+            if (d <= h.r && (!best || d < best.d)) best = { id: h.id, d };
+          });
+          return best ? best.id : null;
+        };
+
         const startDrag = (e) => {
           if (state.tankCollapsed) return;
           const { x, y } = getCanvasXY(e);
@@ -11951,7 +12071,16 @@
               }
             }
           }
-          const uid = findItemAt(x, y);
+          const uid0 = findItemAt(x, y);
+          // a fish under the finger wins, unless the tap is on the item that is already selected (so it can still be dragged)
+          const fishId = (uid0 && uid0 === state.selectedUid) ? null : findFishAt(x, y);
+          if (fishId) {
+            state.selectedUid = null; state.draggingUid = null; state.selectedFishId = fishId;
+            renderSelectionBar(); renderHomeStock(true);
+            return;
+          }
+          const uid = uid0;
+          if (state.selectedFishId) { state.selectedFishId = null; if (!uid) renderSelectionBar(); renderHomeStock(true); }
           if (uid !== state.selectedUid) {
             state.selectedUid = uid;
             renderSelectionBar();
