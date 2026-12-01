@@ -589,6 +589,8 @@
     .guide-steps .gs-arrow { color: var(--muted); font-size: 11px; }
     .guide-steps .gs-off { margin-left: auto; background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px; text-decoration: underline; cursor: pointer; padding: 4px 2px; }
     .guide-next { margin: 12px 0 4px; }
+    .autosave-btn.on { border-color: #2dd4bf; color: #99f6e4; background: rgba(13, 148, 136, 0.22); }
+    .autosave-notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: #d6dee9; line-height: 1.55; }
     .shop-back-bottom { display: block; width: 100%; margin: 10px 0 4px; padding: 11px; }
     .guide-next button { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
     .guide-next small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: #cffafe; }
@@ -1481,6 +1483,7 @@
           <button id="btnSaveLocal" class="btn btn-teal btn-sm" type="button">💾 저장</button>
           <button id="btnLoadLocal" class="btn btn-sm" type="button">📂 불러오기</button>
           <button id="btnResetTank" class="btn btn-danger btn-sm" type="button">🔄 초기화</button>
+          <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동 저장: 끔</button>
         </div>
       </div>
     </header>
@@ -1602,7 +1605,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r40</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r41</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1678,6 +1681,18 @@
     </div>
   </div>
 
+  <!-- Auto-save confirmation -->
+  <div id="autoSaveModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="card-title" style="margin-bottom:0;"><span id="txtAutoSaveTitle">⟳ 자동 저장 켜기</span></div>
+      <div id="autoSaveBody"></div>
+      <div class="modal-actions">
+        <button id="btnAutoSaveCancel" class="btn btn-sm" type="button">취소</button>
+        <button id="btnAutoSaveOn" class="btn btn-teal btn-sm" type="button">켜기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Tank Detail Modal (opened from the 📐 button on the tank) -->
   <div id="tankInfoModal" class="modal-backdrop">
     <div class="modal-card wide">
@@ -1740,7 +1755,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r40';
+    window.APP_VERSION = '2026.12.01-r41';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -10326,6 +10341,12 @@
         document.getElementById('txtHomeFishSub').textContent = L('궁합 확인 · 부족한 장비 안내', 'Compatibility · Missing gear', '相性チェック · 不足機器の案内');
         document.getElementById('btnShopBack').textContent = L('← 홈', '← Home', '← ホーム');
         document.getElementById('btnShopBackBottom').textContent = L('← 홈으로', '← Back to home', '← ホームへ');
+        updateAutoSaveButton();
+        document.getElementById('txtAutoSaveTitle').textContent = L('⟳ 자동 저장 켜기', '⟳ Turn on auto-save', '⟳ 自動保存をオン');
+        document.getElementById('btnAutoSaveCancel').textContent = L('취소', 'Cancel', 'キャンセル');
+        document.getElementById('btnAutoSaveOn').textContent = L('주의 사항 확인, 켜기', 'Got it, turn on', '確認してオン');
+        document.getElementById('btnPreset').textContent = L('🎯 추천', '🎯 Setups', '🎯 おすすめ');
+        document.getElementById('btnPhoto').textContent = L('📷 사진', '📷 Photo', '📷 写真');
         ['btnUndo', 'btnRedo', 'btnPreset', 'btnPhoto'].forEach(id => { const el = document.getElementById(id); if (el && el.title) el.setAttribute('aria-label', el.title); });
         document.getElementById('txtTankInfoTitle').textContent = L('📐 어항 상세 정보', '📐 Tank Details', '📐 水槽の詳細');
         document.getElementById('btnCloseTankInfo').textContent = t('close');
@@ -11627,19 +11648,28 @@
         }, { passive: false });
 
         document.getElementById('btnSaveLocal').addEventListener('click', () => {
-          try {
-            localStorage.setItem('aquarium_sim_save_v2', JSON.stringify({
-              lang: state.lang, tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
-              substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
-              filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
-              co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-              plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts,
-              ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel,
-              cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
-            }));
-            showToast(t('toastSaved'));
-          } catch (_) {}
+          if (saveSetupNow()) showToast(t('toastSaved'));
         });
+        // auto-save: on/off per browser; while on, changes are written to the same slot as 💾 Save
+        document.getElementById('btnAutoSave').addEventListener('click', () => {
+          if (autoSaveOn()) {
+            setAutoSave(false);
+            showToast(L('⟳ 자동 저장을 껐어요. 마지막으로 저장된 세팅은 그대로 남아요', '⟳ Auto-save is off. Your last saved setup stays as it is', '⟳ 自動保存をオフにしました。最後に保存したセットはそのまま残ります'));
+          } else {
+            document.getElementById('autoSaveBody').innerHTML = autoSaveNotesHTML();
+            document.getElementById('autoSaveModal').classList.add('open');
+          }
+        });
+        document.getElementById('btnAutoSaveCancel').addEventListener('click', () => document.getElementById('autoSaveModal').classList.remove('open'));
+        document.getElementById('btnAutoSaveOn').addEventListener('click', () => {
+          document.getElementById('autoSaveModal').classList.remove('open');
+          setAutoSave(true);
+          saveSetupNow();
+          showToast(L('⟳ 자동 저장을 켰어요. 바꿀 때마다 이 브라우저에 저장돼요', '⟳ Auto-save is on. Changes are saved in this browser as you go', '⟳ 自動保存をオンにしました。変更するたびにこのブラウザに保存されます'), 'ok');
+        });
+        setInterval(() => { if (autoSaveOn()) saveSetupNow(); }, 4000);
+        window.addEventListener('pagehide', () => { if (autoSaveOn()) saveSetupNow(); });
+        document.addEventListener('visibilitychange', () => { if (document.hidden && autoSaveOn()) saveSetupNow(); });
 
         document.getElementById('btnLoadLocal').addEventListener('click', () => {
           try {
@@ -11755,6 +11785,49 @@
       }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 
       // open with the last saved setup (a ?lang= in the address still wins for the language)
+      const SAVE_KEY = 'aquarium_sim_save_v2';
+      let lastSavedJson = null;
+      function saveSetupNow() {
+        try {
+          const json = JSON.stringify({
+                lang: state.lang, tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
+                substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
+                filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
+                co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts,
+                ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel,
+                cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
+              });
+          if (json === lastSavedJson) return true;
+          localStorage.setItem(SAVE_KEY, json);
+          lastSavedJson = json;
+          return true;
+        } catch (_) { return false; }
+      }
+      function autoSaveOn() { try { return localStorage.getItem('aq_autosave') === '1'; } catch (_) { return false; } }
+      function setAutoSave(on) {
+        try { if (on) localStorage.setItem('aq_autosave', '1'); else localStorage.removeItem('aq_autosave'); } catch (_) {}
+        updateAutoSaveButton();
+      }
+      function updateAutoSaveButton() {
+        const b = document.getElementById('btnAutoSave');
+        if (!b) return;
+        const on = autoSaveOn();
+        b.textContent = on ? L('⟳ 자동 저장: 켬', '⟳ Auto-save: on', '⟳ 自動保存: オン') : L('⟳ 자동 저장: 끔', '⟳ Auto-save: off', '⟳ 自動保存: オフ');
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      function autoSaveNotesHTML() {
+        const notes = [
+          L('바꿀 때마다 <b>💾 저장과 같은 칸</b>에 덮어써요. 켜기 전에 저장해 둔 세팅은 지금 상태로 바뀌어요.', 'Every change overwrites <b>the same slot as 💾 Save</b>. A setup you saved before turning this on will be replaced by the current one.', '変更のたびに<b>💾 保存と同じ枠</b>に上書きします。オンにする前に保存したセットは今の状態に置き換わります。'),
+          L('<b>🔄 초기화</b>를 하면 빈 어항도 그대로 저장돼요. 실수했다면 초기화 직후 뜨는 <b>되돌리기</b>를 눌러 주세요.', '<b>🔄 Reset</b> also saves the empty tank. If it was a mistake, tap <b>Undo</b> on the message that appears right after.', '<b>🔄 初期化</b>すると空の水槽もそのまま保存されます。間違えた場合は直後に出る<b>元に戻す</b>を押してください。'),
+          L('<b>이 브라우저에만</b> 저장돼요. 다른 기기·다른 브라우저와는 공유되지 않아요.', 'It is stored <b>only in this browser</b>, not shared with other devices or browsers.', '<b>このブラウザにだけ</b>保存されます。ほかの端末やブラウザとは共有されません。'),
+          L('<b>시크릿(비공개) 창</b>이나 <b>방문 기록·사이트 데이터 삭제</b>를 하면 저장한 세팅도 함께 지워져요.', '<b>Private windows</b> and <b>clearing browsing or site data</b> also erase the saved setup.', '<b>シークレットウィンドウ</b>や<b>閲覧履歴・サイトデータの削除</b>で、保存したセットも消えます。'),
+          L('다음에 열면 저장된 세팅으로 바로 이어져요. 끄면 그 뒤로는 저장하지 않고, 마지막 저장본은 남아요.', 'Next time, the site opens your saved setup. Turning it off stops saving; the last saved setup stays.', '次に開くと保存したセットから続きます。オフにするとそれ以降は保存せず、最後の保存データは残ります。')
+        ];
+        return `<ul class="autosave-notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+      }
+
       // older saves had no water values: an empty tank then starts clean instead of inheriting the demo defaults
       function applySavedData(data) {
         Object.assign(state, data);
