@@ -581,6 +581,10 @@
       color: #fecaca;
     }
 
+    .diag-item.info {
+      border-left-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+    }
     .diag-item.ok {
       border-left-color: var(--green);
       background: rgba(16, 185, 129, 0.13);
@@ -1579,7 +1583,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r31</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r32</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1717,7 +1721,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r31';
+    window.APP_VERSION = '2026.12.01-r32';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -1921,12 +1925,20 @@
       // 2. CATALOG DATA (TANKS, SUBSTRATES, FILTERS, HEATERS, LIGHTS)
       // =========================================================================
       const TANK_PRESETS = [
+        { id: 'cube20', name: { ko: '20 큐브 (20×20×20)', en: '20 Cube (20×20×20)', ja: '20キューブ (20×20×20)' }, w: 20, d: 20, h: 20 },
         { id: 'nano30', name: { ko: '30 큐브 (30×30×30)', en: '30 Cube (30×30×30)', ja: '30キューブ (30×30×30)' }, w: 30, d: 30, h: 30 },
-        { id: 'tank45', name: { ko: '45 소형항 (45×30×30)', en: '45 Small (45×30×30)', ja: '45小型水槽 (45×30×30)' }, w: 45, d: 30, h: 30 },
-        { id: 'tank60', name: { ko: '2자 표준 (60×30×36)', en: '60 Standard (60×30×36)', ja: '60規格水槽 (60×30×36)' }, w: 60, d: 30, h: 36 },
-        { id: 'tank60w', name: { ko: '2자 광폭 (60×45×45)', en: '60 Wide (60×45×45)', ja: '60ワイド (60×45×45)' }, w: 60, d: 45, h: 45 },
-        { id: 'tank90', name: { ko: '3자 광폭 (90×45×45)', en: '90 Wide (90×45×45)', ja: '90ワイド (90×45×45)' }, w: 90, d: 45, h: 45 },
-        { id: 'tank120', name: { ko: '4자 대항 (120×45×45)', en: '120 Large (120×45×45)', ja: '120大型水槽 (120×45×45)' }, w: 120, d: 45, h: 45 },
+        { id: 'cube45', name: { ko: '45 큐브 (45×45×45)', en: '45 Cube (45×45×45)', ja: '45キューブ (45×45×45)' }, w: 45, d: 45, h: 45 },
+        { id: 'cube60', name: { ko: '60 큐브 (60×60×60)', en: '60 Cube (60×60×60)', ja: '60キューブ (60×60×60)' }, w: 60, d: 60, h: 60 },
+        { id: 'tank30', name: { ko: '1자 소형 (30×20×25)', en: '30 Standard (30×20×25)', ja: '30cm水槽 (30×20×25)' }, w: 30, d: 20, h: 25 },
+        { id: 'tank45', name: { ko: '1.5자 (45×30×30)', en: '45 Standard (45×30×30)', ja: '45cm水槽 (45×30×30)' }, w: 45, d: 30, h: 30 },
+        { id: 'tank60', name: { ko: '2자 표준 (60×30×36)', en: '60 Standard (60×30×36)', ja: '60cm規格水槽 (60×30×36)' }, w: 60, d: 30, h: 36 },
+        { id: 'tank60w', name: { ko: '2자 광폭 (60×45×45)', en: '60 Wide (60×45×45)', ja: '60cmワイド (60×45×45)' }, w: 60, d: 45, h: 45 },
+        { id: 'tank60xw', name: { ko: '2자 초광폭 (60×60×45)', en: '60 Extra-wide (60×60×45)', ja: '60cmスーパーワイド (60×60×45)' }, w: 60, d: 60, h: 45 },
+        { id: 'tank90', name: { ko: '3자 표준 (90×45×45)', en: '90 Standard (90×45×45)', ja: '90cm水槽 (90×45×45)' }, w: 90, d: 45, h: 45 },
+        { id: 'tank90w', name: { ko: '3자 광폭 (90×60×45)', en: '90 Wide (90×60×45)', ja: '90cmワイド (90×60×45)' }, w: 90, d: 60, h: 45 },
+        { id: 'tank120', name: { ko: '4자 표준 (120×45×45)', en: '120 Standard (120×45×45)', ja: '120cm水槽 (120×45×45)' }, w: 120, d: 45, h: 45 },
+        { id: 'tank120w', name: { ko: '4자 광폭 (120×60×50)', en: '120 Wide (120×60×50)', ja: '120cmワイド (120×60×50)' }, w: 120, d: 60, h: 50 },
+        { id: 'tank150', name: { ko: '5자 대형 (150×60×60)', en: '150 Large (150×60×60)', ja: '150cm大型水槽 (150×60×60)' }, w: 150, d: 60, h: 60 },
         { id: 'custom', name: { ko: '사용자 정의 규격', en: 'Custom Dimensions', ja: 'カスタム寸法' }, w: 60, d: 30, h: 36 }
       ];
 
@@ -2416,7 +2428,7 @@
       // 6. HELPERS & ECOSYSTEM ENGINE
       // =========================================================================
       function getTankDims() {
-        const preset = TANK_PRESETS.find(x => x.id === state.tankPresetId) || TANK_PRESETS[2];
+        const preset = TANK_PRESETS.find(x => x.id === state.tankPresetId) || TANK_PRESETS.find(x => x.id === 'tank60');
         if (preset.id === 'custom') {
           return {
             w: Math.max(20, Math.min(200, Number(state.customW) || 60)),
@@ -2613,7 +2625,13 @@
 
         const diagnostics = [];
 
-        if (state.selectedFilterIds.length === 0) {
+        const hasStock = Object.values(state.stockCounts || {}).some(n => n > 0);
+        if (state.selectedFilterIds.length === 0 && !hasStock) {
+          diagnostics.push({
+            level: 'info',
+            text: L('아직 여과기가 없어요. 생물을 넣기 전에 레이아웃 변경 → 장비에서 여과기를 골라 주세요.', 'No filter yet. Choose one under Change Layout → Equipment before adding livestock.', 'まだろ過器がありません。生体を入れる前に、レイアウト変更 → 機材でろ過器を選んでください。')
+          });
+        } else if (state.selectedFilterIds.length === 0) {
           diagnostics.push({
             level: 'bad',
             text: state.lang === 'en'
@@ -10245,6 +10263,9 @@
         } else if (warnCount > 0) {
           badgeEl.textContent = isEn ? `Notice ${warnCount}` : (isJa ? `注意 ${warnCount}件` : `주의 ${warnCount}건`);
           badgeEl.style.color = 'var(--amber)';
+        } else if (isTankEmpty()) {
+          badgeEl.textContent = isEn ? 'Empty tank' : (isJa ? '空の水槽' : '빈 어항');
+          badgeEl.style.color = 'var(--muted)';
         } else {
           badgeEl.textContent = isEn ? 'Optimal' : (isJa ? '最適状態' : '최적 상태');
           badgeEl.style.color = 'var(--green)';
@@ -11440,7 +11461,9 @@
               substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
               filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
               co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-              plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts
+              plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts,
+              ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel,
+              cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
             }));
             showToast(t('toastSaved'));
           } catch (_) {}
@@ -11450,7 +11473,7 @@
           try {
             const raw = localStorage.getItem('aquarium_sim_save_v2');
             if (!raw) { showToast(t('toastNoSave')); return; }
-            Object.assign(state, JSON.parse(raw));
+            applySavedData(JSON.parse(raw));
             recalcAndRenderAll(true);
             renderLogs();
             showToast(t('toastLoaded'));
@@ -11560,6 +11583,14 @@
       }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 
       // open with the last saved setup (a ?lang= in the address still wins for the language)
+      // older saves had no water values: an empty tank then starts clean instead of inheriting the demo defaults
+      function applySavedData(data) {
+        Object.assign(state, data);
+        if (!('nitrate' in data)) {
+          const empty = !(data.hardscapeItems || []).length && !(data.plantItems || []).length && !Object.values(data.stockCounts || {}).some(n => n > 0);
+          if (empty) { state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.cycleMaturity = 100; state.simDay = 1; state.simHour = 12; }
+        }
+      }
       function restoreSavedSetup() {
         try {
           const raw = localStorage.getItem('aquarium_sim_save_v2');
@@ -11568,7 +11599,7 @@
           const urlLang = new URLSearchParams(location.search).get('lang');
           let prefLang = null; try { prefLang = localStorage.getItem('aq_lang'); } catch (_) {}
           if (['ko', 'en', 'ja'].includes(urlLang) || ['ko', 'en', 'ja'].includes(prefLang)) delete data.lang;
-          Object.assign(state, data);
+          applySavedData(data);
           return true;
         } catch (_) { return false; }
       }
