@@ -1583,7 +1583,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r33</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r34</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1721,7 +1721,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r33';
+    window.APP_VERSION = '2026.12.01-r34';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -1926,8 +1926,13 @@
       // =========================================================================
       const TANK_PRESETS = [
         { id: 'cube20', group: 'cube', name: { ko: '20 큐브 (20×20×20)', en: '20 Cube (20×20×20)', ja: '20キューブ (20×20×20)' }, w: 20, d: 20, h: 20 },
+        { id: 'cube20h', group: 'cube', name: { ko: '20 하이큐브 (20×20×30)', en: '20 High Cube (20×20×30)', ja: '20ハイキューブ (20×20×30)' }, w: 20, d: 20, h: 30 },
         { id: 'nano30', group: 'cube', name: { ko: '30 큐브 (30×30×30)', en: '30 Cube (30×30×30)', ja: '30キューブ (30×30×30)' }, w: 30, d: 30, h: 30 },
+        { id: 'cube30h', group: 'cube', name: { ko: '30 하이큐브 (30×30×40)', en: '30 High Cube (30×30×40)', ja: '30ハイキューブ (30×30×40)' }, w: 30, d: 30, h: 40 },
+        { id: 'cube30sh', group: 'cube', name: { ko: '30 초하이큐브 (30×30×50)', en: '30 Super-high Cube (30×30×50)', ja: '30スーパーハイキューブ (30×30×50)' }, w: 30, d: 30, h: 50 },
         { id: 'cube45', group: 'cube', name: { ko: '45 큐브 (45×45×45)', en: '45 Cube (45×45×45)', ja: '45キューブ (45×45×45)' }, w: 45, d: 45, h: 45 },
+        { id: 'cube45h', group: 'cube', name: { ko: '45 하이큐브 (45×45×60)', en: '45 High Cube (45×45×60)', ja: '45ハイキューブ (45×45×60)' }, w: 45, d: 45, h: 60 },
+        { id: 'cube45sh', group: 'cube', name: { ko: '45 초하이큐브 (45×45×75)', en: '45 Super-high Cube (45×45×75)', ja: '45スーパーハイキューブ (45×45×75)' }, w: 45, d: 45, h: 75 },
         { id: 'cube60', group: 'cube', name: { ko: '60 큐브 (60×60×60)', en: '60 Cube (60×60×60)', ja: '60キューブ (60×60×60)' }, w: 60, d: 60, h: 60 },
         { id: 'tank30', group: 'std', name: { ko: '1자 소형 (30×20×25)', en: '30 Standard (30×20×25)', ja: '30cm水槽 (30×20×25)' }, w: 30, d: 20, h: 25 },
         { id: 'tank45', group: 'std', name: { ko: '1.5자 (45×30×30)', en: '45 Standard (45×30×30)', ja: '45cm水槽 (45×30×30)' }, w: 45, d: 30, h: 30 },
@@ -3386,7 +3391,7 @@
               const cur = TANK_PRESETS.find(x => x.id === state.tankPresetId);
               const grp = state.tankGroup || cur?.group || 'std';
               const groups = [['cube', L('🧊 큐브', '🧊 Cube', '🧊 キューブ')], ['std', L('▭ 표준(자)', '▭ Standard', '▭ 規格')], ['wide', L('⬛ 광폭', '⬛ Wide', '⬛ ワイド')], ['slim', L('▯ 슬림', '▯ Slim', '▯ スリム')], ['custom', L('✏️ 직접 입력', '✏️ Custom', '✏️ 自由入力')]];
-              const note = { cube: L('가로·깊이·높이가 같은 정육면체 · 작은 공간·수초 레이아웃용', 'Same width, depth and height · compact spaces and planted layouts', '幅・奥行・高さが同じ立方体 · 省スペース・水草レイアウト向け'),
+              const note = { cube: L('가로·깊이가 같은 정사각 바닥 · 하이·초하이는 높이를 키워 유경초·물고기 상하 공간에 여유', 'Square footprint · high and super-high cubes add height for stem plants and vertical swimming room', '幅と奥行が同じ正方形 · ハイ・スーパーハイは高さを増やし有茎草や上下の遊泳スペースに余裕'),
                 std: L('1자=30cm, 2자=60cm… 가장 흔한 직사각형 규격', '1 ja = 30 cm, 2 ja = 60 cm… the most common rectangular sizes', '1尺=30cm、2尺=60cm…最も一般的な長方形'),
                 wide: L('깊이(앞뒤)가 넓어 레이아웃 원근감·거북이항에 유리', 'Extra front-to-back depth for perspective in layouts and for turtles', '奥行きが広くレイアウトの奥行き感やカメ水槽に有利'),
                 slim: L('깊이가 얕아 좁은 선반·책상 위에 두기 좋음', 'Shallow depth for narrow shelves and desks', '奥行きが浅く狭い棚や机の上に置きやすい'),
@@ -3526,7 +3531,7 @@
         state.shopMode = mode;
         if (tab) state.mainTab = tab;
         else if (mode === 'fish') state.mainTab = 'fish';
-        else if (!['tank', 'layout', 'substrate', 'gear'].includes(state.mainTab)) state.mainTab = 'layout';
+        else { state.mainTab = 'tank'; state.tankGroup = 'cube'; }   // layout always opens on the tank tab, cube type first
         document.getElementById('homeView').hidden = true;
         document.getElementById('shopView').hidden = false;
         renderControlTab();
@@ -11135,7 +11140,7 @@
             return;
           }
           const tankBtn = e.target.closest('[data-tank-preset]');
-          if (tankBtn) { state.tankPresetId = tankBtn.dataset.tankPreset; state.tankGroup = null; recalcAndRenderAll(true); return; }
+          if (tankBtn) { state.tankPresetId = tankBtn.dataset.tankPreset; state.tankGroup = TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || null; recalcAndRenderAll(true); return; }
 
           const subBtn = e.target.closest('[data-substrate]');
           if (subBtn) {
