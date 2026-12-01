@@ -1895,7 +1895,7 @@
       <!-- info row lives outside the tank so it never covers the layout -->
       <div class="stage-infobar">
         <div class="canvas-hint">
-          <span id="txtCanvasHint" class="canvas-hint-text">💡 수초·구조물·물고기를 탭해 선택 → 드래그로 이동 · 위쪽 버튼으로 크기·수량 조절</span>
+          <span id="txtCanvasHint" class="canvas-hint-text">💡 탭해서 선택 · 끌어서 이동</span>
           <span id="lightStatusBadge" class="canvas-light-badge">☀️ 주간 점등 중</span>
         </div>
         <button id="btnTankInfo" class="canvas-detail-btn" type="button">📐 상세</button>
@@ -1988,7 +1988,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r59</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r60</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2147,7 +2147,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r59';
+    window.APP_VERSION = '2026.12.01-r60';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2176,7 +2176,7 @@
           collapseOn: '📌 수조 접기',
           collapseOff: '📌 수조 펼치기',
           zoomLabel: (z) => `확대 ${Math.round(z * 100)}%`,
-          canvasHint: '💡 수초·구조물·물고기를 탭해 선택 → 드래그로 이동 · 위쪽 버튼으로 크기·수량 조절',
+          canvasHint: '💡 탭해서 선택 · 끌어서 이동',
           lightOn: (b) => `☀️ 점등 중 (${b}%)`,
           lightOff: '🌙 소등 / 야간 상태',
           feed: '🍖 먹이 급여',
@@ -2234,7 +2234,7 @@
           collapseOn: '📌 Collapse',
           collapseOff: '📌 Expand',
           zoomLabel: (z) => `Zoom ${Math.round(z * 100)}%`,
-          canvasHint: '💡 Tap a plant, decor or fish to select → drag to move · buttons on top change size or count',
+          canvasHint: '💡 Tap to select · drag to move',
           lightOn: (b) => `☀️ Lights ON (${b}%)`,
           lightOff: '🌙 Lights OFF / Night',
           feed: '🍖 Feed Fish',
@@ -2292,7 +2292,7 @@
           collapseOn: '📌 水槽を畳む',
           collapseOff: '📌 水槽を開く',
           zoomLabel: (z) => `拡大 ${Math.round(z * 100)}%`,
-          canvasHint: '💡 水草・素材・魚をタップで選択 → ドラッグで移動 · 上のボタンでサイズ・数を変更',
+          canvasHint: '💡 タップで選択 · ドラッグで移動',
           lightOn: (b) => `☀️ 点灯中 (${b}%)`,
           lightOff: '🌙 消灯 / 夜間モード',
           feed: '🍖 給餌する',
@@ -2641,7 +2641,7 @@
         { id: 'wn_mm_cpd', cat: 'world_native', shape: 'danio', name: { ko: '셀레스티얼 펄 다니오 (갤럭시)', en: 'Celestial Pearl Danio', ja: 'ミクロラスボラ・ハナビ' }, sizeCm: 2.5, bioLoad: 0.8, temp: [20, 25], ph: [6.2, 7.5], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#1e3a8a', finColor: '#f97316' },
         { id: 'wn_eu_minnow', cat: 'world_native', shape: 'danio', name: { ko: '유럽 미노우 (피레네 미노우)', en: 'European Minnow', ja: 'ヨーロピアンミノー（欧州在来）' }, sizeCm: 8.0, bioLoad: 2.3, temp: [12, 22], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'omnivore', schooling: true, color: '#a7f3d0', finColor: '#f59e0b' },
 
-        // Tropical Fish (20)
+        // Tropical Fish
         { id: 'tr_neon', cat: 'tropical', shape: 'tetra', name: { ko: '네온 테트라', en: 'Neon Tetra', ja: 'ネオンテトラ' }, sizeCm: 3.5, bioLoad: 0.9, temp: [22, 27], ph: [5.8, 7.2], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#38bdf8', finColor: '#ef4444' },
         { id: 'tr_cardinal', cat: 'tropical', shape: 'tetra', name: { ko: '카디널 테트라', en: 'Cardinal Tetra', ja: 'カージナルテトラ' }, sizeCm: 4.5, bioLoad: 1.1, temp: [23, 28], ph: [5.5, 7.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#0ea5e9', finColor: '#dc2626' },
         { id: 'tr_rummynose', cat: 'tropical', shape: 'tetra', name: { ko: '러미노즈 테트라', en: 'Rummy-nose Tetra', ja: 'ラミーノーズテトラ' }, sizeCm: 4.5, bioLoad: 1.2, temp: [24, 28], ph: [5.8, 7.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e2e8f0', finColor: '#ef4444' },
@@ -2733,6 +2733,19 @@
         { id: 'tr_flowerhorn', cat: 'tropical', shape: 'cichlid', name: { ko: '플라워혼', en: 'Flowerhorn', ja: 'フラワーホーン' }, sizeCm: 30.0, bioLoad: 12.0, temp: [26, 30], ph: [7.0, 8.0], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#f87171', finColor: '#a855f7' },
         { id: 'tr_ryukin', cat: 'tropical', shape: 'goldfish', name: { ko: '류킨 금붕어', en: 'Ryukin Goldfish', ja: '琉金' }, sizeCm: 15.0, bioLoad: 5.5, temp: [16, 24], ph: [7.0, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f97316', finColor: '#fdba74' },
         { id: 'tr_ranchu', cat: 'tropical', shape: 'goldfish', name: { ko: '난주 금붕어', en: 'Ranchu Goldfish', ja: 'らんちゅう' }, sizeCm: 14.0, bioLoad: 5.0, temp: [16, 24], ph: [7.0, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#ea580c', finColor: '#fed7aa' },
+        { id: 'tr_cory_hastatus', cat: 'tropical', shape: 'cory', name: { ko: '하스타투스 코리도라스', en: 'Hastatus Cory (Dwarf Cory)', ja: 'コリドラス・ハステータス' }, sizeCm: 2.5, bioLoad: 0.6, temp: [22, 27], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#cbd5e1', finColor: '#e2e8f0' },
+        { id: 'tr_cory_habrosus', cat: 'tropical', shape: 'cory', name: { ko: '하브로수스 코리도라스', en: 'Habrosus Cory', ja: 'コリドラス・ハブロスス' }, sizeCm: 2.5, bioLoad: 0.6, temp: [22, 26], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#d6d3d1', finColor: '#e7e5e4' },
+        { id: 'tr_cory_albino', cat: 'tropical', shape: 'cory', name: { ko: '알비노 코리도라스', en: 'Albino Cory', ja: 'アルビノコリドラス' }, sizeCm: 6.5, bioLoad: 1.4, temp: [21, 27], ph: [6.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fde2e4', finColor: '#fecdd3' },
+        { id: 'tr_cory_peppered', cat: 'tropical', shape: 'cory', name: { ko: '페퍼드 코리도라스', en: 'Peppered Cory', ja: 'コリドラス・パレアタス' }, sizeCm: 6.5, bioLoad: 1.4, temp: [20, 26], ph: [6.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#9ca3af', finColor: '#d1d5db' },
+        { id: 'tr_penguin', cat: 'tropical', shape: 'tetra', name: { ko: '펭귄 테트라', en: 'Penguin Tetra', ja: 'ペンギンテトラ' }, sizeCm: 6.0, bioLoad: 1.5, temp: [22, 28], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e7e5e4', finColor: '#fef3c7' },
+        { id: 'tr_diamond_tetra', cat: 'tropical', shape: 'tetra', name: { ko: '다이아몬드 테트라', en: 'Diamond Tetra', ja: 'ダイヤモンドテトラ' }, sizeCm: 6.0, bioLoad: 1.6, temp: [24, 28], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#cbd5e1', finColor: '#ddd6fe' },
+        { id: 'tr_headtail', cat: 'tropical', shape: 'tetra', name: { ko: '헤드앤테일라이트 테트라', en: 'Head and Tail Light Tetra', ja: 'テトラ・オセラファー' }, sizeCm: 5.0, bioLoad: 1.2, temp: [22, 28], ph: [6.0, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e2e8f0', finColor: '#f1f5f9' },
+        { id: 'tr_black_skirt', cat: 'tropical', shape: 'tetra', name: { ko: '블랙 테트라 (블랙스커트)', en: 'Black Skirt Tetra', ja: 'ブラックテトラ' }, sizeCm: 5.5, bioLoad: 1.4, temp: [20, 26], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#94a3b8', finColor: '#1f2937' },
+        { id: 'tr_threadfin', cat: 'tropical', shape: 'danio', name: { ko: '쓰레드핀 레인보우', en: 'Threadfin Rainbowfish', ja: 'ニューギニアレインボー（イリアテリナ）' }, sizeCm: 4.0, bioLoad: 0.8, temp: [24, 29], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fef3c7', finColor: '#ef4444' },
+        { id: 'tr_blueeye', cat: 'tropical', shape: 'danio', name: { ko: '포크테일 블루아이', en: 'Forktail Blue-eye', ja: 'フォークテールブルーアイ' }, sizeCm: 4.0, bioLoad: 0.8, temp: [24, 28], ph: [7.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fde68a', finColor: '#facc15' },
+        { id: 'tr_apisto_agassizii', cat: 'tropical', shape: 'cichlid', name: { ko: '아피스토그라마 아가시지', en: 'Agassizii Dwarf Cichlid', ja: 'アピストグラマ・アガシジィ' }, sizeCm: 7.0, bioLoad: 2.0, temp: [24, 29], ph: [5.5, 7.0], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#fcd34d', finColor: '#f97316' },
+        { id: 'tr_redtail_shark', cat: 'tropical', shape: 'barb', name: { ko: '레드테일 블랙샤크', en: 'Red-tailed Black Shark', ja: 'レッドテールブラックシャーク' }, sizeCm: 12.0, bioLoad: 4.0, temp: [22, 27], ph: [6.5, 7.5], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#111827', finColor: '#dc2626' },
+        { id: 'tr_yoyo', cat: 'tropical', shape: 'loach', name: { ko: '요요 로치', en: 'Yoyo Loach', ja: 'ヨーヨーローチ' }, sizeCm: 10.0, bioLoad: 3.0, temp: [24, 28], ph: [6.5, 7.5], flowPref: 'med_high', diet: 'omnivore', schooling: true, color: '#e5e7eb', finColor: '#d1d5db' },
         // ---- pet turtles (aquatic) ----
         { id: 'tt_common_musk', cat: 'turtle', shape: 'turtle', name: { ko: '커먼 머스크 터틀 (사향거북)', en: 'Common Musk Turtle', ja: 'ニオイガメ' }, sizeCm: 12.0, bioLoad: 5.0, temp: [22, 28], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#3f3a32', finColor: '#57534e', stripe: '#e7e5e4', bask: 0.15, uvb: true, dome: 0.32 },
         { id: 'tt_razorback', cat: 'turtle', shape: 'turtle', name: { ko: '레이저백 머스크 터틀', en: 'Razorback Musk Turtle', ja: 'カブトニオイガメ' }, sizeCm: 15.0, bioLoad: 6.0, temp: [24, 28], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#8a6a43', finColor: '#a8a29e', stripe: '#3f3a32', bask: 0.2, uvb: true, dome: 0.4, keel: true },
@@ -3045,7 +3058,7 @@
           if (sp.sizeCm <= 4.5 && (sp.cat === 'tropical' || sp.cat === 'shrimp' || sp.id === 'kr_medaka')) hasSmallPrey = true;
           if (sp.cat === 'axolotl') hasAxolotl = true;
           if (sp.id === 'sh_crs' || sp.id === 'sh_blue_bolt') hasCrs = true;
-          if (sp.shape === 'cory' || sp.id === 'kr_sand_loach' || sp.id === 'kr_loach') hasBottomDweller = true;
+          if (isBottomDwellerSp(sp)) hasBottomDweller = true;
         });
 
         const effectiveCapacity = Math.max(8, netL * 0.48 + bioCapacity * 0.55);
@@ -3281,7 +3294,7 @@
       const isPredatorSp = (s) => (s.diet === 'carnivore' && s.sizeCm >= 10) || s.cat === 'axolotl' || s.cat === 'turtle';
       const isPreySp = (s) => s.sizeCm <= 4.5 && s.shape !== 'snail';
       const isFishSp = (s) => s.cat !== 'axolotl' && s.cat !== 'turtle' && !['shrimp', 'crayfish', 'snail'].includes(s.shape);
-      const isBottomDwellerSp = (s) => ['cory', 'loach', 'eel', 'goby', 'weatherloach', 'gudgeon'].includes(s.shape);
+      const isBottomDwellerSp = (s) => ['cory', 'loach', 'eel', 'goby', 'sleeper', 'weatherloach', 'gudgeon'].includes(s.shape);
       const isSoftWaterShrimp = (s) => s.id === 'sh_crs' || s.id === 'sh_blue_bolt';
 
       function getOtherStock(excludeId) {
@@ -3365,13 +3378,13 @@
           const tt = others.filter(o => isTurtleSp(o.sp) && o.sp.sizeCm > sp.sizeCm * 1.4);
           if (tt.length) add('warn', L(`함께 있는 ${joinNames(tt)}에게 사냥당하거나 물릴 수 있음`, `May be hunted or bitten by ${joinNames(tt)}`, `${joinNames(tt)}に狩られる・噛まれる恐れ`));
         }
-        if (sp.shape === 'crayfish' && others.some(o => o.sp.shape === 'shrimp' || o.sp.shape === 'cory')) {
+        if (sp.shape === 'crayfish' && others.some(o => o.sp.shape === 'shrimp' || isBottomDwellerSp(o.sp))) {
           add('warn', L('가재가 새우·저층어를 집게로 잡을 수 있음', 'Crayfish may catch shrimp & bottom fish', 'ザリガニがエビや底層魚を捕まえる恐れ'));
         }
         if (sp.shape === 'shrimp' && others.some(o => o.sp.shape === 'crayfish')) {
           add('warn', L('기존 가재에게 잡힐 수 있음', 'May be caught by crayfish', 'ザリガニに捕まる恐れ'));
         }
-        const isFinNipper = (s) => s.id === 'tr_tiger_barb' || s.shape === 'puffer';
+        const isFinNipper = (s) => ['tr_tiger_barb', 'tr_serpae', 'tr_black_skirt'].includes(s.id) || s.shape === 'puffer';
         const isLongFin = (s) => ['betta', 'angel', 'gourami', 'discus'].includes(s.shape) || ['tr_guppy', 'tr_goldfish'].includes(s.id);
         if (isFinNipper(sp)) {
           const v = others.filter(o => isLongFin(o.sp));
@@ -3386,6 +3399,11 @@
         }
         if (['shrimp', 'snail'].includes(sp.shape) && others.some(o => o.sp.shape === 'puffer')) {
           add('bad', L('복어에게 잡아먹힘', 'Will be eaten by the puffer', 'フグに食べられる'));
+        }
+        if (sp.id === 'tr_redtail_shark') {
+          if ((state.stockCounts.tr_redtail_shark || 0) >= 1) add('bad', L('레드테일 블랙샤크끼리는 영역 다툼이 심해 한 마리만 권장', 'Red-tailed black sharks fight each other — keep only one', 'レッドテールブラックシャーク同士は縄張り争いが激しく1匹飼い推奨'));
+          const bd = others.filter(o => isBottomDwellerSp(o.sp) || o.sp.shape === 'pleco');
+          if (bd.length) add('warn', L(`바닥 영역을 지키며 ${joinNames(bd)}를 쫓을 수 있음`, `Guards the bottom and may chase ${joinNames(bd)}`, `底の縄張りを守り${joinNames(bd)}を追い回す恐れ`));
         }
         if (sp.id === 'tr_betta' && (state.stockCounts.tr_betta || 0) >= 1) {
           add('bad', L('수컷 베타끼리는 심하게 싸움', 'Male bettas fight each other', 'オスのベタ同士は激しく争います'));
@@ -4579,7 +4597,7 @@
 
       // ---- Bottom-dweller behaviour: each benthic species lives the way it does in a real tank ----
       const HABIT_BY_SHAPE = {
-        pleco: 'sucker', cory: 'cory', loach: 'loach', weatherloach: 'burrower', eel: 'burrower', goby: 'hopper',
+        pleco: 'sucker', cory: 'cory', loach: 'loach', weatherloach: 'burrower', eel: 'burrower', goby: 'hopper', sleeper: 'lurker',
         gudgeon: 'sifter', catfish: 'lurker', snakehead: 'lurker', perch: 'ambush', shrimp: 'shrimp',
         crayfish: 'crawler', snail: 'snail', axolotl: 'walker', turtle: 'turtle'
       };
@@ -4587,7 +4605,7 @@
       const WOOD_ANCHOR = { tt_topper: [-0.14, -0.23], tt_float_dock: [-0.14, -0.42], dw_branch: [0.04, -0.02], dw_root: [0.0, -0.3], dw_bonsai: [0.0, -0.36], dw_arch: [0.0, -0.4], dw_mangrove: [-0.08, -0.12] };
       const CAVE_IDS = new Set(['tt_hide', 'dw_log', 'dc_pleco_cave', 'dc_shrimp_tube', 'dw_arch', 'dc_ruin_arch', 'dw_root', 'dw_mangrove']);
       const BELLY_LIFT = {
-        cory: 0.15, pleco: 0.09, loach: 0.12, weatherloach: 0.06, eel: 0.06, goby: 0.1, gudgeon: 0.07, catfish: 0.1,
+        cory: 0.15, pleco: 0.09, loach: 0.12, weatherloach: 0.06, eel: 0.06, goby: 0.1, sleeper: 0.1, gudgeon: 0.07, catfish: 0.1,
         snakehead: 0.1, shrimp: 0.15, crayfish: 0.13, snail: 0.33, axolotl: 0.16, turtle: 0.2
       };
       const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -5171,10 +5189,11 @@
 
       // Body-plan corrections so each species gets a fitting silhouette
       const FISH_SHAPE_FIX = {
-        kr_mandarin: 'perch', kr_ssogari: 'perch', kr_paradise_fish: 'gourami', kr_crucian: 'carp',
+        kr_mandarin: 'perch', kr_ssogari: 'perch', kr_paradise_fish: 'gourami', kr_crucian: 'crucian',
         kr_loach: 'weatherloach', kr_mud_minnow: 'weatherloach', kr_oil_shiner: 'weatherloach', kr_sand_loach: 'gudgeon',
         kr_goby: 'goby', kr_goby_rhinogobius: 'goby', kr_snakehead: 'snakehead',
-        kr_false_gudgeon: 'gudgeon', kr_spined_loach: 'weatherloach', kr_eight_barbel_loach: 'weatherloach', kr_muddy_loach: 'weatherloach', kr_dark_sleeper: 'goby',
+        kr_false_gudgeon: 'gudgeon', kr_spined_loach: 'weatherloach', kr_eight_barbel_loach: 'weatherloach', kr_muddy_loach: 'weatherloach', kr_dark_sleeper: 'sleeper',
+        kr_microphysogobio: 'gudgeon', kr_koreocobitis: 'weatherloach', kr_longbody_loach: 'weatherloach', kr_niwaella: 'weatherloach', kr_spotted_sleeper: 'sleeper', kr_dark_goby: 'goby',
         tr_ramirezi: 'cichlid', tr_apisto_cacatuoides: 'cichlid', tr_cherry_barb: 'barb', wn_us_flagfish: 'platy'
       };
       SPECIES.forEach(sp => { if (FISH_SHAPE_FIX[sp.id]) sp.shape = FISH_SHAPE_FIX[sp.id]; });
@@ -5189,14 +5208,15 @@
         tr_endlers_guppy: 'endler', tr_kribensis: 'krib', tr_apisto_cacatuoides: 'apisto', tr_ember: '', tr_lemon_tetra: '',
         wn_us_flagfish: 'flag', wn_mm_cpd: 'spots_light', wn_us_rainbow_shiner: 'rainbow', wn_eu_minnow: 'lateral',
         kr_shiri: 'shiri', kr_pale_chub: 'chub', kr_dark_chub: 'darkstripe', kr_dace: 'lateral', kr_gudgeon: 'darkstripe',
-        kr_false_dace: 'lateral', kr_opsariichthys: 'chub', kr_slender_gudgeon: 'lateral', kr_striped_gudgeon: 'darkstripe', kr_dwarf_minnow: 'lateral', kr_spined_loach: 'mottled', kr_false_gudgeon: 'mottled', kr_dark_sleeper: 'mottled', kr_medaka: '', wn_jp_medaka_youkihi: '',
+        kr_false_dace: 'lateral', kr_opsariichthys: 'chub', kr_slender_gudgeon: 'lateral', kr_striped_gudgeon: 'darkstripe', kr_dwarf_minnow: 'lateral', kr_spined_loach: 'cobitis', kr_longbody_loach: 'cobitis', kr_oil_shiner: 'cobitis', kr_koreocobitis: 'cobitis_big', kr_niwaella: 'bands', kr_sand_loach: 'cobitis', kr_microphysogobio: 'cobitis', kr_eight_barbel_loach: 'darkstripe', kr_spotted_sleeper: 'saddle',
+        tr_cory_hastatus: 'hastatus', tr_cory_habrosus: 'darkstripe', tr_cory_albino: '', tr_cory_peppered: 'spots_dark', tr_penguin: 'hockey', tr_diamond_tetra: 'pearl', tr_headtail: 'headtail', tr_black_skirt: 'skirt', tr_threadfin: '', tr_blueeye: '', tr_apisto_agassizii: 'apisto', tr_redtail_shark: '', tr_yoyo: 'bands', kr_false_gudgeon: 'mottled', kr_dark_sleeper: 'mottled', kr_medaka: '', wn_jp_medaka_youkihi: '',
         tr_glowlight: 'glowline', tr_black_phantom: 'phantom', tr_serpae: 'phantom', tr_bleeding_heart: 'heart', tr_xray: 'lateral',
         tr_espei: 'harlequin', tr_odessa_barb: 'odessa', tr_gold_barb: 'spots_dark', tr_rosy_barb: 'spots_dark', tr_leopard_danio: 'spots_dark',
         tr_neon_rainbow: 'lateral', tr_boesemani: 'boesemani', tr_sparkling_gourami: 'pearl', tr_killi_gardneri: 'redspots',
         tr_dalmatian_molly: 'spots_dark', tr_cory_julii: 'leopard', tr_cory_bronze: '', tr_hillstream: 'mottled', tr_glass_catfish: '',
         tr_electric_yellow: '', tr_oscar: 'oscar', tr_flowerhorn: 'oscar', tr_ryukin: '', tr_ranchu: ''
       };
-      const FISH_PATTERN_BY_SHAPE = { bitterling: 'bitterling', danio: 'lateral', loach: 'mottled', weatherloach: 'mottled', gudgeon: 'mottled', goby: 'mottled', perch: 'mottled', catfish: 'mottled', snakehead: 'mottled', carp: '' };
+      const FISH_PATTERN_BY_SHAPE = { bitterling: 'bitterling', danio: 'lateral', loach: 'mottled', weatherloach: 'mottled', gudgeon: 'mottled', goby: 'mottled', sleeper: 'mottled', perch: 'mottled', catfish: 'mottled', snakehead: 'mottled', carp: '', crucian: '' };
 
       const FISH_PROFILES = {
         tetra:      { depth: 0.34, belly: 1.0, tail: 'fork', tailLen: 0.24, dorsal: 0.55, anal: 0.45, adipose: true },
@@ -5221,6 +5241,8 @@
         gudgeon:    { depth: 0.2, belly: 0.7, tail: 'fork', tailLen: 0.22, dorsal: 0.6, anal: 0.3, barbels: true, flatBelly: true, snoutDown: true },
         goby:       { depth: 0.25, belly: 0.85, tail: 'round', tailLen: 0.2, dorsal: 0.45, anal: 0.35, twoDorsal: true, bigHead: true, flatBelly: true, eyeTop: true },
         catfish:    { depth: 0.22, belly: 1.0, tail: 'round', tailLen: 0.16, dorsal: 0.25, anal: 0.35, analLong: true, barbels: 'long' },
+        crucian:    { depth: 0.44, belly: 1.0, tail: 'fork', tailLen: 0.24, dorsal: 0.42, anal: 0.32, dorsalLong: true },
+        sleeper:    { depth: 0.27, belly: 0.9, tail: 'round', tailLen: 0.2, dorsal: 0.4, anal: 0.35, twoDorsal: true, bigHead: true, bigMouth: true, flatBelly: true, eyeTop: true },
         snakehead:  { depth: 0.21, belly: 1.0, tail: 'round', tailLen: 0.16, dorsal: 0.3, anal: 0.3, dorsalLong: true, analLong: true }
       };
 
@@ -5885,6 +5907,41 @@
           case 'chub':
             rect(0.3 * L, pX, D * 0.1, D * 0.6, 'rgba(244, 114, 182, 0.4)');
             for (let x = 0.24 * L; x > pX; x -= 0.1 * L) rect(x, x - 0.05 * L, -D, D, 'rgba(13, 148, 136, 0.5)');
+            break;
+          case 'cobitis':
+          case 'cobitis_big': {
+            // spined loaches / gudgeons: a row of dark blotches along the side and fine speckles on the back
+            const big = pat === 'cobitis_big', n = big ? 7 : 10;
+            for (let i = 0; i < n; i++) {
+              ctx.beginPath();
+              ctx.ellipse(0.36 * L - i * (0.78 * L / (n - 1)), D * 0.06, L * (big ? 0.05 : 0.03), D * (big ? 0.24 : 0.17), 0, 0, Math.PI * 2);
+              ctx.fillStyle = shade(body, -0.62, 0.88);
+              ctx.fill();
+            }
+            dots(big ? 10 : 18, shade(body, -0.55, 0.7), 0.008, 0.016, -0.48, -0.18);
+            break;
+          }
+          case 'bands':
+            bars([0.36, 0.27, 0.18, 0.09, 0.0, -0.09, -0.18, -0.27, -0.36, -0.44], 0.045, shade(body, -0.68, 0.82));
+            break;
+          case 'saddle':
+            bars([0.22, -0.04, -0.3], 0.13, shade(body, -0.6, 0.7));
+            dots(10, shade(body, -0.65, 0.6), 0.01, 0.02);
+            break;
+          case 'hastatus':
+            rect(0.3 * L, pX + 0.02 * L, -D * 0.04, D * 0.06, 'rgba(15, 23, 42, 0.75)');
+            ctx.beginPath(); ctx.ellipse(pX + 0.03 * L, D * 0.01, L * 0.07, D * 0.26, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10, 10, 15, 0.92)'; ctx.fill();
+            break;
+          case 'hockey':
+            ctx.save(); ctx.strokeStyle = 'rgba(10, 10, 15, 0.92)'; ctx.lineWidth = D * 0.16; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(0.1 * L, 0); ctx.lineTo(pX, 0); ctx.lineTo(pX - 0.2 * L, D * 0.45); ctx.stroke(); ctx.restore();
+            break;
+          case 'headtail':
+            [[0.3 * L, -D * 0.3, 0.06], [pX + 0.06 * L, -D * 0.12, 0.07]].forEach(([x, y, r]) => { const rg = ctx.createRadialGradient(x, y, 0, x, y, L * r); rg.addColorStop(0, 'rgba(251, 146, 60, 0.95)'); rg.addColorStop(1, 'rgba(251, 146, 60, 0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, L * r, 0, Math.PI * 2); ctx.fill(); });
+            break;
+          case 'skirt':
+            bars([0.22, 0.06], 0.05, 'rgba(15, 15, 18, 0.8)');
+            rect(-0.05 * L, pX, D * 0.1, D * 0.6, 'rgba(15, 15, 18, 0.55)');
             break;
           case 'mottled':
             for (let i = 0; i < 16; i++) {
@@ -7586,7 +7643,7 @@
         const topper = state.hardscapeItems.some(it => it.id === 'tt_topper');
         const ceilingLamp = ['track', 'hanging'].includes(getLight().style);
         const padTop = Math.max(wiring ? 26 : 22, canvas.height * (wiring ? 0.07 : 0.09)) + (topper || ceilingLamp ? canvas.height * (topper ? 0.24 : 0.16) : 0);
-        const padBot = wiring ? canvas.height * 0.36 : Math.max(14, canvas.height * 0.05); // hint row now sits below the canvas
+        const padBot = wiring ? canvas.height * 0.36 : Math.max(18, canvas.height * 0.05); // hint row now sits below the canvas
         const maxW = canvas.width - padX * 2;
         const maxH = canvas.height - padTop - padBot;
 
@@ -8044,9 +8101,21 @@
         drawSelection(ctx, W);
 
         const dims = getTankDims();
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.92)';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.fillText(`${dims.w} × ${dims.d} × ${dims.h} cm (${state.computed.netL}L)`, tank.x + 8, tank.y + 15);
+        // size label sits just under the tank (right-aligned) so it never covers the filter, pipes or heater
+        if (state.wiringMode === 'off') {
+        const dimTxt = `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L`;
+        ctx.font = '600 10px sans-serif';
+        const tw = ctx.measureText(dimTxt).width;
+        const lx = tank.x + tank.w - tw - 10, ly = tank.y + tank.h + 2;
+        ctx.fillStyle = 'rgba(4, 12, 24, 0.72)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lx - 6, ly, tw + 12, 13, 6); else ctx.rect(lx - 6, ly, tw + 12, 13);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.95)';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(dimTxt, lx, ly + 6.8);
+        ctx.textBaseline = 'alphabetic';
+        }
 
         ctx.restore();
       }
