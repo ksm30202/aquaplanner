@@ -593,11 +593,12 @@
     .guide-steps .gs-arrow { color: var(--muted); font-size: 11px; }
     .guide-steps .gs-off { margin-left: auto; background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px; text-decoration: underline; cursor: pointer; padding: 4px 2px; }
     .guide-next { margin: 12px 0 4px; }
-    .app-topbar { max-width: 1500px; margin: 0 auto 6px; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
-    .lang-pills { display: flex; gap: 4px; }
-    .lang-pill, .theme-icon-btn { font: inherit; font-size: 12px; line-height: 1; padding: 5px 10px; min-height: 26px; border: 1px solid rgba(125, 211, 252, 0.3); border-radius: 999px; background: transparent; color: #cbd5e1; cursor: pointer; }
+    .app-topbar { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 400; letter-spacing: 0; }
+    .lang-pills { display: inline-flex; gap: 2px; }
+    .lang-pill, .theme-icon-btn { font: inherit; font-size: 11px; font-weight: 400; line-height: 1; padding: 4px 6px; min-height: 24px; border: 1px solid rgba(125, 211, 252, 0.3); border-radius: 999px; background: transparent; color: #cbd5e1; cursor: pointer; }
     .lang-pill.on { background: #0e7490; color: #fff; border-color: #22d3ee; font-weight: 700; }
-    .theme-icon-btn { margin-left: 6px; font-size: 13px; padding: 4px 9px; }
+    .theme-icon-btn { margin-left: 0; font-size: 13px; padding: 4px 8px; min-height: 30px; }
+    .lang-compact { padding: 4px 6px; min-height: 30px; font-size: 12px; max-width: 84px; }
     .autosave-btn.on { border-color: #2dd4bf; color: #99f6e4; background: rgba(13, 148, 136, 0.22); }
     .autosave-notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: #d6dee9; line-height: 1.55; }
     .shop-back-bottom { display: block; width: 100%; margin: 10px 0 4px; padding: 11px; }
@@ -1671,31 +1672,25 @@
   <!-- Header (scrolls away so the pinned tank leaves more room on mobile) -->
   <div class="top-header-shell">
     <header class="app-header">
-      <div class="app-topbar">
-        <nav class="lang-pills" aria-label="Language">
-          <button type="button" class="lang-pill" data-lang-pick="ko" lang="ko">한국어</button>
-          <button type="button" class="lang-pill" data-lang-pick="en" lang="en">EN</button>
-          <button type="button" class="lang-pill" data-lang-pick="ja" lang="ja">日本語</button>
-        </nav>
-        <button id="btnTheme" class="theme-icon-btn" type="button">☀️</button>
-      </div>
       <div class="header-inner">
         <div class="brand">
           <div class="brand-icon">🐠</div>
           <div>
             <h1 class="brand-title">
               <span id="txtBrandTitle">어항 레이아웃 & 물고기 생태 시뮬레이터</span>
-              <span class="creator-pill">Created by Seongmin Kim</span>
+              <span class="app-topbar">
+                <select id="selLang" class="lang-select lang-compact" aria-label="Language">
+                  <option value="ko">🇰🇷 KO</option>
+                  <option value="en">🇺🇸 EN</option>
+                  <option value="ja">🇯🇵 JA</option>
+                </select>
+                <button id="btnTheme" class="theme-icon-btn" type="button">☀️</button>
+              </span>
             </h1>
             <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · {N}종 생물 · 질소 사이클 & 이끼 관리</div>
           </div>
         </div>
         <div class="header-actions">
-          <select id="selLang" class="lang-select" aria-label="Language" hidden>
-            <option value="ko">🇰🇷 한국어</option>
-            <option value="en">🇺🇸 English</option>
-            <option value="ja">🇯🇵 日本語</option>
-          </select>
           <button id="btnSaveLocal" class="btn btn-teal btn-sm" type="button">💾 저장</button>
           <button id="btnLoadLocal" class="btn btn-sm" type="button">📂 불러오기</button>
           <button id="btnResetTank" class="btn btn-danger btn-sm" type="button">🔄 초기화</button>
@@ -1821,7 +1816,7 @@
   </main>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r44</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r45</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1971,7 +1966,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r44';
+    window.APP_VERSION = '2026.12.01-r45';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
