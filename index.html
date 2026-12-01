@@ -14,7 +14,7 @@
   <meta name="naver-site-verification" content="909f4d72afa3394adc150dd0648e4ad2140859e0" />
   <meta name="naver-site-verification" content="3e7902c1821473a9cb1c5d551193b0ae93e2aa8e" />
   <meta name="description" content="수초·유목 배치와 물고기·새우·거북이 궁합, 수온·pH, 여과, 전기세까지 미리 계산하는 무료 어항 설계 도구." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%A0%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg" />
   <meta name="theme-color" content="#040914" />
   <meta property="og:type" content="website" />
   <link rel="canonical" href="https://sujoda.kr/" />
@@ -141,14 +141,13 @@
       width: 38px;
       height: 38px;
       border-radius: 12px;
-      background: linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
       flex-shrink: 0;
-      box-shadow: 0 5px 16px rgba(14, 165, 233, 0.35);
+      box-shadow: 0 5px 16px rgba(14, 165, 233, 0.3);
     }
+    .brand-icon img { width: 100%; height: 100%; display: block; border-radius: 11px; }
 
     .brand-title {
       margin: 0;
@@ -1506,7 +1505,7 @@
         linear-gradient(180deg, #f7f8fd 0%, #fafbfe 100%); }
 :root[data-theme="light"] .top-pinned-shell { background: rgba(249, 250, 253, 0.94); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.154); }
 :root[data-theme="light"] .app-header { border-bottom: 1px solid rgba(3, 102, 150, 0.187); }
-:root[data-theme="light"] .brand-icon { background: linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%); box-shadow: 0 5px 16px rgba(14, 165, 233, 0.35); }
+:root[data-theme="light"] .brand-icon { box-shadow: 0 5px 16px rgba(14, 165, 233, 0.3); }
 :root[data-theme="light"] .brand-title { color: #060a0e; }
 :root[data-theme="light"] .creator-pill { background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(7, 140, 199, 0.68); color: #03608c; }
 :root[data-theme="light"] .lang-select { background: rgba(240, 243, 250, 0.95); border: 1px solid rgba(7, 140, 199, 0.714); color: #011929; }
@@ -1686,12 +1685,130 @@
   </style>
 </head>
 <body>
+  <!-- Intro: 수조다 logo + meaning, once per browser session (skipped for crawlers, short with reduced motion) -->
+  <style id="introCss">
+    .intro { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(ellipse 70% 55% at 50% 40%, #0b2a46 0%, #050d1c 70%); color: #e8f3fb; transition: opacity 0.5s ease, visibility 0.5s; }
+    :root[data-theme="light"] .intro { background: radial-gradient(ellipse 70% 55% at 50% 40%, #e3f4fb 0%, #f7fbfe 70%); color: #0f172a; }
+    .intro.out { opacity: 0; visibility: hidden; }
+    .intro-stage { display: grid; justify-items: center; gap: 6px; padding: 24px; text-align: center; }
+    .intro-logo { width: min(42vw, 190px); height: auto; overflow: visible; filter: drop-shadow(0 18px 40px rgba(14, 165, 233, 0.28)); }
+    .intro-word { font: 900 clamp(40px, 11vw, 64px)/1 'Pretendard', -apple-system, 'Noto Sans KR', sans-serif; letter-spacing: 0.04em; margin-top: 14px; background: linear-gradient(90deg, #5eead4, #38bdf8); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: 0; transform: translateY(14px); }
+    :root[data-theme="light"] .intro-word { background: linear-gradient(90deg, #0f766e, #0369a1); -webkit-background-clip: text; background-clip: text; }
+    .intro-sub { font: 700 12px/1 system-ui, sans-serif; letter-spacing: 0.55em; padding-left: 0.55em; opacity: 0; color: #7dd3fc; }
+    :root[data-theme="light"] .intro-sub { color: #0369a1; }
+    .intro-mean { font: 500 clamp(13px, 3.6vw, 16px)/1.6 'Pretendard', -apple-system, 'Noto Sans KR', 'Noto Sans JP', sans-serif; margin-top: 10px; opacity: 0; color: #cfe3f3; max-width: 22em; }
+    :root[data-theme="light"] .intro-mean { color: #334155; }
+    .intro-mean b { color: #5eead4; font-weight: 800; }
+    :root[data-theme="light"] .intro-mean b { color: #0f766e; }
+    .intro-skip { position: absolute; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); font: 600 12.5px system-ui, sans-serif; color: inherit; opacity: 0.75; background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .intro .sj-rim { stroke-dasharray: 360; stroke-dashoffset: 360; }
+    .intro .sj-lid { stroke-dasharray: 70; stroke-dashoffset: 70; }
+    .intro .sj-water { transform: translateY(62px); }
+    .intro .sj-wave { animation: sjWave 2.4s linear infinite; }
+    .intro .sj-plant { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 100%; }
+    .intro .sj-fish { opacity: 0; transform: translate(-40px, 74px); }
+    .intro .sj-bub { opacity: 0; }
+    .intro.run .sj-rim { animation: sjDraw 0.9s ease-out 0.1s forwards; }
+    .intro.run .sj-lid { animation: sjDraw 0.5s ease-out 0.75s forwards; }
+    .intro.run .sj-water { animation: sjFill 0.8s cubic-bezier(.2,.8,.2,1) 0.7s forwards; }
+    .intro.run .sj-plant { animation: sjGrow 0.6s ease-out 1.05s forwards, sjSway 2.6s ease-in-out 1.65s infinite; }
+    .intro.run .sj-plant.p2 { animation-delay: 1.15s, 1.75s; }
+    .intro.run .sj-plant.p3 { animation-delay: 1.25s, 1.85s; }
+    .intro.run .sj-fish { animation: sjSwim 0.9s cubic-bezier(.2,.8,.2,1) 1.2s forwards, sjBob 1.6s ease-in-out 2.1s infinite; }
+    .intro.run .sj-bub { animation: sjBubble 1.6s ease-in 1.5s infinite; }
+    .intro.run .sj-bub.b2 { animation-delay: 1.9s; }
+    .intro.run .intro-word { animation: sjUp 0.6s ease-out 1.55s forwards; }
+    .intro.run .intro-sub { animation: sjFade 0.6s ease-out 1.8s forwards; }
+    .intro.run .intro-mean { animation: sjUp 0.7s ease-out 2.0s forwards; }
+    @keyframes sjDraw { to { stroke-dashoffset: 0; } }
+    @keyframes sjFill { to { transform: translateY(0); } }
+    @keyframes sjWave { from { transform: translateX(0); } to { transform: translateX(-24px); } }
+    @keyframes sjGrow { to { transform: scaleY(1); } }
+    @keyframes sjSway { 0%, 100% { transform: scaleY(1) skewX(0deg); } 50% { transform: scaleY(1) skewX(-6deg); } }
+    @keyframes sjSwim { to { opacity: 1; transform: translate(66px, 74px); } }
+    @keyframes sjBob { 0%, 100% { transform: translate(66px, 74px); } 50% { transform: translate(69px, 71px); } }
+    @keyframes sjBubble { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+    @keyframes sjUp { to { opacity: 1; transform: translateY(0); } }
+    @keyframes sjFade { to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .intro *, .intro.run * { animation: none !important; }
+      .intro .sj-rim, .intro .sj-lid { stroke-dashoffset: 0; }
+      .intro .sj-water { transform: none; }
+      .intro .sj-plant { transform: none; }
+      .intro .sj-fish { opacity: 1; transform: translate(66px, 74px); }
+      .intro .intro-word, .intro .intro-sub, .intro .intro-mean { opacity: 1; transform: none; }
+    }
+  </style>
+  <div id="introSplash" class="intro" hidden>
+    <div class="intro-stage">
+      <svg class="intro-logo" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="ijRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+          <linearGradient id="ijWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#0e7490"/></linearGradient>
+          <clipPath id="ijInner"><rect x="17" y="25" width="86" height="74" rx="13"/></clipPath>
+        </defs>
+        <g clip-path="url(#ijInner)">
+          <g class="sj-water"><path class="sj-wave" d="M-10 52 q 12 -7 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 V 104 H-10 Z" fill="url(#ijWater)"/></g>
+          <path class="sj-plant" d="M34 99 C 29 86 39 78 33 64" fill="none" stroke="#4ade80" stroke-width="4.5" stroke-linecap="round"/>
+          <path class="sj-plant p2" d="M42 99 C 45 88 37 82 42 72" fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
+          <path class="sj-plant p3" d="M90 99 C 86 90 94 84 89 75" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+          <g class="sj-fish">
+            <path d="M-14 0 C -8 -10 8 -10 13 0 C 8 10 -8 10 -14 0 Z" fill="#fb923c"/>
+            <path d="M-13 0 L -22 -8 L -20 0 L -22 8 Z" fill="#f97316"/>
+            <circle cx="7" cy="-2" r="2.2" fill="#fff"/><circle cx="7.6" cy="-2" r="1.1" fill="#0f172a"/>
+          </g>
+          <circle class="sj-bub" cx="80" cy="66" r="2.6" fill="none" stroke="#e0f2fe" stroke-width="1.5"/>
+          <circle class="sj-bub b2" cx="85" cy="70" r="1.8" fill="none" stroke="#e0f2fe" stroke-width="1.3"/>
+        </g>
+        <rect class="sj-rim" x="17" y="25" width="86" height="74" rx="13" fill="none" stroke="url(#ijRim)" stroke-width="6" pathLength="360"/>
+        <path class="sj-lid" d="M28 18 H 92" stroke="url(#ijRim)" stroke-width="5" stroke-linecap="round" pathLength="70"/>
+      </svg>
+      <div class="intro-word" id="introWord">수조다</div>
+      <div class="intro-sub">SUJODA</div>
+      <div class="intro-mean" id="introMean"><b>수조</b>(어항)를 <b>다</b> 담다 · 수조를 디자인하다</div>
+    </div>
+    <button type="button" class="intro-skip" id="introSkip">건너뛰기</button>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById('introSplash');
+      if (!el) return;
+      try {
+        if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
+        if (sessionStorage.getItem('aq_intro_seen')) return;
+        sessionStorage.setItem('aq_intro_seen', '1');
+      } catch (e) { return; }
+      var ok = function (v) { return v === 'ko' || v === 'en' || v === 'ja'; };
+      var lang = null;
+      try { lang = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+      if (!ok(lang)) { try { lang = localStorage.getItem('aq_lang'); } catch (e) {} }
+      if (!ok(lang)) { var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']; for (var i = 0; i < ls.length && !ok(lang); i++) lang = String(ls[i]).toLowerCase().slice(0, 2); }
+      if (!ok(lang)) lang = 'en';
+      var T = {
+        ko: ['수조다', '<b>수조</b>(어항)를 <b>다</b> 담다 · 수조를 디자인하다', '건너뛰기'],
+        en: ['Sujoda', 'Korean for <b>“all of the tank”</b> · plan and design your aquarium', 'Skip'],
+        ja: ['Sujoda', '韓国語で<b>「水槽をまるごと」</b>· 水槽をデザインする', 'スキップ']
+      }[lang];
+      document.getElementById('introWord').textContent = T[0];
+      document.getElementById('introMean').innerHTML = T[1];
+      document.getElementById('introSkip').textContent = T[2];
+      el.hidden = false;
+      requestAnimationFrame(function () { el.classList.add('run'); });
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var done = false;
+      var end = function () { if (done) return; done = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 550); document.removeEventListener('keydown', onKey); };
+      var onKey = function (e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') end(); };
+      el.addEventListener('click', end);
+      document.addEventListener('keydown', onKey);
+      setTimeout(end, reduce ? 1400 : 4200);
+    })();
+  </script>
   <!-- Header (scrolls away so the pinned tank leaves more room on mobile) -->
   <div class="top-header-shell">
     <header class="app-header">
       <div class="header-inner">
         <div class="brand">
-          <div class="brand-icon">🐠</div>
+          <div class="brand-icon"><img src="img/logo.svg" alt="" width="40" height="40"></div>
           <div>
             <div class="brand-name"><b id="txtBrandName">수조다</b><span id="txtBrandMeaning">수조(어항)를 다 담다 · 수조를 디자인하다</span></div>
             <h1 class="brand-title">
@@ -1837,7 +1954,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r50</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.01-r51</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -1987,7 +2104,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.01-r50';
+    window.APP_VERSION = '2026.12.01-r51';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
