@@ -837,7 +837,7 @@
     body.tank-full .canvas-shell { position: fixed !important; inset: 0; z-index: 400; border-radius: 0; border: 0; background: #02060f; }
     body.tank-full #aquariumCanvas { height: 100vh !important; height: 100dvh !important; }
     body.tank-full .canvas-detail-btn { display: none !important; }
-    body.tank-full.tank-rot .canvas-shell { inset: auto; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; transform: translateY(100vh) rotate(-90deg); }
+    body.tank-full.tank-rot .canvas-shell { inset: auto; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; transform: translateX(100vw) rotate(90deg); }
     body.tank-full.tank-rot #aquariumCanvas { height: 100vw !important; }
     .ov-sex { margin-left: 2px; font-weight: 800; }
     .full-exit { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); z-index: 5; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(2, 6, 23, 0.55); color: #fff; font-size: 18px; cursor: pointer; opacity: 0.75; }
@@ -2165,7 +2165,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r87</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r88</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2339,7 +2339,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r87';
+    window.APP_VERSION = '2026.12.02-r88';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3146,7 +3146,8 @@
 
       // key: i18n key, so the log line follows later language changes
       function addLog(msg, key) {
-        const dayStr = `D${state.simDay} ${String(Math.floor(state.simHour)).padStart(2, '0')}h`;
+        const tc = tankClock();
+        const dayStr = `D${tc.day} ${String(tc.hh).padStart(2, '0')}h`;
         state.logs.unshift(key ? { s: dayStr, k: key } : `[${dayStr}] ${msg}`);
         if (state.logs.length > 25) state.logs.pop();
         renderLogs();
@@ -5031,6 +5032,10 @@
       // tank time counts from set-up (Day 1 00:00); the light timer runs on the wall clock of that moment
       const tankHours = () => (state.simDay - 1) * 24 + state.simHour;
       const lightHourAt = (e) => (((state.setupClockH || 0) + e) % 24 + 24) % 24;
+      // the tank's clock in the visitor's own local time (their device's time zone): Day 1 is the set-up date,
+      // a new day starts at local midnight, and the time of day is the real local time while real time runs
+      const tankClock = (extraH = 0) => { const abs = (state.setupClockH || 0) + tankHours() + extraH; const h = ((abs % 24) + 24) % 24; return { day: Math.floor(abs / 24) + 1, h, hh: Math.floor(h), mm: Math.floor((h - Math.floor(h)) * 60) }; };
+      const localTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; } };
       const syncPhoto = () => { PHOTO_ON = [8, 10, 12, 14].includes(state.photoStart) ? state.photoStart : 10; PHOTO_OFF = PHOTO_ON + PHOTO_LEN; };
       // ⏱️ real time: the tank clock follows the wall clock while the page is open and catches up after a visit
       const clockHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
@@ -5053,10 +5058,11 @@
       function addEvent(type, o = {}) {
         if (!Array.isArray(state.events)) state.events = [];
         const n = o.n ?? 1;
-        const same = state.events.slice(0, 8).find(e => e.d === state.simDay && e.type === type && e.id === o.id && e.t === o.t);
+        const tc = tankClock();
+        const same = state.events.slice(0, 8).find(e => e.d === tc.day && e.type === type && e.id === o.id && e.t === o.t);
         if (same && type !== 'setup') { same.n = (same.n || 1) + n; return; }
         if (same) return;
-        state.events.unshift({ d: state.simDay, h: Math.floor(state.simHour || 0), type, id: o.id, t: o.t, n });
+        state.events.unshift({ d: tc.day, h: tc.hh, type, id: o.id, t: o.t, n });
         if (state.events.length > 300) state.events.length = 300;
       }
       // livestock added or taken out by hand: compare with the last count (births and deaths update the snapshot themselves)
@@ -5502,7 +5508,7 @@
         const m = {}; B.forEach(b => { m[b.sid] = (m[b.sid] || 0) + b.n; });
         Object.entries(m).forEach(([id, n]) => addEvent('birth', { id, n })); evSnap();
         const txt = '🐣 ' + Object.entries(m).map(([sid, n]) => { const sp = SPECIES.find(s => s.id === sid); return L(`${loc(sp?.name).split(' (')[0]} 새끼 ${n}마리`, `${n} baby ${loc(sp?.name).split(' (')[0]}`, `${loc(sp?.name).split('（')[0]}の稚魚 ${n}匹`); }).join(', ') + L('가 태어났어요', ' born', 'が生まれました');
-        state.logs.unshift(`[Day ${state.simDay}] ${txt}`); if (state.logs.length > 40) state.logs.length = 40;
+        state.logs.unshift(`[Day ${tankClock().day}] ${txt}`); if (state.logs.length > 40) state.logs.length = 40;
         syncEntitiesWithStock(); calculateEcosystem(); renderSelectionBar(); renderHomeStock(true);
         if (!asText) showToast(txt, 'ok');
         return txt;
@@ -5592,7 +5598,7 @@
         if (C.length) parts.push('💚 ' + L(`${C.length}마리가 나았어요`, `${C.length} recovered`, `${C.length}匹が回復しました`));
         if (!parts.length) return '';
         const txt = parts.join('\n');
-        parts.forEach(t => { state.logs.unshift(`[Day ${state.simDay}] ${t}`); }); if (state.logs.length > 40) state.logs.length = 40;
+        parts.forEach(t => { state.logs.unshift(`[Day ${tankClock().day}] ${t}`); }); if (state.logs.length > 40) state.logs.length = 40;
         if (D.length) { syncEntitiesWithStock(); renderSelectionBar(); renderHomeStock(true); }
         calculateEcosystem(); updateAllDisplays();
         if (!asText) showToast(txt, D.length ? 'warn' : (N.length ? 'warn' : 'ok'));
@@ -12623,7 +12629,7 @@
           ? L('☠️ 현실 모드 켜짐 · 병을 오래 방치하면 죽을 수 있어요', '☠️ Real mode on · fish left sick too long can die', '☠️ リアルモード オン · 病気を放置すると死ぬことがあります')
           : L('🛡️ 현실 모드 꺼짐 · 병이 깊어져도 죽지 않아요', '🛡️ Real mode off · sick fish never die', '🛡️ リアルモード オフ · 病気が重くても死にません');
         document.getElementById('btnRealMode').classList.toggle('off', !state.realMode);
-        document.getElementById('txtTimeNote').textContent = L('실시간이 켜져 있으면 창을 닫았다 다시 열어도 그동안 흐른 시간(최대 14일)이 반영돼요. 위 버튼으로 시간을 앞당겨 결과를 미리 볼 수도 있어요.', 'With real time on, the time you were away (up to 14 days) is applied when you come back. The buttons above fast-forward time.', 'リアルタイムがオンなら、閉じていた間の時間（最大14日）が再訪時に反映されます。上のボタンで時間を早送りできます。');
+        document.getElementById('txtTimeNote').textContent = L(`🌏 시각은 접속한 기기의 현지 시간${localTZ() ? `(${localTZ()})` : ''} 기준이에요. `, `🌏 Times follow your device's local time${localTZ() ? ` (${localTZ()})` : ''}. `, `🌏 時刻は端末の現地時間${localTZ() ? `（${localTZ()}）` : ''}基準です。`) + L('실시간이 켜져 있으면 창을 닫았다 다시 열어도 그동안 흐른 시간(최대 14일)이 반영돼요. 위 버튼으로 시간을 앞당겨 결과를 미리 볼 수도 있어요.', 'With real time on, the time you were away (up to 14 days) is applied when you come back. The buttons above fast-forward time.', 'リアルタイムがオンなら、閉じていた間の時間（最大14日）が再訪時に反映されます。上のボタンで時間を早送りできます。');
         document.getElementById('btnResetDay').title = L('세팅한 날로: 수초·생물 크기와 수질을 처음 상태로', 'Back to set-up day: plants, animals and water as they started', 'セットした日へ：水草・生体の大きさと水質を最初の状態に');
         document.getElementById('btnAutoSim').textContent = state.autoSim ? L('⏸ 멈춤', '⏸ Stop', '⏸ 停止') : L('▶ 빠르게', '▶ Fast', '▶ 早送り');
         document.getElementById('btnAutoSim').title = L('1초에 1시간씩 빠르게 진행', 'Run 1 hour per second', '1秒に1時間ずつ進める');
@@ -12719,8 +12725,9 @@
 
         {
           const hh = Math.floor(state.simHour), mm = Math.floor((state.simHour - hh) * 60);
-          document.getElementById('simClock').innerHTML = `<span class="rt-dot ${state.realTime && !isTankEmpty() ? '' : 'off'}"></span>Day ${state.simDay} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-          document.getElementById('simClock').title = L(`세팅 후 ${state.simDay - 1}일 ${hh}시간 ${mm}분`, `${state.simDay - 1} d ${hh} h ${mm} min since set-up`, `セットしてから${state.simDay - 1}日${hh}時間${mm}分`) + ' · ' + (state.realTime ? L('실시간으로 흐르는 중', 'running in real time', 'リアルタイムで進行中') : L('버튼으로만 진행', 'advances with the buttons', 'ボタンで進行'));
+          const tc = tankClock();
+          document.getElementById('simClock').innerHTML = `<span class="rt-dot ${state.realTime && !isTankEmpty() ? '' : 'off'}"></span>Day ${tc.day} · ${String(tc.hh).padStart(2, '0')}:${String(tc.mm).padStart(2, '0')}`;
+          document.getElementById('simClock').title = L(`현지 시각 기준${localTZ() ? ` (${localTZ()})` : ''} · 세팅 후 ${state.simDay - 1}일 ${hh}시간 ${mm}분`, `Your local time${localTZ() ? ` (${localTZ()})` : ''} · ${state.simDay - 1} d ${hh} h ${mm} min since set-up`, `現地時刻${localTZ() ? `（${localTZ()}）` : ''} · セットしてから${state.simDay - 1}日${hh}時間${mm}分`) + ' · ' + (state.realTime ? L('실시간으로 흐르는 중', 'running in real time', 'リアルタイムで進行中') : L('버튼으로만 진행', 'advances with the buttons', 'ボタンで進行'));
           const lv = (v, w, b) => v >= b ? 'bad' : (v >= w ? 'warn' : '');
           // ammonia / nitrite only appear once they are present, so the line stays short on phones
           const chem = [];
@@ -14164,17 +14171,17 @@
           state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; renderSelectionBar();
           try {
             if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-              .then(() => screen.orientation?.lock?.('portrait')).then(() => { state._portraitLocked = true; updateTankRot(); }).catch(() => {});
+              .then(() => screen.orientation?.lock?.('landscape')).then(() => { state._portraitLocked = true; updateTankRot(); }).catch(() => {});
             if (!on) { state._portraitLocked = false; try { screen.orientation?.unlock?.(); } catch (_) {} }
             if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
           } catch (_) {}
           updateTankRot();
         };
-        // full screen is viewed in portrait: lock the screen where the browser allows it, otherwise a phone held
-        // sideways shows the tank turned back upright (taps are mapped through the turn)
+        // full screen is viewed wide (landscape): lock the screen where the browser allows it, otherwise a phone held
+        // upright shows the tank turned sideways to fill the tall screen (taps are mapped through the turn)
         const updateTankRot = () => {
           const phone = window.matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 600;
-          const rot = document.body.classList.contains('tank-full') && phone && innerWidth > innerHeight;   // if the lock took, the screen is already portrait
+          const rot = document.body.classList.contains('tank-full') && phone && innerHeight > innerWidth;   // if the lock took, the screen is already landscape
           document.body.classList.toggle('tank-rot', rot);
         };
         window.addEventListener('resize', updateTankRot);
@@ -14225,9 +14232,9 @@
         const canvas = document.getElementById('aquariumCanvas');
         const getCanvasXY = (e) => {
           const src = e.touches ? e.touches[0] : e;
-          if (document.body.classList.contains('tank-rot')) {   // tank turned −90° on a sideways phone
+          if (document.body.classList.contains('tank-rot')) {   // tank turned +90° on an upright phone
             const r = canvas.getBoundingClientRect(), w = canvas.offsetWidth, h = canvas.offsetHeight;
-            const lx = r.bottom - src.clientY, ly = src.clientX - r.left;
+            const lx = src.clientY - r.top, ly = r.right - src.clientX;
             return { x: (lx - w / 2) / state.zoom + w / 2, y: (ly - h / 2) / state.zoom + h / 2 };
           }
           const rect = canvas.getBoundingClientRect();
