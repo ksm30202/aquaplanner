@@ -2067,7 +2067,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r74</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r75</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2240,7 +2240,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r74';
+    window.APP_VERSION = '2026.12.02-r75';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -8602,10 +8602,15 @@
         const p = state.filterPositions.sponge_pos || 'left_rear';
         return p.includes('right') ? tank.x + tank.w - 30 : (p === 'center_rear' ? tank.x + tank.w * 0.5 : tank.x + 30);
       };
-      const canisterPipeX = (tank, pos) => ({
-        intakeX: pos.intake.includes('right') ? tank.x + tank.w - 14 : tank.x + 14,
-        outX: (pos.outflow.startsWith('right') || pos.outflow === 'rear_right_front') ? tank.x + tank.w - 32 : tank.x + 32
-      });
+      // intake hugs its side wall; the outlet sits beside it on the same side, or hugs the opposite wall when it is on the other side
+      const canisterPipeX = (tank, pos) => {
+        const inR = pos.intake.includes('right');
+        const outR = pos.outflow.startsWith('right') || pos.outflow === 'rear_right_front';
+        return {
+          intakeX: inR ? tank.x + tank.w - 14 : tank.x + 14,
+          outX: inR === outR ? (outR ? tank.x + tank.w - 32 : tank.x + 32) : (outR ? tank.x + tank.w - 12 : tank.x + 12)
+        };
+      };
       const heaterXOf = (tank) => tank.x + tank.w * 0.9;
       // heater stays fully under water: hangs just below the surface, tilts / lies down when the water is shallow
       function heaterSpec() {
@@ -8754,14 +8759,51 @@
               ctx.fillRect(ox + k * 7, tank.y + dy, 1.6, 3);
             }
           } else if (f.type === 'sump') {
-            const inX = state.filterPositions.sump_intake === 'right' ? tank.x + tank.w - 22 : tank.x + 8;
-            ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
-            ctx.fillRect(inX, tank.y + 4, 14, tank.h - 8);
-            const outX = state.filterPositions.sump_outflow === 'left' ? tank.x + 26 : tank.x + tank.w - 28;
+            // overflow box in the corner: surface water spills over the comb, falls down the box and drains to the sump below
+            const inR = state.filterPositions.sump_intake === 'right';
+            const bw = Math.max(14, Math.min(26, tank.w * 0.05));
+            const bx = inR ? tank.x + tank.w - bw - 2 : tank.x + 2;
+            const comb = Math.max(tank.y + 6, waveY + 2);            // comb top just under the surface
+            const bot = tank.y + tank.h - 3;
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            ctx.fillRect(bx, comb, bw, bot - comb);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)'; ctx.lineWidth = 1;
+            ctx.strokeRect(bx + 0.5, comb + 0.5, bw - 1, bot - comb - 1);
+            // comb teeth with the surface water slipping between them
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+            for (let k = 0; k <= bw; k += 4) ctx.fillRect(bx + k, comb - 3, 2, 4);
+            ctx.strokeStyle = `rgba(186, 230, 253, ${0.25 + 0.45 * fl})`; ctx.lineWidth = 1;
+            ctx.setLineDash([3, 4]); ctx.lineDashOffset = -t * 30 * fl;
+            for (let k = 2; k < bw - 1; k += 4) { ctx.beginPath(); ctx.moveTo(bx + k + 1, comb); ctx.lineTo(bx + k + 1 + Math.sin(t * 3 + k) * 0.6, comb + Math.min(40, (bot - comb) * 0.35) * (0.6 + 0.4 * fl)); ctx.stroke(); }
+            ctx.setLineDash([]);
+            // water level inside the box, churned by the falling water, and the drain pipe at the bottom
+            const inner = comb + (bot - comb) * 0.42;
+            ctx.fillStyle = 'rgba(14, 116, 144, 0.55)'; ctx.fillRect(bx + 1, inner, bw - 2, bot - inner - 1);
+            ctx.fillStyle = `rgba(224, 242, 254, ${0.35 + 0.35 * fl})`;
+            for (let b = 0; b < 4; b++) { const ph = (t * 1.3 + b * 0.27) % 1; ctx.beginPath(); ctx.arc(bx + 3 + ((b * 5) % (bw - 6)), inner + 2 + ph * 14, 1 + (1 - ph) * 0.8, 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = 'rgba(100, 116, 139, 0.95)';
+            ctx.fillRect(bx + bw / 2 - 3, bot - 8, 6, 8);
+            ctx.restore();
+            // return pipe from the sump pump: comes over the rim, nozzle aimed into the tank
+            const outR = state.filterPositions.sump_outflow !== 'left';
+            const sameSide = outR === inR;
+            let outX = outR ? tank.x + tank.w - (sameSide ? bw + 14 : 12) : tank.x + (sameSide ? bw + 14 : 12);
+            // a basking topper on that end: bring the return in just beside it rather than through it
+            state.hardscapeItems.filter(it => it.id === 'tt_topper' && (it.nx >= 0.5) === outR).forEach(it => {
+              const cm = getItemCm(it.id, it.size), dm = getTankDims();
+              const tw = (cm.w / dm.w) * tank.w * 0.72;
+              const rampSpan = (tank.h * (surfNy() + 0.05) + (cm.h / dm.h) * tank.h * 0.22) * 0.5;   // the ramp runs down from the topper edge
+              outX = outR ? Math.min(outX, tank.x + tank.w - tw - rampSpan - 14) : Math.max(outX, tank.x + tw + rampSpan + 14);
+            });
+            const dir = outR ? -1 : 1;
+            const ny = Math.min(tank.y + tank.h * 0.14, waveY - 2 > tank.y + 6 ? waveY - 2 : tank.y + tank.h * 0.14);
             ctx.strokeStyle = 'rgba(56, 189, 248, 0.95)';
             ctx.lineWidth = 4;
-            line(outX, tank.y - 6, outX, tank.y + tank.h * 0.12);
-            streaks(outX, tank.y + tank.h * 0.12, outX < tank.x + tank.w / 2 ? 1 : -1);
+            line(outX, tank.y - 8, outX, ny);
+            line(outX, ny, outX + dir * 8, ny + 3);
+            ctx.fillStyle = '#0ea5e9'; ctx.fillRect(outX - 3, tank.y - 10, 6, 4);   // rim fitting
+            if (ny < waveY - 4) jet(outX + dir * 8, ny + 3, dir); else streaks(outX, ny, dir);
           }
         });
 
