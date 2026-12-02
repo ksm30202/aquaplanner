@@ -2068,7 +2068,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r78</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r79</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2241,7 +2241,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r78';
+    window.APP_VERSION = '2026.12.02-r79';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2314,7 +2314,7 @@
           toastFed: '🍖 먹이를 급여했습니다.',
           toastScraped: '🧽 유리벽 이끼를 청소했습니다.',
           toastBacteria: '🧪 박테리아제를 투입했습니다.',
-          toastWaterChange: '💧 50% 환수를 진행했습니다.',
+          toastWaterChange: '💧 50% 환수 + 바닥 사이펀 청소를 진행했습니다.',
           customDim: '사용자 정의 규격'
         },
         en: {
@@ -2372,7 +2372,7 @@
           toastFed: '🍖 Fish fed!',
           toastScraped: '🧽 Glass algae scraped clean!',
           toastBacteria: '🧪 Nitrifying bacteria dosed!',
-          toastWaterChange: '💧 50% water change completed!',
+          toastWaterChange: '💧 50% water change + gravel siphon done!',
           customDim: 'Custom Dimensions'
         },
         ja: {
@@ -2430,7 +2430,7 @@
           toastFed: '🍖 餌を与えました！',
           toastScraped: '🧽 ガラス面のコケを掃除しました！',
           toastBacteria: '🧪 バクテリア剤を投入しました！',
-          toastWaterChange: '💧 50%換水を実行しました！',
+          toastWaterChange: '💧 50%換水＋底砂掃除を実行しました！',
           customDim: 'カスタム寸法'
         }
       };
@@ -2940,6 +2940,7 @@
         nitrate: 6.0,
         dissolvedO2: 8.2,
         algaeLevel: 8,
+        detritus: 0,        // fish waste & mulm on the substrate, 0–100
 
         hardscapeItems: [
           { uid: 'hs_1', id: 'dw_branch', nx: 0.30, ny: 0.84 },
@@ -3378,6 +3379,15 @@
               : (state.lang === 'ja'
                 ? `ガラス面のコケが ${Math.round(state.algaeLevel)}% に達しました。コケ掃除や掃除生体をご活用ください。`
                 : `유리벽 이끼가 ${Math.round(state.algaeLevel)}% 번식했습니다. 이끼 청소 또는 오토싱·야마토새우·달팽이를 활용하세요.`)
+          });
+        }
+
+        if ((state.detritus || 0) >= 45) {
+          diagnostics.push({
+            level: state.detritus >= 75 ? 'bad' : 'warn',
+            text: L(`바닥에 배설물·찌꺼기가 쌓였습니다(${Math.round(state.detritus)}%). 썩으면서 암모니아가 나옵니다 — 환수 때 사이펀으로 바닥을 청소하세요.`,
+              `Fish waste is piling up on the substrate (${Math.round(state.detritus)}%). It rots into ammonia — siphon the gravel during a water change.`,
+              `底床にフンや汚れが溜まっています（${Math.round(state.detritus)}%）。腐敗してアンモニアになるので、換水時に底砂を掃除してください。`)
           });
         }
 
@@ -4939,7 +4949,10 @@
 
         const leftoverCount = state.pellets.length;
         const bioLoadVal = Number(state.computed.totalBioLoad) || 0;
-        const wasteProduced = (bioLoadVal * 0.014 + leftoverCount * 0.03) * step;
+        // waste on the substrate (mulm): each species by how messy it is, rotting back into ammonia;
+        // shrimp & snails pick through it, bottom sifters stir it up into the filter
+        const wk = wasteKinetics(step, leftoverCount);
+        const wasteProduced = (bioLoadVal * 0.014 + leftoverCount * 0.03 + wk.rot * 0.6) * step;
 
         const matFactor = 0.25 + 0.75 * (state.cycleMaturity / 100);
         const flowFactor = Math.min(1.25, Math.max(0.05, state.computed.turnover / 6.0));
@@ -4957,7 +4970,7 @@
         const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0) ? state.plantItems.reduce((a, it) => a + (it.gr || 1), 0) : 0;   // grown plants take up more nutrients
         if (lit) growPlants(step);
         // filter media clogs with waste and leftover food: ~6 weeks to badly clogged in a normally stocked tank
-        if (state.selectedFilterIds.length) state.filterClog = Math.min(1, (state.filterClog || 0) + step / 24 * (1 / 42) * (0.5 + Math.min(1.5, (state.computed.stockingPct || 0) / 100) + leftoverCount * 0.05));
+        if (state.selectedFilterIds.length) state.filterClog = Math.min(1, (state.filterClog || 0) + step / 24 * (1 / 42) * (0.5 + Math.min(1.5, (state.computed.stockingPct || 0) / 100) + leftoverCount * 0.05) + wk.toFilter * 0.0004);
         if (state.fishAge) Object.keys(state.fishAge).forEach(k => { if (state.fishAge[k] < 99999) state.fishAge[k] = Math.round((state.fishAge[k] + step / 24) * 100) / 100; });
         const sub = getSubstrate();
         const fertMult = state.liquidFert ? 1.35 : 1.0;
@@ -4992,12 +5005,37 @@
         }
       }
 
+      // how messy each kind of animal is, per unit of bioload (goldfish & turtles are famously dirty)
+      const WASTE_MULT = { turtle: 2.0, goldfish: 1.6, pleco: 1.4, axolotl: 1.3, catfish: 1.2, cichlid: 1.15, snakehead: 1.2, snail: 1.2, crayfish: 1.0, shrimp: 0.6 };
+      const wasteMult = sp => WASTE_MULT[sp.shape] ?? (sp.cat === 'turtle' ? 2.0 : 1.0);
+      function wasteKinetics(step, leftoverCount) {
+        const netL = Math.max(10, state.computed.netL || 10);
+        let load = 0, pickers = 0, stirrers = 0;
+        Object.entries(state.stockCounts).forEach(([sid, cnt]) => {
+          if (!(cnt > 0)) return;
+          const sp = SPECIES.find(s => s.id === sid); if (!sp) return;
+          for (let i = 0; i < cnt; i++) { const f = fishSizeFrac(sp, state.fishAge?.[`${sid}_${i}`]); load += sp.bioLoad * Math.max(0.25, f * f) * wasteMult(sp); }
+          if (sp.shape === 'shrimp' || sp.shape === 'snail') pickers += cnt;
+          const h = HABIT_BY_SHAPE[sp.shape];
+          if (h === 'cory' || h === 'loach' || h === 'sifter' || h === 'burrower') stirrers += cnt;
+        });
+        const D = state.detritus || 0;
+        const produced = (load / netL) * 1.5 * step + leftoverCount * 0.02 * step;
+        const rot = D * 0.004;                                                   // per hour, back into the ammonia pool
+        const picked = (pickers / Math.max(1, netL / 30)) * 0.05 * (D / (D + 10)) * step;
+        const flowF = Math.min(1.5, (state.computed.turnover || 0) / 6) * (1 + Math.min(1, stirrers * 0.15)) * (1 + (state._wave ? 0.8 * Math.min(1, state._wave.S || 0.5) : 0));
+        const toFilter = D * 0.0015 * flowF * step;   // a stirred-up, well-circulated bottom loses mulm to the filter
+        state.detritus = Number(Math.max(0, Math.min(100, D + produced - rot * step - picked - toFilter)).toFixed(2));
+        return { rot, toFilter };
+      }
+
       function doWaterChange50() {
+        state.detritus = Number(((state.detritus || 0) * 0.4).toFixed(2));   // siphon the substrate while draining
         state.ammonia = Number((state.ammonia * 0.5).toFixed(3));
         state.nitrite = Number((state.nitrite * 0.5).toFixed(3));
         state.nitrate = Number((state.nitrate * 0.5).toFixed(1));
         state.algaeLevel = Number(Math.max(0, state.algaeLevel - 10).toFixed(1));
-        state.pellets = [];
+        state.pellets = []; state._poops = [];
         calculateEcosystem();
         updateAllDisplays();
         addLog(t('toastWaterChange'), 'toastWaterChange');
@@ -5559,6 +5597,90 @@
         } else ent.jx = 0;
       }
 
+      // ---- droppings: every animal poops now and then, by size and species; they sink, drift in the current, then settle into the mulm
+      const POOP_COL = { herbivore: '#55622c', carnivore: '#3a2a1f', omnivore: '#4b3a26' };
+      function poopKind(sp) {
+        if (sp.cat === 'turtle' || sp.shape === 'turtle' || sp.shape === 'axolotl') return 'blob';
+        if (sp.shape === 'shrimp') return 'dot';
+        if (sp.shape === 'snail') return 'pellets';
+        return 'string';
+      }
+      function updatePoops(dt, floorNy) {
+        if (!state._poops) state._poops = [];
+        const P = state._poops;
+        if (!state.previewDays && state.entities.length && P.length < 40) {
+          const tw = getTankDims().w || 60;
+          state.entities.forEach(ent => {
+            const sp = ent.sp;
+            const f = fishSizeFrac(sp, fishAgeOf(ent.key, 0));
+            const rate = (1 / 3600) * wasteMult(sp) * Math.sqrt(Math.max(0.3, f * sp.sizeCm / 5));   // ~once a minute for a 5 cm fish
+            if (ent.ny < surfNy() + 0.02 || ent.alpha === 0) return;   // basking on the dock or hidden in a cave
+            if (Math.random() >= rate * dt * (state.computed.isLightActuallyOn ? 1 : 0.5)) return;
+            const lenN = Math.max(0.006, f * sp.sizeCm / tw);
+            const face = ent.facing < 0 ? -1 : 1;
+            const kind = poopKind(sp);
+            P.push({ nx: ent.nx - face * lenN * 0.42, ny: ent.ny + lenN * 0.05, vy: kind === 'string' ? 0.0005 : 0.0008, kind,
+              size: Math.max(1, Math.min(9, f * sp.sizeCm * 0.22)), col: POOP_COL[sp.diet] || POOP_COL.omnivore, life: 1, rot: (Math.random() - 0.5) * 0.6, seed: Math.random() * 6 });
+          });
+        }
+        P.forEach(q => {
+          if (q.ny < floorNy - 0.006) {
+            const fw = flowAt(q.nx, q.ny);
+            q.ny = Math.min(floorNy - 0.004, q.ny + (q.vy + fw.vy * 0.0016) * dt);
+            q.nx += (Math.sin(performance.now() * 0.002 + q.seed) * 0.00012 + fw.vx * 0.0016) * dt;
+            q.rot += Math.sin(performance.now() * 0.003 + q.seed) * 0.004 * dt;
+            if (q.nx < 0.01 || q.nx > 0.99) { q.nx = Math.max(0.01, Math.min(0.99, q.nx)); }
+          } else { q.ny = Math.min(q.ny, floorNy - 0.004); q.life -= 0.0022 * dt; }   // settled (a crawler's drops start on the bottom): fades into the mulm layer
+        });
+        state._poops = P.filter(q => q.life > 0 && q.ny > 0);
+      }
+      function drawPoops(ctx, tank) {
+        const P = state._poops; if (!P || !P.length) return;
+        const sc = Math.max(0.8, tank.w / 600);
+        P.forEach(q => {
+          const x = tank.x + q.nx * tank.w, y = tank.y + q.ny * tank.h, r = q.size * sc;
+          ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, q.life * 1.4)) * 0.85;
+          ctx.translate(x, y); ctx.rotate(q.rot); ctx.fillStyle = q.col; ctx.strokeStyle = q.col;
+          if (q.kind === 'string') {          // a short trailing string, thicker in the middle
+            ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, r * 0.32);
+            ctx.beginPath(); ctx.moveTo(-r * 0.2, -r * 0.9); ctx.quadraticCurveTo(r * 0.35, 0, -r * 0.05, r * 0.9); ctx.stroke();
+          } else if (q.kind === 'blob') {
+            ctx.beginPath(); ctx.ellipse(0, 0, r * 0.6, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(r * 0.45, r * 0.15, r * 0.32, r * 0.22, 0.4, 0, Math.PI * 2); ctx.fill();
+          } else if (q.kind === 'pellets') {
+            for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse((i - 1) * r * 0.45, (i % 2) * r * 0.25, Math.max(0.7, r * 0.22), Math.max(0.5, r * 0.15), 0.5, 0, Math.PI * 2); ctx.fill(); }
+          } else { ctx.beginPath(); ctx.arc(0, 0, Math.max(0.7, r * 0.3), 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore();
+        });
+      }
+      // ---- mulm on the substrate: drawn from the detritus level, collecting toward the corners and behind the hardscape
+      const DET_SEED = (() => { let x = 7654321; const r = () => ((x = (x * 16807) % 2147483647) / 2147483647); return Array.from({ length: 180 }, () => [r(), r(), r(), r()]); })();
+      function drawDetritus(ctx, tank) {
+        const D = state.detritus || 0;
+        if (D < 2) return;
+        const k = Math.min(1, D / 100);
+        const bare = getSubstrate().id === 'bare';
+        const top = bare ? tank.y + tank.h - 3 : tank.y + ((state._floorNy ?? 0.9) - 0.008) * tank.h;
+        const band = bare ? 3 : Math.min(7, tank.h * 0.02);
+        const sc = Math.max(0.8, tank.w / 600);
+        ctx.save();
+        if (D > 25) {   // a brown film over the substrate once it gets dirty
+          ctx.fillStyle = `rgba(122, 96, 58, ${Math.min(0.45, (D - 25) / 120)})`;
+          ctx.fillRect(tank.x, top - 1, tank.w, band + 1);
+        }
+        const n = Math.round(DET_SEED.length * Math.min(1, k * 1.6));
+        for (let i = 0; i < n; i++) {
+          const [rx, ry, rs, rc] = DET_SEED[i];
+          const u = rc < 0.4 ? rx : (rx < 0.5 ? Math.pow(rx * 2, 1.9) * 0.5 : 1 - Math.pow((1 - rx) * 2, 1.9) * 0.5);   // most of it ends up along the walls
+          const x = tank.x + 2 + u * (tank.w - 4);
+          const y = top - 1.5 + ry * band;
+          const r = (0.9 + rs * 1.8) * sc * (0.7 + k * 0.6);
+          ctx.fillStyle = rc > 0.75 ? 'rgba(104, 112, 58, 0.8)' : `rgba(${118 + Math.round(rs * 34)}, ${90 + Math.round(rs * 24)}, ${52 + Math.round(rs * 14)}, 0.85)`;
+          ctx.beginPath(); ctx.ellipse(x, y, r * 1.3, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
       function updateEntities(dt) {
         const env = benthicEnv();
         const floorNy = env.floor;
@@ -5578,6 +5700,7 @@
           pt.life -= 0.02 * dt;
         });
         state.particles = state.particles.filter(pt => pt.life > 0 && pt.ny < floorNy + 0.01);
+        updatePoops(dt, state._floorNy ?? floorNy);   // droppings rest on top of the sand, they don't sink in like a burrowing loach
 
         state.entities.forEach(ent => {
           const sp = ent.sp;
@@ -8575,6 +8698,9 @@
           ctx.fill();
         });
 
+        drawDetritus(ctx, tank);   // after the plants: mulm settles on the carpet and the sand alike
+        drawPoops(ctx, tank);
+
         if (state.particles.length) {
           ctx.fillStyle = sub.grain || '#a8a29e';
           state.particles.forEach(pt => {
@@ -10197,8 +10323,8 @@
         state.plantCounts = {};
         state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
         state.stockCounts = { ...p.fish };
-        state.pellets = [];
-        state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3;
+        state.pellets = []; state._poops = [];
+        state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0;
         state.cycleMaturity = 100;
         state.selectedUid = null; state.selectedFishId = null; state.draggingUid = null; state.zoom = 1.0; state.previewDays = 0;
         if (photo.proposal) { photo.proposal = null; renderProposalSheet(); }
@@ -11779,6 +11905,7 @@
           if (state.nitrite >= 0.05) chem.push(`NO₂ <b class="${lv(state.nitrite, 0.25, 1)}">${state.nitrite.toFixed(2)}</b>`);
           chem.push(`NO₃ <b class="${lv(state.nitrate, 40, 80)}">${Math.round(state.nitrate)}</b>`);
           chem.push(`${L('이끼', 'Algae', 'コケ')} <b class="${lv(state.algaeLevel, 30, 60)}">${Math.round(state.algaeLevel)}%</b>`);
+          if ((state.detritus || 0) >= 15) chem.push(`${L('찌꺼기', 'Waste', '汚れ')} <b class="${lv(state.detritus, 45, 75)}">${Math.round(state.detritus)}%</b>`);
           document.getElementById('chemSummary').innerHTML = chem.join(' · ');
           const dg = state.computed.diagnostics || [];
           const nb = dg.filter(d => d.level === 'bad').length, nw = dg.filter(d => d.level === 'warn').length;
@@ -12400,11 +12527,12 @@
         state.stockCounts = {};
         state.fishAge = {};
         state.filterClog = 0;
-        state.pellets = [];
+        state.pellets = []; state._poops = [];
         state.ammonia = 0;
         state.nitrite = 0;
         state.nitrate = 0;
         state.algaeLevel = 0;
+        state.detritus = 0;
         state.simDay = 1;
         state.simHour = 0;
         state.tankPresetId = 'tank60';
@@ -13042,13 +13170,13 @@
         reportSheet.addEventListener('click', (e) => { if (e.target.closest('[data-report-close]')) reportSheet.hidden = true; });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reportSheet.hidden) reportSheet.hidden = true; });
         document.getElementById('btnResetDay').addEventListener('click', () => {
-          const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog'];
+          const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus'];
           const prev = JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k => [k, state[k]]))));
           // back to the day the tank was set up: plants to planting size (runner plantlets removed), animals young again, fresh water
           state.plantItems = state.plantItems.filter(it => !it.kid).map(it => Object.assign(it, { gr: 1, rd: 0 }));
           state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
           Object.keys(state.fishAge || {}).forEach(k => { state.fishAge[k] = 0; });
-          state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.filterClog = 0;
+          state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.filterClog = 0; state.detritus = 0;
           markSetup();
           recalcAndRenderAll(true);
           showToast(L('📅 세팅한 날(Day 1)로 돌렸어요 · 수초·생물은 처음 크기로, 수질은 새 물로', '📅 Back to set-up day (Day 1) · plants and animals at starting size, fresh water', '📅 セットした日（Day 1）に戻しました · 水草・生体は最初の大きさ、水質は新しい水に'), 'ok', {
@@ -13312,7 +13440,7 @@
         });
 
         document.getElementById('btnResetTank').addEventListener('click', () => {
-          const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'simDay', 'simHour',
+          const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
             'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
             'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'nightMode', 'zoom', 'wavePumpId', 'wavePump'];
           const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
@@ -13326,7 +13454,7 @@
             label: L('되돌리기', 'Undo', '元に戻す'),
             fn: () => {
               Object.assign(state, snap);
-              state.pellets = [];
+              state.pellets = []; state._poops = [];
               recalcAndRenderAll(true);
               renderSelectionBar();
               showToast(L('↩ 초기화 전 상태로 되돌렸습니다', '↩ Tank restored', '↩ リセット前に戻しました'), 'ok');
@@ -13410,7 +13538,7 @@
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
                 plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
-                ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel,
+                ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               });
           if (json === lastSavedJson) return true;
@@ -13514,7 +13642,7 @@
         state.stockCounts = Object.fromEntries(Object.entries(o.stockCounts || {}).filter(([id, n]) => n > 0 && SPECIES.some(s => s.id === id)));
         state.cycleMaturity = 100;   // a shared setup opens as a settled (cycled) tank
         state.selectedUid = null; state.selectedFishId = null;
-        state.pellets = [];
+        state.pellets = []; state._poops = [];
         recalcAndRenderAll(true);
       }
       async function openShareModal() {
@@ -13613,7 +13741,7 @@
         syncPhoto();   // saves from before growth: keep those animals full-grown
         if (!('nitrate' in data)) {
           const empty = !(data.hardscapeItems || []).length && !(data.plantItems || []).length && !Object.values(data.stockCounts || {}).some(n => n > 0);
-          if (empty) { state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.cycleMaturity = 100; state.simDay = 1; state.simHour = 0; }
+          if (empty) { state.detritus = 0; state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.cycleMaturity = 100; state.simDay = 1; state.simHour = 0; }
         }
       }
       function restoreSavedSetup() {
