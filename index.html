@@ -5336,6 +5336,15 @@
           }
           case 'turtle': {
             const bask = env.bask || [];
+            // the tank, water level or basking land changed while it was climbing / basking → the old route no longer exists:
+            // drop back into the water instead of walking a ramp that is not there
+            const bSig = bask.map(b => (b.path || [[b.cx, b.top]]).map(q => q.map(v => v.toFixed(3)).join(',')).join(';')).join('|') + '|' + surfNy().toFixed(3);
+            if (['climb', 'descend', 'basking'].includes(ent.mode) && ent._bSig && ent._bSig !== bSig) {
+              ent.mode = 'swim'; ent.onRamp = false; ent.path = []; ent.baskPath = null; ent._bSig = null;
+              ent.ny = Math.max(ent.ny, surfNy() + 0.05); ent.nx = clampN(ent.nx, 0.06, 0.94);
+              ent.tx = ent.nx; ent.ty = surfNy() + 0.12; ent.alpha = 0.2;
+            }
+            if (ent.alpha < 1 && !['climb', 'descend'].includes(ent.mode)) fadeIn();
             if (ent.mode === 'climb' || ent.mode === 'descend') {
               fadeIn();
               ent.surface = ent.onRamp ? 'rock' : 'swim';
@@ -5390,6 +5399,7 @@
               const baskP = (sp.bask || 0) * (env.lit ? 1 : 0);
               if (bask.length && r < baskP) {
                 const b = bask[Math.floor(Math.random() * bask.length)];
+                ent._bSig = bSig;
                 if (b.path && b.path.length) {
                   ent.baskPath = b.path.map(q => q.slice());
                   ent.path = ent.baskPath.slice(1).map(q => q.slice());
