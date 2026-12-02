@@ -1071,6 +1071,14 @@
     #btnPreset.tool-btn, #btnPhoto.tool-btn { font-size: 11.5px; }   /* labelled tools match the other small buttons */
     .photo-bar { margin-top: 6px; padding: 8px 10px; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 12px; background: rgba(4, 12, 26, 0.88); display: grid; gap: 4px; font-size: 12px; }
     .photo-bar[hidden] { display: none; }
+    .preview-bar { border-color: rgba(167, 139, 250, 0.55); }
+    .pv-steps { display: flex; gap: 5px; flex-wrap: wrap; }
+    .pv-steps button { flex: 1 1 0; min-width: 52px; min-height: 32px; border-radius: 9px; border: 1px solid rgba(167, 139, 250, 0.45); background: transparent; color: #ddd6fe; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .pv-steps button.on { background: rgba(167, 139, 250, 0.28); border-color: #a78bfa; color: #f5f3ff; }
+    .pv-sum { color: #e2e8f0; line-height: 1.55; }
+    .pv-note { color: var(--muted); font-size: 11px; }
+    #btnTrim.has-trim { border-color: #4ade80; color: #bbf7d0; background: rgba(74, 222, 128, 0.14); }
+    #btnPreview.active { border-color: #a78bfa; color: #ede9fe; background: rgba(167, 139, 250, 0.2); }
     .photo-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #bae6fd; }
     .photo-bar-btns { display: flex; gap: 4px; }
     .photo-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
@@ -1609,6 +1617,12 @@
 :root[data-theme="light"] .ad-slot { border-top: 1px dashed rgba(71, 86, 107, 0.425); }
 :root[data-theme="light"] .site-links a { color: #03608c; }
 :root[data-theme="light"] .photo-bar { border: 1px solid rgba(7, 140, 199, 0.765); background: rgba(248, 249, 253, 0.88); }
+:root[data-theme="light"] .preview-bar { border-color: rgba(42, 6, 147, 0.935); }
+:root[data-theme="light"] .pv-steps button { border: 1px solid rgba(42, 6, 147, 0.765); color: #0a0133; }
+:root[data-theme="light"] .pv-steps button.on { background: rgba(167, 139, 250, 0.28); border-color: #2a0693; color: #040016; }
+:root[data-theme="light"] .pv-sum { color: #121a24; }
+:root[data-theme="light"] #btnTrim.has-trim { border-color: #21b557; color: #094d21; background: rgba(74, 222, 128, 0.14); }
+:root[data-theme="light"] #btnPreview.active { border-color: #2a0693; color: #070120; background: rgba(167, 139, 250, 0.2); }
 :root[data-theme="light"] .photo-bar-head { color: #02354f; }
 :root[data-theme="light"] .pa-sheet { background: #f3f5fb; border: 1px solid #2a0693; box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.154); }
 :root[data-theme="light"] .sub-calc { border: 1px solid rgba(42, 6, 147, 0.68); background: rgba(232, 231, 246, 0.3); }
@@ -1911,10 +1925,13 @@
         <button id="btnTankInfo" class="canvas-detail-btn" type="button">📐 상세</button>
       </div>
       <div id="photoBar" class="photo-bar" hidden></div>
+      <div id="previewBar" class="photo-bar preview-bar" hidden></div>
       <div class="stage-toolbar">
         <div class="stage-btn-group">
           <button id="btnFeed" class="btn btn-amber btn-sm" type="button">🍖 먹이 급여</button>
           <button id="btnScrapeAlgae" class="btn btn-teal btn-sm" type="button">🧽 이끼 청소</button>
+          <button id="btnTrim" class="btn btn-sm" type="button">✂️ 트리밍</button>
+          <button id="btnPreview" class="btn btn-sm" type="button">📅 미래 미리보기</button>
           <button id="btnToggleNight" class="btn btn-sm" type="button">🌙 야간 모드: OFF</button>
           <button id="btnToggleGrid" class="btn btn-sm active" type="button">📐 눈금 안내: ON</button>
         </div>
@@ -1998,7 +2015,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r62</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r63</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2157,7 +2174,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r62';
+    window.APP_VERSION = '2026.12.02-r63';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2866,6 +2883,7 @@
         },
 
         entities: [],
+        fishAge: {},            // entity key → days in the tank (missing = fully grown)
         pellets: [],
         particles: [],
         draggingUid: null,
@@ -3052,6 +3070,7 @@
 
         let totalAnimals = 0;
         let totalBioLoad = 0;
+        let totalBioLoadAdult = 0;
         let hasPredator = false;
         let hasSmallPrey = false;
         let hasAxolotl = false;
@@ -3063,7 +3082,8 @@
           const sp = SPECIES.find(s => s.id === sid);
           if (!sp) return;
           totalAnimals += count;
-          totalBioLoad += sp.bioLoad * count;
+          for (let i = 0; i < count; i++) { const f = fishSizeFrac(sp, state.fishAge?.[`${sid}_${i}`]); totalBioLoad += sp.bioLoad * Math.max(0.25, f * f); }
+          totalBioLoadAdult += sp.bioLoad * count;
           if (sp.diet === 'carnivore' && sp.sizeCm >= 10) hasPredator = true;
           if (sp.sizeCm <= 4.5 && (sp.cat === 'tropical' || sp.cat === 'shrimp' || sp.id === 'kr_medaka')) hasSmallPrey = true;
           if (sp.cat === 'axolotl') hasAxolotl = true;
@@ -3073,6 +3093,7 @@
 
         const effectiveCapacity = Math.max(8, netL * 0.48 + bioCapacity * 0.55);
         const stockingPct = Math.round((totalBioLoad / effectiveCapacity) * 100);
+        const stockingPctAdult = Math.round((totalBioLoadAdult / effectiveCapacity) * 100);
 
         const isLightActuallyOn = !state.nightMode && light.id !== 'off';
         const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0);
@@ -3099,6 +3120,17 @@
         const monthlyCostWon = Math.round(monthlyKwh * 155);
 
         const diagnostics = [];
+        state._coverNow = floatingCover();
+        if (stockingPctAdult > 100 && stockingPct <= 100) {
+          diagnostics.push({ level: 'warn', text: L(`🐟 지금은 어린 개체라 수용률 ${stockingPct}%지만, 다 자라면 ${stockingPctAdult}%가 돼요. 마릿수를 줄이거나 더 큰 수조·여과를 준비해 주세요.`, `🐟 Stocking is ${stockingPct}% while the animals are young, but ${stockingPctAdult}% once they are full-grown. Keep fewer, or plan a bigger tank or filter.`, `🐟 今は幼魚なので収容率${stockingPct}%ですが、成長すると${stockingPctAdult}%になります。数を減らすか、大きな水槽・ろ過を用意しましょう。`) });
+        } else if (stockingPctAdult - stockingPct >= 15) {
+          diagnostics.push({ level: 'info', text: L(`🐟 어린 개체가 자라면서 수용률이 ${stockingPct}% → ${stockingPctAdult}%로 올라가요.`, `🐟 As the young animals grow, stocking rises from ${stockingPct}% to ${stockingPctAdult}%.`, `🐟 幼魚が育つにつれ収容率が${stockingPct}%→${stockingPctAdult}%に上がります。`) });
+        }
+        {
+          const trimNow = plantsNeedingTrim();
+          if (trimNow.length) diagnostics.push({ level: 'warn', text: L(`✂️ 수초 ${trimNow.length}포기가 많이 자랐어요. 수면에 닿거나 빽빽해지면 아래쪽 잎이 녹을 수 있으니 트리밍해 주세요.`, `✂️ ${trimNow.length} plants have grown a lot. Trim them before they hit the surface or get too dense and the lower leaves melt.`, `✂️ 水草${trimNow.length}株が大きく育ちました。水面に届いたり密になりすぎると下葉が溶けるので、トリミングしましょう。`) });
+          if (state._coverNow > 0.6) diagnostics.push({ level: 'warn', text: L(`🪷 부상 수초가 수면의 ${Math.round(state._coverNow * 100)}%를 덮어 아래 수초가 빛을 덜 받아요. 일부를 건져 솎아 주세요.`, `🪷 Floating plants cover ${Math.round(state._coverNow * 100)}% of the surface and shade the plants below. Thin them out.`, `🪷 浮き草が水面の${Math.round(state._coverNow * 100)}%を覆い、下の水草に光が届きにくくなっています。間引きましょう。`) });
+        }
 
         const hasStock = Object.values(state.stockCounts || {}).some(n => n > 0);
         if (state.selectedFilterIds.length === 0 && !hasStock) {
@@ -3286,6 +3318,7 @@
           totalAnimals,
           totalBioLoad: Number(totalBioLoad.toFixed(2)),
           stockingPct,
+          stockingPctAdult,
           effectiveCapacity: Number(effectiveCapacity.toFixed(2)),
           isLightActuallyOn,
           diagnostics
@@ -4093,6 +4126,111 @@
         return { w: r(base[0]), h: r(base[1]), d: r(base[2] ?? base[0] * 0.6) };
       }
 
+      // =========================================================================
+      // 🌱 PLANT GROWTH — each placed plant has a growth scale (it.gr, 1 = as planted)
+      // =========================================================================
+      const FAST_GROW = new Set(['pl_ludwigia', 'pl_hygrophila', 'pl_hornwort', 'pl_ludwigia_repens', 'pl_rotala_rotundifolia', 'pl_rotala_wallichii', 'pl_limnophila', 'pl_cabomba',
+        'pl_water_wisteria', 'pl_hydrilla', 'pl_myriophyllum', 'pl_egeria', 'pl_water_sprite', 'pl_pennywort', 'pl_heteranthera', 'pl_ammannia', 'pl_ludwigia_palustris', 'pl_pearlweed',
+        'pl_frogbit', 'pl_salvinia', 'pl_redroot', 'pl_waterlettuce', 'pl_duckweed', 'pl_trapa', 'pl_riccia', 'pl_bacopa']);
+      const SLOW_GROW = new Set(['pl_moss', 'pl_anubias', 'pl_buce', 'pl_javafern', 'pl_crypto', 'pl_bolbitis', 'pl_christmas_moss', 'pl_anubias_barteri', 'pl_javafern_windelov',
+        'pl_crypto_green', 'pl_crinum', 'pl_anubias_petite', 'pl_pellia', 'pl_fissidens', 'pl_flame_moss', 'pl_crypto_parva', 'pl_marsilea']);
+      const GROW_BASE = { fast: 0.045, med: 0.018, slow: 0.006 };   // growth-scale gain per day in ideal conditions
+      const GROW_MAX = { fast: 2.4, med: 1.8, slow: 1.4 };
+      const growClass = (id) => FAST_GROW.has(id) ? 'fast' : (SLOW_GROW.has(id) ? 'slow' : 'med');
+      const plantDef = (id) => PLANTS.find(p => p.id === id);
+      function floatingCover(days = 0) {
+        const { dims } = getTankSpace();
+        const w = state.plantItems.reduce((a, it) => {
+          const def = plantDef(it.id);
+          if (!def || def.zone !== 'fl') return a;
+          return a + getItemCm(it.id, it.size).w * plantGrowScale(def, growthAt(it, days)).w;
+        }, 0);
+        return Math.min(1, w / Math.max(1, dims.w));
+      }
+      function plantGrowthPerDay(def, cover) {
+        if (!def) return 0;
+        const light = getLight();
+        if (state.lightId === 'off' || !light || !light.watts) return 0;
+        const need = { '저광': 1, '중광': 2, '고광': 3 }[def.lightNeed?.ko] || 2;
+        let lv = lightLevelFor(light) * Math.max(0.2, (state.lightBrightness ?? 80) / 80);
+        if (def.zone !== 'fl') lv *= 1 - Math.min(0.6, (cover ?? 0) * 0.55);        // a floating carpet shades the plants below
+        const lightF = Math.max(0.15, Math.min(1.3, lv / need));
+        const co2 = def.co2Need?.ko, hasCo2 = state.co2Mode !== 'none';
+        const co2F = co2 === '필수' ? (hasCo2 ? 1.15 : 0.3) : (co2 === '권장' ? (hasCo2 ? 1.2 : 0.75) : (hasCo2 ? 1.08 : 1));
+        const fertF = (state.liquidFert ? 1.15 : 1) * Math.sqrt(getSubstrate().plantBoost || 1);
+        return GROW_BASE[growClass(def.id)] * lightF * co2F * fertF;
+      }
+      function growthAt(it, days = 0) {
+        const g = it.gr || 1;
+        if (!days) return g;
+        const def = plantDef(it.id);
+        return Math.min(GROW_MAX[growClass(it.id)], g + plantGrowthPerDay(def, def?.zone === 'fl' ? 0 : state._coverNow || 0) * days);
+      }
+      // how a growth scale changes the drawn size: carpets and floaters spread, stems get taller
+      function plantGrowScale(def, g) {
+        g = g || 1;
+        if (def.zone === 'fg') return { w: Math.min(g, 2.2), h: Math.min(g, 1.25) };
+        if (def.zone === 'fl') return { w: g, h: 1 + (g - 1) * 0.2 };
+        if (def.zone === 'mg') return { w: 1 + (g - 1) * 0.6, h: 1 + (g - 1) * 0.6 };
+        return { w: 1 + (g - 1) * 0.3, h: g };
+      }
+      // plants that need trimming now (or after `days`): stems at the surface, overgrown carpets/rosettes, a floating layer that covers too much
+      function plantsNeedingTrim(days = 0) {
+        const { waterH } = getTankSpace();
+        const cover = floatingCover(days);
+        return state.plantItems.filter(it => {
+          const def = plantDef(it.id);
+          if (!def) return false;
+          const g = growthAt(it, days);
+          if (g < 1.12) return false;
+          if (def.zone === 'fl') return cover > 0.6;
+          const h = getItemCm(it.id, it.size).h * plantGrowScale(def, g).h;
+          return h >= waterH * 0.92 || g >= GROW_MAX[growClass(it.id)] * 0.92;
+        });
+      }
+      function growPlants(hours) {
+        const photo = PHOTO_OFF - PHOTO_ON;
+        const cover = floatingCover();
+        state.plantItems.forEach(it => {
+          const def = plantDef(it.id);
+          const r = plantGrowthPerDay(def, def?.zone === 'fl' ? 0 : cover);
+          if (!r) return;
+          it.gr = Math.round(Math.min(GROW_MAX[growClass(it.id)], (it.gr || 1) + r * hours / photo) * 1000) / 1000;
+        });
+      }
+      function trimPlants(list) {
+        const snap = list.map(it => [it, it.gr || 1]);
+        list.forEach(it => { it.gr = 1; });
+        return snap;
+      }
+
+      // =========================================================================
+      // 🐟 LIVESTOCK GROWTH — new animals arrive young and grow to adult size
+      // =========================================================================
+      const isInvert = (sp) => ['shrimp', 'snail', 'crayfish'].includes(sp.shape);
+      const fishMatureDays = (sp) => sp.cat === 'turtle' ? 730 : (isInvert(sp) ? 60 : (sp.sizeCm <= 4 ? 60 : (sp.sizeCm <= 8 ? 120 : (sp.sizeCm <= 15 ? 240 : 365))));
+      const fishStartFrac = (sp) => sp.cat === 'turtle' ? 0.25 : (isInvert(sp) ? 0.5 : (sp.sizeCm > 10 ? 0.4 : 0.6));
+      function fishSizeFrac(sp, age) {
+        if (age == null) return 1;
+        const tt = Math.min(1, Math.max(0, age) / fishMatureDays(sp));
+        const st = fishStartFrac(sp);
+        return st + (1 - st) * Math.pow(tt, 0.7);
+      }
+      const fishAgeOf = (key, days = 0) => { const a = state.fishAge?.[key]; return a == null ? null : a + days; };
+      // bio-load scales roughly with body area, so a half-grown fish counts about a quarter
+      function stockingAt(days = 0, adult = false) {
+        let load = 0;
+        Object.entries(state.stockCounts).forEach(([sid, count]) => {
+          const sp = SPECIES.find(x => x.id === sid);
+          if (!sp || count <= 0) return;
+          for (let i = 0; i < count; i++) {
+            const f = adult ? 1 : fishSizeFrac(sp, fishAgeOf(`${sid}_${i}`, days));
+            load += sp.bioLoad * Math.max(0.25, f * f);
+          }
+        });
+        return Math.round((load / Math.max(8, state.computed.effectiveCapacity || 8)) * 100);
+      }
+
       function getTankSpace() {
         const dims = getTankDims();
         const sub = getSubstrate();
@@ -4508,7 +4646,9 @@
         const nitriteConverted = totalNitritePool * Math.min(0.95, bioRate * 0.92 * Math.min(4, step));
         state.nitrite = Number(Math.max(0, Math.min(8.0, totalNitritePool - nitriteConverted)).toFixed(3));
 
-        const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0);
+        const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0) ? state.plantItems.reduce((a, it) => a + (it.gr || 1), 0) : 0;   // grown plants take up more nutrients
+        if (lit) growPlants(step);
+        if (state.fishAge) Object.keys(state.fishAge).forEach(k => { if (state.fishAge[k] < 99999) state.fishAge[k] = Math.round((state.fishAge[k] + step / 24) * 100) / 100; });
         const sub = getSubstrate();
         const fertMult = state.liquidFert ? 1.35 : 1.0;
         const co2Mult = state.co2Mode === 'pressurized' ? 1.4 : (state.co2Mode === 'diy' ? 1.2 : 1.0);
@@ -4587,6 +4727,11 @@
           }
         });
 
+        if (!state.fishAge || typeof state.fishAge !== 'object') state.fishAge = {};
+        const keep = new Set(needed.map(n => n.key));
+        needed.forEach(({ key }) => { if (state.fishAge[key] == null) state.fishAge[key] = state._legacyAdult ? 99999 : 0; });
+        Object.keys(state.fishAge).forEach(k => { if (!keep.has(k)) delete state.fishAge[k]; });
+        state._legacyAdult = false;
         const existingMap = new Map(state.entities.map(e => [e.key, e]));
         state.entities = needed.map(({ key, sp }) => {
           if (existingMap.has(key)) return existingMap.get(key);
@@ -8013,7 +8158,9 @@
         state.plantItems.forEach(item => {
           const def = PLANTS.find(p => p.id === item.id);
           if (!def) return;
-          const pcm = getItemCm(def.id, item.size);
+          const pcm0 = getItemCm(def.id, item.size);
+          const gsc = plantGrowScale(def, growthAt(item, state.previewDays || 0));
+          const pcm = { w: pcm0.w * gsc.w, h: pcm0.h * gsc.h };
           const itemW = (pcm.w / tankDimsCm.w) * tank.w;
           let itemH = Math.max(def.zone === 'fl' ? 14 : 8, (pcm.h / tankDimsCm.h) * tank.h);
           const px = Math.max(tank.x + itemW * 0.38, Math.min(tank.x + tank.w - itemW * 0.38, tank.x + item.nx * tank.w));
@@ -8068,7 +8215,7 @@
           const px = tank.x + (ent.nx + (ent.jx || 0)) * tank.w;
           const py = tank.y + ent.ny * tank.h;
           // real-scale length: species size (cm) against the tank width (cm)
-          const fishLen = Math.max(9, (ent.sp.sizeCm / tankDimsCm.w) * tank.w);
+          const fishLen = Math.max(7, (ent.sp.sizeCm * fishSizeFrac(ent.sp, fishAgeOf(ent.key, state.previewDays || 0)) / tankDimsCm.w) * tank.w);
           // benthic animals rest their belly / foot on the surface they sit on
           const onSurface = ent.habit && (ent.surface !== 'swim' || ent.ny > floorNyNow - 0.03);
           const lift = onSurface ? (BELLY_LIFT[ent.sp.shape] ?? 0.1) * fishLen : 0;
@@ -8125,6 +8272,16 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(dimTxt, lx, ly + 6.8);
         ctx.textBaseline = 'alphabetic';
+        }
+        if (state.previewDays) {
+          const pv = { 7: L('1주 후', '1 week later', '1週間後'), 30: L('1개월 후', '1 month later', '1か月後'), 90: L('3개월 후', '3 months later', '3か月後'), 180: L('6개월 후', '6 months later', '6か月後') }[state.previewDays] || '';
+          const txt = `📅 ${pv} ${L('미리보기', 'preview', 'プレビュー')}`;
+          ctx.font = '700 11px sans-serif';
+          const w2 = ctx.measureText(txt).width;
+          const px2 = tank.x + tank.w / 2 - w2 / 2, py2 = tank.y + tank.h - 22;
+          ctx.fillStyle = 'rgba(76, 29, 149, 0.82)';
+          ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px2 - 8, py2, w2 + 16, 17, 8); else ctx.rect(px2 - 8, py2, w2 + 16, 17); ctx.fill();
+          ctx.fillStyle = '#f5f3ff'; ctx.textBaseline = 'middle'; ctx.fillText(txt, px2, py2 + 9); ctx.textBaseline = 'alphabetic';
         }
 
         ctx.restore();
@@ -9430,7 +9587,7 @@
         state.pellets = [];
         state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3;
         state.cycleMaturity = 100;
-        state.selectedUid = null; state.selectedFishId = null; state.draggingUid = null; state.zoom = 1.0;
+        state.selectedUid = null; state.selectedFishId = null; state.draggingUid = null; state.zoom = 1.0; state.previewDays = 0;
         if (photo.proposal) { photo.proposal = null; renderProposalSheet(); }
         if (typeof syncWiringAuto === 'function') syncWiringAuto();
         recalcAndRenderAll(true);
@@ -10701,7 +10858,7 @@
           const unit = L('마리', '', '匹');
           bar.hidden = false;
           bar.innerHTML = `
-            <span class="sel-name" title="${loc(fsp.name)}">${fsp.cat === 'turtle' ? '🐢' : '🐟'} ${loc(fsp.name)} <small>· ×${n}${unit} · ${fsp.sizeCm}cm</small></span>
+            <span class="sel-name" title="${loc(fsp.name)}">${fsp.cat === 'turtle' ? '🐢' : '🐟'} ${loc(fsp.name)} <small>· ×${n}${unit} · ${(() => { let sum = 0; for (let i = 0; i < n; i++) sum += fishSizeFrac(fsp, fishAgeOf(`${fsp.id}_${i}`)); const cm = Math.round(fsp.sizeCm * sum / Math.max(1, n) * 10) / 10; return cm < fsp.sizeCm - 0.2 ? `${cm}/${fsp.sizeCm}cm` : `${fsp.sizeCm}cm`; })()}</small></span>
             <button type="button" class="sel-btn" data-sel-fish="-1" title="${L('1마리 빼기', 'Remove one', '1匹減らす')}">−1</button>
             <button type="button" class="sel-btn" data-sel-fish="1" title="${L('1마리 더하기', 'Add one', '1匹増やす')}">+1</button>
             <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}">ⓘ</button>
@@ -10717,7 +10874,7 @@
           const size = it.size || 'M';
           bar.hidden = false;
           bar.innerHTML = `
-            <span class="sel-name" title="${loc(def?.name)}">${kind === 'hardscape' ? '🪨' : '🌿'} ${loc(def?.name)} <small>· ${size} ${getItemCm(it.id, size).w}×${getItemCm(it.id, size).h}cm${it.rot ? ` · ${it.rot}°` : ''}</small></span>
+            <span class="sel-name" title="${loc(def?.name)}">${kind === 'hardscape' ? '🪨' : '🌿'} ${loc(def?.name)} <small>· ${size} ${getItemCm(it.id, size).w}×${getItemCm(it.id, size).h}cm${it.rot ? ` · ${it.rot}°` : ''}${kind !== 'hardscape' && (it.gr || 1) > 1.02 ? ` · 🌱${Math.round((it.gr || 1) * 100)}%` : ''}</small></span>
             ${SIZE_VARIANTS.map(v => {
               const f = checkItemFit(kind, it.id, v.id);
               return `<button type="button" class="sel-btn ${size === v.id ? 'active' : ''} ${f.level === 'bad' ? 'bad' : ''}" data-sel-size="${v.id}" title="${f.cm.w}×${f.cm.h}cm">${v.id}</button>`;
@@ -10725,6 +10882,7 @@
             <button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲</button>
             <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳</button>
             <button type="button" class="sel-btn ${it.flip ? 'active' : ''}" data-sel-act="flip" title="${L('좌우 반전', 'Mirror', '左右反転')}">⇋</button>
+            ${kind !== 'hardscape' && (it.gr || 1) > 1.05 ? `<button type="button" class="sel-btn" data-sel-act="trim" title="${L('트리밍 (심었을 때 크기로)', 'Trim back to planting size', 'トリミング（植えたときの大きさへ）')}">✂️</button>` : ''}
             <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}">ⓘ</button>
             <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('삭제', 'Remove', '削除')}">🗑</button>
             <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>`;
@@ -10784,6 +10942,13 @@
         if (act === 'flip') {
           it.flip = !it.flip;
           renderSelectionBar();
+          return;
+        }
+        if (act === 'trim') {
+          const g = it.gr || 1;
+          it.gr = 1;
+          recalcAndRenderAll(false);
+          showToast(L('✂️ 심었을 때 크기로 다듬었어요', '✂️ Trimmed back to planting size', '✂️ 植えたときの大きさに整えました'), 'ok', { label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { it.gr = g; recalcAndRenderAll(false); } });
           return;
         }
         if (act === 'info') {
@@ -10854,6 +11019,17 @@
         document.getElementById('txtCanvasHint').textContent = t('canvasHint');
         document.getElementById('btnFeed').textContent = t('feed');
         document.getElementById('btnScrapeAlgae').textContent = t('scrape');
+        {
+          const nTrim = plantsNeedingTrim().length;
+          const bt = document.getElementById('btnTrim');
+          bt.textContent = `✂️ ${L('트리밍', 'Trim', 'トリミング')}${nTrim ? ` (${nTrim})` : ''}`;
+          bt.classList.toggle('has-trim', nTrim > 0);
+          bt.hidden = !state.plantItems.length;
+          const bp = document.getElementById('btnPreview');
+          bp.textContent = `📅 ${L('미래 미리보기', 'Future preview', '未来プレビュー')}`;
+          bp.classList.toggle('active', !document.getElementById('previewBar').hidden);
+          bp.hidden = isTankEmpty();
+        }
         document.getElementById('btnToggleNight').textContent = state.nightMode ? t('nightOn') : t('nightOff');
         document.getElementById('btnToggleGrid').textContent = state.showGrid ? t('gridOn') : t('gridOff');
         document.getElementById('btnZoomOut').textContent = t('zoomOut');
@@ -10957,6 +11133,7 @@
         document.getElementById('lightStatusBadge').textContent = c.isLightActuallyOn ? t('lightOn')(state.lightBrightness) : t('lightOff');
 
         renderDiagnostics();
+        renderPreviewBar();
         drawFlowBlueprintDiagram();
         renderGearGaps();
       }
@@ -11508,6 +11685,7 @@
         state.plantCounts = {};
         state.plantItems = [];
         state.stockCounts = {};
+        state.fishAge = {};
         state.pellets = [];
         state.ammonia = 0;
         state.nitrite = 0;
@@ -12128,6 +12306,32 @@
 
         document.getElementById('btnFeed').addEventListener('click', feedFish);
         document.getElementById('btnScrapeAlgae').addEventListener('click', scrapeAlgae);
+        document.getElementById('btnTrim').addEventListener('click', () => {
+          const list = plantsNeedingTrim();
+          if (!list.length) {
+            const grown = state.plantItems.filter(it => (it.gr || 1) > 1.05);
+            showToast(grown.length ? L('아직 다듬을 만큼 자란 수초는 없어요. 수초를 탭하면 하나씩 다듬을 수 있어요', 'Nothing needs trimming yet. Tap a plant to trim it individually', 'まだトリミングが必要な水草はありません。水草をタップすると個別に整えられます')
+                                   : L('아직 다듬을 수초가 없어요. 시간이 지나면 수초가 자라요', 'Nothing to trim yet. Plants grow as time passes', 'まだトリミングする水草はありません。時間がたつと水草が育ちます'));
+            return;
+          }
+          const snap = trimPlants(list);
+          recalcAndRenderAll(false);
+          showToast(L(`✂️ 수초 ${list.length}포기를 심었을 때 크기로 다듬었어요`, `✂️ Trimmed ${list.length} plants back to planting size`, `✂️ 水草${list.length}株を植えたときの大きさに整えました`), 'ok', {
+            label: L('되돌리기', 'Undo', '元に戻す'),
+            fn: () => { snap.forEach(([it, g]) => { it.gr = g; }); recalcAndRenderAll(false); }
+          });
+        });
+        document.getElementById('btnPreview').addEventListener('click', () => {
+          const bar = document.getElementById('previewBar');
+          if (bar.hidden) { bar.hidden = false; renderPreviewBar(); }
+          else { bar.hidden = true; state.previewDays = 0; }
+          updateAllDisplays();
+        });
+        document.getElementById('previewBar').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-pv-days]');
+          if (b) { state.previewDays = Number(b.dataset.pvDays); renderPreviewBar(); return; }
+          if (e.target.closest('[data-pv-close]')) { document.getElementById('previewBar').hidden = true; state.previewDays = 0; updateAllDisplays(); }
+        });
 
         document.getElementById('btnToggleNight').addEventListener('click', (e) => {
           state.nightMode = !state.nightMode;
@@ -12423,7 +12627,7 @@
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               });
@@ -12588,8 +12792,37 @@
         });
       }
 
+      // 📅 future preview: shows the tank N days ahead with the current light / CO₂ / fertiliser, without changing anything
+      function renderPreviewBar() {
+        const bar = document.getElementById('previewBar');
+        if (!bar || bar.hidden) return;
+        const d = state.previewDays || 0;
+        const steps = [[0, L('지금', 'Now', '今')], [7, L('1주', '1 wk', '1週')], [30, L('1개월', '1 mo', '1か月')], [90, L('3개월', '3 mo', '3か月')], [180, L('6개월', '6 mo', '6か月')]];
+        const plants = state.plantItems.length;
+        const avg = plants ? Math.round(state.plantItems.reduce((a, it) => a + growthAt(it, d), 0) / plants * 100) : 0;
+        const trim = plantsNeedingTrim(d).length;
+        const cover = Math.round(floatingCover(d) * 100);
+        const hasFloat = state.plantItems.some(it => plantDef(it.id)?.zone === 'fl');
+        const slow = state.plantItems.filter(it => plantGrowthPerDay(plantDef(it.id), 0) < GROW_BASE[growClass(it.id)] * 0.45).length;
+        const lines = [];
+        if (plants) lines.push(`🌿 ${L(`수초 평균 크기 ${avg}% (심었을 때 100%)`, `Average plant size ${avg}% (100% = as planted)`, `水草の平均サイズ ${avg}%（植えたとき100%）`)}`);
+        if (plants) lines.push(trim ? `✂️ ${L(`트리밍이 필요한 수초 ${trim}포기`, `${trim} plants will need trimming`, `トリミングが必要な水草 ${trim}株`)}` : `✅ ${L('트리밍이 필요한 수초 없음', 'No plants need trimming', 'トリミングが必要な水草なし')}`);
+        if (hasFloat) lines.push(`🪷 ${L(`부상 수초가 수면의 ${cover}%를 덮음`, `Floating plants cover ${cover}% of the surface`, `浮き草が水面の${cover}%を覆う`)}${cover > 60 ? L(' → 아래 수초가 그늘져 덜 자라요', ' → plants below get shaded', ' → 下の水草が日陰になります') : ''}`);
+        if (slow) lines.push(`🐢 ${L(`빛·CO₂가 부족해 거의 자라지 않는 수초 ${slow}포기`, `${slow} plants barely grow (light or CO₂ too low)`, `光やCO₂不足でほとんど育たない水草 ${slow}株`)}`);
+        if (Object.values(state.stockCounts).some(n => n > 0)) {
+          const now = state.computed.stockingPct, then = stockingAt(d), adult = state.computed.stockingPctAdult;
+          lines.push(`🐟 ${L(`수용률 지금 ${now}%`, `Stocking now ${now}%`, `収容率 今 ${now}%`)}${d ? ` → ${then}%` : ''} · ${L(`다 자라면 ${adult}%`, `full-grown ${adult}%`, `成長後 ${adult}%`)}${adult > 100 ? ' ⚠️' : ''}`);
+        }
+        if (!plants && !lines.length) lines.push(L('수초나 생물을 넣으면 자라는 모습을 미리 볼 수 있어요.', 'Add plants or livestock to see how they grow.', '水草や生体を入れると育つ様子を確認できます。'));
+        bar.innerHTML = `<div class="photo-bar-head"><b>📅 ${L('미래 미리보기', 'Future preview', '未来プレビュー')}${d ? ` · ${steps.find(x => x[0] === d)?.[1]} ${L('후', 'later', '後')}` : ''}</b><button type="button" class="sel-btn" data-pv-close="1" aria-label="close">✕</button></div>
+          <div class="pv-steps">${steps.map(([n, lb]) => `<button type="button" data-pv-days="${n}" class="${n === d ? 'on' : ''}">${lb}</button>`).join('')}</div>
+          <div class="pv-sum">${lines.join('<br>')}</div>
+          <div class="pv-note">${L('지금의 조명·CO₂·비료를 그대로 둘 때의 추정이에요. 미리보기는 실제 어항을 바꾸지 않아요.', 'An estimate with the current light, CO₂ and fertiliser. Previewing does not change your tank.', '今の照明・CO₂・肥料のままの場合の推定です。プレビューは実際の水槽を変えません。')}</div>`;
+      }
+
       function applySavedData(data) {
         Object.assign(state, data);
+        if (!data.fishAge) { state.fishAge = {}; state._legacyAdult = true; }   // saves from before growth: keep those animals full-grown
         if (!('nitrate' in data)) {
           const empty = !(data.hardscapeItems || []).length && !(data.plantItems || []).length && !Object.values(data.stockCounts || {}).some(n => n > 0);
           if (empty) { state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.cycleMaturity = 100; state.simDay = 1; state.simHour = 12; }
