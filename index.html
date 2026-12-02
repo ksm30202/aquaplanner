@@ -811,6 +811,11 @@
     .sub-tab-btn { display: inline-flex; align-items: center; gap: 4px; line-height: 1.25; min-height: 30px; white-space: nowrap; }
     /* filter chips → search box → list: keep clear gaps so the boxes never touch */
     #tabContent > .sub-tabs { margin-bottom: 10px; row-gap: 7px; }
+    .filter-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
+    .filter-label { font-size: 12px; font-weight: 700; color: var(--muted); flex: 0 0 auto; }
+    select.filter-select { flex: 1 1 auto; width: auto; min-width: 0; min-height: 40px; font-size: 14px; font-weight: 600; padding: 8px 10px; }
+    .filter-toggle { flex: 0 0 auto; min-height: 40px; padding: 6px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .filter-toggle.on { background: rgba(45, 212, 191, 0.22); border-color: var(--teal); color: #ccfbf1; }
     #inpFishSearch, #inpLayoutSearch { display: block; margin: 0 0 12px; min-height: 40px; font-size: 14px; }
     .sub-tab-btn.active {
       background: rgba(45, 212, 191, 0.22);
@@ -1583,6 +1588,7 @@
 :root[data-theme="light"] .choice-card:hover { border-color: rgba(7, 140, 199, 0.765); }
 :root[data-theme="light"] .choice-card.active { background: rgba(14, 165, 233, 0.24); border-color: #078cc7; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25); }
 :root[data-theme="light"] input[type="number"], :root[data-theme="light"] input[type="text"], :root[data-theme="light"] select { background: #f5f7fc; }
+:root[data-theme="light"] .filter-toggle.on { background: rgba(45, 212, 191, 0.22); color: #053c31; }
 :root[data-theme="light"] .sub-tab-btn.active { background: rgba(45, 212, 191, 0.22); color: #053c31; }
 :root[data-theme="light"] .catalog-item:hover { border-color: rgba(7, 140, 199, 0.765); background: rgba(232, 238, 247, 0.9); }
 :root[data-theme="light"] .catalog-item.has-count { border-color: rgba(45, 212, 191, 0.55); background: rgba(13, 148, 136, 0.15); }
@@ -1992,7 +1998,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r61</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r62</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2151,7 +2157,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r61';
+    window.APP_VERSION = '2026.12.02-r62';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -11310,8 +11316,9 @@
           ].filter(c => c.id === 'all' || lc(c.id) > 0);
           container.innerHTML = `
             ${state.guided ? '' : `<button type="button" class="ps-banner" data-preset-open="1"><span>🎯 ${L('처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', 'Not sure where to start? Try a recommended setup by level', '何から始めるか迷ったら、経験別おすすめセットから')}</span><b>${L('보기 ›', 'Open ›', '見る ›')}</b></button>`}
-            <div class="sub-tabs">
-              ${cats.map(c => `<button type="button" class="sub-tab-btn ${state.layoutCat === c.id ? 'active' : ''}" data-layout-cat="${c.id}">${c.label}</button>`).join('')}
+            <div class="filter-bar">
+              <label class="sr-only" for="selLayoutCat">${L('분류', 'Category', '分類')}</label>
+              <select id="selLayoutCat" class="filter-select">${cats.map(c => `<option value="${c.id}" ${state.layoutCat === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}</select>
             </div>
             ${renderLayoutSpaceHTML()}
             <input id="inpLayoutSearch" type="text" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목 · 수석 · 수초 이름 검색...')}" value="${state.layoutSearch}">
@@ -11331,9 +11338,10 @@
             { id: 'turtle', label: `🐢 ${L('거북이', 'Turtles', 'カメ')} (${catCount('turtle')})` }
           ];
           container.innerHTML = `
-            <div class="sub-tabs">
-              ${fishTabs.map(ft => `<button type="button" class="sub-tab-btn ${state.fishCat === ft.id ? 'active' : ''}" data-fish-cat="${ft.id}">${ft.label}</button>`).join('')}
-              <button type="button" class="sub-tab-btn ${state.fishCompatOnly ? 'active' : ''}" data-fish-compat-toggle="1">${L('✅ 궁합 맞는 생물만', '✅ Compatible only', '✅ 相性の良い生体のみ')}</button>
+            <div class="filter-bar">
+              <label class="sr-only" for="selFishCat">${L('분류', 'Category', '分類')}</label>
+              <select id="selFishCat" class="filter-select">${fishTabs.map(ft => `<option value="${ft.id}" ${state.fishCat === ft.id ? 'selected' : ''}>${ft.label}</option>`).join('')}</select>
+              <button type="button" class="filter-toggle ${state.fishCompatOnly ? 'on' : ''}" data-fish-compat-toggle="1" aria-pressed="${state.fishCompatOnly ? 'true' : 'false'}">${state.fishCompatOnly ? '✅' : '⬜'} ${L('궁합 맞는 것만', 'Compatible only', '相性◎のみ')}</button>
             </div>
             <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${state.fishSearch}">
             <div id="catalogList" class="catalog-list"></div>
@@ -12046,6 +12054,8 @@
         });
 
         const handlePanelInput = (e) => {
+          if (e.target.id === 'selFishCat') { state.fishCat = e.target.value; renderControlTab(); return; }
+          if (e.target.id === 'selLayoutCat') { state.layoutCat = e.target.value; renderControlTab(); return; }
           if (e.target.id === 'inpCustomW') { state.customW = Math.max(10, Number(e.target.value) || 20); recalcAndRenderAll(false); }
           if (e.target.id === 'inpCustomD') { state.customD = Math.max(10, Number(e.target.value) || 15); recalcAndRenderAll(false); }
           if (e.target.id === 'inpCustomH') { state.customH = Math.max(10, Number(e.target.value) || 20); recalcAndRenderAll(false); }
