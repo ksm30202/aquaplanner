@@ -2048,7 +2048,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r69</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r70</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2221,7 +2221,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r69';
+    window.APP_VERSION = '2026.12.02-r70';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -8150,12 +8150,12 @@
 
         if (light.id !== 'off') {
           // the light's legs stand on the tank ends; next to a basking topper they stand on the rim beside it
-          let legL = tank.x + 3, legR = tank.x + tank.w - 3;
+          let legL = tank.x + 1, legR = tank.x + tank.w - 1;
           state.hardscapeItems.filter(it => it.id === 'tt_topper').forEach(it => {
             const tw = (getItemCm(it.id, it.size).w / getTankDims().w) * tank.w * 0.72;
             if (it.nx < 0.5) legL = Math.max(legL, tank.x + tw + 3); else legR = Math.min(legR, tank.x + tank.w - tw - 3);
           });
-          const inset = Math.min(tank.w * 0.05, 18);
+          const inset = 2;
           const barX = legL + inset;
           const barW = Math.max(tank.w * 0.2, legR - legL - inset * 2);
           if (light.style === 'track' || light.style === 'hanging') {
@@ -8198,10 +8198,10 @@
             ctx.strokeStyle = light.style === 'slim' ? '#94a3b8' : '#64748b';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(barX + 4, tank.y - 7);
-            ctx.lineTo(legL, tank.y);
-            ctx.moveTo(barX + barW - 4, tank.y - 7);
-            ctx.lineTo(legR, tank.y);
+            // end brackets resting on the rim and hooking over the glass
+            const hook = (x, out) => { ctx.moveTo(x, tank.y - 8); ctx.lineTo(x, tank.y - 1); ctx.lineTo(x + out * 4, tank.y - 1); ctx.lineTo(x + out * 4, tank.y + 5); };
+            hook(legL, legL <= tank.x + 2 ? -1 : 0);   // over the glass at a tank end; just resting on the rim beside a topper
+            hook(legR, legR >= tank.x + tank.w - 2 ? 1 : 0);
             ctx.stroke();
 
             ctx.fillStyle = light.style === 'slim' ? '#0f172a' : '#1e293b';
@@ -8389,7 +8389,7 @@
           const pcm = { w: pcm0.w * gsc.w, h: pcm0.h * gsc.h };
           const itemW = (pcm.w / tankDimsCm.w) * tank.w;
           let itemH = Math.max(def.zone === 'fl' ? 14 : 8, (pcm.h / tankDimsCm.h) * tank.h);
-          const px = Math.max(tank.x + itemW * 0.38, Math.min(tank.x + tank.w - itemW * 0.38, tank.x + item.nx * tank.w));
+          let px = Math.max(tank.x + itemW * 0.38, Math.min(tank.x + tank.w - itemW * 0.38, tank.x + item.nx * tank.w));
           let centerY;
           if (def.zone === 'fl') {
             centerY = tank.y + tank.h * (surfNy() + 0.03) + itemH * 0.20;
@@ -8397,6 +8397,13 @@
             const subBand = sub.id === 'bare' ? 0 : Math.max(0, tank.y + tank.h - (tank.y + (state._floorNy ?? 0.9) * tank.h));
             const rootY = groundY(tank, item.ny, item.nx, ATTACHED_PLANTS.has(def.id) ? hardNorm.filter(h => !h.bask) : null, ATTACHED_PLANTS.has(def.id) ? 0 : groundSinkN() * tank.h);   // rooted plants sit on the same ground line as the bottom animals
             rested = groundY.rest;
+            if (rested) {
+              // tied onto a stone: keep the base over the stone (not hanging off its edge)
+              const m = Math.min(itemW * 0.18, (rested.hi - rested.lo) / 2);
+              const shift = Math.max(rested.lo + m, Math.min(rested.hi - m, 0));
+              px += shift;
+              rested = { lo: rested.lo - shift, hi: rested.hi - shift };
+            }
             const waterTop = tank.y + tank.h * 0.1;
             itemH = Math.min(itemH, Math.max(8, (rootY - waterTop) / 0.92));
             centerY = rootY - itemH * 0.46;
