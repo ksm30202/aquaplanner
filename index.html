@@ -812,6 +812,7 @@
     /* filter chips → search box → list: keep clear gaps so the boxes never touch */
     #tabContent > .sub-tabs { margin-bottom: 10px; row-gap: 7px; }
     body.in-shop .tank-actions, body.in-shop .time-bar, body.in-shop .preview-bar { display: none !important; }
+    @media (max-width: 1099px) { body.care-panel #homeView, body.care-panel .app-footer { display: none !important; } }
     .tank-card { display: grid; justify-items: center; text-align: center; gap: 2px; }
     .tank-thumb { width: 92px; height: 66px; margin-bottom: 2px; }
     .gear-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 4px; margin-bottom: 10px; }
@@ -1110,6 +1111,16 @@
     .vt-btn.active { border-color: rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.14); color: #e0f2fe; }
     .report-sheet { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-width: 680px; margin: 0 auto; max-height: 52vh; overflow-y: auto; z-index: 58; background: #0b1324; border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 16px; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55); padding: 12px; display: grid; gap: 8px; }
     .report-sheet[hidden] { display: none; }
+    .event-box { display: grid; gap: 3px; border-top: 1px solid var(--border); padding-top: 8px; font-size: 12px; }
+    .event-box .ev-head { font-weight: 800; font-size: 13px; }
+    .event-box .ev-head small { font-weight: 600; color: var(--muted); margin-left: 4px; font-size: 11px; }
+    .event-box .ev-day { margin-top: 4px; font-weight: 800; font-size: 11px; color: #7dd3fc; }
+    .event-box .ev-item { padding: 3px 8px; border-radius: 8px; background: rgba(148, 163, 184, 0.08); }
+    .event-box .ev-death { background: rgba(248, 113, 113, 0.12); }
+    .event-box .ev-birth, .event-box .ev-cured { background: rgba(74, 222, 128, 0.1); }
+    .event-box .ev-sick { background: rgba(251, 191, 36, 0.12); }
+    .event-box .ev-empty { color: var(--muted); }
+    .event-box .ev-more { justify-self: start; margin-top: 4px; }
     .report-sheet .card-title { display: flex; align-items: center; gap: 8px; margin: 0; }
     .report-sheet .card-title > span:first-child { flex: 1 1 auto; font-size: 13px; }
     .report-chem { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -1689,6 +1700,11 @@
 :root[data-theme="light"] .vt-btn { color: #222d3a; }
 :root[data-theme="light"] .vt-btn.active { border-color: #078cc7; background: rgba(56, 189, 248, 0.14); color: #011929; }
 :root[data-theme="light"] .report-sheet { background: #f3f6fb; border: 1px solid rgba(7, 140, 199, 0.85); box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.154); }
+:root[data-theme="light"] .event-box .ev-day { color: #03608c; }
+:root[data-theme="light"] .event-box .ev-item { background: rgba(148, 163, 184, 0.08); }
+:root[data-theme="light"] .event-box .ev-death { background: rgba(248, 113, 113, 0.12); }
+:root[data-theme="light"] .event-box .ev-birth, :root[data-theme="light"] .event-box .ev-cured { background: rgba(74, 222, 128, 0.1); }
+:root[data-theme="light"] .event-box .ev-sick { background: rgba(251, 191, 36, 0.12); }
 :root[data-theme="light"] .preview-bar { border-color: rgba(42, 6, 147, 0.935); }
 :root[data-theme="light"] .pv-steps button { border: 1px solid rgba(42, 6, 147, 0.765); color: #0a0133; }
 :root[data-theme="light"] .pv-steps button.on { background: rgba(167, 139, 250, 0.28); border-color: #2a0693; color: #040016; }
@@ -1813,6 +1829,7 @@
 :root[data-theme="light"] .choice-card .compat-badge.warn { color: #574300; }
 :root[data-theme="light"] .sx-m { color: #075985; }
 :root[data-theme="light"] .sx-f { color: #9d174d; }
+:root[data-theme="light"] .event-box .ev-day { color: #075985; }
   </style>
 </head>
 <body>
@@ -2078,7 +2095,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r83</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r84</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2177,6 +2194,7 @@
       <span id="chemNh3" class="chem-pill"></span><span id="chemNo2" class="chem-pill"></span><span id="chemNo3" class="chem-pill"></span><span id="chemAlgae" class="chem-pill"></span>
     </div>
     <div id="diagList" class="diag-list"></div>
+    <div id="eventBox" class="event-box"></div>
     <div id="logBox" class="log-box"></div>
   </div>
 
@@ -2251,7 +2269,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r83';
+    window.APP_VERSION = '2026.12.02-r84';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -4312,6 +4330,7 @@
         document.getElementById('shopView').hidden = false;
         document.body.classList.add('in-shop');   // care buttons (feed, algae…) come back once set-up is done
         ['timeBar', 'previewBar'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
+        document.body.classList.remove('care-panel');
         state.previewDays = 0;
         renderControlTab();
         scrollToShopTop();
@@ -4495,6 +4514,7 @@
       function growPlants(hours) {
         growList(state.plantItems, hours, () => nextUid('pl'), (k, def) => {
           state.plantCounts[k.id] = (state.plantCounts[k.id] || 0) + 1;
+          addEvent('runner', { id: k.id });
           addLog(L(`🌱 ${loc(def.name)}가 런너로 새 포기를 냈어요`, `🌱 ${loc(def.name)} sent out a runner with a new plantlet`, `🌱 ${loc(def.name)}がランナーで新しい株を出しました`));
         });
       }
@@ -4950,9 +4970,64 @@
         updateAllDisplays();
         flushBirths(); flushHealth();
       }
+      // ---- growth record: what happened in this tank, day by day (stored language-free, rendered in the report)
+      function addEvent(type, o = {}) {
+        if (!Array.isArray(state.events)) state.events = [];
+        const n = o.n ?? 1;
+        const same = state.events.slice(0, 8).find(e => e.d === state.simDay && e.type === type && e.id === o.id && e.t === o.t);
+        if (same && type !== 'setup') { same.n = (same.n || 1) + n; return; }
+        if (same) return;
+        state.events.unshift({ d: state.simDay, h: Math.floor(state.simHour || 0), type, id: o.id, t: o.t, n });
+        if (state.events.length > 300) state.events.length = 300;
+      }
+      // livestock added or taken out by hand: compare with the last count (births and deaths update the snapshot themselves)
+      function trackStockEvents() {
+        const prev = state._evCounts;
+        const cur = Object.fromEntries(Object.entries(state.stockCounts).filter(([, n]) => n > 0));
+        if (prev) {
+          new Set([...Object.keys(prev), ...Object.keys(cur)]).forEach(id => {
+            const d = (cur[id] || 0) - (prev[id] || 0);
+            if (d > 0) addEvent('add', { id, n: d }); else if (d < 0) addEvent('remove', { id, n: -d });
+          });
+        }
+        state._evCounts = cur;
+      }
+      const evSnap = () => { state._evCounts = Object.fromEntries(Object.entries(state.stockCounts).filter(([, n]) => n > 0)); };
+      function eventText(e) {
+        const sn = (id) => { const x = SPECIES.find(s => s.id === id); return x ? loc(x.name).split(' (')[0].split('（')[0] : id; };
+        const pn = (id) => { const x = PLANTS.find(s => s.id === id); return x ? loc(x.name).split(' (')[0].split('（')[0] : id; };
+        const n = e.n || 1;
+        switch (e.type) {
+          case 'setup': return L('🏁 어항 세팅', '🏁 Tank set up', '🏁 水槽をセット');
+          case 'add': return L(`➕ ${sn(e.id)} ${n}마리 들임`, `➕ Added ${n} ${sn(e.id)}`, `➕ ${sn(e.id)} ${n}匹を導入`);
+          case 'remove': return L(`➖ ${sn(e.id)} ${n}마리 뺌`, `➖ Took out ${n} ${sn(e.id)}`, `➖ ${sn(e.id)} ${n}匹を外す`);
+          case 'birth': return L(`🐣 ${sn(e.id)} 새끼 ${n}마리 태어남`, `🐣 ${n} baby ${sn(e.id)} born`, `🐣 ${sn(e.id)}の稚魚 ${n}匹誕生`);
+          case 'death': return L(`🪦 ${sn(e.id)} ${n}마리 죽음${e.t ? ` (${sickName(e.t)})` : ''}`, `🪦 ${n} ${sn(e.id)} died${e.t ? ` (${sickName(e.t)})` : ''}`, `🪦 ${sn(e.id)} ${n}匹死亡${e.t ? `（${sickName(e.t)}）` : ''}`);
+          case 'sick': return L(`🤒 ${sn(e.id)} ${n}마리 ${sickName(e.t)}`, `🤒 ${n} ${sn(e.id)}: ${sickName(e.t)}`, `🤒 ${sn(e.id)} ${n}匹 ${sickName(e.t)}`);
+          case 'cured': return L(`💚 ${sn(e.id)} ${n}마리 회복`, `💚 ${n} ${sn(e.id)} recovered`, `💚 ${sn(e.id)} ${n}匹回復`);
+          case 'mature': return L(`🐟 ${sn(e.id)} ${n}마리 다 자람`, `🐟 ${n} ${sn(e.id)} fully grown`, `🐟 ${sn(e.id)} ${n}匹が成長しきった`);
+          case 'runner': return L(`🌱 ${pn(e.id)} 런너로 새 포기 ${n}개`, `🌱 ${pn(e.id)}: ${n} new runner plantlet${n > 1 ? 's' : ''}`, `🌱 ${pn(e.id)} ランナーで新株 ${n}`);
+          case 'treat': return L('💊 치료 시작(7일)', '💊 Treatment started (7 days)', '💊 治療開始（7日間）');
+          default: return e.type;
+        }
+      }
+      function renderEvents() {
+        const box = document.getElementById('eventBox'); if (!box) return;
+        const E = state.events || [];
+        const show = E.slice(0, state._evShow || 30);
+        const sig = JSON.stringify([state.lang, E.length, E[0], show.length]);
+        if (box._sig === sig) return; box._sig = sig;
+        let lastD = null;
+        box.innerHTML = `<div class="ev-head">📖 ${L('성장 기록', 'Growth record', '成長記録')} <small>${L('들임·탄생·성장·질병·회복·죽음', 'added · born · grown · sick · recovered · died', '導入・誕生・成長・病気・回復・死亡')}</small></div>`
+          + (E.length ? show.map(e => { const head = e.d !== lastD ? `<div class="ev-day">Day ${e.d}</div>` : ''; lastD = e.d; return `${head}<div class="ev-item ev-${e.type}">${eventText(e)}</div>`; }).join('')
+            + (E.length > show.length ? `<button type="button" class="sel-btn ev-more" data-ev-more="1">${L(`이전 기록 더 보기 (${E.length - show.length})`, `Show older (${E.length - show.length})`, `以前の記録 (${E.length - show.length})`)}</button>` : '')
+          : `<div class="ev-empty">${L('아직 기록이 없어요. 생물을 들이고 시간이 흐르면 여기에 쌓여요.', 'Nothing yet — it fills up as you add livestock and time passes.', 'まだ記録がありません。生体を入れて時間が経つとここに記録されます。')}</div>`);
+      }
+
       // the moment a tank gets its first plant / decor / animal is its set-up time: Day 1 00:00
       function markSetup() {
         state.simDay = 1; state.simHour = 0;
+        addEvent('setup');
         state.setupClockH = clockHour();
         state.lastRealTs = Date.now();
       }
@@ -5027,7 +5102,14 @@
         if (lit) growPlants(step);
         // filter media clogs with waste and leftover food: ~6 weeks to badly clogged in a normally stocked tank
         if (state.selectedFilterIds.length) state.filterClog = Math.min(1, (state.filterClog || 0) + step / 24 * (1 / 42) * (0.5 + Math.min(1.5, (state.computed.stockingPct || 0) / 100) + leftoverCount * 0.05) + wk.toFilter * 0.0004);
-        if (state.fishAge) Object.keys(state.fishAge).forEach(k => { if (state.fishAge[k] < 99999) state.fishAge[k] = Math.round((state.fishAge[k] + step / 24) * 100) / 100; });
+        if (state.fishAge) Object.keys(state.fishAge).forEach(k => {
+          const a0 = state.fishAge[k]; if (!(a0 < 99999)) return;
+          const a1 = state.fishAge[k] = Math.round((a0 + step / 24) * 100) / 100;
+          if (a0 > 1) {   // reaching full size goes into the growth record
+            const sid = k.slice(0, k.lastIndexOf('_')); const sp = SPECIES.find(x => x.id === sid);
+            if (sp) { const m = fishMatureDays(sp); if (a0 < m && a1 >= m) addEvent('mature', { id: sid }); }
+          }
+        });
         const sub = getSubstrate();
         const fertMult = state.liquidFert ? 1.35 : 1.0;
         const co2Mult = state.co2Mode === 'pressurized' ? 1.4 : (state.co2Mode === 'diy' ? 1.2 : 1.0);
@@ -5336,6 +5418,7 @@
         state._births = [];
         if (!B.length) return '';
         const m = {}; B.forEach(b => { m[b.sid] = (m[b.sid] || 0) + b.n; });
+        Object.entries(m).forEach(([id, n]) => addEvent('birth', { id, n })); evSnap();
         const txt = '🐣 ' + Object.entries(m).map(([sid, n]) => { const sp = SPECIES.find(s => s.id === sid); return L(`${loc(sp?.name).split(' (')[0]} 새끼 ${n}마리`, `${n} baby ${loc(sp?.name).split(' (')[0]}`, `${loc(sp?.name).split('（')[0]}の稚魚 ${n}匹`); }).join(', ') + L('가 태어났어요', ' born', 'が生まれました');
         state.logs.unshift(`[Day ${state.simDay}] ${txt}`); if (state.logs.length > 40) state.logs.length = 40;
         syncEntitiesWithStock(); calculateEcosystem(); renderSelectionBar(); renderHomeStock(true);
@@ -5389,7 +5472,7 @@
             if (cur) {
               const good = st.s < 0.2 ? 0.04 : 0;
               cur.sev = cur.sev + SICK_GROW[cur.t] + st.s * 0.12 - SICK_HEAL[cur.t] - good - (treated ? 0.25 : 0);
-              if (cur.sev <= 0) { delete state.fishSick[key]; (state._cured = state._cured || []).push(sid); continue; }
+              if (cur.sev <= 0) { delete state.fishSick[key]; (state._cured = state._cured || []).push(sid); addEvent('cured', { id: sid }); continue; }
               if (cur.sev >= 1 && state.realMode) { dead.push([key, cur.t]); continue; }
               cur.sev = Math.min(state.realMode ? 1 : 0.85, cur.sev);
               if (cur.t === 'fin' && cur.sev > 0.5 && st.s > 0.3 && Math.random() < 0.05) cur.t = 'fungus';   // torn fins catch fungus in dirty water
@@ -5402,7 +5485,7 @@
             const pFun = st.s > 0.4 ? 0.006 * st.s : 0;
             const r = Math.random();
             const t = r < pIch ? 'ich' : (r < pIch + pFin ? 'fin' : (r < pIch + pFin + pFun ? 'fungus' : null));
-            if (t) { state.fishSick[key] = { t, sev: 0.15, d: state.simDay }; (state._sickNew = state._sickNew || []).push(sid); }
+            if (t) { state.fishSick[key] = { t, sev: 0.15, d: state.simDay }; (state._sickNew = state._sickNew || []).push(sid); addEvent('sick', { id: sid, t }); }
           }
         });
         // deaths (real mode only): take them out, and the body fouls the water until it is found
@@ -5412,7 +5495,9 @@
           state.detritus = Math.min(100, (state.detritus || 0) + 2 + (sp?.bioLoad || 1));
           state.ammonia = Math.min(8, state.ammonia + 0.05 * (sp?.bioLoad || 1) / Math.max(1, (state.computed.netL || 60) / 60));
           (state._deaths = state._deaths || []).push({ sid, t });
+          addEvent('death', { id: sid, t });
         });
+        if (dead.length) evSnap();
       }
       function flushHealth(asText) {
         const parts = [];
@@ -10901,6 +10986,7 @@
         state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
         state.stockCounts = { ...p.fish };
         state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
+        state.events = []; state._evCounts = {}; addEvent('setup');
         state.pellets = []; state._poops = [];
         state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0;
         state.cycleMaturity = 100;
@@ -12348,6 +12434,10 @@
         document.getElementById('btnScrapeAlgae').title = L('유리면 이끼 청소', 'Clean algae off the glass', 'ガラス面のコケ掃除');
         document.getElementById('btnTimeOpen').textContent = L('⏱️ 시간', '⏱️ Time', '⏱️ 時間');
         document.getElementById('btnTimeOpen').classList.toggle('active', !document.getElementById('timeBar').hidden);
+        {   // while the time or preview panel is open, the home layer behind it is hidden so scrolling stays on the panel
+          const open = !document.getElementById('timeBar').hidden || !document.getElementById('previewBar').hidden;
+          if (document.body.classList.contains('care-panel') !== open) { document.body.classList.toggle('care-panel', open); if (open) window.scrollTo({ top: 0 }); }
+        }
         {
           const nTrim = plantsNeedingTrim().length;
           const bt = document.getElementById('btnTrim');
@@ -12526,6 +12616,7 @@
           : (state.realTime && !state.nightMode && getLight().id !== 'off' && !isTankEmpty() ? L(`🌙 소등 시간 · ${PHOTO_ON}:00 점등`, `🌙 Lights off · on at ${PHOTO_ON}:00`, `🌙 消灯中 · ${PHOTO_ON}:00 点灯`) : t('lightOff'));
 
         renderDiagnostics();
+        renderEvents();
         renderPreviewBar();
         renderHomeStock();
         drawFlowBlueprintDiagram();
@@ -13128,6 +13219,7 @@
         state.plantItems = [];
         state.stockCounts = {};
         state.fishAge = {}; state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
+        state.events = []; state._evCounts = {};
         state.filterClog = 0;
         state.pellets = []; state._poops = [];
         state.ammonia = 0;
@@ -13201,6 +13293,7 @@
       }
 
       function recalcAndRenderAll(rerenderTab = false) {
+        trackStockEvents();
         const emptyNow = isTankEmpty();
         if (state._wasEmpty === true && !emptyNow) markSetup();
         state._wasEmpty = emptyNow;
@@ -13749,7 +13842,11 @@
           if (['rngSubDepth', 'rngSubSlope', 'rngLightBright', 'rngCo2Bps'].includes(e.target.id)) renderControlTab();
         });
 
-        const toggleTimeBar = (open) => { const tb = document.getElementById('timeBar'); tb.hidden = open === undefined ? !tb.hidden : !open; updateAllDisplays(); };
+        const toggleTimeBar = (open) => {
+          const tb = document.getElementById('timeBar'); tb.hidden = open === undefined ? !tb.hidden : !open;
+          if (!tb.hidden) { document.getElementById('previewBar').hidden = true; state.previewDays = 0; }   // one care panel at a time
+          updateAllDisplays();
+        };
         document.getElementById('btnTimeOpen').addEventListener('click', () => toggleTimeBar());
         document.getElementById('simClock').addEventListener('click', () => toggleTimeBar(true));
         document.getElementById('timeBar').addEventListener('click', (e) => { if (e.target.closest('[data-time-close]')) toggleTimeBar(false); });
@@ -13781,23 +13878,27 @@
         });
         const reportSheet = document.getElementById('reportSheet');
         document.getElementById('btnReport').addEventListener('click', () => { reportSheet.hidden = !reportSheet.hidden; });
-        reportSheet.addEventListener('click', (e) => { if (e.target.closest('[data-report-close]')) reportSheet.hidden = true; });
+        reportSheet.addEventListener('click', (e) => {
+          if (e.target.closest('[data-report-close]')) reportSheet.hidden = true;
+          if (e.target.closest('[data-ev-more]')) { state._evShow = (state._evShow || 30) + 50; renderEvents(); }
+        });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reportSheet.hidden) reportSheet.hidden = true; });
         document.getElementById('btnResetDay').addEventListener('click', () => {
-          const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil'];
+          const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events'];
           const prev = JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k => [k, state[k]]))));
           // back to the day the tank was set up: plants to planting size (runner plantlets removed), animals young again, fresh water
           state.plantItems = state.plantItems.filter(it => !it.kid).map(it => Object.assign(it, { gr: 1, rd: 0 }));
           state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
           Object.keys(state.stockCounts).forEach(sid => compactSpecies(sid, (i, k) => !(k in (state.fishBorn || {}))));   // young born here weren't there on day 1
           state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
+          state.events = []; state._evCounts = {};   // back to set-up day: the record starts over (undo brings it back)
           Object.keys(state.fishAge || {}).forEach(k => { state.fishAge[k] = 0; });
           state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.filterClog = 0; state.detritus = 0;
           markSetup();
           recalcAndRenderAll(true);
           showToast(L('📅 세팅한 날(Day 1)로 돌렸어요 · 수초·생물은 처음 크기로, 수질은 새 물로', '📅 Back to set-up day (Day 1) · plants and animals at starting size, fresh water', '📅 セットした日（Day 1）に戻しました · 水草・生体は最初の大きさ、水質は新しい水に'), 'ok', {
             label: L('되돌리기', 'Undo', '元に戻す'),
-            fn: () => { Object.assign(state, prev); recalcAndRenderAll(true); }
+            fn: () => { Object.assign(state, prev); evSnap(); recalcAndRenderAll(true); }
           });
         });
         document.querySelectorAll('[data-step]').forEach(btn => {
@@ -13826,6 +13927,7 @@
           if (!types.length) return;
           const prev = { treatUntil: state.treatUntil };
           state.treatUntil = state.simDay + 7;
+          addEvent('treat');
           calculateEcosystem(); updateAllDisplays();
           const steps = types.map(tp => ({ ich: L('백점병: 수온을 천천히 28–30°C로 올리고 약을 넣음', 'white spot: heat raised slowly to 28–30°C plus remedy', '白点病：水温をゆっくり28–30°Cに上げて投薬'), fin: L('지느러미 썩음병: 환수 후 항균제 약욕', 'fin rot: water change, then antibacterial bath', '尾ぐされ病：換水後に抗菌剤で薬浴'), fungus: L('솜털병: 격리 후 수생균 약욕', 'fungus: isolated and treated for fungus', '水カビ病：隔離して薬浴') }[tp]));
           showToast(L(`💊 7일 동안 치료해요 · ${steps.join(' / ')}. 실제로는 약 설명서를 따르고, 새우·달팽이·수초가 있으면 격리 수조에서 하세요. (게임용 단순 모델이며 진단이 아니에요)`,
@@ -13859,7 +13961,7 @@
         });
         document.getElementById('btnPreview').addEventListener('click', () => {
           const bar = document.getElementById('previewBar');
-          if (bar.hidden) { bar.hidden = false; renderPreviewBar(); }
+          if (bar.hidden) { bar.hidden = false; document.getElementById('timeBar').hidden = true; renderPreviewBar(); }
           else { bar.hidden = true; state.previewDays = 0; }
           updateAllDisplays();
         });
@@ -14068,7 +14170,7 @@
         });
 
         document.getElementById('btnResetTank').addEventListener('click', () => {
-          const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
+          const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
             'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
             'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'nightMode', 'zoom', 'wavePumpId', 'wavePump'];
           const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
@@ -14082,6 +14184,7 @@
             label: L('되돌리기', 'Undo', '元に戻す'),
             fn: () => {
               Object.assign(state, snap);
+              evSnap(); state._wasEmpty = false;   // an undone reset is the same tank, not a new set-up (keeps its day and record)
               state.pellets = []; state._poops = [];
               recalcAndRenderAll(true);
               renderSelectionBar();
@@ -14165,7 +14268,7 @@
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               });

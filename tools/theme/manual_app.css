@@ -10,3 +10,4 @@
 :root[data-theme="light"] .choice-card .compat-badge.warn { color: #574300; }
 :root[data-theme="light"] .sx-m { color: #075985; }
 :root[data-theme="light"] .sx-f { color: #9d174d; }
+:root[data-theme="light"] .event-box .ev-day { color: #075985; }
