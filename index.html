@@ -2067,7 +2067,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r75</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r76</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2240,7 +2240,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r75';
+    window.APP_VERSION = '2026.12.02-r76';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -8785,25 +8785,35 @@
             ctx.fillStyle = 'rgba(100, 116, 139, 0.95)';
             ctx.fillRect(bx + bw / 2 - 3, bot - 8, 6, 8);
             ctx.restore();
-            // return pipe from the sump pump: comes over the rim, nozzle aimed into the tank
+            // return from the sump pump through a drilled hole (bulkhead) — no pipe over the rim.
+            // same side as the overflow: the return line rises inside the overflow box and comes out of its top through a loc-line nozzle;
+            // other side: a bulkhead drilled in that side glass just under the surface, with a short nozzle aimed into the tank
             const outR = state.filterPositions.sump_outflow !== 'left';
-            const sameSide = outR === inR;
-            let outX = outR ? tank.x + tank.w - (sameSide ? bw + 14 : 12) : tank.x + (sameSide ? bw + 14 : 12);
-            // a basking topper on that end: bring the return in just beside it rather than through it
-            state.hardscapeItems.filter(it => it.id === 'tt_topper' && (it.nx >= 0.5) === outR).forEach(it => {
-              const cm = getItemCm(it.id, it.size), dm = getTankDims();
-              const tw = (cm.w / dm.w) * tank.w * 0.72;
-              const rampSpan = (tank.h * (surfNy() + 0.05) + (cm.h / dm.h) * tank.h * 0.22) * 0.5;   // the ramp runs down from the topper edge
-              outX = outR ? Math.min(outX, tank.x + tank.w - tw - rampSpan - 14) : Math.max(outX, tank.x + tw + rampSpan + 14);
-            });
             const dir = outR ? -1 : 1;
-            const ny = Math.min(tank.y + tank.h * 0.14, waveY - 2 > tank.y + 6 ? waveY - 2 : tank.y + tank.h * 0.14);
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.95)';
-            ctx.lineWidth = 4;
-            line(outX, tank.y - 8, outX, ny);
-            line(outX, ny, outX + dir * 8, ny + 3);
-            ctx.fillStyle = '#0ea5e9'; ctx.fillRect(outX - 3, tank.y - 10, 6, 4);   // rim fitting
-            if (ny < waveY - 4) jet(outX + dir * 8, ny + 3, dir); else streaks(outX, ny, dir);
+            const ry = Math.max(comb + 8, waveY + Math.max(8, tank.h * 0.05));   // always under the water line
+            let nx0, ny0;
+            ctx.save();
+            if (outR === inR) {
+              const px = inR ? bx + bw * 0.3 : bx + bw * 0.7;
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.9)'; ctx.lineWidth = 3;
+              line(px, bot - 2, px, ry);                                   // return line inside the box (drilled through the bottom)
+              ctx.fillStyle = '#64748b'; ctx.fillRect(px - 3.5, bot - 6, 7, 5);
+              nx0 = inR ? bx - 2 : bx + bw + 2; ny0 = ry;
+              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+              ctx.beginPath(); ctx.moveTo(px, ry); ctx.quadraticCurveTo(px, ry - 6, nx0, ny0); ctx.stroke();
+            } else {
+              const wx = outR ? tank.x + tank.w - 2 : tank.x + 2;
+              ctx.fillStyle = '#475569';                                    // bulkhead in the side glass
+              ctx.beginPath(); ctx.ellipse(wx, ry, 2.5, 6, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#94a3b8'; ctx.fillRect(wx - (outR ? 4 : 0), ry - 3, 4, 6);
+              nx0 = wx + dir * 12; ny0 = ry + 2;
+            }
+            // loc-line segments ending in a flat nozzle
+            ctx.fillStyle = '#0ea5e9';
+            for (let k = 0; k < 3; k++) { const fx2 = (nx0 - dir * 10) + dir * k * 4, fy2 = ny0 - 1 + k * 0.8; ctx.beginPath(); ctx.ellipse(fx2, fy2, 2.6, 3.2, 0, 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.moveTo(nx0 - dir * 1, ny0 - 3); ctx.lineTo(nx0 + dir * 4, ny0 - 4); ctx.lineTo(nx0 + dir * 4, ny0 + 4); ctx.lineTo(nx0 - dir * 1, ny0 + 2); ctx.fill();
+            ctx.restore();
+            streaks(nx0 - dir * 8, ny0 - 1, dir);
           }
         });
 
