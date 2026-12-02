@@ -2048,7 +2048,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r70</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r71</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2221,7 +2221,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r70';
+    window.APP_VERSION = '2026.12.02-r71';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3179,6 +3179,9 @@
 
         const diagnostics = [];
         state._coverNow = floatingCover();
+        if (state.plantItems.length && Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(x => x.id === sid)?.cat === 'turtle')) {
+          diagnostics.push({ level: 'info', text: `🐢 ${TURTLE_PLANT_TXT.general()}. ${L('넣는다면 아누비아스·자바펀처럼 질긴 활착 수초를 단단히 고정하세요.', 'If you add any, use tough epiphytes such as anubias or java fern, tied down firmly.', '入れるならアヌビアスやミクロソリウムなど丈夫な活着水草をしっかり固定しましょう。')}` });
+        }
         if (state.selectedFilterIds.length && (state.filterClog || 0) >= 0.45) {
           diagnostics.push({ level: state.filterClog >= 0.75 ? 'bad' : 'warn', text: L(`🧰 여과기가 막혀 출수량이 ${Math.round((1 - clogF) * 100)}% 줄었어요 (${totalFlowLph}/${ratedFlowLph} L/h). 여과재를 어항 물로 헹궈 주세요.`, `🧰 The filter is clogging: flow is down ${Math.round((1 - clogF) * 100)}% (${totalFlowLph}/${ratedFlowLph} L/h). Rinse the media in tank water.`, `🧰 ろ過器が詰まり、流量が${Math.round((1 - clogF) * 100)}%減っています（${totalFlowLph}/${ratedFlowLph} L/h）。ろ材を飼育水ですすぎましょう。`) });
         }
@@ -4395,6 +4398,10 @@
         bad: () => L('⛔ 불가', '⛔ No', '⛔ 不可')
       };
 
+      const TURTLE_PLANT_TXT = {
+        general: () => L('거북이항에는 수초를 잘 넣지 않아요: 뜯어 먹거나 뽑아 버리고, 다리·발톱에 걸릴 수 있어요', 'Turtle tanks usually go without plants: turtles eat or uproot them and can snag their legs and claws', 'カメ水槽には水草をあまり入れません：食べたり抜いたりし、脚や爪に絡むことがあります'),
+        tough: () => L('거북이항이라면 이렇게 질긴 활착 수초를 돌·유목에 단단히 묶는 정도만 권해요 (뜯기거나 발톱에 걸릴 수 있음)', 'In a turtle tank only tough epiphytes like this, tied firmly to stone or wood, are worth trying (they may still be torn or snag claws)', 'カメ水槽ならこのような丈夫な活着水草を石や流木にしっかり固定する程度に（ちぎられたり爪に絡むことも）')
+      };
       function checkItemFit(kind, id, size) {
         const { dims, sub, innerH, waterH } = getTankSpace();
         const cm = getItemCm(id, size);
@@ -4430,6 +4437,9 @@
             if (ROOTED_PLANTS.includes(id) && sub.id === 'bare') add('bad', L('맨바닥에는 심을 수 없음 (바닥재 필요)', 'Needs substrate to root', '底床がないと植えられない'));
             if (cm.h > waterH) add('info', L(`최대 ${cm.h}cm까지 자람 (수심 ${waterH}cm) → 주기적 트리밍`, `Grows to ${cm.h}cm (water ${waterH}cm) → trim regularly`, `最大${cm.h}cm（水深${waterH}cm）→ 定期トリミング`));
             if (CARPET_PLANTS.includes(id) && sub.plantBoost < 1) add('warn', L('영양 바닥재(소일) 권장 · 지금은 뿌리 비료 필요', 'Nutrient soil recommended · use root tabs', '栄養系ソイル推奨・今は根肥料が必要'));
+          }
+          if (Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(x => x.id === sid)?.cat === 'turtle')) {
+            add('warn', ATTACHED_PLANTS.has(id) ? TURTLE_PLANT_TXT.tough() : TURTLE_PLANT_TXT.general());
           }
           if (def?.co2Need?.ko === '필수' && state.co2Mode === 'none') add('warn', L('CO₂ 공급 필수', 'CO₂ required', 'CO₂必須'));
           const light = getLight();
@@ -5691,8 +5701,10 @@
         } else if (id === 'tt_topper') {
           // clear acrylic basking box hung on the rim, filled with sand, ramp down into the water
           const bx0 = -w * 0.5, bx1 = w * 0.22, top = -h * 0.5, floorB = -h * 0.12;
-          // box body
-          ctx.fillStyle = 'rgba(226, 232, 240, 0.12)';
+          // box body (frosted acrylic back panel: a rim light behind it reads as behind the box)
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
+          ctx.fillRect(bx0, top, bx1 - bx0, floorB - top);
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.14)';
           ctx.fillRect(bx0, top, bx1 - bx0, floorB - top);
           // sand inside
           ctx.fillStyle = grad(floorB - h * 0.1, floorB, '#e7d7a8', '#b89e62');
@@ -8150,11 +8162,7 @@
 
         if (light.id !== 'off') {
           // the light's legs stand on the tank ends; next to a basking topper they stand on the rim beside it
-          let legL = tank.x + 1, legR = tank.x + tank.w - 1;
-          state.hardscapeItems.filter(it => it.id === 'tt_topper').forEach(it => {
-            const tw = (getItemCm(it.id, it.size).w / getTankDims().w) * tank.w * 0.72;
-            if (it.nx < 0.5) legL = Math.max(legL, tank.x + tw + 3); else legR = Math.min(legR, tank.x + tank.w - tw - 3);
-          });
+          const legL = tank.x + 1, legR = tank.x + tank.w - 1;   // brackets on both tank ends (a basking topper sits over the light)
           const inset = 2;
           const barX = legL + inset;
           const barW = Math.max(tank.w * 0.2, legR - legL - inset * 2);
@@ -8200,8 +8208,8 @@
             ctx.beginPath();
             // end brackets resting on the rim and hooking over the glass
             const hook = (x, out) => { ctx.moveTo(x, tank.y - 8); ctx.lineTo(x, tank.y - 1); ctx.lineTo(x + out * 4, tank.y - 1); ctx.lineTo(x + out * 4, tank.y + 5); };
-            hook(legL, legL <= tank.x + 2 ? -1 : 0);   // over the glass at a tank end; just resting on the rim beside a topper
-            hook(legR, legR >= tank.x + tank.w - 2 ? 1 : 0);
+            hook(legL, -1);
+            hook(legR, 1);
             ctx.stroke();
 
             ctx.fillStyle = light.style === 'slim' ? '#0f172a' : '#1e293b';
@@ -8827,7 +8835,13 @@
         const n = light.spots || 3;
         const head = tank.y;                                   // free space above the tank
         const railY = Math.max(6, head * 0.16);
-        const xs = Array.from({ length: n }, (_, i) => tank.x + tank.w * ((i + 0.5) / n));
+        // spots spread over the water part; a basking topper has its own lamp, so they leave that end free
+        let a0 = tank.x, a1 = tank.x + tank.w;
+        state.hardscapeItems.filter(it => it.id === 'tt_topper').forEach(it => {
+          const tw = (getItemCm(it.id, it.size).w / getTankDims().w) * tank.w * 0.72;
+          if (it.nx < 0.5) a0 = Math.max(a0, tank.x + tw); else a1 = Math.min(a1, tank.x + tank.w - tw);
+        });
+        const xs = Array.from({ length: n }, (_, i) => a0 + (a1 - a0) * ((i + 0.5) / n));
         const r = Math.max(6, Math.min(16, tank.w * 0.028));
         ctx.save();
         if (light.style === 'track') {
@@ -8893,12 +8907,19 @@
         }
         // clamp arm + dome: the arm runs to the nearer outside edge of the glass and clamps there,
         // so it never stands over the basking land (a turtle up there must not look like it is climbing the lamp)
-        const sideR = x > tank.x + tank.w / 2;
-        const ex = sideR ? tank.x + tank.w + r * 0.55 : tank.x - r * 0.55;
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = Math.max(1.2, r * 0.18); ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(x, y - r * 0.85); ctx.lineTo(x + (sideR ? r * 0.8 : -r * 0.8), y - r * 1.7); ctx.lineTo(ex, y - r * 1.7); ctx.lineTo(ex, tank.y + r * 0.9); ctx.stroke();
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(ex - r * 0.35, tank.y - r * 0.15, r * 0.7, r * 1.1);
+        if (['track', 'hanging'].includes(getLight().style)) {
+          // with ceiling lighting the basking lamp hangs from the same rail / ceiling
+          const railY = Math.max(6, tank.y * 0.16);
+          ctx.strokeStyle = getLight().style === 'track' ? '#111827' : 'rgba(203, 213, 225, 0.7)'; ctx.lineWidth = Math.max(1.2, r * 0.18);
+          ctx.beginPath(); ctx.moveTo(x, railY); ctx.lineTo(x, y - r * 0.9); ctx.stroke();
+        } else {
+          const sideR = x > tank.x + tank.w / 2;
+          const ex = sideR ? tank.x + tank.w + r * 0.55 : tank.x - r * 0.55;
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = Math.max(1.2, r * 0.18); ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(x, y - r * 0.85); ctx.lineTo(x + (sideR ? r * 0.8 : -r * 0.8), y - r * 1.7); ctx.lineTo(ex, y - r * 1.7); ctx.lineTo(ex, tank.y + r * 0.9); ctx.stroke();
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(ex - r * 0.35, tank.y - r * 0.15, r * 0.7, r * 1.1);
+        }
         ctx.fillStyle = '#334155';
         ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.lineTo(x + r, y + r * 0.3); ctx.lineTo(x - r, y + r * 0.3); ctx.closePath(); ctx.fill();
         ctx.fillStyle = on ? (bl.uvb ? '#fef3c7' : '#fed7aa') : '#64748b';
@@ -9768,9 +9789,9 @@
           title: { ko: '커먼 머스크 한 마리 (2자 수조)', en: 'One common musk turtle (60cm)', ja: 'ニオイガメ1匹（60cm）' },
           desc: { ko: '다 커도 10~12cm라 2자 수조로 평생 키울 수 있는 대표 입문종. 수위 80%에 수조 위 상단 육지를 올려 계단으로 오르내려요.', en: 'Stays 10–12cm, a 60cm tank lasts a lifetime. 80% water with an above-tank topper and ramp.', ja: '成体でも10〜12cmで60cm水槽で一生。水位80%、上部陸地とスロープ。' },
           tips: { ko: ['수위는 80% 정도', '스팟 램프 아래 육지는 30~32°C', '먹이는 이틀에 한 번, 5분 안에 먹을 양'], en: ['Water around 80%', '30–32°C under the spot lamp', 'Feed every other day, what is eaten in 5 min'], ja: ['水位は80%程度', 'スポット下は30〜32°C', '餌は2日に1回、5分で食べる量'] },
-          cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['eheim_2213'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_spot_uvb', liquidFert: false, waterLevel: 0.8 },
+          cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['eheim_2213'], heaterId: 'heater_25', lightId: 'track_spot3', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_spot_uvb', liquidFert: false, waterLevel: 0.8 },
           hard: [['tt_topper', 'M', 0.8], ['tt_hide', 'M', 0.3]],
-          plants: [['pl_anubias', 'M', 0.5], ['pl_javafern', 'M', 0.62]],
+          plants: [],
           fish: { tt_common_musk: 1 }
         },
         {
@@ -9779,9 +9800,9 @@
           title: { ko: '2자 광폭 레이저백 수조', en: '60cm wide razorback tank', ja: '60ワイド カブトニオイガメ水槽' },
           desc: { ko: '등이 지붕처럼 솟은 레이저백 머스크. 15cm 정도로 크고 물속 생활을 좋아해서 깊이 있는 광폭 수조에 유목·은신처와 상단 육지를 넣었어요.', en: 'Razorback musk (~15cm) loves the water: deeper 60cm wide tank with wood, a hide and a topper.', ja: '屋根型の甲羅のカブトニオイガメ（約15cm）。深めの60ワイドに流木・隠れ家・上部陸地。' },
           tips: { ko: ['유목을 타고 숨 쉬러 올라와요', '수위 80%, 육지는 계단으로 연결', '주 1회 30% 환수, 여과재 자주 헹굼'], en: ['Climbs wood to breathe', '80% water, land reached by the ramp', 'Weekly 30% water change'], ja: ['流木を伝って呼吸に上がる', '水位80%、陸地はスロープで', '週1回30%換水'] },
-          cfg: { tankPresetId: 'tank60w', substrateId: 'river_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_spot_uvb', liquidFert: false, waterLevel: 0.8 },
+          cfg: { tankPresetId: 'tank60w', substrateId: 'river_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'track_spot3', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_spot_uvb', liquidFert: false, waterLevel: 0.8 },
           hard: [['tt_topper', 'M', 0.8], ['dw_root', 'M', 0.42], ['tt_hide', 'M', 0.16]],
-          plants: [['pl_anubias_barteri', 'M', 0.58], ['pl_javafern_windelov', 'M', 0.3]],
+          plants: [],
           fish: { tt_razorback: 1 }
         },
         {
@@ -9790,7 +9811,7 @@
           title: { ko: '3자 테라핀 기수 수조', en: '90cm brackish terrapin tank', ja: '90cm キスイガメ汽水水槽' },
           desc: { ko: '하구에 사는 다이아몬드백 테라핀(수컷·소형 개체 기준). 기수를 맞추고 산호사로 약알칼리를 유지하며, 상단 육지에서 일광욕해요.', en: 'Diamondback terrapin (male / smaller adult): brackish water, coral sand, above-tank topper.', ja: 'キスイガメ（オス・小型個体）。汽水とサンゴ砂、上部陸地で日光浴。' },
           tips: { ko: ['해수염으로 비중 1.005~1.012', '수위 80%, 환수할 때도 같은 염도', '암컷은 20cm 넘게 커서 4자 이상 권장'], en: ['Marine salt to SG 1.005–1.012', '80% water; match salinity at water changes', 'Females exceed 20cm — 120cm+ tank'], ja: ['海水の素で比重1.005〜1.012', '水位80%、換水時も同じ塩分', 'メスは20cm超、120cm以上推奨'] },
-          cfg: { tankPresetId: 'tank90', substrateId: 'coral_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_spot_uvb', liquidFert: false, waterLevel: 0.8 },
+          cfg: { tankPresetId: 'tank90', substrateId: 'coral_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'track_spot3', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_spot_uvb', liquidFert: false, waterLevel: 0.8 },
           hard: [['tt_topper', 'M', 0.78], ['st_white', 'M', 0.32]],
           plants: [],
           fish: { tt_terrapin: 1 }
@@ -9801,7 +9822,7 @@
           title: { ko: '150 테라핀 섬프 수조 (상단 육지)', en: '150cm terrapin sump tank with topper', ja: '150cm キスイガメ オーバーフロー水槽（上部陸地）' },
           desc: { ko: '다 큰 암컷 테라핀까지 키울 수 있는 150×60×60 섬프 수조. 수위 80%, 수조 위 아크릴 육지에서 UVB 일체형 램프로 일광욕하고 섬프로 물을 깨끗하게 유지해요.', en: '150×60×60 sump tank for adult female terrapins: 80% water, acrylic topper under an all-in-one UVB lamp.', ja: '成体メスまで飼える150×60×60のオーバーフロー水槽。水位80%、上部アクリル陸地とUVB一体型ランプ。' },
           tips: { ko: ['수위 80% · 상단 육지라 탈출 걱정 없음', '해수염으로 비중 1.005~1.012, 염분계로 확인', '섬프 덕분에 물이 깨끗하고 환수도 쉬워요'], en: ['80% water · topper prevents escapes', 'Marine salt to SG 1.005–1.012', 'Sump keeps water clean, easy changes'], ja: ['水位80%・上部陸地で脱走なし', '比重1.005〜1.012', 'オーバーフローで水がきれい'] },
-          cfg: { tankPresetId: 'custom', customW: 150, customD: 60, customH: 60, substrateId: 'coral_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['sump_system'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_mvb', liquidFert: false, waterLevel: 0.8 },
+          cfg: { tankPresetId: 'custom', customW: 150, customD: 60, customH: 60, substrateId: 'coral_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['sump_system'], heaterId: 'heater_25', lightId: 'track_spot5', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_mvb', liquidFert: false, waterLevel: 0.8 },
           hard: [['tt_topper', 'L', 0.76], ['st_white', 'M', 0.36]],
           plants: [],
           fish: { tt_terrapin: 1 }
