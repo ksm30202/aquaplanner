@@ -811,6 +811,9 @@
     .sub-tab-btn { display: inline-flex; align-items: center; gap: 4px; line-height: 1.25; min-height: 30px; white-space: nowrap; }
     /* filter chips → search box → list: keep clear gaps so the boxes never touch */
     #tabContent > .sub-tabs { margin-bottom: 10px; row-gap: 7px; }
+    body.in-shop .tank-actions, body.in-shop .time-bar, body.in-shop .preview-bar { display: none !important; }
+    .tank-card { display: grid; justify-items: center; text-align: center; gap: 2px; }
+    .tank-thumb { width: 92px; height: 66px; margin-bottom: 2px; }
     .gear-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 5px; margin-bottom: 10px; }
     .gear-step { display: grid; gap: 1px; justify-items: center; padding: 6px 4px; min-height: 48px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: #cbd5e1; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; line-height: 1.25; }
     .gear-step b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(148, 163, 184, 0.25); font-size: 10px; margin-right: 2px; }
@@ -2064,7 +2067,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r73</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r74</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2237,7 +2240,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r73';
+    window.APP_VERSION = '2026.12.02-r74';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3964,6 +3967,19 @@
         if (el) el.innerHTML = renderNeedList(getTankGearGaps());
       }
 
+      // small drawing of a tank: front face to scale (w × h) with the depth shown as a receding top
+      function tankThumbSVG(tp) {
+        const k = 64 / Math.max(tp.w, tp.h * 1.4, 40);
+        const fw = tp.w * k, fh = tp.h * k, dd = Math.min(16, tp.d * k * 0.35);
+        const W = 92, H = 66, x = (W - fw - dd) / 2, y = H - fh - 4;
+        return `<svg class="tank-thumb" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+          <path d="M${x} ${y} l${dd} ${-dd} h${fw} v${fh} l${-dd} ${dd}" fill="none" stroke="rgba(148,163,184,.5)" stroke-width="1"/>
+          <line x1="${x + fw}" y1="${y}" x2="${x + fw + dd}" y2="${y - dd}" stroke="rgba(148,163,184,.5)" stroke-width="1"/>
+          <rect x="${x}" y="${y}" width="${fw}" height="${fh}" rx="2" fill="rgba(56,189,248,.16)" stroke="#7dd3fc" stroke-width="1.4"/>
+          <rect x="${x + 1}" y="${y + fh * 0.12}" width="${fw - 2}" height="${fh * 0.88 - 1}" fill="rgba(14,165,233,.28)"/>
+          <rect x="${x + 1}" y="${y + fh - Math.max(3, fh * 0.12)}" width="${fw - 2}" height="${Math.max(3, fh * 0.12) - 1}" fill="rgba(180,140,90,.75)"/>
+        </svg>`;
+      }
       function renderTankSizeHTML() {
         const dims = getTankDims();
         const isEn = state.lang === 'en';
@@ -3987,10 +4003,14 @@
               return `<div class="filter-bar tank-pick">
                   <label class="sr-only" for="selTankGroup">${L('수조 형태', 'Tank type', '水槽の形')}</label>
                   <select id="selTankGroup" class="filter-select">${groups.map(([g, lb]) => `<option value="${g}" ${grp === g ? 'selected' : ''}>${lb}</option>`).join('')}</select>
-                  ${grp === 'custom' ? '' : `<label class="sr-only" for="selTankSize">${L('규격', 'Size', 'サイズ')}</label>
-                  <select id="selTankSize" class="filter-select">${cur && cur.group === grp ? '' : `<option value="" selected disabled>${L('규격 선택', 'Pick a size', 'サイズを選択')}</option>`}${sizes.map(tp => `<option value="${tp.id}" ${state.tankPresetId === tp.id ? 'selected' : ''}>${loc(tp.name)} · ${((tp.w * tp.d * tp.h) / 1000).toFixed(0)}L</option>`).join('')}</select>`}
                 </div>
-                <p class="choice-meta" style="margin:2px 0 8px">${note}${cur && cur.group !== grp ? ` · ${L('현재', 'Now', '現在')}: ${loc(cur.name)}` : ''}</p>`;
+                <p class="choice-meta" style="margin:2px 0 8px">${note}${cur && cur.group !== grp ? ` · ${L('현재', 'Now', '現在')}: ${loc(cur.name)}` : ''}</p>
+                ${grp === 'custom' ? '' : `<div class="grid-2 tank-cards">${sizes.map(tp => `
+                  <button type="button" class="choice-card tank-card ${state.tankPresetId === tp.id ? 'active' : ''}" data-tank-preset="${tp.id}">
+                    ${tankThumbSVG(tp)}
+                    <span class="choice-title">${state.tankPresetId === tp.id ? '✅ ' : ''}${loc(tp.name)}</span>
+                    <span class="choice-meta">${tp.w}×${tp.d}×${tp.h}cm · ${((tp.w * tp.d * tp.h) / 1000).toFixed(1)}L</span>
+                  </button>`).join('')}</div>`}`;
             })()}
             ${state.tankPresetId === 'custom' ? `
               <div class="input-row" style="margin-top:6px;">
@@ -4152,6 +4172,13 @@
       }
 
       const isSplitLayout = () => window.matchMedia('(min-width: 1100px)').matches;
+      // scroll so `el` sits just under the pinned tank (phones) or at the top (PC split layout)
+      function scrollUnderPinned(el, smooth = true) {
+        if (!el) return;
+        const pinned = document.querySelector('.top-pinned-shell');
+        const y = el.getBoundingClientRect().top + window.scrollY - (pinned && !isSplitLayout() ? pinned.offsetHeight : 0) - 8;
+        window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' });
+      }
       function scrollToShopTop() {
         const pinned = document.querySelector('.top-pinned-shell');
         const target = document.getElementById('shopView');
@@ -4167,6 +4194,9 @@
         else { state.mainTab = 'tank'; state.tankGroup = 'cube'; }   // layout always opens on the tank tab, cube type first
         document.getElementById('homeView').hidden = true;
         document.getElementById('shopView').hidden = false;
+        document.body.classList.add('in-shop');   // care buttons (feed, algae…) come back once set-up is done
+        ['timeBar', 'previewBar'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
+        state.previewDays = 0;
         renderControlTab();
         scrollToShopTop();
       }
@@ -4174,6 +4204,7 @@
       function goHome() {
         state.view = 'home';
         state.guided = false;
+        document.body.classList.remove('in-shop');
         syncWiringAuto();
         document.getElementById('shopView').hidden = true;
         document.getElementById('homeView').hidden = false;
@@ -12531,7 +12562,7 @@
           if (e.target.closest('#btnToggleFert')) { state.liquidFert = !state.liquidFert; recalcAndRenderAll(true); return; }
 
           const gearStepBtn = e.target.closest('[data-gear-step]');
-          if (gearStepBtn) { state.gearStep = gearStepBtn.dataset.gearStep; renderControlTab(); document.getElementById('shopTabs')?.scrollIntoView({ block: 'nearest' }); return; }
+          if (gearStepBtn) { state.gearStep = gearStepBtn.dataset.gearStep; renderControlTab(); requestAnimationFrame(() => scrollUnderPinned(document.querySelector('#tabContent .gear-steps'))); return; }
           const gearMore = e.target.closest('[data-gear-more]');
           if (gearMore) { state.gearShowAll = Object.assign({}, state.gearShowAll, { [gearMore.dataset.gearMore]: !state.gearShowAll?.[gearMore.dataset.gearMore] }); renderControlTab(); return; }
           const layoutCatBtn = e.target.closest('[data-layout-cat]');
