@@ -7,3 +7,4 @@
     @media (min-width: 1100px) { :root[data-theme="light"] .app-split > .top-pinned-shell { background: transparent; box-shadow: none; } }
 :root[data-theme="light"] .guide-next button { background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; }
 :root[data-theme="light"] .guide-next small { color: #cffafe; }
+:root[data-theme="light"] .choice-card .compat-badge.warn { color: #574300; }

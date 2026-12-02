@@ -814,8 +814,8 @@
     body.in-shop .tank-actions, body.in-shop .time-bar, body.in-shop .preview-bar { display: none !important; }
     .tank-card { display: grid; justify-items: center; text-align: center; gap: 2px; }
     .tank-thumb { width: 92px; height: 66px; margin-bottom: 2px; }
-    .gear-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 5px; margin-bottom: 10px; }
-    .gear-step { display: grid; gap: 1px; justify-items: center; padding: 6px 4px; min-height: 48px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: #cbd5e1; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; line-height: 1.25; }
+    .gear-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 4px; margin-bottom: 10px; }
+    .gear-step { display: grid; gap: 1px; justify-items: center; padding: 6px 2px; min-height: 48px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: #cbd5e1; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; line-height: 1.25; }
     .gear-step b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(148, 163, 184, 0.25); font-size: 10px; margin-right: 2px; }
     .gear-step small { font-size: 10.5px; font-weight: 600; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gear-step.on { background: rgba(45, 212, 191, 0.2); border-color: var(--teal); color: #ccfbf1; }
@@ -1805,6 +1805,7 @@
     @media (min-width: 1100px) { :root[data-theme="light"] .app-split > .top-pinned-shell { background: transparent; box-shadow: none; } }
 :root[data-theme="light"] .guide-next button { background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; }
 :root[data-theme="light"] .guide-next small { color: #cffafe; }
+:root[data-theme="light"] .choice-card .compat-badge.warn { color: #574300; }
   </style>
 </head>
 <body>
@@ -2067,7 +2068,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r77</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r78</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2240,7 +2241,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r77';
+    window.APP_VERSION = '2026.12.02-r78';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2539,6 +2540,17 @@
       // =========================================================================
       // 2-B. AIR PUMPS (기포기) — specs from maker / retailer listings; values marked est are estimates
       // =========================================================================
+      // circulation / wave pumps for freshwater tanks (est = maker figure not found, estimated from the class of product)
+      const WAVE_PUMPS = [
+        { id: 'none', name: { ko: '수류 모터 없음', en: 'No circulation pump', ja: '水流ポンプなし' }, lph: 0, watts: 0 },
+        { id: 'koralia_nano_240', name: { ko: '하이도 코랄리아 나노 240 (소형 인기)', en: 'Hydor Koralia Nano 240', ja: 'ハイドロ コラリア ナノ 240' }, lph: 900, watts: 3.5 },
+        { id: 'koralia_nano_425', name: { ko: '하이도 코랄리아 나노 425', en: 'Hydor Koralia Nano 425', ja: 'ハイドロ コラリア ナノ 425' }, lph: 1600, watts: 4.5 },
+        { id: 'tunze_6015', name: { ko: '툰제 나노스트림 6015 (유량 조절형)', en: 'Tunze Turbelle nanostream 6015', ja: 'トゥンゼ ナノストリーム 6015' }, lph: 1800, watts: 5.5, est: ['watts'] },
+        { id: 'sicce_voyager_nano', name: { ko: '시체 보이저 나노', en: 'Sicce Voyager Nano', ja: 'シッチェ ボイジャー ナノ' }, lph: 2000, watts: 5, est: ['watts'] },
+        { id: 'jebao_sow4', name: { ko: '제바오 SOW-4 (컨트롤러형 인기)', en: 'Jebao SOW-4 (with controller)', ja: 'ジェバオ SOW-4（コントローラー付き）' }, lph: 4000, watts: 12, est: ['lph', 'watts'] },
+        { id: 'tunze_6040', name: { ko: '툰제 나노스트림 6040 (대형)', en: 'Tunze Turbelle nanostream 6040', ja: 'トゥンゼ ナノストリーム 6040' }, lph: 4500, watts: 7, est: ['watts'] }
+      ];
+      const getWavePump = () => WAVE_PUMPS.find(w => w.id === state.wavePumpId) || WAVE_PUMPS[0];
       const AIR_PUMPS = [
         { id: 'none', name: { ko: '기포기 없음', en: 'No Air Pump', ja: 'エアポンプなし' }, lpm: 0, ratedL: 0, watts: 0, outlets: 0 },
         { id: 'suisaku_sspp7s', name: { ko: '수작 스이신 SSPP-7S', en: 'Suisaku Suishin SSPP-7S', ja: '水作 水心 SSPP-7S' }, lpm: 1.0, ratedL: 25, watts: 1.2, outlets: 1, est: ['watts'], desc: { ko: '초소형·초저소음 · 30cm 이하', en: 'Tiny & ultra-quiet · tanks ≤30cm', ja: '超小型・超静音 · 30cm以下' } },
@@ -2903,6 +2915,8 @@
         lightBrightness: 80,
         co2Mode: 'diy',
         airPumpId: 'none',
+        wavePumpId: 'none',
+        wavePump: { side: 'left', depth: 0.35, aim: 10, power: 70 },   // mount wall, height in the water (0 = surface, 1 = floor), aim (° down), power %
         baskLampId: 'none',
         waterLevel: 1,
         co2Bps: 1.5,
@@ -3126,6 +3140,10 @@
         const ratedFlowLph = totalFlowLph;
         totalFlowLph = Math.round(totalFlowLph * clogF);
         const turnover = totalFlowLph / netL;
+        const wave = getWavePump();
+        const waveLph = Math.round(wave.lph * (state.wavePump?.power ?? 70) / 100);
+        const circTurnover = (totalFlowLph + waveLph) / netL;      // filter + circulation pump: what the fish feel
+        const waveWatts = wave.watts * Math.max(0.3, (state.wavePump?.power ?? 70) / 100);
         const temp = heater.target;
 
         let ph = 7.0 + sub.phDelta;
@@ -3174,7 +3192,8 @@
         const timerOff = state.realTime && !isTankEmpty() && (lh < PHOTO_ON || lh >= PHOTO_OFF);
         const isLightActuallyOn = !state.nightMode && !timerOff && light.id !== 'off';
         const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0);
-        const surfaceAgitation = Math.min(2.6, turnover * 0.24);
+        // a pump aimed near the surface ripples it and adds oxygen; a deep one mostly moves water around
+        const surfaceAgitation = Math.min(2.9, turnover * 0.24 + (waveLph / netL) * 0.1 * (1.3 - Math.min(1, state.wavePump?.depth ?? 0.35)));
         const plantO2 = isLightActuallyOn
           ? (plantCount * 0.14 * (state.lightBrightness / 80))
           : -(plantCount * 0.09);
@@ -3191,9 +3210,9 @@
 
         const lightEffectiveWatts = isLightActuallyOn ? (light.watts * (state.lightBrightness / 100)) : 0;
         const co2Watts = state.co2Mode === 'pressurized' ? 3 : 0;
-        const totalWatts = Math.round(filterWatts + pump.watts + heater.watts * 0.45 + lightEffectiveWatts + co2Watts + (isLightActuallyOn ? getBaskLamp().watts : 0));
+        const totalWatts = Math.round(filterWatts + pump.watts + waveWatts + heater.watts * 0.45 + lightEffectiveWatts + co2Watts + (isLightActuallyOn ? getBaskLamp().watts : 0));
         const baskW = getBaskLamp().watts;
-        const monthlyKwh = (((filterWatts + pump.watts) * 24 + heater.watts * 10 + light.watts * (state.lightBrightness / 100) * 8 + co2Watts * 8 + baskW * 10) * 30) / 1000;
+        const monthlyKwh = (((filterWatts + pump.watts + waveWatts) * 24 + heater.watts * 10 + light.watts * (state.lightBrightness / 100) * 8 + co2Watts * 8 + baskW * 10) * 30) / 1000;
         const monthlyCostWon = Math.round(monthlyKwh * 155);
 
         const diagnostics = [];
@@ -3402,6 +3421,8 @@
           totalBioLoad: Number(totalBioLoad.toFixed(2)),
           stockingPct,
           stockingPctAdult,
+          waveLph,
+          circTurnover: Number(circTurnover.toFixed(1)),
           ratedFlowLph,
           clogF,
           effectiveCapacity: Number(effectiveCapacity.toFixed(2)),
@@ -3537,11 +3558,11 @@
           add('bad', L('수컷 베타끼리는 심하게 싸움', 'Male bettas fight each other', 'オスのベタ同士は激しく争います'));
         }
 
-        if (sp.flowPref === 'low' && c.turnover > 9.5) {
-          add('warn', L(`약한 수류 선호 · 현재 순환 ${c.turnover}회/h로 강함`, `Prefers gentle flow · turnover ${c.turnover}x/h`, `弱い水流を好む · 現在 ${c.turnover}回/h`));
+        if (sp.flowPref === 'low' && (c.circTurnover ?? c.turnover) > 9.5) {
+          add('warn', L(`약한 수류 선호 · 현재 수류 ${c.circTurnover ?? c.turnover}회/h로 강함${c.waveLph ? ' (수류 모터 포함 · 세기를 낮추거나 방향을 바꿔 보세요)' : ''}`, `Prefers gentle flow · circulation ${c.circTurnover ?? c.turnover}x/h${c.waveLph ? ' (incl. the pump — turn it down or re-aim it)' : ''}`, `弱い水流を好む · 現在の水流 ${c.circTurnover ?? c.turnover}回/h`));
         }
-        if (sp.flowPref === 'high' && c.turnover < 6) {
-          add('warn', L(`계류성 어종 · 수류 부족 (${c.turnover}회/h, 권장 6회 이상)`, `Stream fish · flow too weak (${c.turnover}x/h, 6x+ ideal)`, `渓流魚 · 水流不足（${c.turnover}回/h、6回以上推奨）`));
+        if (sp.flowPref === 'high' && (c.circTurnover ?? c.turnover) < 6) {
+          add('warn', L(`계류성 어종 · 수류 부족 (${c.circTurnover ?? c.turnover}회/h, 권장 6회 이상 · 수류 모터로 보충 가능)`, `Stream fish · flow too weak (${c.circTurnover ?? c.turnover}x/h, 6x+ ideal · a circulation pump can help)`, `渓流魚 · 水流不足（${c.turnover}回/h、6回以上推奨）`));
         }
 
         if (sp.cat === 'axolotl' && sub.id === 'gravel') add('bad', L('굵은 자갈 삼킴 위험 (장폐색)', 'Coarse gravel impaction risk', '大粒砂利の誤飲リスク'));
@@ -3621,7 +3642,7 @@
         if (c.temp < sp.temp[0] || c.temp > sp.temp[1]) {
           needs.push(heaterNeed([sp.temp, ...getOtherStock(sp.id).map(o => o.sp.temp)], c.temp < sp.temp[0]));
         }
-        if (!state.selectedFilterIds.length || (sp.flowPref === 'high' && c.turnover < 6)) {
+        if (!state.selectedFilterIds.length || (sp.flowPref === 'high' && (c.circTurnover ?? c.turnover) < 6)) {
           const n = flowNeed(sp.flowPref === 'high' ? 6 : 5);
           if (n) needs.push(n);
         }
@@ -3915,6 +3936,41 @@
         if (p.ratedL < netL * 0.8) return { level: 'warn', text: L('수조 대비 약함', 'Weak for this tank', '水槽に対して弱い') };
         if (p.ratedL > netL * 6) return { level: 'warn', text: L('강한 편 · 유량 조절 필요', 'Strong · dial it down', '強め・流量調整') };
         return { level: 'ok', text: L('이 수조에 적합', 'Good fit', 'この水槽に適合') };
+      }
+
+      function renderWavePumpHTML() {
+        const cur = getWavePump(), wp = state.wavePump, net = Math.max(1, state.computed.netL || 1);
+        const est = (p, k) => ((p.est || []).includes(k) ? L('(추정)', '(est.)', '(推定)') : '');
+        const stock = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([id]) => SPECIES.find(x => x.id === id)).filter(Boolean);
+        const gentle = stock.filter(x => x.flowPref === 'low').map(sp => ({ sp })), stream = stock.filter(x => x.flowPref === 'high').map(sp => ({ sp }));
+        const fit = (p) => { if (p.id === 'none') return null; const t = p.lph / net; return t < 5 ? ['warn', L('이 수조엔 약함', 'Weak for this tank', 'この水槽には弱い')] : (t > 30 ? ['warn', L('강함 · 세기를 낮춰 사용', 'Strong · run it turned down', '強い・出力を下げて使用')] : ['ok', L('이 수조에 적합', 'Good fit', 'この水槽に適合')]); };
+        const card = (p) => { const f = fit(p); return `
+          <button type="button" class="choice-card ${cur.id === p.id ? 'active' : ''}" data-wave-pump="${p.id}">
+            <span class="choice-title">${cur.id === p.id && p.id !== 'none' ? '✅ ' : ''}${loc(p.name)}</span>
+            <span class="choice-meta">${p.id === 'none' ? L('여과기 수류만 사용', 'Filter flow only', 'ろ過器の水流のみ') : `${p.lph}L/h${est(p, 'lph')} · ${p.watts}W${est(p, 'watts')} · ${L('수조의', '', '水槽の')} ${(p.lph / net).toFixed(0)}${L('배/h', 'x/h', '倍/h')}`}</span>
+            ${f ? `<span class="choice-meta"><span class="compat-badge ${f[0]}">${f[1]}</span></span>` : ''}
+          </button>`; };
+        const sel = (id, opts, val) => `<select id="${id}">${opts.map(([v, lb]) => `<option value="${v}" ${String(val) === String(v) ? 'selected' : ''}>${lb}</option>`).join('')}</select>`;
+        const advice = [];
+        if (gentle.length) advice.push(['warn', L(`${joinNames(gentle)}는 약한 물살을 좋아해요 → 세기를 낮추고 수면 쪽·벽 방향으로`, `${joinNames(gentle)} like gentle water → keep it low and aimed along the glass or surface`, `${joinNames(gentle)}は弱い水流を好みます → 出力を下げ水面・壁方向へ`)]);
+        if (stream.length) advice.push(['ok', L(`${joinNames(stream)}는 물살을 좋아해요 → 물살 속에서 머리를 물살 쪽으로 두고 헤엄쳐요`, `${joinNames(stream)} love current → they hold station facing into the stream`, `${joinNames(stream)}は水流を好みます → 流れに頭を向けて泳ぎます`)]);
+        advice.push(['info', L('수면 가까이 겨누면 수면이 흔들려 산소가 늘고, 바닥 쪽은 찌꺼기를 여과기 쪽으로 밀어 줘요', 'Aim near the surface for ripples and oxygen; aim low to push debris toward the filter', '水面近くに向けると波立ち酸素が増え、底に向けるとゴミをろ過器へ運びます')]);
+        return `
+          <div class="section-block">
+            <div class="section-label"><span>${L('🌀 수류 모터 (웨이브 펌프)', '🌀 Circulation pump', '🌀 水流ポンプ')}</span><span>${cur.id === 'none' ? L('없음', 'None', 'なし') : `${state.computed.waveLph}L/h · ${L('전체 수류', 'total', '総水流')} ${state.computed.circTurnover}${L('회/h', 'x/h', '回/h')}`}</span></div>
+            <div class="grid-2">${gearVisible('wave', WAVE_PUMPS, (p) => p.id === 'none' ? 1 : (fit(p)?.[0] === 'ok' ? 0 : 2)).map(card).join('')}</div>
+            ${gearMoreBtn('wave', WAVE_PUMPS.length)}
+            ${cur.id === 'none' ? '' : `
+              <div class="gear-pos-box">
+                <div class="grid-2">
+                  <div class="field"><label>${L('설치 벽', 'Wall', '設置面')}</label>${sel('selWaveSide', [['left', L('왼쪽 → 오른쪽으로', 'Left, blowing right', '左 → 右へ')], ['right', L('오른쪽 → 왼쪽으로', 'Right, blowing left', '右 → 左へ')]], wp.side)}</div>
+                  <div class="field"><label>${L('높이', 'Height', '高さ')}</label>${sel('selWaveDepth', [[0.12, L('수면 가까이', 'Near the surface', '水面近く')], [0.35, L('위쪽', 'Upper', '上部')], [0.6, L('중간', 'Middle', '中間')], [0.85, L('바닥 가까이', 'Near the bottom', '底近く')]], wp.depth)}</div>
+                  <div class="field"><label>${L('방향', 'Aim', '向き')}</label>${sel('selWaveAim', [[-20, L('위로 (수면 흔들기)', 'Up (ripple the surface)', '上へ（水面を揺らす）')], [0, L('수평', 'Level', '水平')], [10, L('살짝 아래', 'Slightly down', '少し下')], [30, L('아래로 (바닥 청소)', 'Down (sweep the floor)', '下へ（底の掃除）')]], wp.aim)}</div>
+                  <div class="field"><label>${L('세기', 'Power', '出力')} <b id="txtWavePower">${wp.power}%</b></label><input id="rngWavePower" type="range" min="20" max="100" step="10" value="${wp.power}"></div>
+                </div>
+              </div>`}
+            ${advice.map(([lv, tx]) => `<div class="compat-reason ${lv}">• ${tx}</div>`).join('')}
+          </div>`;
       }
 
       function renderAirPumpHTML() {
@@ -5568,12 +5624,26 @@
             }
           }
 
+          // in the pump's stream: stream fish turn to face it (rheotaxis), gentle-water fish turn away, everyone gets pushed a little
+          const fw = flowAt(ent.nx, ent.ny);
+          if (fw.s > 0.03) {
+            const pref = sp.flowPref === 'high' ? 1 : (sp.flowPref === 'low' ? -1 : 0);
+            if (!targetPellet) {
+              const up = Math.atan2(-fw.vy, -fw.vx);
+              if (pref > 0) ent.angle += Math.sin(up - ent.angle) * 0.07 * Math.min(1, fw.s) * dt;
+              else if (pref < 0) { const w = state._wave; ent.angle += Math.sin(Math.atan2(ent.ny - w.ny, ent.nx - w.nx) + (Math.random() < 0.5 ? 0.8 : -0.8) - ent.angle) * 0.04 * dt; }
+            }
+          } else if (sp.flowPref === 'high' && state._wave && Math.random() < 0.003 * dt) {
+            const w = state._wave;   // stream fish drift back toward the current now and then
+            ent.angle = Math.atan2(w.ny + w.dy * 0.15 - ent.ny, w.nx + w.dx * 0.2 - ent.nx);
+          }
+          const susc = sp.flowPref === 'high' ? 0.35 : (sp.flowPref === 'low' ? 1 : 0.6);
           const pulse = 0.78 + 0.28 * Math.sin(ent.phase);
           const spd = ent.speed * (targetPellet ? 1 : nightSlow);
           const vx = Math.cos(ent.angle) * spd * pulse * dt;
           const vy = Math.sin(ent.angle) * spd * 0.65 * pulse * dt + Math.sin(ent.phase * 0.6) * 0.00035 * dt;
-          ent.nx += vx;
-          ent.ny += vy;
+          ent.nx += vx + fw.vx * 0.0011 * susc * dt;
+          ent.ny += vy + fw.vy * 0.0011 * susc * dt;
           if (ent.nx < 0.07) { ent.nx = 0.07; ent.angle = Math.atan2(Math.sin(ent.angle), Math.abs(Math.cos(ent.angle))); }
           else if (ent.nx > 0.93) { ent.nx = 0.93; ent.angle = Math.atan2(Math.sin(ent.angle), -Math.abs(Math.cos(ent.angle))); }
           const minY = surfNy() + 0.08, maxY = floorNy - 0.06;
@@ -7166,7 +7236,7 @@
           const x0 = (s - (cfg.stems - 1) / 2) * w * 0.22 + (rnd() - 0.5) * w * 0.08;
           const hh = H * (0.72 + rnd() * 0.28);
           const lean = (rnd() - 0.5) * 0.3;
-          const pt = (f) => ({ x: x0 + lean * f * hh * 0.35 + Math.sin(time * 1.2 + s * 1.3 + f * 2.2) * f * f * w * 0.07, y: base - f * hh });
+          const pt = (f) => ({ x: x0 + lean * f * hh * 0.35 + Math.sin(time * (1.2 + PLANT_FLOW.s) + s * 1.3 + f * 2.2) * f * f * w * 0.07 * (1 + 2 * PLANT_FLOW.s) + PLANT_FLOW.bias * f * f * hh * 0.45, y: base - f * hh });
           ctx.strokeStyle = cfg.stemColor;
           ctx.lineWidth = Math.max(0.6, w * 0.02);
           ctx.beginPath();
@@ -7198,6 +7268,7 @@
         }
       }
 
+      let PLANT_FLOW = { s: 0, bias: 0 };   // set per plant from the circulation pump's stream while drawing
       let PLANT_ATTACH = null;   // set while drawing a plant tied onto stone / wood: { lo, hi } px to the stone's edges
       // rhizome ends: ±0.3w normally; tied onto a stone it stays within the stone's top
       function attachSpan(w) {
@@ -7410,7 +7481,7 @@
         const rnd = seededRandom(`${id}|${seed}`);
         const base = h * 0.46;
         const H = h * 0.92;
-        const sway = (k, f = 1) => Math.sin(time * 1.3 + k * 1.7) * 0.08 * f;
+        const sway = (k, f = 1) => Math.sin(time * (1.3 + PLANT_FLOW.s) + k * 1.7) * 0.08 * f * (1 + 2.2 * PLANT_FLOW.s) + PLANT_FLOW.bias * f;   // a current bends and shakes the plant
         const lean = (f) => Math.sin(time * 1.1 + f) * w * 0.05;
         const fan = (n, i, spread) => -Math.PI / 2 + (i / Math.max(1, n - 1) - 0.5) * spread;
 
@@ -8482,9 +8553,11 @@
           if (rot) ctx.rotate(rot);
           ctx.scale(item.flip ? -1 : 1, 1);
           ctx.translate(0, centerY - pivotY);
+          { const fw = flowAt((px - tank.x) / tank.w, (centerY - itemH * 0.2 - tank.y) / tank.h); PLANT_FLOW = { s: Math.min(1, fw.s), bias: Math.max(-0.35, Math.min(0.35, fw.vx * 0.3)) * (item.flip ? -1 : 1) }; }
           PLANT_ATTACH = rested ? (item.flip ? { lo: -rested.hi * 0.85, hi: -rested.lo * 0.85 } : { lo: rested.lo * 0.85, hi: rested.hi * 0.85 }) : null;
           drawPlantIllustration(ctx, def.id, itemW, itemH, item.uid, performance.now() / 1000);
           PLANT_ATTACH = null;
+          PLANT_FLOW = { s: 0, bias: 0 };
           ctx.restore();
           itemBounds.push({
             uid: item.uid, x: px - itemW * 0.48, y: centerY - itemH * (def.zone === 'fl' ? 0.32 : 0.5), w: itemW * 0.96, h: itemH * (def.zone === 'fl' ? 0.78 : 0.97),
@@ -8612,9 +8685,10 @@
         };
       };
       // x ranges already taken by in-tank equipment (pipes, overflow box, nozzles, ramp foot) — the heater keeps clear of them
-      function equipBusyXs(tank) {
+      function equipBusyXs(tank, withWave = true) {
         const busy = [];
         const add = (a, b) => busy.push([Math.min(a, b), Math.max(a, b)]);
+        if (withWave && getWavePump().id !== 'none') { const wg = waveGeom(tank); add(wg.x - 9, wg.x + 9); }
         state.selectedFilterIds.forEach(fid => {
           const f = FILTERS.find(x => x.id === fid);
           if (!f) return;
@@ -8636,6 +8710,48 @@
           else if (f.type === 'overhead') { const px = state.filterPositions.overhead_intake === 'right' ? tank.x + tank.w * 0.82 : tank.x + tank.w * 0.18; add(px - 6, px + 6); }
         });
         return busy;
+      }
+      // circulation pump on a side glass: x on its wall (moved inward past filter pipes there), y in the water at the chosen height
+      function waveGeom(tank) {
+        const wp = state.wavePump || {};
+        const left = wp.side !== 'right';
+        // thin filter pipes simply pass in front of it; only solid boxes on the glass (sump overflow, internal filter) push it inward
+        const busy = [];
+        state.selectedFilterIds.forEach(fid => {
+          const f = FILTERS.find(x => x.id === fid);
+          if (f?.type === 'sump') {
+            const inR = state.filterPositions.sump_intake === 'right', bw = Math.max(14, Math.min(26, tank.w * 0.05));
+            const bx = inR ? tank.x + tank.w - bw - 2 : tank.x + 2; busy.push([bx, bx + bw]);
+          } else if (f?.type === 'internal') { const ix = internalXOf(tank); busy.push([ix - 2, ix + 16]); }
+        });
+        let x = left ? tank.x + 9 : tank.x + tank.w - 9;
+        for (let k = 0; k < 12; k++) {
+          const hit = busy.find(([a, b]) => x > a - 9 && x < b + 9);
+          if (!hit) break;
+          x = left ? hit[1] + 11 : hit[0] - 11;
+        }
+        const surfY = tank.y + tank.h * surfNy(), floorY = tank.y + tank.h * (state._floorNy ?? 0.9);
+        const y = Math.min(floorY - 10, Math.max(surfY + 10, surfY + (floorY - surfY) * Math.max(0, Math.min(1, wp.depth ?? 0.35))));
+        const aim = (wp.aim ?? 10) * Math.PI / 180;
+        const dir = left ? 1 : -1;
+        return { x, y, dir, dx: dir * Math.cos(aim), dy: Math.sin(aim), surfY, floorY };
+      }
+      // strength of the pump's stream relative to the tank (≈0.4 gentle … 1+ strong)
+      function waveStrength() {
+        const wp = getWavePump();
+        if (wp.id === 'none') return 0;
+        return Math.min(1.6, (wp.lph * (state.wavePump?.power ?? 70) / 100) / Math.max(10, (state.computed.netL || 60) * 12));
+      }
+      // flow vector at a normalised point: a cone spreading from the nozzle that fades with distance
+      function flowAt(nx, ny) {
+        const w = state._wave;
+        if (!w || !w.S) return { vx: 0, vy: 0, s: 0 };
+        const rx = nx - w.nx, ry = (ny - w.ny) * w.aspect;
+        const along = rx * w.dx + ry * w.dy, side = -rx * w.dy + ry * w.dx;
+        if (along < -0.02 || along > w.reach) return { vx: 0, vy: 0, s: 0 };
+        const half = 0.05 + Math.max(0, along) * 0.38;
+        const m = w.S * (1 - Math.max(0, along) / w.reach) * Math.exp(-(side * side) / (half * half));
+        return { vx: w.dx * m, vy: w.dy * m / w.aspect, s: m };
       }
       // heater: right-back corner by default; slides inward (then to the left side) until it is clear of the other equipment
       function heaterXOf(tank) {
@@ -8853,6 +8969,48 @@
           }
         });
 
+        // 🌀 circulation pump: magnet-mounted body on the side glass, a cone of moving streaks shows direction and strength
+        state._wave = null;
+        if (getWavePump().id !== 'none') {
+          const wg = waveGeom(tank);
+          const S = waveStrength();
+          const reachPx = tank.w * Math.min(0.95, 0.28 + S * 0.55);
+          state._wave = { nx: (wg.x - tank.x) / tank.w, ny: (wg.y - tank.y) / tank.h, dx: wg.dx, dy: wg.dy * tank.h / tank.w, aspect: tank.h / tank.w, reach: reachPx / tank.w, S };
+          { const n = Math.hypot(state._wave.dx, state._wave.dy); state._wave.dx /= n; state._wave.dy /= n; }
+          ctx.save();
+          // the stream
+          const N = Math.round(10 + 22 * Math.min(1, S));
+          for (let i = 0; i < N; i++) {
+            const ph = (t * (0.18 + 0.35 * S) + i / N + Math.sin(i * 12.9898) * 0.1) % 1;
+            const along = ph * reachPx;
+            const spread = (Math.sin(i * 78.233) * 0.5) * (6 + along * 0.38);
+            let x = wg.x + wg.dir * 10 + wg.dx * along - wg.dy * spread;
+            let y = wg.y + wg.dy * along + Math.abs(wg.dx) * spread;
+            y = Math.max(wg.surfY + 3, Math.min(wg.floorY - 3, y));
+            if (x < tank.x + 3 || x > tank.x + tank.w - 3) continue;
+            const len = 4 + 10 * Math.min(1.2, S) * (1 - ph * 0.6);
+            ctx.strokeStyle = `rgba(186, 230, 253, ${(0.08 + 0.32 * Math.min(1, S)) * (1 - ph)})`;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - wg.dx * len, y - wg.dy * len); ctx.stroke();
+          }
+          // pump body: magnet mount on the glass + motor + nozzle cage
+          ctx.translate(wg.x, wg.y);
+          ctx.rotate(Math.atan2(wg.dy, wg.dx * wg.dir) * wg.dir);
+          ctx.scale(wg.dir, 1);
+          ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.roundRect(-9, -6, 6, 12, 2); ctx.fill();          // magnet
+          ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-4, -5, 11, 10, 3); ctx.fill();          // motor
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect(6, -5.5, 7, 11, 2); ctx.stroke();                                    // cage
+          for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(8 + k * 2, -5); ctx.lineTo(8 + k * 2, 5); ctx.stroke(); }
+          const spin = (t * 6 * Math.max(0.3, S)) % (Math.PI * 2);
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.8)';
+          ctx.beginPath(); ctx.moveTo(9.5 + Math.cos(spin) * 3, Math.sin(spin) * 4); ctx.lineTo(9.5 - Math.cos(spin) * 3, -Math.sin(spin) * 4); ctx.stroke();
+          ctx.restore();
+          // power cord up to the rim
+          ctx.strokeStyle = 'rgba(30, 41, 59, 0.9)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(wg.x - wg.dir * 4, wg.y - 6); ctx.lineTo(wg.x - wg.dir * 4, tank.y - 4); ctx.stroke();
+        }
+
         const heater = getHeater();
         if (heater.watts > 0 && !heater.cooling) {
           const hg = heaterGeom(tank);
@@ -8926,7 +9084,7 @@
         }
       }
 
-      const CABLE_COLORS = { filter: '#38bdf8', heater: '#f97316', chiller: '#60a5fa', light: '#facc15', co2: '#a78bfa', air: '#e2e8f0' };
+      const CABLE_COLORS = { wave: '#22d3ee', filter: '#38bdf8', heater: '#f97316', chiller: '#60a5fa', light: '#facc15', co2: '#a78bfa', air: '#e2e8f0' };
       const cableColor = (d) => (d.ftype === 'sponge' ? '#2dd4bf' : (CABLE_COLORS[d.type] || '#94a3b8'));
 
       function getPowerDevices() {
@@ -8945,6 +9103,8 @@
         if (ap.id !== 'none') list.push({ key: 'air', type: 'air', name: loc(ap.name), watts: ap.watts });
         const bl = getBaskLamp();
         if (bl.watts > 0) list.push({ key: 'bask', type: 'bask', name: loc(bl.name), watts: bl.watts });
+        const wv = getWavePump();
+        if (wv.id !== 'none') list.push({ key: 'wave', type: 'wave', name: loc(wv.name), watts: wv.watts });
         return list;
       }
 
@@ -9239,6 +9399,7 @@
           if (sources[d.key]) return;
           if (d.type === 'light') sources[d.key] = { x: tank.x + tank.w * 0.86, y: rimY - 9 };
           else if (d.type === 'heater') sources[d.key] = { x: heaterXOf(tank), y: tank.y - 4 };
+          else if (d.type === 'wave') { const wg = waveGeom(tank); sources[d.key] = { x: wg.x - wg.dir * 4, y: tank.y - 4 }; }
           else if (d.type === 'chiller') sources[d.key] = { x: fanX + 14, y: rimY - 13 };
           else if (d.ftype === 'hob') sources[d.key] = { x: hobXOf(tank) + 24, y: rimY - 8 };
           else if (d.ftype === 'internal') sources[d.key] = { x: internalXOf(tank) + 7, y: tank.y + tank.h * 0.16 };
@@ -10028,6 +10189,7 @@
         historyCheckpoint();
         state.baskLampId = 'none';
         state.waterLevel = 1;
+        state.wavePumpId = 'none';
         Object.assign(state, JSON.parse(JSON.stringify(p.cfg)));
         state.prevSubstrateId = null;
         state.hardscapeItems = p.hard.map(([hid, size, nx, ny]) => ({ uid: nextUid('hs'), id: hid, size, nx, ny: ny ?? (FLOAT_IDS.has(hid) ? 0.15 : 0.85) }));
@@ -11775,7 +11937,7 @@
       // long equipment lists: chosen + best-fitting items first, the rest behind "show all"
       const GEAR_SHOW = 6;
       function gearVisible(key, list, rank) {
-        const isOn = (x) => key === 'filter' ? state.selectedFilterIds.includes(x.id) : (key === 'air' ? state.airPumpId === x.id : false);
+        const isOn = (x) => key === 'filter' ? state.selectedFilterIds.includes(x.id) : (key === 'air' ? state.airPumpId === x.id : (key === 'wave' ? state.wavePumpId === x.id : false));
         const sorted = list.map((x, i) => ({ x, i, r: isOn(x) ? -1 : rank(x) })).sort((a, b) => a.r - b.r || a.i - b.i).map(o => o.x);
         return state.gearShowAll?.[key] ? sorted : sorted.slice(0, Math.max(GEAR_SHOW, sorted.filter(isOn).length));
       }
@@ -11789,9 +11951,10 @@
         const short = (o) => loc(o?.name).split(' (')[0].split('（')[0];
         const steps = [
           { id: 'filter', label: () => L('🧽 여과', '🧽 Filter', '🧽 ろ過'), sum: () => fl.length ? `${state.computed.turnover}${L('회/h', 'x/h', '回/h')}` : L('선택 전', 'not set', '未選択') },
+          { id: 'flow', label: () => L('🌀 수류', '🌀 Flow', '🌀 水流'), sum: () => getWavePump().id === 'none' ? L('없음', 'none', 'なし') : `${state.wavePump.power}%` },
           { id: 'air', label: () => L('🫧 기포', '🫧 Air', '🫧 エア'), sum: () => state.airPumpId === 'none' ? L('없음', 'none', 'なし') : short(getAirPump()) },
           { id: 'heat', label: () => L('🌡️ 수온', '🌡️ Heat', '🌡️ 水温'), sum: () => `${state.computed.temp}°C` },
-          { id: 'light', label: () => L('💡 조명·CO₂', '💡 Light·CO₂', '💡 照明·CO₂'), sum: () => state.lightId === 'off' ? L('없음', 'none', 'なし') : `${state.lightBrightness}%` }
+          { id: 'light', label: () => L('💡 조명', '💡 Light', '💡 照明'), sum: () => state.lightId === 'off' ? L('없음', 'none', 'なし') : `${state.lightBrightness}%` }
         ];
         if (showBask) steps.push({ id: 'bask', label: () => L('🐢 거북 램프', '🐢 Turtle lamp', '🐢 カメ用ランプ'), sum: () => getBaskLamp().id === 'none' ? L('없음', 'none', 'なし') : `${getBaskLamp().watts}W` });
         return steps;
@@ -11950,6 +12113,7 @@
               <div id="flowDiagramSlot" class="flow-diagram-slot"></div>
             </div>
             `,
+            flow: () => renderWavePumpHTML(),
             air: () => `
             ${renderAirPumpHTML()}
             `,
@@ -12254,6 +12418,7 @@
         state.co2Mode = 'none';
         state.co2Bps = 1.5;
         state.airPumpId = 'none';
+        state.wavePumpId = 'none';
         state.baskLampId = 'none';
         state.waterLevel = 1;
         state.liquidFert = false;
@@ -12649,6 +12814,8 @@
 
           if (e.target.closest('#btnToggleFert')) { state.liquidFert = !state.liquidFert; recalcAndRenderAll(true); return; }
 
+          const waveBtn = e.target.closest('[data-wave-pump]');
+          if (waveBtn) { state.wavePumpId = waveBtn.dataset.wavePump; recalcAndRenderAll(true); return; }
           const gearStepBtn = e.target.closest('[data-gear-step]');
           if (gearStepBtn) { state.gearStep = gearStepBtn.dataset.gearStep; renderControlTab(); requestAnimationFrame(() => scrollUnderPinned(document.querySelector('#tabContent .gear-steps'))); return; }
           const gearMore = e.target.closest('[data-gear-more]');
@@ -12790,6 +12957,13 @@
         });
 
         const handlePanelInput = (e) => {
+          const wpKey = { selWaveSide: 'side', selWaveDepth: 'depth', selWaveAim: 'aim', rngWavePower: 'power' }[e.target.id];
+          if (wpKey) {
+            state.wavePump = Object.assign({}, state.wavePump, { [wpKey]: wpKey === 'side' ? e.target.value : Number(e.target.value) });
+            if (wpKey === 'power') { const t = document.getElementById('txtWavePower'); if (t) t.textContent = `${state.wavePump.power}%`; calculateEcosystem(); updateAllDisplays(); }
+            else recalcAndRenderAll(true);
+            return;
+          }
           if (e.target.id === 'selTankGroup') {
             state.tankGroup = e.target.value;
             if (state.tankGroup === 'custom') { state.tankPresetId = 'custom'; recalcAndRenderAll(true); } else renderControlTab();
@@ -13140,7 +13314,7 @@
         document.getElementById('btnResetTank').addEventListener('click', () => {
           const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'simDay', 'simHour',
             'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
-            'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'nightMode', 'zoom'];
+            'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'nightMode', 'zoom', 'wavePumpId', 'wavePump'];
           const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
           setEmptyTank();
           startDismissed = false;
@@ -13235,7 +13409,7 @@
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               });
@@ -13292,7 +13466,7 @@
       // 🔗 SHARE LINK — the setup travels in the address (#s=...), nothing is uploaded anywhere
       // =========================================================================
       const SHARE_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'selectedFilterIds', 'filterPositions',
-        'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'stockCounts'];
+        'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump'];
       const r3 = (v) => Math.round((v || 0) * 1000) / 1000;
       function buildSharePayload() {
         const o = { v: 1 };
