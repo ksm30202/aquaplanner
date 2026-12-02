@@ -811,6 +811,14 @@
     .sub-tab-btn { display: inline-flex; align-items: center; gap: 4px; line-height: 1.25; min-height: 30px; white-space: nowrap; }
     /* filter chips → search box → list: keep clear gaps so the boxes never touch */
     #tabContent > .sub-tabs { margin-bottom: 10px; row-gap: 7px; }
+    .gear-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 5px; margin-bottom: 10px; }
+    .gear-step { display: grid; gap: 1px; justify-items: center; padding: 6px 4px; min-height: 48px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: #cbd5e1; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; line-height: 1.25; }
+    .gear-step b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(148, 163, 184, 0.25); font-size: 10px; margin-right: 2px; }
+    .gear-step small { font-size: 10.5px; font-weight: 600; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gear-step.on { background: rgba(45, 212, 191, 0.2); border-color: var(--teal); color: #ccfbf1; }
+    .gear-step.on b { background: var(--teal); color: #042f2e; }
+    .gear-more, .gear-next { width: 100%; min-height: 40px; margin-top: 8px; border-radius: 10px; border: 1px dashed rgba(56, 189, 248, 0.5); background: transparent; color: #7dd3fc; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .gear-next { border-style: solid; background: rgba(14, 116, 144, 0.35); color: #e0f2fe; }
     .filter-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
     .filter-label { font-size: 12px; font-weight: 700; color: var(--muted); flex: 0 0 auto; }
     select.filter-select { flex: 1 1 auto; width: auto; min-width: 0; min-height: 40px; font-size: 14px; font-weight: 600; padding: 8px 10px; }
@@ -1628,6 +1636,12 @@
 :root[data-theme="light"] .choice-card:hover { border-color: rgba(7, 140, 199, 0.765); }
 :root[data-theme="light"] .choice-card.active { background: rgba(14, 165, 233, 0.24); border-color: #078cc7; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25); }
 :root[data-theme="light"] input[type="number"], :root[data-theme="light"] input[type="text"], :root[data-theme="light"] select { background: #f5f7fc; }
+:root[data-theme="light"] .gear-step { color: #222d3a; }
+:root[data-theme="light"] .gear-step b { background: rgba(148, 163, 184, 0.25); }
+:root[data-theme="light"] .gear-step.on { background: rgba(45, 212, 191, 0.2); color: #053c31; }
+:root[data-theme="light"] .gear-step.on b { color: #042f2e; }
+:root[data-theme="light"] .gear-more, :root[data-theme="light"] .gear-next { border: 1px dashed rgba(7, 140, 199, 0.85); color: #03608c; }
+:root[data-theme="light"] .gear-next { background: rgba(14, 116, 144, 0.35); color: #011929; }
 :root[data-theme="light"] .filter-toggle.on { background: rgba(45, 212, 191, 0.22); color: #053c31; }
 :root[data-theme="light"] .sub-tab-btn.active { background: rgba(45, 212, 191, 0.22); color: #053c31; }
 :root[data-theme="light"] .catalog-item:hover { border-color: rgba(7, 140, 199, 0.765); background: rgba(232, 238, 247, 0.9); }
@@ -2048,7 +2062,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r72</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r73</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2221,7 +2235,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r72';
+    window.APP_VERSION = '2026.12.02-r73';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3925,12 +3939,13 @@
               <span>${L('🫧 기포기 (에어펌프)', '🫧 Air Pump', '🫧 エアポンプ')}</span>
               <span>${cur.id === 'none' ? L('없음', 'None', 'なし') : `O₂ +${aerationO2Of(cur, state.computed.netL)} mg/L`}</span>
             </div>
-            <div class="grid-2">${AIR_PUMPS.filter(p => p.kind !== 'blower').map(card).join('')}</div>
-            <div class="section-label" style="margin-top:6px;">
+            <div class="grid-2">${gearVisible('air', AIR_PUMPS.filter(p => p.kind !== 'blower'), (p) => p.id === 'none' ? 1 : (airPumpFit(p)?.level === 'ok' ? 0 : 2)).map(card).join('')}</div>
+            ${gearMoreBtn('air', AIR_PUMPS.filter(p => p.kind !== 'blower').length)}
+            ${state.gearShowAll?.air || cur.kind === 'blower' ? `<div class="section-label" style="margin-top:6px;">
               <span>${L('🌀 브로와 (리니어 블로어)', '🌀 Linear Air Blowers', '🌀 ブロワー（リニア）')}</span>
               <span class="gauge-hint">${L('대형항·여러 수조 분기용', 'Big tanks / fish rooms', '大型・多水槽向け')}</span>
             </div>
-            <div class="grid-2">${AIR_PUMPS.filter(p => p.kind === 'blower').map(card).join('')}</div>
+            <div class="grid-2">${AIR_PUMPS.filter(p => p.kind === 'blower').map(card).join('')}</div>` : ''}
             ${cur.maint ? `<div class="need-item"><span>🛠 ${L('관리 주기: 3개월마다 흡입구(필터) 청소 · 1~2년마다 내부 챔버(다이어프램) 교체 · 전원 단상 220V/60Hz', 'Care: clean the intake filter every 3 months · replace the diaphragm chamber every 1–2 years · 220V/60Hz', '手入れ：3か月ごとに吸気口清掃・1〜2年ごとにチャンバー交換・単相220V/60Hz')}</span></div>` : ''}
             ${cur.kind === 'blower' ? `<div class="need-item"><span>${L('브로와는 분배기(에어 매니폴드)로 여러 수조·스펀지 여과기에 나눠 쓰는 장비입니다. 한 수조에만 쓰면 콕으로 유량을 줄이고, 본체는 수면보다 높게 두거나 역류방지 밸브를 다세요.', 'Blowers feed several tanks or sponge filters through a manifold. On a single tank, throttle with valves and keep the unit above the waterline or fit a check valve.', 'ブロワーは分岐管で複数水槽やスポンジろ過へ分配する機器です。単独水槽ではコックで絞り、本体は水面より高く置くか逆流防止弁を付けてください。')}</span></div>` : ''}
             ${cur.id !== 'none' && state.co2Mode !== 'none' ? `<div class="need-item warn"><span>${L('CO₂ 공급 중에는 기포가 CO₂를 날려 이탄 효율이 떨어집니다 → 소등 시간에만 기포기를 켜는 것을 권장', 'Bubbles strip CO₂ — run the air pump only while the lights are off', 'エアがCO₂を飛ばします → 消灯中のみ稼働推奨')}</span></div>` : ''}
@@ -3966,17 +3981,15 @@
                 wide: L('깊이(앞뒤)가 넓어 레이아웃 원근감·거북이항에 유리', 'Extra front-to-back depth for perspective in layouts and for turtles', '奥行きが広くレイアウトの奥行き感やカメ水槽に有利'),
                 slim: L('깊이가 얕아 좁은 선반·책상 위에 두기 좋음', 'Shallow depth for narrow shelves and desks', '奥行きが浅く狭い棚や机の上に置きやすい'),
                 custom: L('가로·깊이·높이를 직접 입력', 'Enter width, depth and height yourself', '幅・奥行・高さを直接入力') }[grp];
-              return `<div class="sub-tabs">${groups.map(([g, lb]) => `<button type="button" class="sub-tab-btn ${grp === g ? 'active' : ''}" data-tank-group="${g}">${lb}</button>`).join('')}</div>
+              const sizes = TANK_PRESETS.filter(tp => tp.group === grp);
+              return `<div class="filter-bar tank-pick">
+                  <label class="sr-only" for="selTankGroup">${L('수조 형태', 'Tank type', '水槽の形')}</label>
+                  <select id="selTankGroup" class="filter-select">${groups.map(([g, lb]) => `<option value="${g}" ${grp === g ? 'selected' : ''}>${lb}</option>`).join('')}</select>
+                  ${grp === 'custom' ? '' : `<label class="sr-only" for="selTankSize">${L('규격', 'Size', 'サイズ')}</label>
+                  <select id="selTankSize" class="filter-select">${cur && cur.group === grp ? '' : `<option value="" selected disabled>${L('규격 선택', 'Pick a size', 'サイズを選択')}</option>`}${sizes.map(tp => `<option value="${tp.id}" ${state.tankPresetId === tp.id ? 'selected' : ''}>${loc(tp.name)} · ${((tp.w * tp.d * tp.h) / 1000).toFixed(0)}L</option>`).join('')}</select>`}
+                </div>
                 <p class="choice-meta" style="margin:2px 0 8px">${note}${cur && cur.group !== grp ? ` · ${L('현재', 'Now', '現在')}: ${loc(cur.name)}` : ''}</p>`;
             })()}
-            <div class="grid-2">
-              ${TANK_PRESETS.filter(tp => tp.group === (state.tankGroup || TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || 'std')).map(tp => `
-                <button type="button" class="choice-card ${state.tankPresetId === tp.id ? 'active' : ''}" data-tank-preset="${tp.id}">
-                  <span class="choice-title">${loc(tp.name)}</span>
-                  <span class="choice-meta">${tp.id === 'custom' ? (isEn ? 'W × D × H input' : (isJa ? '幅・奥行・高さを入力' : '가로·세로·높이 직접 입력')) : `${((tp.w * tp.d * tp.h) / 1000).toFixed(1)}L`}</span>
-                </button>
-              `).join('')}
-            </div>
             ${state.tankPresetId === 'custom' ? `
               <div class="input-row" style="margin-top:6px;">
                 <div class="field"><label>${isEn ? 'Width (cm)' : (isJa ? '幅 (cm)' : '가로 (cm)')}</label><input id="inpCustomW" type="number" min="20" max="200" value="${dims.w}"></div>
@@ -4106,8 +4119,10 @@
         const stepsEl = document.getElementById('guideSteps');
         const nextEl = document.getElementById('guideNext');
         if (!stepsEl || !nextEl) return;
-        const idx = state.guided ? guideIndex() : -1;
+        // the "next" button always leads through tank → substrate → gear → plants → livestock; the numbered bar only shows in guided mode
+        const idx = guideIndex();
         if (idx < 0) { stepsEl.hidden = true; nextEl.hidden = true; return; }
+        const gearMid = state.mainTab === 'gear' && (() => { const st = gearStepList(true); const vis = st.filter(g => g.id !== 'bask' || state.gearStep === 'bask' || Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(x => x.id === sid)?.cat === 'turtle') || state.hardscapeItems.some(it => BASK_IDS.has(it.id)) || state.baskLampId !== 'none'); return vis.findIndex(g => g.id === state.gearStep) < vis.length - 1; })();
         const nums = ['①', '②', '③', '④', '⑤'];
         stepsEl.innerHTML = GUIDE_STEPS.map((st, i) => `${i ? '<span class="gs-arrow">→</span>' : ''}<button type="button" class="gs ${i < idx ? 'done' : (i === idx ? 'cur' : '')}" data-guide-go="${i}">${i < idx ? '✓' : nums[i]} ${st.label()}</button>`).join('')
           + `<button type="button" class="gs-off" data-guide-off="1">${L('안내 끄기', 'Hide steps', '案内を閉じる')}</button>`;
@@ -4115,7 +4130,7 @@
         nextEl.innerHTML = last
           ? `<button type="button" data-guide-done="1">✓ ${L('완성! 홈에서 시뮬레이션 보기', 'Done! See the simulation', '完成！ホームでシミュレーションを見る')}<small>${L('시간을 넘기며 수질·이끼 변화를 확인해요', 'Advance time to watch water quality and algae', '時間を進めて水質やコケの変化を確かめましょう')}</small></button>`
           : `<button type="button" data-guide-go="${idx + 1}">${L('다음', 'Next', '次へ')}: ${nums[idx + 1]} ${GUIDE_STEPS[idx + 1].label()} →<small>${GUIDE_STEPS[idx].next()}</small></button>`;
-        stepsEl.hidden = false; nextEl.hidden = false;
+        stepsEl.hidden = !state.guided; nextEl.hidden = gearMid;
       }
       function handleGuideClick(e) {
         const go = e.target.closest('[data-guide-go]');
@@ -11636,6 +11651,31 @@
         }
       }
 
+      // long equipment lists: chosen + best-fitting items first, the rest behind "show all"
+      const GEAR_SHOW = 6;
+      function gearVisible(key, list, rank) {
+        const isOn = (x) => key === 'filter' ? state.selectedFilterIds.includes(x.id) : (key === 'air' ? state.airPumpId === x.id : false);
+        const sorted = list.map((x, i) => ({ x, i, r: isOn(x) ? -1 : rank(x) })).sort((a, b) => a.r - b.r || a.i - b.i).map(o => o.x);
+        return state.gearShowAll?.[key] ? sorted : sorted.slice(0, Math.max(GEAR_SHOW, sorted.filter(isOn).length));
+      }
+      function gearMoreBtn(key, total) {
+        if (total <= GEAR_SHOW) return '';
+        const all = !!state.gearShowAll?.[key];
+        return `<button type="button" class="gear-more" data-gear-more="${key}">${all ? L('▲ 추천만 보기', '▲ Show recommended only', '▲ おすすめだけ表示') : L(`▼ 전체 보기 (${total}개)`, `▼ Show all (${total})`, `▼ すべて表示（${total}件）`)}</button>`;
+      }
+      function gearStepList(showBask) {
+        const fl = state.selectedFilterIds.map(id => FILTERS.find(f => f.id === id)).filter(Boolean);
+        const short = (o) => loc(o?.name).split(' (')[0].split('（')[0];
+        const steps = [
+          { id: 'filter', label: () => L('🧽 여과', '🧽 Filter', '🧽 ろ過'), sum: () => fl.length ? `${state.computed.turnover}${L('회/h', 'x/h', '回/h')}` : L('선택 전', 'not set', '未選択') },
+          { id: 'air', label: () => L('🫧 기포', '🫧 Air', '🫧 エア'), sum: () => state.airPumpId === 'none' ? L('없음', 'none', 'なし') : short(getAirPump()) },
+          { id: 'heat', label: () => L('🌡️ 수온', '🌡️ Heat', '🌡️ 水温'), sum: () => `${state.computed.temp}°C` },
+          { id: 'light', label: () => L('💡 조명·CO₂', '💡 Light·CO₂', '💡 照明·CO₂'), sum: () => state.lightId === 'off' ? L('없음', 'none', 'なし') : `${state.lightBrightness}%` }
+        ];
+        if (showBask) steps.push({ id: 'bask', label: () => L('🐢 거북 램프', '🐢 Turtle lamp', '🐢 カメ用ランプ'), sum: () => getBaskLamp().id === 'none' ? L('없음', 'none', 'なし') : `${getBaskLamp().watts}W` });
+        return steps;
+      }
+
       function renderControlTab() {
         const container = document.getElementById('tabContent');
         if (!container) return;
@@ -11662,7 +11702,16 @@
           container.innerHTML = renderSubstrateHTML();
           drawSubstrateSwatches();
         } else if (state.mainTab === 'gear') {
-          container.innerHTML = `
+          // equipment in small steps instead of one long scroll: filter → air → heater → light & CO₂ → (turtle lamp)
+          const showBask = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(x => x.id === sid)?.cat === 'turtle') || state.hardscapeItems.some(it => BASK_IDS.has(it.id)) || state.baskLampId !== 'none';
+          const gSteps = gearStepList(showBask);
+          if (!gSteps.some(g => g.id === state.gearStep)) state.gearStep = 'filter';
+          const gi = gSteps.findIndex(g => g.id === state.gearStep);
+          const gearBar = `<div class="gear-steps" role="tablist">${gSteps.map((g, i) => `<button type="button" role="tab" class="gear-step ${g.id === state.gearStep ? 'on' : ''}" data-gear-step="${g.id}" aria-selected="${g.id === state.gearStep}"><b>${i + 1}</b> ${g.label()}<small>${g.sum()}</small></button>`).join('')}</div>`;
+          const gearNext = gi < gSteps.length - 1
+            ? `<button type="button" class="gear-next" data-gear-step="${gSteps[gi + 1].id}">${L('다음', 'Next', '次へ')}: ${gSteps[gi + 1].label()} →</button>` : '';
+          const SECT = {
+            filter: () => `
             ${renderFiltrationCheckHTML()}
             <div class="section-block">
               <div class="section-label">
@@ -11670,7 +11719,7 @@
                 <span>${state.computed.totalFlowLph} L/h</span>
               </div>
               <div class="grid-2">
-                ${FILTERS.map(f => {
+                ${gearVisible('filter', FILTERS, (f) => { const t = f.lph / Math.max(1, state.computed.netL || 1); return t >= 4 && t <= 10 ? 0 : (t > 10 ? 1 : 2); }).map(f => {
                   const active = state.selectedFilterIds.includes(f.id);
                   return `
                     <button type="button" class="choice-card ${active ? 'active' : ''}" data-filter-id="${f.id}">
@@ -11685,6 +11734,7 @@
                 }).join('')}
               </div>
 
+              ${gearMoreBtn('filter', FILTERS.length)}
               ${state.selectedFilterIds.map(fid => {
                 const f = FILTERS.find(x => x.id === fid);
                 if (!f) return '';
@@ -11778,9 +11828,11 @@
               }).join('')}
               <div id="flowDiagramSlot" class="flow-diagram-slot"></div>
             </div>
-
+            `,
+            air: () => `
             ${renderAirPumpHTML()}
-
+            `,
+            heat: () => `
             <div class="section-block">
               <div class="section-label">
                 <span>${isEn ? 'Temperature Control' : (isJa ? '水温コントロール' : '수온 제어 (히터 / 냉각기)')}</span>
@@ -11796,7 +11848,8 @@
                 `).join('')}
               </div>
             </div>
-
+            `,
+            light: () => `
             <div class="section-block">
               <div class="section-label">
                 <span>${isEn ? 'Lighting & CO₂ · Fertilizer' : (isJa ? '照明・CO₂・液肥' : 'LED 조명 & 이탄(CO₂) · 비료')}</span>
@@ -11829,6 +11882,8 @@
                 🧪 ${isEn ? 'Liquid Fertilizer' : (isJa ? '液体肥料' : '종합 액체비료')}: ${state.liquidFert ? 'ON' : 'OFF'}
               </button>
             </div>
+            `,
+            bask: () => `
             <div class="section-block">
               <div class="section-label">
                 <span>🐢 ${L('거북 일광욕·UVB 램프', 'Turtle basking / UVB lamp', 'カメ用バスキング・UVBランプ')}</span>
@@ -11843,7 +11898,13 @@
               </div>
               <div class="item-spec">${L('거북이는 몸을 말리고 데우는 일광욕과 UVB가 필요해요. 물고기만 키우면 필요 없어요.', 'Turtles need a warm basking spot and UVB. Not needed for fish-only tanks.', 'カメには日光浴の熱とUVBが必要です。魚だけなら不要です。')}</div>
             </div>
-            ${renderWiringGuideHTML()}
+            `
+          };
+          container.innerHTML = `
+            ${gearBar}
+            ${SECT[state.gearStep]()}
+            ${gearNext}
+            ${gi === gSteps.length - 1 ? `${renderWiringGuideHTML()}` : ''}
           `;
         } else if (state.mainTab === 'layout') {
           const lc = (k) => [...HARDSCAPES.map(h => h.cat), ...PLANTS.map(p => p.zone)].filter(z => z === k).length;
@@ -12467,6 +12528,10 @@
 
           if (e.target.closest('#btnToggleFert')) { state.liquidFert = !state.liquidFert; recalcAndRenderAll(true); return; }
 
+          const gearStepBtn = e.target.closest('[data-gear-step]');
+          if (gearStepBtn) { state.gearStep = gearStepBtn.dataset.gearStep; renderControlTab(); document.getElementById('shopTabs')?.scrollIntoView({ block: 'nearest' }); return; }
+          const gearMore = e.target.closest('[data-gear-more]');
+          if (gearMore) { state.gearShowAll = Object.assign({}, state.gearShowAll, { [gearMore.dataset.gearMore]: !state.gearShowAll?.[gearMore.dataset.gearMore] }); renderControlTab(); return; }
           const layoutCatBtn = e.target.closest('[data-layout-cat]');
           if (layoutCatBtn) { state.layoutCat = layoutCatBtn.dataset.layoutCat; renderControlTab(); return; }
 
@@ -12604,6 +12669,16 @@
         });
 
         const handlePanelInput = (e) => {
+          if (e.target.id === 'selTankGroup') {
+            state.tankGroup = e.target.value;
+            if (state.tankGroup === 'custom') { state.tankPresetId = 'custom'; recalcAndRenderAll(true); } else renderControlTab();
+            return;
+          }
+          if (e.target.id === 'selTankSize' && e.target.value) {
+            state.tankPresetId = e.target.value; state.tankGroup = TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || null;
+            recalcAndRenderAll(true);
+            return;
+          }
           if (e.target.id === 'selFishCat') { state.fishCat = e.target.value; renderControlTab(); return; }
           if (e.target.id === 'selLayoutCat') { state.layoutCat = e.target.value; renderControlTab(); return; }
           if (e.target.id === 'inpCustomW') { state.customW = Math.max(10, Number(e.target.value) || 20); recalcAndRenderAll(false); }
