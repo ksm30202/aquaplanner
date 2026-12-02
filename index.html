@@ -618,7 +618,7 @@
     .shop-back-bottom { display: block; width: 100%; margin: 10px 0 4px; padding: 11px; }
     .guide-next button { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
     .guide-next small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: #cffafe; }
-    body.start-pending #homeView, body.start-pending .stage-infobar, body.start-pending .stage-toolbar { display: none !important; }
+    body.start-pending #homeView, body.start-pending .tank-status, body.start-pending .tank-actions, body.start-pending .view-tools, body.start-pending .time-bar { display: none !important; }
     .compat-box.info { border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.08); }
     .diag-item.info {
       border-left-color: #38bdf8;
@@ -1071,6 +1071,38 @@
     #btnPreset.tool-btn, #btnPhoto.tool-btn { font-size: 11.5px; }   /* labelled tools match the other small buttons */
     .photo-bar { margin-top: 6px; padding: 8px 10px; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 12px; background: rgba(4, 12, 26, 0.88); display: grid; gap: 4px; font-size: 12px; }
     .photo-bar[hidden] { display: none; }
+    .tank-status { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
+    .ts-clock { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 4px 10px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(8, 20, 40, 0.8); color: #e0f2fe; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .ts-clock .rt-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+    .ts-clock .rt-dot.off { background: #64748b; box-shadow: none; }
+    .ts-chem { flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ts-chem b { color: #e2e8f0; font-weight: 700; }
+    .ts-chem b.warn { color: #fcd34d; } .ts-chem b.bad { color: #fca5a5; }
+    .ts-report { flex: 0 0 auto; min-height: 34px; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: #bbf7d0; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .ts-report.warn { color: #fcd34d; border-color: rgba(251, 191, 36, 0.55); } .ts-report.bad { color: #fca5a5; border-color: rgba(248, 113, 113, 0.6); }
+    .tank-status .canvas-detail-btn { position: static; flex: 0 0 auto; }
+    .tank-actions { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+    .ta-btn { min-height: 38px; padding: 4px 3px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: #e2e8f0; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ta-btn.feed { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .ta-btn.active { border-color: #a78bfa; color: #ede9fe; background: rgba(167, 139, 250, 0.2); }
+    .rt-toggle { width: 100%; min-height: 36px; border-radius: 10px; border: 1px solid rgba(74, 222, 128, 0.5); background: rgba(74, 222, 128, 0.12); color: #bbf7d0; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: left; padding: 6px 10px; }
+    .rt-toggle.off { border-color: var(--border); background: transparent; color: var(--muted); }
+    .time-bar { border-color: rgba(56, 189, 248, 0.5); }
+    .photo-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #e2e8f0; }
+    .photo-row select { flex: 1 1 auto; min-height: 36px; font-size: 13px; }
+    .view-tools { display: flex; align-items: center; gap: 5px; margin-top: 6px; min-width: 0; }
+    .view-tools .canvas-hint { position: static; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+    .vt-btn { flex: 0 0 auto; min-width: 36px; min-height: 32px; padding: 3px 7px; border-radius: 9px; border: 1px solid var(--border); background: transparent; color: #cbd5e1; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .vt-btn.active { border-color: rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.14); color: #e0f2fe; }
+    .report-sheet { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-width: 680px; margin: 0 auto; max-height: 52vh; overflow-y: auto; z-index: 58; background: #0b1324; border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 16px; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55); padding: 12px; display: grid; gap: 8px; }
+    .report-sheet[hidden] { display: none; }
+    .report-sheet .card-title { display: flex; align-items: center; gap: 8px; margin: 0; }
+    .report-sheet .card-title > span:first-child { flex: 1 1 auto; font-size: 13px; }
+    .report-chem { display: flex; flex-wrap: wrap; gap: 5px; }
+    @media (max-width: 520px) {
+      .tank-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .view-tools .canvas-hint-text { display: none; }
+    }
     .preview-bar { border-color: rgba(167, 139, 250, 0.55); }
     .pv-steps { display: flex; gap: 5px; flex-wrap: wrap; }
     .pv-steps button { flex: 1 1 0; min-width: 52px; min-height: 32px; border-radius: 9px; border: 1px solid rgba(167, 139, 250, 0.45); background: transparent; color: #ddd6fe; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -1617,6 +1649,24 @@
 :root[data-theme="light"] .ad-slot { border-top: 1px dashed rgba(71, 86, 107, 0.425); }
 :root[data-theme="light"] .site-links a { color: #03608c; }
 :root[data-theme="light"] .photo-bar { border: 1px solid rgba(7, 140, 199, 0.765); background: rgba(248, 249, 253, 0.88); }
+:root[data-theme="light"] .ts-clock { border: 1px solid rgba(7, 140, 199, 0.68); background: rgba(243, 246, 252, 0.8); color: #011929; }
+:root[data-theme="light"] .ts-clock .rt-dot { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+:root[data-theme="light"] .ts-clock .rt-dot.off { background: #d3d8df; }
+:root[data-theme="light"] .ts-chem b { color: #121a24; }
+:root[data-theme="light"] .ts-chem b.warn { color: #715702; }
+:root[data-theme="light"] .ts-chem b.bad { color: #640303; }
+:root[data-theme="light"] .ts-report { color: #094d21; }
+:root[data-theme="light"] .ts-report.warn { color: #715702; border-color: rgba(219, 159, 4, 0.935); }
+:root[data-theme="light"] .ts-report.bad { color: #640303; border-color: #920707; }
+:root[data-theme="light"] .ta-btn { color: #121a24; }
+:root[data-theme="light"] .ta-btn.feed { border-color: rgba(245, 158, 11, 0.55); color: #705a02; }
+:root[data-theme="light"] .ta-btn.active { border-color: #2a0693; color: #070120; background: rgba(167, 139, 250, 0.2); }
+:root[data-theme="light"] .rt-toggle { border: 1px solid rgba(33, 181, 87, 0.85); background: rgba(74, 222, 128, 0.12); color: #094d21; }
+:root[data-theme="light"] .time-bar { border-color: rgba(7, 140, 199, 0.85); }
+:root[data-theme="light"] .photo-row { color: #121a24; }
+:root[data-theme="light"] .vt-btn { color: #222d3a; }
+:root[data-theme="light"] .vt-btn.active { border-color: #078cc7; background: rgba(56, 189, 248, 0.14); color: #011929; }
+:root[data-theme="light"] .report-sheet { background: #f3f6fb; border: 1px solid rgba(7, 140, 199, 0.85); box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.154); }
 :root[data-theme="light"] .preview-bar { border-color: rgba(42, 6, 147, 0.935); }
 :root[data-theme="light"] .pv-steps button { border: 1px solid rgba(42, 6, 147, 0.765); color: #0a0133; }
 :root[data-theme="light"] .pv-steps button.on { background: rgba(167, 139, 250, 0.28); border-color: #2a0693; color: #040016; }
@@ -1916,30 +1966,44 @@
         <canvas id="aquariumCanvas"></canvas>
         <div id="startOverlay" class="start-overlay" hidden></div>
       </div>
-      <!-- info row lives outside the tank so it never covers the layout -->
-      <div class="stage-infobar">
-        <div class="canvas-hint">
-          <span id="txtCanvasHint" class="canvas-hint-text">💡 탭해서 선택 · 끌어서 이동</span>
-          <span id="lightStatusBadge" class="canvas-light-badge">☀️ 주간 점등 중</span>
-        </div>
+      <!-- 🐠 tank care area: status, care actions, time and view tools all sit right under the tank -->
+      <div class="tank-status">
+        <button id="simClock" class="ts-clock" type="button">⏱️ Day 1 · 12:00</button>
+        <span id="chemSummary" class="ts-chem"></span>
+        <button id="btnReport" class="ts-report" type="button">🩺</button>
         <button id="btnTankInfo" class="canvas-detail-btn" type="button">📐 상세</button>
+      </div>
+      <div class="tank-actions">
+        <button id="btnFeed" class="ta-btn feed" type="button">🍖 먹이</button>
+        <button id="btnScrapeAlgae" class="ta-btn" type="button">🧽 이끼 청소</button>
+        <button id="btnWaterChange" class="ta-btn" type="button">💧 환수</button>
+        <button id="btnTrim" class="ta-btn" type="button">✂️ 트리밍</button>
+        <button id="btnBacteria" class="ta-btn" type="button">🧪 박테리아</button>
+        <button id="btnTimeOpen" class="ta-btn" type="button">⏱️ 시간</button>
+        <button id="btnPreview" class="ta-btn" type="button">📅 미리보기</button>
+      </div>
+      <div id="timeBar" class="photo-bar time-bar" hidden>
+        <div class="photo-bar-head"><b id="txtTimeTitle">⏱️ 시간</b><button type="button" class="sel-btn" data-time-close="1" aria-label="close">✕</button></div>
+        <button id="btnRealTime" class="rt-toggle" type="button"></button>
+        <label class="photo-row"><span id="txtPhotoLabel">💡 조명 타이머</span><select id="selPhoto" class="filter-select"></select></label>
+        <div class="pv-steps">
+          <button id="btnStep1" data-step="1" type="button">+1시간</button>
+          <button id="btnStep6" data-step="6" type="button">+6시간</button>
+          <button id="btnStep24" data-step="24" type="button">+24시간</button>
+          <button id="btnAutoSim" type="button">▶ 빠르게</button>
+          <button id="btnResetDay" type="button">📅 Day 1로</button>
+        </div>
+        <div id="txtTimeNote" class="pv-note"></div>
       </div>
       <div id="photoBar" class="photo-bar" hidden></div>
       <div id="previewBar" class="photo-bar preview-bar" hidden></div>
-      <div class="stage-toolbar">
-        <div class="stage-btn-group">
-          <button id="btnFeed" class="btn btn-amber btn-sm" type="button">🍖 먹이 급여</button>
-          <button id="btnScrapeAlgae" class="btn btn-teal btn-sm" type="button">🧽 이끼 청소</button>
-          <button id="btnTrim" class="btn btn-sm" type="button">✂️ 트리밍</button>
-          <button id="btnPreview" class="btn btn-sm" type="button">📅 미래 미리보기</button>
-          <button id="btnToggleNight" class="btn btn-sm" type="button">🌙 야간 모드: OFF</button>
-          <button id="btnToggleGrid" class="btn btn-sm active" type="button">📐 눈금 안내: ON</button>
-        </div>
-        <div class="stage-btn-group">
-          <button id="btnZoomOut" class="btn btn-sm" type="button">➖ 축소</button>
-          <button id="btnZoomReset" class="btn btn-sm" type="button">100%</button>
-          <button id="btnZoomIn" class="btn btn-sm" type="button">➕ 확대</button>
-        </div>
+      <div class="view-tools">
+        <span class="canvas-hint"><span id="txtCanvasHint" class="canvas-hint-text">💡 탭해서 선택 · 끌어서 이동</span><span id="lightStatusBadge" class="canvas-light-badge">☀️</span></span>
+        <button id="btnToggleNight" class="vt-btn" type="button">🌙</button>
+        <button id="btnToggleGrid" class="vt-btn active" type="button">📐</button>
+        <button id="btnZoomOut" class="vt-btn" type="button">➖</button>
+        <button id="btnZoomReset" class="vt-btn" type="button">100%</button>
+        <button id="btnZoomIn" class="vt-btn" type="button">➕</button>
       </div>
     </section>
   </div>
@@ -1960,38 +2024,6 @@
       <div id="homeStock" class="home-stock" hidden></div>
       <button id="btnHomePreset" type="button" class="ps-banner" data-preset-open="1"><span id="txtHomePreset">🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요</span><b id="txtHomePresetGo">보기 ›</b></button>
 
-      <section class="sim-bar">
-        <div class="sim-status-group">
-          <div id="simClock" class="sim-clock">⏱️ Day 1 · 12:00</div>
-          <div class="chem-badges">
-            <span id="chemNh3" class="chem-pill">NH₃ 암모니아: 0.00 ppm</span>
-            <span id="chemNo2" class="chem-pill">NO₂ 아질산: 0.00 ppm</span>
-            <span id="chemNo3" class="chem-pill">NO₃ 질산염: 0.0 ppm</span>
-            <span id="chemAlgae" class="chem-pill">🟢 이끼: 0%</span>
-          </div>
-        </div>
-        <div class="sim-controls">
-          <button id="btnStep1" class="btn btn-sm" data-step="1" type="button">+1시간</button>
-          <button id="btnStep6" class="btn btn-sm" data-step="6" type="button">+6시간</button>
-          <button id="btnStep24" class="btn btn-sm" data-step="24" type="button">+24시간</button>
-          <button id="btnAutoSim" class="btn btn-teal btn-sm" type="button">▶ 자동진행</button>
-          <button id="btnResetDay" class="btn btn-sm" type="button">📅 Day 1로</button>
-          <button id="btnWaterChange" class="btn btn-primary btn-sm" type="button">💧 50% 환수</button>
-          <button id="btnBacteria" class="btn btn-sm" type="button">🧪 박테리아제</button>
-        </div>
-      </section>
-
-      <section class="info-grid">
-        <div class="card">
-          <div class="card-title">
-            <span id="txtDiagTitle">🩺 수질·수류·합사·이끼 생태 진단 리포트</span>
-            <span id="diagBadge" style="font-size:11.5px; color:var(--green);">양호</span>
-          </div>
-          <div id="diagList" class="diag-list"></div>
-          <div id="logBox" class="log-box"></div>
-        </div>
-
-      </section>
       <div class="ad-slot" data-ad-key="home" hidden></div>
     </section>
 
@@ -2015,7 +2047,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r63</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r64</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2103,6 +2135,20 @@
     </div>
   </div>
 
+  <!-- 🩺 report sheet: opens over the bottom of the screen so the tank stays in view -->
+  <div id="reportSheet" class="report-sheet" hidden>
+    <div class="card-title">
+      <span id="txtDiagTitle">🩺 수질·수류·합사·이끼 생태 진단 리포트</span>
+      <span id="diagBadge" style="font-size:11.5px; color:var(--green);">양호</span>
+      <button type="button" class="sel-btn" data-report-close="1" aria-label="close">✕</button>
+    </div>
+    <div class="report-chem">
+      <span id="chemNh3" class="chem-pill"></span><span id="chemNo2" class="chem-pill"></span><span id="chemNo3" class="chem-pill"></span><span id="chemAlgae" class="chem-pill"></span>
+    </div>
+    <div id="diagList" class="diag-list"></div>
+    <div id="logBox" class="log-box"></div>
+  </div>
+
   <!-- 🔗 share a setup as a link / open a shared link -->
   <div id="shareModal" class="modal-backdrop">
     <div class="modal-card">
@@ -2174,7 +2220,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r63';
+    window.APP_VERSION = '2026.12.02-r64';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2845,6 +2891,9 @@
         simDay: 1,
         simHour: 12,
         autoSim: false,
+        realTime: true,
+        photoStart: 10,          // light timer start hour          // tank time follows the real clock (and catches up after a visit)
+        lastRealTs: 0,
         cycleMaturity: 100,
         nightMode: false,
         showGrid: true,
@@ -3095,7 +3144,9 @@
         const stockingPct = Math.round((totalBioLoad / effectiveCapacity) * 100);
         const stockingPctAdult = Math.round((totalBioLoadAdult / effectiveCapacity) * 100);
 
-        const isLightActuallyOn = !state.nightMode && light.id !== 'off';
+        // in real time the light follows its timer (on 09:00–17:00), so a night visit shows the tank after lights-out
+        const timerOff = state.realTime && !isTankEmpty() && (state.simHour < PHOTO_ON || state.simHour >= PHOTO_OFF);
+        const isLightActuallyOn = !state.nightMode && !timerOff && light.id !== 'off';
         const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0);
         const surfaceAgitation = Math.min(2.6, turnover * 0.24);
         const plantO2 = isLightActuallyOn
@@ -4606,7 +4657,44 @@
       // 7. SIMULATION TIME STEP, ALGAE & FEEDING
       // =========================================================================
       // lights follow a normal 8h photoperiod for growth maths (09:00–17:00) unless night mode / light off
-      const PHOTO_ON = 9, PHOTO_OFF = 17;
+      // light timer: 8 hours a day from state.photoStart (chosen in the ⏱️ Time panel)
+      const PHOTO_LEN = 8;
+      let PHOTO_ON = 10, PHOTO_OFF = 18;
+      const syncPhoto = () => { PHOTO_ON = [8, 10, 12, 14].includes(state.photoStart) ? state.photoStart : 10; PHOTO_OFF = PHOTO_ON + PHOTO_LEN; };
+      // ⏱️ real time: the tank clock follows the wall clock while the page is open and catches up after a visit
+      const clockHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+      function runHours(hours) {
+        let left = hours;
+        while (left > 1e-6) { const st = Math.min(1, left); simStepHours(st); left -= st; }
+        calculateEcosystem();
+      }
+      function realTimeTick() {
+        const now = Date.now();
+        if (!state.realTime || state.autoSim || isTankEmpty()) { state.lastRealTs = now; state._rtEmpty = isTankEmpty(); return; }
+        if (state._rtEmpty || !state.lastRealTs) { state.simHour = clockHour(); state.lastRealTs = now; state._rtEmpty = false; calculateEcosystem(); updateAllDisplays(); return; }   // a tank just set up starts on the real clock
+        const dh = (now - state.lastRealTs) / 3.6e6;
+        if (dh < 1 / 60) return;
+        state.lastRealTs = now;
+        runHours(Math.min(dh, 24 * 14));
+        updateAllDisplays();
+      }
+      function catchUpRealTime() {
+        if (!state.realTime || isTankEmpty() || !state.lastRealTs) return;
+        const dh = (Date.now() - state.lastRealTs) / 3.6e6;
+        if (dh < 0.5) return;
+        const cap = 24 * 14, used = Math.min(dh, cap);
+        const before = { no3: state.nitrate, algae: state.algaeLevel };
+        runHours(used);
+        state.lastRealTs = Date.now();
+        const d = Math.floor(used / 24), h = Math.round(used % 24);
+        const span = d ? L(`${d}일 ${h}시간`, `${d} d ${h} h`, `${d}日${h}時間`) : L(`${h}시간`, `${h} h`, `${h}時間`);
+        const parts = [L(`🕒 자리를 비운 ${span} 동안 어항 시간이 흘렀어요`, `🕒 ${span} passed in your tank while you were away`, `🕒 留守の間に水槽で${span}が経ちました`)];
+        if (dh > cap) parts.push(L('(최대 14일까지만 반영)', '(capped at 14 days)', '（最大14日まで反映）'));
+        parts.push(`NO₃ ${Math.round(before.no3)}→${Math.round(state.nitrate)}ppm · ${L('이끼', 'algae', 'コケ')} ${Math.round(before.algae)}→${Math.round(state.algaeLevel)}%`);
+        if (state.nitrate >= 40) parts.push(L('💧 환수가 필요해 보여요', '💧 Time for a water change', '💧 換水が必要そうです'));
+        setTimeout(() => showToast(parts.join('\n'), state.nitrate >= 40 ? 'warn' : 'ok'), 600);
+      }
+
       function advanceSimulationHours(hours) {
         let left = Math.max(0.25, hours);
         while (left > 1e-6) {               // integrate hour by hour so +24h sees day and night
@@ -4620,7 +4708,7 @@
 
       function simStepHours(step) {
         const midHour = (state.simHour + step / 2) % 24;
-        const lit = state.computed.isLightActuallyOn && midHour >= PHOTO_ON && midHour < PHOTO_OFF;
+        const lit = !state.nightMode && getLight().id !== 'off' && midHour >= PHOTO_ON && midHour < PHOTO_OFF;   // the light timer, not what is on screen right now
         const totalHours = state.simHour + step;
         const extraDays = Math.floor(totalHours / 24);
         state.simDay += extraDays;
@@ -11017,23 +11105,32 @@
         document.getElementById('photoModalTitle').textContent = L('📷 사진으로 레이아웃', '📷 Photo → layout', '📷 写真からレイアウト');
         updateHistoryButtons();
         document.getElementById('txtCanvasHint').textContent = t('canvasHint');
-        document.getElementById('btnFeed').textContent = t('feed');
-        document.getElementById('btnScrapeAlgae').textContent = t('scrape');
+        document.getElementById('btnFeed').textContent = L('🍖 먹이', '🍖 Feed', '🍖 餌やり');
+        document.getElementById('btnScrapeAlgae').textContent = L('🧽 이끼', '🧽 Algae', '🧽 コケ');
+        document.getElementById('btnScrapeAlgae').title = L('유리면 이끼 청소', 'Clean algae off the glass', 'ガラス面のコケ掃除');
+        document.getElementById('btnTimeOpen').textContent = L('⏱️ 시간', '⏱️ Time', '⏱️ 時間');
+        document.getElementById('btnTimeOpen').classList.toggle('active', !document.getElementById('timeBar').hidden);
         {
           const nTrim = plantsNeedingTrim().length;
           const bt = document.getElementById('btnTrim');
           bt.textContent = `✂️ ${L('트리밍', 'Trim', 'トリミング')}${nTrim ? ` (${nTrim})` : ''}`;
           bt.classList.toggle('has-trim', nTrim > 0);
+          bt.title = L('자란 수초 다듬기', 'Trim grown plants', '伸びた水草を整える');
           bt.hidden = !state.plantItems.length;
           const bp = document.getElementById('btnPreview');
-          bp.textContent = `📅 ${L('미래 미리보기', 'Future preview', '未来プレビュー')}`;
+          bp.textContent = `📅 ${L('미리보기', 'Preview', '先を見る')}`;
+          bp.title = L('1주~6개월 뒤 모습 미리보기', 'See the tank 1 week to 6 months ahead', '1週間〜6か月後の様子を見る');
           bp.classList.toggle('active', !document.getElementById('previewBar').hidden);
           bp.hidden = isTankEmpty();
         }
-        document.getElementById('btnToggleNight').textContent = state.nightMode ? t('nightOn') : t('nightOff');
-        document.getElementById('btnToggleGrid').textContent = state.showGrid ? t('gridOn') : t('gridOff');
-        document.getElementById('btnZoomOut').textContent = t('zoomOut');
-        document.getElementById('btnZoomIn').textContent = t('zoomIn');
+        {
+          const vt = (id, txt, title, on) => { const b = document.getElementById(id); b.textContent = txt; b.title = title; b.setAttribute('aria-label', title); if (on !== undefined) { b.classList.toggle('active', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } };
+          vt('btnToggleNight', '🌙', state.nightMode ? L('야간 모드 끄기', 'Night mode off', '夜間モードをオフ') : L('야간 모드 켜기', 'Night mode on', '夜間モードをオン'), state.nightMode);
+          vt('btnToggleGrid', '📐', state.showGrid ? L('눈금 안내 끄기', 'Hide grid', '目盛りを隠す') : L('눈금 안내 켜기', 'Show grid', '目盛りを表示'), state.showGrid);
+          vt('btnZoomOut', '➖', L('축소', 'Zoom out', '縮小'));
+          vt('btnZoomIn', '➕', L('확대', 'Zoom in', '拡大'));
+          vt('btnZoomReset', `${Math.round((state.zoom || 1) * 100)}%`, L('원래 크기', 'Reset zoom', '元の大きさ'));
+        }
 
         document.getElementById('lblKpiVol').textContent = t('kpiVol');
         document.getElementById('lblKpiTempPh').textContent = t('kpiTempPh');
@@ -11042,14 +11139,29 @@
         document.getElementById('lblKpiStock').textContent = t('kpiStock');
         document.getElementById('lblKpiPower').textContent = t('kpiPower');
 
-        document.getElementById('btnStep1').textContent = t('step1h');
-        document.getElementById('btnStep6').textContent = t('step6h');
-        document.getElementById('btnStep24').textContent = t('step24h');
-        document.getElementById('btnResetDay').textContent = L('📅 Day 1로', '📅 Back to Day 1', '📅 Day 1に戻す');
+        document.getElementById('btnStep1').textContent = L('+1시간', '+1 h', '+1時間');
+        document.getElementById('btnStep6').textContent = L('+6시간', '+6 h', '+6時間');
+        document.getElementById('btnStep24').textContent = L('+1일', '+1 day', '+1日');
+        document.getElementById('btnResetDay').textContent = L('Day 1로', 'Day 1', 'Day 1へ');
+        document.getElementById('txtTimeTitle').textContent = L('⏱️ 시간', '⏱️ Time', '⏱️ 時間');
+        syncPhoto();
+        document.getElementById('txtPhotoLabel').textContent = L('💡 조명 타이머', '💡 Light timer', '💡 照明タイマー');
+        {
+          const sel = document.getElementById('selPhoto');
+          const html = [8, 10, 12, 14].map(h => `<option value="${h}" ${PHOTO_ON === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00 – ${String(h + PHOTO_LEN).padStart(2, '0')}:00 (${L('8시간', '8 h', '8時間')})</option>`).join('');
+          if (sel._h !== html) { sel.innerHTML = html; sel._h = html; }
+        }
+        document.getElementById('btnRealTime').textContent = state.realTime
+          ? L('🟢 실시간 켜짐 · 실제 시간이 흐르는 만큼 어항 시간도 흘러요', '🟢 Real time on · tank time follows the real clock', '🟢 リアルタイム オン · 実際の時間と同じだけ水槽の時間が進みます')
+          : L('⏸ 실시간 꺼짐 · 버튼을 누를 때만 시간이 흘러요', '⏸ Real time off · time moves only when you press a button', '⏸ リアルタイム オフ · ボタンを押したときだけ時間が進みます');
+        document.getElementById('btnRealTime').classList.toggle('off', !state.realTime);
+        document.getElementById('txtTimeNote').textContent = L('실시간이 켜져 있으면 창을 닫았다 다시 열어도 그동안 흐른 시간(최대 14일)이 반영돼요. 아래 버튼으로 시간을 앞당겨 결과를 미리 볼 수도 있어요.', 'With real time on, the time you were away (up to 14 days) is applied when you come back. The buttons below fast-forward time.', 'リアルタイムがオンなら、閉じていた間の時間（最大14日）が再訪時に反映されます。下のボタンで時間を早送りできます。');
         document.getElementById('btnResetDay').title = L('수조·장비는 그대로 두고 날짜만 Day 1 12:00으로', 'Keep the tank and gear, reset only the date to Day 1 12:00', '水槽・機材はそのまま、日付だけDay 1 12:00に');
-        document.getElementById('btnAutoSim').textContent = state.autoSim ? t('autoOn') : t('autoOff');
-        document.getElementById('btnWaterChange').textContent = t('waterChange');
-        document.getElementById('btnBacteria').textContent = t('bacteria');
+        document.getElementById('btnAutoSim').textContent = state.autoSim ? L('⏸ 멈춤', '⏸ Stop', '⏸ 停止') : L('▶ 빠르게', '▶ Fast', '▶ 早送り');
+        document.getElementById('btnAutoSim').title = L('1초에 1시간씩 빠르게 진행', 'Run 1 hour per second', '1秒に1時間ずつ進める');
+        document.getElementById('btnWaterChange').textContent = L('💧 환수', '💧 Water', '💧 換水');
+        document.getElementById('btnWaterChange').title = L('물 50% 갈아 주기', 'Change 50% of the water', '水を50%換える');
+        document.getElementById('btnBacteria').textContent = L('🧪 박테리아', '🧪 Bacteria', '🧪 バクテリア');
 
         document.getElementById('btnTankInfo').textContent = L('📐 상세', '📐 Details', '📐 詳細');
         document.getElementById('txtHomeLayoutTitle').textContent = L('🪴 레이아웃 변경', '🪴 Change Layout', '🪴 レイアウト変更');
@@ -11123,14 +11235,33 @@
           ? `Bio Cycle ${Math.round(state.cycleMaturity)}%`
           : (isJa ? `サイクル成熟度 ${Math.round(state.cycleMaturity)}%` : `물잡이 성숙도 ${Math.round(state.cycleMaturity)}%`);
 
-        document.getElementById('simClock').textContent = `⏱️ Day ${state.simDay} · ${String(Math.floor(state.simHour)).padStart(2, '0')}:00`;
+        {
+          const hh = Math.floor(state.simHour), mm = Math.floor((state.simHour - hh) * 60);
+          document.getElementById('simClock').innerHTML = `<span class="rt-dot ${state.realTime && !isTankEmpty() ? '' : 'off'}"></span>Day ${state.simDay} · ${String(hh).padStart(2, '0')}:${String(state.realTime ? mm : 0).padStart(2, '0')}`;
+          document.getElementById('simClock').title = state.realTime ? L('실시간으로 흐르는 중 · 눌러서 시간 설정', 'Running in real time · tap for time settings', 'リアルタイムで進行中 · タップで時間の設定') : L('눌러서 시간 설정', 'Tap for time settings', 'タップで時間の設定');
+          const lv = (v, w, b) => v >= b ? 'bad' : (v >= w ? 'warn' : '');
+          // ammonia / nitrite only appear once they are present, so the line stays short on phones
+          const chem = [];
+          if (state.ammonia >= 0.05) chem.push(`NH₃ <b class="${lv(state.ammonia, 0.25, 1)}">${state.ammonia.toFixed(2)}</b>`);
+          if (state.nitrite >= 0.05) chem.push(`NO₂ <b class="${lv(state.nitrite, 0.25, 1)}">${state.nitrite.toFixed(2)}</b>`);
+          chem.push(`NO₃ <b class="${lv(state.nitrate, 40, 80)}">${Math.round(state.nitrate)}</b>`);
+          chem.push(`${L('이끼', 'Algae', 'コケ')} <b class="${lv(state.algaeLevel, 30, 60)}">${Math.round(state.algaeLevel)}%</b>`);
+          document.getElementById('chemSummary').innerHTML = chem.join(' · ');
+          const dg = state.computed.diagnostics || [];
+          const nb = dg.filter(d => d.level === 'bad').length, nw = dg.filter(d => d.level === 'warn').length;
+          const rb = document.getElementById('btnReport');
+          rb.textContent = nb ? `🩺 ${L('위험', 'Alert', '危険')} ${nb}` : (nw ? `🩺 ${L('주의', 'Check', '注意')} ${nw}` : `🩺 ${L('양호', 'OK', '良好')}`);
+          rb.className = 'ts-report' + (nb ? ' bad' : (nw ? ' warn' : ''));
+          rb.title = L('진단 리포트 열기', 'Open the tank report', '診断レポートを開く');
+        }
         document.getElementById('chemNh3').textContent = isEn ? `NH₃: ${state.ammonia.toFixed(2)} ppm` : (isJa ? `NH₃ アンモニア: ${state.ammonia.toFixed(2)} ppm` : `NH₃ 암모니아: ${state.ammonia.toFixed(2)} ppm`);
         document.getElementById('chemNo2').textContent = isEn ? `NO₂: ${state.nitrite.toFixed(2)} ppm` : (isJa ? `NO₂ 亜硝酸: ${state.nitrite.toFixed(2)} ppm` : `NO₂ 아질산: ${state.nitrite.toFixed(2)} ppm`);
         document.getElementById('chemNo3').textContent = isEn ? `NO₃: ${state.nitrate.toFixed(1)} ppm` : (isJa ? `NO₃ 硝酸塩: ${state.nitrate.toFixed(1)} ppm` : `NO₃ 질산염: ${state.nitrate.toFixed(1)} ppm`);
         document.getElementById('chemAlgae').textContent = isEn ? `🟢 Algae: ${Math.round(state.algaeLevel)}%` : (isJa ? `🟢 コケ: ${Math.round(state.algaeLevel)}%` : `🟢 이끼: ${Math.round(state.algaeLevel)}%`);
 
         document.getElementById('stageZoomBadge').textContent = t('zoomLabel')(state.zoom);
-        document.getElementById('lightStatusBadge').textContent = c.isLightActuallyOn ? t('lightOn')(state.lightBrightness) : t('lightOff');
+        document.getElementById('lightStatusBadge').textContent = c.isLightActuallyOn ? t('lightOn')(state.lightBrightness)
+          : (state.realTime && !state.nightMode && getLight().id !== 'off' && !isTankEmpty() ? L(`🌙 소등 시간 · ${PHOTO_ON}:00 점등`, `🌙 Lights off · on at ${PHOTO_ON}:00`, `🌙 消灯中 · ${PHOTO_ON}:00 点灯`) : t('lightOff'));
 
         renderDiagnostics();
         renderPreviewBar();
@@ -12276,9 +12407,34 @@
           if (['rngSubDepth', 'rngSubSlope', 'rngLightBright', 'rngCo2Bps'].includes(e.target.id)) renderControlTab();
         });
 
+        const toggleTimeBar = (open) => { const tb = document.getElementById('timeBar'); tb.hidden = open === undefined ? !tb.hidden : !open; updateAllDisplays(); };
+        document.getElementById('btnTimeOpen').addEventListener('click', () => toggleTimeBar());
+        document.getElementById('simClock').addEventListener('click', () => toggleTimeBar(true));
+        document.getElementById('timeBar').addEventListener('click', (e) => { if (e.target.closest('[data-time-close]')) toggleTimeBar(false); });
+        document.getElementById('selPhoto').addEventListener('change', (e) => {
+          state.photoStart = Number(e.target.value);
+          syncPhoto();
+          calculateEcosystem();
+          updateAllDisplays();
+          showToast(L(`💡 조명이 ${PHOTO_ON}:00에 켜지고 ${PHOTO_OFF}:00에 꺼져요`, `💡 Lights on at ${PHOTO_ON}:00, off at ${PHOTO_OFF}:00`, `💡 照明は${PHOTO_ON}:00に点灯、${PHOTO_OFF}:00に消灯します`), 'ok');
+        });
+        document.getElementById('btnRealTime').addEventListener('click', () => {
+          state.realTime = !state.realTime;
+          state.lastRealTs = Date.now();
+          if (state.realTime) { state.autoSim = false; if (!isTankEmpty()) state.simHour = clockHour(); }
+          calculateEcosystem();
+          updateAllDisplays();
+          showToast(state.realTime ? L('🟢 실시간을 켰어요. 시계에 맞춰 어항 시간이 흘러요', '🟢 Real time on. Tank time now follows the clock', '🟢 リアルタイムをオンにしました') : L('⏸ 실시간을 껐어요. 버튼을 누를 때만 시간이 흘러요', '⏸ Real time off. Time moves only with the buttons', '⏸ リアルタイムをオフにしました'), 'ok');
+        });
+        const reportSheet = document.getElementById('reportSheet');
+        document.getElementById('btnReport').addEventListener('click', () => { reportSheet.hidden = !reportSheet.hidden; });
+        reportSheet.addEventListener('click', (e) => { if (e.target.closest('[data-report-close]')) reportSheet.hidden = true; });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reportSheet.hidden) reportSheet.hidden = true; });
         document.getElementById('btnResetDay').addEventListener('click', () => {
           const prev = { simDay: state.simDay, simHour: state.simHour };
-          state.simDay = 1; state.simHour = 12;
+          state.simDay = 1; state.simHour = state.realTime ? clockHour() : 12;
+          state.lastRealTs = Date.now();
+          calculateEcosystem();
           updateAllDisplays();
           showToast(L('📅 날짜만 Day 1 12:00으로 돌렸어요 (수조·수질·이끼는 그대로)', '📅 Date reset to Day 1 12:00 (tank, water and algae unchanged)', '📅 日付だけDay 1 12:00に戻しました（水槽・水質・コケはそのまま）'), 'ok', {
             label: L('되돌리기', 'Undo', '元に戻す'),
@@ -12569,6 +12725,7 @@
         const dt = Math.min(3, (now - lastTime) / 16.67);
         lastTime = now;
 
+        if (!mainLoop._rt || now - mainLoop._rt > 15000) { mainLoop._rt = now; try { realTimeTick(); } catch (_) {} }
         if (state.autoSim) {
           autoSimAccum += now - (now - dt * 16.67);
           if (autoSimAccum >= 1200) {
@@ -12627,7 +12784,7 @@
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               });
@@ -12822,7 +12979,8 @@
 
       function applySavedData(data) {
         Object.assign(state, data);
-        if (!data.fishAge) { state.fishAge = {}; state._legacyAdult = true; }   // saves from before growth: keep those animals full-grown
+        if (!data.fishAge) { state.fishAge = {}; state._legacyAdult = true; }
+        syncPhoto();   // saves from before growth: keep those animals full-grown
         if (!('nitrate' in data)) {
           const empty = !(data.hardscapeItems || []).length && !(data.plantItems || []).length && !Object.values(data.stockCounts || {}).some(n => n > 0);
           if (empty) { state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.cycleMaturity = 100; state.simDay = 1; state.simHour = 12; }
@@ -12851,6 +13009,7 @@
         document.getElementById('shopView').addEventListener('click', handleGuideClick);
         recalcAndRenderAll(true);
         renderLogs();
+        if (restored) { try { catchUpRealTime(); recalcAndRenderAll(false); } catch (_) {} }
         historyCheckpoint();
         const shared = /[#&]s=/.test(location.hash || '');
         if (shared) handleSharedLinkOnLoad();
