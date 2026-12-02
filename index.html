@@ -1978,6 +1978,7 @@
         <button id="btnScrapeAlgae" class="ta-btn" type="button">🧽 이끼 청소</button>
         <button id="btnWaterChange" class="ta-btn" type="button">💧 환수</button>
         <button id="btnTrim" class="ta-btn" type="button">✂️ 트리밍</button>
+        <button id="btnFilterClean" class="ta-btn" type="button">🧰 여과기</button>
         <button id="btnBacteria" class="ta-btn" type="button">🧪 박테리아</button>
         <button id="btnTimeOpen" class="ta-btn" type="button">⏱️ 시간</button>
         <button id="btnPreview" class="ta-btn" type="button">📅 미리보기</button>
@@ -2047,7 +2048,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r67</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r68</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2220,7 +2221,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r67';
+    window.APP_VERSION = '2026.12.02-r68';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2893,6 +2894,7 @@
         autoSim: false,
         realTime: true,
         photoStart: 10,          // light timer start hour
+        filterClog: 0,           // 0 = clean media, 1 = badly clogged (flow drops until the filter is rinsed)
         setupClockH: 0,          // wall-clock hour when the tank was set up (Day 1 00:00 of tank time)          // tank time follows the real clock (and catches up after a visit)
         lastRealTs: 0,
         cycleMaturity: 100,
@@ -3101,6 +3103,9 @@
             filterWatts += f.watts;
           }
         });
+        const clogF = state.selectedFilterIds.length ? 1 - 0.65 * Math.max(0, Math.min(1, state.filterClog || 0)) : 1;   // a dirty filter pushes less water
+        const ratedFlowLph = totalFlowLph;
+        totalFlowLph = Math.round(totalFlowLph * clogF);
         const turnover = totalFlowLph / netL;
         const temp = heater.target;
 
@@ -3174,6 +3179,9 @@
 
         const diagnostics = [];
         state._coverNow = floatingCover();
+        if (state.selectedFilterIds.length && (state.filterClog || 0) >= 0.45) {
+          diagnostics.push({ level: state.filterClog >= 0.75 ? 'bad' : 'warn', text: L(`🧰 여과기가 막혀 출수량이 ${Math.round((1 - clogF) * 100)}% 줄었어요 (${totalFlowLph}/${ratedFlowLph} L/h). 여과재를 어항 물로 헹궈 주세요.`, `🧰 The filter is clogging: flow is down ${Math.round((1 - clogF) * 100)}% (${totalFlowLph}/${ratedFlowLph} L/h). Rinse the media in tank water.`, `🧰 ろ過器が詰まり、流量が${Math.round((1 - clogF) * 100)}%減っています（${totalFlowLph}/${ratedFlowLph} L/h）。ろ材を飼育水ですすぎましょう。`) });
+        }
         if (stockingPctAdult > 100 && stockingPct <= 100) {
           diagnostics.push({ level: 'warn', text: L(`🐟 지금은 어린 개체라 수용률 ${stockingPct}%지만, 다 자라면 ${stockingPctAdult}%가 돼요. 마릿수를 줄이거나 더 큰 수조·여과를 준비해 주세요.`, `🐟 Stocking is ${stockingPct}% while the animals are young, but ${stockingPctAdult}% once they are full-grown. Keep fewer, or plan a bigger tank or filter.`, `🐟 今は幼魚なので収容率${stockingPct}%ですが、成長すると${stockingPctAdult}%になります。数を減らすか、大きな水槽・ろ過を用意しましょう。`) });
         } else if (stockingPctAdult - stockingPct >= 15) {
@@ -3372,6 +3380,8 @@
           totalBioLoad: Number(totalBioLoad.toFixed(2)),
           stockingPct,
           stockingPctAdult,
+          ratedFlowLph,
+          clogF,
           effectiveCapacity: Number(effectiveCapacity.toFixed(2)),
           isLightActuallyOn,
           diagnostics
@@ -4199,7 +4209,19 @@
       // plants that grow attached to wood or stone (they may sit above the substrate when placed on a piece of hardscape)
       const ATTACHED_PLANTS = new Set(['pl_anubias', 'pl_anubias_barteri', 'pl_buce', 'pl_javafern', 'pl_javafern_windelov', 'pl_moss', 'pl_christmas_moss', 'pl_riccia', 'pl_anubias_petite', 'pl_pellia', 'pl_fissidens', 'pl_flame_moss', 'pl_hygro_pinnatifida', 'pl_bolbitis']);
       // y of the base of an item: never above the substrate surface, unless it rests on a piece of hardscape already drawn
+      // top (smallest y) of a normalised outline polygon at x, or null when x is outside it
+      function polyTopAt(poly, x) {
+        let best = null;
+        poly.forEach((p0, i) => {
+          const p1 = poly[(i + 1) % poly.length];
+          if ((p0[0] - x) * (p1[0] - x) > 0 || p0[0] === p1[0]) return;
+          const y = p0[1] + (p1[1] - p0[1]) * (x - p0[0]) / (p1[0] - p0[0]);
+          if (best === null || y < best) best = y;
+        });
+        return best;
+      }
       function groundY(tank, ny, nx, restOn, sink = 0) {
+        groundY.rest = null;
         const floorY = tank.y + (state._floorNy ?? 0.9) * tank.h;
         const want = Math.min(tank.y + tank.h * 0.95, tank.y + ny * tank.h);
         if (want >= floorY - 1) return Math.min(tank.y + tank.h * 0.97, want + sink);
@@ -4216,8 +4238,20 @@
           });
           return best;
         };
-        const tops = (restOn || []).map(topAt).filter(v => v !== null && v < (state._floorNy ?? 0.9));
-        if (tops.length) return tank.y + (Math.min(...tops) + 0.015) * tank.h;
+        const hits = (restOn || []).map(h => ({ h, y: topAt(h) })).filter(o => o.y !== null && o.y < (state._floorNy ?? 0.9));
+        if (hits.length) {
+          const best = hits.reduce((a, b) => (b.y < a.y ? b : a));
+          // how wide the stone / wood is near its top here → an attached rhizome must not stick out past it
+          let lo = (best.h.cx - best.h.half - nx) * tank.w, hi = (best.h.cx + best.h.half - nx) * tank.w;
+          if (best.h.poly) {
+            const xs = []; const lim = best.y + 0.035;
+            best.h.poly.forEach((p0, i) => { const p1 = best.h.poly[(i + 1) % best.h.poly.length];
+              [[p0, p1]].forEach(([a, b]) => { if ((a[1] - lim) * (b[1] - lim) <= 0 && a[1] !== b[1]) xs.push(a[0] + (b[0] - a[0]) * (lim - a[1]) / (b[1] - a[1])); }); });
+            if (xs.length >= 2) { lo = (Math.min(...xs) - nx) * tank.w; hi = (Math.max(...xs) - nx) * tank.w; }
+          }
+          groundY.rest = { lo, hi };   // px from the plant's base to the left / right edge of the stone top
+          return tank.y + (best.y + 0.015) * tank.h;
+        }
         return floorY + sink;
       }   // growth scale at which a runner sends out a new plantlet
       function floatingCover(list = state.plantItems) {
@@ -4808,6 +4842,8 @@
 
         const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0) ? state.plantItems.reduce((a, it) => a + (it.gr || 1), 0) : 0;   // grown plants take up more nutrients
         if (lit) growPlants(step);
+        // filter media clogs with waste and leftover food: ~6 weeks to badly clogged in a normally stocked tank
+        if (state.selectedFilterIds.length) state.filterClog = Math.min(1, (state.filterClog || 0) + step / 24 * (1 / 42) * (0.5 + Math.min(1.5, (state.computed.stockingPct || 0) / 100) + leftoverCount * 0.05));
         if (state.fishAge) Object.keys(state.fishAge).forEach(k => { if (state.fishAge[k] < 99999) state.fishAge[k] = Math.round((state.fishAge[k] + step / 24) * 100) / 100; });
         const sub = getSubstrate();
         const fertMult = state.liquidFert ? 1.35 : 1.0;
@@ -7019,9 +7055,9 @@
         ctx.closePath();
         ctx.fillStyle = fill;
         ctx.fill();
+        ctx.clip();   // gloss, midrib and veins stay inside the leaf outline
         if (opts.gloss) {
           ctx.save();
-          ctx.clip();
           ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
           ctx.beginPath();
           ctx.ellipse(len * 0.45, -wid * 0.45, len * 0.4, wid * 0.4, 0, 0, Math.PI * 2);
@@ -7087,14 +7123,25 @@
         }
       }
 
+      let PLANT_ATTACH = null;   // set while drawing a plant tied onto stone / wood: { lo, hi } px to the stone's edges
+      // rhizome ends: ±0.3w normally; tied onto a stone it stays within the stone's top
+      function attachSpan(w) {
+        if (!PLANT_ATTACH) return [-0.3 * w, 0.3 * w];
+        let a = Math.max(-0.3 * w, Math.min(-2, PLANT_ATTACH.lo)), b = Math.min(0.3 * w, Math.max(2, PLANT_ATTACH.hi));
+        if (b - a < 6) { const m = (a + b) / 2; a = m - 3; b = m + 3; }
+        return [a, b];
+      }
       function rhizome(ctx, w, base, color) {
+        const [x0, x1] = attachSpan(w);
+        const drop = PLANT_ATTACH ? (x1 - x0) * 0.14 : 0;            // drapes over the rounded top of the stone
         ctx.strokeStyle = color;
         ctx.lineWidth = Math.max(1.2, w * 0.045);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-0.3 * w, base - 1);
-        ctx.quadraticCurveTo(0, base - w * 0.04, 0.3 * w, base - 2);
+        ctx.moveTo(x0, base - 1 + drop);
+        ctx.quadraticCurveTo((x0 + x1) / 2, base - w * 0.04 - drop * 0.5, x1, base - 2 + drop);
         ctx.stroke();
+        if (PLANT_ATTACH) return;   // tied on: no loose roots hanging past the stone
         ctx.strokeStyle = 'rgba(214, 211, 209, 0.6)';
         ctx.lineWidth = Math.max(0.4, w * 0.01);
         for (let k = 0; k < 6; k++) {
@@ -7225,8 +7272,11 @@
             }
           }
         } else if (p.form === 'epiphyte') {
-          ctx.strokeStyle = '#3f2a14'; ctx.lineWidth = Math.max(1, w * 0.035);
-          ctx.beginPath(); ctx.moveTo(-w * 0.3, base); ctx.lineTo(w * 0.3, base - H * 0.04); ctx.stroke();
+          {
+            const [x0, x1] = attachSpan(w), drop = PLANT_ATTACH ? (x1 - x0) * 0.14 : 0;
+            ctx.strokeStyle = '#3f2a14'; ctx.lineWidth = Math.max(1, w * 0.035); ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(x0, base + drop); ctx.quadraticCurveTo((x0 + x1) / 2, base - H * 0.02 - drop * 0.5, x1, base - H * 0.04 + drop); ctx.stroke();
+          }
           for (let i = 0; i < p.n; i++) {
             const ang = fan(p.n, i, 2.4) + sway(i, 0.3);
             const sx = (i / Math.max(1, p.n - 1) - 0.5) * w * 0.5;
@@ -8313,18 +8363,21 @@
           } else if (def.id === 'tt_cork') {
             rampPath = [N(ax + itemW * 0.42, tank.y + tank.h * surfNy() + 3), N(ax, ay)];
           }
+          const polyN = hullRel ? hullRel.map(([X, Y]) => [(px + X - tank.x) / tank.w, (baseY + Y - tank.y) / tank.h]) : null;
+          const perchTop = (!anchor && polyN) ? polyTopAt(polyN, (ax - tank.x) / tank.w) : null;   // stones: animals rest on the real outline
           hardNorm.push({
-            poly: hullRel ? hullRel.map(([X, Y]) => [(px + X - tank.x) / tank.w, (baseY + Y - tank.y) / tank.h]) : null,
+            poly: polyN,
             path: rampPath,
             cx: (ax - tank.x) / tank.w,
             half: (itemW * (anchor ? 0.06 : 0.28) * Math.max(0.35, Math.abs(Math.cos(rot)))) / tank.w,
-            top: Math.max(-0.1, Math.min(0.97, (ay - tank.y) / tank.h)),
+            top: Math.max(-0.1, Math.min(0.97, perchTop !== null ? perchTop : (ay - tank.y) / tank.h)),
             cave: CAVE_IDS.has(def.id),
             bask: BASK_IDS.has(def.id)
           });
         });
 
         (state.previewDays ? previewPlants(state.previewDays) : state.plantItems).forEach(item => {
+          let rested = null;
           const def = PLANTS.find(p => p.id === item.id);
           if (!def) return;
           const pcm0 = getItemCm(def.id, item.size);
@@ -8339,6 +8392,7 @@
           } else {
             const subBand = sub.id === 'bare' ? 0 : Math.max(0, tank.y + tank.h - (tank.y + (state._floorNy ?? 0.9) * tank.h));
             const rootY = groundY(tank, item.ny, item.nx, ATTACHED_PLANTS.has(def.id) ? hardNorm.filter(h => !h.bask) : null, ATTACHED_PLANTS.has(def.id) ? 0 : Math.min(7, subBand * 0.35));   // rooted plants sit in the substrate, not on it
+            rested = groundY.rest;
             const waterTop = tank.y + tank.h * 0.1;
             itemH = Math.min(itemH, Math.max(8, (rootY - waterTop) / 0.92));
             centerY = rootY - itemH * 0.46;
@@ -8351,7 +8405,9 @@
           if (rot) ctx.rotate(rot);
           ctx.scale(item.flip ? -1 : 1, 1);
           ctx.translate(0, centerY - pivotY);
+          PLANT_ATTACH = rested ? (item.flip ? { lo: -rested.hi * 0.85, hi: -rested.lo * 0.85 } : { lo: rested.lo * 0.85, hi: rested.hi * 0.85 }) : null;
           drawPlantIllustration(ctx, def.id, itemW, itemH, item.uid, performance.now() / 1000);
+          PLANT_ATTACH = null;
           ctx.restore();
           itemBounds.push({
             uid: item.uid, x: px - itemW * 0.48, y: centerY - itemH * (def.zone === 'fl' ? 0.32 : 0.5), w: itemW * 0.96, h: itemH * (def.zone === 'fl' ? 0.78 : 0.97),
@@ -8497,13 +8553,39 @@
       function drawFiltersIn2D(ctx, tank) {
         const t = performance.now() * 0.003;
         const line = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+        const fl = Math.max(0.25, state.computed.clogF ?? 1);   // a clogged filter pushes a weaker stream
+        const waveY = tank.y + tank.h * surfNy();
         const streaks = (x, y, dir) => {
-          ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+          ctx.strokeStyle = `rgba(186, 230, 253, ${0.12 + 0.25 * fl})`;
           ctx.lineWidth = 1.2;
+          const reach = 70 * fl;
           for (let k = 0; k < 3; k++) {
-            const off = (t * 30 + k * 25) % 70;
+            const off = (t * 30 * fl + k * 25) % reach;
             line(x + dir * (12 + off), y + k * 3, x + dir * (22 + off), y + 1 + k * 3);
           }
+        };
+        // outlet above the water line (lowered water level): the water arcs out and splashes into the surface
+        const jet = (x, y, dir) => {
+          const drop = Math.max(4, waveY - y);
+          const vx = (10 + 26 * fl) * dir;
+          const ex = x + vx * Math.sqrt(drop / 30), ey = waveY;
+          ctx.save();
+          ctx.strokeStyle = `rgba(186, 230, 253, ${0.35 + 0.4 * fl})`;
+          ctx.lineCap = 'round';
+          for (let k = 0; k < 3; k++) {
+            ctx.lineWidth = Math.max(1, (2.6 - k * 0.7) * fl + 0.6);
+            const jit = Math.sin(t * 6 + k) * 1.2;
+            ctx.beginPath(); ctx.moveTo(x, y + k); ctx.quadraticCurveTo(x + vx * 0.55, y + k * 0.5 + jit, ex + jit + (k - 1) * 3 * dir, ey); ctx.stroke();
+          }
+          // splash and bubbles where it hits the water
+          ctx.fillStyle = `rgba(224, 242, 254, ${0.3 + 0.45 * fl})`;
+          for (let b = 0; b < 4; b++) {
+            const ph = (t * 1.6 + b * 0.25) % 1;
+            ctx.beginPath(); ctx.arc(ex + Math.sin(b * 2.1 + t) * 6, ey + 3 + ph * 18 * fl, 1.3 + (1 - ph) * 1.2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.strokeStyle = `rgba(224, 242, 254, ${0.25 + 0.35 * fl})`; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(ex, ey + 1, 5 + 5 * fl, 1.6, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
         };
 
         state.selectedFilterIds.forEach(fid => {
@@ -8528,7 +8610,7 @@
             ctx.lineWidth = 4;
             line(outX, tank.y - 6, outX, ny);
             line(outX, ny, outX + dir * 9, ny + 2);
-            streaks(outX, ny, dir);
+            if (ny < waveY - 4) jet(outX + dir * 9, ny + 2, dir); else streaks(outX, ny, dir);
           } else if (f.type === 'sponge') {
             const sx = spongeXOf(tank);
             const sy = tank.y + tank.h * 0.72;
@@ -8552,15 +8634,22 @@
             ctx.fillStyle = '#475569';
             ctx.fillRect(hx + 12, tank.y, 4, tank.h * 0.55);
             ctx.fillRect(hx + 10, tank.y + tank.h * 0.55, 8, 12);
-            ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
-            ctx.lineWidth = 1.4;
-            for (let k = 0; k < 5; k++) {
-              const x = hx - 16 + k * 5;
-              line(x, tank.y + 2, x + Math.sin(t * 3 + k) * 1.5, tank.y + tank.h * 0.09);
+            // waterfall from the lip: longer when the water level is low, thinner when the filter is clogged
+            ctx.strokeStyle = `rgba(224, 242, 254, ${0.25 + 0.35 * fl})`;
+            ctx.lineWidth = 0.8 + 0.8 * fl;
+            const fallTo = Math.max(tank.y + tank.h * 0.09, waveY + 4);
+            const nStr = Math.max(2, Math.round(5 * fl));
+            for (let k = 0; k < nStr; k++) {
+              const x = hx - 16 + k * (20 / Math.max(1, nStr - 1));
+              line(x, tank.y + 2, x + Math.sin(t * 3 + k) * 1.5 - 2 * (1 - fl), fallTo);
+            }
+            if (waveY > tank.y + tank.h * 0.08) {
+              ctx.fillStyle = `rgba(224, 242, 254, ${0.3 + 0.4 * fl})`;
+              for (let b = 0; b < 4; b++) { const ph = (t * 1.4 + b * 0.25) % 1; ctx.beginPath(); ctx.arc(hx - 12 + b * 6, waveY + 3 + ph * 16 * fl, 1.2 + (1 - ph), 0, Math.PI * 2); ctx.fill(); }
             }
           } else if (f.type === 'internal') {
             const ix = internalXOf(tank);
-            const iy = tank.y + tank.h * 0.16;
+            const iy = Math.max(tank.y + tank.h * 0.16, waveY + 6);   // an internal filter must sit under the water line
             ctx.fillStyle = '#1e293b';
             ctx.beginPath();
             ctx.roundRect(ix, iy, 14, 48, 3);
@@ -11248,6 +11337,14 @@
         document.getElementById('btnWaterChange').textContent = L('💧 환수', '💧 Water', '💧 換水');
         document.getElementById('btnWaterChange').title = L('물 50% 갈아 주기', 'Change 50% of the water', '水を50%換える');
         document.getElementById('btnBacteria').textContent = L('🧪 박테리아', '🧪 Bacteria', '🧪 バクテリア');
+        {
+          const bf = document.getElementById('btnFilterClean');
+          const clog = Math.round((state.filterClog || 0) * 100);
+          bf.hidden = !state.selectedFilterIds.length;
+          bf.textContent = `🧰 ${L('여과기', 'Filter', 'ろ過器')}${clog >= 45 ? ' ⚠️' : ''}`;
+          bf.title = L(`여과재 헹구기 · 지금 막힘 ${clog}%`, `Rinse the filter media · clogged ${clog}%`, `ろ材をすすぐ · 詰まり ${clog}%`);
+          bf.classList.toggle('has-trim', clog >= 45);
+        }
 
         document.getElementById('btnTankInfo').textContent = L('📐 상세', '📐 Details', '📐 詳細');
         document.getElementById('txtHomeLayoutTitle').textContent = L('🪴 레이아웃 변경', '🪴 Change Layout', '🪴 レイアウト変更');
@@ -11904,6 +12001,7 @@
         state.plantItems = [];
         state.stockCounts = {};
         state.fishAge = {};
+        state.filterClog = 0;
         state.pellets = [];
         state.ammonia = 0;
         state.nitrite = 0;
@@ -12522,13 +12620,13 @@
         reportSheet.addEventListener('click', (e) => { if (e.target.closest('[data-report-close]')) reportSheet.hidden = true; });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reportSheet.hidden) reportSheet.hidden = true; });
         document.getElementById('btnResetDay').addEventListener('click', () => {
-          const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel'];
+          const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog'];
           const prev = JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k => [k, state[k]]))));
           // back to the day the tank was set up: plants to planting size (runner plantlets removed), animals young again, fresh water
           state.plantItems = state.plantItems.filter(it => !it.kid).map(it => Object.assign(it, { gr: 1, rd: 0 }));
           state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
           Object.keys(state.fishAge || {}).forEach(k => { state.fishAge[k] = 0; });
-          state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0;
+          state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.filterClog = 0;
           markSetup();
           recalcAndRenderAll(true);
           showToast(L('📅 세팅한 날(Day 1)로 돌렸어요 · 수초·생물은 처음 크기로, 수질은 새 물로', '📅 Back to set-up day (Day 1) · plants and animals at starting size, fresh water', '📅 セットした日（Day 1）に戻しました · 水草・生体は最初の大きさ、水質は新しい水に'), 'ok', {
@@ -12557,6 +12655,16 @@
 
         document.getElementById('btnFeed').addEventListener('click', feedFish);
         document.getElementById('btnScrapeAlgae').addEventListener('click', scrapeAlgae);
+        document.getElementById('btnFilterClean').addEventListener('click', () => {
+          const prev = { filterClog: state.filterClog, cycleMaturity: state.cycleMaturity };
+          const clog = Math.round((state.filterClog || 0) * 100);
+          state.filterClog = 0;
+          state.cycleMaturity = Math.max(0, state.cycleMaturity - (clog >= 30 ? 4 : 1));   // rinsing in tank water keeps most of the bacteria
+          calculateEcosystem(); updateAllDisplays();
+          showToast(L(`🧰 여과재를 어항 물로 헹궜어요 · 막힘 ${clog}% → 0%, 출수량이 원래대로 돌아왔어요 (수돗물로 헹구면 박테리아가 죽으니 꼭 어항 물로!)`, `🧰 Rinsed the media in tank water · clog ${clog}% → 0%, flow restored (never rinse in tap water — it kills the bacteria)`, `🧰 ろ材を飼育水ですすぎました · 詰まり ${clog}% → 0%、流量が戻りました（水道水ですすぐとバクテリアが死ぬので必ず飼育水で）`), 'ok', {
+            label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { Object.assign(state, prev); calculateEcosystem(); updateAllDisplays(); }
+          });
+        });
         document.getElementById('btnTrim').addEventListener('click', () => {
           const list = plantsNeedingTrim();
           if (!list.length) {
@@ -12879,7 +12987,7 @@
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               });
