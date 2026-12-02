@@ -2170,7 +2170,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r90</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r91</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2344,7 +2344,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r90';
+    window.APP_VERSION = '2026.12.02-r91';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2802,7 +2802,7 @@
         { id: 'kr_striped_shiner', cat: 'native', shape: 'bitterling', name: { ko: '줄납자루', en: 'Striped Bitterling', ja: 'ヤリタナゴ系' }, sizeCm: 7.5, bioLoad: 2.4, temp: [12, 24], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#60a5fa', finColor: '#f97316' },
         { id: 'kr_dace', cat: 'native', shape: 'danio', name: { ko: '버들치', en: 'Korean Dace', ja: 'アブラハヤ系' }, sizeCm: 10.0, bioLoad: 2.9, temp: [10, 22], ph: [6.5, 7.6], flowPref: 'med_high', diet: 'omnivore', schooling: true, color: '#a3e635', finColor: '#facc15' },
         { id: 'kr_goby', cat: 'native', shape: 'cory', name: { ko: '밀어', en: 'River Goby', ja: 'ウキゴリ系' }, sizeCm: 8.0, bioLoad: 2.3, temp: [12, 23], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'carnivore', schooling: false, color: '#78716c', finColor: '#eab308' },
-        { id: 'kr_medaka', cat: 'native', shape: 'guppy', name: { ko: '한국산 메다카 (송사리)', en: 'Korean Medaka', ja: '韓国メダカ' }, sizeCm: 3.5, bioLoad: 1.2, temp: [14, 26], ph: [6.5, 7.8], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#fcd34d', finColor: '#fef9c3' },
+        { id: 'kr_medaka', cat: 'native', shape: 'guppy', name: { ko: '한국산 메다카 (송사리)', en: 'Korean Medaka', ja: '韓国メダカ' }, sizeCm: 3.5, bioLoad: 1.2, temp: [14, 26], ph: [6.5, 7.8], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#fcd34d', finColor: '#fef9c3', tail: 'solid', prof: { depth: 0.25, belly: 1.05, tail: 'round', tailLen: 0.2, dorsal: 0.3, anal: 0.45, analLong: true, dorsalBack: true, upMouth: true } },
         { id: 'kr_mud_minnow', cat: 'native', shape: 'cory', name: { ko: '종개', en: 'Korean Stone Loach', ja: 'フクドジョウ系' }, sizeCm: 7.0, bioLoad: 2.0, temp: [12, 23], ph: [6.5, 7.6], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#b45309', finColor: '#fed7aa' },
         { id: 'kr_gudgeon', cat: 'native', shape: 'danio', name: { ko: '돌고기', en: 'Pungtungia Gudgeon', ja: 'ムギツク系' }, sizeCm: 10.5, bioLoad: 2.9, temp: [12, 24], ph: [6.5, 7.7], flowPref: 'med_high', diet: 'omnivore', schooling: true, color: '#78716c', finColor: '#f59e0b' },
         { id: 'kr_oil_shiner', cat: 'native', shape: 'cory', name: { ko: '기름종개', en: 'Oil Loach', ja: 'スジシマドジョウ系' }, sizeCm: 9.0, bioLoad: 2.2, temp: [12, 24], ph: [6.4, 7.6], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#d6d3d1', finColor: '#fbbf24' },
@@ -2844,7 +2844,7 @@
 
         // World Native Fish (6)
         { id: 'wn_jp_tanago', cat: 'world_native', shape: 'bitterling', name: { ko: '일본 타나고 (야리타나고)', en: 'Japanese Bitterling (Tanago)', ja: 'ヤリタナゴ（日本在来）' }, sizeCm: 8.5, bioLoad: 2.5, temp: [12, 24], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#f9a8d4', finColor: '#fb923c' },
-        { id: 'wn_jp_medaka_youkihi', cat: 'world_native', shape: 'guppy', name: { ko: '일본 개량 메다카 (요우키히)', en: 'Japanese Medaka (Youkihi)', ja: '楊貴妃メダカ（改良メダカ）' }, sizeCm: 3.5, bioLoad: 1.2, temp: [14, 26], ph: [6.5, 7.8], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#fb7185', finColor: '#fed7aa' },
+        { id: 'wn_jp_medaka_youkihi', cat: 'world_native', shape: 'guppy', name: { ko: '일본 개량 메다카 (요우키히)', en: 'Japanese Medaka (Youkihi)', ja: '楊貴妃メダカ（改良メダカ）' }, sizeCm: 3.5, bioLoad: 1.2, temp: [14, 26], ph: [6.5, 7.8], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#fb7185', finColor: '#fed7aa', tail: 'solid', prof: { depth: 0.25, belly: 1.05, tail: 'round', tailLen: 0.2, dorsal: 0.3, anal: 0.45, analLong: true, dorsalBack: true, upMouth: true } },
         { id: 'wn_us_rainbow_shiner', cat: 'world_native', shape: 'danio', name: { ko: '북미 레인보우 샤이너', en: 'North American Rainbow Shiner', ja: 'レインボーシャイナー（北米在来）' }, sizeCm: 8.0, bioLoad: 2.6, temp: [15, 24], ph: [6.5, 7.8], flowPref: 'high', diet: 'omnivore', schooling: true, color: '#38bdf8', finColor: '#f43f5e' },
         { id: 'wn_us_flagfish', cat: 'world_native', shape: 'bitterling', name: { ko: '아메리칸 플래그피쉬', en: 'American Flagfish', ja: 'アメリカンフラッグフィッシュ' }, sizeCm: 6.0, bioLoad: 2.0, temp: [18, 25], ph: [6.6, 8.0], flowPref: 'low_med', diet: 'herbivore', schooling: false, color: '#6ee7b7', finColor: '#f87171' },
         { id: 'wn_mm_cpd', cat: 'world_native', shape: 'danio', name: { ko: '셀레스티얼 펄 다니오 (갤럭시)', en: 'Celestial Pearl Danio', ja: 'ミクロラスボラ・ハナビ' }, sizeCm: 2.5, bioLoad: 0.8, temp: [20, 25], ph: [6.2, 7.5], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#1e3a8a', finColor: '#f97316' },
@@ -2959,12 +2959,12 @@
         { id: 'tr_cory_julii', cat: 'tropical', shape: 'cory', name: { ko: '줄리 코리도라스', en: 'Julii Cory', ja: 'コリドラス・ジュリー' }, sizeCm: 5.5, bioLoad: 1.1, temp: [22, 27], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#d6d3d1', finColor: '#cbd5e1' },
         { id: 'tr_cory_bronze', cat: 'tropical', shape: 'cory', name: { ko: '브론즈 코리도라스', en: 'Bronze Cory', ja: 'コリドラス・アエネウス' }, sizeCm: 7.0, bioLoad: 1.4, temp: [20, 26], ph: [6.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#a16207', finColor: '#ca8a04' },
         { id: 'tr_hillstream', cat: 'tropical', shape: 'pleco', name: { ko: '힐스트림 로치', en: 'Hillstream Loach', ja: 'ヒルストリームローチ' }, sizeCm: 6.0, bioLoad: 1.2, temp: [20, 24], ph: [6.5, 7.8], flowPref: 'high', diet: 'herbivore', schooling: false, color: '#78716c', finColor: '#d6d3d1' },
-        { id: 'tr_glass_catfish', cat: 'tropical', shape: 'catfish', name: { ko: '글래스 캣피쉬', en: 'Glass Catfish', ja: 'グラスキャットフィッシュ' }, sizeCm: 8.0, bioLoad: 1.6, temp: [23, 28], ph: [6.5, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#dbe4ee', finColor: '#cbd5e1' },
+        { id: 'tr_glass_catfish', cat: 'tropical', shape: 'catfish', name: { ko: '글래스 캣피쉬', en: 'Glass Catfish', ja: 'グラスキャットフィッシュ' }, sizeCm: 8.0, bioLoad: 1.6, temp: [23, 28], ph: [6.5, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#dbe4ee', finColor: '#cbd5e1', glass: true },
         { id: 'tr_electric_yellow', cat: 'tropical', shape: 'cichlid', name: { ko: '일렉트릭 옐로우 시클리드', en: 'Electric Yellow Cichlid', ja: 'ラビドクロミス・イエロー' }, sizeCm: 10.0, bioLoad: 3.0, temp: [24, 28], ph: [7.5, 8.5], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#facc15', finColor: '#111827' },
         { id: 'tr_oscar', cat: 'tropical', shape: 'cichlid', name: { ko: '오스카 (타이거 오스카)', en: 'Oscar', ja: 'オスカー' }, sizeCm: 30.0, bioLoad: 12.0, temp: [24, 28], ph: [6.0, 7.8], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#57534e', finColor: '#f97316' },
-        { id: 'tr_flowerhorn', cat: 'tropical', shape: 'cichlid', name: { ko: '플라워혼', en: 'Flowerhorn', ja: 'フラワーホーン' }, sizeCm: 30.0, bioLoad: 12.0, temp: [26, 30], ph: [7.0, 8.0], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#f87171', finColor: '#a855f7' },
-        { id: 'tr_ryukin', cat: 'tropical', shape: 'goldfish', name: { ko: '류킨 금붕어', en: 'Ryukin Goldfish', ja: '琉金' }, sizeCm: 15.0, bioLoad: 5.5, temp: [16, 24], ph: [7.0, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f97316', finColor: '#fdba74' },
-        { id: 'tr_ranchu', cat: 'tropical', shape: 'goldfish', name: { ko: '난주 금붕어', en: 'Ranchu Goldfish', ja: 'らんちゅう' }, sizeCm: 14.0, bioLoad: 5.0, temp: [16, 24], ph: [7.0, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#ea580c', finColor: '#fed7aa' },
+        { id: 'tr_flowerhorn', cat: 'tropical', shape: 'cichlid', name: { ko: '플라워혼', en: 'Flowerhorn', ja: 'フラワーホーン' }, sizeCm: 30.0, bioLoad: 12.0, temp: [26, 30], ph: [7.0, 8.0], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#f87171', finColor: '#a855f7', prof: { kok: true } },
+        { id: 'tr_ryukin', cat: 'tropical', shape: 'goldfish', name: { ko: '류킨 금붕어', en: 'Ryukin Goldfish', ja: '琉金' }, sizeCm: 15.0, bioLoad: 5.5, temp: [16, 24], ph: [7.0, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f97316', finColor: '#fdba74', prof: { wen: false, hump: true, depth: 0.68 } },
+        { id: 'tr_ranchu', cat: 'tropical', shape: 'goldfish', name: { ko: '난주 금붕어', en: 'Ranchu Goldfish', ja: 'らんちゅう' }, sizeCm: 14.0, bioLoad: 5.0, temp: [16, 24], ph: [7.0, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#ea580c', finColor: '#fed7aa', prof: { dorsal: 0, wen: true, depth: 0.64 } },
         { id: 'tr_cory_hastatus', cat: 'tropical', shape: 'cory', name: { ko: '하스타투스 코리도라스', en: 'Hastatus Cory (Dwarf Cory)', ja: 'コリドラス・ハステータス' }, sizeCm: 2.5, bioLoad: 0.6, temp: [22, 27], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#cbd5e1', finColor: '#e2e8f0' },
         { id: 'tr_cory_habrosus', cat: 'tropical', shape: 'cory', name: { ko: '하브로수스 코리도라스', en: 'Habrosus Cory', ja: 'コリドラス・ハブロスス' }, sizeCm: 2.5, bioLoad: 0.6, temp: [22, 26], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#d6d3d1', finColor: '#e7e5e4' },
         { id: 'tr_cory_albino', cat: 'tropical', shape: 'cory', name: { ko: '알비노 코리도라스', en: 'Albino Cory', ja: 'アルビノコリドラス' }, sizeCm: 6.5, bioLoad: 1.4, temp: [21, 27], ph: [6.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fde2e4', finColor: '#fecdd3' },
@@ -2973,7 +2973,7 @@
         { id: 'tr_diamond_tetra', cat: 'tropical', shape: 'tetra', name: { ko: '다이아몬드 테트라', en: 'Diamond Tetra', ja: 'ダイヤモンドテトラ' }, sizeCm: 6.0, bioLoad: 1.6, temp: [24, 28], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#cbd5e1', finColor: '#ddd6fe' },
         { id: 'tr_headtail', cat: 'tropical', shape: 'tetra', name: { ko: '헤드앤테일라이트 테트라', en: 'Head and Tail Light Tetra', ja: 'テトラ・オセラファー' }, sizeCm: 5.0, bioLoad: 1.2, temp: [22, 28], ph: [6.0, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e2e8f0', finColor: '#f1f5f9' },
         { id: 'tr_black_skirt', cat: 'tropical', shape: 'tetra', name: { ko: '블랙 테트라 (블랙스커트)', en: 'Black Skirt Tetra', ja: 'ブラックテトラ' }, sizeCm: 5.5, bioLoad: 1.4, temp: [20, 26], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#94a3b8', finColor: '#1f2937' },
-        { id: 'tr_threadfin', cat: 'tropical', shape: 'danio', name: { ko: '쓰레드핀 레인보우', en: 'Threadfin Rainbowfish', ja: 'ニューギニアレインボー（イリアテリナ）' }, sizeCm: 4.0, bioLoad: 0.8, temp: [24, 29], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fef3c7', finColor: '#ef4444' },
+        { id: 'tr_threadfin', cat: 'tropical', shape: 'danio', name: { ko: '쓰레드핀 레인보우', en: 'Threadfin Rainbowfish', ja: 'ニューギニアレインボー（イリアテリナ）' }, sizeCm: 4.0, bioLoad: 0.8, temp: [24, 29], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fef3c7', finColor: '#ef4444', threads: true },
         { id: 'tr_blueeye', cat: 'tropical', shape: 'danio', name: { ko: '포크테일 블루아이', en: 'Forktail Blue-eye', ja: 'フォークテールブルーアイ' }, sizeCm: 4.0, bioLoad: 0.8, temp: [24, 28], ph: [7.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fde68a', finColor: '#facc15' },
         { id: 'tr_apisto_agassizii', cat: 'tropical', shape: 'cichlid', name: { ko: '아피스토그라마 아가시지', en: 'Agassizii Dwarf Cichlid', ja: 'アピストグラマ・アガシジィ' }, sizeCm: 7.0, bioLoad: 2.0, temp: [24, 29], ph: [5.5, 7.0], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#fcd34d', finColor: '#f97316' },
         { id: 'tr_redtail_shark', cat: 'tropical', shape: 'barb', name: { ko: '레드테일 블랙샤크', en: 'Red-tailed Black Shark', ja: 'レッドテールブラックシャーク' }, sizeCm: 12.0, bioLoad: 4.0, temp: [22, 27], ph: [6.5, 7.5], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#111827', finColor: '#dc2626' },
@@ -5754,7 +5754,7 @@
         const ck = `${sp.id}|${sex}|${adult ? 1 : 0}|${pf}`;
         if (!_sexLook.has(ck)) {
           const T = sexTraits(sp, sex, adult, pf);
-          const o = (T.prof || T.color || T.fin || T.marks || T.plain) ? Object.assign({}, sp, { _prof: T.prof || undefined, _marks: T.marks || undefined, _plain: !!T.plain, color: T.color || sp.color, finColor: T.fin || sp.finColor }) : sp;
+          const o = (T.prof || T.color || T.fin || T.marks || T.plain || sp.threads) ? Object.assign({}, sp, { _sex: sex, _prof: T.prof || undefined, _marks: T.marks || undefined, _plain: !!T.plain, color: T.color || sp.color, finColor: T.fin || sp.finColor }) : sp;
           _sexLook.set(ck, { sp: o, scale: T.scale });
         }
         return _sexLook.get(ck);
@@ -6653,7 +6653,7 @@
         crucian:    { depth: 0.44, belly: 1.0, tail: 'fork', tailLen: 0.24, dorsal: 0.42, anal: 0.32, dorsalLong: true },
         sleeper:    { depth: 0.27, belly: 0.9, tail: 'round', tailLen: 0.2, dorsal: 0.4, anal: 0.35, twoDorsal: true, bigHead: true, bigMouth: true, flatBelly: true, eyeTop: true },
         snakehead:  { depth: 0.21, belly: 1.0, tail: 'round', tailLen: 0.16, dorsal: 0.3, anal: 0.3, dorsalLong: true, analLong: true },
-        arowana:    { depth: 0.24, belly: 0.95, tail: 'round', tailLen: 0.17, dorsal: 0.42, anal: 0.55, dorsalLong: true, analLong: true, bigMouth: true, barbels: true, flatBelly: true }
+        arowana:    { depth: 0.26, belly: 1.0, tail: 'round', tailLen: 0.16, dorsal: 0.32, anal: 0.42, dorsalLong: true, analLong: true, finsBack: true, bigMouth: true, upMouth: true, barbels: 'chin' }
       };
 
       // =========================================================================
@@ -6937,8 +6937,9 @@
         const bodyPath = () => {
           ctx.beginPath();
           ctx.moveTo(nx, noseY);
-          ctx.bezierCurveTo(nx - (prof.snoutDown ? 0.06 * L : 0), -D * 0.3, peakX + 0.26 * L, -D * 0.5, peakX, -D * 0.5);
-          ctx.bezierCurveTo(peakX - 0.26 * L, -D * 0.5, pX + 0.14 * L, -pd * 0.6, pX, -pd / 2);
+          const hp = prof.hump ? 0.62 : 0.5;   // ryukin: the back rises steeply behind the head
+          ctx.bezierCurveTo(nx - (prof.snoutDown ? 0.06 * L : 0), -D * (prof.hump ? 0.5 : 0.3), peakX + 0.26 * L, -D * hp, peakX, -D * hp);
+          ctx.bezierCurveTo(peakX - 0.26 * L, -D * hp, pX + 0.14 * L, -pd * 0.6, pX, -pd / 2);
           ctx.lineTo(pX, pd / 2);
           if (prof.flatBelly) {
             ctx.bezierCurveTo(pX + 0.2 * L, pd * 0.7, -0.1 * L, D * 0.44, 0.15 * L, D * 0.44);
@@ -7054,8 +7055,9 @@
         // ---- dorsal / anal / pelvic fins ----
         ctx.beginPath();
         if (prof.dorsalLong) {
-          ctx.moveTo(0.18 * L, -D * 0.47);
-          ctx.bezierCurveTo(0.06 * L, -D * (0.5 + prof.dorsal), -0.3 * L, -D * (0.5 + prof.dorsal * 1.05), pX - (sp.shape === 'betta' ? 0.14 * L : 0), -pd * 0.5 - D * prof.dorsal * 0.35);
+          const ds = prof.finsBack ? -0.14 * L : 0.18 * L;   // arowana: dorsal and anal start far back, near the tail
+          ctx.moveTo(ds, -D * (prof.finsBack ? 0.42 : 0.47));
+          ctx.bezierCurveTo(ds - 0.12 * L, -D * (0.5 + prof.dorsal), Math.min(-0.3 * L, ds - 0.2 * L), -D * (0.5 + prof.dorsal * 1.05), pX - (sp.shape === 'betta' ? 0.14 * L : 0), -pd * 0.5 - D * prof.dorsal * 0.35);
           ctx.lineTo(pX + 0.06 * L, -pd * 0.55);
         } else if (prof.twoDorsal) {
           ctx.moveTo(0.12 * L, -D * 0.48);
@@ -7063,17 +7065,19 @@
           ctx.moveTo(-0.08 * L, -D * 0.45);
           ctx.quadraticCurveTo(-0.2 * L, -D * (0.5 + prof.dorsal * 0.9), -0.3 * L, -D * 0.36);
         } else if (prof.dorsal > 0) {
-          ctx.moveTo(0.14 * L, -D * 0.48);
-          ctx.quadraticCurveTo(0.02 * L, -D * (0.5 + prof.dorsal * 1.05), -0.11 * L, -D * (0.5 + prof.dorsal));
-          ctx.lineTo(-0.16 * L, -D * 0.44);
+          const dx = prof.dorsalBack ? -0.24 * L : 0;   // medaka: a small dorsal fin far back on a flat back
+          ctx.moveTo(0.14 * L + dx, -D * 0.48);
+          ctx.quadraticCurveTo(0.02 * L + dx, -D * (0.5 + prof.dorsal * 1.05), -0.11 * L + dx, -D * (0.5 + prof.dorsal));
+          ctx.lineTo(-0.16 * L + dx, -D * 0.44);
         }
         ctx.closePath();
         fillFin(0.8);
 
         ctx.beginPath();
         if (prof.analLong) {
-          ctx.moveTo(0.14 * L, D * 0.47 * b);
-          ctx.bezierCurveTo(0.0, D * (0.5 + prof.anal), -0.3 * L, D * (0.5 + prof.anal * 1.05), pX - (sp.shape === 'betta' ? 0.14 * L : 0), pd * 0.5 + D * prof.anal * 0.4);
+          const as = prof.finsBack ? -0.1 * L : 0.14 * L;
+          ctx.moveTo(as, D * 0.47 * b);
+          ctx.bezierCurveTo(as - 0.14 * L, D * (0.5 + prof.anal), Math.min(-0.3 * L, as - 0.2 * L), D * (0.5 + prof.anal * 1.05), pX - (sp.shape === 'betta' ? 0.14 * L : 0), pd * 0.5 + D * prof.anal * 0.4);
           ctx.lineTo(pX + 0.05 * L, pd * 0.55);
         } else if (prof.anal > 0 && !sp._marks?.gono) {
           ctx.moveTo(-0.02 * L, D * 0.47 * b);
@@ -7089,6 +7093,10 @@
         ctx.lineTo(0.03 * L, D * 0.46 * b);
         ctx.closePath();
         fillFin(0.7);
+        if (sp.threads && sp._sex !== 'f') {   // threadfin rainbow: thread-like rays trailing from dorsal and anal fins
+          ctx.strokeStyle = finStyle(0.9); ctx.lineWidth = Math.max(0.6, lw * 0.8);
+          [[-0.1, -1], [-0.16, -1], [-0.12, 1], [-0.2, 1]].forEach(([x0, dir], i) => { ctx.beginPath(); ctx.moveTo(x0 * L, dir * D * (0.5 + (dir < 0 ? prof.dorsal : prof.anal) * 0.8)); ctx.quadraticCurveTo((x0 - 0.2) * L, dir * D * (0.9 + 0.15 * i), (x0 - 0.42) * L, dir * D * (0.75 + Math.sin(phase + i) * 0.08)); ctx.stroke(); });
+        }
         if (prof.feelers) {
           ctx.strokeStyle = finStyle(0.85);
           ctx.lineWidth = lw * 1.1;
@@ -7115,6 +7123,13 @@
         }
 
         // ---- body ----
+        if (prof.kok) {   // flowerhorn: the big nuchal hump rising out of the forehead (drawn first, the body overlaps its base)
+          ctx.beginPath(); ctx.ellipse(0.27 * L, -D * 0.42, 0.17 * L, D * 0.3, -0.3, 0, Math.PI * 2);
+          ctx.fillStyle = shade(body, -0.05); ctx.fill();
+          ctx.strokeStyle = shade(body, -0.5, 0.45); ctx.lineWidth = lw; ctx.stroke();
+        }
+        const ga0 = ctx.globalAlpha;
+        if (sp.glass) ctx.globalAlpha = ga0 * 0.38;   // glass catfish: a see-through body
         bodyPath();
         const g = ctx.createLinearGradient(0, -D / 2, 0, D / 2);
         g.addColorStop(0, shade(body, -0.34));
@@ -7170,6 +7185,14 @@
         ctx.stroke();
         if (sp._marks) drawSexMarks(ctx, sp._marks, { L, D, b, lw, bodyPath, fin, body });
 
+        if (sp.glass) {
+          ctx.globalAlpha = ga0;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.85)'; ctx.lineWidth = Math.max(0.6, lw);
+          ctx.beginPath(); ctx.moveTo(0.22 * L, -D * 0.02); ctx.lineTo(pX + 0.02 * L, 0); ctx.stroke();   // spine
+          ctx.lineWidth = Math.max(0.4, lw * 0.55);
+          for (let k = 0; k < 14; k++) { const x = 0.16 * L - k * 0.045 * L; ctx.beginPath(); ctx.moveTo(x, -D * 0.02); ctx.lineTo(x - 0.03 * L, -D * 0.26); ctx.moveTo(x, 0); ctx.lineTo(x - 0.03 * L, D * 0.24); ctx.stroke(); }
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.95)'; ctx.beginPath(); ctx.ellipse(0.27 * L, D * 0.08, 0.08 * L, D * 0.18, 0, 0, Math.PI * 2); ctx.fill();   // silvery organ sac behind the head
+        }
         // ---- head details ----
         if (prof.wen) {
           ctx.fillStyle = mixColor('#f97316', '#dc2626', 0.45, 0.95);
@@ -7199,16 +7222,19 @@
         const er = Math.max(0.9, L * 0.042 * (prof.bigEye ? 1.7 : 1));
         const ex = (prof.bigHead ? 0.34 : 0.37) * L;
         const ey = -D * (prof.eyeTop ? 0.32 : (prof.armored || prof.flatBelly ? 0.2 : (prof.depth > 0.7 ? 0.05 : 0.1)));
-        const ring = sp.id === 'tr_rummynose' || sp.id === 'tr_cardinal' ? '#ef4444' : mixColor(body, '#e7e5e4', 0.6);
+        const ring = sp.id === 'tr_rummynose' || sp.id === 'tr_cardinal' ? '#ef4444' : (sp.id === 'tr_blueeye' ? '#38bdf8' : mixColor(body, '#e7e5e4', 0.6));
         drawFishEye(ctx, ex, ey, er, sp.redEye ? '#fecdd3' : ring);
         if (sp.redEye) { ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(ex + er * 0.08, ey, er * 0.6, 0, Math.PI * 2); ctx.fill(); }   // albino: red eye
         ctx.strokeStyle = shade(body, -0.55, 0.7);
         ctx.lineWidth = lw;
         ctx.beginPath();
-        ctx.moveTo(nx, noseY + D * 0.02);
-        ctx.lineTo(nx - L * (prof.bigMouth ? 0.12 : 0.05), noseY + D * (prof.bigMouth ? 0.1 : 0.05));
+        if (prof.upMouth) { ctx.moveTo(nx, noseY - D * 0.02); ctx.lineTo(nx - L * (prof.bigMouth ? 0.16 : 0.06), noseY - D * (prof.bigMouth ? 0.2 : 0.1)); }   // mouth opening upward
+        else { ctx.moveTo(nx, noseY + D * 0.02); ctx.lineTo(nx - L * (prof.bigMouth ? 0.12 : 0.05), noseY + D * (prof.bigMouth ? 0.1 : 0.05)); }
         ctx.stroke();
-        if (prof.barbels) {
+        if (prof.barbels === 'chin') {   // arowana: a pair of barbels at the tip of the lower jaw, pointing forward and up
+          ctx.strokeStyle = shade(body, -0.1, 0.9); ctx.lineWidth = Math.max(0.6, lw * 0.9);
+          [0, 0.03].forEach(dy => { ctx.beginPath(); ctx.moveTo(nx - L * 0.01, noseY + D * (0.04 + dy)); ctx.quadraticCurveTo(nx + L * 0.07, noseY - D * 0.02, nx + L * 0.1, noseY - D * (0.28 + dy * 2)); ctx.stroke(); });
+        } else if (prof.barbels) {
           const long = prof.barbels === 'long';
           ctx.strokeStyle = shade(body, 0.35, 0.85);
           ctx.lineWidth = lw * 0.8;
