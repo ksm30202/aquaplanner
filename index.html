@@ -2007,6 +2007,7 @@
         <button id="btnTrim" class="ta-btn" type="button">✂️ 트리밍</button>
         <button id="btnFilterClean" class="ta-btn" type="button">🧰 여과기</button>
         <button id="btnBacteria" class="ta-btn" type="button">🧪 박테리아</button>
+        <button id="btnTreat" class="ta-btn has-trim" type="button" hidden>💊 치료</button>
         <button id="btnTimeOpen" class="ta-btn" type="button">⏱️ 시간</button>
         <button id="btnPreview" class="ta-btn" type="button">📅 미리보기</button>
       </div>
@@ -2014,6 +2015,7 @@
         <div class="photo-bar-head"><b id="txtTimeTitle">⏱️ 시간</b><button type="button" class="sel-btn" data-time-close="1" aria-label="close">✕</button></div>
         <button id="btnRealTime" class="rt-toggle" type="button"></button>
         <button id="btnBreeding" class="rt-toggle" type="button"></button>
+        <button id="btnRealMode" class="rt-toggle" type="button"></button>
         <label class="photo-row"><span id="txtPhotoLabel">💡 조명 타이머</span><select id="selPhoto" class="filter-select"></select></label>
         <div class="pv-steps">
           <button id="btnStep1" data-step="1" type="button">+1시간</button>
@@ -2076,7 +2078,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r80</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r81</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2249,7 +2251,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r80';
+    window.APP_VERSION = '2026.12.02-r81';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2952,6 +2954,9 @@
         fishSex: {},        // per individual (same keys as fishAge): 'm' | 'f'
         fishBorn: {},       // individuals born in this tank (key → tank day), so Day 1 can take them back out
         breeding: true,     // pairs breed when conditions are right
+        fishSick: {},       // key → { t: 'ich' | 'fin' | 'fungus', sev: 0–1, d: day it started }
+        realMode: false,    // off: sickness never kills (it stops at "serious"); on: neglected sick fish can die
+        treatUntil: 0,      // tank day the current treatment course runs to
 
         hardscapeItems: [
           { uid: 'hs_1', id: 'dw_branch', nx: 0.30, ny: 0.84 },
@@ -3422,6 +3427,25 @@
                 ? '生態バランス良好！水温・pH・溶存酸素・水流・混泳条件が安定しています。'
                 : '완벽한 생태 밸런스! 수온, pH, 용존산소, 여과 순환 및 생물 합사 조건이 안정적입니다.')
           });
+        }
+        // sickness
+        {
+          const S = state.fishSick || {}, keys = Object.keys(S);
+          if (keys.length) {
+            const byT = {}; keys.forEach(k => { const x = S[k]; (byT[x.t] = byT[x.t] || []).push(x.sev); });
+            const treated = (state.treatUntil || 0) >= state.simDay;
+            Object.entries(byT).forEach(([tp, arr]) => {
+              const worst = Math.max(...arr);
+              const how = { ich: L('수온을 하루 1°C씩 28–30°C까지 올리고 백점병 약을 규정량 넣으세요(새우·달팽이는 약에 약하니 따로 옮기기)', 'raise the heat 1°C a day to 28–30°C and dose a white-spot remedy (move shrimp and snails out first)', '水温を1日1°Cずつ28–30°Cに上げ、白点病の薬を規定量（エビ・貝は別の容器へ）'),
+                fin: L('환수로 수질을 먼저 잡고, 낫지 않으면 항균제로 약욕하세요', 'fix the water with water changes first; if it doesn\'t heal, use an antibacterial bath', '換水で水質を整え、治らなければ抗菌剤で薬浴'),
+                fungus: L('아픈 개체를 격리해 수생균 약으로 약욕하고 바닥을 청소하세요', 'move the sick fish to a hospital tank, treat for fungus, and clean the substrate', '病魚を隔離して水カビ用の薬で薬浴し、底床を掃除') }[tp];
+              diagnostics.push({ level: worst >= 0.6 && !treated ? 'bad' : 'warn', text: L(`🤒 ${sickName(tp)} ${arr.length}마리${treated ? ' · 치료 중' : ''}. ${how}. 💊 치료 버튼으로 진행할 수 있어요.`, `🤒 ${sickName(tp)}: ${arr.length}${treated ? ' · being treated' : ''}. ${how}. Use 💊 Treat to do it.`, `🤒 ${sickName(tp)} ${arr.length}匹${treated ? ' · 治療中' : ''}。${how}。💊 治療ボタンで行えます。`) });
+            });
+            if (state.realMode && Math.max(...keys.map(k => S[k].sev)) >= 0.7) diagnostics.push({ level: 'bad', text: L('☠️ 현실 모드: 병이 깊은 개체가 있어요. 치료하지 않으면 며칠 안에 죽을 수 있어요.', '☠️ Real mode: some fish are seriously ill and may die within days without treatment.', '☠️ リアルモード：重い病気の個体がいます。治療しないと数日で死ぬことがあります。') });
+          } else if (!isTankEmpty()) {
+            const ts = tankStress();
+            if (ts.s >= 0.35) diagnostics.push({ level: 'warn', text: L(`😰 물고기 스트레스가 높아 병에 걸리기 쉬워요(${ts.why.join('·')}). 원인을 먼저 해결하세요.`, `😰 Fish are stressed and likely to fall sick (${ts.why.join(', ')}). Fix the cause first.`, `😰 魚のストレスが高く病気になりやすい状態です（${ts.why.join('・')}）。原因を先に解決してください。`) });
+          }
         }
         // breeding: which pairs can breed now, and what is stopping the others
         if (state.breeding !== false) Object.entries(state.stockCounts).forEach(([sid, cnt]) => {
@@ -4923,7 +4947,7 @@
         state.lastRealTs = now;
         runHours(Math.min(dh, 24 * 14));
         updateAllDisplays();
-        flushBirths();
+        flushBirths(); flushHealth();
       }
       // the moment a tank gets its first plant / decor / animal is its set-up time: Day 1 00:00
       function markSetup() {
@@ -4948,7 +4972,7 @@
         if (dh > cap) parts.push(L('(최대 14일까지만 반영)', '(capped at 14 days)', '（最大14日まで反映）'));
         parts.push(`NO₃ ${Math.round(before.no3)}→${Math.round(state.nitrate)}ppm · ${L('이끼', 'algae', 'コケ')} ${Math.round(before.algae)}→${Math.round(state.algaeLevel)}%`);
         if (state.nitrate >= 40) parts.push(L('💧 환수가 필요해 보여요', '💧 Time for a water change', '💧 換水が必要そうです'));
-        { const bt = flushBirths(true); if (bt) parts.push(bt); }
+        { const bt = flushBirths(true); if (bt) parts.push(bt); const ht = flushHealth(true); if (ht) parts.push(ht); }
         setTimeout(() => showToast(parts.join('\n'), state.nitrate >= 40 ? 'warn' : 'ok'), 600);
       }
 
@@ -4963,7 +4987,7 @@
         state._pvVer = (state._pvVer || 0) + 1;
         calculateEcosystem();
         updateAllDisplays();
-        flushBirths();
+        flushBirths(); flushHealth();
       }
 
       function simStepHours(step) {
@@ -4973,7 +4997,7 @@
         const extraDays = Math.floor(totalHours / 24);
         state.simDay += extraDays;
         state.simHour = totalHours % 24;
-        for (let d = 0; d < extraDays; d++) breedDay();
+        for (let d = 0; d < extraDays; d++) { breedDay(); diseaseDay(); }
 
         const cycleGain = step * (0.35 + Math.min(1.2, state.computed.bioCapacity * 0.015));
         state.cycleMaturity = Math.min(100, Number((state.cycleMaturity + cycleGain).toFixed(1)));
@@ -5051,7 +5075,7 @@
           if (h === 'cory' || h === 'loach' || h === 'sifter' || h === 'burrower') stirrers += cnt;
         });
         const D = state.detritus || 0;
-        const produced = (load / netL) * 1.5 * step + leftoverCount * 0.02 * step;
+        const produced = (load / Math.max(1, state.computed.effectiveCapacity || netL / 3)) * 0.24 * step + leftoverCount * 0.02 * step;   // a tank stocked to ~70% settles near 30% mulm if never siphoned
         const rot = D * 0.004;                                                   // per hour, back into the ammonia pool
         const picked = (pickers / Math.max(1, netL / 30)) * 0.05 * (D / (D + 10)) * step;
         const flowF = Math.min(1.5, (state.computed.turnover || 0) / 6) * (1 + Math.min(1, stirrers * 0.15)) * (1 + (state._wave ? 0.8 * Math.min(1, state._wave.S || 0.5) : 0));
@@ -5226,6 +5250,7 @@
         if (rule.cave && !(state._hardNorm || []).some(x => x.cave)) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
         if (n >= rule.cap) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
         if ((env.stockingPct || 0) >= 130) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));
+        if (Object.keys(state.fishSick || {}).some(k => k.startsWith(sp.id + '_'))) out.push(L('병든 개체가 있어요', 'some are sick', '病気の個体がいます'));
         return out;
       }
       // hiding places for eggs & young: fine-leaved and floating plants, moss, carpets
@@ -5287,6 +5312,117 @@
         syncEntitiesWithStock(); calculateEcosystem(); renderSelectionBar(); renderHomeStock(true);
         if (!asText) showToast(txt, 'ok');
         return txt;
+      }
+
+      // ---- sickness: stress from water, crowding, temperature and new arrivals → white spot, fin rot, fungus.
+      // a simple game model for learning care habits, not a veterinary diagnosis
+      const canSicken = (sp) => !isInvert(sp) && sp.cat !== 'turtle' && sp.shape !== 'axolotl';
+      const SICK_NAME = { ich: ['백점병', 'white spot (ich)', '白点病'], fin: ['지느러미 썩음병', 'fin rot', '尾ぐされ病'], fungus: ['솜털병(수생균)', 'fungus', '水カビ病'] };
+      const sickName = (t) => loc({ ko: SICK_NAME[t][0], en: SICK_NAME[t][1], ja: SICK_NAME[t][2] });
+      const SICK_GROW = { ich: 0.07, fin: 0.05, fungus: 0.06 }, SICK_HEAL = { ich: 0.02, fin: 0.09, fungus: 0.05 };
+      function tankStress() {
+        const c = state.computed || {};
+        const out = []; let s = 0;
+        const add = (v, why) => { if (v > 0.01) { s += v; out.push(why); } };
+        add(Math.min(0.6, (state.ammonia - 0.2) * 1.0), L('암모니아', 'ammonia', 'アンモニア'));
+        add(Math.min(0.6, (state.nitrite - 0.2) * 1.0), L('아질산', 'nitrite', '亜硝酸'));
+        add(Math.max(0, (state.nitrate - 40) / 100), L('질산염', 'nitrate', '硝酸塩'));
+        add(c.dissolvedO2 != null && c.dissolvedO2 < 4 ? (4 - c.dissolvedO2) * 0.2 : 0, L('산소 부족', 'low oxygen', '酸素不足'));
+        add(Math.max(0, ((c.stockingPct || 0) - 110) / 150), L('과밀', 'overcrowding', '過密'));
+        add(Math.max(0, ((state.detritus || 0) - 60) / 120), L('바닥 찌꺼기', 'dirty substrate', '底床の汚れ'));
+        add(Math.max(0, ((state.filterClog || 0) - 0.6) * 0.5), L('여과기 막힘', 'clogged filter', 'ろ過器の詰まり'));
+        return { s: Math.min(1.5, s), why: out };
+      }
+      function fishStress(sp, key, base) {
+        let s = base.s; const why = base.why.slice();
+        const T = state.computed?.temp;
+        if (T != null && (T < sp.temp[0] || T > sp.temp[1])) { s += Math.min(0.5, 0.12 * Math.max(sp.temp[0] - T, T - sp.temp[1])); why.push(L('수온', 'temperature', '水温')); }
+        const a = state.fishAge?.[key];
+        if (a != null && a >= 0 && a < 7 && !(key in (state.fishBorn || {})) && state.simDay - a > 3) { s += 0.25; why.push(L('새로 들임(격리 안 함)', 'new arrival (not quarantined)', '新入り（隔離なし）')); }
+        return { s, why };
+      }
+      function sickCount() { return Object.keys(state.fishSick || {}).length; }
+      function diseaseDay() {
+        if (state.previewDays) return;
+        if (!state.fishSick || typeof state.fishSick !== 'object') state.fishSick = {};
+        const base = tankStress();
+        Object.keys(state.fishSick).forEach(k => { const sp = SPECIES.find(x => k.startsWith(x.id + '_') && /^\d+$/.test(k.slice(x.id.length + 1))); if (!sp || !canSicken(sp) || Number(k.slice(sp.id.length + 1)) >= (state.stockCounts[sp.id] || 0)) delete state.fishSick[k]; });
+        const treated = (state.treatUntil || 0) >= state.simDay;
+        let fishN = 0; const ichN = Object.values(state.fishSick).filter(x => x.t === 'ich').length;
+        Object.entries(state.stockCounts).forEach(([sid, cnt]) => { const sp = SPECIES.find(x => x.id === sid); if (sp && canSicken(sp)) fishN += cnt; });
+        const dead = [];
+        Object.entries(state.stockCounts).forEach(([sid, cnt]) => {
+          const sp = SPECIES.find(x => x.id === sid); if (!sp || !canSicken(sp)) return;
+          for (let i = 0; i < cnt; i++) {
+            const key = `${sid}_${i}`;
+            const st = fishStress(sp, key, base);
+            const cur = state.fishSick[key];
+            if (cur) {
+              const good = st.s < 0.2 ? 0.04 : 0;
+              cur.sev = cur.sev + SICK_GROW[cur.t] + st.s * 0.12 - SICK_HEAL[cur.t] - good - (treated ? 0.25 : 0);
+              if (cur.sev <= 0) { delete state.fishSick[key]; (state._cured = state._cured || []).push(sid); continue; }
+              if (cur.sev >= 1 && state.realMode) { dead.push([key, cur.t]); continue; }
+              cur.sev = Math.min(state.realMode ? 1 : 0.85, cur.sev);
+              if (cur.t === 'fin' && cur.sev > 0.5 && st.s > 0.3 && Math.random() < 0.05) cur.t = 'fungus';   // torn fins catch fungus in dirty water
+              continue;
+            }
+            if (treated) continue;
+            const newbie = st.why.some(w => /새로|new arrival|新入り/.test(w));
+            const pIch = (newbie ? 0.02 : 0) * (1 + st.s) + (ichN && fishN ? 0.06 * ichN / fishN : 0) * (0.5 + st.s);
+            const pFin = st.s > 0.25 ? 0.012 * st.s : 0;
+            const pFun = st.s > 0.4 ? 0.006 * st.s : 0;
+            const r = Math.random();
+            const t = r < pIch ? 'ich' : (r < pIch + pFin ? 'fin' : (r < pIch + pFin + pFun ? 'fungus' : null));
+            if (t) { state.fishSick[key] = { t, sev: 0.15, d: state.simDay }; (state._sickNew = state._sickNew || []).push(sid); }
+          }
+        });
+        // deaths (real mode only): take them out, and the body fouls the water until it is found
+        dead.forEach(([key, t]) => {
+          const sid = key.slice(0, key.lastIndexOf('_')); const sp = SPECIES.find(x => x.id === sid);
+          removeIndividual(key);
+          state.detritus = Math.min(100, (state.detritus || 0) + 2 + (sp?.bioLoad || 1));
+          state.ammonia = Math.min(8, state.ammonia + 0.05 * (sp?.bioLoad || 1) / Math.max(1, (state.computed.netL || 60) / 60));
+          (state._deaths = state._deaths || []).push({ sid, t });
+        });
+      }
+      function flushHealth(asText) {
+        const parts = [];
+        const D = state._deaths || [], N = state._sickNew || [], C = state._cured || [];
+        state._deaths = []; state._sickNew = []; state._cured = [];
+        const nm = (sid) => loc(SPECIES.find(x => x.id === sid)?.name).split(' (')[0].split('（')[0];
+        const group = (arr, f) => { const m = {}; arr.forEach(x => { const k = f(x); m[k] = (m[k] || 0) + 1; }); return Object.entries(m); };
+        if (D.length) parts.push('🪦 ' + group(D, d => d.sid).map(([sid, n]) => L(`${nm(sid)} ${n}마리가 죽었어요`, `${n} ${nm(sid)} died`, `${nm(sid)} ${n}匹が死にました`)).join(', ') + L(' — 병을 오래 방치했어요', ' — the sickness went untreated too long', ' — 病気を長く放置しました'));
+        if (N.length) parts.push('🤒 ' + group(N, x => x).map(([sid, n]) => L(`${nm(sid)} ${n}마리가 병에 걸렸어요`, `${n} ${nm(sid)} fell sick`, `${nm(sid)} ${n}匹が病気になりました`)).join(', '));
+        if (C.length) parts.push('💚 ' + L(`${C.length}마리가 나았어요`, `${C.length} recovered`, `${C.length}匹が回復しました`));
+        if (!parts.length) return '';
+        const txt = parts.join('\n');
+        parts.forEach(t => { state.logs.unshift(`[Day ${state.simDay}] ${t}`); }); if (state.logs.length > 40) state.logs.length = 40;
+        if (D.length) { syncEntitiesWithStock(); renderSelectionBar(); renderHomeStock(true); }
+        calculateEcosystem(); updateAllDisplays();
+        if (!asText) showToast(txt, D.length ? 'warn' : (N.length ? 'warn' : 'ok'));
+        return txt;
+      }
+      // a small mark per sickness, drawn over the fish in its own (facing-right) frame
+      function drawSickMarks(ctx, key, len, sick) {
+        let x = 0; for (let i = 0; i < key.length; i++) x = (x * 31 + key.charCodeAt(i)) >>> 0;
+        const r = () => ((x = (x * 1103515245 + 12345) >>> 0) / 4294967296);
+        const k = Math.max(0.25, sick.sev);
+        ctx.save();
+        if (sick.t === 'ich') {             // white grains of salt over body and fins
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          const n = Math.round(4 + k * 14);
+          for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()); ctx.beginPath(); ctx.arc(Math.cos(a) * d * len * 0.42 - len * 0.05, Math.sin(a) * d * len * 0.15, Math.max(0.9, len * 0.028), 0, Math.PI * 2); ctx.fill(); }
+        } else if (sick.t === 'fin') {      // frayed, reddened tail edge
+          ctx.strokeStyle = `rgba(220, 38, 38, ${0.45 + k * 0.4})`; ctx.lineWidth = Math.max(0.8, len * 0.03);
+          ctx.beginPath();
+          for (let i = 0; i <= 6; i++) { const yy = (-0.22 + i * 0.073) * len; const xx = -len * (0.5 + (i % 2 ? 0.02 : 0.08 * k)); if (i) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); }
+          ctx.stroke();
+        } else {                            // cotton tufts
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+          const n = Math.round(2 + k * 3);
+          for (let i = 0; i < n; i++) { const cx = (r() - 0.6) * len * 0.6, cy = -len * (0.08 + r() * 0.08); for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.arc(cx + (r() - 0.5) * len * 0.08, cy + (r() - 0.5) * len * 0.06, Math.max(0.8, len * (0.03 + k * 0.03)), 0, Math.PI * 2); ctx.fill(); } }
+        }
+        ctx.restore();
       }
 
       // females of the showy species are plainer (guppy, betta, gourami, swordtail, paradise fish, bitterling in colour)
@@ -5968,7 +6104,8 @@
           }
           const susc = sp.flowPref === 'high' ? 0.35 : (sp.flowPref === 'low' ? 1 : 0.6);
           const pulse = 0.78 + 0.28 * Math.sin(ent.phase);
-          const spd = ent.speed * (targetPellet ? 1 : nightSlow);
+          const sk = state.fishSick?.[ent.key];
+          const spd = ent.speed * (targetPellet ? 1 : nightSlow) * (sk ? 1 - 0.55 * Math.min(1, sk.sev) : 1);   // sick fish hang about and swim slowly
           const vx = Math.cos(ent.angle) * spd * pulse * dt;
           const vy = Math.sin(ent.angle) * spd * 0.65 * pulse * dt + Math.sin(ent.phase * 0.6) * 0.00035 * dt;
           ent.nx += vx + fw.vx * 0.0011 * susc * dt;
@@ -8942,6 +9079,7 @@
           if (fem && !isInvert(ent.sp) && ent.sp.cat !== 'turtle') ctx.scale(0.96, 1.1);   // females are fuller-bodied
           if (ageNow != null && ageNow < 0) ctx.globalAlpha *= 0.85;                      // fry are see-through
           drawFishIllustration(ctx, fem ? femaleLook(ent.sp) : ent.sp, fishLen, fishLen * 3, ent.phase);
+          { const sk = state.fishSick?.[ent.key]; if (sk) drawSickMarks(ctx, ent.key, fishLen, sk); }
           ctx.restore();
           fishHits.push({ id: ent.sp.id, key: ent.key, x: px, y: py - by * lift, r: Math.max(fishLen * 0.55, 12) });
           if (state.selectedFishId === ent.sp.id) {
@@ -10534,7 +10672,7 @@
         state.plantCounts = {};
         state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
         state.stockCounts = { ...p.fish };
-        state.fishSex = {}; state.fishBorn = {};
+        state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.treatUntil = 0;
         state.pellets = []; state._poops = [];
         state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0;
         state.cycleMaturity = 100;
@@ -12031,6 +12169,10 @@
           ? L('🐣 번식 켜짐 · 조건이 맞는 암수는 새끼를 낳아요', '🐣 Breeding on · pairs breed when conditions are right', '🐣 繁殖オン · 条件が合うペアは子を産みます')
           : L('🚫 번식 꺼짐 · 마릿수가 늘지 않아요', '🚫 Breeding off · numbers stay as they are', '🚫 繁殖オフ · 数は増えません');
         document.getElementById('btnBreeding').classList.toggle('off', state.breeding === false);
+        document.getElementById('btnRealMode').textContent = state.realMode
+          ? L('☠️ 현실 모드 켜짐 · 병을 오래 방치하면 죽을 수 있어요', '☠️ Real mode on · fish left sick too long can die', '☠️ リアルモード オン · 病気を放置すると死ぬことがあります')
+          : L('🛡️ 현실 모드 꺼짐 · 병이 깊어져도 죽지 않아요', '🛡️ Real mode off · sick fish never die', '🛡️ リアルモード オフ · 病気が重くても死にません');
+        document.getElementById('btnRealMode').classList.toggle('off', !state.realMode);
         document.getElementById('txtTimeNote').textContent = L('실시간이 켜져 있으면 창을 닫았다 다시 열어도 그동안 흐른 시간(최대 14일)이 반영돼요. 아래 버튼으로 시간을 앞당겨 결과를 미리 볼 수도 있어요.', 'With real time on, the time you were away (up to 14 days) is applied when you come back. The buttons below fast-forward time.', 'リアルタイムがオンなら、閉じていた間の時間（最大14日）が再訪時に反映されます。下のボタンで時間を早送りできます。');
         document.getElementById('btnResetDay').title = L('세팅한 날로: 수초·생물 크기와 수질을 처음 상태로', 'Back to set-up day: plants, animals and water as they started', 'セットした日へ：水草・生体の大きさと水質を最初の状態に');
         document.getElementById('btnAutoSim').textContent = state.autoSim ? L('⏸ 멈춤', '⏸ Stop', '⏸ 停止') : L('▶ 빠르게', '▶ Fast', '▶ 早送り');
@@ -12038,6 +12180,12 @@
         document.getElementById('btnWaterChange').textContent = L('💧 환수', '💧 Water', '💧 換水');
         document.getElementById('btnWaterChange').title = L('물 50% 갈아 주기', 'Change 50% of the water', '水を50%換える');
         document.getElementById('btnBacteria').textContent = L('🧪 박테리아', '🧪 Bacteria', '🧪 バクテリア');
+        {
+          const bt = document.getElementById('btnTreat'); const n = sickCount();
+          bt.hidden = !n;
+          bt.textContent = (state.treatUntil || 0) >= state.simDay ? L(`💊 치료 중`, '💊 Treating', '💊 治療中') : L(`💊 치료 ${n}`, `💊 Treat ${n}`, `💊 治療 ${n}`);
+          bt.title = L('아픈 물고기 치료하기', 'Treat the sick fish', '病魚を治療する');
+        }
         {
           const bf = document.getElementById('btnFilterClean');
           const clog = Math.round((state.filterClog || 0) * 100);
@@ -12130,6 +12278,7 @@
           if (state.nitrite >= 0.05) chem.push(`NO₂ <b class="${lv(state.nitrite, 0.25, 1)}">${state.nitrite.toFixed(2)}</b>`);
           chem.push(`NO₃ <b class="${lv(state.nitrate, 40, 80)}">${Math.round(state.nitrate)}</b>`);
           chem.push(`${L('이끼', 'Algae', 'コケ')} <b class="${lv(state.algaeLevel, 30, 60)}">${Math.round(state.algaeLevel)}%</b>`);
+          { const nS = sickCount(); if (nS) chem.push(`🤒 <b class="${Object.values(state.fishSick).some(x => x.sev >= 0.6) ? 'bad' : 'warn'}">${nS}</b>`); }
           if ((state.detritus || 0) >= 15) chem.push(`${L('찌꺼기', 'Waste', '汚れ')} <b class="${lv(state.detritus, 45, 75)}">${Math.round(state.detritus)}%</b>`);
           document.getElementById('chemSummary').innerHTML = chem.join(' · ');
           const dg = state.computed.diagnostics || [];
@@ -12750,7 +12899,7 @@
         state.plantCounts = {};
         state.plantItems = [];
         state.stockCounts = {};
-        state.fishAge = {}; state.fishSex = {}; state.fishBorn = {};
+        state.fishAge = {}; state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.treatUntil = 0;
         state.filterClog = 0;
         state.pellets = []; state._poops = [];
         state.ammonia = 0;
@@ -13391,6 +13540,11 @@
           updateAllDisplays();
           showToast(state.realTime ? L('🟢 실시간을 켰어요. 시계에 맞춰 어항 시간이 흘러요', '🟢 Real time on. Tank time now follows the clock', '🟢 リアルタイムをオンにしました') : L('⏸ 실시간을 껐어요. 버튼을 누를 때만 시간이 흘러요', '⏸ Real time off. Time moves only with the buttons', '⏸ リアルタイムをオフにしました'), 'ok');
         });
+        document.getElementById('btnRealMode').addEventListener('click', () => {
+          state.realMode = !state.realMode;
+          calculateEcosystem(); updateAllDisplays();
+          showToast(state.realMode ? L('☠️ 현실 모드를 켰어요. 아픈 물고기를 오래 두면 죽을 수 있어요 (꺼 두면 죽지 않아요)', '☠️ Real mode on. Sick fish left untreated can die (turn it off and they never do)', '☠️ リアルモードをオンにしました。病気を放置すると死ぬことがあります') : L('🛡️ 현실 모드를 껐어요. 병이 깊어져도 죽지 않아요', '🛡️ Real mode off. Sick fish won\'t die', '🛡️ リアルモードをオフにしました。死ぬことはありません'), state.realMode ? 'warn' : 'ok');
+        });
         document.getElementById('btnBreeding').addEventListener('click', () => {
           state.breeding = state.breeding === false;
           calculateEcosystem(); updateAllDisplays();
@@ -13401,13 +13555,13 @@
         reportSheet.addEventListener('click', (e) => { if (e.target.closest('[data-report-close]')) reportSheet.hidden = true; });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reportSheet.hidden) reportSheet.hidden = true; });
         document.getElementById('btnResetDay').addEventListener('click', () => {
-          const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn'];
+          const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'treatUntil'];
           const prev = JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k => [k, state[k]]))));
           // back to the day the tank was set up: plants to planting size (runner plantlets removed), animals young again, fresh water
           state.plantItems = state.plantItems.filter(it => !it.kid).map(it => Object.assign(it, { gr: 1, rd: 0 }));
           state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
           Object.keys(state.stockCounts).forEach(sid => compactSpecies(sid, (i, k) => !(k in (state.fishBorn || {}))));   // young born here weren't there on day 1
-          state.fishBorn = {};
+          state.fishBorn = {}; state.fishSick = {}; state.treatUntil = 0;
           Object.keys(state.fishAge || {}).forEach(k => { state.fishAge[k] = 0; });
           state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.filterClog = 0; state.detritus = 0;
           markSetup();
@@ -13438,6 +13592,17 @@
 
         document.getElementById('btnFeed').addEventListener('click', feedFish);
         document.getElementById('btnScrapeAlgae').addEventListener('click', scrapeAlgae);
+        document.getElementById('btnTreat').addEventListener('click', () => {
+          const S = state.fishSick || {}; const types = [...new Set(Object.values(S).map(x => x.t))];
+          if (!types.length) return;
+          const prev = { treatUntil: state.treatUntil };
+          state.treatUntil = state.simDay + 7;
+          calculateEcosystem(); updateAllDisplays();
+          const steps = types.map(tp => ({ ich: L('백점병: 수온을 천천히 28–30°C로 올리고 약을 넣음', 'white spot: heat raised slowly to 28–30°C plus remedy', '白点病：水温をゆっくり28–30°Cに上げて投薬'), fin: L('지느러미 썩음병: 환수 후 항균제 약욕', 'fin rot: water change, then antibacterial bath', '尾ぐされ病：換水後に抗菌剤で薬浴'), fungus: L('솜털병: 격리 후 수생균 약욕', 'fungus: isolated and treated for fungus', '水カビ病：隔離して薬浴') }[tp]));
+          showToast(L(`💊 7일 동안 치료해요 · ${steps.join(' / ')}. 실제로는 약 설명서를 따르고, 새우·달팽이·수초가 있으면 격리 수조에서 하세요. (게임용 단순 모델이며 진단이 아니에요)`,
+            `💊 Treating for 7 days · ${steps.join(' / ')}. In a real tank follow the label, and treat in a hospital tank if you keep shrimp, snails or plants. (A simple game model, not a diagnosis)`,
+            `💊 7日間治療します · ${steps.join(' / ')}。実際は薬の説明書に従い、エビ・貝・水草がいる場合は隔離水槽で。（ゲーム用の簡易モデルで診断ではありません）`), 'ok', { label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { Object.assign(state, prev); calculateEcosystem(); updateAllDisplays(); } });
+        });
         document.getElementById('btnFilterClean').addEventListener('click', () => {
           const prev = { filterClog: state.filterClog, cycleMaturity: state.cycleMaturity };
           const clog = Math.round((state.filterClog || 0) * 100);
@@ -13674,7 +13839,7 @@
         });
 
         document.getElementById('btnResetTank').addEventListener('click', () => {
-          const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
+          const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'treatUntil', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
             'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
             'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'nightMode', 'zoom', 'wavePumpId', 'wavePump'];
           const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
@@ -13771,7 +13936,7 @@
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               });
