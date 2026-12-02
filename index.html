@@ -2067,7 +2067,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r76</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r77</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2240,7 +2240,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r76';
+    window.APP_VERSION = '2026.12.02-r77';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -8611,7 +8611,40 @@
           outX: inR === outR ? (outR ? tank.x + tank.w - 32 : tank.x + 32) : (outR ? tank.x + tank.w - 12 : tank.x + 12)
         };
       };
-      const heaterXOf = (tank) => tank.x + tank.w * 0.9;
+      // x ranges already taken by in-tank equipment (pipes, overflow box, nozzles, ramp foot) — the heater keeps clear of them
+      function equipBusyXs(tank) {
+        const busy = [];
+        const add = (a, b) => busy.push([Math.min(a, b), Math.max(a, b)]);
+        state.selectedFilterIds.forEach(fid => {
+          const f = FILTERS.find(x => x.id === fid);
+          if (!f) return;
+          if (f.type === 'canister') {
+            const { intakeX, outX } = canisterPipeX(tank, ensureCanisterPosKey(fid));
+            add(intakeX - 8, intakeX + 8);
+            const dir = outX < tank.x + tank.w / 2 ? 1 : -1;
+            add(outX - 6, outX + dir * 22);
+          } else if (f.type === 'sump') {
+            const inR = state.filterPositions.sump_intake === 'right', outR = state.filterPositions.sump_outflow !== 'left';
+            const bw = Math.max(14, Math.min(26, tank.w * 0.05));
+            const bx = inR ? tank.x + tank.w - bw - 2 : tank.x + 2;
+            add(bx, bx + bw);
+            if (outR === inR) add(inR ? bx - 22 : bx + bw, inR ? bx : bx + bw + 22);
+            else add(outR ? tank.x + tank.w - 26 : tank.x, outR ? tank.x + tank.w : tank.x + 26);
+          } else if (f.type === 'hob') { const hx = hobXOf(tank); add(hx - 18, hx + 20); }
+          else if (f.type === 'internal') { const ix = internalXOf(tank); add(ix - 8, ix + 22); }
+          else if (f.type === 'sponge') { const sx = spongeXOf(tank); add(sx - 18, sx + 18); }
+          else if (f.type === 'overhead') { const px = state.filterPositions.overhead_intake === 'right' ? tank.x + tank.w * 0.82 : tank.x + tank.w * 0.18; add(px - 6, px + 6); }
+        });
+        return busy;
+      }
+      // heater: right-back corner by default; slides inward (then to the left side) until it is clear of the other equipment
+      function heaterXOf(tank) {
+        const busy = equipBusyXs(tank);
+        const clear = (x) => busy.every(([a, b]) => x < a - 10 || x > b + 10);
+        const fr = [0.9, 0.86, 0.82, 0.78, 0.74, 0.7, 0.66, 0.1, 0.14, 0.18, 0.22, 0.26, 0.3];
+        for (const f of fr) { const x = tank.x + tank.w * f; if (clear(x)) return x; }
+        return tank.x + tank.w * 0.9;
+      }
       // heater stays fully under water: hangs just below the surface, tilts / lies down when the water is shallow
       function heaterSpec() {
         const dims = getTankDims();
@@ -8628,7 +8661,10 @@
         const dims = getTankDims();
         const hs = heaterSpec();
         const pxPerCm = tank.h / dims.h;
-        return { x: heaterXOf(tank), y: tank.y + tank.h * surfNy() + 2.5 * pxPerCm * 0.6, len: hs.lenCm * pxPerCm, ang: hs.ang, spec: hs };
+        const x = heaterXOf(tank);
+        // a tilted / lying heater leans toward the middle of the tank, whichever side it hangs on
+        const ang = x < tank.x + tank.w / 2 ? -hs.ang : hs.ang;
+        return { x, y: tank.y + tank.h * surfNy() + 2.5 * pxPerCm * 0.6, len: hs.lenCm * pxPerCm, ang, spec: hs };
       }
       const airStoneXs = (tank, ap) => (ap.outlets > 1 ? [tank.x + tank.w * 0.4, tank.x + tank.w * 0.64] : [tank.x + tank.w * 0.6]);
 
