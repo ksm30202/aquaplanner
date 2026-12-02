@@ -839,6 +839,8 @@
     body.tank-full .canvas-detail-btn { display: none !important; }
     body.tank-full.tank-rot .canvas-shell { inset: auto; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; transform: translateX(100vw) rotate(90deg); }
     body.tank-full.tank-rot #aquariumCanvas { height: 100vw !important; }
+    body.tank-full.tank-rot-ccw .canvas-shell { inset: auto; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: top left; transform: translateY(100vh) rotate(-90deg); }
+    body.tank-full.tank-rot-ccw #aquariumCanvas { height: 100vw !important; }
     .ov-sex { margin-left: 2px; font-weight: 800; }
     .full-exit { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); z-index: 5; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(2, 6, 23, 0.55); color: #fff; font-size: 18px; cursor: pointer; opacity: 0.75; }
     .full-exit[hidden] { display: none; }
@@ -2165,7 +2167,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r88</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r89</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2339,7 +2341,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r88';
+    window.APP_VERSION = '2026.12.02-r89';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2850,6 +2852,24 @@
         { id: 'tr_rummynose', cat: 'tropical', shape: 'tetra', name: { ko: '러미노즈 테트라', en: 'Rummy-nose Tetra', ja: 'ラミーノーズテトラ' }, sizeCm: 4.5, bioLoad: 1.2, temp: [24, 28], ph: [5.8, 7.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e2e8f0', finColor: '#ef4444' },
         { id: 'tr_ember', cat: 'tropical', shape: 'tetra', name: { ko: '엠버 테트라', en: 'Ember Tetra', ja: 'エンバーテトラ' }, sizeCm: 2.5, bioLoad: 0.7, temp: [22, 28], ph: [5.8, 7.2], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#fb923c', finColor: '#fde047' },
         { id: 'tr_guppy', cat: 'tropical', shape: 'guppy', name: { ko: '고정 구피 (풀레드)', en: 'Full Red Guppy', ja: 'フルレッドグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f87171', finColor: '#ef4444' },
+        { id: 'tr_guppy_full_black', cat: 'tropical', shape: 'guppy', name: { ko: '풀블랙 구피', en: 'Full Black Guppy', ja: 'フルブラックグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#2b3445', finColor: '#111827', tail: 'solid' },
+        { id: 'tr_guppy_albino_red', cat: 'tropical', shape: 'guppy', name: { ko: '알비노 풀레드 구피', en: 'Albino Full Red Guppy', ja: 'アルビノフルレッドグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fda4af', finColor: '#f43f5e', tail: 'solid', redEye: true, femaleColor: '#fecdd3' },
+        { id: 'tr_guppy_blue_grass', cat: 'tropical', shape: 'guppy', name: { ko: '블루 그라스 구피', en: 'Blue Grass Guppy', ja: 'ブルーグラスグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#b6c2d4', finColor: '#3b82f6', tail: 'grass' },
+        { id: 'tr_guppy_red_grass', cat: 'tropical', shape: 'guppy', name: { ko: '레드 그라스 구피', en: 'Red Grass Guppy', ja: 'レッドグラスグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#d1d5db', finColor: '#ef4444', tail: 'grass' },
+        { id: 'tr_guppy_yellow_grass', cat: 'tropical', shape: 'guppy', name: { ko: '옐로 그라스 구피', en: 'Yellow Grass Guppy', ja: 'イエローグラスグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#e7e5e4', finColor: '#eab308', tail: 'grass' },
+        { id: 'tr_guppy_blue_mosaic', cat: 'tropical', shape: 'guppy', name: { ko: '블루 모자이크 구피', en: 'Blue Mosaic Guppy', ja: 'ブルーモザイクグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#a5b4fc', finColor: '#2563eb', tail: 'mosaic' },
+        { id: 'tr_guppy_red_mosaic', cat: 'tropical', shape: 'guppy', name: { ko: '레드 모자이크 구피', en: 'Red Mosaic Guppy', ja: 'レッドモザイクグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fecaca', finColor: '#dc2626', tail: 'mosaic' },
+        { id: 'tr_guppy_tuxedo', cat: 'tropical', shape: 'guppy', name: { ko: '하프블랙 레드 (턱시도) 구피', en: 'Half Black Red (Tuxedo) Guppy', ja: 'ハーフブラックレッド（タキシード）グッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#e5e7eb', finColor: '#ef4444', tail: 'solid' },
+        { id: 'tr_guppy_tuxedo_blue', cat: 'tropical', shape: 'guppy', name: { ko: '하프블랙 블루 구피', en: 'Half Black Blue Guppy', ja: 'ハーフブラックブルーグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#dbeafe', finColor: '#3b82f6', tail: 'grass' },
+        { id: 'tr_guppy_cobra', cat: 'tropical', shape: 'guppy', name: { ko: '그린 코브라 구피', en: 'Green Cobra Guppy', ja: 'グリーンコブラグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#bef264', finColor: '#65a30d', tail: 'cobra' },
+        { id: 'tr_guppy_koi', cat: 'tropical', shape: 'guppy', name: { ko: '코이 구피', en: 'Koi Guppy', ja: 'コイグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f8fafc', finColor: '#ef4444', tail: 'solid', femaleColor: '#f1f5f9' },
+        { id: 'tr_guppy_japan_blue', cat: 'tropical', shape: 'guppy', name: { ko: '재팬 블루 구피', en: 'Japan Blue Guppy', ja: 'ジャパンブルーグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#93c5fd', finColor: '#60a5fa', tail: 'grass' },
+        { id: 'tr_guppy_moscow', cat: 'tropical', shape: 'guppy', name: { ko: '모스코 블루 구피', en: 'Moscow Blue Guppy', ja: 'モスコーブルーグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#1e3a8a', finColor: '#1d4ed8', tail: 'solid' },
+        { id: 'tr_guppy_platinum', cat: 'tropical', shape: 'guppy', name: { ko: '플래티넘 화이트 구피', en: 'Platinum White Guppy', ja: 'プラチナホワイトグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f1f5f9', finColor: '#e2e8f0', tail: 'solid', femaleColor: '#e2e8f0' },
+        { id: 'tr_guppy_dumbo_red', cat: 'tropical', shape: 'guppy', name: { ko: '덤보 이어 레드 구피', en: 'Dumbo Ear Red Guppy', ja: 'ダンボイヤーレッドグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fecaca', finColor: '#ef4444', tail: 'solid', dumbo: true },
+        { id: 'tr_guppy_leopard', cat: 'tropical', shape: 'guppy', name: { ko: '레오파드 구피', en: 'Leopard Guppy', ja: 'レオパードグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fde68a', finColor: '#f59e0b', tail: 'leopard' },
+        { id: 'tr_guppy_monkey_banana', cat: 'tropical', shape: 'guppy', name: { ko: '몽키바나나 구피 (골든 글라스벨리 숏바디)', en: 'Monkey Banana Guppy (golden glass-belly short body)', ja: 'モンキーバナナグッピー（ゴールデン・グラスベリー・ショートボディ）' }, sizeCm: 3.8, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fde047', finColor: '#facc15', tail: 'solid', femaleColor: '#fde68a', prof: { depth: 0.33, belly: 1.15, tailLen: 0.4 } },
+        { id: 'tr_guppy_pairi', cat: 'tropical', shape: 'guppy', name: { ko: '파이리 구피 (국내 유통명)', en: 'Pairi Guppy (Korean trade name)', ja: 'パイリグッピー（韓国の流通名）' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fb923c', finColor: '#ef4444', tail: 'solid' },
         { id: 'tr_betta', cat: 'tropical', shape: 'betta', name: { ko: '베타 (하프문 수컷)', en: 'Halfmoon Betta Male', ja: 'ハーフムーンベタ（オス）' }, sizeCm: 6.5, bioLoad: 2.0, temp: [24, 29], ph: [6.2, 7.5], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#6366f1', finColor: '#ec4899' },
         { id: 'tr_cory_panda', cat: 'tropical', shape: 'cory', name: { ko: '팬더 코리도라스', en: 'Panda Corydoras', ja: 'パンダコリドラス' }, sizeCm: 5.0, bioLoad: 1.6, temp: [22, 26], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#f8fafc', finColor: '#1e293b' },
         { id: 'tr_cory_sterbai', cat: 'tropical', shape: 'cory', name: { ko: '스터바이 코리도라스', en: 'Sterbai Corydoras', ja: 'ステルバイコリドラス' }, sizeCm: 6.0, bioLoad: 1.8, temp: [23, 28], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#94a3b8', finColor: '#f97316' },
@@ -3684,7 +3704,7 @@
           add('warn', L('기존 가재에게 잡힐 수 있음', 'May be caught by crayfish', 'ザリガニに捕まる恐れ'));
         }
         const isFinNipper = (s) => ['tr_tiger_barb', 'tr_serpae', 'tr_black_skirt'].includes(s.id) || s.shape === 'puffer';
-        const isLongFin = (s) => ['betta', 'angel', 'gourami', 'discus'].includes(s.shape) || ['tr_guppy', 'tr_goldfish'].includes(s.id);
+        const isLongFin = (s) => ['betta', 'angel', 'gourami', 'discus'].includes(s.shape) || (s.id === 'tr_goldfish' || (s.shape === 'guppy' && s.id !== 'kr_medaka' && s.id !== 'tr_endlers_guppy'));
         if (isFinNipper(sp)) {
           const v = others.filter(o => isLongFin(o.sp));
           if (v.length) add('warn', L(`지느러미를 뜯는 습성 → ${joinNames(v)} 피해 우려`, `Fin-nipper → may harm ${joinNames(v)}`, `ヒレをかじる習性 → ${joinNames(v)}に被害の恐れ`));
@@ -5637,7 +5657,7 @@
       function sexTraits(sp, sex, adult, preg) {
         const f = sex === 'f', id = sp.id, sh = sp.shape;
         const T = { prof: null, color: null, fin: null, marks: null, scale: 1, male: !f && adult };
-        const base = FISH_PROFILES[sh];
+        const base = sp.prof ? Object.assign({}, FISH_PROFILES[sh], sp.prof) : FISH_PROFILES[sh];
         const P = (o) => { T.prof = Object.assign({}, base, o); };
         const gravid = f && preg != null ? preg : null;
         if (!adult) {                                   // young of the showy species are all plain like females
@@ -5646,7 +5666,7 @@
           return T;
         }
         if (sh === 'guppy' && id !== 'kr_medaka') {
-          if (f) { P({ depth: 0.32, belly: 1.12 + (gravid || 0) * 0.15, tail: 'round', tailLen: 0.26, dorsal: 0.35, anal: 0.25 }); T.color = mixGrey(sp.color, 0.7); T.fin = mixGrey(sp.finColor, 0.6); T.scale = 1.0; T.plain = true; T.marks = { gravid }; }
+          if (f) { P({ depth: Math.max(0.32, base.depth), belly: 1.12 + (gravid || 0) * 0.15, tail: 'round', tailLen: 0.26, dorsal: 0.35, anal: 0.25 }); T.color = sp.femaleColor || mixGrey(sp.color, 0.7); T.fin = mixGrey(sp.finColor, 0.6); T.scale = 1.0; T.plain = !['tr_guppy_koi', 'tr_guppy_monkey_banana', 'tr_guppy_tuxedo', 'tr_guppy_tuxedo_blue'].includes(sp.id); /* these markings show on females too */ T.marks = { gravid }; }
           else { T.scale = 0.85; T.marks = { gono: true }; }
         } else if (id === 'kr_medaka') {
           if (f) { P({ anal: 0.22, belly: 1.1 }); } else P({ anal: 0.45, dorsal: 0.6, analLong: true });
@@ -6582,7 +6602,8 @@
         tr_otocinclus: 'darkstripe', tr_sae: 'darkstripe', tr_cherry_barb: 'darkstripe', tr_pearl_gourami: 'pearl',
         tr_dwarf_gourami: 'gourami_bars', tr_ramirezi: 'ram', tr_bolivian_ram: 'ram', tr_congo_tetra: 'congo',
         tr_white_cloud: 'whitecloud', tr_chili_rasbora: 'chili', tr_discus: 'discus', tr_pea_puffer: 'puffer',
-        tr_endlers_guppy: 'endler', tr_kribensis: 'krib', tr_apisto_cacatuoides: 'apisto', tr_ember: '', tr_lemon_tetra: '',
+        tr_endlers_guppy: 'endler', tr_guppy_tuxedo: 'tuxedo', tr_guppy_tuxedo_blue: 'tuxedo', tr_guppy_cobra: 'cobra', tr_guppy_koi: 'koi', tr_guppy_monkey_banana: 'glassbelly',
+        tr_guppy_japan_blue: 'metal_blue', tr_guppy_platinum: 'metal_white', tr_guppy_leopard: 'spots_dark', tr_guppy_pairi: 'koi', tr_kribensis: 'krib', tr_apisto_cacatuoides: 'apisto', tr_ember: '', tr_lemon_tetra: '',
         wn_us_flagfish: 'flag', wn_mm_cpd: 'spots_light', wn_us_rainbow_shiner: 'rainbow', wn_eu_minnow: 'lateral',
         kr_shiri: 'shiri', kr_pale_chub: 'chub', kr_dark_chub: 'darkstripe', kr_dace: 'lateral', kr_gudgeon: 'darkstripe',
         kr_false_dace: 'lateral', kr_opsariichthys: 'chub', kr_slender_gudgeon: 'lateral', kr_striped_gudgeon: 'darkstripe', kr_dwarf_minnow: 'lateral', kr_spined_loach: 'cobitis', kr_longbody_loach: 'cobitis', kr_oil_shiner: 'cobitis', kr_koreocobitis: 'cobitis_big', kr_niwaella: 'bands', kr_sand_loach: 'cobitis', kr_microphysogobio: 'cobitis', kr_eight_barbel_loach: 'darkstripe', kr_spotted_sleeper: 'saddle',
@@ -6850,7 +6871,7 @@
       }
 
       function drawBonyFish(ctx, sp, w, h, phase) {
-        const prof = sp._prof || FISH_PROFILES[sp.shape] || FISH_PROFILES.tetra;
+        const prof = sp._prof || (sp.prof ? Object.assign({}, FISH_PROFILES[sp.shape], sp.prof) : null) || FISH_PROFILES[sp.shape] || FISH_PROFILES.tetra;
         const tailH = { halfmoon: 2.6, delta: 1.9, twin: 1.7, sword: 1.2 }[prof.tail] || 1.0;
         const finExt = 1 + (prof.dorsal || 0) * 0.95 + (prof.anal || 0) * 0.85;
         const yExt = prof.depth * Math.max(finExt, tailH + 0.1) * (prof.skirt ? 1.15 : 1) + (prof.feelers ? 0.25 : 0);
@@ -6940,13 +6961,24 @@
             ctx.fill();
           });
         }
-        if (sp.shape === 'guppy' && detail) {
-          for (let k = 0; k < 14; k++) {
-            ctx.beginPath();
-            ctx.arc(-TL * (0.3 + rnd() * 0.6), (rnd() - 0.5) * H * 0.7, Math.max(0.6, L * 0.015), 0, Math.PI * 2);
-            ctx.fillStyle = k % 2 ? shade(fin, -0.4, 0.6) : 'rgba(15, 23, 42, 0.45)';
-            ctx.fill();
+        if (sp.shape === 'guppy' && detail && sp.id !== 'kr_medaka') {
+          const tl = sp.tail || 'grass';
+          if (tl === 'grass' || tl === 'leopard') {          // grass: fine speckles; leopard: bold dark spots
+            const big = tl === 'leopard';
+            for (let k = 0; k < (big ? 12 : 22); k++) {
+              ctx.beginPath();
+              ctx.arc(-TL * (0.2 + rnd() * 0.75), (rnd() - 0.5) * H * 0.8, Math.max(0.6, L * (big ? 0.03 : 0.013)), 0, Math.PI * 2);
+              ctx.fillStyle = big ? 'rgba(30, 20, 10, 0.75)' : (k % 2 ? shade(fin, -0.45, 0.7) : 'rgba(15, 23, 42, 0.5)');
+              ctx.fill();
+            }
+          } else if (tl === 'mosaic') {                      // mosaic: dark net over the base of the tail
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.6)';
+            for (let k = 0; k < 10; k++) { ctx.beginPath(); ctx.ellipse(-TL * (0.15 + rnd() * 0.5), (rnd() - 0.5) * H * 0.6, TL * 0.09, H * 0.06, rnd() * 3, 0, Math.PI * 2); ctx.fill(); }
+          } else if (tl === 'cobra') {                       // cobra: wavy stripes across the tail
+            ctx.strokeStyle = 'rgba(20, 40, 12, 0.65)'; ctx.lineWidth = Math.max(0.7, L * 0.015);
+            for (let k = 0; k < 6; k++) { const x0 = -TL * (0.15 + k * 0.14); ctx.beginPath(); for (let t = 0; t <= 6; t++) { const y = -H * 0.5 + t * H / 6, x = x0 + Math.sin(t + k) * TL * 0.03; if (t) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
           }
+          // 'solid': one clean colour
         }
         if (detail) {
           ctx.strokeStyle = shade(fin, -0.35, 0.32);
@@ -7115,8 +7147,9 @@
           ctx.translate(0.22 * L, D * 0.12);
           ctx.rotate(0.5 + Math.sin(phase * 1.7) * 0.2);
           ctx.beginPath();
-          ctx.ellipse(-0.06 * L, 0, 0.08 * L, 0.035 * L, 0, 0, Math.PI * 2);
-          ctx.fillStyle = finStyle(0.45);
+          if (sp.dumbo) ctx.ellipse(-0.1 * L, 0.01 * L, 0.14 * L, 0.065 * L, 0, 0, Math.PI * 2);   // dumbo ear: big pectoral fins
+          else ctx.ellipse(-0.06 * L, 0, 0.08 * L, 0.035 * L, 0, 0, Math.PI * 2);
+          ctx.fillStyle = finStyle(sp.dumbo ? 0.7 : 0.45);
           ctx.fill();
           ctx.restore();
         }
@@ -7124,7 +7157,8 @@
         const ex = (prof.bigHead ? 0.34 : 0.37) * L;
         const ey = -D * (prof.eyeTop ? 0.32 : (prof.armored || prof.flatBelly ? 0.2 : (prof.depth > 0.7 ? 0.05 : 0.1)));
         const ring = sp.id === 'tr_rummynose' || sp.id === 'tr_cardinal' ? '#ef4444' : mixColor(body, '#e7e5e4', 0.6);
-        drawFishEye(ctx, ex, ey, er, ring);
+        drawFishEye(ctx, ex, ey, er, sp.redEye ? '#fecdd3' : ring);
+        if (sp.redEye) { ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(ex + er * 0.08, ey, er * 0.6, 0, Math.PI * 2); ctx.fill(); }   // albino: red eye
         ctx.strokeStyle = shade(body, -0.55, 0.7);
         ctx.lineWidth = lw;
         ctx.beginPath();
@@ -7398,6 +7432,33 @@
             rect(nx, pX, D * 0.14, D * 0.7, 'rgba(248, 250, 252, 0.85)');
             dots(18, 'rgba(66, 32, 6, 0.75)', 0.025, 0.045, -0.5, 0.1);
             break;
+          case 'tuxedo': {          // half black: the back half of the body is black
+            const tg = ctx.createLinearGradient(pX + 0.62 * L, 0, pX + 0.45 * L, 0);
+            tg.addColorStop(0, 'rgba(17, 24, 39, 0)'); tg.addColorStop(1, 'rgba(17, 24, 39, 0.9)');
+            ctx.fillStyle = tg; ctx.fillRect(pX - 0.05 * L, -D, 0.7 * L, D * 2);
+            break;
+          }
+          case 'cobra':             // snakeskin: wavy dark bands across the body
+            ctx.strokeStyle = 'rgba(20, 40, 12, 0.6)'; ctx.lineWidth = Math.max(0.7, L * 0.018);
+            for (let k = 0; k < 9; k++) { const x0 = pX + (0.08 + k * 0.085) * L; ctx.beginPath(); for (let t = 0; t <= 6; t++) { const y = -D * 0.5 + t * D / 6, x = x0 + Math.sin(t * 1.3 + k) * 0.02 * L; if (t) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
+            break;
+          case 'koi':               // white with a red head patch (koi) / orange flame over the head (pairi)
+            ctx.fillStyle = mixColor(sp.finColor || '#ef4444', sp.finColor || '#ef4444', 0, 0.85);
+            ctx.beginPath(); ctx.ellipse(0.28 * L, -D * 0.12, 0.2 * L, D * 0.32, -0.2, 0, Math.PI * 2); ctx.fill();
+            break;
+          case 'glassbelly': {      // see-through lower belly
+            const gb = ctx.createLinearGradient(0, D * 0.05, 0, D * 0.5);
+            gb.addColorStop(0, 'rgba(255, 255, 255, 0)'); gb.addColorStop(1, 'rgba(255, 255, 255, 0.55)');
+            ctx.fillStyle = gb; ctx.fillRect(pX, 0, L, D);
+            break;
+          }
+          case 'metal_blue': case 'metal_white': {   // metallic sheen over the front half
+            const mg = ctx.createLinearGradient(0.5 * L, 0, -0.1 * L, 0);
+            const mc = pat === 'metal_blue' ? '96, 165, 250' : '255, 255, 255';
+            mg.addColorStop(0, `rgba(${mc}, 0.7)`); mg.addColorStop(1, `rgba(${mc}, 0)`);
+            ctx.fillStyle = mg; ctx.fillRect(-0.1 * L, -D, 0.65 * L, D * 2);
+            break;
+          }
           case 'endler':
             ['#f97316', '#22d3ee', '#111827', '#a3e635'].forEach(c => {
               ctx.beginPath();
@@ -9045,11 +9106,12 @@
       function get2DTankBounds(canvas) {
         const dims = getTankDims();
         const wiring = state.wiringMode !== 'off';
-        const padX = Math.max(20, canvas.width * 0.05) + (wiring ? 12 : 0);
+        const full = document.body.classList.contains('tank-full') && !wiring;   // full screen trims margins (the wiring view keeps its cabinet room)
+        const padX = full ? Math.max(8, canvas.width * 0.025) : Math.max(20, canvas.width * 0.05) + (wiring ? 12 : 0);
         const topper = state.hardscapeItems.some(it => it.id === 'tt_topper');
         const ceilingLamp = ['track', 'hanging'].includes(getLight().style);
-        const padTop = Math.max(wiring ? 26 : 22, canvas.height * (wiring ? 0.07 : 0.09)) + (topper || ceilingLamp ? canvas.height * (topper ? 0.24 : 0.16) : 0);
-        const padBot = wiring ? canvas.height * 0.36 : Math.max(18, canvas.height * 0.05); // hint row now sits below the canvas
+        const padTop = (full ? Math.max(18, canvas.height * 0.045) : Math.max(wiring ? 26 : 22, canvas.height * (wiring ? 0.07 : 0.09))) + (topper || ceilingLamp ? canvas.height * (topper ? 0.24 : 0.16) : 0);
+        const padBot = full ? Math.max(18, canvas.height * 0.03) : (wiring ? canvas.height * 0.36 : Math.max(18, canvas.height * 0.05)); // hint row now sits below the canvas
         const maxW = canvas.width - padX * 2;
         const maxH = canvas.height - padTop - padBot;
 
@@ -14167,11 +14229,12 @@
         const setTankFull = (on) => {
           if (document.body.classList.contains('tank-full') === on) return;
           document.body.classList.toggle('tank-full', on);
+          state._fullOrient = on ? bestTankOrient() : null;
           document.getElementById('btnFullExit').hidden = !on;
           state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; renderSelectionBar();
           try {
             if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-              .then(() => screen.orientation?.lock?.('landscape')).then(() => { state._portraitLocked = true; updateTankRot(); }).catch(() => {});
+              .then(() => screen.orientation?.lock?.(state._fullOrient || 'landscape')).then(() => { state._portraitLocked = true; updateTankRot(); }).catch(() => {});
             if (!on) { state._portraitLocked = false; try { screen.orientation?.unlock?.(); } catch (_) {} }
             if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
           } catch (_) {}
@@ -14179,10 +14242,23 @@
         };
         // full screen is viewed wide (landscape): lock the screen where the browser allows it, otherwise a phone held
         // upright shows the tank turned sideways to fill the tall screen (taps are mapped through the turn)
+        // which way round shows this tank biggest on this screen: wide tanks landscape, cubes and high tanks portrait
+        const bestTankOrient = () => {
+          const d = getTankDims();
+          const lamp = ['track', 'hanging'].includes(getLight().style) || state.hardscapeItems.some(it => it.id === 'tt_topper');
+          const r = Math.max(0.75, Math.min(3.2, d.w / Math.max(10, d.h))) * (lamp ? 0.8 : 1);   // room above for a ceiling lamp / dock
+          const a = Math.min(innerWidth, innerHeight), b = Math.max(innerWidth, innerHeight);
+          const portraitW = Math.min(a * 0.94, b * 0.86 * r), landscapeW = Math.min(b * 0.94, a * 0.86 * r);
+          return landscapeW > portraitW * 1.02 ? 'landscape' : 'portrait';
+        };
         const updateTankRot = () => {
+          const full = document.body.classList.contains('tank-full');
           const phone = window.matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 600;
-          const rot = document.body.classList.contains('tank-full') && phone && innerHeight > innerWidth;   // if the lock took, the screen is already landscape
-          document.body.classList.toggle('tank-rot', rot);
+          const want = full ? (state._fullOrient || bestTankOrient()) : null;
+          const portraitScreen = innerHeight > innerWidth;
+          // if the browser locked the screen, it is already the right way round and nothing turns
+          document.body.classList.toggle('tank-rot', !!(full && phone && want === 'landscape' && portraitScreen));
+          document.body.classList.toggle('tank-rot-ccw', !!(full && phone && want === 'portrait' && !portraitScreen));
         };
         window.addEventListener('resize', updateTankRot);
         window.addEventListener('orientationchange', () => setTimeout(updateTankRot, 150));
@@ -14232,6 +14308,11 @@
         const canvas = document.getElementById('aquariumCanvas');
         const getCanvasXY = (e) => {
           const src = e.touches ? e.touches[0] : e;
+          if (document.body.classList.contains('tank-rot-ccw')) {   // tank turned −90° on a sideways phone (portrait tank)
+            const r = canvas.getBoundingClientRect(), w = canvas.offsetWidth, h = canvas.offsetHeight;
+            const lx = r.bottom - src.clientY, ly = src.clientX - r.left;
+            return { x: (lx - w / 2) / state.zoom + w / 2, y: (ly - h / 2) / state.zoom + h / 2 };
+          }
           if (document.body.classList.contains('tank-rot')) {   // tank turned +90° on an upright phone
             const r = canvas.getBoundingClientRect(), w = canvas.offsetWidth, h = canvas.offsetHeight;
             const lx = src.clientY - r.top, ly = r.right - src.clientX;
