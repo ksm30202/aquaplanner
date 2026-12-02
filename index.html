@@ -2047,7 +2047,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r64</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r65</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2220,7 +2220,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r64';
+    window.APP_VERSION = '2026.12.02-r65';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2889,10 +2889,11 @@
         liquidFert: true,
 
         simDay: 1,
-        simHour: 12,
+        simHour: 0,
         autoSim: false,
         realTime: true,
-        photoStart: 10,          // light timer start hour          // tank time follows the real clock (and catches up after a visit)
+        photoStart: 10,          // light timer start hour
+        setupClockH: 0,          // wall-clock hour when the tank was set up (Day 1 00:00 of tank time)          // tank time follows the real clock (and catches up after a visit)
         lastRealTs: 0,
         cycleMaturity: 100,
         nightMode: false,
@@ -3145,7 +3146,8 @@
         const stockingPctAdult = Math.round((totalBioLoadAdult / effectiveCapacity) * 100);
 
         // in real time the light follows its timer (on 09:00–17:00), so a night visit shows the tank after lights-out
-        const timerOff = state.realTime && !isTankEmpty() && (state.simHour < PHOTO_ON || state.simHour >= PHOTO_OFF);
+        const lh = lightHourAt(tankHours());
+        const timerOff = state.realTime && !isTankEmpty() && (lh < PHOTO_ON || lh >= PHOTO_OFF);
         const isLightActuallyOn = !state.nightMode && !timerOff && light.id !== 'off';
         const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0);
         const surfaceAgitation = Math.min(2.6, turnover * 0.24);
@@ -4189,12 +4191,17 @@
       const GROW_MAX = { fast: 2.4, med: 1.8, slow: 1.4 };
       const growClass = (id) => FAST_GROW.has(id) ? 'fast' : (SLOW_GROW.has(id) ? 'slow' : 'med');
       const plantDef = (id) => PLANTS.find(p => p.id === id);
-      function floatingCover(days = 0) {
+      // plants that spread sideways with runners / daughter plants
+      const RUNNER_PLANTS = new Set(['pl_hairgrass', 'pl_cuba', 'pl_monte', 'pl_glosso', 'pl_dwarf_sag', 'pl_marsilea', 'pl_staurogyne', 'pl_pogostemon', 'pl_hydrocotyle_trip',
+        'pl_riccia', 'pl_sagittaria', 'pl_vallisneria', 'pl_vallisneria_spiralis', 'pl_crypto', 'pl_crypto_green', 'pl_crypto_parva', 'pl_tiger_lotus',
+        'pl_frogbit', 'pl_salvinia', 'pl_duckweed', 'pl_redroot', 'pl_waterlettuce']);
+      const RUN_AT = 1.35;   // growth scale at which a runner sends out a new plantlet
+      function floatingCover(list = state.plantItems) {
         const { dims } = getTankSpace();
-        const w = state.plantItems.reduce((a, it) => {
+        const w = list.reduce((a, it) => {
           const def = plantDef(it.id);
           if (!def || def.zone !== 'fl') return a;
-          return a + getItemCm(it.id, it.size).w * plantGrowScale(def, growthAt(it, days)).w;
+          return a + getItemCm(it.id, it.size).w * plantGrowScale(def, it.gr || 1).w;
         }, 0);
         return Math.min(1, w / Math.max(1, dims.w));
       }
@@ -4211,12 +4218,6 @@
         const fertF = (state.liquidFert ? 1.15 : 1) * Math.sqrt(getSubstrate().plantBoost || 1);
         return GROW_BASE[growClass(def.id)] * lightF * co2F * fertF;
       }
-      function growthAt(it, days = 0) {
-        const g = it.gr || 1;
-        if (!days) return g;
-        const def = plantDef(it.id);
-        return Math.min(GROW_MAX[growClass(it.id)], g + plantGrowthPerDay(def, def?.zone === 'fl' ? 0 : state._coverNow || 0) * days);
-      }
       // how a growth scale changes the drawn size: carpets and floaters spread, stems get taller
       function plantGrowScale(def, g) {
         g = g || 1;
@@ -4225,31 +4226,65 @@
         if (def.zone === 'mg') return { w: 1 + (g - 1) * 0.6, h: 1 + (g - 1) * 0.6 };
         return { w: 1 + (g - 1) * 0.3, h: g };
       }
-      // plants that need trimming now (or after `days`): stems at the surface, overgrown carpets/rosettes, a floating layer that covers too much
-      function plantsNeedingTrim(days = 0) {
+      // plants that need trimming: stems at the surface, overgrown carpets/rosettes, a floating layer that covers too much
+      function plantsNeedingTrim(list = state.plantItems) {
         const { waterH } = getTankSpace();
-        const cover = floatingCover(days);
-        return state.plantItems.filter(it => {
+        const cover = floatingCover(list);
+        return list.filter(it => {
           const def = plantDef(it.id);
           if (!def) return false;
-          const g = growthAt(it, days);
+          const g = it.gr || 1;
           if (g < 1.12) return false;
           if (def.zone === 'fl') return cover > 0.6;
           const h = getItemCm(it.id, it.size).h * plantGrowScale(def, g).h;
           return h >= waterH * 0.92 || g >= GROW_MAX[growClass(it.id)] * 0.92;
         });
       }
-      function growPlants(hours) {
+      // a runner plant that has grown enough puts out a small new plant next to it (alternating sides, never on top of a sibling)
+      function trySpawnRunner(list, it, def, mkUid) {
+        const same = list.filter(x => x.id === it.id);
+        if (same.length >= (def.zone === 'fl' ? 10 : 8) || list.length >= 70) return null;
+        const dims = getTankDims();
+        const stepX = Math.max(0.05, Math.min(0.2, getItemCm(it.id, it.size).w * 0.75 / dims.w));
+        const free = (nx) => nx >= 0.06 && nx <= 0.94 && !same.some(x => Math.abs(x.nx - nx) < stepX * 0.55);
+        it.rd = (it.rd || 0) + 1;
+        const dir = it.rd % 2 ? 1 : -1;
+        const nx = [it.nx + dir * stepX, it.nx - dir * stepX].find(free);
+        if (nx === undefined) return null;
+        const kid = { uid: mkUid(), id: it.id, size: 'S', nx: Math.round(nx * 1000) / 1000, ny: it.ny, gr: 1, kid: true };
+        list.push(kid);
+        it.gr = Math.max(1, (it.gr || 1) - 0.22);
+        return kid;
+      }
+      function growList(list, hours, mkUid, onSpawn) {
         const photo = PHOTO_OFF - PHOTO_ON;
-        const cover = floatingCover();
-        state.plantItems.forEach(it => {
+        const cover = floatingCover(list);
+        list.slice().forEach(it => {
           const def = plantDef(it.id);
           const r = plantGrowthPerDay(def, def?.zone === 'fl' ? 0 : cover);
           if (!r) return;
           it.gr = Math.round(Math.min(GROW_MAX[growClass(it.id)], (it.gr || 1) + r * hours / photo) * 1000) / 1000;
+          if (RUNNER_PLANTS.has(it.id) && it.gr >= RUN_AT) { const k = trySpawnRunner(list, it, def, mkUid); if (k && onSpawn) onSpawn(k, def); }
         });
       }
+      function growPlants(hours) {
+        growList(state.plantItems, hours, () => nextUid('pl'), (k, def) => {
+          state.plantCounts[k.id] = (state.plantCounts[k.id] || 0) + 1;
+          addLog(L(`🌱 ${loc(def.name)}가 런너로 새 포기를 냈어요`, `🌱 ${loc(def.name)} sent out a runner with a new plantlet`, `🌱 ${loc(def.name)}がランナーで新しい株を出しました`));
+        });
+      }
+      // the plant list as it would look `days` ahead (a copy; the real tank is not touched)
+      function previewPlants(days) {
+        const key = days + '|' + (state._pvVer || 0);
+        if (state._pvCache && state._pvCache.key === key) return state._pvCache.list;
+        const list = JSON.parse(JSON.stringify(state.plantItems));
+        let n = 0;
+        for (let d = 0; d < days; d++) growList(list, PHOTO_OFF - PHOTO_ON, () => `pv_${++n}`);
+        state._pvCache = { key, list };
+        return list;
+      }
       function trimPlants(list) {
+        state._pvVer = (state._pvVer || 0) + 1;
         const snap = list.map(it => [it, it.gr || 1]);
         list.forEach(it => { it.gr = 1; });
         return snap;
@@ -4660,6 +4695,9 @@
       // light timer: 8 hours a day from state.photoStart (chosen in the ⏱️ Time panel)
       const PHOTO_LEN = 8;
       let PHOTO_ON = 10, PHOTO_OFF = 18;
+      // tank time counts from set-up (Day 1 00:00); the light timer runs on the wall clock of that moment
+      const tankHours = () => (state.simDay - 1) * 24 + state.simHour;
+      const lightHourAt = (e) => (((state.setupClockH || 0) + e) % 24 + 24) % 24;
       const syncPhoto = () => { PHOTO_ON = [8, 10, 12, 14].includes(state.photoStart) ? state.photoStart : 10; PHOTO_OFF = PHOTO_ON + PHOTO_LEN; };
       // ⏱️ real time: the tank clock follows the wall clock while the page is open and catches up after a visit
       const clockHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
@@ -4670,14 +4708,21 @@
       }
       function realTimeTick() {
         const now = Date.now();
-        if (!state.realTime || state.autoSim || isTankEmpty()) { state.lastRealTs = now; state._rtEmpty = isTankEmpty(); return; }
-        if (state._rtEmpty || !state.lastRealTs) { state.simHour = clockHour(); state.lastRealTs = now; state._rtEmpty = false; calculateEcosystem(); updateAllDisplays(); return; }   // a tank just set up starts on the real clock
+        if (!state.realTime || state.autoSim || isTankEmpty() || !state.lastRealTs) { state.lastRealTs = now; return; }
         const dh = (now - state.lastRealTs) / 3.6e6;
         if (dh < 1 / 60) return;
         state.lastRealTs = now;
         runHours(Math.min(dh, 24 * 14));
         updateAllDisplays();
       }
+      // the moment a tank gets its first plant / decor / animal is its set-up time: Day 1 00:00
+      function markSetup() {
+        state.simDay = 1; state.simHour = 0;
+        state.setupClockH = clockHour();
+        state.lastRealTs = Date.now();
+      }
+      // after fast-forwarding, keep the light timer on the wall clock while real time is on
+      function reanchorClock() { if (state.realTime) state.setupClockH = ((clockHour() - tankHours()) % 24 + 24) % 24; state.lastRealTs = Date.now(); }
       function catchUpRealTime() {
         if (!state.realTime || isTankEmpty() || !state.lastRealTs) return;
         const dh = (Date.now() - state.lastRealTs) / 3.6e6;
@@ -4686,6 +4731,7 @@
         const before = { no3: state.nitrate, algae: state.algaeLevel };
         runHours(used);
         state.lastRealTs = Date.now();
+        state._pvVer = (state._pvVer || 0) + 1;
         const d = Math.floor(used / 24), h = Math.round(used % 24);
         const span = d ? L(`${d}일 ${h}시간`, `${d} d ${h} h`, `${d}日${h}時間`) : L(`${h}시간`, `${h} h`, `${h}時間`);
         const parts = [L(`🕒 자리를 비운 ${span} 동안 어항 시간이 흘렀어요`, `🕒 ${span} passed in your tank while you were away`, `🕒 留守の間に水槽で${span}が経ちました`)];
@@ -4702,12 +4748,14 @@
           simStepHours(s);
           left -= s;
         }
+        if (state.realTime) reanchorClock();
+        state._pvVer = (state._pvVer || 0) + 1;
         calculateEcosystem();
         updateAllDisplays();
       }
 
       function simStepHours(step) {
-        const midHour = (state.simHour + step / 2) % 24;
+        const midHour = lightHourAt(tankHours() + step / 2);
         const lit = !state.nightMode && getLight().id !== 'off' && midHour >= PHOTO_ON && midHour < PHOTO_OFF;   // the light timer, not what is on screen right now
         const totalHours = state.simHour + step;
         const extraDays = Math.floor(totalHours / 24);
@@ -8243,11 +8291,11 @@
           });
         });
 
-        state.plantItems.forEach(item => {
+        (state.previewDays ? previewPlants(state.previewDays) : state.plantItems).forEach(item => {
           const def = PLANTS.find(p => p.id === item.id);
           if (!def) return;
           const pcm0 = getItemCm(def.id, item.size);
-          const gsc = plantGrowScale(def, growthAt(item, state.previewDays || 0));
+          const gsc = plantGrowScale(def, item.gr || 1);
           const pcm = { w: pcm0.w * gsc.w, h: pcm0.h * gsc.h };
           const itemW = (pcm.w / tankDimsCm.w) * tank.w;
           let itemH = Math.max(def.zone === 'fl' ? 14 : 8, (pcm.h / tankDimsCm.h) * tank.h);
@@ -11152,11 +11200,11 @@
           if (sel._h !== html) { sel.innerHTML = html; sel._h = html; }
         }
         document.getElementById('btnRealTime').textContent = state.realTime
-          ? L('🟢 실시간 켜짐 · 실제 시간이 흐르는 만큼 어항 시간도 흘러요', '🟢 Real time on · tank time follows the real clock', '🟢 リアルタイム オン · 実際の時間と同じだけ水槽の時間が進みます')
+          ? L('🟢 실시간 켜짐 · 세팅한 때부터 실제로 흐른 시간만큼 어항 시간이 흘러요', '🟢 Real time on · tank time counts real time since you set it up', '🟢 リアルタイム オン · セットしてから実際に経った時間だけ水槽の時間が進みます')
           : L('⏸ 실시간 꺼짐 · 버튼을 누를 때만 시간이 흘러요', '⏸ Real time off · time moves only when you press a button', '⏸ リアルタイム オフ · ボタンを押したときだけ時間が進みます');
         document.getElementById('btnRealTime').classList.toggle('off', !state.realTime);
         document.getElementById('txtTimeNote').textContent = L('실시간이 켜져 있으면 창을 닫았다 다시 열어도 그동안 흐른 시간(최대 14일)이 반영돼요. 아래 버튼으로 시간을 앞당겨 결과를 미리 볼 수도 있어요.', 'With real time on, the time you were away (up to 14 days) is applied when you come back. The buttons below fast-forward time.', 'リアルタイムがオンなら、閉じていた間の時間（最大14日）が再訪時に反映されます。下のボタンで時間を早送りできます。');
-        document.getElementById('btnResetDay').title = L('수조·장비는 그대로 두고 날짜만 Day 1 12:00으로', 'Keep the tank and gear, reset only the date to Day 1 12:00', '水槽・機材はそのまま、日付だけDay 1 12:00に');
+        document.getElementById('btnResetDay').title = L('세팅한 날로: 수초·생물 크기와 수질을 처음 상태로', 'Back to set-up day: plants, animals and water as they started', 'セットした日へ：水草・生体の大きさと水質を最初の状態に');
         document.getElementById('btnAutoSim').textContent = state.autoSim ? L('⏸ 멈춤', '⏸ Stop', '⏸ 停止') : L('▶ 빠르게', '▶ Fast', '▶ 早送り');
         document.getElementById('btnAutoSim').title = L('1초에 1시간씩 빠르게 진행', 'Run 1 hour per second', '1秒に1時間ずつ進める');
         document.getElementById('btnWaterChange').textContent = L('💧 환수', '💧 Water', '💧 換水');
@@ -11237,8 +11285,8 @@
 
         {
           const hh = Math.floor(state.simHour), mm = Math.floor((state.simHour - hh) * 60);
-          document.getElementById('simClock').innerHTML = `<span class="rt-dot ${state.realTime && !isTankEmpty() ? '' : 'off'}"></span>Day ${state.simDay} · ${String(hh).padStart(2, '0')}:${String(state.realTime ? mm : 0).padStart(2, '0')}`;
-          document.getElementById('simClock').title = state.realTime ? L('실시간으로 흐르는 중 · 눌러서 시간 설정', 'Running in real time · tap for time settings', 'リアルタイムで進行中 · タップで時間の設定') : L('눌러서 시간 설정', 'Tap for time settings', 'タップで時間の設定');
+          document.getElementById('simClock').innerHTML = `<span class="rt-dot ${state.realTime && !isTankEmpty() ? '' : 'off'}"></span>Day ${state.simDay} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+          document.getElementById('simClock').title = L(`세팅 후 ${state.simDay - 1}일 ${hh}시간 ${mm}분`, `${state.simDay - 1} d ${hh} h ${mm} min since set-up`, `セットしてから${state.simDay - 1}日${hh}時間${mm}分`) + ' · ' + (state.realTime ? L('실시간으로 흐르는 중', 'running in real time', 'リアルタイムで進行中') : L('버튼으로만 진행', 'advances with the buttons', 'ボタンで進行'));
           const lv = (v, w, b) => v >= b ? 'bad' : (v >= w ? 'warn' : '');
           // ammonia / nitrite only appear once they are present, so the line stays short on phones
           const chem = [];
@@ -11265,6 +11313,7 @@
 
         renderDiagnostics();
         renderPreviewBar();
+        renderHomeStock();
         drawFlowBlueprintDiagram();
         renderGearGaps();
       }
@@ -11823,7 +11872,7 @@
         state.nitrate = 0;
         state.algaeLevel = 0;
         state.simDay = 1;
-        state.simHour = 12;
+        state.simHour = 0;
         state.tankPresetId = 'tank60';
         state.customW = 60; state.customD = 30; state.customH = 36;
         state.substrateId = 'bare';
@@ -11887,6 +11936,10 @@
       }
 
       function recalcAndRenderAll(rerenderTab = false) {
+        const emptyNow = isTankEmpty();
+        if (state._wasEmpty === true && !emptyNow) markSetup();
+        state._wasEmpty = emptyNow;
+        state._pvVer = (state._pvVer || 0) + 1;
         syncEntitiesWithStock();
         calculateEcosystem();
         updateAllDisplays();
@@ -12421,7 +12474,7 @@
         document.getElementById('btnRealTime').addEventListener('click', () => {
           state.realTime = !state.realTime;
           state.lastRealTs = Date.now();
-          if (state.realTime) { state.autoSim = false; if (!isTankEmpty()) state.simHour = clockHour(); }
+          if (state.realTime) { state.autoSim = false; reanchorClock(); }
           calculateEcosystem();
           updateAllDisplays();
           showToast(state.realTime ? L('🟢 실시간을 켰어요. 시계에 맞춰 어항 시간이 흘러요', '🟢 Real time on. Tank time now follows the clock', '🟢 リアルタイムをオンにしました') : L('⏸ 실시간을 껐어요. 버튼을 누를 때만 시간이 흘러요', '⏸ Real time off. Time moves only with the buttons', '⏸ リアルタイムをオフにしました'), 'ok');
@@ -12431,14 +12484,18 @@
         reportSheet.addEventListener('click', (e) => { if (e.target.closest('[data-report-close]')) reportSheet.hidden = true; });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reportSheet.hidden) reportSheet.hidden = true; });
         document.getElementById('btnResetDay').addEventListener('click', () => {
-          const prev = { simDay: state.simDay, simHour: state.simHour };
-          state.simDay = 1; state.simHour = state.realTime ? clockHour() : 12;
-          state.lastRealTs = Date.now();
-          calculateEcosystem();
-          updateAllDisplays();
-          showToast(L('📅 날짜만 Day 1 12:00으로 돌렸어요 (수조·수질·이끼는 그대로)', '📅 Date reset to Day 1 12:00 (tank, water and algae unchanged)', '📅 日付だけDay 1 12:00に戻しました（水槽・水質・コケはそのまま）'), 'ok', {
+          const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel'];
+          const prev = JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k => [k, state[k]]))));
+          // back to the day the tank was set up: plants to planting size (runner plantlets removed), animals young again, fresh water
+          state.plantItems = state.plantItems.filter(it => !it.kid).map(it => Object.assign(it, { gr: 1, rd: 0 }));
+          state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
+          Object.keys(state.fishAge || {}).forEach(k => { state.fishAge[k] = 0; });
+          state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0;
+          markSetup();
+          recalcAndRenderAll(true);
+          showToast(L('📅 세팅한 날(Day 1)로 돌렸어요 · 수초·생물은 처음 크기로, 수질은 새 물로', '📅 Back to set-up day (Day 1) · plants and animals at starting size, fresh water', '📅 セットした日（Day 1）に戻しました · 水草・生体は最初の大きさ、水質は新しい水に'), 'ok', {
             label: L('되돌리기', 'Undo', '元に戻す'),
-            fn: () => { Object.assign(state, prev); updateAllDisplays(); }
+            fn: () => { Object.assign(state, prev); recalcAndRenderAll(true); }
           });
         });
         document.querySelectorAll('[data-step]').forEach(btn => {
@@ -12784,7 +12841,7 @@
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               });
@@ -12956,13 +13013,17 @@
         const d = state.previewDays || 0;
         const steps = [[0, L('지금', 'Now', '今')], [7, L('1주', '1 wk', '1週')], [30, L('1개월', '1 mo', '1か月')], [90, L('3개월', '3 mo', '3か月')], [180, L('6개월', '6 mo', '6か月')]];
         const plants = state.plantItems.length;
-        const avg = plants ? Math.round(state.plantItems.reduce((a, it) => a + growthAt(it, d), 0) / plants * 100) : 0;
-        const trim = plantsNeedingTrim(d).length;
-        const cover = Math.round(floatingCover(d) * 100);
+        const pl = d ? previewPlants(d) : state.plantItems;
+        const orig = pl.filter(it => !String(it.uid).startsWith('pv_'));
+        const avg = plants ? Math.round(orig.reduce((a, it) => a + (it.gr || 1), 0) / Math.max(1, orig.length) * 100) : 0;
+        const trim = plantsNeedingTrim(pl).length;
+        const cover = Math.round(floatingCover(pl) * 100);
+        const newKids = pl.length - state.plantItems.length;
         const hasFloat = state.plantItems.some(it => plantDef(it.id)?.zone === 'fl');
         const slow = state.plantItems.filter(it => plantGrowthPerDay(plantDef(it.id), 0) < GROW_BASE[growClass(it.id)] * 0.45).length;
         const lines = [];
         if (plants) lines.push(`🌿 ${L(`수초 평균 크기 ${avg}% (심었을 때 100%)`, `Average plant size ${avg}% (100% = as planted)`, `水草の平均サイズ ${avg}%（植えたとき100%）`)}`);
+        if (newKids > 0) lines.push(`🌱 ${L(`런너로 새로 생긴 포기 ${newKids}개`, `${newKids} new plantlets from runners`, `ランナーで増えた株 ${newKids}株`)}`);
         if (plants) lines.push(trim ? `✂️ ${L(`트리밍이 필요한 수초 ${trim}포기`, `${trim} plants will need trimming`, `トリミングが必要な水草 ${trim}株`)}` : `✅ ${L('트리밍이 필요한 수초 없음', 'No plants need trimming', 'トリミングが必要な水草なし')}`);
         if (hasFloat) lines.push(`🪷 ${L(`부상 수초가 수면의 ${cover}%를 덮음`, `Floating plants cover ${cover}% of the surface`, `浮き草が水面の${cover}%を覆う`)}${cover > 60 ? L(' → 아래 수초가 그늘져 덜 자라요', ' → plants below get shaded', ' → 下の水草が日陰になります') : ''}`);
         if (slow) lines.push(`🐢 ${L(`빛·CO₂가 부족해 거의 자라지 않는 수초 ${slow}포기`, `${slow} plants barely grow (light or CO₂ too low)`, `光やCO₂不足でほとんど育たない水草 ${slow}株`)}`);
@@ -12980,10 +13041,11 @@
       function applySavedData(data) {
         Object.assign(state, data);
         if (!data.fishAge) { state.fishAge = {}; state._legacyAdult = true; }
+        if (data.setupClockH == null) state.setupClockH = 0;   // older saves: tank hour = light hour
         syncPhoto();   // saves from before growth: keep those animals full-grown
         if (!('nitrate' in data)) {
           const empty = !(data.hardscapeItems || []).length && !(data.plantItems || []).length && !Object.values(data.stockCounts || {}).some(n => n > 0);
-          if (empty) { state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.cycleMaturity = 100; state.simDay = 1; state.simHour = 12; }
+          if (empty) { state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.cycleMaturity = 100; state.simDay = 1; state.simHour = 0; }
         }
       }
       function restoreSavedSetup() {
