@@ -1267,6 +1267,9 @@
     .ov-none { font-size: 11.5px; color: var(--muted); }
     .ov-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 11px; }
     .ps-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .ps-levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+    .ps-levels .btn { padding-left: 2px; padding-right: 2px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ps-level-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; line-height: 1.5; }
     .ps-legal { font-size: 11.5px; line-height: 1.5; color: #fde68a; background: rgba(250,204,21,0.08); border: 1px solid rgba(250,204,21,0.35); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
     .cat-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; margin: 10px 0 4px; }
     .cp-btn { min-width: 34px; height: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--border); background: #0b1324; color: #cbd5e1; font-weight: 700; cursor: pointer; }
@@ -2167,7 +2170,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r89</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r90</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2341,7 +2344,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r89';
+    window.APP_VERSION = '2026.12.02-r90';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2620,6 +2623,7 @@
         { id: 'none', name: { ko: '히터 없음 (실온 21°C)', en: 'No Heater (Room 21°C)', ja: 'ヒーターなし（室温21°C）' }, target: 21, watts: 0, cooling: false },
         { id: 'heater_25', name: { ko: '자동 히터 25°C 설정', en: 'Auto Heater 25°C', ja: 'オートヒーター 25°C' }, target: 25, watts: 75, cooling: false },
         { id: 'heater_27', name: { ko: '자동 히터 27°C (열대어/치료)', en: 'Auto Heater 27°C (Tropical)', ja: 'オートヒーター 27°C（熱帯魚）' }, target: 27, watts: 100, cooling: false },
+        { id: 'heater_28', name: { ko: '자동 히터 28°C (디스커스·고수온)', en: 'Auto Heater 28°C (Discus / warm)', ja: 'オートヒーター 28°C（ディスカス・高水温）' }, target: 28, watts: 150, cooling: false },
         { id: 'chiller_18', name: { ko: '냉각팬/칠러 18°C (우파루파·계류)', en: 'Chiller / Fan 18°C (Axolotl)', ja: '冷却ファン/クーラー 18°C' }, target: 18, watts: 65, cooling: true }
       ];
 
@@ -2851,6 +2855,11 @@
         { id: 'tr_cardinal', cat: 'tropical', shape: 'tetra', name: { ko: '카디널 테트라', en: 'Cardinal Tetra', ja: 'カージナルテトラ' }, sizeCm: 4.5, bioLoad: 1.1, temp: [23, 28], ph: [5.5, 7.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#0ea5e9', finColor: '#dc2626' },
         { id: 'tr_rummynose', cat: 'tropical', shape: 'tetra', name: { ko: '러미노즈 테트라', en: 'Rummy-nose Tetra', ja: 'ラミーノーズテトラ' }, sizeCm: 4.5, bioLoad: 1.2, temp: [24, 28], ph: [5.8, 7.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e2e8f0', finColor: '#ef4444' },
         { id: 'tr_ember', cat: 'tropical', shape: 'tetra', name: { ko: '엠버 테트라', en: 'Ember Tetra', ja: 'エンバーテトラ' }, sizeCm: 2.5, bioLoad: 0.7, temp: [22, 28], ph: [5.8, 7.2], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#fb923c', finColor: '#fde047' },
+        { id: 'tr_guppy_fancy', cat: 'tropical', shape: 'guppy', name: { ko: '막구피 (혼합 팬시 구피)', en: 'Mixed Fancy Guppy', ja: 'ミックスグッピー（雑種）' }, sizeCm: 4.5, bioLoad: 1.4, temp: [20, 29], ph: [6.5, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#cbd5e1', finColor: '#f97316', tail: 'grass' },
+        { id: 'tr_ram_electric_blue', cat: 'tropical', shape: 'cichlid', name: { ko: '일렉트릭 블루 람', en: 'Electric Blue Ram', ja: 'エレクトリックブルー・ラミレジィ' }, sizeCm: 6.0, bioLoad: 1.9, temp: [26, 30], ph: [5.5, 7.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#2563eb', finColor: '#60a5fa' },
+        { id: 'tr_betta_albimarginata', cat: 'tropical', shape: 'betta', name: { ko: '와일드 베타 알비마르기나타 (마우스브리더)', en: 'Wild Betta albimarginata (mouthbrooder)', ja: 'ワイルドベタ・アルビマルギナータ（マウスブルーダー）' }, sizeCm: 4.5, bioLoad: 1.3, temp: [22, 27], ph: [5.0, 6.8], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#b45309', finColor: '#7c2d12', prof: { tail: 'round', tailLen: 0.3, dorsal: 0.45, anal: 0.65, dorsalLong: false, analLong: true } },
+        { id: 'tr_silver_arowana', cat: 'tropical', shape: 'arowana', name: { ko: '실버 아로와나', en: 'Silver Arowana', ja: 'シルバーアロワナ' }, sizeCm: 90.0, bioLoad: 30.0, temp: [24, 30], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#e2e8f0', finColor: '#94a3b8' },
+        { id: 'tr_motoro_ray', cat: 'tropical', shape: 'stingray', name: { ko: '모토로 가오리 (담수 가오리)', en: 'Motoro Stingray', ja: 'モトロ（淡水エイ）' }, sizeCm: 45.0, bioLoad: 22.0, temp: [24, 30], ph: [6.0, 7.5], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#6b4a2e', finColor: '#f59e0b' },
         { id: 'tr_guppy', cat: 'tropical', shape: 'guppy', name: { ko: '고정 구피 (풀레드)', en: 'Full Red Guppy', ja: 'フルレッドグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f87171', finColor: '#ef4444' },
         { id: 'tr_guppy_full_black', cat: 'tropical', shape: 'guppy', name: { ko: '풀블랙 구피', en: 'Full Black Guppy', ja: 'フルブラックグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#2b3445', finColor: '#111827', tail: 'solid' },
         { id: 'tr_guppy_albino_red', cat: 'tropical', shape: 'guppy', name: { ko: '알비노 풀레드 구피', en: 'Albino Full Red Guppy', ja: 'アルビノフルレッドグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fda4af', finColor: '#f43f5e', tail: 'solid', redEye: true, femaleColor: '#fecdd3' },
@@ -2876,7 +2885,7 @@
         { id: 'tr_otocinclus', cat: 'tropical', shape: 'pleco', name: { ko: '오토싱 (이끼 청소부)', en: 'Otocinclus Catfish', ja: 'オトシンクルス' }, sizeCm: 4.0, bioLoad: 1.1, temp: [22, 27], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'herbivore', schooling: true, color: '#cbd5e1', finColor: '#475569' },
         { id: 'tr_ancistrus', cat: 'tropical', shape: 'pleco', name: { ko: '안시 롱핀 (이끼 청소부)', en: 'Longfin Bristlenose Pleco', ja: 'ロングフィンブッシープレコ' }, sizeCm: 10.0, bioLoad: 3.2, temp: [22, 28], ph: [6.2, 7.6], flowPref: 'low_med', diet: 'herbivore', schooling: false, color: '#facc15', finColor: '#fef08a' },
         { id: 'tr_angelfish', cat: 'tropical', shape: 'angel', name: { ko: '엔젤피쉬', en: 'Angelfish', ja: 'エンゼルフィッシュ' }, sizeCm: 12.0, bioLoad: 3.8, temp: [24, 29], ph: [6.0, 7.4], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#e2e8f0', finColor: '#38bdf8' },
-        { id: 'tr_ramirezi', cat: 'tropical', shape: 'angel', name: { ko: '저먼 블루 라미레지', en: 'German Blue Ram', ja: 'ジャーマンラミレジィ' }, sizeCm: 6.0, bioLoad: 1.9, temp: [25, 30], ph: [5.5, 7.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#38bdf8', finColor: '#fbbf24' },
+        { id: 'tr_ramirezi', cat: 'tropical', shape: 'cichlid', name: { ko: '저먼 블루 라미레지', en: 'German Blue Ram', ja: 'ジャーマンラミレジィ' }, sizeCm: 6.0, bioLoad: 1.9, temp: [25, 30], ph: [5.5, 7.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#38bdf8', finColor: '#fbbf24' },
         { id: 'tr_harlequin', cat: 'tropical', shape: 'tetra', name: { ko: '할리퀸 라스보라', en: 'Harlequin Rasbora', ja: 'ラスボラ・ヘテロモルファ' }, sizeCm: 4.5, bioLoad: 1.1, temp: [22, 28], ph: [6.0, 7.2], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fb923c', finColor: '#1e293b' },
         { id: 'tr_zebra_danio', cat: 'tropical', shape: 'danio', name: { ko: '제브라 다니오', en: 'Zebra Danio', ja: 'ゼブラダニオ' }, sizeCm: 4.5, bioLoad: 1.2, temp: [18, 26], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'omnivore', schooling: true, color: '#93c5fd', finColor: '#fef08a' },
         { id: 'tr_platy', cat: 'tropical', shape: 'platy', name: { ko: '미키마우스 플래티', en: 'Mickey Mouse Platy', ja: 'ミッキーマウスプラティ' }, sizeCm: 5.0, bioLoad: 1.5, temp: [21, 27], ph: [6.8, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#f97316', finColor: '#fde047' },
@@ -5410,6 +5419,8 @@
         }
         if (sh === 'snail') return id === 'sh_apple_snail' ? { mode: 'eggs_above', period: 30, brood: [30, 80], surv: 0.06, cap: 15 } : { mode: 'live', period: 30, brood: [2, 8], surv: 0.7, cap: 40 };
         if (sh === 'crayfish') return { mode: 'berried', period: 45, brood: [15, 40], surv: 0.15, cap: 12, eatsOwn: true };
+        if (id === 'tr_betta_albimarginata') return { mode: 'mouth', period: 30, brood: [8, 20], surv: 0.5, cap: 20 };   // wild mouthbrooding betta: the male carries the eggs
+        if (id === 'tr_silver_arowana' || id === 'tr_motoro_ray') return { mode: 'none', why: L('수 미터 규모의 전용 수조와 전문 브리딩이 필요해 일반 어항에서는 다루지 않아요', 'needs a huge dedicated tank and specialist breeding, so it is not simulated here', '数メートル級の専用水槽と専門的な繁殖が必要なため扱いません') };
         if (sh === 'betta' || sh === 'gourami') return { mode: 'bubble', period: 21, brood: [20, 60], surv: 0.05, cap: 20, eatsOwn: true, calm: true };
         if (sh === 'cory') return { mode: 'scatter', period: 21, brood: [8, 20], surv: 0.06, cap: 30, eatsOwn: true };
         if (id === 'tr_ancistrus') return { mode: 'cave', period: 30, brood: [10, 30], surv: 0.35, cap: 20, cave: true };
@@ -5811,14 +5822,14 @@
       const HABIT_BY_SHAPE = {
         pleco: 'sucker', cory: 'cory', loach: 'loach', weatherloach: 'burrower', eel: 'burrower', goby: 'hopper', sleeper: 'lurker',
         gudgeon: 'sifter', catfish: 'lurker', snakehead: 'lurker', perch: 'ambush', shrimp: 'shrimp',
-        crayfish: 'crawler', snail: 'snail', axolotl: 'walker', turtle: 'turtle'
+        crayfish: 'crawler', snail: 'snail', axolotl: 'walker', turtle: 'turtle', stingray: 'sifter'
       };
       const NOCTURNAL_HABITS = new Set(['sucker', 'burrower', 'lurker', 'crawler', 'loach']);
       const WOOD_ANCHOR = { tt_topper: [-0.14, -0.23], tt_float_dock: [-0.14, -0.42], dw_branch: [0.04, -0.02], dw_root: [0.0, -0.3], dw_bonsai: [0.0, -0.36], dw_arch: [0.0, -0.4], dw_mangrove: [-0.08, -0.12] };
       const CAVE_IDS = new Set(['tt_hide', 'dw_log', 'dc_pleco_cave', 'dc_shrimp_tube', 'dw_arch', 'dc_ruin_arch', 'dw_root', 'dw_mangrove']);
       const BELLY_LIFT = {
         cory: 0.15, pleco: 0.09, loach: 0.12, weatherloach: 0.06, eel: 0.06, goby: 0.1, sleeper: 0.1, gudgeon: 0.07, catfish: 0.1,
-        snakehead: 0.1, shrimp: 0.15, crayfish: 0.13, snail: 0.33, axolotl: 0.16, turtle: 0.2
+        snakehead: 0.1, stingray: 0.16, shrimp: 0.15, crayfish: 0.13, snail: 0.33, axolotl: 0.16, turtle: 0.2
       };
       const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -6602,7 +6613,7 @@
         tr_otocinclus: 'darkstripe', tr_sae: 'darkstripe', tr_cherry_barb: 'darkstripe', tr_pearl_gourami: 'pearl',
         tr_dwarf_gourami: 'gourami_bars', tr_ramirezi: 'ram', tr_bolivian_ram: 'ram', tr_congo_tetra: 'congo',
         tr_white_cloud: 'whitecloud', tr_chili_rasbora: 'chili', tr_discus: 'discus', tr_pea_puffer: 'puffer',
-        tr_endlers_guppy: 'endler', tr_guppy_tuxedo: 'tuxedo', tr_guppy_tuxedo_blue: 'tuxedo', tr_guppy_cobra: 'cobra', tr_guppy_koi: 'koi', tr_guppy_monkey_banana: 'glassbelly',
+        tr_endlers_guppy: 'endler', tr_ram_electric_blue: 'ram', tr_silver_arowana: 'scales_big', tr_guppy_tuxedo: 'tuxedo', tr_guppy_tuxedo_blue: 'tuxedo', tr_guppy_cobra: 'cobra', tr_guppy_koi: 'koi', tr_guppy_monkey_banana: 'glassbelly',
         tr_guppy_japan_blue: 'metal_blue', tr_guppy_platinum: 'metal_white', tr_guppy_leopard: 'spots_dark', tr_guppy_pairi: 'koi', tr_kribensis: 'krib', tr_apisto_cacatuoides: 'apisto', tr_ember: '', tr_lemon_tetra: '',
         wn_us_flagfish: 'flag', wn_mm_cpd: 'spots_light', wn_us_rainbow_shiner: 'rainbow', wn_eu_minnow: 'lateral',
         kr_shiri: 'shiri', kr_pale_chub: 'chub', kr_dark_chub: 'darkstripe', kr_dace: 'lateral', kr_gudgeon: 'darkstripe',
@@ -6641,7 +6652,8 @@
         catfish:    { depth: 0.22, belly: 1.0, tail: 'round', tailLen: 0.16, dorsal: 0.25, anal: 0.35, analLong: true, barbels: 'long' },
         crucian:    { depth: 0.44, belly: 1.0, tail: 'fork', tailLen: 0.24, dorsal: 0.42, anal: 0.32, dorsalLong: true },
         sleeper:    { depth: 0.27, belly: 0.9, tail: 'round', tailLen: 0.2, dorsal: 0.4, anal: 0.35, twoDorsal: true, bigHead: true, bigMouth: true, flatBelly: true, eyeTop: true },
-        snakehead:  { depth: 0.21, belly: 1.0, tail: 'round', tailLen: 0.16, dorsal: 0.3, anal: 0.3, dorsalLong: true, analLong: true }
+        snakehead:  { depth: 0.21, belly: 1.0, tail: 'round', tailLen: 0.16, dorsal: 0.3, anal: 0.3, dorsalLong: true, analLong: true },
+        arowana:    { depth: 0.24, belly: 0.95, tail: 'round', tailLen: 0.17, dorsal: 0.42, anal: 0.55, dorsalLong: true, analLong: true, bigMouth: true, barbels: true, flatBelly: true }
       };
 
       // =========================================================================
@@ -6849,8 +6861,39 @@
         else if (shape === 'angel') drawAngelfish(ctx, sp, w, h, phase);
         else if (shape === 'eel') drawEelLoach(ctx, sp, w, h, phase);
         else if (shape === 'pleco') drawSuckerCat(ctx, sp, w, h, phase);
+        else if (shape === 'stingray') drawStingray(ctx, sp, w, h, phase);
         else drawBonyFish(ctx, sp, w, h, phase);
         ctx.restore();
+      }
+
+      // freshwater stingray, side view: a flat disc with a rippling edge, eye bumps on top, orange ocelli and a whip tail
+      function drawStingray(ctx, sp, w, h, phase) {
+        // seen a little from above, so the round disc and its spots read in a side-view tank
+        const L = Math.max(6, Math.min(w / 1.6, h / 0.6));
+        const body = sp.color || '#6b4a2e', spot = sp.finColor || '#f59e0b';
+        const R = 0.5 * L, ry = 0.15 * L, rip = Math.sin(phase) * 0.012 * L;
+        ctx.translate(0.25 * L, 0);
+        // tail with its barb
+        ctx.strokeStyle = shade(body, -0.25, 0.95); ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(1, 0.035 * L); ctx.beginPath(); ctx.moveTo(-0.42 * L, 0.02 * L); ctx.quadraticCurveTo(-0.75 * L, 0.04 * L + rip, -1.05 * L, 0.0); ctx.stroke();
+        ctx.lineWidth = Math.max(0.7, 0.012 * L); ctx.beginPath(); ctx.moveTo(-0.66 * L, 0.03 * L); ctx.lineTo(-0.8 * L, -0.01 * L); ctx.stroke();
+        // pale underside rim
+        ctx.fillStyle = '#efe6d8';
+        ctx.beginPath(); ctx.ellipse(0, 0.035 * L, R, ry * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+        // top of the disc with a rippling edge
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) { const a = (i / 48) * Math.PI * 2; const wob = 1 + Math.sin(a * 6 + phase * 2) * 0.012; const x = Math.cos(a) * R * wob, y = Math.sin(a) * ry * wob; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        ctx.closePath();
+        const g = ctx.createRadialGradient(-0.05 * L, -0.03 * L, 0.05 * L, 0, 0, R);
+        g.addColorStop(0, shade(body, 0.18)); g.addColorStop(1, shade(body, -0.15));
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = shade(body, -0.45, 0.7); ctx.lineWidth = Math.max(0.5, L * 0.006); ctx.stroke();
+        // orange ocelli with dark rings ("motoro" eyespots)
+        const pts = [[-0.3, -0.3], [-0.15, 0.35], [0.0, -0.45], [0.12, 0.2], [0.28, -0.25], [-0.36, 0.15], [0.32, 0.4], [-0.05, 0.05], [0.18, -0.6], [-0.22, -0.65]];
+        pts.forEach(([u, v]) => { const x = u * R * 1.5, y = v * ry; ctx.fillStyle = 'rgba(25, 15, 8, 0.8)'; ctx.beginPath(); ctx.ellipse(x, y, 0.04 * L, 0.018 * L, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = spot; ctx.beginPath(); ctx.ellipse(x, y, 0.026 * L, 0.011 * L, 0, 0, Math.PI * 2); ctx.fill(); });
+        // eyes near the front
+        drawFishEye(ctx, 0.3 * L, -0.06 * L, Math.max(0.8, L * 0.018), shade(body, 0.3));
+        drawFishEye(ctx, 0.36 * L, 0.0, Math.max(0.8, L * 0.016), shade(body, 0.3));
       }
 
       function drawFishEye(ctx, x, y, r, ring) {
@@ -7432,6 +7475,11 @@
             rect(nx, pX, D * 0.14, D * 0.7, 'rgba(248, 250, 252, 0.85)');
             dots(18, 'rgba(66, 32, 6, 0.75)', 0.025, 0.045, -0.5, 0.1);
             break;
+          case 'scales_big': {      // arowana: large shiny scales in rows
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)'; ctx.lineWidth = Math.max(0.6, L * 0.006);
+            for (let r = -2; r <= 2; r++) for (let c = 0; c < 9; c++) { ctx.beginPath(); ctx.arc(pX + (0.12 + c * 0.085 + (r % 2 ? 0.04 : 0)) * L, r * D * 0.18, L * 0.045, -1.2, 1.2); ctx.stroke(); }
+            break;
+          }
           case 'tuxedo': {          // half black: the back half of the body is black
             const tg = ctx.createLinearGradient(pX + 0.62 * L, 0, pX + 0.45 * L, 0);
             tg.addColorStop(0, 'rgba(17, 24, 39, 0)'); tg.addColorStop(1, 'rgba(17, 24, 39, 0.9)');
@@ -11011,49 +11059,130 @@
       // 10-G. RECOMMENDED SETUPS by experience level (one tap → full tank)
       // =========================================================================
       const SETUP_PRESETS = [
+        // ---- 1 입문: survives cycling hiccups and beginner mistakes, eats ordinary food
         {
           id: 'starter', icon: '🌱', color: '#4ade80', stars: 1,
           level: { ko: '입문', en: 'First tank', ja: '入門' },
-          title: { ko: '처음 어항 — 튼튼한 생물로 시작', en: 'First tank — hardy and forgiving', ja: 'はじめての水槽 — 丈夫な生体で' },
-          desc: { ko: '스펀지 여과기와 기포기로 고장 걱정 없이, CO₂·비료 없이도 잘 자라는 수초와 튼튼한 물고기만 골랐어요.', en: 'Sponge filter + air pump, no CO₂ or fertiliser, only very hardy plants and fish.', ja: 'スポンジフィルター＋エアポンプ。CO₂・肥料なしで育つ水草と丈夫な魚だけ。' },
-          tips: { ko: ['물잡이 2~4주 후 물고기 입수', '주 1회 1/4 환수', '먹이는 2분 안에 먹을 만큼만'], en: ['Cycle 2–4 weeks before adding fish', 'Change 1/4 of the water weekly', 'Feed only what is eaten in 2 min'], ja: ['水作り2〜4週間後に生体投入', '週1回 1/4 換水', '餌は2分で食べきる量'] },
-          cfg: { tankPresetId: 'tank45', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['st_river', 'M', 0.30], ['dc_moss_ball', 'S', 0.70]],
-          plants: [['pl_anubias', 'M', 0.36], ['pl_javafern', 'M', 0.20], ['pl_hornwort', 'M', 0.84], ['pl_hornwort', 'M', 0.92], ['pl_frogbit', 'S', 0.55]],
-          fish: { tr_platy: 4, tr_cory_panda: 6, sh_nerite: 2 }
+          title: { ko: '히터 없는 튼튼 어항 — 제브라 다니오·화이트 클라우드', en: 'No-heater hardy tank — zebra danios & white clouds', ja: 'ヒーターなしの丈夫な水槽 — ゼブラダニオ・アカヒレ' },
+          desc: { ko: '수온·수질 적응력이 뛰어나 물잡이 직후에도 잘 버티는 두 종으로, 실내 온도(18~24°C)에서 히터 없이 기릅니다. 스펀지 여과기와 CO₂ 없이 자라는 수초만 썼어요.', en: 'Two species that shrug off temperature and water swings, even just after cycling, kept at room temperature (18–24°C) without a heater; sponge filter and plants that need no CO₂.', ja: '水温・水質の変化に強く立ち上げ直後でも丈夫な2種を、ヒーターなしの室温（18〜24°C）で。スポンジフィルターとCO₂不要の水草だけ。' },
+          tips: { ko: ['제브라 다니오는 활동량이 많아 뛰어오르니 뚜껑을 덮어 주세요', '화이트 클라우드는 5마리 이상 모이면 발색이 살아나요', '주 1회 1/4 환수, 먹이는 2분 안에 먹을 만큼'], en: ['Zebra danios are lively jumpers — use a lid', 'White clouds colour up in groups of 5+', 'Change 1/4 of the water weekly; feed what is eaten in 2 min'], ja: ['ゼブラダニオは活発で飛び出すのでフタを', 'アカヒレは5匹以上の群れで発色が良くなる', '週1回1/4換水、餌は2分で食べきる量'] },
+          cfg: { tankPresetId: 'tank45', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['st_river', 'M', 0.30], ['st_river', 'S', 0.62], ['dc_moss_ball', 'S', 0.78]],
+          plants: [['pl_anubias', 'M', 0.36], ['pl_javafern', 'M', 0.20], ['pl_vallisneria', 'M', 0.90], ['pl_hornwort', 'M', 0.08], ['pl_frogbit', 'S', 0.55]],
+          fish: { tr_zebra_danio: 6, tr_white_cloud: 8 }
         },
+        {
+          id: 'starter_live', icon: '🐣', color: '#4ade80', stars: 1,
+          level: { ko: '입문', en: 'First tank', ja: '入門' },
+          title: { ko: '구피·플래티·몰리 새끼 낳는 어항', en: 'Guppies, platies & mollies — a breeding first tank', ja: 'グッピー・プラティ・モーリーの繁殖水槽' },
+          desc: { ko: '번식이 쉽고 온순한 난태생어 어항입니다. 플래티·몰리는 이끼와 찌꺼기도 조금씩 먹고, 촘촘한 수초가 갓 태어난 새끼의 은신처가 돼요. 약알칼리 물을 좋아해 강모래를 깔았어요.', en: 'Gentle, easy-breeding livebearers. Platies and mollies graze some algae and leftovers, and dense plants hide the newborns. River sand keeps the water slightly alkaline, as they like.', ja: '繁殖が簡単でおとなしい卵胎生魚の水槽。プラティ・モーリーはコケや残り餌も少し食べ、茂った水草が稚魚の隠れ家に。弱アルカリを好むので川砂を使用。' },
+          tips: { ko: ['금방 늘어나니 암수를 나누거나 수컷 1 : 암컷 2~3로', '모스·혼와트·부상초를 넉넉히 두면 새끼가 많이 살아남아요', '스펀지 여과기는 새끼가 빨려 들어가지 않아요'], en: ['They multiply fast — separate the sexes or keep 1 male to 2–3 females', 'Plenty of moss, hornwort and floaters means more fry survive', 'A sponge filter won\'t suck in the fry'], ja: ['すぐ増えるので雌雄を分けるか オス1：メス2〜3に', 'モス・マツモ・浮草を多めにすると稚魚が生き残る', 'スポンジフィルターは稚魚を吸い込まない'] },
+          cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['dw_branch', 'M', 0.34], ['st_river', 'S', 0.62]],
+          plants: [['pl_moss', 'S', 0.40], ['pl_hornwort', 'M', 0.08], ['pl_hornwort', 'M', 0.16], ['pl_water_sprite', 'M', 0.86], ['pl_anubias', 'M', 0.56], ['pl_frogbit', 'S', 0.30], ['pl_salvinia', 'S', 0.72]],
+          fish: { tr_guppy_fancy: 6, tr_platy: 4, tr_black_molly: 3 }
+        },
+        // ---- 2 초보: keep 24–26°C and a weekly partial water change
         {
           id: 'beginner', icon: '🌿', color: '#38bdf8', stars: 2,
           level: { ko: '초보', en: 'Beginner', ja: '初心者' },
-          title: { ko: '2자 저관리 수초항', en: '60cm low-tech planted tank', ja: '60cm ローテク水草水槽' },
-          desc: { ko: '표준 60cm에 영양소일·걸이식 여과기. CO₂ 없이 비료만으로 기르는 음성·후경 수초와 네온 군영.', en: 'Standard 60cm, nutrient soil and a HOB filter. Low-light plants without CO₂ and a neon school.', ja: '60cm規格・栄養系ソイル・外掛けフィルター。CO₂なしで育つ水草とネオンの群泳。' },
-          tips: { ko: ['조명 하루 6~7시간', '주 1회 1/3 환수 + 액비', '이끼는 오토싱·새우가 청소'], en: ['Light 6–7 h a day', 'Weekly 1/3 water change + liquid fertiliser', 'Otos and shrimp handle algae'], ja: ['照明は1日6〜7時間', '週1回 1/3 換水＋液肥', 'コケはオトシン・エビが掃除'] },
-          cfg: { tankPresetId: 'tank60', substrateId: 'aqua_soil', substrateDepthCm: 5, substrateSlopeCm: 2, selectedFilterIds: ['hob_filter'], heaterId: 'heater_25', lightId: 'wrgb_plant', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
+          title: { ko: '네온·카디널 군영 + 코리도라스 수초항', en: 'Neon & cardinal school with Corydoras', ja: 'ネオン・カージナルの群泳＋コリドラス' },
+          desc: { ko: '파랑·빨강이 대비되는 테트라 군영은 수초 어항의 정석이에요. 바닥은 코리도라스 수염이 다치지 않도록 고운 흑사, CO₂ 없이 자라는 수초로 꾸몄어요.', en: 'A blue-and-red tetra school is the classic planted tank. Fine black sand protects the Corydoras\' barbels; plants grow without CO₂.', ja: '青と赤のテトラの群泳は水草水槽の定番。コリドラスのヒゲを守る細かい黒砂、CO₂不要の水草で。' },
+          tips: { ko: ['테트라는 10마리 이상일 때 가장 아름다워요', '수온 24~26°C, 주 1회 1/3 환수', '코리도라스는 가라앉은 먹이를 먹으니 바닥 먹이도 조금'], en: ['Tetras look best in groups of 10+', '24–26°C, change 1/3 of the water weekly', 'Corydoras eat what sinks — add a little bottom food'], ja: ['テトラは10匹以上で最も美しい', '水温24〜26°C、週1回1/3換水', 'コリドラスは沈んだ餌を食べるので沈下性も少し'] },
+          cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 4, substrateSlopeCm: 1, selectedFilterIds: ['hob_filter'], heaterId: 'heater_25', lightId: 'wrgb_plant', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
           hard: [['dw_branch', 'M', 0.40], ['st_river', 'S', 0.26], ['st_river', 'S', 0.58]],
           plants: [['pl_dwarf_sag', 'S', 0.48], ['pl_dwarf_sag', 'S', 0.66], ['pl_crypto', 'M', 0.30], ['pl_anubias_barteri', 'M', 0.42], ['pl_vallisneria', 'M', 0.10], ['pl_vallisneria', 'M', 0.88], ['pl_hygrophila', 'M', 0.78], ['pl_salvinia', 'S', 0.60]],
-          fish: { tr_neon: 10, tr_cory_panda: 6, tr_otocinclus: 6, sh_amano: 6 }
+          fish: { tr_neon: 12, tr_cardinal: 10, tr_cory_bronze: 3, tr_cory_albino: 3 }
         },
+        {
+          id: 'beginner_betta', icon: '🐠', color: '#38bdf8', stars: 2,
+          level: { ko: '초보', en: 'Beginner', ja: '初心者' },
+          title: { ko: '베타 + 안시 잔잔한 어항', en: 'Betta with bristlenose plecos — a calm tank', ja: 'ベタ＋ブッシープレコの静かな水槽' },
+          desc: { ko: '라비린스 기관으로 공기를 들이마시는 베타는 물살이 약한 어항을 좋아해요. 벽면 이끼는 안시가 청소하고, 유목과 산란통을 넣어 안시 번식도 경험할 수 있어요.', en: 'Bettas breathe air with their labyrinth organ and like gentle water. Bristlenose plecos clean the glass, and wood plus a breeding cave let them breed.', ja: 'ラビリンス器官で空気を吸うベタは弱い水流を好みます。壁面のコケはブッシープレコが掃除し、流木と産卵筒で繁殖も体験できます。' },
+          tips: { ko: ['베타 수컷은 수컷끼리 함께 기를 수 없어요(1마리만)', '스펀지 여과기로 물살을 약하게', '안시는 유목을 갉아 먹으니 유목을 꼭 넣어 주세요'], en: ['Only one male betta per tank', 'Sponge filter keeps the flow gentle', 'Plecos rasp on wood — include driftwood'], ja: ['ベタのオス同士は一緒に飼えない（1匹だけ）', 'スポンジフィルターで水流を弱く', 'プレコは流木をかじるので流木を必ず'] },
+          cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_27', lightId: 'wrgb_plant', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['dw_root', 'M', 0.34], ['dc_pleco_cave', 'M', 0.66]],
+          plants: [['pl_anubias', 'M', 0.20], ['pl_javafern', 'M', 0.46], ['pl_crypto', 'M', 0.80], ['pl_water_sprite', 'M', 0.90], ['pl_frogbit', 'S', 0.40], ['pl_salvinia', 'S', 0.62]],
+          fish: { tr_betta: 1, tr_ancistrus: 2 }
+        },
+        // ---- 3 중수: specific water parameters, picky eaters, territory
         {
           id: 'intermediate', icon: '🪨', color: '#fbbf24', stars: 3,
           level: { ko: '중수', en: 'Intermediate', ja: '中級' },
-          title: { ko: '유목·돌 네이처 레이아웃 + CO₂', en: 'Nature layout with wood, stone and CO₂', ja: '流木・石のネイチャーレイアウト＋CO₂' },
-          desc: { ko: '광폭 60cm에 외부여과기·고압 CO₂·수초등. 뒤를 높인 바닥, 앞쪽 몬테카를로 카펫과 유경 수초 배경.', en: '60cm wide with canister, pressurised CO₂ and a plant LED. Sloped soil, Monte Carlo carpet, stem-plant backdrop.', ja: '60ワイドに外部フィルター・CO₂・水草ライト。後ろを高くした底床、前景カーペット、有茎草の背景。' },
-          tips: { ko: ['CO₂는 조명 1시간 전 ON', '유경 수초는 2주마다 트리밍', '물잡이 초기엔 조명 6시간부터'], en: ['CO₂ on 1 h before lights', 'Trim stem plants every 2 weeks', 'Start with 6 h light while cycling'], ja: ['CO₂は点灯1時間前にON', '有茎草は2週間ごとにトリミング', '立ち上げ初期は照明6時間から'] },
-          cfg: { tankPresetId: 'tank60w', substrateId: 'aqua_soil', substrateDepthCm: 6, substrateSlopeCm: 4, selectedFilterIds: ['eheim_2213'], heaterId: 'heater_25', lightId: 'chihiros_wrgb2_60', lightBrightness: 80, co2Mode: 'pressurized', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
-          hard: [['dw_bonsai', 'M', 0.38], ['st_seiryu', 'M', 0.24], ['st_seiryu', 'S', 0.54], ['st_seiryu', 'S', 0.70]],
-          plants: [['pl_monte', 'S', 0.44], ['pl_monte', 'S', 0.60], ['pl_monte', 'S', 0.76], ['pl_staurogyne', 'S', 0.30], ['pl_christmas_moss', 'S', 0.38], ['pl_buce', 'S', 0.56], ['pl_rotala', 'M', 0.86], ['pl_rotala', 'M', 0.08], ['pl_ludwigia', 'M', 0.94], ['pl_crypto_green', 'M', 0.16]],
-          fish: { tr_cardinal: 15, tr_ember: 10, tr_otocinclus: 6, sh_amano: 6 }
+          title: { ko: '라미레지 약산성 수초항 + 오토싱·야마토', en: 'Rams in soft acidic water, with otos & Amanos', ja: 'ラミレジィの弱酸性水草水槽＋オトシン・ヤマト' },
+          desc: { ko: '저먼 블루·일렉트릭 블루 람은 발색이 화려한 소형 시클리드지만 수질 악화와 급변에 민감해요. 영양소일로 약산성을 만들고 외부여과기·27°C 히터로 깨끗하고 따뜻한 물을 유지해요.', en: 'German blue and electric blue rams are stunning dwarf cichlids but sensitive to dirty water and sudden changes. Nutrient soil keeps it acidic; a canister and a 27°C heater keep it clean and warm.', ja: 'ジャーマン・エレクトリックブルーのラムは発色が美しい小型シクリッドですが、水質悪化や急変に敏感。ソイルで弱酸性、外部フィルターと27°Cヒーターで清潔で温かい水に。' },
+          tips: { ko: ['람은 은신처(유목·돌)를 넉넉히, 질산염은 20ppm 이하로', '오토싱·야마토는 점적으로 1~2시간 천천히 물맞댐', '먹이는 냉동·소형 알갱이를 나눠서'], en: ['Give rams plenty of cover; keep nitrate under 20 ppm', 'Drip-acclimate otos and Amanos over 1–2 h', 'Feed frozen and small pellets in small portions'], ja: ['ラムには隠れ家（流木・石）を多めに、硝酸塩は20ppm以下', 'オトシン・ヤマトは点滴で1〜2時間かけて水合わせ', '餌は冷凍と小粒を少しずつ'] },
+          cfg: { tankPresetId: 'tank60w', substrateId: 'aqua_soil', substrateDepthCm: 6, substrateSlopeCm: 4, selectedFilterIds: ['eheim_2213'], heaterId: 'heater_27', lightId: 'chihiros_wrgb2_60', lightBrightness: 75, co2Mode: 'diy', co2Bps: 1.0, airPumpId: 'none', liquidFert: true },
+          hard: [['dw_bonsai', 'M', 0.38], ['st_seiryu', 'M', 0.24], ['st_seiryu', 'S', 0.56], ['dw_root', 'S', 0.74]],
+          plants: [['pl_monte', 'S', 0.44], ['pl_monte', 'S', 0.60], ['pl_staurogyne', 'S', 0.30], ['pl_christmas_moss', 'S', 0.38], ['pl_buce', 'S', 0.56], ['pl_rotala', 'M', 0.86], ['pl_rotala', 'M', 0.08], ['pl_ludwigia', 'M', 0.94], ['pl_crypto_green', 'M', 0.16]],
+          fish: { tr_ramirezi: 2, tr_ram_electric_blue: 2, tr_cardinal: 12, tr_otocinclus: 5, sh_amano: 6 }
         },
         {
-          id: 'advanced', icon: '🏆', color: '#f472b6', stars: 4,
+          id: 'intermediate_angel', icon: '🐟', color: '#fbbf24', stars: 3,
+          level: { ko: '중수', en: 'Intermediate', ja: '中級' },
+          title: { ko: '엔젤피쉬 3자 아마존 어항', en: 'Angelfish in a 90cm Amazon tank', ja: 'エンゼルフィッシュの90cmアマゾン水槽' },
+          desc: { ko: '우아한 엔젤피쉬는 빨리 자라 커지고, 다 자라면 네온 같은 작은 테트라를 잡아먹어요. 그래서 바닥은 코리도라스, 벽면은 안시처럼 몸집이 있는 종과 함께 넉넉한 3자 수조에 길러요.', en: 'Elegant angelfish grow fast and, once grown, eat small tetras like neons — so they share a roomy 90cm tank with sturdier Corydoras on the bottom and a bristlenose on the glass.', ja: '優雅なエンゼルは成長が早く大きくなり、成魚はネオンなど小型テトラを食べます。底にコリドラス、壁にプレコと、体格のある種と広い90cmで。' },
+          tips: { ko: ['키가 큰 수초(아마존 소드·발리스)로 위아래 공간을 살려요', '작은 테트라·새우와는 합사하지 않아요', '어릴 때 4~6마리 함께 키우면 짝을 지어요'], en: ['Tall plants (Amazon sword, Vallisneria) use the height', 'No small tetras or shrimp with them', 'Raise 4–6 young together and they pair off'], ja: ['背の高い水草（アマゾンソード・バリスネリア）で高さを活かす', '小型テトラやエビとは混泳させない', '幼魚を4〜6匹一緒に育てるとペアになる'] },
+          cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 5, substrateSlopeCm: 2, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'ada_solar_rgb', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
+          hard: [['dw_root', 'L', 0.30], ['dw_branch', 'M', 0.70]],
+          plants: [['pl_sword', 'L', 0.48], ['pl_sword', 'M', 0.62], ['pl_vallisneria', 'M', 0.06], ['pl_vallisneria', 'M', 0.14], ['pl_vallisneria_spiralis', 'M', 0.90], ['pl_echinodorus_ozelot', 'M', 0.80], ['pl_crypto', 'M', 0.36], ['pl_tiger_lotus', 'M', 0.22]],
+          fish: { tr_angelfish: 4, tr_cory_bronze: 6, tr_ancistrus: 1 }
+        },
+        {
+          id: 'intermediate_guppy', icon: '🧬', color: '#fbbf24', stars: 3,
+          level: { ko: '중수', en: 'Intermediate', ja: '中級' },
+          title: { ko: '고정구피 품종 어항 (알비노 풀레드)', en: 'A pure-strain guppy tank (Albino Full Red)', ja: '固定グッピーの品種水槽（アルビノフルレッド）' },
+          desc: { ko: '고정구피는 근친 교배로 형질을 고정해 막구피보다 면역력이 약해요. 한 품종만 따로 길러 형질을 지키고, 수온을 일정하게, 빛에 약한 알비노를 위해 조명은 약하게 맞췄어요.', en: 'Fixed-strain guppies are inbred to hold their looks and are less hardy than mixed guppies. One strain per tank keeps it pure; steady heat and soft light suit the light-shy albinos.', ja: '固定グッピーは近親交配で形質を固定しているため、雑種より免疫が弱め。1品種だけを分けて飼い、水温を一定に、光に弱いアルビノのため照明は弱めに。' },
+          tips: { ko: ['다른 품종과 섞으면 형질이 풀려요(한 품종만)', '새로 들인 개체는 1~2주 격리 후 합류', '수온 변화가 없도록 히터는 고정, 환수 물은 같은 온도로'], en: ['Mixing strains breaks the line — keep one strain', 'Quarantine newcomers for 1–2 weeks', 'Hold the temperature steady; match water-change water'], ja: ['他の品種と混ぜると形質が崩れる（1品種だけ）', '新入りは1〜2週間隔離してから', '水温を一定に、換水の水も同じ温度で'] },
+          cfg: { tankPresetId: 'tank45', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 45, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['dc_moss_ball', 'S', 0.70]],
+          plants: [['pl_moss', 'S', 0.30], ['pl_moss', 'S', 0.52], ['pl_hornwort', 'M', 0.08], ['pl_hornwort', 'M', 0.90], ['pl_salvinia', 'S', 0.44]],
+          fish: { tr_guppy_albino_red: 6, tr_otocinclus: 3 }
+        },
+        // ---- 4 고수: big tanks, demanding water, breeding, special set-ups
+        {
+          id: 'advanced', icon: '👑', color: '#f472b6', stars: 4,
           level: { ko: '고수', en: 'Advanced', ja: '上級' },
-          title: { ko: '3자 하이테크 수초 레이아웃', en: '90cm high-tech planted layout', ja: '90cm ハイテク水草レイアウト' },
-          desc: { ko: '90cm 대형 외부여과기·고광량·고압 CO₂. 쿠바 카펫, 붉은 유경 수초, 유목·청룡석 산맥 구도에 대군영.', en: '90cm, big canister, high light and CO₂. HC carpet, red stem plants, wood-and-stone ridge and a big school.', ja: '90cm・大型外部フィルター・高光量・CO₂。キューバパールの絨毯、赤系有茎草、流木と石の稜線と大群泳。' },
-          tips: { ko: ['주 2회 비료·주 1회 50% 환수', '쿠바는 초기 2~3주 고CO₂', '붉은 수초 색은 광량·철분으로'], en: ['Fertilise twice a week, 50% water change weekly', 'High CO₂ for the first 2–3 weeks for HC', 'Red colour needs light and iron'], ja: ['肥料は週2回・換水は週1回50%', 'キューバパールは初期2〜3週間 高CO₂', '赤系の発色は光量と鉄分'] },
-          cfg: { tankPresetId: 'tank90', substrateId: 'aqua_soil', substrateDepthCm: 7, substrateSlopeCm: 6, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'ada_solar_rgb', lightBrightness: 90, co2Mode: 'pressurized', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
-          hard: [['dw_root', 'L', 0.32], ['st_seiryu', 'L', 0.62], ['st_seiryu', 'M', 0.20], ['st_seiryu', 'S', 0.48]],
-          plants: [['pl_cuba', 'S', 0.40], ['pl_cuba', 'S', 0.52], ['pl_cuba', 'S', 0.64], ['pl_cuba', 'S', 0.76], ['pl_glosso', 'S', 0.88], ['pl_moss', 'S', 0.34], ['pl_buce', 'S', 0.58], ['pl_blyxa', 'M', 0.14], ['pl_alternanthera', 'M', 0.70], ['pl_rotala_wallichii', 'M', 0.82], ['pl_rotala_rotundifolia', 'M', 0.92], ['pl_pogostemon', 'M', 0.06], ['pl_ludwigia_repens', 'M', 0.86]],
-          fish: { tr_rummynose: 15, tr_cardinal: 20, tr_otocinclus: 6, sh_amano: 8 }
+          title: { ko: '디스커스 4자 탱크', en: 'Discus in a 120cm tank', ja: 'ディスカスの120cm水槽' },
+          desc: { ko: '"열대어의 황제" 디스커스는 28~30°C 고수온과 아주 깨끗한 물이 필요해요. 청소가 쉬운 맨바닥, 대형 외부여과기와 28°C 히터, 화분에 심은 음성 수초로 꾸몄어요.', en: 'The "king of the aquarium" needs 28–30°C and spotless water: a bare bottom that is easy to clean, a large canister, a 28°C heater and potted shade plants.', ja: '「熱帯魚の王様」ディスカスは28〜30°Cの高水温と非常にきれいな水が必要。掃除しやすいベアタンク、大型外部フィルター、28°Cヒーター、鉢植えの陰性水草で。' },
+          tips: { ko: ['주 2~3회 30~50% 대량 환수', '전용 햄버그·냉동 먹이를 하루 3~4번 나눠서', '바닥에 남은 먹이는 바로 빼 주세요'], en: ['Change 30–50% of the water 2–3 times a week', 'Discus beef-heart mix or frozen food, 3–4 small meals a day', 'Siphon leftovers off the bare bottom right away'], ja: ['週2〜3回 30〜50%の大量換水', '専用ハンバーグ・冷凍餌を1日3〜4回に分けて', '底に残った餌はすぐ取り除く'] },
+          cfg: { tankPresetId: 'tank120', substrateId: 'bare', substrateDepthCm: 0, substrateSlopeCm: 0, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_28', lightId: 'ada_solar_rgb', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair2000sb', liquidFert: false },
+          hard: [['dw_root', 'L', 0.72]],
+          plants: [['pl_anubias', 'M', 0.30], ['pl_anubias_barteri', 'M', 0.46], ['pl_echinodorus_ozelot', 'M', 0.60], ['pl_javafern_windelov', 'M', 0.84]],
+          fish: { tr_discus: 6, tr_cory_sterbai: 6 }
+        },
+        {
+          id: 'advanced_apisto', icon: '🍂', color: '#f472b6', stars: 4,
+          level: { ko: '고수', en: 'Advanced', ja: '上級' },
+          title: { ko: '아피스토그라마 블랙워터 브리딩', en: 'Apistogramma blackwater breeding tank', ja: 'アピストグラマのブラックウォーター繁殖水槽' },
+          desc: { ko: '아피스토는 알과 새끼를 부부가 지키는 모습을 볼 수 있는 소형 시클리드예요. 흡착소일로 낮은 pH의 연수를 만들고, 은신처와 산란 동굴을 여러 개 둬 수컷 1 : 암컷 2로 길러요.', en: 'Apistogramma pairs guard their eggs and young — great to watch. Adsorbing soil makes soft, low-pH water; several caves and hides suit one male with two females.', ja: 'アピストは卵と稚魚をペアで守る姿が見られる小型シクリッド。吸着系ソイルで低pHの軟水にし、隠れ家と産卵用の洞窟を複数置いて オス1：メス2で。' },
+          tips: { ko: ['RO수를 섞어 경도를 낮추면 산란이 잘 돼요', '알몬드 잎 등을 넣어 블랙워터로(실제 수조)', '치어에게는 브라인슈림프 유생을'], en: ['Mixing in RO water lowers hardness and helps spawning', 'Add catappa leaves for blackwater (in a real tank)', 'Feed fry newly hatched brine shrimp'], ja: ['RO水を混ぜて硬度を下げると産卵しやすい', 'マジックリーフなどでブラックウォーターに（実際の水槽で）', '稚魚にはブラインシュリンプ幼生を'] },
+          cfg: { tankPresetId: 'tank60', substrateId: 'adsorp_soil', substrateDepthCm: 4, substrateSlopeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['dw_root', 'M', 0.28], ['dw_mangrove', 'M', 0.70], ['dc_pleco_cave', 'S', 0.50]],
+          plants: [['pl_crypto_parva', 'S', 0.40], ['pl_javafern', 'M', 0.16], ['pl_bolbitis', 'M', 0.86], ['pl_salvinia', 'S', 0.50], ['pl_frogbit', 'S', 0.30]],
+          fish: { tr_apisto_agassizii: 3, tr_pygmy_cory: 6 }
+        },
+        {
+          id: 'advanced_wildbetta', icon: '🍃', color: '#f472b6', stars: 4,
+          level: { ko: '고수', en: 'Advanced', ja: '上級' },
+          title: { ko: '와일드 베타(마우스브리더) 블랙워터', en: 'Wild mouthbrooding betta in blackwater', ja: 'ワイルドベタ（マウスブルーダー）のブラックウォーター' },
+          desc: { ko: '개량 베타와 달리 수수한 멋의 원종 베타로, 수컷이 알을 입에 품어 부화시키는 모습을 볼 수 있어요. 낮은 pH의 연수와 어두운 조명, 부상초로 그늘을 만든 조용한 수조예요.', en: 'A plainer wild species, unlike show bettas — the male carries the eggs in his mouth until they hatch. Soft, low-pH water, dim light and floating plants for shade.', ja: '改良ベタと違う渋い原種ベタで、オスが卵を口に含んで孵化させる姿が見られます。低pHの軟水、暗めの照明、浮草の日陰の静かな水槽。' },
+          tips: { ko: ['알몬드 잎·유목으로 블랙워터를 만들어요(실제 수조)', '물살은 거의 없게, 뚜껑으로 수면 위 공기를 따뜻하게', '입에 알을 품는 동안 수컷은 먹지 않으니 방해하지 않아요'], en: ['Leaves and wood make blackwater (in a real tank)', 'Almost no current; a lid keeps the air above warm', 'A brooding male won\'t eat — leave him in peace'], ja: ['マジックリーフや流木でブラックウォーターに（実際の水槽で）', '水流はほぼなし、フタで水面上の空気を暖かく', '口内保育中のオスは餌を食べないので邪魔しない'] },
+          cfg: { tankPresetId: 'tank45', substrateId: 'adsorp_soil', substrateDepthCm: 3, substrateSlopeCm: 1, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 40, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['dw_branch', 'M', 0.36], ['dw_root', 'S', 0.70]],
+          plants: [['pl_crypto_parva', 'S', 0.50], ['pl_javafern', 'M', 0.20], ['pl_bolbitis', 'M', 0.86], ['pl_frogbit', 'S', 0.30], ['pl_salvinia', 'S', 0.60]],
+          fish: { tr_betta_albimarginata: 2 }
+        },
+        {
+          id: 'advanced_monster', icon: '🐉', color: '#f472b6', stars: 4,
+          level: { ko: '고수', en: 'Advanced', ja: '上級' },
+          title: { ko: '대형어 6자 섬프 수조 — 모토로 가오리', en: '180cm sump tank — motoro stingrays', ja: '180cm サンプ水槽 — モトロ（淡水エイ）' },
+          desc: { ko: '바닥을 기는 담수 가오리는 최소 4자, 다 자라면 6자 이상의 수조와 강력한 섬프 여과가 필요해요. 먹이와 배설이 많아 수질 부하 관리가 핵심이에요. 실버 아로와나처럼 90cm까지 크는 대형어는 이보다 훨씬 큰 수조가 필요해, 생물 추가에서 넣으면 수조 크기 경고가 나와요.', en: 'Bottom-gliding stingrays need at least 120cm — 180cm+ once grown — and strong sump filtration; heavy feeding and waste make water-load control the key. Giants like the silver arowana (up to 90cm) need far more room, and the app warns about tank size if you add one.', ja: '底を這う淡水エイには最低120cm、成長後は180cm以上の水槽と強力なサンプろ過が必要。餌と排泄が多く水質負荷の管理が鍵。90cmまで育つシルバーアロワナなどの大型魚はさらに大きな水槽が必要で、追加すると水槽サイズの警告が出ます。' },
+          tips: { ko: ['가오리는 고운 모래 바닥, 날카로운 돌·장식은 피해요', '꼬리 가시에 독이 있으니 손 넣을 때 조심', '먹이 후 찌꺼기는 바로 치우고 주 2회 대량 환수'], en: ['Fine sand for the rays; no sharp stones or decor', 'The tail spine is venomous — careful with your hands', 'Clear leftovers after each meal; big water changes twice a week'], ja: ['エイには細かい砂、尖った石や飾りは避ける', '尾の棘に毒があるので手を入れる時は注意', '給餌後の残りはすぐ除去、週2回の大量換水'] },
+          cfg: { tankPresetId: 'custom', customW: 180, customD: 75, customH: 60, substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, selectedFilterIds: ['sump_system'], heaterId: 'heater_27', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair2000sb', liquidFert: false },
+          hard: [['dw_log', 'L', 0.78]],
+          plants: [],
+          fish: { tr_motoro_ray: 2 }
         },
         {
           id: 't_starter', group: 'turtle', icon: '🐢', color: '#4ade80', stars: 1,
@@ -11113,15 +11242,18 @@
         return { bask, heater, tank: p.cfg.tankPresetId === 'custom' ? `${p.cfg.customW}×${p.cfg.customD}×${p.cfg.customH}cm` : loc(tk?.name), filter: loc(f?.name), light: loc(lt?.name), sub: loc(sub?.name).split(' (')[0].split('（')[0], co2, fishN, plantN: p.plants.length, hardN: p.hard.length };
       }
 
-      let presetGroup = 'fish';
+      let presetGroup = 'fish', presetLevel = 0;   // 0 = all levels
       function renderPresetModalHTML() {
-        const list = SETUP_PRESETS.filter(p => (p.group || 'fish') === presetGroup);
+        const all = SETUP_PRESETS.filter(p => (p.group || 'fish') === presetGroup);
+        const list = presetLevel ? all.filter(p => p.stars === presetLevel) : all;
         const ids = (p) => [...new Set([...p.hard.map(h => 'hardscape:' + h[0]), ...p.plants.map(x => 'plant:' + x[0]), ...Object.keys(p.fish).map(id => 'fish:' + id)])];
         return `<p class="ps-intro">${L('물생활 경험에 맞는 세팅을 고르면 수조·장비·바닥재·수초·물고기가 한 번에 배치돼요. 적용 후 마음대로 바꿀 수 있고 ↶ 로 되돌릴 수 있어요.', 'Pick a level and the tank, gear, substrate, plants and fish are set up in one go. Change anything afterwards, or ↶ to undo.', '経験に合わせて選ぶと、水槽・機材・底床・水草・魚が一度に配置されます。適用後も自由に変更でき、↶ で元に戻せます。')}</p>
           <div class="ps-groups">
             <button type="button" class="btn btn-sm ${presetGroup === 'fish' ? 'btn-teal active' : ''}" data-preset-group="fish">🐟 ${L('물고기·수초항', 'Fish & plants', '魚・水草水槽')}</button>
             <button type="button" class="btn btn-sm ${presetGroup === 'turtle' ? 'btn-teal active' : ''}" data-preset-group="turtle">🐢 ${L('거북이항', 'Turtle tank', 'カメ水槽')}</button>
           </div>
+          ${presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
+          <p class="ps-level-note">${[L('입문 → 고수로 갈수록 수질 적응력·먹이 반응·합사·번식·장비 요구가 까다로워져요.', 'From First to Advanced, water tolerance, feeding, tankmates, breeding and gear get more demanding.', '入門→上級になるほど水質適応・餌・混泳・繁殖・機材の要求が厳しくなります。'), L('물잡이 직후에도 잘 버티고 기본 사료에 빨리 적응하는 강한 어종', 'Tough fish that cope with a just-cycled tank and take ordinary food', '立ち上げ直後でも丈夫で、普通の餌にすぐ慣れる魚'), L('24~26°C 유지와 주기적인 부분 환수만 지키면 건강한 대중 어종', 'Popular fish that thrive with 24–26°C and regular partial water changes', '24〜26°Cと定期的な部分換水で元気に育つ定番魚'), L('약산성 연수 등 수질 조건, 까다로운 식성·영역 다툼을 다뤄야 하는 어종', 'Fish that need specific water, picky feeding or territory management', '弱酸性の軟水など水質条件、難しい食性や縄張りを扱う魚'), L('대형 수조·정교한 여과·RO수·생먹이·자연 번식 유도 등 깊은 노하우가 필요한 어종', 'Big tanks, precise filtration, RO water, live food and breeding know-how', '大型水槽・精密なろ過・RO水・生餌・繁殖誘導など深いノウハウが必要')][presetLevel]}</p>` : ''}
           ${presetGroup === 'turtle' ? `<div class="ps-legal">⚠️ ${L('붉은귀거북·노랑배거북 등 붉은귀거북속 전종, 리버쿠터, 중국줄무늬목거북, 플로리다붉은배거북, 늑대거북·악어거북은 생태계교란 생물이라 새로 사거나 팔 수 없어요. 어떤 거북도 자연에 풀어 주면 안 돼요.', 'In Korea, all Trachemys sliders, river cooters, Chinese stripe-necked, Florida red-bellied, snapping and alligator snapping turtles are designated invasive — no new purchase or sale. Never release any turtle.', '韓国ではアカミミガメ属全種、リバークーター、ハナガメ、フロリダアカハラガメ、カミツキガメ・ワニガメは生態系撹乱生物で新規購入・販売不可。どのカメも放流は禁止です。')}</div>` : ''}
           ${list.map(p => {
             const s = presetSummary(p);
@@ -13708,6 +13840,8 @@
           if (a) { applySetupPreset(a.dataset.presetApply); return; }
           const gb = e.target.closest('[data-preset-group]');
           if (gb) { presetGroup = gb.dataset.presetGroup; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
+          const lvb = e.target.closest('[data-preset-level]');
+          if (lvb) { presetLevel = Number(lvb.dataset.presetLevel); document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
           if (e.target.closest('[data-preset-close]')) document.getElementById('presetModal').classList.remove('open');
         });
         document.addEventListener('click', (e) => { if (e.target.closest('[data-preset-open]')) openPresetModal(); });
