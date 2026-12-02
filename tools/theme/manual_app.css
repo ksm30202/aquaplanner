@@ -11,3 +11,4 @@
 :root[data-theme="light"] .sx-m { color: #075985; }
 :root[data-theme="light"] .sx-f { color: #9d174d; }
 :root[data-theme="light"] .event-box .ev-day { color: #075985; }
+:root[data-theme="light"] .light-seg button.on { color: #5c4300; background: rgba(250, 204, 21, 0.24); border-color: #b58a00; }
