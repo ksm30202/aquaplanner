@@ -7601,14 +7601,21 @@
         const bend = ent._bend || 0;                                     // C-shape while turning
         const N = Math.max(6, Math.min(28, Math.round(OW / 4)));
         const head = 0.5 * len, span = len * 1.25;
+        // strips that sit at the same height (to half a screen pixel) go down as one piece: the stiff front of the body is one draw,
+        // only the swinging tail is cut fine — far fewer draws per animal, the same picture
+        let run0 = -1, runEnd = 0, runQ = 0;
+        const put = () => { if (run0 >= 0) ctx.drawImage(spr, run0, 0, runEnd - run0 + 1, OH, -w / 2 + run0 / S, -h / 2 + runQ, (runEnd - run0 + 1) / S, h); };
         for (let i = 0; i < N; i++) {
           const sx0 = Math.floor(i * OW / N), sx1 = Math.floor((i + 1) * OW / N);
           const xl = -w / 2 + (sx0 + sx1) / 2 / S;                       // strip centre, fish frame
           const t = Math.max(0, Math.min(1, (head - xl) / span));        // 0 at the nose → 1 at the tail tip
           const e = Math.pow(Math.max(0, (t - st.start) / (1 - st.start)), st.pow);
           const dy = amp * e * Math.sin(Math.PI * 2 * st.k * t - ent.phase) + bend * len * 0.16 * t * t;
-          ctx.drawImage(spr, sx0, 0, sx1 - sx0 + 1, OH, -w / 2 + sx0 / S, -h / 2 + dy, (sx1 - sx0 + 1) / S, h);
+          const q = Math.round(dy * S * 2) / (S * 2);
+          if (run0 < 0 || q !== runQ) { put(); run0 = sx0; runQ = q; }
+          runEnd = sx1;
         }
+        put();
       }
 
       function drawFishIllustration(ctx, sp, w, h, phase = 0) {
