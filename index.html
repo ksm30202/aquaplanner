@@ -2253,7 +2253,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r106</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r107</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2427,7 +2427,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r106';
+    window.APP_VERSION = '2026.12.02-r107';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7180,7 +7180,7 @@
       const REAL_SPRITES = { tr_guppy: REAL_GUPPY, tr_guppy_albino_red: REAL_GUPPY, tr_guppy_dumbo_red: REAL_GUPPY, tr_guppy_fancy: REAL_GUPPY, tr_otocinclus: { m: REAL_OTO_CFG, f: REAL_OTO_CFG } };
       // the guppy set-up's plants, moss ball and black sand as photos too
       const REAL_PLANTS = {
-        pl_moss: { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'] },
+        pl_moss: { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' },   // tied: ragged lower edge, for moss on wood
         pl_hornwort: { kind: 'stem', urls: ['img/sprite/pl_hornwort_a_real.webp', 'img/sprite/pl_hornwort_b_real.webp'] },
         pl_salvinia: { kind: 'float', urls: ['img/sprite/pl_salvinia_real.webp'], pad: 0.2 }
       };
@@ -7198,6 +7198,7 @@
         if (!P) return false;
         const ims = P.urls.map(u => realImg(u));
         if (ims.some(im => !im)) return false;
+        if (P.tied) realImg(P.tied);   // start loading the tied-on look too
         const rnd = seededRandom(`${id}|${seed}|real`), base = h * 0.46, H = h * 0.92;
         const flow = PLANT_FLOW.s, bias = PLANT_FLOW.bias;
         const rows = (im, dx0, dy0, dw, dh, N, off) => {   // off(f) → sideways shift of the row at height fraction f (0 top … 1 bottom)
@@ -7213,8 +7214,33 @@
             const im = ims[Math.floor(rnd() * ims.length) % ims.length];
             const hh = H * (0.72 + rnd() * 0.28), ww = hh * im.naturalWidth / im.naturalHeight;
             const x = (i - (n - 1) / 2) * w * 0.24 + (rnd() - 0.5) * w * 0.08, ph = rnd() * 6;
+            const flipS = rnd() < 0.5;
+            const tr = surfTrail(rnd, x, H, w);
+            if (tr) {   // grown past the water line: up to the surface, over, and spreading along it (the photo follows the bend)
+              const P = trailPath(x, base, tr, (f, hv) => ({ x: x + Math.sin(time * (1.1 + flow) + ph + f * 2.2) * f * f * w * 0.05, y: base - f * hv }), time, i);
+              const Lt = P[P.length - 1].s, IW = im.naturalWidth, IH = im.naturalHeight, M = Math.max(40, Math.round(Lt / 2.5));
+              // photo rows along the path at the photo's own scale: the root part, then the middle of the stem repeated
+              // (hornwort whorls look alike all the way up), and the tip at the far end — leaves never get stretched
+              const tw = ww, rootL = hh * 0.6, tipL = hh * 0.4, band = hh * 0.38;   // photo rows 0.4…0.78 repeat
+              const vAt = (sv) => {
+                if (Lt <= hh) return 1 - sv / Lt;
+                if (sv <= rootL) return 1 - sv / hh;
+                if (sv >= Lt - tipL) return (Lt - sv) / hh;
+                return 0.4 + (band - (sv - rootL) % band) / hh;
+              };
+              for (let k = 0; k < M; k++) {
+                const s0 = Lt * k / M, s1 = Lt * (k + 1) / M, q = pathAt(P, (s0 + s1) / 2);
+                let v1 = vAt(s0), v0 = vAt(s1);   // photo rows: root at the bottom … tip at the top
+                if (v1 <= v0) v1 = v0 + (s1 - s0) / Math.max(hh, Lt <= hh ? Lt : hh);
+                ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.ang + Math.PI / 2);
+                if (flipS) ctx.scale(-1, 1);
+                ctx.drawImage(im, 0, v0 * IH, IW, (v1 - v0) * IH + 0.5, -tw / 2, -(s1 - s0) / 2 - 0.4, tw, (s1 - s0) + 0.8);
+                ctx.restore();
+              }
+              continue;
+            }
             ctx.save();
-            if (rnd() < 0.5) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+            if (flipS) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
             rows(im, x - ww / 2, base - hh + hh * 0.01, ww, hh, 40, (f) => {
               const up = Math.pow(1 - f, 1.6);   // 1 at the tip … 0 at the root
               return up * hh * (0.05 * (1 + 2 * flow) * Math.sin(time * (1.1 + flow) + ph - (1 - f) * 1.3) + bias * 0.5);
@@ -7226,6 +7252,29 @@
           let dw = w * 1.04, dh = dw / asp;
           if (dh > H * 1.3) { dh = H * 1.3; dw = dh * asp; }
           const ph = rnd() * 6;
+          if (PLANT_ATTACH) {   // tied onto wood / stone: the moss lies over its surface like a blanket, following its shape
+            const A = PLANT_ATTACH, Pp = A.prof, dr = dh * 0.45;   // dr: how far it hangs down past the ends of the surface
+            const surfAt = (x) => {   // the surface's height at x (local px; beyond its ends it falls away, so the moss drapes over)
+              if (!Pp || Pp.length < 2) return 0;
+              if (x <= Pp[0][0]) return Pp[0][1] + Math.min(dr, (Pp[0][0] - x) * 0.6);
+              if (x >= Pp[Pp.length - 1][0]) return Pp[Pp.length - 1][1] + Math.min(dr, (x - Pp[Pp.length - 1][0]) * 0.6);
+              let i = 0; while (i < Pp.length - 2 && Pp[i + 1][0] < x) i++;
+              const [p0, p1] = [Pp[i], Pp[i + 1]];
+              return p1[0] === p0[0] ? p0[1] : p0[1] + (p1[1] - p0[1]) * (x - p0[0]) / (p1[0] - p0[0]);
+            };
+            const tim = (P.tied && realImg(P.tied)) || im;
+            const span = dw * 0.92, cx = Math.max(A.lo, Math.min(A.hi, 0));
+            const th = Math.min(H * 1.3, span / asp * 1.15), N = 28, IW = tim.naturalWidth, IH = tim.naturalHeight;
+            const sw = Math.sin(time * 1.3 + ph) * th * 0.03 * (1 + 2 * flow);
+            const col = (fn) => { for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N, x0 = cx - span / 2 + u0 * span, x1 = cx - span / 2 + u1 * span; fn(u0, u1, x0, x1, base - 2 + surfAt((x0 + x1) / 2)); } };
+            // underneath first: a thinner, darker fringe hanging below the wood (the same clump seen upside down)
+            ctx.save(); ctx.globalAlpha = 0.85;
+            col((u0, u1, x0, x1, y) => { ctx.save(); ctx.translate(0, y + th * 0.08); ctx.scale(1, -1); ctx.drawImage(tim, u0 * IW, 0, (u1 - u0) * IW + 0.5, IH, x0 - sw * 0.5, -th * 0.42, x1 - x0 + 0.6, th * 0.42); ctx.restore(); });
+            ctx.restore();
+            // on top: the clump, its ragged lower part tucked over the surface so it reads as grown onto it
+            col((u0, u1, x0, x1, y) => ctx.drawImage(tim, u0 * IW, 0, (u1 - u0) * IW + 0.5, IH, x0 + sw, y + th * 0.32 - th, x1 - x0 + 0.6, th));
+            return true;
+          }
           rows(im, -dw / 2, base - dh * 0.97, dw, dh, 16, (f) => Math.pow(1 - f, 2) * dh * (0.06 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph) + bias * 0.4));
         } else {
           const im = ims[0], dw = w * 1.05, dh = dw * im.naturalHeight / im.naturalWidth, ph = rnd() * 6;
@@ -10016,7 +10065,7 @@
               const x = L.x + u * L.hwS * 0.72 + drift;
               const fan = (x - L.lx) / Math.max(1, sY - L.ly) * 0.75 * (fY - sY);
               const wTop = Math.max(3, L.hwS / L.n * (0.32 + (r % 3) * 0.1)), wBot = wTop * (L.hwF / Math.max(1, L.hwS)) * 1.6;
-              const a = (0.10 + 0.05 * Math.sin(now * 0.0006 + r * 2.3) + 0.025 * A * Math.sin(now * 0.004 + r * 5.7)) * b * mood.rays;
+              const a = (0.10 + 0.05 * Math.sin(now * 0.0006 + r * 2.3) + 0.025 * A * Math.sin(now * 0.004 + r * 5.7)) * b * mood.rays * (REAL_FX ? 0.5 : 1);   // softer over photos, which would look washed out
               const gr = ctx.createLinearGradient(0, sY, 0, fY);
               gr.addColorStop(0, `rgba(210, 245, 255, ${a.toFixed(3)})`); gr.addColorStop(0.6, `rgba(170, 225, 245, ${(a * 0.45).toFixed(3)})`); gr.addColorStop(1, 'rgba(170, 225, 245, 0)');
               ctx.fillStyle = gr;
@@ -10365,11 +10414,7 @@
         ctx.fillStyle = waterGrad;
         ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
         const bgIm = REAL_FX ? realImg(REAL_BG) : null;
-        if (bgIm) {   // photo water behind everything: dimmer with the lamp turned down, deep blue at night
-          ctx.drawImage(bgIm, tank.x, tank.y, tank.w, tank.h);
-          const dim = isLit ? (1 - state.lightBrightness / 100) * 0.35 : 0.55;
-          if (dim > 0.01) { ctx.fillStyle = isLit ? `rgba(0, 0, 0, ${dim.toFixed(3)})` : `rgba(2, 8, 24, ${dim})`; ctx.fillRect(tank.x, tank.y, tank.w, tank.h); }
-        }
+        if (bgIm) ctx.drawImage(bgIm, tank.x, tank.y, tank.w, tank.h);   // photo water behind everything (dimmed for the dark / a low lamp at the end, with the fish)
 
         if (light.id !== 'off') {
           // the light's legs stand on the tank ends; next to a basking topper they stand on the rim beside it
@@ -10643,7 +10688,7 @@
           nvLightLayer(L2, nvLayer.width, nvLayer.height, tank, mainCtx.getTransform(), isLit, nvL);
           if (nvZone === 'bg') {
             L2.save(); L2.setTransform(1, 0, 0, 1, 0, 0); L2.globalCompositeOperation = 'source-atop';
-            L2.fillStyle = isLit ? 'rgba(30, 120, 180, 0.30)' : 'rgba(4, 14, 32, 0.38)'; L2.fillRect(nvRect.x, nvRect.y, nvRect.w, nvRect.h); L2.restore();
+            L2.fillStyle = isLit ? `rgba(30, 120, 180, ${REAL_FX ? 0.1 : 0.30})` : 'rgba(4, 14, 32, 0.38)'; L2.fillRect(nvRect.x, nvRect.y, nvRect.w, nvRect.h); L2.restore();
           }
           const R = nvRect;
           mainCtx.save(); mainCtx.setTransform(1, 0, 0, 1, 0, 0); mainCtx.drawImage(nvLayer, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h); mainCtx.restore();
@@ -10815,6 +10860,10 @@
         drawPoops(ctx, tank, true);
 
         drawAlgae(ctx, tank, hardNorm);
+        if (bgIm) {   // photo-real: the lamp decides how bright everything in the water looks — fish and plants included
+          const dim = isLit ? (1 - state.lightBrightness / 100) * 0.4 : 0.58;
+          if (dim > 0.01) { ctx.fillStyle = isLit ? `rgba(0, 4, 10, ${dim.toFixed(3)})` : `rgba(2, 8, 26, ${dim})`; ctx.fillRect(tank.x, tank.y, tank.w, tank.h); }
+        }
         if (NATURAL) nvOverlay(ctx, tank, isLit, nvT, nvAg, nvL);
 
         ctx.restore();
