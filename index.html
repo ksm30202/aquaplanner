@@ -16545,7 +16545,6 @@
           if (document.body.classList.contains('tank-full') === on) return;
           document.body.classList.toggle('tank-full', on);
           state._fullOrient = on ? fullOrient() : null;
-          if (on) state._fsAt = performance.now();
           state._fsEdit = false;   // full screen opens for watching; opening a tab's sheet shows the whole tank for setting up
           fsWake();
           document.getElementById('btnFullExit').hidden = !on;
@@ -16557,7 +16556,7 @@
             if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' })
               .then(() => screen.orientation?.lock?.(state._fullOrient || 'landscape')).then(() => { state._portraitLocked = true; updateTankRot(); }).catch(() => {});
             if (!on) { state._portraitLocked = false; try { screen.orientation?.unlock?.(); } catch (_) {} }
-            if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+            if (!on && document.fullscreenElement) { state._fsOwnExit = true; document.exitFullscreen().catch(() => { state._fsOwnExit = false; }); }
           } catch (_) {}
           updateTankRot();
         };
@@ -16610,8 +16609,13 @@
           fsLayout(); updateAllDisplays();
         });
         document.getElementById('btnFullExit').addEventListener('click', () => setTankFull(false));
-        // (leaving and coming straight back: the browser reports the old exit late — that must not close the new view)
-        document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && performance.now() - (state._fsAt || 0) > 900) setTankFull(false); });
+        // the browser left full screen: close the view — unless that exit is the one this page asked for itself
+        // (leaving and coming straight back: the old exit is reported late and must not close the new view)
+        document.addEventListener('fullscreenchange', () => {
+          if (document.fullscreenElement) { state._fsOwnExit = false; return; }
+          if (state._fsOwnExit) { state._fsOwnExit = false; return; }
+          setTankFull(false);
+        });
         document.addEventListener('keydown', (e) => {
           if (e.key !== 'Escape' || !document.body.classList.contains('tank-full') || document.querySelector('.modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
           if (fsTab) fsClose(); else setTankFull(false);
