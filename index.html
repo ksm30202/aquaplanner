@@ -4626,10 +4626,17 @@
         const side = W >= 640 && W >= H * 1.25;
         hud.classList.toggle('side', side);
         const tab = compact ? 46 : 56;
-        const panel = W >= 600 && !(fsTab && side);   // status + tank info in one always-open panel at the right
+        // status + tank info in one always-open panel at the right — unless giving it that room would make the tank smaller than the chip line does (long tanks)
+        let panel = W >= 600 && !(fsTab && side);
+        if (panel && !(FS_FILL && !state._fsEdit && !fsTab && state.wiringMode === 'off')) {
+          const bot0 = tab + 14, chipH = (compact ? 32 : 36) + 8;
+          const fit = (w, h) => get2DTankBounds({ width: w, height: Math.max(40, h), _fsInner: true }).w;
+          panel = fit(W - 210, H - 8 - bot0) >= fit(W, H - chipH - bot0) * 0.99;
+        }
         hud.classList.toggle('panel', panel);
         const topH = document.getElementById('fsTop').offsetHeight || (compact ? 32 : 36);   // chips wrap to more rows on narrow phones
-        hud._topH = topH;
+        hud._topH = document.getElementById('fsTop').offsetHeight;
+        { const d = getTankDims(); hud._dimKey = `${d.w}|${d.h}|${getLight().style}|${state.hardscapeItems.some(it => it.id === 'tt_topper')}`; }
         hud.style.setProperty('--fs-toph', topH + 'px');
         const sheetW = Math.round(Math.min(440, Math.max(300, W * 0.44))), sheetH = Math.round(Math.min(560, H * 0.5));
         hud.style.setProperty('--fs-sheet-w', sheetW + 'px');
@@ -4724,6 +4731,8 @@
             if (!hud.classList.contains('narrow')) for (const c of ['tight', 'tight2', 'tight3']) { if (top.scrollWidth <= top.clientWidth + 1) break; hud.classList.add(c); }
           }
         }
+        { const d = getTankDims(), dk = `${d.w}|${d.h}|${getLight().style}|${state.hardscapeItems.some(it => it.id === 'tt_topper')}`;   // a different tank shape may suit the other layout
+          if (hud._dimKey !== dk) { fsLayout(); if (hud.classList.contains('panel') !== panel) { renderFsHud(); return; } } }
         if (hud._topH !== document.getElementById('fsTop').offsetHeight) fsLayout();
         const t = FS_TABS.find(x => x.id === fsTab);
         set('fsSheetTitle', t ? `${t.ic} ${t.label()}` : '');
