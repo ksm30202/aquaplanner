@@ -4841,8 +4841,11 @@
             lo = -L * tank.w; hi = R * tank.w;
             prof = pts.sort((a, b) => a[0] - b[0]);
           }
-          groundY.rest = { lo, hi, prof };   // px from the plant's base to the ends of the supporting surface, and its shape
-          return tank.y + (best.y + 0.015) * tank.h;
+          // the surface's own slope right here (even where it is too steep to lie along): the crown leans away from a slanting branch
+          const yl = topAt(best.h, nx - 0.004, best.y), yr = topAt(best.h, nx + 0.004, best.y);
+          const slope = (yl === null || yr === null) ? 0 : Math.max(-3, Math.min(3, (yr - yl) * tank.h / (0.008 * tank.w)));
+          groundY.rest = { lo, hi, prof, slope };   // px from the plant's base to the ends of the supporting surface, and its shape
+          return tank.y + (best.y + (Math.abs(slope) > 0.45 ? 0.003 : 0.015)) * tank.h;   // on a slanting branch: barely tucked in, or it would sit on its underside
         }
         return floorY + sink;
       }   // growth scale at which a runner sends out a new plantlet
@@ -9387,10 +9390,10 @@
         const crowns = [];
         for (let i = 0; i < n; i++) {
           const u = n === 1 ? 0 : i / (n - 1) - 0.5, x = x0 + (x1 - x0) * (u + 0.5) * 0.86 + (x1 - x0) * 0.07 + (rnd() - 0.5) * (x1 - x0) * 0.06;
-          const slope = Math.atan2(yAt(x + 2) - yAt(x - 2), 4);
+          const slope = narrow && Math.abs(A.slope || 0) > 0.45 ? Math.atan(A.slope) * 1.6 : Math.atan2(yAt(x + 2) - yAt(x - 2), 4);
           // tilt is capped: the leaves still reach for the light
           const s = n === 1 ? 1 : (1 - Math.abs(u) * 0.45) * (0.88 + rnd() * 0.2);
-          crowns.push({ x, y: base + yAt(x), rot: Math.max(-0.6, Math.min(0.6, slope * (n === 1 ? 0.3 : 0.5) + u * (0.7 + rnd() * 0.3))), s, flip: rnd() < 0.5, seed: `${item.uid}~${i}`, t: rnd() * 3 });
+          crowns.push({ x, y: base + yAt(x), rot: Math.max(-0.75, Math.min(0.75, slope * (n === 1 ? 0.3 : 0.5) + u * (0.7 + rnd() * 0.3))), s, flip: rnd() < 0.5, seed: `${item.uid}~${i}`, t: rnd() * 3 });
         }
         crowns.sort((a, b) => b.s - a.s);   // big ones behind, small ones in front
         const keep = PLANT_ATTACH;
@@ -9437,17 +9440,25 @@
       function drawMossArt(ctx, id, rnd, w, h, base, H, time) {
         const look = MOSS_LOOK[id];
         const A = PLANT_ATTACH, Pp = A && A.prof && A.prof.length > 1 ? A.prof : null;
-        const dr = H * 0.7;   // how far it drapes down past the ends of the surface it is tied to
-        const gAt = (x) => {
+        const sl = A && !Pp ? 0 : (A ? A.slope || 0 : 0);
+        const gAt = (x) => {   // the surface it is tied to; past its ends the surface just carries on at its own slope a little way
           if (!Pp) return 0;
-          if (x <= Pp[0][0]) return Pp[0][1] + Math.min(dr, (Pp[0][0] - x) * 0.7);
-          if (x >= Pp[Pp.length - 1][0]) return Pp[Pp.length - 1][1] + Math.min(dr, (x - Pp[Pp.length - 1][0]) * 0.7);
+          if (x <= Pp[0][0]) return Pp[0][1] + (x - Pp[0][0]) * Math.max(-1.2, Math.min(1.2, sl));
+          if (x >= Pp[Pp.length - 1][0]) return Pp[Pp.length - 1][1] + (x - Pp[Pp.length - 1][0]) * Math.max(-1.2, Math.min(1.2, sl));
           let i = 0; while (i < Pp.length - 2 && Pp[i + 1][0] < x) i++;
           const p0 = Pp[i], p1 = Pp[i + 1];
           return p1[0] === p0[0] ? p0[1] : p0[1] + (p1[1] - p0[1]) * (x - p0[0]) / (p1[0] - p0[0]);
         };
-        const cx = A ? Math.max(A.lo, Math.min(A.hi, 0)) : 0;
-        const half = w * 0.47, tall = H * look.tall * (Pp ? (id === 'pl_moss' || id === 'pl_christmas_moss' ? 1.25 : 0.85) : 1);   // tied moss: a thinner blanket over the wood
+        // tied: it grows on the wood / stone itself, a compact cushion hugging that surface (only a little past its ends);
+        // on a thin branch it is a small clump wrapped round it
+        let cx = 0, half = w * 0.47;
+        if (A) {
+          let xa = Math.max(A.lo, -half) - w * 0.05, xb = Math.min(A.hi, half) + w * 0.05;
+          if (xb - xa < w * 0.34) { const m = Math.max(A.lo, Math.min(A.hi, 0)); xa = m - w * 0.17; xb = m + w * 0.17; }
+          cx = (xa + xb) / 2; half = (xb - xa) / 2;
+        }
+        const dens = half / (w * 0.47);
+        const tall = H * look.tall * (A ? 0.7 : 1);
         const ph = [rnd() * 6, rnd() * 6, rnd() * 6];
         const flatTop = id === 'pl_moss' || id === 'pl_christmas_moss';
         const thick = (x) => {
@@ -9456,7 +9467,7 @@
           return tall * Math.pow(1 - (flatTop ? u * u * u * u : u * u), 0.5) * (0.84 + 0.1 * Math.sin(u * 5 + ph[0]) + 0.07 * Math.sin(u * 11 + ph[1]) + 0.04 * Math.sin(u * 23 + ph[2]));
         };
         const yb = (x) => base + gAt(x);
-        const cnt = (k, lo, hi) => Math.round(Math.max(lo, Math.min(hi, w * k)));
+        const cnt = (k, lo, hi) => Math.round(Math.max(lo, Math.min(hi, w * k)) * Math.max(0.55, dens));
         const pick = (bias = 0.6) => { const x = cx + (rnd() * 2 - 1) * half * 0.96, v = Math.pow(rnd(), bias); return [x, yb(x) - thick(x) * v, v]; };
         const sw = Math.sin(time * (1.2 + PLANT_FLOW.s) + ph[0]) * 0.06 * (1 + 2 * PLANT_FLOW.s) + PLANT_FLOW.bias * 0.5;
         if (id === 'pl_flame_moss') {   // upright twisting flames from a small dark clump
@@ -9530,13 +9541,13 @@
           // loose feathery fronds: upright and spreading on top, the outer and lower ones arching out and hanging down
           // over the edge (java: irregular wiry twigs; christmas: neat paired side-branches like little fir sprays)
           const xmas = id === 'pl_christmas_moss';
-          const nS = Math.round((xmas ? cnt(1.7, 70, 240) : cnt(2.2, 90, 320)) * (Pp ? 1.2 : 1));   // no solid core: layer upon layer of fronds, like hair
+          const nS = Math.round((xmas ? cnt(1.7, 70, 240) : cnt(2.2, 90, 320)) );   // no solid core: layer upon layer of fronds, like hair
           lw = Math.max(0.5, w * (xmas ? 0.0075 : 0.008));
           for (let i = 0; i < nS; i++) {
-            const u = (rnd() * 2 - 1) * 0.92, x = cx + u * half, v = Math.pow(rnd(), 0.8), y = yb(x) - thick(x) * v, p = bin(v * 0.8 + 0.2 * (1 - Math.abs(u)));
+            const u = (rnd() * 2 - 1) * 0.92, x = cx + u * half, v = Math.pow(rnd(), 0.8), y = yb(x) - thick(x) * (A ? v * 1.2 - 0.2 : v), p = bin(v * 0.8 + 0.2 * (1 - Math.abs(u)));
             let a = -Math.PI / 2 + u * (1.0 + (1 - v) * 1.5) + (rnd() - 0.5) * 0.8 + sw * v;
             const droop = 0.12 + Math.abs(u) * 0.22 + (1 - v) * 0.15;
-            const S = 5, ln = w * (xmas ? 0.022 + rnd() * 0.014 : 0.02 + rnd() * 0.016) * (Pp ? 1.25 : 1);
+            const S = 5, ln = w * (xmas ? 0.022 + rnd() * 0.014 : 0.02 + rnd() * 0.016) * (A ? 0.8 : 1);
             let px = x, py = y;
             for (let k = 0; k < S; k++) {
               a += droop * Math.cos(a) + (xmas ? (rnd() - 0.5) * 0.15 : (rnd() - 0.5) * 0.7);   // gravity bends it down
@@ -9870,6 +9881,15 @@
             for (let y = 0; y < H; y++) if (op(x, y)) { if (a < 0) a = y; b = y; }
             if (a >= 0) { pts.push([x * sx - c._w / 2, a * sy - c._h / 2]); pts.push([x * sx - c._w / 2, (b + 1) * sy - c._h / 2]); }
           }
+          // the true top surface, column by column: the first solid run thick enough to carry a plant (a fine twig is skipped)
+          const tp = [], st2 = Math.max(1, Math.round(W / 220)), minRun = Math.max(3, Math.round(H * 0.022));
+          for (let x = 0; x < W; x += st2) {
+            let run = 0;
+            for (let y = 0; y < H; y++) {
+              if (op(x, y)) { if (++run >= minRun) { tp.push([x * sx - c._w / 2, (y - run + 1) * sy - c._h / 2]); break; } } else run = 0;
+            }
+          }
+          c._tp = tp;
         } catch (_) { /* unreadable canvas: fall back to the box below */ }
         c._pts = pts.length ? pts : [[-c._w * 0.27, -c._h * 0.36], [c._w * 0.27, -c._h * 0.36], [-c._w * 0.27, c._h * 0.36], [c._w * 0.27, c._h * 0.36]];
         return c._pts;
@@ -11195,7 +11215,7 @@
           const rot = side ? 0 : (item.rot || 0) * Math.PI / 180;
           const fx = side ? side : (item.flip ? -1 : 1);
           // real outline of the art, rotated about the base pivot → keep it inside the glass and know when it touches a side wall
-          let wall = null, hullRel = null, edgesRel = null;
+          let wall = null, hullRel = null, edgesRel = null, topsRel = null;
           if (!side && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id)) {
             const hcv = getHardscapeCanvas(def.id, itemW, itemH, item.uid), hull = hardscapeHull(hcv);
             const c = Math.cos(rot), sn = Math.sin(rot), oy = centerY - baseY;
@@ -11208,6 +11228,7 @@
             const lo = tank.x - minX, hi = tank.x + tank.w - maxX;
             px = lo <= hi ? Math.max(lo, Math.min(hi, tank.x + item.nx * tank.w)) : tank.x + tank.w / 2;
             hullRel = hull.map(([hx, hy]) => { const x = hx * fx, y = hy + oy; return [x * c - y * sn, x * sn + y * c]; });
+            if (!rot && hcv._tp && hcv._tp.length > 8) topsRel = hcv._tp.map(([hx, hy]) => [hx * fx, hy + oy]);
             edgesRel = hardscapeEdges(hcv).map(([hx, hy]) => { const x = hx * fx, y = hy + oy; return [x * c - y * sn, x * sn + y * c]; });
             const cmPerPx = tankDimsCm.w / tank.w;
             wall = {
@@ -11288,7 +11309,8 @@
           if (polyN && polyN.length > 8) {
             let x0 = Infinity, x1 = -Infinity; polyN.forEach(([x]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; });
             const nb = 120, bw = (x1 - x0) / nb || 1e-6, col = new Array(nb + 1).fill(null);
-            polyN.forEach(([x, y]) => { const i = Math.round((x - x0) / bw); if (col[i] === null || y < col[i]) col[i] = y; });
+            // (the measured top of each column where there is one; the outline's points otherwise, e.g. for a turned piece)
+            (topsRel ? topsRel.map(([X, Y]) => [(px + X - tank.x) / tank.w, (baseY + Y - tank.y) / tank.h]) : polyN).forEach(([x, y]) => { const i = Math.round((x - x0) / bw); if (i >= 0 && i <= nb && (col[i] === null || y < col[i])) col[i] = y; });
             // every surface level per column too (upper branch, lower arm …), for a plant dropped under the topmost one
             const lv = Array.from({ length: nb + 1 }, () => []);
             (edgesRel || []).forEach(([X, Y]) => { const x = (px + X - tank.x) / tank.w, y = (baseY + Y - tank.y) / tank.h, i = Math.round((x - x0) / bw); if (i >= 0 && i <= nb) lv[i].push(y); });
@@ -11389,7 +11411,7 @@
               const surfAt = (x) => { const P = rested.prof; if (!P || P.length < 2) return 0; let i = 0; while (i < P.length - 2 && P[i + 1][0] < x) i++; const [a, b] = [P[i], P[i + 1]]; return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); };
               const dy0 = surfAt(shift);
               rootY += dy0;   // the base moves along the surface, so it stays on it
-              rested = { lo: rested.lo - shift, hi: rested.hi - shift, prof: rested.prof ? rested.prof.map(([x, y]) => [x - shift, y - dy0]) : null };
+              rested = { lo: rested.lo - shift, hi: rested.hi - shift, prof: rested.prof ? rested.prof.map(([x, y]) => [x - shift, y - dy0]) : null, slope: rested.slope || 0 };
             }
             const waterTop = tank.y + tank.h * 0.1, wantH = itemH;
             itemH = Math.min(itemH, Math.max(8, (rootY - waterTop) / 0.92));
@@ -11411,7 +11433,7 @@
           ctx.scale(item.flip ? -1 : 1, 1);
           ctx.translate(0, centerY - pivotY);
           { const fw = flowAt((px - tank.x) / tank.w, (centerY - itemH * 0.2 - tank.y) / tank.h); PLANT_FLOW = { s: Math.min(1, fw.s), bias: Math.max(-0.35, Math.min(0.35, fw.vx * 0.3)) * (item.flip ? -1 : 1) }; }
-          PLANT_ATTACH = rested ? (item.flip ? { lo: -rested.hi * 0.92, hi: -rested.lo * 0.92, prof: rested.prof ? rested.prof.map(([x, y]) => [-x, y]).reverse() : null } : { lo: rested.lo * 0.92, hi: rested.hi * 0.92, prof: rested.prof }) : null;
+          PLANT_ATTACH = rested ? (item.flip ? { lo: -rested.hi * 0.92, hi: -rested.lo * 0.92, prof: rested.prof ? rested.prof.map(([x, y]) => [-x, y]).reverse() : null, slope: -(rested.slope || 0) } : { lo: rested.lo * 0.92, hi: rested.hi * 0.92, prof: rested.prof, slope: rested.slope || 0 }) : null;
           drawPlantClump(ctx, def, item, itemW, itemH, pcm, !!(rested || PLANT_ATTACH), performance.now() / 1000);
           PLANT_ATTACH = null;
           PLANT_SURF = null;
