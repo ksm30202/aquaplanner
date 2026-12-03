@@ -847,6 +847,10 @@
     .full-exit[hidden] { display: none; }
     .full-nv { right: calc(58px + env(safe-area-inset-right, 0px)); font-size: 17px; }
     .full-fill { right: calc(106px + env(safe-area-inset-right, 0px)); font-size: 16px; }
+    .fs-hud, body.tank-full .full-exit, body.tank-full .canvas-shell { transition: opacity 0.6s ease; }
+    body.tank-full.fs-quiet .fs-hud, body.tank-full.fs-quiet .full-exit { opacity: 0; pointer-events: none; }
+    body.tank-full.fs-quiet .fs-hud > * { pointer-events: none; }
+    body.tank-full.fs-quiet #aquariumCanvas { cursor: none; }
     .full-fill.active { border-color: #5eead4; box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.35); opacity: 1; }
     .full-nv.active { border-color: #5eead4; box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.35); opacity: 1; }
     /* ⛶ full-screen HUD: status chips on top, tank info card on the right, dock + slide-up sheet at the bottom */
@@ -4610,14 +4614,16 @@
         hud.style.setProperty('--fs-sheet-h', sheetH + 'px');
         const idle = !document.getElementById('startOverlay').hidden;
         // wide screens (PCs, and phones in the sideways full-screen view): the tank runs down to the bottom edge and the dock floats over the sand, so the tank is as wide as it can be
-        const roomy = W >= 600 && state.wiringMode === 'off' && !(fsTab && !side);
+        const viewing = !state._fsEdit && !fsTab;   // just watching: nothing is kept clear for the dock
+        const roomy = viewing && state.wiringMode === 'off';
         hud.classList.toggle('roomy', W >= 600);
-        state._fsPad = idle ? null : { H, top: topH + 8, bot: roomy ? 0 : tab + 14 + (fsTab && !side ? sheetH + 8 : 0), right: fsTab && side ? sheetW + 12 : 0, roomy, fill: FS_FILL && !fsTab && state.wiringMode === 'off' };
+        state._fsPad = idle ? null : { H, top: topH + 8, bot: roomy ? 0 : tab + 14 + (fsTab && !side ? sheetH + 8 : 0), right: fsTab && side ? sheetW + 12 : 0, roomy, fill: FS_FILL && viewing && state.wiringMode === 'off' };
+        hud.classList.toggle('viewing', viewing);
       }
       function fsInfoOpen() {
         if (state._fsInfo != null) return state._fsInfo;
         const h = document.getElementById('fsHud');
-        return h.offsetWidth >= 900 && h.offsetHeight >= 560;
+        return !!state._fsEdit && h.offsetWidth >= 900 && h.offsetHeight >= 560;   // closed while just watching
       }
       function renderFsHud() {
         if (!fsOn()) return;
@@ -4670,7 +4676,7 @@
             <div class="fs-row"><span>⚡ ${L('전력', 'Power', '電力')}</span><b>${c.totalWatts}W</b></div>
             <button type="button" class="fs-more" data-fs-act="detail">${L('상세 보기 ›', 'Details ›', '詳細 ›')}</button>
           </div>`);
-        set('fsTabs', FS_TABS.map(tb => `<button type="button" class="fs-tab fs-glass ${fsTab === tb.id ? 'on' : ''}" data-fs-tab="${tb.id}" aria-pressed="${fsTab === tb.id}"><span>${tb.ic}</span>${tb.label()}</button>`).join(''));
+        set('fsTabs', !state._fsEdit && !fsTab ? `<button type="button" class="fs-tab fs-glass" data-fs-act="edit"><span>✏️</span>${L('편집', 'Edit', '編集')}</button>` : `<button type="button" class="fs-tab fs-glass fs-done" data-fs-act="view"><span>👀</span>${L('감상', 'Watch', '鑑賞')}</button>` + FS_TABS.map(tb => `<button type="button" class="fs-tab fs-glass ${fsTab === tb.id ? 'on' : ''}" data-fs-tab="${tb.id}" aria-pressed="${fsTab === tb.id}"><span>${tb.ic}</span>${tb.label()}</button>`).join(''));
         const playing = live || state.autoSim;
         set('fsSim', `
           <button type="button" class="fs-chip fs-glass" data-fs-act="pause" title="${playing ? L('시간 멈추기', 'Pause time', '時間を止める') : L('실시간으로 흐르기', 'Run in real time', 'リアルタイムで進める')}">${playing ? '⏸' : '▶'} <em>${playing ? L('일시정지', 'Pause', '一時停止') : L('재생', 'Play', '再生')}</em></button>
@@ -4682,6 +4688,7 @@
       }
       function fsOpen(id) {
         if (fsTab === id) { fsClose(); return; }
+        state._fsEdit = true;
         fsRestore(fsMovedSheet);
         fsTab = id;
         const body = document.getElementById('fsSheetBody');
@@ -10556,9 +10563,9 @@
           const d = getTankDims(), ratio = Math.max(0.75, Math.min(3.2, d.w / Math.max(10, d.h)));
           let w = canvas.width, h = w / ratio;
           if (h < canvas.height) { h = canvas.height; w = h * ratio; }
-          // too tall for the screen: the empty strip above the water goes first, the rest comes off the sand
-          const over = h - canvas.height, cutTop = Math.min(over, Math.max(0, surfNy() * h - canvas.height * 0.07));
-          return { x: (canvas.width - w) / 2, y: -cutTop - (over - cutTop) * 0.35, w, h };
+          const overX = w - canvas.width, overY = h - canvas.height;
+          fsPanStep(overX, overY);
+          return { x: -overX * FS_PAN.x, y: -overY * FS_PAN.y, w, h, overX, overY };
         }
         if (fp) {
           const sc = canvas.height / Math.max(1, fp.H);
@@ -10675,7 +10682,18 @@
       // Heavy pieces are made once and cached (caustic tile, substrate texture); a frame only moves them around.
       // =========================================================================
       // 🖥️ full screen, filled edge to edge like a screen saver: the tank is enlarged until it covers the screen (what does not fit is cut off)
-      let FS_FILL = (() => { try { return localStorage.getItem('aq_fsfill') === '1'; } catch (_) { return false; } })();
+      let FS_FILL = (() => { try { return localStorage.getItem('aq_fsfill') !== '0'; } catch (_) { return true; } })();
+      // where the filled view is looking (0…1 across what does not fit); it drifts slowly by itself and can be dragged
+      const FS_PAN = { x: 0.5, y: 0.4, ax: 0, ay: 0, t: 0, hold: 0 };
+      const fsPanPhase = () => { const ph = (p) => Math.acos(Math.max(-1, Math.min(1, 1 - 2 * p))); FS_PAN.ax = ph(FS_PAN.x); FS_PAN.ay = ph(FS_PAN.y); };
+      fsPanPhase();
+      function fsPanStep(overX, overY) {
+        const now = performance.now(), dt = FS_PAN.t ? Math.min(100, Math.max(0, now - FS_PAN.t)) : 0;
+        FS_PAN.t = now;
+        if (now < FS_PAN.hold || !dt) return;
+        if (overX > 2) { FS_PAN.ax += dt * (Math.PI / 110000) * Math.min(1, 700 / overX + 0.3); FS_PAN.x = 0.5 - 0.5 * Math.cos(FS_PAN.ax); }
+        if (overY > 2) { FS_PAN.ay += dt * (Math.PI / 90000) * Math.min(1, 700 / overY + 0.3); FS_PAN.y = 0.5 - 0.5 * Math.cos(FS_PAN.ay); }
+      }
       let NATURAL = (() => { try { return localStorage.getItem('aq_view') === 'natural'; } catch (_) { return false; } })();
       const NV = { tile: null, sub: new Map(), layer: null, q: 1, ema: 0, n: 0 };
       // natural view adapts to the device: when frames get slow, the costliest extra (lighting the front plants on their own layer) is dropped;
@@ -16492,11 +16510,26 @@
           if (e.target.closest('[data-pv-close]')) { document.getElementById('previewBar').hidden = true; state.previewDays = 0; updateAllDisplays(); }
         });
 
+        // watching in full screen: after a few quiet seconds the chips and buttons fade away; any touch or key brings them back
+        let fsQuietT = 0;
+        const fsWake = () => {
+          document.body.classList.remove('fs-quiet');
+          clearTimeout(fsQuietT);
+          fsQuietT = setTimeout(() => {
+            if (!document.body.classList.contains('tank-full') || state._fsEdit || fsTab || state._fsPanDrag) return;
+            if (!document.getElementById('startOverlay').hidden) return;
+            if (document.querySelector('.modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+            document.body.classList.add('fs-quiet');
+          }, 5000);
+        };
+        ['mousemove', 'mousedown', 'touchstart', 'keydown', 'wheel'].forEach(ev => window.addEventListener(ev, () => { if (document.body.classList.contains('tank-full')) fsWake(); }, { passive: true, capture: true }));
         // ---- ⛶ full-screen tank view (real full screen where the browser allows it, otherwise a fixed overlay)
         const setTankFull = (on) => {
           if (document.body.classList.contains('tank-full') === on) return;
           document.body.classList.toggle('tank-full', on);
           state._fullOrient = on ? bestTankOrient() : null;
+          state._fsEdit = false;   // full screen opens for watching; ✏️ brings the set-up tabs back
+          fsWake();
           document.getElementById('btnFullExit').hidden = !on;
           document.getElementById('btnNvFull').hidden = !on;
           document.getElementById('btnFsFill').hidden = !on;
@@ -16565,6 +16598,8 @@
           if (!a) return;
           const k = a.dataset.fsAct;
           if (k === 'close') fsClose();
+          else if (k === 'edit') { state._fsEdit = true; fsLayout(); renderFsHud(); updateAllDisplays(); }
+          else if (k === 'view') { if (fsTab) fsClose(); state._fsEdit = false; state.selectedUid = null; renderSelectionBar(); fsLayout(); renderFsHud(); updateAllDisplays(); fsWake(); }
           else if (k === 'report') document.getElementById('btnReport').click();
           else if (k === 'time' || k === 'light') { if (fsTab !== 'care') fsOpen('care'); openCarePanel(k === 'time' ? 'timeBar' : 'lightBar'); }
           else if (k === 'info') { state._fsInfo = !fsInfoOpen(); renderFsHud(); }
@@ -16660,6 +16695,13 @@
         const startDrag = (e) => {
           if (state.tankCollapsed) return;
           const { x, y } = getCanvasXY(e);
+          if (document.body.classList.contains('tank-full') && !state._fsEdit && !fsTab) {
+            // watching: a tap on an animal shows who it is; a drag looks around the filled view. Nothing in the tank is moved
+            const fid = findFishAt(x, y);
+            state._fsPanDrag = { x, y, px: FS_PAN.x, py: FS_PAN.y, fid, key: fid ? findFishAt.key : null, moved: 0 };
+            if (e.cancelable && e.touches) e.preventDefault();
+            return;
+          }
           // rotate knob of the current selection takes priority
           if (state.selectedUid) {
             const bd = (state._itemBounds || []).find(b => b.uid === state.selectedUid);
@@ -16707,6 +16749,17 @@
         };
 
         const moveDrag = (e) => {
+          if (state._fsPanDrag) {
+            if (e.cancelable) e.preventDefault();
+            const g = state._fsPanDrag, { x, y } = getCanvasXY(e);
+            g.moved = Math.max(g.moved, Math.hypot(x - g.x, y - g.y));
+            if (g.moved < 5) return;
+            const tk = get2DTankBounds({ width: canvas.offsetWidth, height: canvas.offsetHeight });
+            if (tk.overX > 2) FS_PAN.x = Math.max(0, Math.min(1, g.px - (x - g.x) / tk.overX));
+            if (tk.overY > 2) FS_PAN.y = Math.max(0, Math.min(1, g.py - (y - g.y) / tk.overY));
+            fsPanPhase(); FS_PAN.hold = performance.now() + 6000;
+            return;
+          }
           if (state.rotatingUid) {
             if (e.cancelable) e.preventDefault();
             const it = findPlacedItem(state.rotatingUid);
@@ -16733,6 +16786,15 @@
         };
 
         const endDrag = () => {
+          if (state._fsPanDrag) {
+            const g = state._fsPanDrag;
+            state._fsPanDrag = null;
+            if (g.moved < 5) {   // a tap, not a drag: on an animal it shows who it is, elsewhere it puts the card away
+              if (g.fid) { state.selectedUid = null; state.selectedFishId = g.fid; state.selectedFishKey = g.key; renderSelectionBar(); renderHomeStock(true); }
+              else if (state.selectedFishId) { state.selectedFishId = null; state.selectedFishKey = null; renderSelectionBar(); renderHomeStock(true); }
+            } else FS_PAN.hold = performance.now() + 6000;
+            return;
+          }
           setTimeout(historyCheckpoint, 0);
           if (state.rotatingUid) {
             state.rotatingUid = null;
