@@ -2253,7 +2253,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r107</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r108</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2427,7 +2427,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r107';
+    window.APP_VERSION = '2026.12.02-r108';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -10583,6 +10583,7 @@
         const itemBounds = [];
         const hardNorm = [];
         const toppers = [];
+        const hardDraws = [];
         if (sub.id === 'bare') state._floorNy = 0.985;
         state.hardscapeItems.forEach(item => {
           const def = HARDSCAPES.find(h => h.id === item.id);
@@ -10619,6 +10620,7 @@
             };
           }
           if (TOP_IDS.has(def.id)) toppers.push({ id: def.id, px, centerY, fx, itemW, itemH, uid: item.uid });
+          hardDraws.push(() => {   // drawn later, between the background plants and the rest (see the plant loop)
           if (NATURAL && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id)) nvContactShadow(ctx, px, baseY - 1, itemW * 0.8, isLit);   // natural view: soft shadow where it meets the floor
           ctx.save();
           if (TOP_IDS.has(def.id)) ctx.globalAlpha = 0;   // drawn later, outside the water clip
@@ -10630,6 +10632,7 @@
           ctx.translate(0, centerY - baseY);
           drawHardscapeCached(ctx, def.id, itemW, itemH, item.uid);
           ctx.restore();
+          });
           itemBounds.push({
             uid: item.uid, x: px - itemW * 0.42, y: centerY - itemH * 0.5, w: itemW * 0.84, h: itemH * 0.97,
             baseX: px, baseY, pivotX: px, pivotY: baseY, rot, wall,
@@ -10713,7 +10716,24 @@
         if (NATURAL) {
           plantList = plantList.map((it, i) => [it, i]).sort((a, b) => ((ZR[PLANTS.find(p => p.id === a[0].id)?.zone] ?? 1) - (ZR[PLANTS.find(p => p.id === b[0].id)?.zone] ?? 1)) || a[1] - b[1]).map(([it]) => it);
         }
+        // depth: background plants grow behind the stones and wood, mid-ground and foreground plants in front of them
+        // (a background plant tied onto a stone or wood stays in front of what it is tied to)
+        const HARD = {};
+        {
+          const hardRest = hardNorm.filter(h => !h.bask);
+          const isBack = (it) => {
+            const d = PLANTS.find(p => p.id === it.id);
+            if (!d || d.zone !== 'bg') return false;
+            if (!ATTACHED_PLANTS.has(d.id)) return true;
+            groundY(tank, it.ny, it.nx, hardRest, 0, !!it.fall);
+            const r = !!groundY.rest; groundY.rest = null;
+            return !r;
+          };
+          const back = plantList.filter(isBack);
+          plantList = [...back, HARD, ...plantList.filter(it => !back.includes(it))];
+        }
         plantList.forEach(item => {
+          if (item === HARD) { if (NATURAL) nvFlush(); hardDraws.forEach(f => f()); return; }
           let rested = null;
           const def = PLANTS.find(p => p.id === item.id);
           if (!def) return;
