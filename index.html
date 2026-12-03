@@ -4833,7 +4833,7 @@
               let prev = best.y;
               for (let k = 1; k * step <= 0.14; k++) {
                 const X = nx + dir * k * step, y = topAt(best.h, X, prev);
-                if (y === null || Math.abs(y - prev) > 0.012 || y - best.y > 0.05 || Math.abs(y - best.y) * tank.h > k * step * tank.w * 0.9 + 3) break;   // too steep overall → it would hang, not lie
+                if (y === null || Math.abs(y - prev) > 0.012 || y - best.y > 0.05 || Math.abs(y - best.y) * tank.h > k * step * tank.w * 0.9 + tank.h * 0.007) break;   // too steep overall → it would hang, not lie
                 prev = y; pts.push([(X - nx) * tank.w, (y - best.y) * tank.h]);
                 if (dir < 0) L = k * step; else R = k * step;
               }
@@ -9911,6 +9911,27 @@
         c._edges = pts;
         return pts;
       }
+      // The piece's shape (outline, top surfaces, limb levels) is measured on one fixed-size drawing of it, so that zooming or
+      // resizing the view never changes where a tied-on plant or a resting animal sits. Returns the points scaled to w × h.
+      const SHAPE_CACHE = new Map();
+      function hardscapeShape(id, w, h, seed) {
+        const W0 = 240, H0 = Math.max(8, Math.round(W0 * h / w / 4) * 4), key = `${id}|${seed}|${H0}`;
+        let sh = SHAPE_CACHE.get(key);
+        if (!sh) {
+          if (SHAPE_CACHE.size > 200) SHAPE_CACHE.clear();
+          const c = document.createElement('canvas'), cw = Math.ceil(W0 * 1.4), ch = Math.ceil(H0 * 1.4);
+          c.width = cw; c.height = ch;
+          const cx = c.getContext('2d', { willReadFrequently: true });
+          cx.translate(cw / 2, ch / 2);
+          drawHardscapeIllustration(cx, id, W0, H0, seed);
+          c._w = cw; c._h = ch;
+          sh = { hull: hardscapeHull(c), edges: hardscapeEdges(c), tp: c._tp || null, H0 };
+          c.width = c.height = 1;   // only the measured points are kept
+          SHAPE_CACHE.set(key, sh);
+        }
+        const kx = w / W0, ky = h / sh.H0, sc = (P) => P.map(([x, y]) => [x * kx, y * ky]);
+        return { hull: sc(sh.hull), edges: sc(sh.edges), tp: sh.tp ? sc(sh.tp) : null };
+      }
       function getHardscapeCanvas(id, w, h, seed) {
         const scale = Math.min(3, window.devicePixelRatio || 1) * state.zoom;
         const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}`;
@@ -10084,9 +10105,10 @@
         }
       }
 
+      let LIMB_UNIT = 1;
       function woodLimb(ctx, pts, w0, w1, pal, detail, rough = 1) {
         // its own random stream, seeded from the limb's shape, so a piece always looks the same
-        const r = seededRandom(`wl|${pts.length}|${pts[0][0].toFixed(1)}|${pts[0][1].toFixed(1)}|${pts[pts.length - 1][0].toFixed(1)}|${w0.toFixed(1)}`);
+        const U = LIMB_UNIT || 1, r = seededRandom(`wl|${pts.length}|${(pts[0][0] / U).toFixed(3)}|${(pts[0][1] / U).toFixed(3)}|${(pts[pts.length - 1][0] / U).toFixed(3)}|${(w0 / U).toFixed(3)}`);   // (relative to the piece's size: the same at any zoom)
         // smooth the centre line (Catmull-Rom, 3 steps per segment)
         const P = [];
         for (let i = 0; i < pts.length - 1; i++) {
@@ -10210,6 +10232,7 @@
       function drawHardscapeIllustration(ctx, id, w, h, seed = id) {
         ctx.save();
         const rnd = seededRandom(`${id}|${seed}`);
+        LIMB_UNIT = w;
         if (id.startsWith('tt_')) { drawTurtleHardscape(ctx, id, w, h, rnd); ctx.restore(); return; }
         const base = h * 0.45;
         const detail = w >= 30;
@@ -11288,7 +11311,7 @@
           // real outline of the art, rotated about the base pivot → keep it inside the glass and know when it touches a side wall
           let wall = null, hullRel = null, edgesRel = null, topsRel = null;
           if (!side && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id)) {
-            const hcv = getHardscapeCanvas(def.id, itemW, itemH, item.uid), hull = hardscapeHull(hcv);
+            const shp = hardscapeShape(def.id, itemW, itemH, item.uid), hull = shp.hull;
             const c = Math.cos(rot), sn = Math.sin(rot), oy = centerY - baseY;
             let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
             hull.forEach(([hx, hy]) => {
@@ -11299,8 +11322,8 @@
             const lo = tank.x - minX, hi = tank.x + tank.w - maxX;
             px = lo <= hi ? Math.max(lo, Math.min(hi, tank.x + item.nx * tank.w)) : tank.x + tank.w / 2;
             hullRel = hull.map(([hx, hy]) => { const x = hx * fx, y = hy + oy; return [x * c - y * sn, x * sn + y * c]; });
-            if (!rot && hcv._tp && hcv._tp.length > 8) topsRel = hcv._tp.map(([hx, hy]) => [hx * fx, hy + oy]);
-            edgesRel = hardscapeEdges(hcv).map(([hx, hy]) => { const x = hx * fx, y = hy + oy; return [x * c - y * sn, x * sn + y * c]; });
+            if (!rot && shp.tp && shp.tp.length > 8) topsRel = shp.tp.map(([hx, hy]) => [hx * fx, hy + oy]);
+            edgesRel = shp.edges.map(([hx, hy]) => { const x = hx * fx, y = hy + oy; return [x * c - y * sn, x * sn + y * c]; });
             const cmPerPx = tankDimsCm.w / tank.w;
             wall = {
               l: px + minX, r: px + maxX, t: baseY + minY, b: baseY + maxY,
