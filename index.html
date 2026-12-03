@@ -863,6 +863,10 @@
     .fs-chip.on { border-color: #7dd3fc; background: rgba(14, 116, 180, 0.7); color: #fff; }
     .fs-info { position: absolute; top: calc(var(--fs-toph, 36px) + 16px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 196px; border-radius: 14px; overflow: hidden; }
     .fs-info:not(.open) { width: auto; }
+    /* big screens: the tank info sits on the top line, beside the view / close buttons, and opens downwards from there */
+    .fs-hud.roomy .fs-info { top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(108px + env(safe-area-inset-right, 0px)); z-index: 3; }
+    .fs-hud.roomy .fs-info-head { min-height: var(--fs-chip); padding-top: 0; padding-bottom: 0; }
+    .fs-hud.roomy .fs-top { right: calc(236px + env(safe-area-inset-right, 0px)); }
     .fs-info-head { display: flex; width: 100%; align-items: center; gap: 6px; padding: 8px 12px; background: none; border: 0; color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
     .fs-info-head i { margin-left: auto; font-style: normal; opacity: 0.7; font-size: 11px; }
     .fs-info-body { padding: 0 12px 10px; display: grid; gap: 5px; }
@@ -4602,7 +4606,10 @@
         hud.style.setProperty('--fs-sheet-w', sheetW + 'px');
         hud.style.setProperty('--fs-sheet-h', sheetH + 'px');
         const idle = !document.getElementById('startOverlay').hidden;
-        state._fsPad = idle ? null : { H, top: topH + 8, bot: tab + 14 + (fsTab && !side ? sheetH + 8 : 0), right: fsTab && side ? sheetW + 12 : 0 };
+        // big screens: the tank runs down to the bottom edge and the dock floats over the sand, so the tank is as wide as it can be
+        const roomy = W >= 900 && H >= 560 && state.wiringMode === 'off' && !(fsTab && !side);
+        hud.classList.toggle('roomy', W >= 900 && H >= 560);
+        state._fsPad = idle ? null : { H, top: topH + 8, bot: roomy ? 0 : tab + 14 + (fsTab && !side ? sheetH + 8 : 0), right: fsTab && side ? sheetW + 12 : 0, roomy };
       }
       function fsInfoOpen() {
         if (state._fsInfo != null) return state._fsInfo;
@@ -10544,14 +10551,14 @@
         const fp = !canvas._fsInner && document.body.classList.contains('tank-full') && state._fsPad;
         if (fp) {
           const sc = canvas.height / Math.max(1, fp.H);
-          const t = get2DTankBounds({ width: canvas.width - fp.right * sc, height: Math.max(40 * sc, canvas.height - (fp.top + fp.bot) * sc), _fsInner: true });
+          const t = get2DTankBounds({ width: canvas.width - fp.right * sc, height: Math.max(40 * sc, canvas.height - (fp.top + fp.bot) * sc), _fsInner: true, _roomy: fp.roomy });
           t.y += fp.top * sc;
           return t;
         }
         const dims = getTankDims();
         const wiring = state.wiringMode !== 'off';
         const full = document.body.classList.contains('tank-full') && !wiring;   // full screen trims margins (the wiring view keeps its cabinet room)
-        const padX = full ? Math.max(8, canvas.width * 0.025) : Math.max(20, canvas.width * 0.05) + (wiring ? 12 : 0);
+        const padX = full ? (canvas._roomy ? Math.max(6, canvas.width * 0.006) : Math.max(8, canvas.width * 0.025)) : Math.max(20, canvas.width * 0.05) + (wiring ? 12 : 0);
         const topper = state.hardscapeItems.some(it => it.id === 'tt_topper');
         const ceilingLamp = ['track', 'hanging'].includes(getLight().style);
         const padTop = (full ? (canvas._fsInner ? Math.max(6, canvas.height * 0.02) : Math.max(18, canvas.height * 0.045)) : Math.max(wiring ? 26 : 22, canvas.height * (wiring ? 0.07 : 0.09))) + (topper || ceilingLamp ? canvas.height * (topper ? 0.24 : 0.16) : 0);
