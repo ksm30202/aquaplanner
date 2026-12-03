@@ -814,7 +814,8 @@
     body.in-shop .tank-actions, body.in-shop .time-bar, body.in-shop .preview-bar, body.in-shop .light-bar { display: none !important; }
     .light-btn { cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 800; border: 1px solid rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.1); border-radius: 9px; padding: 4px 8px; min-height: 30px; white-space: nowrap; flex: 0 1 auto !important; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .view-tools .canvas-hint { overflow: hidden; }
-    @media (max-width: 359px) { .view-tools .vt-btn { padding: 3px 5px; min-width: 30px; } }
+    @media (max-width: 359px) { .view-tools { gap: 3px; } .view-tools .vt-btn { padding: 3px 4px; min-width: 28px; } }
+    @media (max-width: 420px) { .view-tools .vt-txt { display: none; } }   /* phones: icons only, so the light hint keeps its room */
     .light-btn.off { border-color: var(--border); background: transparent; }
     .light-btn.active { box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.45); }
     .light-bar .lb-row { display: grid; grid-template-columns: 7.5em 1fr; align-items: center; gap: 8px; }
@@ -844,6 +845,8 @@
     .ov-sex { margin-left: 2px; font-weight: 800; }
     .full-exit { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); z-index: 5; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(2, 6, 23, 0.55); color: #fff; font-size: 18px; cursor: pointer; opacity: 0.75; }
     .full-exit[hidden] { display: none; }
+    .full-nv { right: calc(58px + env(safe-area-inset-right, 0px)); font-size: 17px; }
+    .full-nv.active { border-color: #5eead4; box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.35); opacity: 1; }
     @media (max-width: 1099px) { body.care-panel #homeView, body.care-panel .app-footer { display: none !important; } }
     .tank-card { display: grid; justify-items: center; text-align: center; gap: 2px; }
     .tank-thumb { width: 92px; height: 66px; margin-bottom: 2px; }
@@ -2073,6 +2076,7 @@
       </div>
       <div class="canvas-shell">
         <button id="btnFullExit" class="full-exit" type="button" hidden>✕</button>
+        <button id="btnNvFull" class="full-exit full-nv" type="button" hidden>🌊</button>
         <canvas id="aquariumCanvas"></canvas>
         <div id="startOverlay" class="start-overlay" hidden></div>
       </div>
@@ -2126,6 +2130,7 @@
         <button id="btnZoomOut" class="vt-btn" type="button">➖</button>
         <button id="btnZoomReset" class="vt-btn" type="button">100%</button>
         <button id="btnZoomIn" class="vt-btn" type="button">➕</button>
+        <button id="btnNatural" class="vt-btn" type="button">🌊</button>
         <button id="btnFullTank" class="vt-btn" type="button">⛶</button>
       </div>
     </section>
@@ -2170,7 +2175,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r95</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r96</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2344,7 +2349,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r95';
+    window.APP_VERSION = '2026.12.02-r96';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -6901,7 +6906,7 @@
         return { amp: 0.055, k: 0.85, pow: 2.2, start: 0.28, beat: 1.0 };   // ordinary fish: the back third does most of the work
       }
       function swimSprite(lookSp, len, S, frame, ent, sick) {
-        const key = `${lookSp.id}|${lookSp._sex || ''}|${lookSp._marks ? JSON.stringify(lookSp._marks) : ''}|${lookSp.color}|${Math.round(len * S / 2)}|${frame}|${sick ? ent.key + sick.t + Math.round(sick.sev * 4) : ''}`;
+        const key = `${lookSp.id}|${lookSp._sex || ''}|${lookSp._marks ? JSON.stringify(lookSp._marks) : ''}|${lookSp.color}|${Math.round(len * S / 2)}|${frame}|${sick ? ent.key + sick.t + Math.round(sick.sev * 4) : ''}${NATURAL ? '|nv' : ''}`;
         let c = _swimCache.get(key);
         if (c) { _swimCache.delete(key); _swimCache.set(key, c); return c; }
         const OW = Math.max(8, Math.ceil(len * 2.2 * S)), OH = Math.max(8, Math.ceil(len * 2.4 * S));
@@ -6911,6 +6916,16 @@
         SWIM.warp = true;
         try { drawFishIllustration(g, lookSp, len, len * 3, (frame / SWIM_FRAMES) * Math.PI * 2); if (sick) drawSickMarks(g, ent.key, len, sick); }
         finally { SWIM.warp = false; }
+        if (NATURAL) {   // light from the surface: a lit back, a shaded belly, a soft sheen — over the animal's own colours
+          g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop';
+          const sh = g.createLinearGradient(0, OH * 0.3, 0, OH * 0.7);
+          sh.addColorStop(0, 'rgba(255, 255, 255, 0.16)'); sh.addColorStop(0.45, 'rgba(255, 255, 255, 0)'); sh.addColorStop(0.62, 'rgba(0, 12, 30, 0)'); sh.addColorStop(1, 'rgba(0, 12, 30, 0.26)');
+          g.fillStyle = sh; g.fillRect(0, 0, OW, OH);
+          const sp = g.createRadialGradient(OW * 0.62, OH * 0.44, 0, OW * 0.62, OH * 0.44, OW * 0.22);
+          sp.addColorStop(0, 'rgba(235, 250, 255, 0.14)'); sp.addColorStop(1, 'rgba(235, 250, 255, 0)');
+          g.fillStyle = sp; g.fillRect(0, 0, OW, OH);
+          g.restore();
+        }
         _swimCache.set(key, c);
         while (_swimCache.size > 420) _swimCache.delete(_swimCache.keys().next().value);
         return c;
@@ -9488,6 +9503,106 @@
         ctx.restore();
       }
 
+      // =========================================================================
+      // 🌊 NATURAL LIVE VIEW — the same tank seen as a calm, natural aquascape: sunlit water, moving light on the
+      // floor, a textured substrate, depth haze on the background plants and softly shaded fish. It only changes
+      // how the tank is drawn — the simulation and every animal's own look (sex, morph, growth, sickness) are the same.
+      // Heavy pieces are made once and cached (caustic tile, substrate texture); a frame only moves them around.
+      // =========================================================================
+      let NATURAL = (() => { try { return localStorage.getItem('aq_view') === 'natural'; } catch (_) { return false; } })();
+      const NV = { tile: null, sub: new Map(), layer: null };
+      function nvCausticTile() {   // a seamless 256 px net of bright wavy lines, like sunlight focused by the ripples
+        if (NV.tile) return NV.tile;
+        const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+        const g = c.getContext('2d'), img = g.createImageData(N, N), K = Math.PI * 2 / N;
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const u = x + 9 * Math.sin(K * 2 * y) + 5 * Math.sin(K * 3 * (x + y)), v = y + 9 * Math.sin(K * 3 * x) + 5 * Math.cos(K * 2 * (x - y));
+          const a = Math.sin(K * (3 * u + 2 * v)), b = Math.sin(K * (-2 * u + 3 * v)), d = Math.sin(K * (4 * u - v));
+          const I = Math.pow(Math.max(0, 1 - Math.abs(a)), 4) + Math.pow(Math.max(0, 1 - Math.abs(b)), 4) + 0.5 * Math.pow(Math.max(0, 1 - Math.abs(d)), 6);
+          const i = (y * N + x) * 4; img.data[i] = 225; img.data[i + 1] = 250; img.data[i + 2] = 255; img.data[i + 3] = Math.min(255, I * 120);
+        }
+        g.putImageData(img, 0, 0);
+        return (NV.tile = c);
+      }
+      function nvSubstrate(sub, w, h, dpr) {   // pebbles / sand with their own light and shadow, drawn once per size
+        const key = `${sub.id}|${Math.round(w)}|${Math.round(h)}|${dpr}`;
+        let c = NV.sub.get(key);
+        if (c) return c;
+        if (NV.sub.size > 12) NV.sub.clear();
+        c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * dpr)); c.height = Math.max(1, Math.ceil(h * dpr));
+        const g = c.getContext('2d'); g.scale(dpr, dpr);
+        const rnd = seededRandom(`nvsub|${sub.id}`);
+        const fine = /sand|모래|powder|soil|aqua|흙|ソイル/i.test(`${sub.id} ${JSON.stringify(sub.name || '')}`);
+        const base = sub.color || '#6b5a45', grain = sub.grain || '#a8987f';
+        const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, shade(base, -0.28)); bg.addColorStop(0.35, base); bg.addColorStop(1, shade(base, 0.1));
+        g.fillStyle = bg; g.fillRect(0, 0, w, h);
+        const n = Math.min(2600, Math.round(w * h / (fine ? 5 : 11)));
+        for (let i = 0; i < n; i++) {
+          const x = rnd() * w, y = rnd() * h, depth = y / h;
+          const r = (fine ? 0.7 + rnd() * 0.9 : 1.2 + rnd() * 2.3) * (0.7 + depth * 0.5);
+          const A = hexToRgb(base), B = hexToRgb(grain), k = rnd(), C = A.map((v, j) => v + (B[j] - v) * k);
+          const rgb = (f) => `rgb(${C.map(v => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))).join(', ')})`;
+          const col = rgb(0), lit = rgb(0.22 + depth * 0.1), dark = rgb(-0.35);
+          const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+          gr.addColorStop(0, lit); gr.addColorStop(0.7, col); gr.addColorStop(1, dark);
+          g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * (1 + rnd() * 0.35), r * (0.7 + rnd() * 0.25), rnd() * Math.PI, 0, Math.PI * 2); g.fill();
+        }
+        const top = g.createLinearGradient(0, 0, 0, Math.min(h, 14)); top.addColorStop(0, 'rgba(0, 8, 18, 0.45)'); top.addColorStop(1, 'rgba(0, 8, 18, 0)');
+        g.fillStyle = top; g.fillRect(0, 0, w, Math.min(h, 14));
+        NV.sub.set(key, c);
+        return c;
+      }
+      // where in the light period we are (0 = just switched on … 1 = about to switch off) → a gentle colour of the day
+      function nvMood(isLit) {
+        if (!isLit) return { tint: 'rgba(40, 80, 170, 0.10)', rays: 0 };
+        const h = tankClock().h, t = Math.max(0, Math.min(1, (((h - PHOTO_ON) % 24) + 24) % 24 / PHOTO_LEN));
+        if (t < 0.22) return { tint: 'rgba(200, 236, 255, 0.06)', rays: 0.8 };       // morning: clear and cool
+        if (t > 0.72) return { tint: 'rgba(255, 186, 110, 0.08)', rays: 0.75 };      // late: warm
+        return { tint: 'rgba(255, 250, 230, 0.03)', rays: 1 };                       // midday: bright
+      }
+      function nvOverlay(ctx, tank, isLit, now) {   // drawn over everything in the water: light shafts, depth, vignette, mood
+        const mood = nvMood(isLit), b = isLit ? 0.35 + (state.lightBrightness / 100) * 0.65 : 0;
+        ctx.save();
+        if (isLit && mood.rays > 0) {
+          ctx.globalCompositeOperation = 'screen';
+          for (let r = 0; r < 6; r++) {
+            const drift = Math.sin(now * 0.00013 + r * 1.9) * tank.w * 0.04;
+            const x = tank.x + tank.w * (0.08 + r * 0.17) + drift, wTop = tank.w * (0.025 + (r % 3) * 0.012);
+            const a = (0.10 + 0.05 * Math.sin(now * 0.0006 + r * 2.3)) * b * mood.rays;
+            const gr = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h * 0.92);
+            gr.addColorStop(0, `rgba(210, 245, 255, ${a.toFixed(3)})`); gr.addColorStop(0.6, `rgba(170, 225, 245, ${(a * 0.45).toFixed(3)})`); gr.addColorStop(1, 'rgba(170, 225, 245, 0)');
+            ctx.fillStyle = gr;
+            ctx.beginPath(); ctx.moveTo(x - wTop, tank.y); ctx.lineTo(x + wTop, tank.y);
+            ctx.lineTo(x + wTop * 2.6 + tank.w * 0.06, tank.y + tank.h * 0.92); ctx.lineTo(x - wTop * 1.4 + tank.w * 0.06, tank.y + tank.h * 0.92); ctx.closePath(); ctx.fill();
+          }
+          ctx.globalCompositeOperation = 'source-over';
+          const sg = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h * 0.16);   // bright band just under the surface
+          sg.addColorStop(0, `rgba(190, 240, 255, ${(0.13 * b).toFixed(3)})`); sg.addColorStop(1, 'rgba(190, 240, 255, 0)');
+          ctx.fillStyle = sg; ctx.fillRect(tank.x, tank.y, tank.w, tank.h * 0.16);
+        }
+        ctx.fillStyle = mood.tint; ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
+        const cx = tank.x + tank.w / 2, cy = tank.y + tank.h * 0.45, R = Math.hypot(tank.w, tank.h) * 0.62;
+        const vg = ctx.createRadialGradient(cx, cy, R * 0.45, cx, cy, R);
+        vg.addColorStop(0, 'rgba(0, 10, 24, 0)'); vg.addColorStop(1, `rgba(0, 10, 24, ${isLit ? 0.34 : 0.45})`);
+        ctx.fillStyle = vg; ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
+        ctx.restore();
+      }
+      function nvCaustics(ctx, tank, y0, y1, alpha, now) {   // moving light on the floor: two nets sliding past each other
+        if (alpha <= 0.002 || y1 <= y0) return;
+        const pat = ctx.createPattern(nvCausticTile(), 'repeat');
+        if (!pat || !pat.setTransform) return;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(tank.x, y0, tank.w, y1 - y0); ctx.clip();
+        ctx.globalCompositeOperation = 'lighter';
+        const sc = Math.max(0.45, tank.w / 900);
+        [[1, 0.018, 0.011], [1.37, -0.013, 0.016]].forEach(([k, vx, vy], i) => {
+          pat.setTransform(new DOMMatrix().translateSelf(tank.x + now * vx, y0 + now * vy).scaleSelf(sc * k, sc * k * 0.55));
+          ctx.globalAlpha = alpha * (i ? 0.7 : 1);
+          ctx.fillStyle = pat; ctx.fillRect(tank.x, y0, tank.w, y1 - y0);
+        });
+        ctx.restore();
+      }
+
       function drawAquarium2DScene() {
         if (state.tankCollapsed) return;
         const canvas = document.getElementById('aquariumCanvas');
@@ -9515,7 +9630,14 @@
         const isLit = state.computed.isLightActuallyOn;
 
         const waterGrad = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h);
-        if (isLit) {
+        const nvNow = performance.now();
+        if (NATURAL && isLit) {   // sunlit water: clear turquoise at the top, deep blue-green below
+          const b = 0.4 + (state.lightBrightness / 100) * 0.6, c = (r, g, bl, a) => `rgba(${Math.round(r * b)}, ${Math.round(g * b)}, ${Math.round(bl * b)}, ${a})`;
+          waterGrad.addColorStop(0, c(88, 205, 240, 0.95)); waterGrad.addColorStop(0.28, c(34, 150, 212, 0.95));
+          waterGrad.addColorStop(0.68, c(14, 92, 160, 0.96)); waterGrad.addColorStop(1, c(6, 48, 96, 0.97));
+        } else if (NATURAL) {   // lights off: moonlit
+          waterGrad.addColorStop(0, '#0a1d3a'); waterGrad.addColorStop(1, '#030916');
+        } else if (isLit) {
           const b = 0.35 + (state.lightBrightness / 100) * 0.65;
           waterGrad.addColorStop(0, `rgba(${Math.round(18 * b)}, ${Math.round(135 * b)}, ${Math.round(168 * b)}, 0.80)`);
           waterGrad.addColorStop(0.55, `rgba(${Math.round(9 * b)}, ${Math.round(68 * b)}, ${Math.round(106 * b)}, 0.88)`);
@@ -9597,7 +9719,7 @@
         ctx.rect(tank.x, tank.y, tank.w, tank.h);
         ctx.clip();
 
-        if (isLit) {
+        if (isLit && !NATURAL) {
           const rayAlpha = 0.03 + (state.lightBrightness / 100) * 0.055;
           for (let r = 0; r < 4; r++) {
             const rx = tank.x + tank.w * (0.20 + r * 0.20);
@@ -9615,7 +9737,7 @@
           }
         }
 
-        if (state.showGrid) {
+        if (state.showGrid && !NATURAL) {   // the natural view is for looking, not measuring
           ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
           ctx.lineWidth = 1;
           for (let gx = 1; gx < 6; gx++) {
@@ -9656,6 +9778,11 @@
           const subH = Math.min(tank.h * 0.24, Math.max(12, (state.substrateDepthCm / 36) * tank.h));
           const subY = tank.y + tank.h - subH;
           state._floorNy = (subY - tank.y) / tank.h + 0.008;
+          if (NATURAL) {
+            const m = ctx.getTransform(), dpr = Math.min(3, Math.max(1, Math.round(Math.hypot(m.a, m.b) * 2) / 2));
+            ctx.drawImage(nvSubstrate(sub, tank.w, subH, dpr), tank.x, subY, tank.w, subH);
+            if (isLit) nvCaustics(ctx, tank, subY - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvNow);
+          } else {
           ctx.fillStyle = sub.color;
           ctx.fillRect(tank.x, subY, tank.w, subH);
           ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
@@ -9665,6 +9792,7 @@
             const gx = tank.x + ((i * 53) % Math.max(10, Math.floor(tank.w - 6))) + 3;
             const gy = subY + ((i * 29) % Math.max(6, Math.floor(subH - 4))) + 3;
             ctx.fillRect(gx, gy, 2.2, 1.8);
+          }
           }
         }
 
@@ -9769,10 +9897,34 @@
           });
         });
 
-        (state.previewDays ? previewPlants(state.previewDays) : state.plantItems).forEach(item => {
+        const mainCtx = ctx, ZR = { bg: 0, mg: 1, fg: 2, fl: 3 };
+        let plantList = state.previewDays ? previewPlants(state.previewDays) : state.plantItems;
+        let nvLayer = null;
+        const nvFlush = () => {   // background plants, seen through more water: a veil of the water's colour over them
+          if (!nvLayer) return;
+          const L2 = nvLayer.getContext('2d');
+          L2.save(); L2.setTransform(1, 0, 0, 1, 0, 0); L2.globalCompositeOperation = 'source-atop';
+          L2.fillStyle = isLit ? 'rgba(30, 120, 180, 0.30)' : 'rgba(4, 14, 32, 0.38)'; L2.fillRect(0, 0, nvLayer.width, nvLayer.height); L2.restore();
+          mainCtx.save(); mainCtx.setTransform(1, 0, 0, 1, 0, 0); mainCtx.drawImage(nvLayer, 0, 0); mainCtx.restore();
+          nvLayer = null;
+        };
+        if (NATURAL) {
+          plantList = plantList.map((it, i) => [it, i]).sort((a, b) => ((ZR[PLANTS.find(p => p.id === a[0].id)?.zone] ?? 1) - (ZR[PLANTS.find(p => p.id === b[0].id)?.zone] ?? 1)) || a[1] - b[1]).map(([it]) => it);
+          if (plantList.some(it => PLANTS.find(p => p.id === it.id)?.zone === 'bg')) {
+            const cv = mainCtx.canvas;
+            if (!NV.layer || NV.layer.width !== cv.width || NV.layer.height !== cv.height) { NV.layer = document.createElement('canvas'); NV.layer.width = cv.width; NV.layer.height = cv.height; }
+            nvLayer = NV.layer;
+            const L2 = nvLayer.getContext('2d');
+            L2.setTransform(1, 0, 0, 1, 0, 0); L2.clearRect(0, 0, nvLayer.width, nvLayer.height);
+            L2.setTransform(mainCtx.getTransform());
+          }
+        }
+        plantList.forEach(item => {
           let rested = null;
           const def = PLANTS.find(p => p.id === item.id);
           if (!def) return;
+          if (nvLayer && def.zone !== 'bg') nvFlush();
+          const ctx = nvLayer && def.zone === 'bg' ? nvLayer.getContext('2d') : mainCtx;
           const pcm0 = getItemCm(def.id, item.size);
           const gsc = plantGrowScale(def, item.gr || 1);
           const pcm = { w: pcm0.w * gsc.w, h: pcm0.h * gsc.h };
@@ -9828,6 +9980,7 @@
             label: `${loc(def.name)} · ${item.size || 'M'} ↕${pcm.h}cm`
           });
         });
+        nvFlush();
         state._itemBounds = itemBounds;
         state._hardNorm = hardNorm;
 
@@ -9910,6 +10063,7 @@
         drawPoops(ctx, tank, true);
 
         drawAlgae(ctx, tank, hardNorm);
+        if (NATURAL) nvOverlay(ctx, tank, isLit, nvNow);
 
         ctx.restore();
         toppers.forEach(tp => drawTopper(ctx, tank, tp));
@@ -13060,11 +13214,13 @@
           bp.hidden = isTankEmpty();
         }
         {
-          const vt = (id, txt, title, on) => { const b = document.getElementById(id); b.textContent = txt; b.title = title; b.setAttribute('aria-label', title); if (on !== undefined) { b.classList.toggle('active', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } };
-          vt('btnToggleGrid', `📐 ${L('눈금', 'Grid', '目盛り')}`, state.showGrid ? L('눈금 안내 끄기', 'Hide grid', '目盛りを隠す') : L('눈금 안내 켜기', 'Show grid', '目盛りを表示'), state.showGrid);
+          const vt = (id, txt, title, on, html) => { const b = document.getElementById(id); if (html) b.innerHTML = html; else b.textContent = txt; b.title = title; b.setAttribute('aria-label', title); if (on !== undefined) { b.classList.toggle('active', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } };
+          vt('btnToggleGrid', '', state.showGrid ? L('눈금 안내 끄기', 'Hide grid', '目盛りを隠す') : L('눈금 안내 켜기', 'Show grid', '目盛りを表示'), state.showGrid, `📐<span class="vt-txt"> ${L('눈금', 'Grid', '目盛り')}</span>`);
           vt('btnZoomOut', '➖', L('축소', 'Zoom out', '縮小'));
           vt('btnZoomIn', '➕', L('확대', 'Zoom in', '拡大'));
           vt('btnFullTank', '⛶', L('수조 전체 화면으로 보기', 'View the tank full screen', '水槽を全画面で見る'));
+          vt('btnNatural', '🌊', NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), NATURAL);
+          vt('btnNvFull', '🌊', NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기', 'Natural live view', 'ナチュラルライブビュー'), NATURAL);
           { const fx = document.getElementById('btnFullExit'); fx.title = L('전체 화면 닫기', 'Exit full screen', '全画面を閉じる'); fx.setAttribute('aria-label', fx.title); }
           vt('btnZoomReset', `${Math.round((state.zoom || 1) * 100)}%`, L('원래 크기', 'Reset zoom', '元の大きさ'));
         }
@@ -14642,6 +14798,7 @@
           document.body.classList.toggle('tank-full', on);
           state._fullOrient = on ? bestTankOrient() : null;
           document.getElementById('btnFullExit').hidden = !on;
+          document.getElementById('btnNvFull').hidden = !on;
           state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; renderSelectionBar();
           try {
             if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' })
@@ -14674,6 +14831,17 @@
         window.addEventListener('resize', updateTankRot);
         window.addEventListener('orientationchange', () => setTimeout(updateTankRot, 150));
         document.getElementById('btnFullTank').addEventListener('click', () => setTankFull(true));
+        // 🌊 natural live view: only how the tank looks changes (remembered on this device)
+        const toggleNatural = () => {
+          NATURAL = !NATURAL;
+          try { localStorage.setItem('aq_view', NATURAL ? 'natural' : 'classic'); } catch (_) {}
+          ['btnNatural', 'btnNvFull'].forEach(id => { const b = document.getElementById(id); b.classList.toggle('active', NATURAL); b.setAttribute('aria-pressed', NATURAL ? 'true' : 'false'); });
+          showToast(NATURAL ? L('🌊 자연 라이브뷰 — 햇빛과 물결 빛, 깊이감을 더해 보여줘요', '🌊 Natural live view — sunlight, rippling light and depth', '🌊 ナチュラルライブビュー — 光とゆらめき、奥行きを加えて表示')
+                            : L('기본 화면으로 돌아왔어요', 'Back to the classic view', 'いつもの表示に戻しました'));
+          updateAllDisplays();
+        };
+        document.getElementById('btnNatural').addEventListener('click', toggleNatural);
+        document.getElementById('btnNvFull').addEventListener('click', toggleNatural);
         document.getElementById('btnFullExit').addEventListener('click', () => setTankFull(false));
         document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setTankFull(false); });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('tank-full')) setTankFull(false); });
