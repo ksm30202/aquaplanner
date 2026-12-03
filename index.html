@@ -10713,7 +10713,7 @@
         const h = tankClock().h, t = Math.max(0, Math.min(1, (((h - PHOTO_ON) % 24) + 24) % 24 / PHOTO_LEN));
         if (t < 0.22) return { tint: 'rgba(200, 236, 255, 0.06)', rays: 0.8 };       // morning: clear and cool
         if (t > 0.72) return { tint: 'rgba(255, 186, 110, 0.08)', rays: 0.75 };      // late: warm
-        return { tint: 'rgba(255, 250, 230, 0.03)', rays: 1 };                       // midday: bright
+        return { tint: 'rgba(255, 250, 230, 0.015)', rays: 1 };                       // midday: bright
       }
       // where the light really comes from (natural view): one entry per lamp, with how wide its light is at the surface and at the floor.
       // lx/ly is the lamp itself, so shafts fan out from it; tank-mounted bars sit right on the rim and light almost straight down.
@@ -10918,14 +10918,14 @@
       // a lighting pass over a layer of plants: brighter near the top and under the lamps, darker low down; a fine leaf mottling
       function nvLightLayer(L2, W, H, tank, dprM, isLit, lights) {
         // the lighting is baked once into a tank-sized overlay (gradients + mottling) and laid on with a single draw
-        const sig = `${Math.round(tank.w)}x${Math.round(tank.h)}|${isLit ? 1 : 0}|${(isLit && lights ? lights : []).map(l => `${Math.round(l.x - tank.x)},${Math.round(l.hwF)}`).join(';')}`;
+        const sig = `${Math.round(tank.w)}x${Math.round(tank.h)}|${isLit ? 'L2' : 0}|${(isLit && lights ? lights : []).map(l => `${Math.round(l.x - tank.x)},${Math.round(l.hwF)}`).join(';')}`;
         if (!NV.lo || NV.lo.sig !== sig) {
           const c = NV.lo && NV.lo.c || document.createElement('canvas');
           c.width = Math.max(1, Math.round(tank.w)); c.height = Math.max(1, Math.round(tank.h));
           const g = c.getContext('2d');
           g.clearRect(0, 0, c.width, c.height);
           const vg = g.createLinearGradient(0, 0, 0, c.height);
-          if (isLit) { vg.addColorStop(0, 'rgba(255, 250, 215, 0.16)'); vg.addColorStop(0.45, 'rgba(255, 250, 215, 0.02)'); vg.addColorStop(1, 'rgba(0, 18, 28, 0.30)'); }
+          if (isLit) { vg.addColorStop(0, 'rgba(255, 244, 190, 0.07)'); vg.addColorStop(0.45, 'rgba(255, 244, 190, 0)'); vg.addColorStop(1, 'rgba(0, 18, 28, 0.26)'); }
           else { vg.addColorStop(0, 'rgba(120, 160, 230, 0.06)'); vg.addColorStop(1, 'rgba(0, 8, 20, 0.30)'); }
           g.fillStyle = vg; g.fillRect(0, 0, c.width, c.height);
           if (isLit && lights && lights.length) {
@@ -11096,8 +11096,8 @@
         }
         if (NATURAL && isLit) {   // sunlit water: clear turquoise at the top, deep blue-green below
           const b = 0.4 + (state.lightBrightness / 100) * 0.6, c = (r, g, bl, a) => `rgba(${Math.round(r * b)}, ${Math.round(g * b)}, ${Math.round(bl * b)}, ${a})`;
-          waterGrad.addColorStop(0, c(88, 205, 240, 0.95)); waterGrad.addColorStop(0.28, c(34, 150, 212, 0.95));
-          waterGrad.addColorStop(0.68, c(14, 92, 160, 0.96)); waterGrad.addColorStop(1, c(6, 48, 96, 0.97));
+          waterGrad.addColorStop(0, c(70, 196, 238, 0.95)); waterGrad.addColorStop(0.2, c(22, 138, 210, 0.95));
+          waterGrad.addColorStop(0.62, c(8, 80, 156, 0.96)); waterGrad.addColorStop(1, c(3, 40, 92, 0.97));
         } else if (NATURAL) {   // lights off: moonlit
           waterGrad.addColorStop(0, '#0a1d3a'); waterGrad.addColorStop(1, '#030916');
         } else if (isLit) {
@@ -11639,17 +11639,6 @@
           if (dim > 0.01) { ctx.fillStyle = isLit ? `rgba(0, 4, 10, ${dim.toFixed(3)})` : `rgba(2, 8, 26, ${dim})`; ctx.fillRect(tank.x, tank.y, tank.w, tank.h); }
         }
         if (NATURAL) nvOverlay(ctx, tank, isLit, nvT, nvAg, nvL);
-        if (NATURAL && isLit && NV.q) {   // lamps on: colours come out richer, not paler — the lit tank is laid over itself (deeper darks, fuller colour)
-          const m = ctx.getTransform(), cv = ctx.canvas;
-          const x0 = Math.max(0, Math.floor(m.a * tank.x + m.e)), y0 = Math.max(0, Math.floor(m.d * tank.y + m.f));
-          const x1 = Math.min(cv.width, Math.ceil(m.a * (tank.x + tank.w) + m.e)), y1 = Math.min(cv.height, Math.ceil(m.d * (tank.y + tank.h) + m.f));
-          if (x1 > x0 && y1 > y0 && Math.abs(m.b) < 1e-6) {
-            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.3 + (state.lightBrightness / 100) * 0.35;
-            ctx.drawImage(cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
-            ctx.restore();
-          }
-        }
 
         ctx.restore();
         toppers.forEach(tp => drawTopper(ctx, tank, tp));
