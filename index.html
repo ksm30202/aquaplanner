@@ -2253,7 +2253,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r102</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r103</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2427,7 +2427,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r102';
+    window.APP_VERSION = '2026.12.02-r103';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7165,7 +7165,12 @@
       // ---- 🧪 photo-real experiment (open the site with ?real=1): AI-made photo sprites stand in for the drawn fish
       // of the species that have one; the strip body-wave below makes them swim. Off by default — nothing else changes.
       const REAL_FX = (() => { try { return new URLSearchParams(location.search).get('real') === '1'; } catch (_) { return false; } })();
-      const REAL_GUPPY = { m: 'img/sprite/tr_guppy_m.webp', f: 'img/sprite/tr_guppy_f.webp' };
+      // each photo is cut into 5 stacked layers (body, tail, dorsal, ventral, pectoral) so the fins can move on their own;
+      // u/v are 0..1 across the photo, the fin lines are where each fin joins the body
+      const REAL_GUPPY = {
+        m: { url: 'img/sprite/tr_guppy_m_fins.webp', tail: 0.29, mid: 0.47, dorsal: [[0.31, 0.35], [0.57, 0.245]], ventral: [[0.44, 0.615], [0.72, 0.69]], pect: [0.77, 0.5] },
+        f: { url: 'img/sprite/tr_guppy_f_fins.webp', tail: 0.255, mid: 0.5, dorsal: [[0.33, 0.345], [0.57, 0.245]], ventral: [[0.42, 0.695], [0.685, 0.795]], pect: [0.775, 0.56] }
+      };
       // experiment: the red guppies (and the mixed fancy guppies of the starter set-ups) share the Full Red photos for now
       const REAL_SPRITES = { tr_guppy: REAL_GUPPY, tr_guppy_albino_red: REAL_GUPPY, tr_guppy_dumbo_red: REAL_GUPPY, tr_guppy_fancy: REAL_GUPPY };
       if (REAL_FX) setTimeout(() => { try { showToast(L('🧪 실사 실험 모드 — 붉은 구피(풀레드·알비노·덤보·막구피)가 실사 이미지로 헤엄쳐요', '🧪 Photo-real experiment — red guppies (full red, albino, dumbo, mixed) swim as photo-real images', '🧪 実写化の実験モード — 赤いグッピー（フルレッド・アルビノ・ダンボ・ミックス）が実写風で泳ぎます'), 'ok'); } catch (_) {} }, 4800);
@@ -7173,10 +7178,50 @@
       function realSprite(sp) {
         const set = REAL_FX && REAL_SPRITES[sp.id];
         if (!set) return null;
-        const url = set[(sp._sex === 'f' || sp._plain) ? 'f' : 'm'];   // young guppies look like the females
-        let im = _realImg[url];
-        if (!im) { im = _realImg[url] = new Image(); im.onload = () => _swimCache.clear(); im.src = url; }
-        return im.complete && im.naturalWidth ? im : null;
+        const cfg = set[(sp._sex === 'f' || sp._plain) ? 'f' : 'm'];   // young guppies look like the females
+        let im = _realImg[cfg.url];
+        if (!im) { im = _realImg[cfg.url] = new Image(); im.onload = () => _swimCache.clear(); im.src = cfg.url; }
+        return im.complete && im.naturalWidth ? { im, cfg } : null;
+      }
+      // one frame of a photo fish (facing right, nose at +w/2): the layers are added back together ('lighter' makes the
+      // feathered cuts sum to the original exactly), and each fin is moved on its own around the line it grows from
+      function drawRealFish(g, rim, w, ph) {
+        const { im, cfg } = rim, IW = im.naturalWidth, IH = im.naturalHeight / 5;
+        const h = w * IH / IW, x0 = -w * 0.54, y0 = -h / 2;
+        const X = (u) => x0 + u * w, Y = (v) => y0 + v * h;
+        const layer = (i, sx0, sx1, dx0, dx1, dy0, dh) => { if (sx1 > sx0 && dx1 > dx0) g.drawImage(im, sx0 * IW, i * IH, (sx1 - sx0) * IW, IH, dx0, dy0, dx1 - dx0, dh); };
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        layer(0, 0, 1, X(0), X(1), y0, h);                                    // body
+        // tail: sweeping toward / away from us shortens it, the rays fan open and close, a ripple runs to the edge
+        const hx = X(cfg.tail), yc = Y(cfg.mid), N = 22, uEnd = cfg.tail + 0.04;
+        const kx = 1 - 0.14 * (0.5 + 0.5 * Math.sin(ph));
+        const xAt = (u) => hx - (hx - X(u)) * kx;
+        for (let i = 0; i < N; i++) {
+          const ua = uEnd * i / N, ub = uEnd * (i + 1) / N, t = Math.max(0, Math.min(1, (cfg.tail - (ua + ub) / 2) / cfg.tail));
+          const sy = 1 + 0.07 * t * Math.sin(ph + 0.9);
+          const dy = 0.035 * h * Math.pow(t, 1.4) * Math.sin(ph - 2.6 * t);
+          layer(1, ua, ub, xAt(ua), xAt(ub), yc + (y0 - yc) * sy + dy, h * sy);
+        }
+        // dorsal and ventral fins: lift and lower from their base line, with a wave running back along them
+        const finRow = (i, base, amp, lag, u0, u1) => {
+          const [[ba, va], [bb, vb]] = base, M = 14;
+          for (let j = 0; j < M; j++) {
+            const ua = u0 + (u1 - u0) * j / M, ub = u0 + (u1 - u0) * (j + 1) / M, uc = (ua + ub) / 2;
+            const s = (u1 - uc) / (u1 - u0);                                   // 0 at the front of the fin → 1 at the back
+            const yb = Y(va + (vb - va) * (uc - ba) / (bb - ba));
+            const sy = 1 + amp * (0.55 * Math.sin(ph + lag) + 0.45 * Math.sin(ph * 2 - 3.2 * s + lag));
+            layer(i, ua, ub, X(ua), X(ub), yb + (y0 - yb) * sy, h * sy);
+          }
+        };
+        finRow(2, cfg.dorsal, 0.09, 0.4, cfg.tail - 0.03, 0.64);
+        finRow(3, cfg.ventral, 0.08, 1.6, 0.4, 0.76);
+        // pectoral fin: quick little beats, turning and fanning about where it joins behind the gills
+        const px = X(cfg.pect[0]), py = Y(cfg.pect[1]);
+        g.globalCompositeOperation = 'source-over';                           // painted over the filled-in body
+        g.translate(px, py); g.rotate(0.16 * Math.sin(ph * 2)); g.scale(0.9 + 0.1 * Math.cos(ph * 2), 1); g.translate(-px, -py);
+        layer(4, 0, 1, X(0), X(1), y0, h);
+        g.restore();
       }
       function swimSprite(lookSp, len, S, frame, ent, sick) {
         const rim = realSprite(lookSp);
@@ -7189,7 +7234,7 @@
         g.setTransform(S, 0, 0, S, OW / 2, OH / 2);
         SWIM.warp = true;
         try {
-          if (rim) { const w = len * 1.08, h = w * rim.naturalHeight / rim.naturalWidth; g.drawImage(rim, -w * 0.54, -h * 0.5, w, h); }   // nose at +len/2, like the drawn fish
+          if (rim) drawRealFish(g, rim, len * 1.08, (frame / SWIM_FRAMES) * Math.PI * 2);   // nose at +len/2, like the drawn fish
           else drawFishIllustration(g, lookSp, len, len * 3, (frame / SWIM_FRAMES) * Math.PI * 2);
           if (sick) drawSickMarks(g, ent.key, len, sick);
         }
