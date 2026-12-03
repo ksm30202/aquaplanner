@@ -2170,7 +2170,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r93</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r94</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2344,7 +2344,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r93';
+    window.APP_VERSION = '2026.12.02-r94';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -4522,13 +4522,20 @@
         if (want >= floorY - 1) return Math.min(tank.y + tank.h * 0.97, want + sink);
         // above the floor: only allowed when resting on a piece of hardscape → sit right on its top (slightly tucked in so it looks tied on)
         // the real top of the art at this x (its outline), falling back to the perch point
-        const topAt = (h) => {
-          if (!h.poly) return Math.abs(nx - h.cx) <= h.half * 1.15 ? h.top : null;
+        const topAt = (h, X = nx) => {
+          if (h.tops) {   // the art's real top surface at X (null over a gap)
+            const f = (X - h.tops.x0) / h.tops.bw, i = Math.floor(f), C = h.tops.col;
+            const a = C[i] ?? C[i - 1] ?? null, b = C[i + 1] ?? C[i + 2] ?? null;
+            if (a === null && b === null) return null;
+            if (a === null || b === null) return a ?? b;
+            return a + (b - a) * (f - i);
+          }
+          if (!h.poly) return Math.abs(X - h.cx) <= h.half * 1.15 ? h.top : null;
           let best = null;
           h.poly.forEach((p0, i) => {
             const p1 = h.poly[(i + 1) % h.poly.length];
-            if ((p0[0] - nx) * (p1[0] - nx) > 0 || p0[0] === p1[0]) return;
-            const y = p0[1] + (p1[1] - p0[1]) * (nx - p0[0]) / (p1[0] - p0[0]);
+            if ((p0[0] - X) * (p1[0] - X) > 0 || p0[0] === p1[0]) return;
+            const y = p0[1] + (p1[1] - p0[1]) * (X - p0[0]) / (p1[0] - p0[0]);
             if (best === null || y < best) best = y;
           });
           return best;
@@ -4537,14 +4544,25 @@
         if (hits.length) {
           const best = hits.reduce((a, b) => (b.y < a.y ? b : a));
           // how wide the stone / wood is near its top here → an attached rhizome must not stick out past it
-          let lo = (best.h.cx - best.h.half - nx) * tank.w, hi = (best.h.cx + best.h.half - nx) * tank.w;
+          let lo = (best.h.cx - best.h.half - nx) * tank.w, hi = (best.h.cx + best.h.half - nx) * tank.w, prof = null;
           if (best.h.poly) {
-            const xs = []; const lim = best.y + 0.035;
-            best.h.poly.forEach((p0, i) => { const p1 = best.h.poly[(i + 1) % best.h.poly.length];
-              [[p0, p1]].forEach(([a, b]) => { if ((a[1] - lim) * (b[1] - lim) <= 0 && a[1] !== b[1]) xs.push(a[0] + (b[0] - a[0]) * (lim - a[1]) / (b[1] - a[1])); }); });
-            if (xs.length >= 2) { lo = (Math.min(...xs) - nx) * tank.w; hi = (Math.max(...xs) - nx) * tank.w; }
+            // follow the one surface the base sits on, outward from the base, while it stays continuous (a fork or the gap
+            // between two branches ends it) → the rhizome is tied along that surface, never across open water
+            const step = 0.0025, pts = [[0, 0]];
+            let L = 0, R = 0;
+            [-1, 1].forEach(dir => {
+              let prev = best.y;
+              for (let k = 1; k * step <= 0.14; k++) {
+                const X = nx + dir * k * step, y = topAt(best.h, X);
+                if (y === null || Math.abs(y - prev) > 0.012 || y - best.y > 0.05 || Math.abs(y - best.y) * tank.h > k * step * tank.w * 0.9 + 3) break;   // too steep overall → it would hang, not lie
+                prev = y; pts.push([(X - nx) * tank.w, (y - best.y) * tank.h]);
+                if (dir < 0) L = k * step; else R = k * step;
+              }
+            });
+            lo = -L * tank.w; hi = R * tank.w;
+            prof = pts.sort((a, b) => a[0] - b[0]);
           }
-          groundY.rest = { lo, hi };   // px from the plant's base to the left / right edge of the stone top
+          groundY.rest = { lo, hi, prof };   // px from the plant's base to the ends of the supporting surface, and its shape
           return tank.y + (best.y + 0.015) * tank.h;
         }
         return floorY + sink;
@@ -8381,7 +8399,17 @@
         if (b - a < 6) { const m = (a + b) / 2; a = m - 3; b = m + 3; }
         return [a, b];
       }
+      // tied onto wood / stone: every leaf and stem gathers into one point at the base, tucked onto the surface like a
+      // plant rooted in the substrate (no knot, no loose roots) → reads as attached from any angle, nothing over open water
+      const ATTACH_GATHER = 0.1;   // how much of a free plant's leaf-base spread survives when tied on
+      function rootKnot(ctx, w, base, color, top = false) {
+        if (!top) return;
+        const r = Math.max(1, Math.min(3, w * 0.022));   // just closes the tiny gap where the leaf bases meet
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.ellipse(0, base - r * 0.2, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      }
       function rhizome(ctx, w, base, color) {
+        if (PLANT_ATTACH) { rootKnot(ctx, w, base, color); return; }
         const [x0, x1] = attachSpan(w);
         const drop = PLANT_ATTACH ? (x1 - x0) * 0.14 : 0;            // drapes over the rounded top of the stone
         ctx.strokeStyle = color;
@@ -8391,7 +8419,6 @@
         ctx.moveTo(x0, base - 1 + drop);
         ctx.quadraticCurveTo((x0 + x1) / 2, base - w * 0.04 - drop * 0.5, x1, base - 2 + drop);
         ctx.stroke();
-        if (PLANT_ATTACH) return;   // tied on: no loose roots hanging past the stone
         ctx.strokeStyle = 'rgba(214, 211, 209, 0.6)';
         ctx.lineWidth = Math.max(0.4, w * 0.01);
         for (let k = 0; k < 6; k++) {
@@ -8522,20 +8549,22 @@
             }
           }
         } else if (p.form === 'epiphyte') {
-          {
-            const [x0, x1] = attachSpan(w), drop = PLANT_ATTACH ? (x1 - x0) * 0.14 : 0;
+          if (PLANT_ATTACH) rootKnot(ctx, w, base, '#3f2a14');
+          else {
+            const [x0, x1] = attachSpan(w);
             ctx.strokeStyle = '#3f2a14'; ctx.lineWidth = Math.max(1, w * 0.035); ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(x0, base + drop); ctx.quadraticCurveTo((x0 + x1) / 2, base - H * 0.02 - drop * 0.5, x1, base - H * 0.04 + drop); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x0, base); ctx.quadraticCurveTo((x0 + x1) / 2, base - H * 0.02, x1, base - H * 0.04); ctx.stroke();
           }
           for (let i = 0; i < p.n; i++) {
             const ang = fan(p.n, i, 2.4) + sway(i, 0.3);
-            const sx = (i / Math.max(1, p.n - 1) - 0.5) * w * 0.5;
+            const sx = (i / Math.max(1, p.n - 1) - 0.5) * w * 0.5 * (PLANT_ATTACH ? ATTACH_GATHER : 1);
             const pet = H * 0.18 * (0.7 + rnd() * 0.5);
             const px = sx + Math.cos(ang) * pet, py = base + Math.sin(ang) * pet;
             ctx.strokeStyle = '#14532d'; ctx.lineWidth = Math.max(0.6, w * 0.012);
             ctx.beginPath(); ctx.moveTo(sx, base); ctx.lineTo(px, py); ctx.stroke();
             plantLeaf(ctx, px, py, H * p.leafLen * (0.75 + rnd() * 0.3), w * p.leafWid, ang, pick(), { rib: 'rgba(187, 247, 208, 0.45)', veins: 4, gloss: true });
           }
+          if (PLANT_ATTACH) rootKnot(ctx, w, base, '#14532d', true);   // the stems all meet in one point
         } else if (p.form === 'carpet') {
           ctx.fillStyle = 'rgba(20, 83, 45, 0.45)';
           ctx.beginPath(); ctx.ellipse(0, base - H * 0.12, w * 0.46, H * 0.25, 0, Math.PI, 0); ctx.fill();
@@ -8661,7 +8690,7 @@
           for (let i = 0; i < n; i++) {
             const ang = fan(n, i, 1.6) + (rnd() - 0.5) * 0.2 + sway(i, 0.4);
             const pet = H * (0.12 + rnd() * 0.18);
-            const bx = (i - n / 2) * w * 0.06;
+            const bx = (i - n / 2) * w * 0.06 * (PLANT_ATTACH ? ATTACH_GATHER : 1);
             const px = bx + Math.cos(ang) * pet, py = base + Math.sin(ang) * pet;
             ctx.strokeStyle = '#14532d';
             ctx.lineWidth = Math.max(0.6, w * 0.02);
@@ -8671,12 +8700,13 @@
             ctx.stroke();
             plantLeaf(ctx, px, py, H * (0.38 + rnd() * 0.2), w * 0.11, ang, mixColor('#14532d', '#166534', rnd()), { rib: 'rgba(134, 239, 172, 0.45)', veins: 4, gloss: true });
           }
+          if (PLANT_ATTACH) rootKnot(ctx, w, base, '#14532d', true);
         } else if (id === 'pl_buce') {
           rhizome(ctx, w, base, '#3f3a2a');
           const n = 8;
           for (let i = 0; i < n; i++) {
             const ang = fan(n, i, 1.8) + (rnd() - 0.5) * 0.25 + sway(i, 0.3);
-            const bx = (i - n / 2) * w * 0.05;
+            const bx = (i - n / 2) * w * 0.05 * (PLANT_ATTACH ? ATTACH_GATHER : 1);
             const len = H * (0.4 + rnd() * 0.3);
             plantLeaf(ctx, bx, base, len, w * 0.07, ang, mixColor('#0f766e', '#134e4a', rnd()), { wavy: true, rib: 'rgba(45, 212, 191, 0.35)' });
             ctx.fillStyle = 'rgba(103, 232, 249, 0.75)';
@@ -8687,13 +8717,15 @@
               ctx.fill();
             }
           }
+          if (PLANT_ATTACH) rootKnot(ctx, w, base, '#134e4a', true);
         } else if (id === 'pl_javafern') {
           rhizome(ctx, w, base, '#5b4630');
           const n = 7;
           for (let i = 0; i < n; i++) {
             const ang = fan(n, i, 1.3) + (rnd() - 0.5) * 0.15 + sway(i, 0.7);
-            plantLeaf(ctx, (i - n / 2) * w * 0.04, base, H * (0.6 + rnd() * 0.38), w * 0.065, ang, mixColor('#15803d', '#22c55e', rnd() * 0.5), { rib: 'rgba(20, 83, 45, 0.85)', veins: 6 });
+            plantLeaf(ctx, (i - n / 2) * w * 0.04 * (PLANT_ATTACH ? ATTACH_GATHER : 1), base, H * (0.6 + rnd() * 0.38), w * 0.065, ang, mixColor('#15803d', '#22c55e', rnd() * 0.5), { rib: 'rgba(20, 83, 45, 0.85)', veins: 6 });
           }
+          if (PLANT_ATTACH) rootKnot(ctx, w, base, '#166534', true);
         } else if (id === 'pl_crypto') {
           const n = 9;
           for (let i = 0; i < n; i++) {
@@ -8702,6 +8734,7 @@
             plantLeaf(ctx, (rnd() - 0.5) * w * 0.12, base, H * (0.55 + rnd() * 0.4), w * 0.075, ang, col, { wavy: true, rib: 'rgba(254, 215, 170, 0.35)' });
           }
         } else if (id === 'pl_bolbitis') {
+          if (PLANT_ATTACH) rootKnot(ctx, w, base, '#3f3a2a');
           for (let i = 0; i < 4; i++) {
             const ang = fan(4, i, 1.1) + sway(i, 0.6);
             const len = H * (0.75 + rnd() * 0.22);
@@ -8719,6 +8752,7 @@
               plantLeaf(ctx, px, py, pl, pl * 0.22, ang + 1.0, 'rgba(16, 185, 129, 0.78)', { rib: 'rgba(6, 95, 70, 0.6)' });
             }
           }
+          if (PLANT_ATTACH) rootKnot(ctx, w, base, '#065f46', true);
         } else if (id === 'pl_rotala') {
           stemPlant(ctx, rnd, w, base, H, time, {
             stems: 4, spacing: 0.06, leafLen: 0.16, leafWid: 0.03, spread: 1.05, stemColor: '#c2410c',
@@ -9610,7 +9644,16 @@
           }
           const polyN = hullRel ? hullRel.map(([X, Y]) => [(px + X - tank.x) / tank.w, (baseY + Y - tank.y) / tank.h]) : null;
           const perchTop = (!anchor && polyN) ? polyTopAt(polyN, (ax - tank.x) / tank.w) : null;   // stones: animals rest on the real outline
+          // the real top surface: for narrow vertical columns, the highest point of the art (gaps stay empty)
+          let tops = null;
+          if (polyN && polyN.length > 8) {
+            let x0 = Infinity, x1 = -Infinity; polyN.forEach(([x]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; });
+            const nb = 120, bw = (x1 - x0) / nb || 1e-6, col = new Array(nb + 1).fill(null);
+            polyN.forEach(([x, y]) => { const i = Math.round((x - x0) / bw); if (col[i] === null || y < col[i]) col[i] = y; });
+            tops = { x0, bw, col };
+          }
           hardNorm.push({
+            tops,
             poly: polyN,
             path: rampPath,
             cx: (ax - tank.x) / tank.w,
@@ -9636,19 +9679,23 @@
             centerY = tank.y + tank.h * (surfNy() + 0.03) + itemH * 0.20;
           } else {
             const subBand = sub.id === 'bare' ? 0 : Math.max(0, tank.y + tank.h - (tank.y + (state._floorNy ?? 0.9) * tank.h));
-            const rootY = groundY(tank, item.ny, item.nx, ATTACHED_PLANTS.has(def.id) ? hardNorm.filter(h => !h.bask) : null, ATTACHED_PLANTS.has(def.id) ? 0 : groundSinkN() * tank.h);   // rooted plants sit on the same ground line as the bottom animals
+            let rootY = groundY(tank, item.ny, item.nx, ATTACHED_PLANTS.has(def.id) ? hardNorm.filter(h => !h.bask) : null, ATTACHED_PLANTS.has(def.id) ? 0 : groundSinkN() * tank.h);   // rooted plants sit on the same ground line as the bottom animals
             rested = groundY.rest;
             if (rested) {
               // tied onto a stone: keep the base over the stone (not hanging off its edge)
               const m = Math.min(itemW * 0.18, (rested.hi - rested.lo) / 2);
               const shift = Math.max(rested.lo + m, Math.min(rested.hi - m, 0));
               px += shift;
-              rested = { lo: rested.lo - shift, hi: rested.hi - shift };
+              const surfAt = (x) => { const P = rested.prof; if (!P || P.length < 2) return 0; let i = 0; while (i < P.length - 2 && P[i + 1][0] < x) i++; const [a, b] = [P[i], P[i + 1]]; return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); };
+              const dy0 = surfAt(shift);
+              rootY += dy0;   // the base moves along the surface, so it stays on it
+              rested = { lo: rested.lo - shift, hi: rested.hi - shift, prof: rested.prof ? rested.prof.map(([x, y]) => [x - shift, y - dy0]) : null };
             }
             const waterTop = tank.y + tank.h * 0.1;
             itemH = Math.min(itemH, Math.max(8, (rootY - waterTop) / 0.92));
             centerY = rootY - itemH * 0.46;
           }
+          if (window.__dbgAttach && rested) { const m = ctx.getTransform(); window.__dbgAttach.push({ id: def.id, px, rootY: centerY + itemH * 0.46, prof: rested.prof, lo: rested.lo, hi: rested.hi, m: [m.a, m.b, m.c, m.d, m.e, m.f] }); }   // test hook
           const rot = (item.rot || 0) * Math.PI / 180;
           const pivotY = def.zone === 'fl' ? centerY : centerY + itemH * 0.46;
           ctx.save();
@@ -9658,7 +9705,7 @@
           ctx.scale(item.flip ? -1 : 1, 1);
           ctx.translate(0, centerY - pivotY);
           { const fw = flowAt((px - tank.x) / tank.w, (centerY - itemH * 0.2 - tank.y) / tank.h); PLANT_FLOW = { s: Math.min(1, fw.s), bias: Math.max(-0.35, Math.min(0.35, fw.vx * 0.3)) * (item.flip ? -1 : 1) }; }
-          PLANT_ATTACH = rested ? (item.flip ? { lo: -rested.hi * 0.85, hi: -rested.lo * 0.85 } : { lo: rested.lo * 0.85, hi: rested.hi * 0.85 }) : null;
+          PLANT_ATTACH = rested ? (item.flip ? { lo: -rested.hi * 0.92, hi: -rested.lo * 0.92, prof: rested.prof ? rested.prof.map(([x, y]) => [-x, y]).reverse() : null } : { lo: rested.lo * 0.92, hi: rested.hi * 0.92, prof: rested.prof }) : null;
           drawPlantIllustration(ctx, def.id, itemW, itemH, item.uid, performance.now() / 1000);
           PLANT_ATTACH = null;
           PLANT_FLOW = { s: 0, bias: 0 };
