@@ -1708,6 +1708,17 @@
       .app-split > main.container { max-width: none; padding: 12px 0 36px; min-width: 0; }
       .app-split .home-actions { grid-template-columns: 1fr 1fr; }
     }
+    /* ===== phone held sideways (short and wide): the pinned tank would fill the whole screen and hide the panels,
+       so the tank sits on the left and the panels scroll on the right, like the PC layout ===== */
+    @media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) and (max-width: 1099px) {
+      .app-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(250px, 1fr); gap: 0 10px; padding: 0 8px; align-items: start; }
+      .app-split > .top-pinned-shell { top: 0; max-height: 100vh; max-height: 100dvh; overflow-y: auto; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; box-shadow: none; }
+      .app-split .pinned-tank-band { max-width: none; padding: 6px 0 8px; }
+      .app-split #aquariumCanvas { height: max(150px, calc(100vh - 176px)); height: max(150px, calc(100dvh - 176px)); }
+      .app-split .pinned-tank-band.wiring #aquariumCanvas { height: max(170px, calc(100vh - 96px)); height: max(170px, calc(100dvh - 96px)); }
+      .app-split .pinned-tank-band.collapsed #aquariumCanvas { height: 0px; }
+      .app-split > main.container { max-width: none; padding: 8px 0 28px; min-width: 0; }
+    }
     /* ===== LIGHT THEME =====
        Generated from the dark rules above (light text → dark until readable, dark surfaces → light; accent fills kept),
        followed by a few hand-written rules. The tank canvas keeps drawing its own dark water.
@@ -1965,6 +1976,7 @@
     :root[data-theme="light"] .compat-badge.ok { color: #065f46; }
     :root[data-theme="light"] { --c-ok: #065f46; }
     @media (min-width: 1100px) { :root[data-theme="light"] .app-split > .top-pinned-shell { background: transparent; box-shadow: none; } }
+    @media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) and (max-width: 1099px) { :root[data-theme="light"] .app-split > .top-pinned-shell { background: transparent; box-shadow: none; } }
 :root[data-theme="light"] .guide-next button { background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; }
 :root[data-theme="light"] .guide-next small { color: #cffafe; }
 :root[data-theme="light"] .choice-card .compat-badge.warn { color: #574300; }
@@ -4524,7 +4536,7 @@
         if (id === 'previewBar') renderPreviewBar();
         updateAllDisplays();
       }
-      const isSplitLayout = () => window.matchMedia('(min-width: 1100px)').matches;
+      const isSplitLayout = () => window.matchMedia('(min-width: 1100px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px)').matches;
       // scroll so `el` sits just under the pinned tank (phones) or at the top (PC split layout)
       function scrollUnderPinned(el, smooth = true) {
         if (!el) return;
@@ -10751,7 +10763,7 @@
               const x = L.x + u * L.hwS * 0.72 + drift;
               const fan = (x - L.lx) / Math.max(1, sY - L.ly) * 0.75 * (fY - sY);
               const wTop = Math.max(3, L.hwS / L.n * (0.32 + (r % 3) * 0.1)), wBot = wTop * (L.hwF / Math.max(1, L.hwS)) * 1.6;
-              const a = (0.10 + 0.05 * Math.sin(now * 0.0006 + r * 2.3) + 0.025 * A * Math.sin(now * 0.004 + r * 5.7)) * b * mood.rays * (REAL_FX ? 0.5 : 1);   // softer over photos, which would look washed out
+              const a = (0.065 + 0.035 * Math.sin(now * 0.0006 + r * 2.3) + 0.025 * A * Math.sin(now * 0.004 + r * 5.7)) * b * mood.rays * (REAL_FX ? 0.5 : 1);   // softer over photos, which would look washed out
               const gr = ctx.createLinearGradient(0, sY, 0, fY);
               gr.addColorStop(0, `rgba(210, 245, 255, ${a.toFixed(3)})`); gr.addColorStop(0.6, `rgba(170, 225, 245, ${(a * 0.45).toFixed(3)})`); gr.addColorStop(1, 'rgba(170, 225, 245, 0)');
               ctx.fillStyle = gr;
@@ -10766,7 +10778,7 @@
             ctx.save();
             ctx.translate(L.x, sY); ctx.scale(1, bh / Math.max(1, L.hwS * 1.25));
             const R = L.hwS * 1.25, sg = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
-            sg.addColorStop(0, `rgba(190, 240, 255, ${(0.13 * b).toFixed(3)})`); sg.addColorStop(0.7, `rgba(190, 240, 255, ${(0.08 * b).toFixed(3)})`); sg.addColorStop(1, 'rgba(190, 240, 255, 0)');
+            sg.addColorStop(0, `rgba(190, 240, 255, ${(0.09 * b).toFixed(3)})`); sg.addColorStop(0.7, `rgba(190, 240, 255, ${(0.05 * b).toFixed(3)})`); sg.addColorStop(1, 'rgba(190, 240, 255, 0)');
             ctx.fillStyle = sg; ctx.fillRect(-R, 0, R * 2, R);
             ctx.restore();
           });
@@ -11433,7 +11445,7 @@
           nvLightLayer(L2, nvLayer.width, nvLayer.height, tank, mainCtx.getTransform(), isLit, nvL);
           if (nvZone === 'bg') {
             L2.save(); L2.setTransform(1, 0, 0, 1, 0, 0); L2.globalCompositeOperation = 'source-atop';
-            L2.fillStyle = isLit ? `rgba(30, 120, 180, ${REAL_FX ? 0.1 : 0.30})` : 'rgba(4, 14, 32, 0.38)'; L2.fillRect(nvRect.x, nvRect.y, nvRect.w, nvRect.h); L2.restore();
+            L2.fillStyle = isLit ? `rgba(22, 104, 168, ${REAL_FX ? 0.08 : 0.15})` : 'rgba(4, 14, 32, 0.38)'; L2.fillRect(nvRect.x, nvRect.y, nvRect.w, nvRect.h); L2.restore();
           }
           const R = nvRect;
           mainCtx.save(); mainCtx.setTransform(1, 0, 0, 1, 0, 0); mainCtx.drawImage(nvLayer, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h); mainCtx.restore();
@@ -11627,6 +11639,17 @@
           if (dim > 0.01) { ctx.fillStyle = isLit ? `rgba(0, 4, 10, ${dim.toFixed(3)})` : `rgba(2, 8, 26, ${dim})`; ctx.fillRect(tank.x, tank.y, tank.w, tank.h); }
         }
         if (NATURAL) nvOverlay(ctx, tank, isLit, nvT, nvAg, nvL);
+        if (NATURAL && isLit && NV.q) {   // lamps on: colours come out richer, not paler — the lit tank is laid over itself (deeper darks, fuller colour)
+          const m = ctx.getTransform(), cv = ctx.canvas;
+          const x0 = Math.max(0, Math.floor(m.a * tank.x + m.e)), y0 = Math.max(0, Math.floor(m.d * tank.y + m.f));
+          const x1 = Math.min(cv.width, Math.ceil(m.a * (tank.x + tank.w) + m.e)), y1 = Math.min(cv.height, Math.ceil(m.d * (tank.y + tank.h) + m.f));
+          if (x1 > x0 && y1 > y0 && Math.abs(m.b) < 1e-6) {
+            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.3 + (state.lightBrightness / 100) * 0.35;
+            ctx.drawImage(cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+            ctx.restore();
+          }
+        }
 
         ctx.restore();
         toppers.forEach(tp => drawTopper(ctx, tank, tp));
