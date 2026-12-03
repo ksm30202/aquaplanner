@@ -2258,7 +2258,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r112</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r113</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2432,7 +2432,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r112';
+    window.APP_VERSION = '2026.12.02-r113';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -9108,26 +9108,50 @@
         ctx.fillStyle = color;
         ctx.beginPath(); ctx.ellipse(0, base - r * 0.2, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
       }
-      function rhizome(ctx, w, base, color) {
-        if (PLANT_ATTACH) { rootKnot(ctx, w, base, color); return; }
-        const [x0, x1] = attachSpan(w);
-        const drop = PLANT_ATTACH ? (x1 - x0) * 0.14 : 0;            // drapes over the rounded top of the stone
-        ctx.strokeStyle = color;
-        ctx.lineWidth = Math.max(1.2, w * 0.045);
+      let CUR_PLANT_SEED = '';   // the plant being drawn (its own random stream for rhizome and roots, so the leaves keep their look)
+      // a creeping rhizome along surface points P ([x, y] local px): fine roots first (gripping, or hanging at the ends),
+      // then the rhizome itself — tapered, a little knobbly, darker underneath
+      function creepRhizome(ctx, P, w, color, rootCol, hang = 0, lwk = 0.04) {
+        const r = seededRandom(`rz|${CUR_PLANT_SEED}|${P.length}`), n = P.length - 1;
+        const span = Math.abs(P[n][0] - P[0][0]);
+        const lw = Math.max(0.9, Math.min(w * lwk, span * 0.1 + 0.8));
+        const hangAt = r() < 0.5 ? 0 : 1;   // only one end lets a long root hang free
         ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x0, base - 1 + drop);
-        ctx.quadraticCurveTo((x0 + x1) / 2, base - w * 0.04 - drop * 0.5, x1, base - 2 + drop);
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(214, 211, 209, 0.6)';
-        ctx.lineWidth = Math.max(0.4, w * 0.01);
-        for (let k = 0; k < 6; k++) {
-          const x = -0.25 * w + k * 0.1 * w;
-          ctx.beginPath();
-          ctx.moveTo(x, base);
-          ctx.lineTo(x - w * 0.03, base + w * 0.05);
+        const nr = Math.max(4, Math.round(n * 0.9));
+        for (let k = 0; k < nr; k++) {   // roots: thin, curly, each its own length
+          const t = (k + r() * 0.8) / nr, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i;
+          const x = P[i][0] + (P[i + 1][0] - P[i][0]) * f, y = P[i][1] + (P[i + 1][1] - P[i][1]) * f;
+          const end = k === 0 || k === nr - 1, free = end && (k ? 1 : 0) === hangAt;
+          const len = Math.min(w * (0.03 + r() * 0.05), span * 0.35 + 2) + (free ? hang * (0.5 + r() * 0.6) : 0);
+          const dx = (r() - 0.5) * Math.min(w * 0.06, span * 0.3) + (end ? (k ? 1 : -1) * len * 0.45 : 0);   // end roots curl outward, round the edge
+          ctx.strokeStyle = rootCol; ctx.lineWidth = Math.max(0.35, w * (0.005 + r() * 0.004));
+          ctx.beginPath(); ctx.moveTo(x, y);
+          ctx.bezierCurveTo(x + dx * 0.2, y + len * 0.4, x + dx + (r() - 0.5) * w * 0.03, y + len * 0.6, x + dx * 0.8, y + len);
           ctx.stroke();
         }
+        const seg = (wid, col, dy) => {
+          ctx.strokeStyle = col;
+          for (let i = 0; i < n; i++) {
+            const t = (i + 0.5) / n, taper = 0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + t * 0.85));
+            ctx.lineWidth = Math.max(0.6, wid * taper);
+            ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1] + dy); ctx.lineTo(P[i + 1][0], P[i + 1][1] + dy); ctx.stroke();
+          }
+        };
+        seg(lw * 1.25, 'rgba(20, 14, 8, 0.55)', lw * 0.25);   // shadow / underside
+        seg(lw, color, 0);
+        seg(lw * 0.35, 'rgba(255, 245, 220, 0.18)', -lw * 0.3);   // a soft highlight on top
+        ctx.fillStyle = color;
+        for (let i = 1; i < n; i += 2) { ctx.beginPath(); ctx.ellipse(P[i][0], P[i][1], lw * 0.6, lw * 0.5, 0, 0, Math.PI * 2); ctx.fill(); }   // nodes
+      }
+      function floorRhizomePts(w, base) {
+        const r = seededRandom(`rzp|${CUR_PLANT_SEED}`), [x0, x1] = attachSpan(w), P = [];
+        const ph = r() * 6;
+        for (let i = 0; i <= 10; i++) { const x = x0 + (x1 - x0) * i / 10; P.push([x, base - 0.5 + Math.sin(i * 0.9 + ph) * w * 0.012 + (r() - 0.5) * w * 0.008]); }
+        return P;
+      }
+      function rhizome(ctx, w, base, color) {
+        if (PLANT_ATTACH) { rootKnot(ctx, w, base, color); return; }
+        creepRhizome(ctx, floorRhizomePts(w, base), w, color, 'rgba(196, 178, 140, 0.45)', 0, 0.026);
       }
 
       // ---- parametric art for the extended plant catalogue ----
@@ -9258,11 +9282,7 @@
           }
         } else if (p.form === 'epiphyte') {
           if (PLANT_ATTACH) rootKnot(ctx, w, base, '#3f2a14');
-          else {
-            const [x0, x1] = attachSpan(w);
-            ctx.strokeStyle = '#3f2a14'; ctx.lineWidth = Math.max(1, w * 0.035); ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(x0, base); ctx.quadraticCurveTo((x0 + x1) / 2, base - H * 0.02, x1, base - H * 0.04); ctx.stroke();
-          }
+          else creepRhizome(ctx, floorRhizomePts(w, base), w, '#3f2a14', 'rgba(196, 178, 140, 0.45)', 0, 0.026);
           for (let i = 0; i < p.n; i++) {
             const ang = fan(p.n, i, 2.4) + sway(i, 0.3);
             const sx = (i / Math.max(1, p.n - 1) - 0.5) * w * 0.5 * (PLANT_ATTACH ? ATTACH_GATHER : 1);
@@ -9339,7 +9359,55 @@
         }
         return parts.sort((a, b) => b.h - a.h);                           // tallest first, the shorter ones in front of it
       }
+      const EPI_CROWNS = new Set(['pl_anubias', 'pl_anubias_barteri', 'pl_anubias_petite', 'pl_javafern', 'pl_javafern_windelov', 'pl_buce', 'pl_bolbitis']);
+      const EPI_LOOK = {   // rhizome colour, root colour
+        pl_anubias: ['#4b3b26', 'rgba(196, 170, 120, 0.8)'], pl_anubias_barteri: ['#4b3b26', 'rgba(196, 170, 120, 0.8)'], pl_anubias_petite: ['#4b3b26', 'rgba(196, 170, 120, 0.8)'],
+        pl_javafern: ['#4a3826', 'rgba(40, 28, 18, 0.85)'], pl_javafern_windelov: ['#4a3826', 'rgba(40, 28, 18, 0.85)'], pl_buce: ['#3f3a2a', 'rgba(150, 130, 95, 0.8)'], pl_bolbitis: ['#3f3a2a', 'rgba(40, 30, 20, 0.85)']
+      };
+      function drawEpiphyteOnSurface(ctx, def, item, itemW, itemH, time) {
+        const A = PLANT_ATTACH, base = itemH * 0.46;
+        const prof = A.prof && A.prof.length > 1 ? A.prof : [[A.lo, 0], [A.hi, 0]];
+        const yAt = (x) => {
+          if (x <= prof[0][0]) return prof[0][1];
+          for (let i = 1; i < prof.length; i++) if (x <= prof[i][0]) { const a = prof[i - 1], b = prof[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / Math.max(1e-6, b[0] - a[0]); }
+          return prof[prof.length - 1][1];
+        };
+        const rnd = seededRandom(`epi|${item.uid}`);
+        const half = itemW * (item.size === 'S' ? 0.3 : 0.42);
+        let x0 = Math.max(A.lo, -half), x1 = Math.min(A.hi, half);
+        if (x1 - x0 < 6) { const m = (x0 + x1) / 2; x0 = m - 3; x1 = m + 3; }
+        const narrow = (x1 - x0) < itemW * 0.25;
+        const P = [];
+        for (let i = 0; i <= 12; i++) { const x = x0 + (x1 - x0) * i / 12; P.push([x, base + yAt(x) - 0.5]); }
+        const [rc, rootc] = EPI_LOOK[def.id] || EPI_LOOK.pl_anubias;
+        CUR_PLANT_SEED = `${def.id}|${item.uid}`;
+        creepRhizome(ctx, P, itemW, rc, rootc, narrow ? 0 : itemH * 0.1, 0.03);   // one end root may hang over the edge
+        // crowns along the rhizome: the middle ones tallest and upright, the outer ones smaller and leaning out over the edge
+        const n = narrow ? 1 + ((x1 - x0) > itemW * 0.12 ? 1 : 0) : Math.max(2, Math.min(5, Math.round((x1 - x0) / (itemW * 0.2)) + (item.size === 'L' ? 1 : 0)));
+        const crowns = [];
+        for (let i = 0; i < n; i++) {
+          const u = n === 1 ? 0 : i / (n - 1) - 0.5, x = x0 + (x1 - x0) * (u + 0.5) * 0.86 + (x1 - x0) * 0.07 + (rnd() - 0.5) * (x1 - x0) * 0.06;
+          const slope = Math.atan2(yAt(x + 2) - yAt(x - 2), 4);
+          // tilt is capped: the leaves still reach for the light
+          const s = n === 1 ? 1 : (1 - Math.abs(u) * 0.45) * (0.88 + rnd() * 0.2);
+          crowns.push({ x, y: base + yAt(x), rot: Math.max(-0.6, Math.min(0.6, slope * (n === 1 ? 0.3 : 0.5) + u * (0.7 + rnd() * 0.3))), s, flip: rnd() < 0.5, seed: `${item.uid}~${i}`, t: rnd() * 3 });
+        }
+        crowns.sort((a, b) => b.s - a.s);   // big ones behind, small ones in front
+        const keep = PLANT_ATTACH;
+        PLANT_ATTACH = { lo: -2, hi: 2, prof: null };   // each crown: its leaves meet in one point on the rhizome
+        crowns.forEach(c => {
+          const cw = itemW * (n === 1 ? 0.9 : 0.72) * c.s, ch = itemH * 0.92 * c.s;
+          ctx.save();
+          ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+          if (c.flip) ctx.scale(-1, 1);
+          ctx.translate(0, -ch * 0.46);
+          drawPlantIllustration(ctx, def.id, cw, ch, c.seed, time + c.t);
+          ctx.restore();
+        });
+        PLANT_ATTACH = keep;
+      }
       function drawPlantClump(ctx, def, item, itemW, itemH, pcm, tied, time) {
+        if (tied && PLANT_ATTACH && EPI_CROWNS.has(def.id) && !(REAL_FX && REAL_PLANTS[def.id])) { drawEpiphyteOnSurface(ctx, def, item, itemW, itemH, time); return; }
         const parts = tied ? null : plantClumpParts(def, item, itemW, itemH, pcm);
         if (!parts) { drawPlantIllustration(ctx, def.id, itemW, itemH, item.uid, time); return; }
         const surf = PLANT_SURF;
@@ -9361,6 +9429,7 @@
         if (REAL_FX && REAL_PLANTS[id]) { ctx.save(); const ok = drawRealPlant(ctx, id, w, h, seed, time); ctx.restore(); if (ok) return; }
         ctx.save();
         const rnd = seededRandom(`${id}|${seed}`);
+        CUR_PLANT_SEED = `${id}|${seed}`;
         const base = h * 0.46;
         const H = h * 0.92;
         const sway = (k, f = 1) => Math.sin(time * (1.3 + PLANT_FLOW.s) + k * 1.7) * 0.08 * f * (1 + 2.2 * PLANT_FLOW.s) + PLANT_FLOW.bias * f;   // a current bends and shakes the plant
