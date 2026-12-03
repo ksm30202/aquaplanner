@@ -2175,7 +2175,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r96</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r97</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2349,7 +2349,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r96';
+    window.APP_VERSION = '2026.12.02-r97';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -9560,15 +9560,16 @@
         if (t > 0.72) return { tint: 'rgba(255, 186, 110, 0.08)', rays: 0.75 };      // late: warm
         return { tint: 'rgba(255, 250, 230, 0.03)', rays: 1 };                       // midday: bright
       }
-      function nvOverlay(ctx, tank, isLit, now) {   // drawn over everything in the water: light shafts, depth, vignette, mood
+      function nvOverlay(ctx, tank, isLit, now, A = 0.3) {
+        const sY = tank.y + tank.h * surfNy();   // drawn over everything in the water: light shafts, depth, vignette, mood
         const mood = nvMood(isLit), b = isLit ? 0.35 + (state.lightBrightness / 100) * 0.65 : 0;
         ctx.save();
         if (isLit && mood.rays > 0) {
           ctx.globalCompositeOperation = 'screen';
           for (let r = 0; r < 6; r++) {
-            const drift = Math.sin(now * 0.00013 + r * 1.9) * tank.w * 0.04;
+            const drift = Math.sin(now * 0.00013 + r * 1.9) * tank.w * 0.04 + Math.sin(now * 0.0011 + r * 3.1) * tank.w * 0.006 * A;
             const x = tank.x + tank.w * (0.08 + r * 0.17) + drift, wTop = tank.w * (0.025 + (r % 3) * 0.012);
-            const a = (0.10 + 0.05 * Math.sin(now * 0.0006 + r * 2.3)) * b * mood.rays;
+            const a = (0.10 + 0.05 * Math.sin(now * 0.0006 + r * 2.3) + 0.025 * A * Math.sin(now * 0.004 + r * 5.7)) * b * mood.rays;
             const gr = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h * 0.92);
             gr.addColorStop(0, `rgba(210, 245, 255, ${a.toFixed(3)})`); gr.addColorStop(0.6, `rgba(170, 225, 245, ${(a * 0.45).toFixed(3)})`); gr.addColorStop(1, 'rgba(170, 225, 245, 0)');
             ctx.fillStyle = gr;
@@ -9576,9 +9577,9 @@
             ctx.lineTo(x + wTop * 2.6 + tank.w * 0.06, tank.y + tank.h * 0.92); ctx.lineTo(x - wTop * 1.4 + tank.w * 0.06, tank.y + tank.h * 0.92); ctx.closePath(); ctx.fill();
           }
           ctx.globalCompositeOperation = 'source-over';
-          const sg = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h * 0.16);   // bright band just under the surface
+          const sg = ctx.createLinearGradient(0, sY, 0, sY + tank.h * 0.16);   // bright band just under the surface
           sg.addColorStop(0, `rgba(190, 240, 255, ${(0.13 * b).toFixed(3)})`); sg.addColorStop(1, 'rgba(190, 240, 255, 0)');
-          ctx.fillStyle = sg; ctx.fillRect(tank.x, tank.y, tank.w, tank.h * 0.16);
+          ctx.fillStyle = sg; ctx.fillRect(tank.x, sY, tank.w, tank.h * 0.16);
         }
         ctx.fillStyle = mood.tint; ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
         const cx = tank.x + tank.w / 2, cy = tank.y + tank.h * 0.45, R = Math.hypot(tank.w, tank.h) * 0.62;
@@ -9587,7 +9588,7 @@
         ctx.fillStyle = vg; ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
         ctx.restore();
       }
-      function nvCaustics(ctx, tank, y0, y1, alpha, now) {   // moving light on the floor: two nets sliding past each other
+      function nvCaustics(ctx, tank, y0, y1, alpha, now, A = 0.3) {   // moving light on the floor: two nets sliding past each other
         if (alpha <= 0.002 || y1 <= y0) return;
         const pat = ctx.createPattern(nvCausticTile(), 'repeat');
         if (!pat || !pat.setTransform) return;
@@ -9596,11 +9597,125 @@
         ctx.globalCompositeOperation = 'lighter';
         const sc = Math.max(0.45, tank.w / 900);
         [[1, 0.018, 0.011], [1.37, -0.013, 0.016]].forEach(([k, vx, vy], i) => {
-          pat.setTransform(new DOMMatrix().translateSelf(tank.x + now * vx, y0 + now * vy).scaleSelf(sc * k, sc * k * 0.55));
+          const wob = Math.sin(now * 0.0017 + i * 2) * 0.05 * A;   // a choppier surface bends the light net more
+          pat.setTransform(new DOMMatrix().translateSelf(tank.x + now * vx, y0 + now * vy).skewXSelf(wob * 40).scaleSelf(sc * k * (1 + wob), sc * k * 0.55 * (1 - wob)));
           ctx.globalAlpha = alpha * (i ? 0.7 : 1);
           ctx.fillStyle = pat; ctx.fillRect(tank.x, y0, tank.w, y1 - y0);
         });
         ctx.restore();
+      }
+
+      // 🌊 surface agitation (natural view only — reads the setup, never changes it)
+      // sources: where equipment stirs the surface (x in px, s ≈ 0…1.5, kind)
+      function nvSurfSources(tank) {
+        const out = [], fl = Math.max(0.25, state.computed.clogF ?? 1), wY = tank.y + tank.h * surfNy();
+        state.selectedFilterIds.forEach(fid => {
+          const f = FILTERS.find(x => x.id === fid);
+          if (!f) return;
+          if (f.type === 'canister') {
+            const { outX } = canisterPipeX(tank, state.filterPositions[fid] || { intake: 'left_back', outflow: 'left_to_right' });
+            const dir = outX < tank.x + tank.w / 2 ? 1 : -1, ny = tank.y + tank.h * 0.14, above = ny < wY - 4;
+            const hitX = outX + dir * 9 + (10 + 26 * fl) * dir * Math.sqrt(Math.max(4, wY - ny - 2) / 30);   // where the jet lands (same arc as drawFiltersIn2D)
+            out.push({ x: above ? hitX : outX + dir * 22, s: (above ? 1.1 : 0.7) * fl, kind: above ? 'splash' : 'push', dir });
+          } else if (f.type === 'hob') out.push({ x: hobXOf(tank) - 6, s: 0.9 * fl, kind: 'splash', dir: 0 });
+          else if (f.type === 'sponge') out.push({ x: spongeXOf(tank), s: 0.45, kind: 'bubble', dir: 0 });
+          else if (f.type === 'internal') {
+            const ix = internalXOf(tank), dir = (state.filterPositions.internal_pos || 'right_to_left').startsWith('left') ? 1 : -1;
+            out.push({ x: (dir > 0 ? ix + 40 : ix - 26), s: 0.4 * fl, kind: 'push', dir });
+          } else if (f.type === 'overhead') out.push({ x: (state.filterPositions.overhead_outflow === 'left' ? tank.x + tank.w * 0.2 : tank.x + tank.w * 0.6) + 18, s: 0.8 * fl, kind: 'splash', dir: 0 });
+          else if (f.type === 'sump') {
+            const inR = state.filterPositions.sump_intake === 'right', outR = state.filterPositions.sump_outflow !== 'left';
+            const bw = Math.max(14, Math.min(26, tank.w * 0.05));
+            out.push({ x: inR ? tank.x + tank.w - bw - 14 : tank.x + bw + 14, s: 0.35, kind: 'skim', dir: inR ? 1 : -1 });
+            out.push({ x: outR ? tank.x + tank.w - bw - 40 : tank.x + bw + 40, s: 0.6 * fl, kind: 'push', dir: outR ? -1 : 1 });
+          }
+        });
+        const ap = getAirPump();
+        if (ap.id !== 'none') {
+          const st = Math.max(0.3, Math.min(2, ap.ratedL / Math.max(5, state.computed.netL)));
+          airStoneXs(tank, ap).forEach(x => out.push({ x, s: Math.min(1.3, 0.35 + st * 0.4), kind: 'bubble', dir: 0 }));
+        }
+        if (state.co2Mode !== 'none') out.push({ x: tank.x + tank.w - 16, s: 0.08, kind: 'bubble', dir: 0 });
+        return out;
+      }
+      // overall agitation 0…~1.5: turnover, circulation pump and air
+      function nvAgitation() {
+        const to = state.computed.turnover || 0;
+        const wv = getWavePump().id !== 'none' ? waveStrength() : 0;
+        const air = getAirPump().id !== 'none' ? 0.12 : 0;
+        return Math.max(0.05, Math.min(1.5, Math.min(0.75, to / 16) + wv * 0.55 + air));
+      }
+      // the surface line itself: layered swell + local chop over each source, under-surface reflection, glints and foam
+      function nvSurface(ctx, tank, waveY, isLit, now, A, src) {
+        const t = now * 0.001, step = 4, xs = [], ys = [];
+        const wv = state._wave;
+        const amp = 1.1 + A * 2.6, sp = 1 + A * 0.9;
+        for (let x = tank.x; x <= tank.x + tank.w + 0.1; x += step) {
+          let y = Math.sin(x * 0.031 + t * 1.9 * sp) * amp * 0.55 + Math.sin(x * 0.083 - t * 2.7 * sp) * amp * 0.3 + Math.sin(x * 0.17 + t * 4.3 * sp) * amp * 0.15 * A;
+          for (const q of src) {
+            const d = (x - q.x) / (tank.w * (q.kind === 'push' ? 0.12 : 0.06));
+            if (d * d > 9) continue;
+            const g = Math.exp(-d * d), k = q.kind === 'splash' ? 1 : q.kind === 'bubble' ? 0.8 : 0.55;
+            y += g * q.s * k * (Math.sin(x * 0.35 + t * 11) * 2.2 + Math.sin(x * 0.61 - t * 15 + q.x) * 1.4) - g * q.s * (q.kind === 'bubble' ? 2.2 : 0.8);
+          }
+          if (wv && wv.S) {     // a circulation pump aimed at the surface heaves it
+            const f = flowAt((x - tank.x) / tank.w, surfNy() + 0.03);
+            if (f.s > 0.01) y += f.s * (Math.sin(x * 0.12 - t * 7) * 3.2 + Math.sin(x * 0.27 + t * 9) * 1.6);
+          }
+          xs.push(x); ys.push(waveY + y);
+        }
+        const n = xs.length, b = isLit ? 0.35 + (state.lightBrightness / 100) * 0.65 : 0.18;
+        ctx.save();
+        // under-surface reflection: a bright skin that follows the waves and fades a little way down
+        const dep = 9 + A * 6;
+        const rg = ctx.createLinearGradient(0, waveY - 4, 0, waveY + dep);
+        rg.addColorStop(0, `rgba(210, 244, 255, ${(0.30 * b).toFixed(3)})`); rg.addColorStop(1, 'rgba(210, 244, 255, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.moveTo(xs[0], ys[0]);
+        for (let i = 1; i < n; i++) ctx.lineTo(xs[i], ys[i]);
+        for (let i = n - 1; i >= 0; i--) ctx.lineTo(xs[i], ys[i] + dep + Math.sin(xs[i] * 0.05 + t * 2) * 2);
+        ctx.closePath(); ctx.fill();
+        // ripple bands mirrored just under the skin (moving light stripes)
+        ctx.strokeStyle = `rgba(225, 248, 255, ${(0.10 + 0.08 * A) * b})`; ctx.lineWidth = 1;
+        for (let r = 1; r <= 2; r++) {
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) { const yy = ys[i] + r * (3.5 + A * 1.5) + Math.sin(xs[i] * (0.06 + r * 0.03) - t * (2 + r) * sp) * (1 + A); i ? ctx.lineTo(xs[i], yy) : ctx.moveTo(xs[i], yy); }
+          ctx.stroke();
+        }
+        // the water line: a soft dark edge with a bright lip on top
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(8, 60, 100, 0.35)'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); for (let i = 0; i < n; i++) i ? ctx.lineTo(xs[i], ys[i] + 1) : ctx.moveTo(xs[i], ys[i] + 1); ctx.stroke();
+        ctx.strokeStyle = `rgba(200, 240, 255, ${0.55 + 0.3 * b})`; ctx.lineWidth = 1.3;
+        ctx.beginPath(); for (let i = 0; i < n; i++) i ? ctx.lineTo(xs[i], ys[i]) : ctx.moveTo(xs[i], ys[i]); ctx.stroke();
+        // glints on the crests: more and livelier with more agitation
+        if (b > 0.2) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.35 + 0.4 * b).toFixed(3)})`;
+          for (let i = 2; i < n - 2; i++) {
+            if (!(ys[i] <= ys[i - 1] && ys[i] <= ys[i + 1])) continue;
+            const fl = Math.sin(t * (3 + A * 4) + i * 2.17);
+            if (fl < 0.55 - A * 0.25) continue;
+            const w = 2 + fl * (2.5 + A * 2);
+            ctx.globalAlpha = Math.min(1, (fl - 0.3) * 1.6);
+            ctx.fillRect(xs[i] - w / 2, ys[i] - 0.6, w, 1.2);
+          }
+          ctx.globalAlpha = 1;
+        }
+        // foam and micro bubbles where the surface is broken
+        for (const q of src) {
+          if (q.s < 0.2 || q.kind === 'skim') continue;
+          const N = Math.round(3 + q.s * (q.kind === 'push' ? 4 : 8)), spread = tank.w * (q.kind === 'push' ? 0.08 : 0.04);
+          for (let k = 0; k < N; k++) {
+            const ph = (t * (0.35 + q.s * 0.3) + k / N) % 1;
+            const ox = (Math.sin(k * 12.99 + q.x) * 0.5 + (q.dir ? q.dir * ph * 0.8 : 0)) * spread;
+            const i = Math.max(0, Math.min(n - 1, Math.round((q.x + ox - tank.x) / step)));
+            const r = (0.7 + (1 - ph) * 1.3) * (0.7 + q.s * 0.4);
+            ctx.fillStyle = `rgba(240, 250, 255, ${((1 - ph) * (0.35 + 0.3 * b)).toFixed(3)})`;
+            ctx.beginPath(); ctx.ellipse(q.x + ox, ys[i] + 1 + Math.sin(k + t * 3) * 0.8, r * 1.5, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.restore();
+        return { xs, ys };
       }
 
       function drawAquarium2DScene() {
@@ -9631,6 +9746,12 @@
 
         const waterGrad = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h);
         const nvNow = performance.now();
+        let nvAg = 0.3, nvT = nvNow;
+        if (NATURAL) {   // the light moves faster when the surface is rougher (phase accumulates, so a change never jumps)
+          nvAg = nvAgitation();
+          const dt = NV.lastNow ? Math.min(100, Math.max(0, nvNow - NV.lastNow)) : 0;
+          NV.lastNow = nvNow; NV.t = (NV.t || nvNow) + dt * (0.7 + nvAg * 0.9); nvT = NV.t;
+        }
         if (NATURAL && isLit) {   // sunlit water: clear turquoise at the top, deep blue-green below
           const b = 0.4 + (state.lightBrightness / 100) * 0.6, c = (r, g, bl, a) => `rgba(${Math.round(r * b)}, ${Math.round(g * b)}, ${Math.round(bl * b)}, ${a})`;
           waterGrad.addColorStop(0, c(88, 205, 240, 0.95)); waterGrad.addColorStop(0.28, c(34, 150, 212, 0.95));
@@ -9762,6 +9883,10 @@
           ag.addColorStop(0, 'rgba(4, 9, 20, 0.62)'); ag.addColorStop(1, 'rgba(10, 20, 36, 0.5)');
           ctx.fillStyle = ag; ctx.fillRect(tank.x, tank.y, tank.w, waveY - tank.y);
         }
+        if (NATURAL) {
+          const sf = nvSurface(ctx, tank, waveY, isLit, nvNow, nvAg, nvSurfSources(tank));
+          if (window.__dbgSurf) window.__dbgSurf.push({ A: nvAg, ys: sf.ys.slice() });
+        } else {
         ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -9771,6 +9896,7 @@
           else ctx.lineTo(x, wy);
         }
         ctx.stroke();
+        }
 
         drawFiltersIn2D(ctx, tank);
 
@@ -9781,7 +9907,7 @@
           if (NATURAL) {
             const m = ctx.getTransform(), dpr = Math.min(3, Math.max(1, Math.round(Math.hypot(m.a, m.b) * 2) / 2));
             ctx.drawImage(nvSubstrate(sub, tank.w, subH, dpr), tank.x, subY, tank.w, subH);
-            if (isLit) nvCaustics(ctx, tank, subY - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvNow);
+            if (isLit) nvCaustics(ctx, tank, subY - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvT, nvAg);
           } else {
           ctx.fillStyle = sub.color;
           ctx.fillRect(tank.x, subY, tank.w, subH);
@@ -10063,7 +10189,7 @@
         drawPoops(ctx, tank, true);
 
         drawAlgae(ctx, tank, hardNorm);
-        if (NATURAL) nvOverlay(ctx, tank, isLit, nvNow);
+        if (NATURAL) nvOverlay(ctx, tank, isLit, nvT, nvAg);
 
         ctx.restore();
         toppers.forEach(tp => drawTopper(ctx, tank, tp));
