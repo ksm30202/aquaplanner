@@ -1727,8 +1727,8 @@
       .app-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(250px, 1fr); gap: 0 10px; padding: 0 8px; align-items: start; }
       .app-split > .top-pinned-shell { top: 0; max-height: 100vh; max-height: 100dvh; overflow-y: auto; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; box-shadow: none; }
       .app-split .pinned-tank-band { max-width: none; padding: 6px 0 8px; }
-      .app-split #aquariumCanvas { height: max(150px, calc(100vh - 176px)); height: max(150px, calc(100dvh - 176px)); }
-      .app-split .pinned-tank-band.wiring #aquariumCanvas { height: max(170px, calc(100vh - 96px)); height: max(170px, calc(100dvh - 96px)); }
+      .app-split #aquariumCanvas { height: max(150px, calc(100vh - 176px)); height: max(150px, calc(100svh - 176px)); }   /* svh: stays the same while the browser's address bar slides in and out on scroll */
+      .app-split .pinned-tank-band.wiring #aquariumCanvas { height: max(170px, calc(100vh - 96px)); height: max(170px, calc(100svh - 96px)); }
       .app-split .pinned-tank-band.collapsed #aquariumCanvas { height: 0px; }
       .app-split > main.container { max-width: none; padding: 8px 0 28px; min-width: 0; }
     }
@@ -16537,7 +16537,8 @@
         const setTankFull = (on) => {
           if (document.body.classList.contains('tank-full') === on) return;
           document.body.classList.toggle('tank-full', on);
-          state._fullOrient = on ? bestTankOrient() : null;
+          state._fullOrient = on ? fullOrient() : null;
+          if (on) state._fsAt = performance.now();
           state._fsEdit = false;   // full screen opens for watching; opening a tab's sheet shows the whole tank for setting up
           fsWake();
           document.getElementById('btnFullExit').hidden = !on;
@@ -16564,10 +16565,11 @@
           const portraitW = Math.min(a * 0.94, b * 0.86 * r), landscapeW = Math.min(b * 0.94, a * 0.86 * r);
           return landscapeW > portraitW * 1.02 ? 'landscape' : 'portrait';
         };
+        const fullOrient = () => (FS_FILL && state.wiringMode === 'off' ? 'landscape' : bestTankOrient());
         const updateTankRot = () => {
           const full = document.body.classList.contains('tank-full');
           const phone = window.matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 600;
-          const want = full ? (state._fullOrient || bestTankOrient()) : null;
+          const want = full ? (state._fullOrient || fullOrient()) : null;
           const portraitScreen = innerHeight > innerWidth;
           // if the browser locked the screen, it is already the right way round and nothing turns
           document.body.classList.toggle('tank-rot', !!(full && phone && want === 'landscape' && portraitScreen));
@@ -16593,10 +16595,16 @@
           try { localStorage.setItem('aq_fsfill', FS_FILL ? '1' : '0'); } catch (_) {}
           showToast(FS_FILL ? L('🖥️ 화면 가득 채우기 — 수조를 화면에 꽉 차게 키워요 (넘치는 부분은 잘려요)', '🖥️ Fill the screen — the tank is enlarged to cover the screen (what does not fit is cut off)', '🖥️ 画面いっぱい — 水槽を画面全体に広げます(はみ出す部分は切れます)')
                             : L('수조 전체가 보이게 돌아왔어요', 'Back to showing the whole tank', '水槽全体の表示に戻しました'));
+          if (document.body.classList.contains('tank-full')) {   // the way round follows: filled = wide, whole tank = whichever shows it biggest
+            state._fullOrient = fullOrient();
+            if (state._portraitLocked) { try { screen.orientation?.lock?.(state._fullOrient)?.catch?.(() => {}); } catch (_) {} }
+            updateTankRot();
+          }
           fsLayout(); updateAllDisplays();
         });
         document.getElementById('btnFullExit').addEventListener('click', () => setTankFull(false));
-        document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setTankFull(false); });
+        // (leaving and coming straight back: the browser reports the old exit late — that must not close the new view)
+        document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && performance.now() - (state._fsAt || 0) > 900) setTankFull(false); });
         document.addEventListener('keydown', (e) => {
           if (e.key !== 'Escape' || !document.body.classList.contains('tank-full') || document.querySelector('.modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
           if (fsTab) fsClose(); else setTankFull(false);
