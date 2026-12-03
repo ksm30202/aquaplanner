@@ -2253,7 +2253,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r100</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r101</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2427,7 +2427,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r100';
+    window.APP_VERSION = '2026.12.02-r101';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7162,8 +7162,22 @@
         if (sh === 'catfish' || sh === 'snakehead' || sh === 'arowana' || sh === 'goby' || sh === 'sleeper' || sh === 'gudgeon') return { amp: 0.05, k: 0.95, pow: 1.4, start: 0.2, beat: 0.8 };
         return { amp: 0.055, k: 0.85, pow: 2.2, start: 0.28, beat: 1.0 };   // ordinary fish: the back third does most of the work
       }
+      // ---- 🧪 photo-real experiment (open the site with ?real=1): AI-made photo sprites stand in for the drawn fish
+      // of the species that have one; the strip body-wave below makes them swim. Off by default — nothing else changes.
+      const REAL_FX = (() => { try { return new URLSearchParams(location.search).get('real') === '1'; } catch (_) { return false; } })();
+      const REAL_SPRITES = { tr_guppy: { m: 'img/sprite/tr_guppy_m.webp', f: 'img/sprite/tr_guppy_f.webp' } };
+      const _realImg = {};
+      function realSprite(sp) {
+        const set = REAL_FX && REAL_SPRITES[sp.id];
+        if (!set) return null;
+        const url = set[(sp._sex === 'f' || sp._plain) ? 'f' : 'm'];   // young guppies look like the females
+        let im = _realImg[url];
+        if (!im) { im = _realImg[url] = new Image(); im.onload = () => _swimCache.clear(); im.src = url; }
+        return im.complete && im.naturalWidth ? im : null;
+      }
       function swimSprite(lookSp, len, S, frame, ent, sick) {
-        const key = `${lookSp.id}|${lookSp._sex || ''}|${lookSp._marks ? JSON.stringify(lookSp._marks) : ''}|${lookSp.color}|${Math.round(len * S / 2)}|${frame}|${sick ? ent.key + sick.t + Math.round(sick.sev * 4) : ''}${NATURAL ? '|nv' : ''}`;
+        const rim = realSprite(lookSp);
+        const key = `${lookSp.id}|${lookSp._sex || ''}|${lookSp._plain ? 'p' : ''}|${lookSp._marks ? JSON.stringify(lookSp._marks) : ''}|${lookSp.color}|${Math.round(len * S / 2)}|${frame}|${sick ? ent.key + sick.t + Math.round(sick.sev * 4) : ''}${NATURAL ? '|nv' : ''}${rim ? '|real' : ''}`;
         let c = _swimCache.get(key);
         if (c) { _swimCache.delete(key); _swimCache.set(key, c); return c; }
         const OW = Math.max(8, Math.ceil(len * 2.2 * S)), OH = Math.max(8, Math.ceil(len * 2.4 * S));
@@ -7171,7 +7185,11 @@
         const g = c.getContext('2d');
         g.setTransform(S, 0, 0, S, OW / 2, OH / 2);
         SWIM.warp = true;
-        try { drawFishIllustration(g, lookSp, len, len * 3, (frame / SWIM_FRAMES) * Math.PI * 2); if (sick) drawSickMarks(g, ent.key, len, sick); }
+        try {
+          if (rim) { const w = len * 1.08, h = w * rim.naturalHeight / rim.naturalWidth; g.drawImage(rim, -w * 0.54, -h * 0.5, w, h); }   // nose at +len/2, like the drawn fish
+          else drawFishIllustration(g, lookSp, len, len * 3, (frame / SWIM_FRAMES) * Math.PI * 2);
+          if (sick) drawSickMarks(g, ent.key, len, sick);
+        }
         finally { SWIM.warp = false; }
         if (NATURAL) {   // light from the surface: a lit back, a shaded belly, a soft sheen — over the animal's own colours
           g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop';
