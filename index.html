@@ -9425,6 +9425,194 @@
         });
         PLANT_SURF = surf;
       }
+      // ---- Mosses & liverworts: a cushion built from many small fronds, each kind with its own frond shape ----
+      const MOSS_LOOK = {
+        pl_moss: { c0: '#143a12', c1: '#8cc43a', tall: 0.78 },
+        pl_christmas_moss: { c0: '#1a4a14', c1: '#9ad84a', tall: 0.72 },
+        pl_fissidens: { c0: '#12462a', c1: '#8fd14f', tall: 0.72 },
+        pl_riccia: { c0: '#3a7414', c1: '#dcf7a4', tall: 0.66 },
+        pl_pellia: { c0: '#145c30', c1: '#a8efc4', tall: 0.62 },
+        pl_flame_moss: { c0: '#0f3d22', c1: '#5fd38a', tall: 1 }
+      };
+      function drawMossArt(ctx, id, rnd, w, h, base, H, time) {
+        const look = MOSS_LOOK[id];
+        const A = PLANT_ATTACH, Pp = A && A.prof && A.prof.length > 1 ? A.prof : null;
+        const dr = H * 0.7;   // how far it drapes down past the ends of the surface it is tied to
+        const gAt = (x) => {
+          if (!Pp) return 0;
+          if (x <= Pp[0][0]) return Pp[0][1] + Math.min(dr, (Pp[0][0] - x) * 0.7);
+          if (x >= Pp[Pp.length - 1][0]) return Pp[Pp.length - 1][1] + Math.min(dr, (x - Pp[Pp.length - 1][0]) * 0.7);
+          let i = 0; while (i < Pp.length - 2 && Pp[i + 1][0] < x) i++;
+          const p0 = Pp[i], p1 = Pp[i + 1];
+          return p1[0] === p0[0] ? p0[1] : p0[1] + (p1[1] - p0[1]) * (x - p0[0]) / (p1[0] - p0[0]);
+        };
+        const cx = A ? Math.max(A.lo, Math.min(A.hi, 0)) : 0;
+        const half = w * 0.47, tall = H * look.tall * (Pp ? (id === 'pl_moss' || id === 'pl_christmas_moss' ? 1.25 : 0.85) : 1);   // tied moss: a thinner blanket over the wood
+        const ph = [rnd() * 6, rnd() * 6, rnd() * 6];
+        const flatTop = id === 'pl_moss' || id === 'pl_christmas_moss';
+        const thick = (x) => {
+          const u = (x - cx) / half;
+          if (Math.abs(u) >= 1) return 0;
+          return tall * Math.pow(1 - (flatTop ? u * u * u * u : u * u), 0.5) * (0.84 + 0.1 * Math.sin(u * 5 + ph[0]) + 0.07 * Math.sin(u * 11 + ph[1]) + 0.04 * Math.sin(u * 23 + ph[2]));
+        };
+        const yb = (x) => base + gAt(x);
+        const cnt = (k, lo, hi) => Math.round(Math.max(lo, Math.min(hi, w * k)));
+        const pick = (bias = 0.6) => { const x = cx + (rnd() * 2 - 1) * half * 0.96, v = Math.pow(rnd(), bias); return [x, yb(x) - thick(x) * v, v]; };
+        const sw = Math.sin(time * (1.2 + PLANT_FLOW.s) + ph[0]) * 0.06 * (1 + 2 * PLANT_FLOW.s) + PLANT_FLOW.bias * 0.5;
+        if (id === 'pl_flame_moss') {   // upright twisting flames from a small dark clump
+          const nT = cnt(1 / 12, 5, 12), tufts = [];
+          for (let i = 0; i < nT; i++) {
+            const u = (i + 0.5) / nT * 2 - 1 + (rnd() - 0.5) * 0.15, x = cx + u * half * 0.75;
+            tufts.push({ x, hh: H * (0.55 + rnd() * 0.35) * (1 - Math.abs(u) * 0.35), wb: w * (0.045 + rnd() * 0.025), tw: (rnd() < 0.5 ? -1 : 1) * (1.6 + rnd()), ph: rnd() * 6, lean: u * 0.25 + (rnd() - 0.5) * 0.2, d: rnd() });
+          }
+          tufts.sort((a, b) => a.d - b.d);
+          tufts.forEach((t, ti) => {
+            const y0 = yb(t.x), Lp = [], Rp = [], N = 14;
+            for (let k = 0; k <= N; k++) {
+              const s = k / N, wd = t.wb * Math.pow(1 - s, 0.65) * (0.78 + 0.22 * Math.sin(s * 19 + t.ph));
+              const x = t.x + Math.sin(s * Math.PI * t.tw + t.ph) * t.wb * 0.5 * (0.3 + s) + (t.lean + sw) * t.hh * s * s, y = y0 - t.hh * s;
+              Lp.push([x - wd, y]); Rp.push([x + wd, y]);
+            }
+            ctx.beginPath();
+            Lp.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+            for (let k = Rp.length - 1; k >= 0; k--) ctx.lineTo(Rp[k][0], Rp[k][1]);
+            ctx.closePath();
+            const g = ctx.createLinearGradient(0, y0, 0, y0 - t.hh);
+            const lit = 0.55 + t.d * 0.45;
+            g.addColorStop(0, shade(look.c0, -0.2)); g.addColorStop(0.45, mixColor(look.c0, look.c1, 0.5 * lit)); g.addColorStop(1, mixColor(look.c0, look.c1, lit));
+            ctx.fillStyle = g; ctx.fill();
+            // the twist: dark spiral bands across the flame, and tiny leaf tips along its edges
+            ctx.strokeStyle = 'rgba(6, 30, 14, 0.45)'; ctx.lineWidth = Math.max(0.5, w * 0.006);
+            ctx.beginPath();
+            for (let k = 1; k < N - 1; k += 2) { ctx.moveTo(Lp[k][0], Lp[k][1]); ctx.lineTo(Rp[k + 1][0], Rp[k + 1][1]); }
+            ctx.stroke();
+            ctx.strokeStyle = mixColor(look.c0, look.c1, lit, 0.55);
+            ctx.beginPath();
+            for (let k = 3; k < N; k += 2) {
+              const [lx, ly] = Lp[k], [rx, ry] = Rp[k], ln = t.wb * 0.22;
+              ctx.moveTo(lx, ly); ctx.lineTo(lx - ln, ly - ln * 0.8);
+              ctx.moveTo(rx, ry); ctx.lineTo(rx + ln, ry - ln * 0.8);
+            }
+            ctx.stroke();
+          });
+          return;
+        }
+        // the cushion's body: a lumpy dark mass the fronds grow out of
+        const body = (inset, col0, col1) => {
+          ctx.beginPath();
+          const M = 24;
+          for (let i = 0; i <= M; i++) { const x = cx - half + 2 * half * i / M; const y = yb(x) - thick(x) * inset; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          for (let i = M; i >= 0; i--) { const x = cx - half + 2 * half * i / M; ctx.lineTo(x, yb(x) + Math.min(2, H * 0.03)); }
+          ctx.closePath();
+          const g = ctx.createLinearGradient(0, base, 0, base - tall);
+          g.addColorStop(0, col0); g.addColorStop(1, col1);
+          ctx.fillStyle = g; ctx.fill();
+        };
+        ctx.save(); ctx.globalAlpha = Pp ? 0.4 : 0.82;   // only a shadowy core: the fronds make the outline (none for the loose fronded mosses)
+        if (flatTop) {
+        } else if (Pp) {   // tied: a soft dark core wrapped round the wood, no hard underside
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          [[0.55, 0.45], [0.3, 0.8]].forEach(([f, k]) => {
+            ctx.strokeStyle = mixColor(look.c0, look.c1, 0.3 * k);
+            ctx.lineWidth = Math.max(1, tall * f);
+            ctx.beginPath();
+            for (let i = 0; i <= 20; i++) { const x = cx - half * 0.85 + 1.7 * half * i / 20; const y = yb(x) - thick(x) * 0.25; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+            ctx.stroke();
+          });
+        } else body(0.66, shade(look.c0, -0.25), mixColor(look.c0, look.c1, 0.3));
+        ctx.restore();
+        if (id === 'pl_pellia') {   // overlapping lobed thalli, translucent, with a midrib
+          const nL = cnt(0.32, 16, 70), lobes = [];
+          for (let i = 0; i < nL; i++) { const [x, y, v] = pick(0.8); lobes.push({ x, y, v, a: -Math.PI / 2 + (x - cx) / half * 1.1 + (rnd() - 0.5) * 0.8, len: w * (0.07 + rnd() * 0.05), wd: w * (0.035 + rnd() * 0.02) }); }
+          lobes.sort((a, b) => a.v - b.v);
+          lobes.forEach(o => {
+            ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a + Math.PI / 2 + sw * o.v);
+            const L = o.len, W = o.wd;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(-W * 1.1, -L * 0.45, -W * 0.7, -L);
+            ctx.quadraticCurveTo(-W * 0.25, -L * 1.06, 0, -L * 0.84);
+            ctx.quadraticCurveTo(W * 0.25, -L * 1.06, W * 0.7, -L);
+            ctx.quadraticCurveTo(W * 1.1, -L * 0.45, 0, 0);
+            ctx.fillStyle = mixColor(look.c0, look.c1, 0.25 + o.v * 0.7, 0.88);
+            ctx.fill();
+            ctx.strokeStyle = mixColor(look.c0, '#000000', 0.2, 0.5); ctx.lineWidth = Math.max(0.4, w * 0.004); ctx.stroke();
+            ctx.strokeStyle = 'rgba(236, 253, 245, 0.35)';
+            ctx.beginPath(); ctx.moveTo(0, -L * 0.05); ctx.lineTo(0, -L * 0.78); ctx.stroke();
+            ctx.restore();
+          });
+          return;
+        }
+        // stroke-built kinds: every frond goes into one of a few colour bins, each bin stroked once
+        const B = 6, bins = Array.from({ length: B }, () => new Path2D());
+        const bin = (v) => bins[Math.max(0, Math.min(B - 1, Math.floor((v * 0.85 + rnd() * 0.25) * B)))];
+        const seg = (p, x0, y0, x1, y1) => { p.moveTo(x0, y0); p.lineTo(x1, y1); };
+        let lw = Math.max(0.5, w * 0.009);
+        if (id === 'pl_moss' || id === 'pl_christmas_moss') {
+          // loose feathery fronds: upright and spreading on top, the outer and lower ones arching out and hanging down
+          // over the edge (java: irregular wiry twigs; christmas: neat paired side-branches like little fir sprays)
+          const xmas = id === 'pl_christmas_moss';
+          const nS = Math.round((xmas ? cnt(1.1, 50, 160) : cnt(1.4, 60, 220)) * (Pp ? 1.5 : 1));
+          lw = Math.max(0.5, w * (xmas ? 0.0075 : 0.008));
+          for (let i = 0; i < nS; i++) {
+            const u = (rnd() * 2 - 1) * 0.92, x = cx + u * half, v = Math.pow(rnd(), 0.5), y = yb(x) - thick(x) * v, p = bin(v * 0.8 + 0.2 * (1 - Math.abs(u)));
+            let a = -Math.PI / 2 + u * (1.0 + (1 - v) * 1.5) + (rnd() - 0.5) * 0.8 + sw * v;
+            const droop = 0.12 + Math.abs(u) * 0.22 + (1 - v) * 0.15;
+            const S = 5, ln = w * (xmas ? 0.022 + rnd() * 0.014 : 0.02 + rnd() * 0.016) * (Pp ? 1.25 : 1);
+            let px = x, py = y;
+            for (let k = 0; k < S; k++) {
+              a += droop * Math.cos(a) + (xmas ? (rnd() - 0.5) * 0.15 : (rnd() - 0.5) * 0.7);   // gravity bends it down
+              const nx = px + Math.cos(a) * ln, ny = py + Math.sin(a) * ln;
+              seg(p, px, py, nx, ny);
+              const t = k / S;
+              if (xmas) {
+                const sl = ln * 1.25 * (1 - t * 0.7);
+                [-1, 1].forEach(d => { const b = a + d * 1.0; const mx = (px + nx) / 2, my = (py + ny) / 2; seg(p, mx, my, mx + Math.cos(b) * sl, my + Math.sin(b) * sl); });
+              } else if (rnd() < 0.55) {
+                const b = a + (rnd() < 0.5 ? -0.9 : 0.9), sl = ln * (0.5 + rnd() * 0.4);
+                seg(p, nx, ny, nx + Math.cos(b) * sl, ny + Math.sin(b) * sl);
+              }
+              px = nx; py = ny;
+            }
+          }
+        } else if (id === 'pl_fissidens') {   // tiny upright feathers, densely packed, fanning out
+          const nS = cnt(1.3, 36, 220);
+          lw = Math.max(0.45, w * 0.007);
+          for (let i = 0; i < nS; i++) {
+            const [x, y, v] = pick(0.5), p = bin(v);
+            const a = -Math.PI / 2 + (x - cx) / half * 0.9 + (rnd() - 0.5) * 0.6 + sw * v;
+            const ln = w * (0.04 + rnd() * 0.03), ex = x + Math.cos(a) * ln, ey = y + Math.sin(a) * ln;
+            seg(p, x, y, ex, ey);
+            for (let k = 1; k <= 6; k++) {
+              const t = k / 7, bx = x + (ex - x) * t, by = y + (ey - y) * t, sl = ln * 0.26 * (1 - t * 0.5);
+              [-1.05, 1.05].forEach(d => { const b = a + d * 0.85; seg(p, bx, by, bx + Math.cos(b) * sl, by + Math.sin(b) * sl); });
+            }
+          }
+        } else if (id === 'pl_riccia') {   // a mound of small forking ribbons
+          const nS = cnt(0.75, 24, 130);
+          lw = Math.max(0.8, w * 0.016);
+          const fork = (p, x, y, a, ln, d) => {
+            const ex = x + Math.cos(a) * ln, ey = y + Math.sin(a) * ln;
+            seg(p, x, y, ex, ey);
+            if (d > 0) { fork(p, ex, ey, a - 0.42, ln * 0.72, d - 1); fork(p, ex, ey, a + 0.42, ln * 0.72, d - 1); }
+          };
+          for (let i = 0; i < nS; i++) {
+            const [x, y, v] = pick(0.6);
+            fork(bin(v), x, y, -Math.PI / 2 + (x - cx) / half * 1.2 + (rnd() - 0.5) * 1.4, w * (0.025 + rnd() * 0.015), 2);
+          }
+        }
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        bins.forEach((p, i) => {
+          ctx.strokeStyle = mixColor(look.c0, look.c1, 0.12 + (i / (B - 1)) * 0.88);
+          ctx.lineWidth = lw;
+          ctx.stroke(p);
+        });
+        if (id === 'pl_riccia') {   // pearling: a few oxygen bubbles caught on top
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+          for (let i = 0; i < cnt(0.08, 3, 14); i++) { const [x, y] = pick(0.25); ctx.beginPath(); ctx.arc(x, y - lw, Math.max(0.6, w * 0.008), 0, Math.PI * 2); ctx.fill(); }
+        }
+      }
       function drawPlantIllustration(ctx, id, w, h, seed = id, time = 0) {
         if (REAL_FX && REAL_PLANTS[id]) { ctx.save(); const ok = drawRealPlant(ctx, id, w, h, seed, time); ctx.restore(); if (ok) return; }
         ctx.save();
@@ -9483,25 +9671,8 @@
               plantLeaf(ctx, x, y, len, len * 0.38, -Math.PI / 2 + 0.55 + sway(k, 0.3), col, { round: true, rib: 'rgba(220, 252, 231, 0.35)' });
             }
           }
-        } else if (id === 'pl_moss') {
-          ctx.fillStyle = 'rgba(20, 50, 20, 0.75)';
-          ctx.beginPath();
-          ctx.ellipse(0, base - H * 0.4, w * 0.46, H * 0.48, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.lineWidth = Math.max(0.5, w * 0.012);
-          for (let i = 0; i < 170; i++) {
-            const a = rnd() * Math.PI * 2;
-            const rr = Math.sqrt(rnd());
-            const x = Math.cos(a) * rr * w * 0.46;
-            const y = base - H * 0.4 + Math.sin(a) * rr * H * 0.48;
-            const len = w * (0.04 + rnd() * 0.05);
-            const da = rnd() * Math.PI * 2;
-            ctx.strokeStyle = mixColor('#14532d', '#65a30d', rnd() * 0.8);
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + Math.cos(da) * len, y + Math.sin(da) * len);
-            ctx.stroke();
-          }
+        } else if (MOSS_LOOK[id]) {
+          drawMossArt(ctx, id, rnd, w, h, base, H, time);
         } else if (id === 'pl_anubias') {
           rhizome(ctx, w, base, '#4b3b26');
           const n = 6;
@@ -9865,52 +10036,119 @@
         ctx.stroke();
       }
 
-      function woodLimb(ctx, pts, w0, w1, pal, detail) {
-        const left = [], right = [];
-        pts.forEach((p, i) => {
-          const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      function woodLimb(ctx, pts, w0, w1, pal, detail, rough = 1) {
+        // its own random stream, seeded from the limb's shape, so a piece always looks the same
+        const r = seededRandom(`wl|${pts.length}|${pts[0][0].toFixed(1)}|${pts[0][1].toFixed(1)}|${pts[pts.length - 1][0].toFixed(1)}|${w0.toFixed(1)}`);
+        // smooth the centre line (Catmull-Rom, 3 steps per segment)
+        const P = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+          for (let k = 0; k < 3; k++) {
+            const t = k / 3, t2 = t * t, t3 = t2 * t;
+            const cr = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+            P.push([cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])]);
+          }
+        }
+        P.push(pts[pts.length - 1]);
+        const n = P.length, w1b = Math.max(w1, w0 * 0.24);   // ends blunt or broken off, never needle-sharp
+        const ph1 = r() * 6, ph2 = r() * 6, f1 = 0.3 + r() * 0.25, f2 = 0.7 + r() * 0.5;
+        const L = [], R = [], T = [], WL = [], WR = [];
+        for (let i = 0; i < n; i++) {
+          const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)];
           const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
-          const nX = -dy / len, nY = dx / len;
-          const wd = (w0 + (w1 - w0) * (i / (pts.length - 1))) / 2;
-          left.push([p[0] + nX * wd, p[1] + nY * wd]);
-          right.push([p[0] - nX * wd, p[1] - nY * wd]);
-        });
+          const tx = dx / len, ty = dy / len, nX = -ty, nY = tx;
+          const k = i / (n - 1);
+          let wd = (w0 + (w1b - w0) * Math.pow(k, 0.85)) / 2;
+          if (k < 0.12) wd *= 1 + (0.12 - k) * 1.6;   // a slight flare where it starts
+          // the two edges wander on their own: swellings, dents, a gnarled outline
+          const wl = wd * (1 + rough * (0.11 * Math.sin(i * f1 + ph1) + 0.05 * Math.sin(i * f2 + ph2)));
+          const wr = wd * (1 + rough * (0.1 * Math.sin(i * f1 * 1.2 + ph2) + 0.05 * Math.sin(i * f2 * 1.4 + ph1)));
+          L.push([P[i][0] + nX * wl, P[i][1] + nY * wl]);
+          R.push([P[i][0] - nX * wr, P[i][1] - nY * wr]);
+          T.push([tx, ty, nX, nY]); WL.push(wl); WR.push(wr);
+        }
+        // the far end: a broken, jagged stub
+        const e = n - 1, [etx, ety, enx, eny] = T[e], ew = (WL[e] + WR[e]) / 2;
+        const cap = [0.6, 0.2, -0.25, -0.65].map((f, j) => [P[e][0] + enx * ew * f + etx * ew * (j % 2 ? 0.55 : 0.2 + r() * 0.3), P[e][1] + eny * ew * f + ety * ew * (j % 2 ? 0.55 : 0.2 + r() * 0.3)]);
         const path = () => {
           ctx.beginPath();
-          left.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-          for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+          L.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          cap.forEach(([x, y]) => ctx.lineTo(x, y));
+          for (let i = R.length - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]);
           ctx.closePath();
         };
+        // a point across the limb: f = -1 (shadow edge) .. 0 (centre line) .. 1 (lit edge)
+        const at = (i, f) => { const w = f >= 0 ? WL[i] : WR[i]; return [P[i][0] + T[i][2] * w * f, P[i][1] + T[i][3] * w * f]; };
+        const band = (f0, f1, style) => {
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) { const q = at(i, f1); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
+          for (let i = n - 1; i >= 0; i--) { const q = at(i, f0); ctx.lineTo(q[0], q[1]); }
+          ctx.closePath();
+          ctx.fillStyle = style;
+          ctx.fill();
+        };
         path();
-        ctx.fillStyle = pal.base;
+        const gl = ctx.createLinearGradient(P[0][0], P[0][1], P[e][0], P[e][1]);   // a little colour change along the piece
+        gl.addColorStop(0, shade(pal.base, -0.18));
+        gl.addColorStop(0.5, pal.base);
+        gl.addColorStop(1, shade(pal.base, 0.1));
+        ctx.fillStyle = gl;
         ctx.fill();
         ctx.save();
         path();
         ctx.clip();
-        ctx.lineWidth = Math.max(0.8, w0 * 0.3);
-        ctx.strokeStyle = pal.dark;
-        ctx.beginPath();
-        right.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-        ctx.stroke();
-        ctx.lineWidth = Math.max(0.6, w0 * 0.18);
-        ctx.strokeStyle = pal.light;
-        ctx.beginPath();
-        left.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-        ctx.stroke();
+        // round shading: a deep shadow side, a soft core, a lit band and a thin sheen
+        band(-1.3, -0.3, pal.dark);
+        band(-1.3, -0.72, pal.dark);
+        band(0.2, 0.78, pal.light);
         if (detail) {
-          ctx.strokeStyle = 'rgba(30, 15, 5, 0.35)';
-          ctx.lineWidth = Math.max(0.4, w0 * 0.05);
-          [-0.25, 0.1, 0.3].forEach(off => {
+          band(0.38, 0.56, pal.light);
+          // grain: long wandering fibres, some ending part-way
+          const m = Math.min(11, 5 + Math.round(w0 / 9));
+          ctx.lineCap = 'round';
+          for (let g = 0; g < m; g++) {
+            const off = -0.85 + 1.7 * r(), amp = 0.06 + r() * 0.12, fr = 0.15 + r() * 0.25, ph = r() * 6;
+            const s = Math.floor(r() * n * 0.35), t = n - Math.floor(r() * n * 0.35);
+            ctx.strokeStyle = g % 3 === 2 ? 'rgba(236, 200, 150, 0.2)' : 'rgba(28, 13, 4, 0.36)';
+            ctx.lineWidth = Math.max(0.4, w0 * (0.018 + r() * 0.02));
             ctx.beginPath();
-            pts.forEach((p, i) => {
-              const l = left[i], r = right[i];
-              const x = (l[0] + r[0]) / 2 + (l[0] - r[0]) * off, y = (l[1] + r[1]) / 2 + (l[1] - r[1]) * off;
-              if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-            });
+            for (let i = s; i < t; i++) { const q = at(i, Math.max(-0.95, Math.min(0.95, off + amp * Math.sin(i * fr + ph)))); i > s ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
             ctx.stroke();
-          });
+          }
+          // cracks in the bark
+          ctx.strokeStyle = 'rgba(18, 8, 2, 0.5)';
+          ctx.lineWidth = Math.max(0.5, w0 * 0.025);
+          for (let c = 0; c < 2 + Math.round(n / 12); c++) {
+            const i = Math.floor(n * (0.1 + r() * 0.75)), j = Math.min(n - 1, i + 2 + Math.floor(r() * 4)), f = -0.6 + r() * 1.1;
+            const q0 = at(i, f), q1 = at(j, f + (r() - 0.5) * 0.4);
+            ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke();
+          }
+          // knots: a dark eye with a lit rim, stretched along the grain
+          const nk = (n > 18 ? 1 : 0) + (r() < 0.6 ? 1 : 0);
+          for (let k = 0; k < nk; k++) {
+            const i = Math.floor(n * (0.2 + r() * 0.55)), q = at(i, (r() - 0.5) * 0.7), wd = Math.min((WL[i] + WR[i]) / 2, 6 + w0 * 0.12), ang = Math.atan2(T[i][1], T[i][0]);
+            ctx.save();
+            ctx.translate(q[0], q[1]); ctx.rotate(ang);
+            ctx.fillStyle = 'rgba(30, 14, 4, 0.6)';
+            ctx.beginPath(); ctx.ellipse(0, 0, wd * 0.42, wd * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(232, 190, 130, 0.35)'; ctx.lineWidth = Math.max(0.5, wd * 0.08);
+            ctx.beginPath(); ctx.ellipse(0, 0, wd * 0.5, wd * 0.3, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+            ctx.fillStyle = 'rgba(10, 4, 1, 0.75)';
+            ctx.beginPath(); ctx.ellipse(0, 0, wd * 0.15, wd * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
         }
+        // the broken end shows paler inner wood
+        ctx.fillStyle = 'rgba(214, 170, 112, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(L[e][0], L[e][1]); cap.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(R[e][0], R[e][1]);
+        ctx.closePath(); ctx.fill();
         ctx.restore();
+        path();
+        ctx.strokeStyle = 'rgba(20, 9, 2, 0.4)';
+        ctx.lineWidth = Math.max(0.5, w0 * 0.03);
+        ctx.lineJoin = 'round';
+        ctx.stroke();
       }
 
       function curvePts(x0, y0, cx, cy, x1, y1, n = 10) {
@@ -10034,30 +10272,58 @@
           woodLimb(ctx, curvePts(-0.02 * w, 0.05 * h, 0.15 * w, -0.15 * h, 0.2 * w, -0.4 * h, 8), w * 0.1, w * 0.03, RED, detail);
         } else if (id === 'dw_log') {
           contactShadow(ctx, w, h);
-          const y0 = -0.2 * h, y1 = 0.42 * h;
-          const g = ctx.createLinearGradient(0, y0, 0, y1);
-          g.addColorStop(0, '#8a5a2e'); g.addColorStop(0.4, '#6b4220'); g.addColorStop(1, '#2f1b0c');
-          ctx.beginPath(); ctx.roundRect(-0.4 * w, y0, 0.72 * w, y1 - y0, (y1 - y0) * 0.45); ctx.fillStyle = g; ctx.fill();
-          ctx.strokeStyle = 'rgba(30, 15, 5, 0.45)'; ctx.lineWidth = Math.max(0.6, w * 0.01);
-          for (let k = 0; k < 5; k++) { const y = y0 + (y1 - y0) * (0.15 + k * 0.17); ctx.beginPath(); ctx.moveTo(-0.38 * w, y); ctx.bezierCurveTo(-0.1 * w, y + (rnd() - 0.5) * h * 0.05, 0.1 * w, y + (rnd() - 0.5) * h * 0.05, 0.3 * w, y); ctx.stroke(); }
-          const cy = (y0 + y1) / 2, ry = (y1 - y0) / 2;
-          ctx.beginPath(); ctx.ellipse(0.32 * w, cy, 0.1 * w, ry, 0, 0, Math.PI * 2); ctx.fillStyle = '#a4743f'; ctx.fill();
-          ctx.strokeStyle = 'rgba(80, 45, 15, 0.6)';
-          for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.ellipse(0.32 * w, cy, 0.1 * w * (1 - k * 0.18), ry * (1 - k * 0.18), 0, 0, Math.PI * 2); ctx.stroke(); }
-          ctx.beginPath(); ctx.ellipse(0.32 * w, cy, 0.05 * w, ry * 0.5, 0, 0, Math.PI * 2); ctx.fillStyle = '#120a04'; ctx.fill();
+          const y0 = -0.2 * h, y1 = 0.42 * h, cy = (y0 + y1) / 2, ry = (y1 - y0) / 2;
+          const LOG = { base: '#6b4220', light: 'rgba(200, 146, 88, 0.5)', dark: 'rgba(36, 18, 6, 0.62)' };
+          // a short stub of a side branch, then the body: a thick limb lying on its side
+          woodLimb(ctx, curvePts(-0.12 * w, y0 + ry * 0.3, -0.16 * w, y0 - h * 0.08, -0.24 * w, y0 - h * 0.16, 4), ry * 0.42, ry * 0.3, LOG, detail);
+          ctx.beginPath(); ctx.ellipse(-0.42 * w, cy + ry * 0.04, Math.min(0.06 * w, ry * 0.35), ry * 0.97, 0, 0, Math.PI * 2);   // the far end rounds off
+          ctx.fillStyle = '#3a220e'; ctx.fill();
+          woodLimb(ctx, curvePts(-0.42 * w, cy + ry * 0.04, -0.05 * w, cy - ry * 0.04, 0.32 * w, cy, 8), ry * 2.0, ry * 1.95, LOG, detail, 0.25);
+          // the cut end: growth rings round a dark hollow
+          const ex = 0.32 * w, erx = Math.min(0.1 * w, ry * 0.55);
+          ctx.beginPath(); ctx.ellipse(ex, cy, erx, ry * 0.98, 0, 0, Math.PI * 2);
+          const ge = ctx.createRadialGradient(ex - erx * 0.3, cy - ry * 0.3, 0, ex, cy, ry);
+          ge.addColorStop(0, '#c08a50'); ge.addColorStop(1, '#8a5a2c');
+          ctx.fillStyle = ge; ctx.fill();
+          ctx.strokeStyle = 'rgba(48, 24, 8, 0.55)'; ctx.lineWidth = Math.max(0.6, w * 0.009); ctx.stroke();
+          ctx.strokeStyle = 'rgba(90, 52, 18, 0.5)'; ctx.lineWidth = Math.max(0.5, w * 0.005);
+          for (let k = 1; k < 5; k++) {
+            const f = 1 - k * 0.14;
+            ctx.beginPath(); ctx.ellipse(ex + (rnd() - 0.5) * erx * 0.06, cy + (rnd() - 0.5) * ry * 0.05, erx * f, ry * f, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.beginPath();
+          for (let k = 0; k <= 14; k++) { const a = k / 14 * Math.PI * 2, q = 0.42 + 0.08 * Math.sin(a * 3 + rnd()); const x = ex + Math.cos(a) * erx * q, y = cy + Math.sin(a) * ry * q; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          ctx.closePath();
+          ctx.fillStyle = '#100803'; ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 220, 170, 0.25)'; ctx.lineWidth = Math.max(0.5, w * 0.006);
+          ctx.beginPath(); ctx.ellipse(ex, cy, erx * 0.95, ry * 0.93, 0, Math.PI * 1.15, Math.PI * 1.7); ctx.stroke();
         } else if (id === 'dw_bonsai') {
           contactShadow(ctx, w, h);
           const trunk = curvePts(0, base, -0.2 * w, -0.05 * h, 0.05 * w, -0.2 * h, 12);
           woodLimb(ctx, trunk, w * 0.12, w * 0.04, WOOD, detail);
           woodLimb(ctx, curvePts(-0.03 * w, -0.05 * h, -0.15 * w, -0.12 * h, -0.25 * w, -0.16 * h, 6), w * 0.04, w * 0.015, WOOD, detail);
           woodLimb(ctx, curvePts(0.02 * w, -0.12 * h, 0.15 * w, -0.16 * h, 0.24 * w, -0.2 * h, 6), w * 0.04, w * 0.015, WOOD, detail);
-          [[-0.22, -0.2, 0.2, 0.1], [0.22, -0.24, 0.2, 0.1], [0.0, -0.34, 0.26, 0.12]].forEach(([x, y, rx, ry]) => {
-            ctx.fillStyle = 'rgba(20, 60, 20, 0.85)';
-            ctx.beginPath(); ctx.ellipse(x * w, y * h, rx * w, ry * h, 0, 0, Math.PI * 2); ctx.fill();
-            for (let i = 0; i < 60; i++) {
-              const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
-              ctx.fillStyle = mixColor('#166534', '#84cc16', rnd() * 0.8);
-              ctx.beginPath(); ctx.arc(x * w + Math.cos(a) * rr * rx * w, y * h + Math.sin(a) * rr * ry * h, Math.max(0.6, w * 0.015), 0, Math.PI * 2); ctx.fill();
+          // foliage pads: lumpy clouds of moss / tiny leaves, shaded dark underneath and lit on top
+          [[-0.22, -0.2, 0.2, 0.09], [0.22, -0.24, 0.19, 0.09], [0.0, -0.35, 0.25, 0.11]].forEach(([x, y, rx, ry]) => {
+            const X = x * w, Y = y * h, RX = rx * w, RY = ry * h;
+            const blobs = [];
+            for (let i = 0; i < 16; i++) {
+              const u = (i / 15) * 2 - 1;
+              blobs.push([X + u * RX * 0.86, Y + (rnd() - 0.35) * RY * 0.5 + Math.abs(u) * RY * 0.35, RY * (0.55 + rnd() * 0.35) * (1 - Math.abs(u) * 0.35)]);
+            }
+            [[0, '#0f2e14', 1], [-0.18, '#1f5a22', 0.82], [-0.34, '#3f8a2e', 0.6], [-0.48, '#7bbf45', 0.34]].forEach(([dy, c, f]) => {
+              ctx.fillStyle = c;
+              ctx.beginPath();
+              blobs.forEach(([bx, by, br]) => { ctx.moveTo(bx + br * f, by + dy * br); ctx.arc(bx, by + dy * br, br * f, 0, Math.PI * 2); });
+              ctx.fill();
+            });
+            if (detail) {
+              for (let i = 0; i < 70; i++) {
+                const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * 0.8;
+                const px = X + Math.cos(a) * rr * RX, py = Y + Math.sin(a) * rr * RY * 0.8;
+                ctx.fillStyle = py < Y ? 'rgba(190, 242, 100, 0.45)' : 'rgba(8, 30, 10, 0.35)';
+                ctx.beginPath(); ctx.arc(px, py, Math.max(0.5, w * 0.005), 0, Math.PI * 2); ctx.fill();
+              }
             }
           });
         } else if (id === 'dw_root') {
