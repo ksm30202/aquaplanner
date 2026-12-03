@@ -878,6 +878,23 @@
     .fs-row b.warn { color: #fde68a; } .fs-row b.bad { color: #fca5a5; }
     .fs-more { margin-top: 3px; padding: 5px 0; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
     .fs-hud.sheet-open.side .fs-info { display: none; }
+    /* wide screens: the status line lives in the info panel, which is always open (the chips come back beside an open sheet) */
+    .fs-hud.panel .fs-top { display: none; }
+    .fs-hud.panel .fs-info { top: calc(58px + env(safe-area-inset-top, 0px)); max-height: calc(100% - 58px - var(--fs-tab) - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; scrollbar-width: none; }
+    .fs-hud.panel .fs-info::-webkit-scrollbar { display: none; }
+    .fs-hud.panel .fs-info-body { padding-top: 9px; }
+    .fs-stat { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding-bottom: 8px; margin-bottom: 3px; border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
+    .fs-stat button { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 26px; padding: 0 4px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-weight: 700; white-space: nowrap; overflow: hidden; cursor: pointer; }
+    .fs-stat button.wide { grid-column: 1 / -1; }
+    .fs-stat button small { font-size: 0.82em; font-weight: 600; opacity: 0.75; }
+    .fs-stat button.warn { border-color: #f59e0b; color: #fde68a; }
+    .fs-stat button.bad { border-color: #f87171; color: #fecaca; }
+    .fs-stat button.ok { border-color: rgba(52, 211, 153, 0.75); }
+    .fs-hud.compact .fs-stat { gap: 4px; padding-bottom: 6px; }
+    .fs-hud.compact .fs-stat button { height: 21px; }
+    .fs-hud.compact.panel .fs-info-body { gap: 2px; padding-top: 8px; padding-bottom: 8px; }
+    .fs-hud.compact.panel .fs-more { display: none; }   /* short screens: the size row opens the details instead */
+    .fs-row[data-fs-act] { cursor: pointer; }
     .fs-dock { position: absolute; left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
     .fs-dock > * { pointer-events: auto; }
     .fs-tabs { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -4609,6 +4626,8 @@
         const side = W >= 640 && W >= H * 1.25;
         hud.classList.toggle('side', side);
         const tab = compact ? 46 : 56;
+        const panel = W >= 600 && !(fsTab && side);   // status + tank info in one always-open panel at the right
+        hud.classList.toggle('panel', panel);
         const topH = document.getElementById('fsTop').offsetHeight || (compact ? 32 : 36);   // chips wrap to more rows on narrow phones
         hud._topH = topH;
         hud.style.setProperty('--fs-toph', topH + 'px');
@@ -4620,7 +4639,7 @@
         const viewing = !state._fsEdit && !fsTab;   // just watching: nothing is kept clear for the dock
         const roomy = viewing && FS_FILL && state.wiringMode === 'off';   // only the filled view runs under the dock; the whole tank stays clear of it
         hud.classList.toggle('roomy', W >= 600);
-        state._fsPad = idle ? null : { H, top: topH + 8, bot: roomy ? 0 : tab + 14 + (fsTab && !side ? sheetH + 8 : 0), right: fsTab && side ? sheetW + 12 : 0, roomy, fill: FS_FILL && viewing && state.wiringMode === 'off' };
+        state._fsPad = idle ? null : { H, top: panel ? 8 : topH + 8, bot: roomy ? 0 : tab + 14 + (fsTab && !side ? sheetH + 8 : 0), right: fsTab && side ? sheetW + 12 : (panel ? (document.getElementById('fsInfo').offsetWidth || 196) + 14 : 0), roomy, fill: FS_FILL && viewing && state.wiringMode === 'off' };
         hud.classList.toggle('viewing', viewing);
       }
       function fsInfoOpen() {
@@ -4661,22 +4680,35 @@
           g[k] += n;
         });
         const unit = L('마리', '', '匹');
-        const rows = [
+        const kinds = [
           ['🐟 ' + L('물고기', 'Fish', '魚'), g.fish], ['🦐 ' + L('새우·가재', 'Shrimp', 'エビ'), g.shrimp], ['🐌 ' + L('달팽이', 'Snails', '貝'), g.snail],
           ['🐢 ' + L('거북이', 'Turtles', 'カメ'), g.turtle], ['🦎 ' + L('우파루파', 'Axolotls', 'ウパ'), g.axo]
-        ].filter(r => r[1] > 0).map(r => `<div class="fs-row"><span>${r[0]}</span><b>${r[1]}${unit}</b></div>`).join('');
+        ].filter(r => r[1] > 0);
+        const short = hud.classList.contains('compact') && hud.classList.contains('panel');   // short screens: one line for all the animals, no power row
+        const rows = short ? (kinds.length ? `<div class="fs-row"><span>${kinds.map(r => `${r[0].split(' ')[0]} <b>${r[1]}</b>`).join(' · ')}</span></div>` : '')
+          : kinds.map(r => `<div class="fs-row"><span>${r[0]}</span><b>${r[1]}${unit}</b></div>`).join('');
         const d = getTankDims();
         const sp = Number(c.stockingPct) || 0;
-        const open = fsInfoOpen();
+        const panel = hud.classList.contains('panel');
+        const open = panel || fsInfoOpen();
         document.getElementById('fsInfo').classList.toggle('open', open);
         set('fsInfo', `
-          <button type="button" class="fs-info-head" data-fs-act="info" aria-expanded="${open}" title="${L('수조 정보', 'Tank info', '水槽情報')}">📋 <span class="fs-hide-t2">${L('수조 정보', 'Tank info', '水槽情報')}</span><i>${open ? '▾' : '▸'}</i></button>
+          ${panel ? '' : `<button type="button" class="fs-info-head" data-fs-act="info" aria-expanded="${open}" title="${L('수조 정보', 'Tank info', '水槽情報')}">📋 <span class="fs-hide-t2">${L('수조 정보', 'Tank info', '水槽情報')}</span><i>${open ? '▾' : '▸'}</i></button>`}
           <div class="fs-info-body">
-            <div class="fs-row"><span>📐 ${d.w}×${d.d}×${d.h}cm</span><b>${c.netL}L</b></div>
+            ${panel ? `<div class="fs-stat">
+              <button type="button" class="wide" data-fs-act="time" title="${L('시간', 'Time', '時間')}"><span class="rt-dot ${live ? '' : 'off'}"></span>Day ${tc.day} · ${String(tc.hh).padStart(2, '0')}:${String(tc.mm).padStart(2, '0')}</button>
+              <button type="button" data-fs-act="report">🌡️ <b>${c.temp}°C</b></button>
+              <button type="button" data-fs-act="report"><small>pH</small> <b>${c.ph}</b></button>
+              <button type="button" class="${o2 && o2 < 5.5 ? 'warn' : ''}" data-fs-act="report" title="mg/L"><small>O₂</small> <b>${o2}</b></button>
+              <button type="button" class="${chem[2]}" data-fs-act="report"><small>${chem[0]}</small> <b>${chem[1]}</b></button>
+              <button type="button" class="wide ${nb ? 'bad' : (nw ? 'warn' : 'ok')}" data-fs-act="report">${nb ? `🚨 ${L('위험', 'Alert', '危険')} ${nb}` : (nw ? `⚠️ ${L('주의', 'Check', '注意')} ${nw}` : `💚 ${L('건강함', 'Healthy', '良好')}`)}</button>
+              <button type="button" class="wide" data-fs-act="light" title="${L('조명', 'Light', '照明')}">${lightTxt}</button>
+            </div>` : ''}
+            <div class="fs-row" data-fs-act="detail"><span>📐 ${d.w}×${d.d}×${d.h}cm</span><b>${c.netL}L${short ? ' ›' : ''}</b></div>
             ${rows || `<div class="fs-row"><span>🐟 ${L('생물', 'Livestock', '生体')}</span><b>0</b></div>`}
             <div class="fs-row"><span>🌿 ${L('수초', 'Plants', '水草')}</span><b>${(state.plantItems || []).length}</b></div>
             <div class="fs-row"><span>📊 ${L('수용률', 'Stocking', '収容率')}</span><b class="${sp > 100 ? 'bad' : (sp > 75 ? 'warn' : '')}">${sp}%</b></div>
-            <div class="fs-row"><span>⚡ ${L('전력', 'Power', '電力')}</span><b>${c.totalWatts}W</b></div>
+            ${short ? '' : `<div class="fs-row"><span>⚡ ${L('전력', 'Power', '電力')}</span><b>${c.totalWatts}W</b></div>`}
             <button type="button" class="fs-more" data-fs-act="detail">${L('상세 보기 ›', 'Details ›', '詳細 ›')}</button>
           </div>`);
         set('fsTabs', FS_TABS.map(tb => `<button type="button" class="fs-tab fs-glass ${fsTab === tb.id ? 'on' : ''}" data-fs-tab="${tb.id}" aria-pressed="${fsTab === tb.id}"><span>${tb.ic}</span>${tb.label()}</button>`).join(''));
