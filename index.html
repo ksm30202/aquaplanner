@@ -2253,7 +2253,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r105</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r106</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2427,7 +2427,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r105';
+    window.APP_VERSION = '2026.12.02-r106';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7175,16 +7175,73 @@
         f: { url: 'img/sprite/tr_guppy_f_fins.webp', tail: 0.255, mid: 0.5, dorsal: [[0.33, 0.345], [0.57, 0.245]], ventral: [[0.42, 0.695], [0.685, 0.795]], pect: [0.775, 0.56] }
       };
       // experiment: the red guppies (and the mixed fancy guppies of the starter set-ups) share the Full Red photos for now
-      const REAL_SPRITES = { tr_guppy: REAL_GUPPY, tr_guppy_albino_red: REAL_GUPPY, tr_guppy_dumbo_red: REAL_GUPPY, tr_guppy_fancy: REAL_GUPPY };
-      if (REAL_FX) setTimeout(() => { try { showToast(L('🧪 실사 실험 모드 — 붉은 구피(풀레드·알비노·덤보·막구피)가 실사 이미지로 헤엄쳐요', '🧪 Photo-real experiment — red guppies (full red, albino, dumbo, mixed) swim as photo-real images', '🧪 実写化の実験モード — 赤いグッピー（フルレッド・アルビノ・ダンボ・ミックス）が実写風で泳ぎます'), 'ok'); } catch (_) {} }, 4800);
+      // otocinclus: one photo for both sexes; a calm fish, so its fins move less (amp)
+      const REAL_OTO_CFG = { url: 'img/sprite/tr_otocinclus_fins.webp', tail: 0.19, mid: 0.6, dorsal: [[0.45, 0.37], [0.6, 0.29]], ventral: [[0.33, 0.8], [0.62, 0.86]], pect: [0.8, 0.75], dU: [0.42, 0.64], vU: [0.32, 0.64], amp: 0.7, pAmp: 0.35 };   // its pectoral lies along the belly: small beats only
+      const REAL_SPRITES = { tr_guppy: REAL_GUPPY, tr_guppy_albino_red: REAL_GUPPY, tr_guppy_dumbo_red: REAL_GUPPY, tr_guppy_fancy: REAL_GUPPY, tr_otocinclus: { m: REAL_OTO_CFG, f: REAL_OTO_CFG } };
+      // the guppy set-up's plants, moss ball and black sand as photos too
+      const REAL_PLANTS = {
+        pl_moss: { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'] },
+        pl_hornwort: { kind: 'stem', urls: ['img/sprite/pl_hornwort_a_real.webp', 'img/sprite/pl_hornwort_b_real.webp'] },
+        pl_salvinia: { kind: 'float', urls: ['img/sprite/pl_salvinia_real.webp'], pad: 0.2 }
+      };
+      const REAL_HARD = { dc_moss_ball: 'img/sprite/dc_moss_ball_real.webp' };
+      const REAL_SUB = { black_sand: 'img/sprite/sub_black_sand_real.webp' };
+      const REAL_BG = 'img/sprite/bg_water_real.webp';
+      function realImg(url, onload) {   // null until loaded; redraws whatever caches the drawn look
+        let im = _realImg[url];
+        if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); } catch (_) {} }; im.src = url; }
+        return im.complete && im.naturalWidth ? im : null;
+      }
+      // a photo plant: cut into thin rows that bend with the current, the base stays put (a floating plant hangs from its leaves)
+      function drawRealPlant(ctx, id, w, h, seed, time) {
+        const P = REAL_FX && REAL_PLANTS[id];
+        if (!P) return false;
+        const ims = P.urls.map(u => realImg(u));
+        if (ims.some(im => !im)) return false;
+        const rnd = seededRandom(`${id}|${seed}|real`), base = h * 0.46, H = h * 0.92;
+        const flow = PLANT_FLOW.s, bias = PLANT_FLOW.bias;
+        const rows = (im, dx0, dy0, dw, dh, N, off) => {   // off(f) → sideways shift of the row at height fraction f (0 top … 1 bottom)
+          const IW = im.naturalWidth, IH = im.naturalHeight;
+          for (let i = 0; i < N; i++) {
+            const a = i / N, b = (i + 1) / N;
+            ctx.drawImage(im, 0, a * IH, IW, (b - a) * IH + 0.5, dx0 + off((a + b) / 2), dy0 + a * dh, dw, (b - a) * dh + 0.6);
+          }
+        };
+        if (P.kind === 'stem') {
+          const n = 3;
+          for (let i = 0; i < n; i++) {
+            const im = ims[Math.floor(rnd() * ims.length) % ims.length];
+            const hh = H * (0.72 + rnd() * 0.28), ww = hh * im.naturalWidth / im.naturalHeight;
+            const x = (i - (n - 1) / 2) * w * 0.24 + (rnd() - 0.5) * w * 0.08, ph = rnd() * 6;
+            ctx.save();
+            if (rnd() < 0.5) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+            rows(im, x - ww / 2, base - hh + hh * 0.01, ww, hh, 40, (f) => {
+              const up = Math.pow(1 - f, 1.6);   // 1 at the tip … 0 at the root
+              return up * hh * (0.05 * (1 + 2 * flow) * Math.sin(time * (1.1 + flow) + ph - (1 - f) * 1.3) + bias * 0.5);
+            });
+            ctx.restore();
+          }
+        } else if (P.kind === 'mound') {
+          const im = ims[0], asp = im.naturalWidth / im.naturalHeight;
+          let dw = w * 1.04, dh = dw / asp;
+          if (dh > H * 1.3) { dh = H * 1.3; dw = dh * asp; }
+          const ph = rnd() * 6;
+          rows(im, -dw / 2, base - dh * 0.97, dw, dh, 16, (f) => Math.pow(1 - f, 2) * dh * (0.06 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph) + bias * 0.4));
+        } else {
+          const im = ims[0], dw = w * 1.05, dh = dw * im.naturalHeight / im.naturalWidth, ph = rnd() * 6;
+          const top = -h * 0.2 - dh * P.pad + Math.sin(time * 1.2 + ph) * dh * 0.012;
+          rows(im, -dw / 2, top, dw, dh, 24, (f) => { const r = Math.max(0, (f - 0.3) / 0.7); return r * dw * (0.03 * Math.sin(time * 0.9 + ph + f * 2) + bias * 0.12); });
+        }
+        return true;
+      }
+      if (REAL_FX) setTimeout(() => { try { showToast(L('🧪 실사 실험 모드 — 붉은 구피·오토싱, 모스·붕어마름·살비니아·마리모, 흑사, 수조 배경이 실사 이미지로 보여요 (추천 세팅 \'구피 세팅\')', '🧪 Photo-real experiment — red guppies, otocinclus, moss, hornwort, salvinia, marimo, black sand and the water backdrop are photo-real (try the guppy preset)', '🧪 実写化の実験モード — 赤いグッピー・オトシン、モス・マツモ・サルビニア・マリモ、ブラックサンド、水槽の背景が実写風です（グッピーのおすすめ水槽で）'), 'ok'); } catch (_) {} }, 4800);
       const _realImg = {};
       function realSprite(sp) {
         const set = REAL_FX && REAL_SPRITES[sp.id];
         if (!set) return null;
         const cfg = set[(sp._sex === 'f' || sp._plain) ? 'f' : 'm'];   // young guppies look like the females
-        let im = _realImg[cfg.url];
-        if (!im) { im = _realImg[cfg.url] = new Image(); im.onload = () => _swimCache.clear(); im.src = cfg.url; }
-        return im.complete && im.naturalWidth ? { im, cfg } : null;
+        const im = realImg(cfg.url);
+        return im ? { im, cfg } : null;
       }
       // one frame of a photo fish (facing right, nose at +w/2): the layers are added back together ('lighter' makes the
       // feathered cuts sum to the original exactly), and each fin is moved on its own around the line it grows from
@@ -7219,12 +7276,13 @@
             layer(i, ua, ub, X(ua), X(ub), yb + (y0 - yb) * sy, h * sy);
           }
         };
-        finRow(2, cfg.dorsal, 0.24, 0.4, cfg.tail - 0.03, 0.64, 0.75);   // a clamped dorsal folds down flat
-        finRow(3, cfg.ventral, 0.22, 1.6, 0.4, 0.76, 0.35);
+        const fa = cfg.amp ?? 1, dU = cfg.dU || [cfg.tail - 0.03, 0.64], vU = cfg.vU || [0.4, 0.76];
+        finRow(2, cfg.dorsal, 0.24 * fa, 0.4, dU[0], dU[1], 0.75);   // a clamped dorsal folds down flat
+        finRow(3, cfg.ventral, 0.22 * fa, 1.6, vU[0], vU[1], 0.35);
         // pectoral fin: quick little beats, turning and fanning about where it joins behind the gills
         const px = X(cfg.pect[0]), py = Y(cfg.pect[1]);
         g.globalCompositeOperation = 'source-over';                           // painted over the filled-in body
-        g.translate(px, py); g.rotate(0.3 * am * Math.sin(ph * 2)); g.scale(0.84 + 0.16 * am * Math.cos(ph * 2), 1); g.translate(-px, -py);
+        g.translate(px, py); const pa = cfg.pAmp ?? 1; g.rotate(0.3 * pa * am * Math.sin(ph * 2)); g.scale(1 - 0.16 * pa + 0.16 * pa * am * Math.cos(ph * 2), 1); g.translate(-px, -py);
         layer(4, 0, 1, X(0), X(1), y0, h);
         g.restore();
       }
@@ -9026,6 +9084,7 @@
       }
 
       function drawPlantIllustration(ctx, id, w, h, seed = id, time = 0) {
+        if (REAL_FX && REAL_PLANTS[id]) { ctx.save(); const ok = drawRealPlant(ctx, id, w, h, seed, time); ctx.restore(); if (ok) return; }
         ctx.save();
         const rnd = seededRandom(`${id}|${seed}`);
         const base = h * 0.46;
@@ -9362,7 +9421,7 @@
       }
       function drawHardscapeCached(ctx, id, w, h, seed) {
         const scale = Math.min(3, window.devicePixelRatio || 1) * state.zoom;
-        const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}${NATURAL ? '|nv' : ''}`;
+        const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}${NATURAL ? '|nv' : ''}${REAL_FX && REAL_HARD[id] && realImg(REAL_HARD[id]) ? '|real' : ''}`;
         let c = HARDSCAPE_CACHE.get(key);
         if (!c) {
           if (HARDSCAPE_CACHE.size > 160) HARDSCAPE_CACHE.clear();
@@ -9709,6 +9768,10 @@
             ctx.fillStyle = mixColor('#166534', '#84cc16', rnd() * 0.8, 0.9);
             ctx.beginPath(); ctx.arc((rnd() - 0.5) * 0.8 * w, base - 0.92 * h + rnd() * 0.06 * h, Math.max(0.6, w * 0.018), 0, Math.PI * 2); ctx.fill();
           }
+        } else if (REAL_FX && REAL_HARD[id] && realImg(REAL_HARD[id])) {
+          contactShadow(ctx, w, h);
+          const im = realImg(REAL_HARD[id]), r = Math.min(w, h) * 0.4, dh = 2 * r * im.naturalHeight / im.naturalWidth;
+          ctx.drawImage(im, -r, base - dh + r * 0.04, 2 * r, dh);
         } else {
           contactShadow(ctx, w, h);
           const r = Math.min(w, h) * 0.36;
@@ -10301,6 +10364,12 @@
         }
         ctx.fillStyle = waterGrad;
         ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
+        const bgIm = REAL_FX ? realImg(REAL_BG) : null;
+        if (bgIm) {   // photo water behind everything: dimmer with the lamp turned down, deep blue at night
+          ctx.drawImage(bgIm, tank.x, tank.y, tank.w, tank.h);
+          const dim = isLit ? (1 - state.lightBrightness / 100) * 0.35 : 0.55;
+          if (dim > 0.01) { ctx.fillStyle = isLit ? `rgba(0, 0, 0, ${dim.toFixed(3)})` : `rgba(2, 8, 24, ${dim})`; ctx.fillRect(tank.x, tank.y, tank.w, tank.h); }
+        }
 
         if (light.id !== 'off') {
           // the light's legs stand on the tank ends; next to a basking topper they stand on the rim beside it
@@ -10437,7 +10506,14 @@
           const subH = Math.min(tank.h * 0.24, Math.max(12, (state.substrateDepthCm / 36) * tank.h));
           const subY = tank.y + tank.h - subH;
           state._floorNy = (subY - tank.y) / tank.h + 0.008;
-          if (NATURAL) {
+          const subIm = REAL_FX && REAL_SUB[sub.id] ? realImg(REAL_SUB[sub.id]) : null;
+          if (subIm) {   // photo sand, repeated sideways; its grainy top edge rises a little above the floor line
+            const th = subH * 1.12, tw = th * subIm.naturalWidth / subIm.naturalHeight;
+            ctx.save(); ctx.beginPath(); ctx.rect(tank.x, subY - subH * 0.2, tank.w, subH * 1.2); ctx.clip();
+            for (let x = tank.x; x < tank.x + tank.w; x += tw - 0.5) ctx.drawImage(subIm, x, tank.y + tank.h - th, tw, th);
+            ctx.restore();
+            if (NATURAL && isLit) nvCaustics(ctx, tank, subY - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvT, nvAg, nvL);
+          } else if (NATURAL) {
             const m = ctx.getTransform(), dpr = Math.min(3, Math.max(1, Math.round(Math.hypot(m.a, m.b) * 2) / 2));
             ctx.drawImage(nvSubstrate(sub, tank.w, subH, dpr), tank.x, subY, tank.w, subH);
             if (isLit) nvCaustics(ctx, tank, subY - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvT, nvAg, nvL);
