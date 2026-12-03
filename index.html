@@ -9957,11 +9957,13 @@
         const base = h * 0.45;
         const n = o.n || 11;
         const pk = o.peak ?? (0.4 + rnd() * 0.2);
+        const cap = o.flat ?? 2;   // < 1: the top is cut off into a flatter, blockier crown
         const pts = [[-0.44 * w, base]];
         for (let i = 0; i <= n; i++) {
           const u = 0.03 + (i / n) * 0.94;
           const u2 = u < pk ? 0.5 * u / pk : 0.5 + 0.5 * (u - pk) / (1 - pk);
-          const v = Math.pow(Math.sin(Math.PI * u2), o.sharp || 0.8) * (0.86 + rnd() * (o.jitter ?? 0.22));
+          let v = Math.pow(Math.sin(Math.PI * u2), o.sharp || 0.8) * (0.86 + rnd() * (o.jitter ?? 0.22));
+          if (v > cap) v = cap + (v - cap) * 0.25 + (rnd() - 0.5) * 0.05;
           pts.push([(-0.44 + u * 0.88) * w, base - h * 0.9 * v]);
         }
         pts.push([0.44 * w, base]);
@@ -9994,7 +9996,9 @@
 
       function drawRock(ctx, rnd, w, h, o) {
         const pts = rockSilhouette(rnd, w, h, o);
+        const base = h * 0.45, n = pts.length, con = o.contrast ?? 1;
         const path = () => tracePts(ctx, pts, o.smooth);
+        const tone = (k) => (k >= 0 ? mixColor(o.base, o.light, Math.min(1, k)) : mixColor(o.base, o.dark, Math.min(1, -k)));
         contactShadow(ctx, w, h);
         path();
         const g = ctx.createLinearGradient(-w * 0.4, -h * 0.45, w * 0.35, h * 0.45);
@@ -10006,19 +10010,52 @@
         ctx.save();
         path();
         ctx.clip();
-        for (let i = 1; i < pts.length - 2; i += 2) {
-          const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
-          const cx = (x1 + x2) / 2 + (rnd() - 0.5) * w * 0.15;
-          const cy = h * 0.45 - rnd() * h * 0.4;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(cx, cy); ctx.closePath();
-          const right = (x1 + x2) / 2 > 0;
-          ctx.fillStyle = right ? `rgba(0, 0, 0, ${0.1 + rnd() * 0.12})` : `rgba(255, 255, 255, ${0.06 + rnd() * 0.08})`;
-          ctx.fill();
+        // planes: under every point of the outline a ridge point inside the stone. The band above the ridge is the stone's
+        // upper faces (lit by how each one tilts, light from the upper left), the band below its front faces.
+        const Q = pts.map(([x, y]) => [x * (0.7 + rnd() * 0.18) + (rnd() - 0.5) * w * 0.05, y + (base - y) * (0.28 + rnd() * 0.3)]);
+        Q[0] = [pts[0][0] * 0.82, base]; Q[n - 1] = [pts[n - 1][0] * 0.82, base];
+        const poly = (P, style) => { ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fillStyle = style; ctx.fill(); };
+        ctx.globalAlpha = o.smooth ? 0.55 : 1;
+        for (let i = 0; i < n - 1; i++) {
+          const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+          const lit = -0.6 * (dy / L) + 0.8 * (dx / L);   // the face's outward normal against the light
+          poly([a, b, Q[i + 1], Q[i]], tone((lit * 1.15 - 0.15) * con + (rnd() - 0.5) * 0.22));
+          // the front face under it, split in two so it reads as broken planes; the right side of the stone lies in shade
+          const xm = (Q[i][0] + Q[i + 1][0]) / (2 * w), k0 = (-0.1 - xm * 1.7) * con;
+          const f0 = [Q[i][0] * 1.08, base + 2], f1 = [Q[i + 1][0] * 1.08, base + 2];
+          poly([Q[i], Q[i + 1], f0], tone(k0 + (rnd() - 0.5) * 0.18));
+          poly([Q[i + 1], f1, f0], tone(k0 - 0.08 + (rnd() - 0.5) * 0.18));
         }
-        const n = Math.min(320, Math.round((w * h) / 30));
-        for (let i = 0; i < n; i++) {
-          ctx.fillStyle = rnd() > 0.5 ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.2)';
+        ctx.globalAlpha = 1;
+        // ridges: a lit edge where two faces meet on the bright side, a dark crease on the shaded side
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const lw = Math.max(0.5, w * 0.006);
+        for (let i = 1; i < n - 1; i++) {
+          const leftSide = pts[i][0] < Q[i][0] + w * 0.02;
+          ctx.strokeStyle = leftSide ? mixColor(o.light, '#ffffff', 0.35, o.smooth ? 0.25 : 0.5) : mixColor(o.dark, '#000000', 0.3, o.smooth ? 0.2 : 0.45);
+          ctx.lineWidth = lw;
+          ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(Q[i][0], Q[i][1]); ctx.stroke();
+        }
+        ctx.strokeStyle = mixColor(o.dark, '#000000', 0.3, o.smooth ? 0.1 : 0.22);
+        ctx.lineWidth = lw;
+        ctx.beginPath(); Q.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+        ctx.strokeStyle = mixColor(o.light, '#ffffff', 0.3, o.smooth ? 0.08 : 0.16);
+        ctx.lineWidth = lw * 0.8;
+        ctx.beginPath(); Q.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + lw * 1.4) : ctx.moveTo(x, y + lw * 1.4))); ctx.stroke();
+        // cracks: jagged dark lines running down from the upper faces
+        const nc = o.cracks ?? 3;
+        for (let c = 0; c < nc; c++) {
+          const i = 1 + Math.floor(rnd() * (n - 2));
+          let x = pts[i][0] * 0.9 + (rnd() - 0.5) * w * 0.06, y = pts[i][1] + (base - pts[i][1]) * (0.05 + rnd() * 0.25);
+          const len = (base - y) * (0.3 + rnd() * 0.45), steps = 5;
+          ctx.strokeStyle = mixColor(o.dark, '#000000', 0.5, 0.55); ctx.lineWidth = lw * (0.9 + rnd() * 0.8);
+          ctx.beginPath(); ctx.moveTo(x, y);
+          for (let s = 0; s < steps; s++) { x += (rnd() - 0.5) * w * 0.05; y += len / steps; ctx.lineTo(x, y); }
+          ctx.stroke();
+        }
+        const ns = Math.min(320, Math.round((w * h) / 30));
+        for (let i = 0; i < ns; i++) {
+          ctx.fillStyle = rnd() > 0.5 ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.18)';
           ctx.fillRect((rnd() - 0.5) * w, (rnd() - 0.55) * h, Math.max(0.5, w * 0.012 * rnd()), Math.max(0.5, w * 0.012 * rnd()));
         }
         if (o.texture) o.texture(ctx, rnd, w, h);
@@ -10029,9 +10066,22 @@
         ctx.fillRect(-w, h * 0.2, w * 2, h * 0.3);
         ctx.restore();
         path();
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.strokeStyle = mixColor(o.dark, '#000000', 0.45, 0.6);
         ctx.lineWidth = Math.max(0.6, w * 0.01);
+        ctx.lineJoin = 'round';
         ctx.stroke();
+        // a broken-off piece or two lying against its foot
+        if (o.chip !== false && w >= 26) {
+          const side = rnd() < 0.5 ? -1 : 1;
+          [[side * 0.3, 0.3, 0.26], [-side * 0.34, 0.2, 0.16]].forEach(([cx, cw, chh], k) => {
+            if (k && rnd() < 0.35) return;
+            const sw = w * cw, sh = h * chh;
+            ctx.save();
+            ctx.translate(cx * w, base - sh * 0.45);
+            drawRock(ctx, rnd, sw, sh, Object.assign({}, o, { chip: false, n: 6, peak: 0.3 + rnd() * 0.4, sharp: 0.7, flat: 2, cracks: 1, texture: null }));
+            ctx.restore();
+          });
+        }
       }
 
       function woodLimb(ctx, pts, w0, w1, pal, detail, rough = 1) {
@@ -10196,10 +10246,10 @@
         };
 
         if (id === 'st_seiryu') {
-          drawRock(ctx, rnd, w, h, { base: '#5f6b78', light: '#a6b2be', dark: '#232a33', sharp: 0.95, n: 13, jitter: 0.32, texture: veins('rgba(241, 245, 249, 0.75)', 4) });
+          drawRock(ctx, rnd, w, h, { base: '#5f6b78', light: '#b4c0cc', dark: '#1f262f', sharp: 1.05, n: 15, jitter: 0.4, cracks: 5, texture: veins('rgba(241, 245, 249, 0.78)', 4) });
         } else if (id === 'st_ohko') {
           drawRock(ctx, rnd, w, h, {
-            base: '#a8743a', light: '#dcae6f', dark: '#4a2e12', sharp: 0.85, n: 11, jitter: 0.3,
+            base: '#a8743a', light: '#e0b274', dark: '#4a2e12', sharp: 0.7, n: 12, jitter: 0.34, flat: 0.8, cracks: 2,
             texture: (c, r, ww, hh) => {
               for (let i = 0; i < 9; i++) {
                 const x = (r() - 0.5) * ww * 0.7, y = (r() - 0.65) * hh * 0.8, rx = ww * (0.03 + r() * 0.05);
@@ -10212,7 +10262,7 @@
           });
         } else if (id === 'st_lava') {
           drawRock(ctx, rnd, w, h, {
-            base: '#6b1d1d', light: '#a3412f', dark: '#240909', sharp: 0.65, n: 9, smooth: true,
+            base: '#6b1d1d', light: '#a8432f', dark: '#240909', sharp: 0.55, n: 10, smooth: true, flat: 0.88, cracks: 1,
             texture: (c, r, ww, hh) => {
               for (let i = 0; i < 70; i++) {
                 c.beginPath(); c.arc((r() - 0.5) * ww * 0.85, (r() - 0.6) * hh * 0.85, Math.max(0.6, ww * 0.018 * r()), 0, Math.PI * 2);
@@ -10222,7 +10272,7 @@
           });
         } else if (id === 'st_unam') {
           drawRock(ctx, rnd, w, h, {
-            base: '#30363f', light: '#5c6470', dark: '#111418', sharp: 0.5, n: 10, jitter: 0.2,
+            base: '#30363f', light: '#6a7380', dark: '#0e1115', sharp: 0.45, n: 11, jitter: 0.24, flat: 0.74, cracks: 2,
             texture: (c, r, ww, hh) => {
               for (let i = 0; i < 7; i++) {
                 const y = -hh * 0.45 + i * hh * 0.13;
@@ -10236,7 +10286,7 @@
           });
         } else if (id === 'st_mountain') {
           drawRock(ctx, rnd, w, h, {
-            base: '#6b7280', light: '#b2b8c0', dark: '#2a2e33', sharp: 1.5, n: 14, jitter: 0.25, peak: 0.45,
+            base: '#6b7280', light: '#bcc2ca', dark: '#24282d', sharp: 1.5, n: 14, jitter: 0.3, peak: 0.45, cracks: 4,
             texture: (c, r, ww, hh) => {
               c.strokeStyle = 'rgba(0, 0, 0, 0.28)'; c.lineWidth = Math.max(0.6, ww * 0.012);
               for (let i = 0; i < 6; i++) {
@@ -10246,31 +10296,52 @@
             }
           });
         } else if (id === 'st_white') {
-          drawRock(ctx, rnd, w, h, { base: '#d9dce1', light: '#ffffff', dark: '#868d96', sharp: 0.85, n: 10, smooth: true, texture: veins('rgba(100, 116, 139, 0.35)', 3) });
+          drawRock(ctx, rnd, w, h, { base: '#d9dce1', light: '#ffffff', dark: '#7d858f', sharp: 0.62, n: 10, smooth: true, flat: 0.92, cracks: 2, texture: veins('rgba(100, 116, 139, 0.35)', 3) });
         } else if (id === 'st_river') {
           contactShadow(ctx, w, h);
-          [[-0.18, 0.2, 0.25, 0.2, '#8b8f94'], [0.17, 0.27, 0.2, 0.15, '#7c6f64'], [0.02, 0.1, 0.17, 0.15, '#a3a7ab']].forEach(([x, y, rx, ry, c]) => {
-            const cx = x * w, cy = y * h;
-            const g = ctx.createRadialGradient(cx - rx * w * 0.35, cy - ry * h * 0.5, 0, cx, cy, rx * w);
-            g.addColorStop(0, shade(c, 0.45));
-            g.addColorStop(0.6, c);
-            g.addColorStop(1, shade(c, -0.45));
-            ctx.beginPath();
-            ctx.ellipse(cx, cy, rx * w, ry * h, (rnd() - 0.5) * 0.3, 0, Math.PI * 2);
-            ctx.fillStyle = g;
-            ctx.fill();
+          // a little heap of water-worn pebbles: each an uneven rounded shape, speckled, with a soft sheen
+          [[-0.2, 0.2, 0.24, 0.2, '#8b8f94'], [0.2, 0.27, 0.2, 0.15, '#7c6f64'], [0.02, 0.1, 0.17, 0.15, '#a3a7ab'], [-0.02, 0.33, 0.13, 0.1, '#6f7a80'], [0.36, 0.36, 0.08, 0.07, '#9a8f84'], [-0.38, 0.36, 0.07, 0.06, '#b0b4b8']].forEach(([x, y, rx, ry, c]) => {
+            const cx = x * w, cy = y * h, RX = rx * w, RY = ry * h, rot = (rnd() - 0.5) * 0.4, ph = rnd() * 6, N = 18;
+            const P = [];
+            for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, q = 1 + 0.07 * Math.sin(a * 2 + ph) + 0.05 * Math.sin(a * 3 + ph * 2); const ex = Math.cos(a) * RX * q, ey = Math.sin(a) * RY * q * (Math.sin(a) > 0 ? 0.85 : 1); P.push([cx + ex * Math.cos(rot) - ey * Math.sin(rot), cy + ex * Math.sin(rot) + ey * Math.cos(rot)]); }
+            const trace = () => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const p = P[i % N], q = P[(i + 1) % N], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; i ? ctx.quadraticCurveTo(p[0], p[1], mx, my) : ctx.moveTo(mx, my); } ctx.closePath(); };
+            const g = ctx.createRadialGradient(cx - RX * 0.35, cy - RY * 0.5, 0, cx, cy, RX * 1.1);
+            g.addColorStop(0, shade(c, 0.45)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.5));
+            trace(); ctx.fillStyle = g; ctx.fill();
+            ctx.save(); trace(); ctx.clip();
+            for (let i = 0; i < Math.min(60, RX * 1.2); i++) { ctx.fillStyle = rnd() > 0.5 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.2)'; ctx.beginPath(); ctx.arc(cx + (rnd() - 0.5) * RX * 2, cy + (rnd() - 0.5) * RY * 2, Math.max(0.4, RX * 0.03 * rnd()), 0, Math.PI * 2); ctx.fill(); }
+            if (rnd() < 0.6) { ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)'; ctx.lineWidth = Math.max(0.5, RY * 0.07); ctx.beginPath(); ctx.moveTo(cx - RX, cy + (rnd() - 0.5) * RY); ctx.quadraticCurveTo(cx, cy + (rnd() - 0.5) * RY * 1.2, cx + RX, cy + (rnd() - 0.5) * RY); ctx.stroke(); }   // a quartz band
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'; ctx.beginPath(); ctx.ellipse(cx - RX * 0.3, cy - RY * 0.45, RX * 0.35, RY * 0.16, rot - 0.2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            trace(); ctx.strokeStyle = shade(c, -0.65, 0.5); ctx.lineWidth = Math.max(0.5, w * 0.006); ctx.stroke();
           });
         } else if (id === 'st_slate') {
           contactShadow(ctx, w, h);
-          [[0.0, 0.3, 0.86, 0.22], [-0.04, 0.08, 0.66, 0.2], [0.05, -0.12, 0.44, 0.18]].forEach(([x, y, sw, sh]) => {
-            const x0 = (x - sw / 2) * w, x1 = (x + sw / 2) * w, y0 = y * h - sh * h / 2, y1 = y * h + sh * h / 2;
-            ctx.beginPath();
-            ctx.moveTo(x0, y1); ctx.lineTo(x0 + w * 0.02, y0 + h * 0.03); ctx.lineTo(x1 - w * 0.03, y0); ctx.lineTo(x1, y1 - h * 0.02); ctx.closePath();
-            const g = ctx.createLinearGradient(0, y0, 0, y1);
-            g.addColorStop(0, '#6b7280'); g.addColorStop(0.25, '#3f4652'); g.addColorStop(1, '#1f242c');
-            ctx.fillStyle = g; ctx.fill();
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)'; ctx.lineWidth = Math.max(0.5, w * 0.008);
-            for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x0 + w * 0.01, y0 + (y1 - y0) * k / 4); ctx.lineTo(x1 - w * 0.01, y0 + (y1 - y0) * k / 4 + (rnd() - 0.5) * h * 0.02); ctx.stroke(); }
+          // stacked plates of slate: each with a lit top face, a layered broken edge and chipped corners
+          [[0.0, 0.31, 0.86, 0.2, 0.02], [-0.05, 0.1, 0.66, 0.18, -0.03], [0.07, -0.1, 0.46, 0.17, 0.035], [-0.02, -0.27, 0.26, 0.13, -0.02]].forEach(([x, y, sw, sh, tilt]) => {
+            const x0 = (x - sw / 2) * w, x1 = (x + sw / 2) * w, yc = y * h, hh = sh * h;
+            const tY = (px) => yc - hh / 2 + (px - x * w) * tilt, bY = (px) => yc + hh / 2 + (px - x * w) * tilt * 0.6;
+            const N = 9, top = [], bot = [];
+            for (let i = 0; i <= N; i++) { const px = x0 + (x1 - x0) * i / N; top.push([px, tY(px) + (rnd() - 0.5) * hh * 0.1]); bot.push([px + (rnd() - 0.5) * w * 0.01, bY(px) + (rnd() - 0.5) * hh * 0.08]); }
+            top[0][0] += w * 0.02; top[0][1] += hh * 0.2; top[N][0] -= w * 0.025; top[N][1] += hh * 0.12;   // chipped corners
+            const trace = () => { ctx.beginPath(); top.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); for (let i = N; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]); ctx.closePath(); };
+            const g = ctx.createLinearGradient(0, yc - hh / 2, 0, yc + hh / 2);
+            g.addColorStop(0, '#59616d'); g.addColorStop(0.3, '#3a414c'); g.addColorStop(1, '#191d24');
+            trace(); ctx.fillStyle = g; ctx.fill();
+            ctx.save(); trace(); ctx.clip();
+            ctx.beginPath(); top.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));   // the lit top face, seen at a slant
+            for (let i = N; i >= 0; i--) ctx.lineTo(top[i][0] + w * 0.01, top[i][1] + hh * (0.2 + 0.08 * Math.sin(i * 1.7)));
+            ctx.closePath(); ctx.fillStyle = 'rgba(160, 172, 188, 0.55)'; ctx.fill();
+            for (let k = 0; k < 5; k++) {   // thin layers along the broken edge
+              const f = 0.36 + k * 0.13 + (rnd() - 0.5) * 0.05;
+              ctx.strokeStyle = k % 2 ? 'rgba(170, 182, 198, 0.22)' : 'rgba(0, 0, 0, 0.45)'; ctx.lineWidth = Math.max(0.5, hh * 0.035);
+              ctx.beginPath();
+              for (let i = 0; i <= N; i++) { const px = top[i][0], py = top[i][1] + (bot[i][1] - top[i][1]) * f + (rnd() - 0.5) * hh * 0.04; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+              ctx.stroke();
+            }
+            for (let i = 0; i < 26; i++) { ctx.fillStyle = rnd() > 0.5 ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.22)'; ctx.fillRect(x0 + rnd() * (x1 - x0), yc - hh / 2 + rnd() * hh, Math.max(0.5, w * 0.008 * rnd()), Math.max(0.5, w * 0.005 * rnd())); }
+            ctx.restore();
+            trace(); ctx.strokeStyle = 'rgba(8, 10, 14, 0.6)'; ctx.lineWidth = Math.max(0.5, w * 0.007); ctx.lineJoin = 'round'; ctx.stroke();
           });
         } else if (id === 'dw_branch') {
           contactShadow(ctx, w, h);
