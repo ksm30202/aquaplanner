@@ -10777,7 +10777,7 @@
             out.push({ x, lx: x, ly, hwS, hwF: hwS + slope * 0.75 * under, n: 2 });   // refraction narrows the cone under water
           });
         } else if (light.style === 'pendant') {
-          const ly = tank.y - 6, hw0 = tank.w * 0.14, slope = 0.22;
+          const ly = tank.y - 6, hw0 = tank.w * 0.14, slope = 0.7;   // a hanging lamp throws a wide beam: it covers the tank it is rated for, fading softly towards the ends
           const hwS = hw0 + slope * Math.max(0, sY - ly);
           out.push({ x: tank.x + tank.w * 0.5, lx: tank.x + tank.w * 0.5, ly: ly - tank.w * 0.4, hwS, hwF: hwS + slope * 0.75 * under, n: 4 });
         } else {
