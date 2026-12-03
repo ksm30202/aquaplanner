@@ -2253,7 +2253,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r109</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r110</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2427,7 +2427,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r109';
+    window.APP_VERSION = '2026.12.02-r110';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3108,6 +3108,8 @@
         substrateId: 'aqua_soil',
         substrateDepthCm: 5,
         substrateSlopeCm: 0,
+        substrateShape: 'flat',   // shape of the floor across the tank (see terrainProfile)
+        substrateShapeCm: 0,      // how high the mound / terrace rises above the substrate depth
 
         selectedFilterIds: ['eheim_2213'],
         filterPositions: {
@@ -4779,9 +4781,10 @@
       }
       function groundY(tank, ny, nx, restOn, sink = 0, fall = false) {
         groundY.rest = null;
-        const floorY = tank.y + (state._floorNy ?? 0.9) * tank.h;
+        const baseFloorY = tank.y + (state._floorNy ?? 0.9) * tank.h, T = terrainNy(nx) * tank.h;
+        const floorY = baseFloorY - T;   // a mound / terrace raises the ground here
         const want = Math.min(tank.y + tank.h * 0.95, tank.y + ny * tank.h);
-        if (want >= floorY - 1) return Math.min(tank.y + tank.h * 0.97, want + sink);
+        if (want >= floorY - 1) return Math.min(tank.y + tank.h * 0.97, (T && want < baseFloorY ? floorY : want - T) + sink);
         // above the floor: only allowed when resting on a piece of hardscape → sit right on its top (slightly tucked in so it looks tied on)
         // the real top of the art at this x (its outline), falling back to the perch point
         const topAt = (h, X = nx, near = null) => {
@@ -4811,7 +4814,7 @@
           });
           return best;
         };
-        const hits = (restOn || []).map(h => ({ h, y: topAt(h) })).filter(o => o.y !== null && o.y < (state._floorNy ?? 0.9));
+        const hits = (restOn || []).map(h => ({ h, y: topAt(h) })).filter(o => o.y !== null && o.y < floorNyAt(nx));
         if (hits.length) {
           const best = hits.reduce((a, b) => (b.y < a.y ? b : a));
           // how wide the stone / wood is near its top here → an attached rhizome must not stick out past it
@@ -5234,11 +5237,13 @@
         const avg = state.substrateDepthCm, slope = Math.min(state.substrateSlopeCm || 0, avg * 2 - 1);
         const front = Math.max(0.5, avg - slope / 2), back = avg + slope / 2;
         const areaCm2 = dims.w * dims.d;
-        const volL = areaCm2 * avg / 1000;
+        let moundCm = 0;
+        if (terrainOn()) { for (let i = 0; i <= 40; i++) moundCm += terrainNy(i / 40) * 36; moundCm /= 41; }
+        const volL = areaCm2 * avg / 1000 + areaCm2 * 0.6 * moundCm / 1000;
         const needL = volL * 1.1;                     // +10% for settling and rinsing loss
         const kg = needL * cfg.kgPerL;
         const need = cfg.unit === 'L' ? needL : kg;
-        return { sub, cfg, dims, avg, front, back, slope, volL, needL, kg, need, plan: packPlan(need, cfg.packs) };
+        return { sub, cfg, dims, avg, front, back, slope, moundCm, volL, needL, kg, need, plan: packPlan(need, cfg.packs) };
       }
 
       const SUB_USE = {
@@ -5305,12 +5310,33 @@
                   <span>${state.substrateSlopeCm || 0} cm</span>
                 </div>
                 <input id="rngSubSlope" type="range" min="0" max="8" step="1" value="${state.substrateSlopeCm || 0}">
+                <div class="section-label" style="font-size:11.5px; margin-top:8px;">
+                  <span>${L('바닥 모양 (좌우 지형)', 'Floor shape (across the tank)', '底床の形（左右の地形）')}</span>
+                </div>
+                <select id="selSubShape" class="filter-select" style="width:100%;">${SUB_SHAPES.map(k => `<option value="${k}" ${(state.substrateShape || 'flat') === k ? 'selected' : ''}>${subShapeLabel(k)}</option>`).join('')}</select>
+                ${(state.substrateShape || 'flat') !== 'flat' ? `
+                <div class="section-label" style="font-size:11.5px; margin-top:6px;">
+                  <span>${L('둔덕 높이 (바닥재 위로 더 쌓는 높이)', 'Mound height (extra above the substrate)', '盛り上げの高さ（底床の上に足す高さ）')}</span>
+                  <span>${state.substrateShapeCm || 0} cm</span>
+                </div>
+                <input id="rngSubShape" type="range" min="1" max="12" step="1" value="${state.substrateShapeCm || 0}">` : ''}
               </div>
               ${renderSubstrateCalcHTML()}
             ` : ''}
           </div>`;
       }
 
+      function subShapeLabel(k) {
+        return ({
+          flat: () => L('평평하게', 'Flat', 'フラット'),
+          left: () => L('왼쪽 높게 (오른쪽으로 내려가는 경사)', 'High on the left (sloping down to the right)', '左を高く（右へ下る傾斜）'),
+          right: () => L('오른쪽 높게 (왼쪽으로 내려가는 경사)', 'High on the right (sloping down to the left)', '右を高く（左へ下る傾斜）'),
+          island: () => L('가운데 둔덕 (섬 구도)', 'Centre mound (island)', '中央を盛る（アイランド）'),
+          valley: () => L('양쪽 높게 · 가운데 길 (오목 구도)', 'High on both sides · path in the middle (U shape)', '両側を高く・中央に道（凹型）'),
+          terrace_l: () => L('왼쪽 계단 (테라스)', 'Terrace on the left', '左に段（テラス）'),
+          terrace_r: () => L('오른쪽 계단 (테라스)', 'Terrace on the right', '右に段（テラス）')
+        }[k] || (() => k))();
+      }
       function renderSubstrateCalcHTML() {
         const c = substrateCalc();
         if (!c) return '';
@@ -5331,6 +5357,7 @@
             <div><span>${L('바닥 면적', 'Floor area', '底面積')}</span><b>${c.dims.w} × ${c.dims.d} cm</b></div>
             <div><span>${L('두께 (앞 / 평균 / 뒤)', 'Depth (front / avg / back)', '厚さ（前/平均/奥）')}</span><b>${fmt(c.front)} / ${fmt(c.avg)} / ${fmt(c.back)} cm</b></div>
             <div><span>${L('부피', 'Volume', '体積')}</span><b>${fmt(c.volL)} L</b></div>
+            ${c.moundCm > 0 ? `<div style="grid-column:1/-1"><span>${L('둔덕·지형 (위 부피에 포함)', 'Mound / terrain (included above)', '盛り土・地形（上の体積に含む）')}</span><b>${subShapeLabel(state.substrateShape).split(' (')[0]} · ${L('평균', 'avg', '平均')} +${fmt(c.moundCm)} cm</b></div>` : ''}
             <div><span>${L('여유 10% 포함', 'With 10% extra', '余裕10%込み')}</span><b>${fmt(c.needL)} L · ${L('약', '≈', '約')} ${fmt(c.kg)} kg</b></div>
           </div>
           <div class="sub-calc-buy">🛒 ${L('구매 추천', 'Suggested bags', '購入の目安')}: <b>${planTxt}</b></div>
@@ -6122,6 +6149,28 @@
       };
       const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 
+      // 🏔 the floor's shape across the tank (side view): 0 … 1 of the chosen height at nx (0 = left glass … 1 = right glass)
+      const SUB_SHAPES = ['flat', 'left', 'right', 'island', 'valley', 'terrace_l', 'terrace_r'];
+      function terrainProfile(shape, x) {
+        const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+        const ripple = 0.05 * Math.sin(x * 17 + 1.3) + 0.03 * Math.sin(x * 41 + 0.4);   // a raked floor is never perfectly smooth
+        let v = 0;
+        if (shape === 'left') v = 1 - sm(0.02, 0.92, x);
+        else if (shape === 'right') v = sm(0.08, 0.98, x);
+        else if (shape === 'island') v = Math.exp(-Math.pow((x - 0.5) / 0.21, 2));
+        else if (shape === 'valley') v = Math.min(1, 1.12 * (1 - Math.exp(-Math.pow((x - 0.5) / 0.24, 2))));
+        else if (shape === 'terrace_l') v = 0.18 * (1 - x) + 0.82 * (1 - sm(0.36, 0.47, x));
+        else if (shape === 'terrace_r') v = 0.18 * x + 0.82 * sm(0.53, 0.64, x);
+        else return 0;
+        return Math.max(0, v * (1 + ripple));
+      }
+      function terrainOn() { return getSubstrate().id !== 'bare' && state.substrateShape && state.substrateShape !== 'flat' && (state.substrateShapeCm || 0) > 0; }
+      // how much higher the floor is at nx, in tank heights (same scale as the substrate band: 1 cm = 1/36)
+      function terrainNy(nx) {
+        if (!terrainOn()) return 0;
+        return Math.min(0.24, terrainProfile(state.substrateShape, Math.max(0, Math.min(1, nx))) * state.substrateShapeCm / 36);
+      }
+      function floorNyAt(nx) { return (state._floorNy ?? 0.9) - terrainNy(nx); }
       // plants and bottom animals share one ground line a little inside the substrate band, so neither looks perched on top of it
       function groundSinkN() {
         if (getSubstrate().id === 'bare' || state._floorNy == null) return 0;
@@ -6131,6 +6180,7 @@
         const hard = state._hardNorm || [];
         return {
           floor: (state._floorNy ?? (getSubstrate().id === 'bare' ? 0.985 : Math.max(0.76, 0.94 - state.substrateDepthCm / 42))) + groundSinkN(),
+          floorAt(nx) { return this.floor - terrainNy(nx); },   // the ground under nx (mounds and terraces)
           hard,
           caves: hard.filter(x => x.cave),
           bask: hard.filter(x => x.bask),
@@ -6180,9 +6230,9 @@
         }
         if (kind === 'cave' && env.caves.length) {
           const c = env.caves[Math.floor(Math.random() * env.caves.length)];
-          return { x: c.cx + (Math.random() - 0.5) * c.half * 0.5, y: env.floor, surface: 'floor', hide: true };
+          { const x = c.cx + (Math.random() - 0.5) * c.half * 0.5; return { x, y: env.floorAt(x), surface: 'floor', hide: true }; }
         }
-        return { x: clampN(ent.nx + (Math.random() - 0.5) * 2 * range, 0.05, 0.95), y: env.floor, surface: 'floor' };
+        { const x = clampN(ent.nx + (Math.random() - 0.5) * 2 * range, 0.05, 0.95); return { x, y: env.floorAt(x), surface: 'floor' }; }
       }
 
       function schoolCenterX(ent) {
@@ -6194,7 +6244,7 @@
       function nearestSunkPellet(ent, env, range) {
         let best = null, bd = range;
         state.pellets.forEach(p => {
-          if (p.ny < env.floor - 0.03) return;
+          if (p.ny < env.floorAt(p.nx) - 0.03) return;
           const d = Math.hypot(p.nx - ent.nx, p.ny - ent.ny);
           if (d < bd) { bd = d; best = p; }
         });
@@ -6205,7 +6255,7 @@
         if (getSubstrate().id === 'bare' || Math.random() > 0.25) return;
         const dims = getTankDims();
         const nose = ent.nx + ent.facing * (ent.sp.sizeCm / dims.w) * 0.45;
-        state.particles.push({ nx: nose + (Math.random() - 0.5) * 0.01, ny: env.floor - 0.004, vx: (Math.random() - 0.5) * 0.0012, vy: -0.0016 - Math.random() * 0.0018, life: 1 });
+        state.particles.push({ nx: nose + (Math.random() - 0.5) * 0.01, ny: env.floorAt(ent.nx) - 0.004, vx: (Math.random() - 0.5) * 0.0012, vy: -0.0016 - Math.random() * 0.0018, life: 1 });
         if (state.particles.length > 120) state.particles.shift();
       }
 
@@ -6214,7 +6264,7 @@
         const sp = ent.sp;
         const noct = NOCTURNAL_HABITS.has(h);
         const act = env.lit ? (noct ? 0.45 : 1) : (noct ? 1.5 : 0.45);
-        const floor = env.floor;
+        const floor = env.floorAt(ent.nx), fAt = (x) => env.floorAt(x);   // the ground here, and under a target
         ent.timer = (ent.timer ?? 0) - (dt / 60) * act;
         ent.alpha = ent.alpha ?? 1;
         const fadeIn = () => { ent.alpha = Math.min(1, ent.alpha + 0.03 * dt); };
@@ -6227,7 +6277,7 @@
           ent.mode = 'feed';
           ent.surface = 'floor';
           ent.tx = pellet.nx;
-          ent.ty = floor;
+          ent.ty = fAt(ent.tx);
           fadeIn();
           stepToward(ent, (h === 'snail' ? 0.0005 : (h === 'hopper' ? 0.006 : 0.0022)) * Math.max(0.6, act), dt);
           if (Math.hypot(pellet.nx - ent.nx, pellet.ny - ent.ny) < 0.03) {
@@ -6242,7 +6292,7 @@
           if (!state._poops.includes(q) || q.life <= 0) { ent.poop = null; ent.poopLook = 120; }
           else {
             q.by = ent.key;
-            ent.mode = 'feed'; ent.surface = 'floor'; ent.tx = q.nx; ent.ty = floor;
+            ent.mode = 'feed'; ent.surface = 'floor'; ent.tx = q.nx; ent.ty = fAt(ent.tx);
             fadeIn();
             stepToward(ent, (h === 'snail' ? 0.0005 : 0.0018) * Math.max(0.6, act), dt);
             if (Math.hypot(q.nx - ent.nx, q.ny - ent.ny) < 0.03) {
@@ -6281,7 +6331,7 @@
             if (ent.mode === 'gulp') {
               ent.surface = 'swim';
               if (stepToward(ent, 0.006, dt)) {
-                if (ent.ty < surfNy() + 0.12) { ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.1, 0.05, 0.95); ent.ty = floor; }
+                if (ent.ty < surfNy() + 0.12) { ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.1, 0.05, 0.95); ent.ty = fAt(ent.tx); }
                 else { ent.mode = 'pause'; ent.timer = 1; ent.surface = 'floor'; }
               }
               break;
@@ -6299,7 +6349,7 @@
               if (ent.timer <= 0) { ent.mode = 'pause'; ent.timer = 0.4 + Math.random(); }
             } else if (ent.timer <= 0) {
               ent.tx = clampN(schoolCenterX(ent) + (Math.random() - 0.5) * 0.25, 0.05, 0.95);
-              ent.ty = floor;
+              ent.ty = fAt(ent.tx);
               ent.mode = 'move';
             }
             break;
@@ -6343,7 +6393,7 @@
               if (env.caves.length && env.lit && Math.random() < 0.25) setTarget(ent, targetFor('cave', env, ent));
               else {
                 const low = Math.random() < 0.5;
-                setTarget(ent, { x: schoolCenterX(ent) + (Math.random() - 0.5) * 0.3, y: low ? floor : floor - 0.05 - Math.random() * 0.22, surface: low ? 'floor' : 'swim' });
+                { const x = schoolCenterX(ent) + (Math.random() - 0.5) * 0.3, fl = fAt(x); setTarget(ent, { x, y: low ? fl : fl - 0.05 - Math.random() * 0.22, surface: low ? 'floor' : 'swim' }); }
               }
               ent.mode = 'move';
             } else fadeIn();
@@ -6406,7 +6456,7 @@
             } else if (ent.timer <= 0) {
               const k = pickSurface(env, env.lit ? { cave: 4, floor: 1 } : { floor: 4, cave: 0.3 });
               const tg = targetFor(k, env, ent, env.lit ? 0.15 : 0.45);
-              if (snake && !tg.hide) { tg.y = floor - Math.random() * 0.3; tg.surface = tg.y >= floor - 0.01 ? 'floor' : 'swim'; }
+              if (snake && !tg.hide) { const fl = fAt(tg.x); tg.y = fl - Math.random() * 0.3; tg.surface = tg.y >= fl - 0.01 ? 'floor' : 'swim'; }
               setTarget(ent, tg);
               ent.mode = 'move';
             }
@@ -6489,9 +6539,9 @@
               const tg = targetFor(pickSurface(env, { floor: 2, wall: 3, rock: 2 }), env, ent, 0.25);
               const cur = ent.surface && ent.surface !== 'swim' ? ent.surface : 'floor';
               const path = [];
-              if ((onWall(cur) && tg.surface !== cur) || (cur === 'rock' && tg.surface !== 'rock')) path.push({ x: ent.nx, y: floor, travel: cur });
-              if (onWall(tg.surface) && tg.surface !== cur) path.push({ x: tg.x, y: floor, travel: 'floor' });
-              if (tg.surface === 'rock') path.push({ x: tg.x, y: floor, travel: 'floor' });
+              if ((onWall(cur) && tg.surface !== cur) || (cur === 'rock' && tg.surface !== 'rock')) path.push({ x: ent.nx, y: fAt(ent.nx), travel: cur });
+              if (onWall(tg.surface) && tg.surface !== cur) path.push({ x: tg.x, y: fAt(tg.x), travel: 'floor' });
+              if (tg.surface === 'rock') path.push({ x: tg.x, y: fAt(tg.x), travel: 'floor' });
               path.push({ x: tg.x, y: tg.y, travel: onWall(tg.surface) ? tg.surface : 'floor' });
               const first = path.shift();
               ent.tx = first.x; ent.ty = first.y; ent.surface = first.travel; ent.path = path;
@@ -6549,7 +6599,7 @@
               ent.surface = 'swim';
               if (stepToward(ent, (sp.flippers ? 0.0022 : 0.0015) * Math.max(0.5, act), dt)) {
                 if (ent.ty >= floor - 0.03) { ent.mode = 'rest'; ent.surface = 'floor'; ent.timer = 3 + Math.random() * 8; }
-                else { ent.mode = 'swim'; ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.2, 0.06, 0.94); ent.ty = floor; }
+                else { ent.mode = 'swim'; ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.2, 0.06, 0.94); ent.ty = fAt(ent.tx); }
               }
               break;
             }
@@ -6559,7 +6609,7 @@
               break;
             }
             ent.surface = 'floor';
-            if (ent.ny < floor - 0.03) { ent.mode = 'swim'; ent.tx = ent.nx; ent.ty = floor; break; }
+            if (ent.ny < floor - 0.03) { ent.mode = 'swim'; ent.tx = ent.nx; ent.ty = fAt(ent.tx); break; }
             if (ent.timer <= 0) {
               const r = Math.random();
               const baskP = (sp.bask || 0) * (env.lit ? 1 : 0);
@@ -6574,14 +6624,14 @@
                 ent.mode = 'climb';
               } else if (r < baskP + 0.25) { ent.mode = 'breathe'; ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.2, 0.06, 0.94); ent.ty = surfNy() + 0.02; }
               else if (r < baskP + 0.6) { ent.mode = 'swim'; ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.6, 0.06, 0.94); ent.ty = floor - 0.05 - Math.random() * Math.max(0.05, floor - surfNy() - 0.12); }
-              else { ent.mode = 'walk'; ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.3, 0.06, 0.94); ent.ty = floor; }
+              else { ent.mode = 'walk'; ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.3, 0.06, 0.94); ent.ty = fAt(ent.tx); }
             }
             break;
           }
           case 'walker': {
             if (ent.mode === 'swim') {
               ent.surface = 'swim';
-              if (stepToward(ent, 0.0012, dt)) { ent.mode = 'sink'; ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.1, 0.05, 0.95); ent.ty = floor; }
+              if (stepToward(ent, 0.0012, dt)) { ent.mode = 'sink'; ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.1, 0.05, 0.95); ent.ty = fAt(ent.tx); }
               break;
             }
             if (ent.mode === 'sink') {
@@ -6681,20 +6731,20 @@
             else {
               q.hold -= dt; q.grow = Math.min(1, q.grow + dt / 90);
               placeAtVent(q, q.ent);
-              q.ny = Math.max(surfNy() + 0.01, Math.min(floorNy - 0.004, q.ny));
+              q.ny = Math.max(surfNy() + 0.01, Math.min(floorNy - terrainNy(q.nx) - 0.004, q.ny));
               q.rot = q.face * (0.55 + Math.sin(q.ent.phase * 0.7 + q.seed) * 0.25);   // trails back and sways with the swimming
               if (q.hold <= 0) { q.ent = null; q.grow = 1; }
               return;
             }
           }
-          if (q.ny < floorNy - 0.006) {
+          if (q.ny < floorNy - terrainNy(q.nx) - 0.006) {
             const fw = flowAt(q.nx, q.ny);
-            q.ny = Math.min(floorNy - 0.004, q.ny + (q.vy + fw.vy * 0.0016) * dt);
+            q.ny = Math.min(floorNy - terrainNy(q.nx) - 0.004, q.ny + (q.vy + fw.vy * 0.0016) * dt);
             q.nx += (Math.sin(performance.now() * 0.002 + q.seed) * 0.00012 + fw.vx * 0.0016) * dt;
             q.rot += (Math.sin(performance.now() * 0.003 + q.seed) * 0.004 - q.rot * 0.01) * dt;
             if (q.nx < 0.01 || q.nx > 0.99) { q.nx = Math.max(0.01, Math.min(0.99, q.nx)); }
           } else {                           // on the bottom: lies there a while, then works into the mulm
-            q.ny = Math.min(q.ny, floorNy - 0.004); q.settled = true;
+            q.ny = Math.min(q.ny, floorNy - terrainNy(q.nx) - 0.004); q.settled = true;
             q.rot += (Math.PI / 2 * (q.seed > 3 ? 1 : -1) - q.rot) * 0.05 * dt;   // strings lie down flat
             q.life -= 0.0011 * dt;
           }
@@ -6766,10 +6816,11 @@
         const hasBenthic = state.entities.some(e => HABIT_BY_SHAPE[e.sp.shape]);
 
         state.pellets.forEach(p => {
-          if (p.ny < floorNy - 0.01) {
+          const fl = floorNy - terrainNy(p.nx);   // sinks onto the mound where there is one
+          if (p.ny < fl - 0.01) {
             p.ny += p.vy * dt;
             p.nx += Math.sin(performance.now() * 0.004 + p.ny * 20) * 0.0003 * dt;
-          } else p.ny = floorNy;
+          } else p.ny = fl;
         });
 
         state.particles.forEach(pt => {
@@ -6791,6 +6842,10 @@
           ent.phase += 0.09 * dt * rl * (ent.phaseRate ?? 1) * (ent.wiggle ?? 1) * (stl ? stl.beat * ((rl > 1 ? 0.8 : 0.55) + 0.9 * Math.min(1.4, ent._sn || 0)) : 1);
           if (ent.habit) {
             updateBenthic(ent, env, dt);
+            if (terrainOn()) {   // on a mound / terrace: walk over the ground, never through it
+              const g = env.floorAt(ent.nx);
+              if (ent.ny > g || (ent.surface === 'floor' && ent.ny > g - 0.015)) ent.ny = g;
+            }
             return;
           }
           ent.alpha = 1;
@@ -6852,7 +6907,7 @@
           ent.ny += vy + fw.vy * 0.0011 * susc * dt;
           if (ent.nx < 0.07) { ent.nx = 0.07; ent.angle = Math.atan2(Math.sin(ent.angle), Math.abs(Math.cos(ent.angle))); }
           else if (ent.nx > 0.93) { ent.nx = 0.93; ent.angle = Math.atan2(Math.sin(ent.angle), -Math.abs(Math.cos(ent.angle))); }
-          const minY = surfNy() + 0.08, maxY = floorNy - 0.06;
+          const minY = surfNy() + 0.08, maxY = floorNy - terrainNy(ent.nx) - 0.06;
           if (ent.ny < minY) { ent.ny = minY; ent.angle = Math.atan2(Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); }
           else if (ent.ny > maxY) { ent.ny = maxY; ent.angle = Math.atan2(-Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); }
           if (Math.abs(vx) > 0.00005) ent.facing = vx >= 0 ? 1 : -1;
@@ -10591,33 +10646,58 @@
         drawFiltersIn2D(ctx, tank);
         if (NATURAL) nvCurrents(ctx, tank, nvSurfSources(tank), nvNow);
 
+        let subPaint = null, subHpx = 0;   // subPaint(ctx, x0, y0, x1, y1): the substrate's surface texture in a box (heaped around stones)
         if (sub.id !== 'bare') {
           const subH = Math.min(tank.h * 0.24, Math.max(12, (state.substrateDepthCm / 36) * tank.h));
           const subY = tank.y + tank.h - subH;
           state._floorNy = (subY - tank.y) / tank.h + 0.008;
+          subHpx = subH;
+          // a shaped floor (mound / terrace): the band grows up to the highest point and is cut along the ground line
+          const terr = terrainOn(), tN = 64;
+          const tops = terr ? Array.from({ length: tN + 1 }, (_, i) => subY - terrainNy(i / tN) * tank.h) : null;
+          const raise = terr ? Math.max(0, ...tops.map(y => subY - y)) : 0;
+          const subY2 = subY - raise, subH2 = subH + raise;
+          if (terr) {
+            ctx.save(); ctx.beginPath(); ctx.moveTo(tank.x, tank.y + tank.h);
+            tops.forEach((y, i) => ctx.lineTo(tank.x + tank.w * i / tN, y));
+            ctx.lineTo(tank.x + tank.w, tank.y + tank.h); ctx.closePath(); ctx.clip();
+          }
           const subIm = REAL_FX && REAL_SUB[sub.id] ? realImg(REAL_SUB[sub.id]) : null;
           if (subIm) {   // photo sand, repeated sideways; its grainy top edge rises a little above the floor line
-            const th = subH * 1.12, tw = th * subIm.naturalWidth / subIm.naturalHeight;
-            ctx.save(); ctx.beginPath(); ctx.rect(tank.x, subY - subH * 0.2, tank.w, subH * 1.2); ctx.clip();
+            const th = subH * 1.12, tw = th * subIm.naturalWidth / subIm.naturalHeight, IW = subIm.naturalWidth, IH = subIm.naturalHeight;
+            ctx.save(); ctx.beginPath(); ctx.rect(tank.x, subY2 - subH * 0.2, tank.w, subH2 * 1.2); ctx.clip();
             for (let x = tank.x; x < tank.x + tank.w; x += tw - 0.5) ctx.drawImage(subIm, x, tank.y + tank.h - th, tw, th);
+            for (let yb = tank.y + tank.h - th * 0.75; yb > subY2 - th * 0.1; yb -= th * 0.75 - 0.5)   // a mound: more sand above (without the grainy edge)
+              for (let x = tank.x; x < tank.x + tank.w; x += tw - 0.5) ctx.drawImage(subIm, 0, IH * 0.25, IW, IH * 0.75, x, yb - th * 0.75, tw, th * 0.75);
             ctx.restore();
-            if (NATURAL && isLit) nvCaustics(ctx, tank, subY - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvT, nvAg, nvL);
+            subPaint = (g, x0, y0, x1, y1) => { for (let yb = y0; yb < y1; yb += th * 0.5 - 0.5) for (let x = x0 - ((x0 - tank.x) % tw); x < x1; x += tw - 0.5) g.drawImage(subIm, 0, IH * 0.22, IW, IH * 0.5, x, yb, tw, th * 0.5); };
+            if (NATURAL && isLit) nvCaustics(ctx, tank, subY2 - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvT, nvAg, nvL);
           } else if (NATURAL) {
             const m = ctx.getTransform(), dpr = Math.min(3, Math.max(1, Math.round(Math.hypot(m.a, m.b) * 2) / 2));
-            ctx.drawImage(nvSubstrate(sub, tank.w, subH, dpr), tank.x, subY, tank.w, subH);
-            if (isLit) nvCaustics(ctx, tank, subY - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvT, nvAg, nvL);
+            const cN = nvSubstrate(sub, tank.w, subH2, dpr);
+            ctx.drawImage(cN, tank.x, subY2, tank.w, subH2);
+            subPaint = (g, x0, y0, x1, y1) => { const sy = Math.max(2, subH2 * 0.42 - (y1 - y0) / 2), sh = Math.min(subH2 - sy, y1 - y0); g.drawImage(cN, Math.max(0, (x0 - tank.x)) * dpr, sy * dpr, (x1 - x0) * dpr, sh * dpr, x0, y0, x1 - x0, y1 - y0); };
+            if (isLit) nvCaustics(ctx, tank, subY2 - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvT, nvAg, nvL);
           } else {
           ctx.fillStyle = sub.color;
-          ctx.fillRect(tank.x, subY, tank.w, subH);
+          ctx.fillRect(tank.x, subY2, tank.w, subH2);
           ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
-          ctx.fillRect(tank.x, subY, tank.w, 2);
+          if (terr) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 4; ctx.beginPath(); tops.forEach((y, i) => (i ? ctx.lineTo(tank.x + tank.w * i / tN, y) : ctx.moveTo(tank.x, y))); ctx.stroke(); }
+          else ctx.fillRect(tank.x, subY, tank.w, 2);
           ctx.fillStyle = sub.grain;
-          for (let i = 0; i < 65; i++) {
+          const nG = terr ? Math.round(65 * subH2 / subH) : 65;
+          for (let i = 0; i < nG; i++) {
             const gx = tank.x + ((i * 53) % Math.max(10, Math.floor(tank.w - 6))) + 3;
-            const gy = subY + ((i * 29) % Math.max(6, Math.floor(subH - 4))) + 3;
+            const gy = subY2 + ((i * 29) % Math.max(6, Math.floor(subH2 - 4))) + 3;
             ctx.fillRect(gx, gy, 2.2, 1.8);
           }
+          subPaint = (g, x0, y0, x1, y1) => {
+            g.fillStyle = sub.color; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+            g.fillStyle = sub.grain;
+            for (let i = 0; i < Math.max(2, Math.round((x1 - x0) / 9)); i++) g.fillRect(x0 + ((i * 37) % Math.max(4, Math.floor(x1 - x0 - 3))) + 1, y0 + (y1 - y0) * (0.45 + ((i * 13) % 5) * 0.1), 2.2, 1.8);
+          };
           }
+          if (terr) ctx.restore();
         }
 
         photo._tank = { w: tank.w, h: tank.h };
@@ -10664,6 +10744,15 @@
             };
           }
           if (TOP_IDS.has(def.id)) toppers.push({ id: def.id, px, centerY, fx, itemW, itemH, uid: item.uid });
+          // stones and wood sit IN the substrate: a little sand is heaped over their base (its footprint from the art's outline)
+          let heap = null;
+          if (hullRel && (def.id.startsWith('st_') || def.id.startsWith('dw_'))) {
+            const maxY = Math.max(...hullRel.map(q => q[1])), foot = hullRel.filter(q => q[1] > maxY - itemH * (def.id.startsWith('dw_') ? 0.05 : 0.1));
+            let lo = Math.min(...foot.map(q => q[0])), hi = Math.max(...foot.map(q => q[0]));
+            const cap = itemW * (def.id.startsWith('dw_') ? 0.35 : 0.8);   // spread wood roots: only the main foot gets sand
+            if (hi - lo > cap) { const m = (lo + hi) / 2; lo = m - cap / 2; hi = m + cap / 2; }
+            if (hi - lo > 2) heap = { x0: px + lo, x1: px + hi, y: baseY + maxY };
+          }
           hardDraws.push(() => {   // drawn later, between the background plants and the rest (see the plant loop)
           if (NATURAL && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id)) nvContactShadow(ctx, px, baseY - 1, itemW * 0.8, isLit);   // natural view: soft shadow where it meets the floor
           ctx.save();
@@ -10676,6 +10765,26 @@
           ctx.translate(0, centerY - baseY);
           drawHardscapeCached(ctx, def.id, itemW, itemH, item.uid);
           ctx.restore();
+          if (heap && subPaint) {
+            const w = heap.x1 - heap.x0, pad = w * 0.22 + 3, hh = Math.min(w * 0.16, itemH * 0.1, 3 + subHpx * 0.4);
+            const L = heap.x0 - pad, R = heap.x1 + pad, yb = heap.y + 2, top = yb - hh, cx = (heap.x0 + heap.x1) / 2;
+            const tY = (x) => -terrainNy((x - tank.x) / tank.w) * tank.h, t0 = tY(cx), dL = tY(L) - t0, dR = tY(R) - t0;   // follow a sloped floor at the ends
+            ctx.save();
+            ctx.beginPath(); ctx.moveTo(L, yb + 4 + dL);
+            ctx.bezierCurveTo(L + pad * 0.6, yb + dL, heap.x0 + w * 0.05, top, heap.x0 + w * 0.3, top + hh * 0.1);
+            ctx.quadraticCurveTo(cx, top - hh * 0.12, heap.x1 - w * 0.3, top + hh * 0.08);
+            ctx.bezierCurveTo(heap.x1 - w * 0.05, top, R - pad * 0.6, yb + dR, R, yb + 4 + dR);
+            for (let i = 1; i < 12; i++) { const x = R - (R - L) * i / 12; ctx.lineTo(x, yb + 4 + tY(x) - t0); }   // back along the ground
+            ctx.closePath(); ctx.clip();
+            const yTop = top - hh * 0.2, yBot = yb + 9 + Math.max(dL, dR);
+            subPaint(ctx, L, Math.min(yTop, yb + Math.min(dL, dR)), R, yBot);
+            if (NATURAL) {   // lit like the floor around it: brighter on top, fading into the ground
+              const gr = ctx.createLinearGradient(0, top - hh * 0.2, 0, yb + 4);
+              gr.addColorStop(0, isLit ? 'rgba(255,244,220,0.16)' : 'rgba(255,255,255,0.05)'); gr.addColorStop(1, 'rgba(255,244,220,0)');
+              ctx.fillStyle = gr; ctx.fillRect(L, yTop, R - L, yBot - yTop);
+            }
+            ctx.restore();
+          }
           });
           itemBounds.push({
             uid: item.uid, x: px - itemW * 0.42, y: centerY - itemH * 0.5, w: itemW * 0.84, h: itemH * 0.97,
@@ -10875,7 +10984,7 @@
           const look = sexLook(ent, ageNow);
           const fishLen = Math.max(ent.sp.cat === 'turtle' ? 16 : (ageNow != null && ageNow < 0 ? 3 : 7), (ent.sp.sizeCm * fishSizeFrac(ent.sp, ageNow) * look.scale / tankDimsCm.w) * tank.w);
           // benthic animals rest their belly / foot on the surface they sit on
-          const onSurface = ent.habit && (ent.surface !== 'swim' || ent.ny > floorNyNow - 0.03);
+          const onSurface = ent.habit && (ent.surface !== 'swim' || ent.ny > floorNyNow - terrainNy(ent.nx) - 0.03);
           const lift = onSurface ? (BELLY_LIFT[ent.sp.shape] ?? 0.1) * fishLen : 0;
           const tilt = ent.tilt || 0;
           const face = ent.facing < 0 ? -1 : 1;
@@ -10891,7 +11000,7 @@
           const fv = Math.sign(ent._fv || face) * Math.max(0.14, Math.abs(ent._fv));
 
           {   // a soft shadow on the bottom when swimming low (fades with height)
-            const fy = tank.y + floorNyNow * tank.h, gap = fy - py;
+            const fy = tank.y + (floorNyNow - terrainNy(ent.nx)) * tank.h, gap = fy - py;
             if (ent.sp.cat !== 'turtle' && gap > -2 && gap < tank.h * 0.3 && (ent.alpha ?? 1) > 0.3) {
               const k = 1 - Math.max(0, gap) / (tank.h * 0.3);
               ctx.save(); ctx.globalAlpha = 0.32 * k * (ent.alpha ?? 1);
@@ -12338,7 +12447,7 @@
       // =========================================================================
       // 10-D. HISTORY (multi-step undo / redo of layout & equipment)
       // =========================================================================
-      const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm',
+      const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
         'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel',
         'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'customW', 'customD', 'customH'];
       const hist = { undo: [], redo: [], last: null };
@@ -12641,6 +12750,7 @@
         state.waterLevel = 1;
         state.wavePumpId = 'none';
         state.lightSpots = null; state.airStone = 'round';
+        state.substrateShape = 'flat'; state.substrateShapeCm = 0;
         Object.assign(state, JSON.parse(JSON.stringify(p.cfg)));
         state.prevSubstrateId = null;
         state.hardscapeItems = p.hard.map(([hid, size, nx, ny]) => ({ uid: nextUid('hs'), id: hid, size, nx, ny: ny ?? (FLOAT_IDS.has(hid) ? 0.15 : 0.85) }));
@@ -15566,8 +15676,13 @@
             if (adv) adv.outerHTML = renderTankAdviceHTML();
           }
           // Sliders: recalc only while dragging (re-rendering would kill the drag on mobile); full re-render on 'change'
-          if (e.target.id === 'rngSubDepth' || e.target.id === 'rngSubSlope') {
-            if (e.target.id === 'rngSubDepth') state.substrateDepthCm = Number(e.target.value); else state.substrateSlopeCm = Number(e.target.value);
+          if (e.target.id === 'selSubShape') {
+            state.substrateShape = SUB_SHAPES.includes(e.target.value) ? e.target.value : 'flat';
+            if (state.substrateShape !== 'flat' && !(state.substrateShapeCm > 0)) state.substrateShapeCm = 4;
+            recalcAndRenderAll(true); return;
+          }
+          if (e.target.id === 'rngSubDepth' || e.target.id === 'rngSubSlope' || e.target.id === 'rngSubShape') {
+            if (e.target.id === 'rngSubDepth') state.substrateDepthCm = Number(e.target.value); else if (e.target.id === 'rngSubShape') state.substrateShapeCm = Number(e.target.value); else state.substrateSlopeCm = Number(e.target.value);
             recalcAndRenderAll(false);
             const box = document.querySelector('.sub-calc');
             if (box) box.outerHTML = renderSubstrateCalcHTML();
@@ -15597,7 +15712,7 @@
           if (e.target.id === 'selOverheadOut') { state.filterPositions.overhead_outflow = e.target.value; drawFlowBlueprintDiagram(); }
           if (e.target.id === 'selSumpIn') { state.filterPositions.sump_intake = e.target.value; drawFlowBlueprintDiagram(); }
           if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; drawFlowBlueprintDiagram(); }
-          if (['rngSubDepth', 'rngSubSlope', 'rngLightBright', 'rngCo2Bps'].includes(e.target.id)) renderControlTab();
+          if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngLightBright', 'rngCo2Bps'].includes(e.target.id)) renderControlTab();
         });
 
         const toggleTimeBar = (open) => {
@@ -16046,7 +16161,7 @@
 
         document.getElementById('btnResetTank').addEventListener('click', () => {
           const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
-            'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
+            'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
             'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'nightMode', 'lightForceOn', 'zoom', 'wavePumpId', 'wavePump'];
           const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
           setEmptyTank();
@@ -16142,7 +16257,7 @@
         try {
           const json = JSON.stringify({
                 lang: state.lang, tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
-                substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
+                substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, substrateShape: state.substrateShape, substrateShapeCm: state.substrateShapeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
                 plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightForceOn: state.lightForceOn, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
@@ -16201,7 +16316,7 @@
       // =========================================================================
       // 🔗 SHARE LINK — the setup travels in the address (#s=...), nothing is uploaded anywhere
       // =========================================================================
-      const SHARE_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'selectedFilterIds', 'filterPositions',
+      const SHARE_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions',
         'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump', 'lightSpots', 'airStone'];
       const r3 = (v) => Math.round((v || 0) * 1000) / 1000;
       function buildSharePayload() {
