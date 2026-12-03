@@ -869,10 +869,6 @@
     .fs-chip.on { border-color: #7dd3fc; background: rgba(14, 116, 180, 0.7); color: #fff; }
     .fs-info { position: absolute; top: calc(var(--fs-toph, 36px) + 16px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 196px; border-radius: 14px; overflow: hidden; }
     .fs-info:not(.open) { width: auto; }
-    /* wide screens: the tank info sits on the top line, beside the view / close buttons, and opens downwards from there */
-    .fs-hud.roomy .fs-info { top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(156px + env(safe-area-inset-right, 0px)); z-index: 3; }
-    .fs-hud.roomy .fs-info-head { min-height: var(--fs-chip); padding-top: 0; padding-bottom: 0; }
-    .fs-hud.roomy .fs-top { right: calc(284px + env(safe-area-inset-right, 0px)); }
     .fs-info-head { display: flex; width: 100%; align-items: center; gap: 6px; padding: 8px 12px; background: none; border: 0; color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
     .fs-info-head i { margin-left: auto; font-style: normal; opacity: 0.7; font-size: 11px; }
     .fs-info-body { padding: 0 12px 10px; display: grid; gap: 5px; }
@@ -895,6 +891,13 @@
     .fs-hud.compact .fs-tab span { font-size: 17px; }
     .fs-hud.compact .fs-chip { padding: 0 10px; }
     .fs-hud.narrow .fs-sim em, .fs-hud.narrow .fs-hide-n { display: none; }
+    .fs-hud.tight .fs-hide-n { display: none; }
+    .fs-hud.tight .fs-top { gap: 4px; }
+    .fs-hud.tight .fs-top .fs-chip { padding: 0 9px; gap: 4px; }
+    .fs-hud.tight2 .fs-hide-t { display: none; }
+    .fs-hud.tight3 .fs-hide-i { display: none; }
+    .fs-hud.tight3 .fs-top { gap: 3px; font-size: 11px; }
+    .fs-hud.tight3 .fs-top .fs-chip { padding: 0 6px; gap: 3px; }
     .fs-hud.narrow .fs-tab { min-width: 0; flex: 1 1 0; padding: 0 2px; }
     .fs-hud.narrow .fs-tabs { flex: 1 1 auto; }
     .fs-hud.narrow .fs-sim .fs-chip { padding: 0 10px; }
@@ -4623,7 +4626,7 @@
       function fsInfoOpen() {
         if (state._fsInfo != null) return state._fsInfo;
         const h = document.getElementById('fsHud');
-        return !!state._fsEdit && h.offsetWidth >= 900 && h.offsetHeight >= 560;   // closed while just watching
+        return h.offsetWidth >= 900 && h.offsetHeight >= 560;
       }
       function renderFsHud() {
         if (!fsOn()) return;
@@ -4643,12 +4646,12 @@
         const lightTxt = document.getElementById('lightStatusBadge').textContent || '💡';
         set('fsTop', `
           <button type="button" class="fs-chip fs-glass" data-fs-act="time" title="${L('시간', 'Time', '時間')}"><span class="rt-dot ${live ? '' : 'off'}"></span>Day ${tc.day} · ${String(tc.hh).padStart(2, '0')}:${String(tc.mm).padStart(2, '0')}</button>
-          <button type="button" class="fs-chip fs-glass" data-fs-act="report">🌡️ <b>${c.temp}°C</b></button>
+          <button type="button" class="fs-chip fs-glass" data-fs-act="report"><span class="fs-hide-i">🌡️ </span><b>${c.temp}°C</b></button>
           <button type="button" class="fs-chip fs-glass" data-fs-act="report">pH <b>${c.ph}</b></button>
-          <button type="button" class="fs-chip fs-glass ${o2 && o2 < 5.5 ? 'warn' : ''}" data-fs-act="report">💧 O₂ <b>${o2}</b><span class="fs-hide-n">mg/L</span></button>
+          <button type="button" class="fs-chip fs-glass ${o2 && o2 < 5.5 ? 'warn' : ''}" data-fs-act="report"><span class="fs-hide-i">💧 </span>O₂ <b>${o2}</b><span class="fs-hide-n">mg/L</span></button>
           <button type="button" class="fs-chip fs-glass ${chem[2]}" data-fs-act="report">${chem[0]} <b>${chem[1]}</b></button>
           <button type="button" class="fs-chip fs-glass ${nb ? 'bad' : (nw ? 'warn' : 'ok')}" data-fs-act="report">${nb ? `🚨 ${L('위험', 'Alert', '危険')} ${nb}` : (nw ? `⚠️ ${L('주의', 'Check', '注意')} ${nw}` : `💚 ${L('건강함', 'Healthy', '良好')}`)}</button>
-          <button type="button" class="fs-chip fs-glass" data-fs-act="light" title="${L('조명', 'Light', '照明')}">${lightTxt}</button>`);
+          <button type="button" class="fs-chip fs-glass" data-fs-act="light" title="${L('조명', 'Light', '照明')}">${(() => { const m = lightTxt.match(/^(\S+)\s+(.*)$/); return m ? `${m[1]} <span class="fs-hide-t">${m[2]}</span>` : lightTxt; })()}</button>`);
         // tank info card: counts by kind
         const g = { fish: 0, shrimp: 0, snail: 0, turtle: 0, axo: 0 };
         Object.entries(state.stockCounts || {}).forEach(([sid, n]) => {
@@ -4667,7 +4670,7 @@
         const open = fsInfoOpen();
         document.getElementById('fsInfo').classList.toggle('open', open);
         set('fsInfo', `
-          <button type="button" class="fs-info-head" data-fs-act="info" aria-expanded="${open}">📋 ${L('수조 정보', 'Tank info', '水槽情報')}<i>${open ? '▾' : '▸'}</i></button>
+          <button type="button" class="fs-info-head" data-fs-act="info" aria-expanded="${open}" title="${L('수조 정보', 'Tank info', '水槽情報')}">📋 <span class="fs-hide-t2">${L('수조 정보', 'Tank info', '水槽情報')}</span><i>${open ? '▾' : '▸'}</i></button>
           <div class="fs-info-body">
             <div class="fs-row"><span>📐 ${d.w}×${d.d}×${d.h}cm</span><b>${c.netL}L</b></div>
             ${rows || `<div class="fs-row"><span>🐟 ${L('생물', 'Livestock', '生体')}</span><b>0</b></div>`}
@@ -4676,11 +4679,19 @@
             <div class="fs-row"><span>⚡ ${L('전력', 'Power', '電力')}</span><b>${c.totalWatts}W</b></div>
             <button type="button" class="fs-more" data-fs-act="detail">${L('상세 보기 ›', 'Details ›', '詳細 ›')}</button>
           </div>`);
-        set('fsTabs', !state._fsEdit && !fsTab ? `<button type="button" class="fs-tab fs-glass" data-fs-act="edit"><span>✏️</span>${L('편집', 'Edit', '編集')}</button>` : `<button type="button" class="fs-tab fs-glass fs-done" data-fs-act="view"><span>👀</span>${L('감상', 'Watch', '鑑賞')}</button>` + FS_TABS.map(tb => `<button type="button" class="fs-tab fs-glass ${fsTab === tb.id ? 'on' : ''}" data-fs-tab="${tb.id}" aria-pressed="${fsTab === tb.id}"><span>${tb.ic}</span>${tb.label()}</button>`).join(''));
+        set('fsTabs', FS_TABS.map(tb => `<button type="button" class="fs-tab fs-glass ${fsTab === tb.id ? 'on' : ''}" data-fs-tab="${tb.id}" aria-pressed="${fsTab === tb.id}"><span>${tb.ic}</span>${tb.label()}</button>`).join(''));
         const playing = live || state.autoSim;
         set('fsSim', `
           <button type="button" class="fs-chip fs-glass" data-fs-act="pause" title="${playing ? L('시간 멈추기', 'Pause time', '時間を止める') : L('실시간으로 흐르기', 'Run in real time', 'リアルタイムで進める')}">${playing ? '⏸' : '▶'} <em>${playing ? L('일시정지', 'Pause', '一時停止') : L('재생', 'Play', '再生')}</em></button>
           <button type="button" class="fs-chip fs-glass ${state.autoSim ? 'on' : ''}" data-fs-act="fast" title="${L('1초에 1시간씩 빠르게 진행', 'Run 1 hour per second', '1秒に1時間ずつ進める')}">⏩ <em>${L('빠르게', 'Fast', '早送り')}</em></button>`);
+        {   // a top line that does not fit is tightened step by step (units, then the lamp's words, then the icons) instead of being cut off
+          const top = document.getElementById('fsTop'), key = `${hud.offsetWidth}|${top._h.length}|${open}|${hud.className.replace(/ ?tight\d?/g, '')}`;
+          if (hud._fitKey !== key) {
+            hud._fitKey = key;
+            hud.classList.remove('tight', 'tight2', 'tight3');
+            if (!hud.classList.contains('narrow')) for (const c of ['tight', 'tight2', 'tight3']) { if (top.scrollWidth <= top.clientWidth + 1) break; hud.classList.add(c); }
+          }
+        }
         if (hud._topH !== document.getElementById('fsTop').offsetHeight) fsLayout();
         const t = FS_TABS.find(x => x.id === fsTab);
         set('fsSheetTitle', t ? `${t.ic} ${t.label()}` : '');
@@ -4688,7 +4699,6 @@
       }
       function fsOpen(id) {
         if (fsTab === id) { fsClose(); return; }
-        state._fsEdit = true;
         fsRestore(fsMovedSheet);
         fsTab = id;
         const body = document.getElementById('fsSheetBody');
@@ -16528,7 +16538,7 @@
           if (document.body.classList.contains('tank-full') === on) return;
           document.body.classList.toggle('tank-full', on);
           state._fullOrient = on ? bestTankOrient() : null;
-          state._fsEdit = false;   // full screen opens for watching; ✏️ brings the set-up tabs back
+          state._fsEdit = false;   // full screen opens for watching; opening a tab's sheet shows the whole tank for setting up
           fsWake();
           document.getElementById('btnFullExit').hidden = !on;
           document.getElementById('btnNvFull').hidden = !on;
@@ -16598,8 +16608,6 @@
           if (!a) return;
           const k = a.dataset.fsAct;
           if (k === 'close') fsClose();
-          else if (k === 'edit') { state._fsEdit = true; fsLayout(); renderFsHud(); updateAllDisplays(); }
-          else if (k === 'view') { if (fsTab) fsClose(); state._fsEdit = false; state.selectedUid = null; renderSelectionBar(); fsLayout(); renderFsHud(); updateAllDisplays(); fsWake(); }
           else if (k === 'report') document.getElementById('btnReport').click();
           else if (k === 'time' || k === 'light') { if (fsTab !== 'care') fsOpen('care'); openCarePanel(k === 'time' ? 'timeBar' : 'lightBar'); }
           else if (k === 'info') { state._fsInfo = !fsInfoOpen(); renderFsHud(); }
