@@ -1009,6 +1009,10 @@
     }
 
     .modal-backdrop.on-top { z-index: 70; }
+    /* a popup keeps its scrolling to itself: reaching the end never scrolls the page behind it */
+    .modal-backdrop, .modal-card, .modal-card *, .report-sheet, .pa-sheet { overscroll-behavior: contain; }
+    html:has(.modal-backdrop.open), html:has(.modal-backdrop.open) body { overflow: hidden; }
+    html:has(.modal-backdrop.open) { scrollbar-gutter: stable; }
     .modal-backdrop.open {
       display: flex;
     }
@@ -1156,6 +1160,7 @@
     .report-sheet[hidden] { display: none; }
     .gear-slider { display: grid; gap: 4px; margin: 4px 0 6px; font-size: 12.5px; }
     .gear-slider input[type=range] { width: 100%; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
     .wiring-fold { margin-top: 6px; border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px; }
     .wiring-fold > summary { cursor: pointer; font-weight: 800; font-size: 12.5px; padding: 4px 0; }
     .event-box { display: grid; gap: 3px; border-top: 1px solid var(--border); padding-top: 8px; font-size: 12px; }
@@ -1488,7 +1493,7 @@
     .gauge-fill.warn { background: #f59e0b; }
     .gauge-fill.bad { background: #ef4444; }
     .gauge-hint { font-size: 11px; color: var(--muted); }
-    .plug-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .plug-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 0 1px rgba(100, 116, 139, 0.65); }
     .pinned-tank-band.wiring #aquariumCanvas { height: 370px; }
     .pinned-tank-band.collapsed.wiring #aquariumCanvas { height: 0px; }
     .stage-infobar { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
@@ -2175,7 +2180,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r98</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r99</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2349,7 +2354,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r98';
+    window.APP_VERSION = '2026.12.02-r99';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3050,6 +3055,8 @@
         wavePumpId: 'none',
         wavePump: { side: 'left', depth: 0.35, aim: 10, power: 70 },   // mount wall, height in the water (0 = surface, 1 = floor), aim (° down), power %
         baskLampId: 'none',
+        lightSpots: null,
+        airStone: 'round',
         waterLevel: 1,
         co2Bps: 1.5,
         liquidFert: true,
@@ -3167,8 +3174,21 @@
         return HEATERS.find(h => h.id === state.heaterId) || HEATERS[1];
       }
 
+      // ceiling track / wire-hung lights: the user picks how many lamps hang (1…LIGHT_SPOTS_MAX); power and light follow the count
+      const LIGHT_SPOTS_MAX = 5;
+      const _lightVar = { key: '', v: null };
+      function lightSpotsOf(l) { return l && l.spots ? Math.max(1, Math.min(LIGHT_SPOTS_MAX, Math.round(state.lightSpots || l.spots))) : 0; }
       function getLight() {
-        return LIGHTS.find(l => l.id === state.lightId) || LIGHTS[2];
+        const l = LIGHTS.find(l => l.id === state.lightId) || LIGHTS[2];
+        const k = lightSpotsOf(l);
+        if (!k || k === l.spots) return l;
+        const key = l.id + ':' + k;
+        if (_lightVar.key !== key) {
+          const re = (t) => t.replace(new RegExp(`×\\s*${l.spots}`), `× ${k}`).replace(new RegExp(`${l.spots}(구|灯| LED)`), `${k}$1`);
+          _lightVar.key = key;
+          _lightVar.v = { ...l, spots: k, baseSpots: l.spots, watts: Math.round(l.watts / l.spots * k), name: Object.fromEntries(Object.entries(l.name).map(([lg, t]) => [lg, re(t)])) };
+        }
+        return _lightVar.v;
       }
 
       function ensureCanisterPosKey(filterId) {
@@ -4184,6 +4204,11 @@
               <span>${L('🫧 기포기 (에어펌프)', '🫧 Air Pump', '🫧 エアポンプ')}</span>
               <span>${cur.id === 'none' ? L('없음', 'None', 'なし') : `O₂ +${aerationO2Of(cur, state.computed.netL)} mg/L`}</span>
             </div>
+            ${cur.id !== 'none' ? `<div class="gear-slider"><span>🫧 ${L('수조 속 기포 출수구', 'Air outlet in the tank', '水槽内のエア吐出口')}</span>
+              <div class="grid-2">
+                <button type="button" class="btn btn-sm ${state.airStone !== 'bar' ? 'active' : ''}" data-air-stone="round">⚪ ${L('둥근 기포석', 'Round air stone', '丸型エアストーン')}</button>
+                <button type="button" class="btn btn-sm ${state.airStone === 'bar' ? 'active' : ''}" data-air-stone="bar">▬ ${L('바형 기포석 (에어커튼)', 'Bar air stone (air curtain)', 'バー型エアストーン（エアカーテン）')}</button>
+              </div></div>` : ''}
             <div class="grid-2">${gearVisible('air', AIR_PUMPS.filter(p => p.kind !== 'blower'), (p) => p.id === 'none' ? 1 : (airPumpFit(p)?.level === 'ok' ? 0 : 2)).map(card).join('')}</div>
             ${gearMoreBtn('air', AIR_PUMPS.filter(p => p.kind !== 'blower').length)}
             ${state.gearShowAll?.air || cur.kind === 'blower' ? `<div class="section-label" style="margin-top:6px;">
@@ -9034,7 +9059,7 @@
       }
       function drawHardscapeCached(ctx, id, w, h, seed) {
         const scale = Math.min(3, window.devicePixelRatio || 1) * state.zoom;
-        const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}`;
+        const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}${NATURAL ? '|nv' : ''}`;
         let c = HARDSCAPE_CACHE.get(key);
         if (!c) {
           if (HARDSCAPE_CACHE.size > 160) HARDSCAPE_CACHE.clear();
@@ -9046,6 +9071,7 @@
           cx.scale(scale, scale);
           cx.translate(cw / 2, ch / 2);
           drawHardscapeIllustration(cx, id, w, h, seed);
+          if (NATURAL && !TOP_IDS.has(id)) nvShadeHardscape(cx, w, h);
           c._w = cw;
           c._h = ch;
           HARDSCAPE_CACHE.set(key, c);
@@ -9510,7 +9536,15 @@
       // Heavy pieces are made once and cached (caustic tile, substrate texture); a frame only moves them around.
       // =========================================================================
       let NATURAL = (() => { try { return localStorage.getItem('aq_view') === 'natural'; } catch (_) { return false; } })();
-      const NV = { tile: null, sub: new Map(), layer: null };
+      const NV = { tile: null, sub: new Map(), layer: null, q: 1, ema: 0, n: 0 };
+      // natural view adapts to the device: when frames get slow, the costliest extra (lighting the front plants on their own layer) is dropped;
+      // it comes back once there is room again. Fast / GPU-drawn canvases keep everything.
+      function nvQualityTick(ms) {
+        NV.ema = NV.n++ ? NV.ema * 0.9 + ms * 0.1 : ms;
+        if (NV.n < 20) return;
+        if (NV.q === 1 && NV.ema > 24) { NV.q = 0; NV.n = 0; NV.drops = (NV.drops || 0) + 1; }
+        else if (NV.q === 0 && NV.ema < 9 && (NV.drops || 0) < 2) { NV.q = 1; NV.n = 0; }   // never flip back and forth for good
+      }
       function nvCausticTile() {   // a seamless 256 px net of bright wavy lines, like sunlight focused by the ripples
         if (NV.tile) return NV.tile;
         const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
@@ -9670,6 +9704,123 @@
         ctx.restore();
       }
 
+      // ---- natural view, step 3: bubbles, currents, stone shading, plant light ----
+      // a bubble: see-through middle, bright rim, a highlight from above (one cached sprite, scaled)
+      function nvBubbleSprite() {
+        if (NV.bub) return NV.bub;
+        const c = document.createElement('canvas'), S = 32; c.width = c.height = S;
+        const g = c.getContext('2d'), r = S / 2 - 1;
+        const body = g.createRadialGradient(S / 2, S / 2, r * 0.2, S / 2, S / 2, r);
+        body.addColorStop(0, 'rgba(220, 245, 255, 0.06)'); body.addColorStop(0.75, 'rgba(220, 245, 255, 0.22)'); body.addColorStop(1, 'rgba(240, 252, 255, 0.85)');
+        g.fillStyle = body; g.beginPath(); g.arc(S / 2, S / 2, r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255, 255, 255, 0.95)'; g.beginPath(); g.ellipse(S * 0.38, S * 0.33, r * 0.28, r * 0.17, -0.6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255, 255, 255, 0.45)'; g.beginPath(); g.arc(S * 0.64, S * 0.7, r * 0.1, 0, Math.PI * 2); g.fill();
+        return (NV.bub = c);
+      }
+      function nvBubble(ctx, x, y, r, a = 1) {
+        const R = Math.max(0.9, r * 1.15);
+        ctx.globalAlpha = Math.max(0, Math.min(1, a));
+        ctx.drawImage(nvBubbleSprite(), x - R, y - R, R * 2, R * 2);
+        ctx.globalAlpha = 1;
+      }
+      // a soft speckle tile (mottling of stone and leaves)
+      function nvMottleTile() {
+        if (NV.mot) return NV.mot;
+        const c = document.createElement('canvas'), S = 96; c.width = c.height = S;
+        const g = c.getContext('2d');
+        let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        for (let i = 0; i < 240; i++) {
+          const x = rnd() * S, y = rnd() * S, r = 0.6 + rnd() * 2.4, lt = rnd() < 0.5;
+          for (const [dx, dy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]]) {
+            g.fillStyle = lt ? `rgba(255, 255, 240, ${(0.05 + rnd() * 0.12).toFixed(3)})` : `rgba(0, 12, 20, ${(0.06 + rnd() * 0.14).toFixed(3)})`;
+            g.beginPath(); g.arc(x + dx, y + dy, r, 0, Math.PI * 2); g.fill();
+          }
+        }
+        return (NV.mot = c);
+      }
+      // stone and wood under water: lit from above, shaded low down where light hardly reaches, a faint surface texture
+      function nvShadeHardscape(cx, w, h) {
+        cx.save();
+        cx.globalCompositeOperation = 'source-atop';
+        const vg = cx.createLinearGradient(0, -h * 0.55, 0, h * 0.5);
+        vg.addColorStop(0, 'rgba(255, 246, 220, 0.22)'); vg.addColorStop(0.35, 'rgba(255, 246, 220, 0.04)'); vg.addColorStop(0.7, 'rgba(0, 14, 26, 0.12)'); vg.addColorStop(1, 'rgba(0, 10, 20, 0.42)');
+        cx.fillStyle = vg; cx.fillRect(-w, -h, w * 2, h * 2);
+        const hg = cx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
+        hg.addColorStop(0, 'rgba(255, 250, 235, 0.08)'); hg.addColorStop(0.55, 'rgba(0, 0, 0, 0)'); hg.addColorStop(1, 'rgba(0, 12, 24, 0.22)');
+        cx.fillStyle = hg; cx.fillRect(-w, -h, w * 2, h * 2);
+        const pat = cx.createPattern(nvMottleTile(), 'repeat');
+        if (pat) { cx.globalAlpha = 0.8; cx.fillStyle = pat; cx.fillRect(-w, -h, w * 2, h * 2); }
+        cx.restore();
+      }
+      // soft contact shadow where a piece meets the floor
+      function nvContactShadow(ctx, x, y, w, isLit) {
+        const rx = w * 0.5, ry = Math.max(3, w * 0.07);
+        ctx.save();
+        ctx.translate(x, y); ctx.scale(1, ry / rx);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+        g.addColorStop(0, `rgba(0, 8, 16, ${isLit ? 0.38 : 0.25})`); g.addColorStop(1, 'rgba(0, 8, 16, 0)');
+        ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+        ctx.restore();
+      }
+      // filter outlets under the surface: soft ribbons of moving water with drifting motes
+      function nvCurrents(ctx, tank, src, now) {
+        const t = now * 0.001;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(tank.x, tank.y, tank.w, tank.h); ctx.clip();
+        ctx.lineCap = 'round';
+        src.forEach((q, qi) => {
+          if (q.kind !== 'push' || q.y == null || !q.dir) return;
+          const len = tank.w * (0.22 + 0.25 * Math.min(1, q.s)), x0 = q.x - q.dir * 14;
+          for (let k = 0; k < 5; k++) {
+            const off = (k - 2) * 4.5, amp = 3 + k * 0.8, ph = t * (1.6 + q.s) + k * 1.3 + qi;
+            const g = ctx.createLinearGradient(x0, 0, x0 + q.dir * len, 0);
+            g.addColorStop(0, `rgba(210, 240, 255, ${(0.13 * Math.min(1, q.s + 0.3)).toFixed(3)})`); g.addColorStop(1, 'rgba(210, 240, 255, 0)');
+            ctx.strokeStyle = g; ctx.lineWidth = 2.2 + (k % 2) * 1.6;
+            ctx.beginPath();
+            for (let i = 0; i <= 24; i++) {
+              const u = i / 24, x = x0 + q.dir * len * u, y = q.y + off * (1 + u * 2.2) + Math.sin(u * 7 - ph) * amp * u + u * u * 10;
+              i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+            }
+            ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(235, 248, 255, 0.55)';
+          for (let m = 0; m < 14; m++) {
+            const u = (t * (0.25 + q.s * 0.35) + m / 14 + Math.sin(m * 9.7) * 0.05) % 1;
+            const x = x0 + q.dir * len * u, y = q.y + Math.sin(m * 4.1) * 9 * (1 + u * 2) + Math.sin(u * 7 - t * 2 + m) * 3 + u * u * 10;
+            ctx.globalAlpha = (1 - u) * 0.9;
+            ctx.beginPath(); ctx.arc(x, y, 0.7 + (m % 3) * 0.35, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        });
+        ctx.restore();
+      }
+      // a lighting pass over a layer of plants: brighter near the top and under the lamps, darker low down; a fine leaf mottling
+      function nvLightLayer(L2, W, H, tank, dprM, isLit, lights) {
+        // the lighting is baked once into a tank-sized overlay (gradients + mottling) and laid on with a single draw
+        const sig = `${Math.round(tank.w)}x${Math.round(tank.h)}|${isLit ? 1 : 0}|${(isLit && lights ? lights : []).map(l => `${Math.round(l.x - tank.x)},${Math.round(l.hwF)}`).join(';')}`;
+        if (!NV.lo || NV.lo.sig !== sig) {
+          const c = NV.lo && NV.lo.c || document.createElement('canvas');
+          c.width = Math.max(1, Math.round(tank.w)); c.height = Math.max(1, Math.round(tank.h));
+          const g = c.getContext('2d');
+          g.clearRect(0, 0, c.width, c.height);
+          const vg = g.createLinearGradient(0, 0, 0, c.height);
+          if (isLit) { vg.addColorStop(0, 'rgba(255, 250, 215, 0.16)'); vg.addColorStop(0.45, 'rgba(255, 250, 215, 0.02)'); vg.addColorStop(1, 'rgba(0, 18, 28, 0.30)'); }
+          else { vg.addColorStop(0, 'rgba(120, 160, 230, 0.06)'); vg.addColorStop(1, 'rgba(0, 8, 20, 0.30)'); }
+          g.fillStyle = vg; g.fillRect(0, 0, c.width, c.height);
+          if (isLit && lights && lights.length) {
+            const hg = g.createLinearGradient(0, 0, c.width, 0);
+            for (let i = 0; i <= 24; i++) hg.addColorStop(i / 24, `rgba(0, 14, 26, ${(0.28 * (1 - nvCover(lights, tank.x + tank.w * i / 24, true))).toFixed(3)})`);
+            g.fillStyle = hg; g.fillRect(0, 0, c.width, c.height);
+          }
+          const pat = g.createPattern(nvMottleTile(), 'repeat');
+          if (pat) { g.globalAlpha = 0.55; g.fillStyle = pat; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; }
+          NV.lo = { sig, c };
+        }
+        L2.save(); L2.setTransform(dprM); L2.globalCompositeOperation = 'source-atop';
+        L2.drawImage(NV.lo.c, tank.x, tank.y, tank.w, tank.h);
+        L2.restore();
+      }
+
       // 🌊 surface agitation (natural view only — reads the setup, never changes it)
       // sources: where equipment stirs the surface (x in px, s ≈ 0…1.5, kind)
       function nvSurfSources(tank) {
@@ -9681,24 +9832,28 @@
             const { outX } = canisterPipeX(tank, state.filterPositions[fid] || { intake: 'left_back', outflow: 'left_to_right' });
             const dir = outX < tank.x + tank.w / 2 ? 1 : -1, ny = tank.y + tank.h * 0.14, above = ny < wY - 4;
             const hitX = outX + dir * 9 + (10 + 26 * fl) * dir * Math.sqrt(Math.max(4, wY - ny - 2) / 30);   // where the jet lands (same arc as drawFiltersIn2D)
-            out.push({ x: above ? hitX : outX + dir * 22, s: (above ? 1.1 : 0.7) * fl, kind: above ? 'splash' : 'push', dir });
+            out.push({ x: above ? hitX : outX + dir * 22, y: above ? null : ny + 2, s: (above ? 1.1 : 0.7) * fl, kind: above ? 'splash' : 'push', dir });
           } else if (f.type === 'hob') out.push({ x: hobXOf(tank) - 6, s: 0.9 * fl, kind: 'splash', dir: 0 });
           else if (f.type === 'sponge') out.push({ x: spongeXOf(tank), s: 0.45, kind: 'bubble', dir: 0 });
           else if (f.type === 'internal') {
             const ix = internalXOf(tank), dir = (state.filterPositions.internal_pos || 'right_to_left').startsWith('left') ? 1 : -1;
-            out.push({ x: (dir > 0 ? ix + 40 : ix - 26), s: 0.4 * fl, kind: 'push', dir });
+            out.push({ x: (dir > 0 ? ix + 40 : ix - 26), y: Math.max(tank.y + tank.h * 0.16, wY + 6) + 6, s: 0.4 * fl, kind: 'push', dir });
           } else if (f.type === 'overhead') out.push({ x: (state.filterPositions.overhead_outflow === 'left' ? tank.x + tank.w * 0.2 : tank.x + tank.w * 0.6) + 18, s: 0.8 * fl, kind: 'splash', dir: 0 });
           else if (f.type === 'sump') {
             const inR = state.filterPositions.sump_intake === 'right', outR = state.filterPositions.sump_outflow !== 'left';
             const bw = Math.max(14, Math.min(26, tank.w * 0.05));
             out.push({ x: inR ? tank.x + tank.w - bw - 14 : tank.x + bw + 14, s: 0.35, kind: 'skim', dir: inR ? 1 : -1 });
-            out.push({ x: outR ? tank.x + tank.w - bw - 40 : tank.x + bw + 40, s: 0.6 * fl, kind: 'push', dir: outR ? -1 : 1 });
+            out.push({ x: outR ? tank.x + tank.w - bw - 40 : tank.x + bw + 40, y: Math.max(Math.max(tank.y + 6, wY + 2) + 8, wY + Math.max(8, tank.h * 0.05)), s: 0.6 * fl, kind: 'push', dir: outR ? -1 : 1 });
           }
         });
         const ap = getAirPump();
         if (ap.id !== 'none') {
           const st = Math.max(0.3, Math.min(2, ap.ratedL / Math.max(5, state.computed.netL)));
-          airStoneXs(tank, ap).forEach(x => out.push({ x, s: Math.min(1.3, 0.35 + st * 0.4), kind: 'bubble', dir: 0 }));
+          const bl = airBarLen(tank, ap);
+          airStoneXs(tank, ap).forEach(x => {
+            if (!bl) { out.push({ x, s: Math.min(1.3, 0.35 + st * 0.4), kind: 'bubble', dir: 0 }); return; }
+            for (let k = -1; k <= 1; k++) out.push({ x: x + k * bl * 0.33, s: Math.min(1, 0.25 + st * 0.3), kind: 'bubble', dir: 0 });
+          });
         }
         if (state.co2Mode !== 'none') out.push({ x: tank.x + tank.w - 16, s: 0.08, kind: 'bubble', dir: 0 });
         return out;
@@ -9965,6 +10120,7 @@
         }
 
         drawFiltersIn2D(ctx, tank);
+        if (NATURAL) nvCurrents(ctx, tank, nvSurfSources(tank), nvNow);
 
         if (sub.id !== 'bare') {
           const subH = Math.min(tank.h * 0.24, Math.max(12, (state.substrateDepthCm / 36) * tank.h));
@@ -10031,6 +10187,7 @@
             };
           }
           if (TOP_IDS.has(def.id)) toppers.push({ id: def.id, px, centerY, fx, itemW, itemH, uid: item.uid });
+          if (NATURAL && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id)) nvContactShadow(ctx, px, baseY - 1, itemW * 0.8, isLit);   // natural view: soft shadow where it meets the floor
           ctx.save();
           if (TOP_IDS.has(def.id)) ctx.globalAlpha = 0;   // drawn later, outside the water clip
           if (rot) { ctx.beginPath(); ctx.rect(tank.x, tank.y, tank.w, tank.h); ctx.clip(); }
@@ -10092,31 +10249,47 @@
         const mainCtx = ctx, ZR = { bg: 0, mg: 1, fg: 2, fl: 3 };
         let plantList = state.previewDays ? previewPlants(state.previewDays) : state.plantItems;
         let nvLayer = null;
-        const nvFlush = () => {   // background plants, seen through more water: a veil of the water's colour over them
+        let nvZone = null;
+        const nvFlush = () => {   // light the layer, then lay it down; background plants also get a veil of the water's colour (seen through more water)
           if (!nvLayer) return;
           const L2 = nvLayer.getContext('2d');
-          L2.save(); L2.setTransform(1, 0, 0, 1, 0, 0); L2.globalCompositeOperation = 'source-atop';
-          L2.fillStyle = isLit ? 'rgba(30, 120, 180, 0.30)' : 'rgba(4, 14, 32, 0.38)'; L2.fillRect(0, 0, nvLayer.width, nvLayer.height); L2.restore();
-          mainCtx.save(); mainCtx.setTransform(1, 0, 0, 1, 0, 0); mainCtx.drawImage(nvLayer, 0, 0); mainCtx.restore();
-          nvLayer = null;
+          nvLightLayer(L2, nvLayer.width, nvLayer.height, tank, mainCtx.getTransform(), isLit, nvL);
+          if (nvZone === 'bg') {
+            L2.save(); L2.setTransform(1, 0, 0, 1, 0, 0); L2.globalCompositeOperation = 'source-atop';
+            L2.fillStyle = isLit ? 'rgba(30, 120, 180, 0.30)' : 'rgba(4, 14, 32, 0.38)'; L2.fillRect(nvRect.x, nvRect.y, nvRect.w, nvRect.h); L2.restore();
+          }
+          const R = nvRect;
+          mainCtx.save(); mainCtx.setTransform(1, 0, 0, 1, 0, 0); mainCtx.drawImage(nvLayer, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h); mainCtx.restore();
+          nvLayer = null; nvZone = null;
+        };
+        // only the tank (plus a margin for leaves poking past the glass) is cleared and copied — in device pixels
+        let nvRect = null;
+        const nvTankRect = () => {
+          const m = mainCtx.getTransform(), cv = mainCtx.canvas, pad = 24;
+          const x0 = Math.max(0, Math.floor(m.a * (tank.x - pad) + m.e)), y0 = Math.max(0, Math.floor(m.d * (tank.y - pad * 3) + m.f));
+          const x1 = Math.min(cv.width, Math.ceil(m.a * (tank.x + tank.w + pad) + m.e)), y1 = Math.min(cv.height, Math.ceil(m.d * (tank.y + tank.h + pad) + m.f));
+          return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
+        };
+        const nvOpen = (zone) => {
+          const cv = mainCtx.canvas;
+          if (!NV.layer || NV.layer.width !== cv.width || NV.layer.height !== cv.height) { NV.layer = document.createElement('canvas'); NV.layer.width = cv.width; NV.layer.height = cv.height; }
+          nvLayer = NV.layer; nvZone = zone; nvRect = nvTankRect();
+          const L2 = nvLayer.getContext('2d');
+          L2.setTransform(1, 0, 0, 1, 0, 0); L2.clearRect(nvRect.x, nvRect.y, nvRect.w, nvRect.h);
+          L2.setTransform(mainCtx.getTransform());
         };
         if (NATURAL) {
           plantList = plantList.map((it, i) => [it, i]).sort((a, b) => ((ZR[PLANTS.find(p => p.id === a[0].id)?.zone] ?? 1) - (ZR[PLANTS.find(p => p.id === b[0].id)?.zone] ?? 1)) || a[1] - b[1]).map(([it]) => it);
-          if (plantList.some(it => PLANTS.find(p => p.id === it.id)?.zone === 'bg')) {
-            const cv = mainCtx.canvas;
-            if (!NV.layer || NV.layer.width !== cv.width || NV.layer.height !== cv.height) { NV.layer = document.createElement('canvas'); NV.layer.width = cv.width; NV.layer.height = cv.height; }
-            nvLayer = NV.layer;
-            const L2 = nvLayer.getContext('2d');
-            L2.setTransform(1, 0, 0, 1, 0, 0); L2.clearRect(0, 0, nvLayer.width, nvLayer.height);
-            L2.setTransform(mainCtx.getTransform());
-          }
         }
         plantList.forEach(item => {
           let rested = null;
           const def = PLANTS.find(p => p.id === item.id);
           if (!def) return;
-          if (nvLayer && def.zone !== 'bg') nvFlush();
-          const ctx = nvLayer && def.zone === 'bg' ? nvLayer.getContext('2d') : mainCtx;
+          if (NATURAL) {   // one layer per depth zone (floating plants are drawn straight on top)
+            const z = def.zone === 'fl' ? null : (def.zone === 'bg' ? 'bg' : (NV.q ? 'front' : null));   // mid and foreground share one lighting pass (skipped on slow devices)
+            if (nvZone !== z) { nvFlush(); if (z) nvOpen(z); }
+          }
+          const ctx = nvLayer ? nvLayer.getContext('2d') : mainCtx;
           const pcm0 = getItemCm(def.id, item.size);
           const gsc = plantGrowScale(def, item.gr || 1);
           const pcm = { w: pcm0.w * gsc.w, h: pcm0.h * gsc.h };
@@ -10419,6 +10592,9 @@
         return { x, y: tank.y + tank.h * surfNy() + 2.5 * pxPerCm * 0.6, len: hs.lenCm * pxPerCm, ang, spec: hs };
       }
       const airStoneXs = (tank, ap) => (ap.outlets > 1 ? [tank.x + tank.w * 0.4, tank.x + tank.w * 0.64] : [tank.x + tank.w * 0.6]);
+      // a bar stone (air curtain) lies along the floor; the airline plugs into its left end
+      const airBarLen = (tank, ap) => (state.airStone === 'bar' ? Math.max(34, tank.w * (ap.outlets > 1 ? 0.16 : 0.24)) : 0);
+      const airTubeX = (tank, ap, sx) => (state.airStone === 'bar' ? sx - airBarLen(tank, ap) / 2 + 3 : sx);
 
       function drawFiltersIn2D(ctx, tank) {
         const t = performance.now() * 0.003;
@@ -10500,6 +10676,7 @@
             ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
             for (let b = 0; b < 4; b++) {
               const by = sy - 24 - ((t * 28 + b * 24) % (tank.h * 0.5));
+              if (NATURAL) { nvBubble(ctx, sx + Math.sin(t + b) * 2.5, by, 2.2, 1); continue; }
               ctx.beginPath();
               ctx.arc(sx + Math.sin(t + b) * 2.5, by, 2, 0, Math.PI * 2);
               ctx.fill();
@@ -10675,7 +10852,34 @@
         if (ap.id !== 'none') {
           const floorY = tank.y + (state._floorNy ?? 0.9) * tank.h;
           const strength = Math.max(0.3, Math.min(2, ap.ratedL / Math.max(5, state.computed.netL)));
+          const barL = airBarLen(tank, ap);
           airStoneXs(tank, ap).forEach((sx, si) => {
+            if (barL) {
+              // bar stone: airline down to its end, a long porous bar, and a wide curtain of fine bubbles
+              const tx = airTubeX(tank, ap, sx), x0 = sx - barL / 2;
+              ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)'; ctx.lineWidth = 1.2;
+              ctx.beginPath(); ctx.moveTo(tx, tank.y - 4); ctx.quadraticCurveTo(tx + 6, tank.y + tank.h * 0.4, tx - 4, floorY - 5); ctx.lineTo(x0 + 1, floorY - 5); ctx.stroke();
+              const bg = ctx.createLinearGradient(0, floorY - 8, 0, floorY - 1);
+              bg.addColorStop(0, '#a8b0bb'); bg.addColorStop(1, '#4b5563');
+              ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, floorY - 8, barL, 6, 3); ctx.fill();
+              ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+              for (let k = 6; k < barL - 4; k += 5) ctx.fillRect(x0 + k, floorY - 6, 1.2, 1.2);   // pores
+              ctx.fillStyle = '#334155'; ctx.fillRect(x0 - 1, floorY - 8, 3, 6); ctx.fillRect(x0 + barL - 2, floorY - 8, 3, 6);   // end caps
+              const n = Math.round((16 + strength * 16) * Math.max(1, barL / 45));
+              const hsh = (v) => { const q = Math.sin(v) * 43758.5453; return q - Math.floor(q); };
+              const rise = floorY - 10 - (tank.y + tank.h * 0.08);
+              for (let i = 0; i < n; i++) {
+                const prog = ((t * (0.2 + strength * 0.07) * (0.85 + hsh(i * 3.7 + si) * 0.3) + hsh(i * 78.233 + si * 9.1)) % 1);
+                const by = floorY - 9 - prog * rise;
+                const bxx = x0 + 3 + hsh(i * 12.9898 + si * 4.3) * (barL - 6) + Math.sin(t * 2.3 + i * 1.7) * (1 + prog * 5);
+                if (NATURAL) { nvBubble(ctx, bxx, by, 0.7 + prog * 1.3, 0.95 - prog * 0.3); continue; }
+                ctx.beginPath();
+                ctx.arc(bxx, by, 0.7 + prog * 1.3, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(224, 242, 254, ${0.7 - prog * 0.35})`;
+                ctx.fill();
+              }
+              return;
+            }
             ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)';
             ctx.lineWidth = 1.2;
             ctx.beginPath();
@@ -10695,6 +10899,7 @@
               const prog = ((t * (0.18 + strength * 0.06) + i / n + si * 0.37) % 1);
               const by = floorY - 10 - prog * rise;
               const bxx = sx + Math.sin(t * 2 + i * 1.7) * (2 + prog * 6);
+              if (NATURAL) { nvBubble(ctx, bxx, by, 0.9 + prog * 1.8, 1 - prog * 0.3); continue; }
               ctx.beginPath();
               ctx.arc(bxx, by, 0.9 + prog * 1.8, 0, Math.PI * 2);
               ctx.fillStyle = `rgba(224, 242, 254, ${0.75 - prog * 0.35})`;
@@ -10713,6 +10918,7 @@
           ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
           for (let i = 0; i < 5; i++) {
             const by = cy - ((t * 22 + i * 22) % (tank.h * 0.58));
+            if (NATURAL) { nvBubble(ctx, cx + Math.sin(t * 2 + i) * 2.5, by, 1.5, 1); continue; }
             ctx.beginPath();
             ctx.arc(cx + Math.sin(t * 2 + i) * 2.5, by, 1.3, 0, Math.PI * 2);
             ctx.fill();
@@ -10720,15 +10926,21 @@
         }
       }
 
-      const CABLE_COLORS = { wave: '#22d3ee', filter: '#38bdf8', heater: '#f97316', chiller: '#60a5fa', light: '#facc15', co2: '#a78bfa', air: '#e2e8f0' };
-      const cableColor = (d) => (d.ftype === 'sponge' ? '#2dd4bf' : (CABLE_COLORS[d.type] || '#94a3b8'));
+      // one clearly different colour per kind of device (heat = red, light = yellow …); a second or third filter gets its own shade,
+      // and every cable carries a small tag with the device's icon at both ends
+      const CABLE_COLORS = { light: '#facc15', heater: '#ef4444', chiller: '#38bdf8', filter: '#2563eb', co2: '#a855f7', air: '#f8fafc', wave: '#14b8a6', bask: '#f472b6' };
+      const FILTER_SHADES = ['#2563eb', '#a16207', '#a8a29e'];
+      const CABLE_ICONS = { light: '💡', heater: '🔥', chiller: '❄️', filter: '🌀', co2: '🌿', air: '🫧', wave: '🌊', bask: '☀️' };
+      const cableColor = (d) => (d.ftype === 'sponge' ? '#22c55e' : (d.type === 'filter' ? FILTER_SHADES[(d.fi || 0) % FILTER_SHADES.length] : (CABLE_COLORS[d.type] || '#94a3b8')));
+      const cableIcon = (d) => (d.ftype === 'sponge' ? '🧽' : (CABLE_ICONS[d.type] || '🔌'));
 
       function getPowerDevices() {
         const list = [];
+        let fi = 0;
         state.selectedFilterIds.forEach(fid => {
           const f = FILTERS.find(x => x.id === fid);
           if (!f) return;
-          list.push({ key: fid, type: 'filter', ftype: f.type, name: loc(f.name) + (f.type === 'sponge' ? L(' (에어펌프)', ' (air pump)', '（エアポンプ）') : ''), watts: f.watts });
+          list.push({ key: fid, type: 'filter', fi: f.type === 'sponge' ? 0 : fi++, ftype: f.type, name: loc(f.name) + (f.type === 'sponge' ? L(' (에어펌프)', ' (air pump)', '（エアポンプ）') : ''), watts: f.watts });
         });
         const heater = getHeater();
         if (heater.watts > 0) list.push({ key: 'heater', type: heater.cooling ? 'chiller' : 'heater', name: loc(heater.name), watts: heater.watts });
@@ -11020,7 +11232,7 @@
             ctx.strokeStyle = 'rgba(100, 116, 139, 0.7)';
             ctx.lineWidth = 1;
             for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(slotX + 5 + k * 5, py + 4); ctx.lineTo(slotX + 5 + k * 5, py + 11); ctx.stroke(); }
-            airStoneXs(tank, ap).forEach(sx => dashed([[slotX + 14, py], [slotX + 14, cabY - 2], [sx, rimY - 4]], 'rgba(226, 232, 240, 0.45)', 1.4));
+            airStoneXs(tank, ap).forEach(sx => dashed([[slotX + 14, py], [slotX + 14, cabY - 2], [airTubeX(tank, ap, sx), rimY - 4]], 'rgba(226, 232, 240, 0.45)', 1.4));
             sources[d.key] = { x: slotX + bw - 2, y: py + 3, inCab: true };
             slotX += bw + 10;
           } else if (d.type === 'co2') {
@@ -11074,6 +11286,7 @@
         ctx.stroke();
 
         // ---- cables ----
+        const tags = [];
         const rnd = (i, k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
         devs.forEach((d, i) => {
           const src = sources[d.key];
@@ -11121,7 +11334,18 @@
           ctx.fillStyle = col;
           ctx.fillRect(sx - 3.5, stripY + 7, 7, 3);
           ctx.restore();
+          tags.push({ x: src.x, y: src.y, col, icon: cableIcon(d) }, { x: sx, y: stripY + stripH + 9, col, icon: cableIcon(d), plug: true });
         });
+        // cable tags: a coloured label with the device's icon where the cable meets the device and under its plug
+        ctx.save();
+        ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        tags.forEach(g => {
+          const w = 13, h = 11, x = g.x - w / 2, y = g.plug ? g.y - h / 2 : g.y - h - 3;
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.85)'; ctx.beginPath(); ctx.roundRect(x - 1, y - 1, w + 2, h + 2, 3); ctx.fill();
+          ctx.fillStyle = g.col; ctx.beginPath(); ctx.roundRect(x, y, w, h, 2.5); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.fillText(g.icon, x + w / 2, y + h / 2 + 0.5);
+        });
+        ctx.restore();
 
         if (mode === 'neat' && n > 0) {
           ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
@@ -11317,7 +11541,7 @@
               ${['off', 'neat', 'messy'].map(m => `<button type="button" class="btn btn-sm ${state.wiringMode === m ? 'active' : ''}" data-wiring-mode="${m}">${WIRING_LABEL[m]()}</button>`).join('')}
             </div>
             <div class="need-list">
-              ${devs.map((d, i) => `<div class="need-item"><span><span class="plug-dot" style="background:${cableColor(d)}"></span>${L(`${i + 1}번 콘센트`, `Socket ${i + 1}`, `${i + 1}口目`)} · ${d.name}</span><span class="gauge-hint">${d.watts}W</span></div>`).join('') || `<div class="need-item"><span>${L('전원이 필요한 장치가 없습니다', 'No powered devices', '電源が必要な機器はありません')}</span></div>`}
+              ${devs.map((d, i) => `<div class="need-item"><span><span class="plug-dot" style="background:${cableColor(d)}"></span>${cableIcon(d)} ${L(`${i + 1}번 콘센트`, `Socket ${i + 1}`, `${i + 1}口目`)} · ${d.name}</span><span class="gauge-hint">${d.watts}W</span></div>`).join('') || `<div class="need-item"><span>${L('전원이 필요한 장치가 없습니다', 'No powered devices', '電源が必要な機器はありません')}</span></div>`}
             </div>
             <div class="shop-summary">🔌 ${L(`멀티탭 ${sockets}구 이상 권장 (총 ${totalW}W)`, `Use a ${sockets}+ socket strip (${totalW}W total)`, `${sockets}口以上のタップ推奨（合計 ${totalW}W）`)}</div>
             <div class="compat-box ok">
@@ -11615,7 +11839,7 @@
       // =========================================================================
       const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm',
         'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel',
-        'liquidFert', 'tankPresetId', 'customW', 'customD', 'customH'];
+        'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'customW', 'customD', 'customH'];
       const hist = { undo: [], redo: [], last: null };
       const snapLayout = () => JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
 
@@ -11915,6 +12139,7 @@
         state.baskLampId = 'none';
         state.waterLevel = 1;
         state.wavePumpId = 'none';
+        state.lightSpots = null; state.airStone = 'round';
         Object.assign(state, JSON.parse(JSON.stringify(p.cfg)));
         state.prevSubstrateId = null;
         state.hardscapeItems = p.hard.map(([hid, size, nx, ny]) => ({ uid: nextUid('hs'), id: hid, size, nx, ny: ny ?? (FLOAT_IDS.has(hid) ? 0.15 : 0.85) }));
@@ -13944,6 +14169,9 @@
               ${getLight().id !== 'off' ? `
               <label class="gear-slider"><span>☀️ ${L('밝기', 'Brightness', '明るさ')} <b>${state.lightBrightness}%</b></span>
                 <input id="rngLightBright" type="range" min="10" max="100" step="5" value="${state.lightBrightness}"></label>` : ''}
+              ${getLight().spots ? `
+              <div class="gear-slider"><span>💡 ${L('등 개수', 'Number of lamps', '灯数')} <b>${getLight().spots}${L('개', '', '灯')}</b> <span class="gauge-hint">${L(`등 1개 ${Math.round(LIGHTS.find(l => l.id === state.lightId).watts / LIGHTS.find(l => l.id === state.lightId).spots)}W`, `${Math.round(LIGHTS.find(l => l.id === state.lightId).watts / LIGHTS.find(l => l.id === state.lightId).spots)}W each`, `1灯 ${Math.round(LIGHTS.find(l => l.id === state.lightId).watts / LIGHTS.find(l => l.id === state.lightId).spots)}W`)}</span></span>
+                <div class="grid-5 spot-count">${Array.from({ length: LIGHT_SPOTS_MAX }, (_, i) => i + 1).map(k => `<button type="button" class="btn btn-sm ${getLight().spots === k ? 'active' : ''}" data-light-spots="${k}">${k}</button>`).join('')}</div></div>` : ''}
               <div class="gear-note">${L('켜기·끄기와 점등 시간은 수조 아래 💡 버튼에서 바로 바꿀 수 있어요.', 'Turn the lights on/off and set the timer from the 💡 button under the tank.', '点灯・消灯と点灯時間は水槽下の💡ボタンからすぐ変えられます。')}</div>
               <div class="grid-2">
                 ${gearVisible('light', LIGHTS, (l) => { if (l.id === 'off') return 3; const lv = lightLevelFor(l), need = plantLightNeed(); return !lv ? 2 : (need ? (lv >= need ? 0 : 1) : (lv <= 2 ? 0 : 1)); }).map(l => `
@@ -14243,6 +14471,7 @@
         state.airPumpId = 'none';
         state.wavePumpId = 'none';
         state.baskLampId = 'none';
+        state.lightSpots = null; state.airStone = 'round';
         state.waterLevel = 1;
         state.liquidFert = false;
         state.nightMode = false; state.lightForceOn = false;
@@ -14634,7 +14863,11 @@
           if (heaterBtn) { state.heaterId = heaterBtn.dataset.heaterId; recalcAndRenderAll(true); return; }
 
           const lightBtn = e.target.closest('[data-light-id]');
-          if (lightBtn) { state.lightId = lightBtn.dataset.lightId; recalcAndRenderAll(true); return; }
+          if (lightBtn) { state.lightId = lightBtn.dataset.lightId; state.lightSpots = null; recalcAndRenderAll(true); return; }
+          const spotBtn = e.target.closest('[data-light-spots]');
+          if (spotBtn) { state.lightSpots = Number(spotBtn.dataset.lightSpots); recalcAndRenderAll(true); return; }
+          const stoneBtn = e.target.closest('[data-air-stone]');
+          if (stoneBtn) { state.airStone = stoneBtn.dataset.airStone === 'bar' ? 'bar' : 'round'; recalcAndRenderAll(true); return; }
 
           const co2Btn = e.target.closest('[data-co2-mode]');
           if (co2Btn) { state.co2Mode = co2Btn.dataset.co2Mode; recalcAndRenderAll(true); return; }
@@ -15286,7 +15519,7 @@
         document.getElementById('btnResetTank').addEventListener('click', () => {
           const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
             'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
-            'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'nightMode', 'lightForceOn', 'zoom', 'wavePumpId', 'wavePump'];
+            'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'nightMode', 'lightForceOn', 'zoom', 'wavePumpId', 'wavePump'];
           const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
           setEmptyTank();
           startDismissed = false;
@@ -15336,7 +15569,9 @@
         requestAnimationFrame(mainLoop);
         try {
           updateEntities(dt);
+          const f0 = performance.now();
           drawAquarium2DScene();
+          if (NATURAL) nvQualityTick(performance.now() - f0);
         } catch (err) {
           if (!mainLoop._warned) { mainLoop._warned = true; console.warn('frame skipped:', err); }
         }
@@ -15381,7 +15616,7 @@
                 lang: state.lang, tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
-                co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
+                co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
                 plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightForceOn: state.lightForceOn, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
@@ -15439,7 +15674,7 @@
       // 🔗 SHARE LINK — the setup travels in the address (#s=...), nothing is uploaded anywhere
       // =========================================================================
       const SHARE_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'selectedFilterIds', 'filterPositions',
-        'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump'];
+        'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump', 'lightSpots', 'airStone'];
       const r3 = (v) => Math.round((v || 0) * 1000) / 1000;
       function buildSharePayload() {
         const o = { v: 1 };
