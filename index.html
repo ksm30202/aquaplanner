@@ -2253,7 +2253,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r108</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r109</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2427,7 +2427,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r108';
+    window.APP_VERSION = '2026.12.02-r109';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7209,7 +7209,7 @@
           }
         };
         if (P.kind === 'stem') {
-          const n = 3;
+          const n = PLANT_CLUMP ? Math.max(1, Math.round(3 * 1.6 / PLANT_CLUMP.k)) : 3;
           for (let i = 0; i < n; i++) {
             const im = ims[Math.floor(rnd() * ims.length) % ims.length];
             const hh = H * (0.72 + rnd() * 0.28), ww = hh * im.naturalWidth / im.naturalHeight;
@@ -8813,8 +8813,11 @@
       }
 
       function stemPlant(ctx, rnd, w, base, H, time, cfg) {
-        for (let s = 0; s < cfg.stems; s++) {
-          const x0 = (s - (cfg.stems - 1) / 2) * w * 0.22 + (rnd() - 0.5) * w * 0.08;
+        // part of a clump: leaves keep the whole plant's size and spacing, and the clump shares the stems out between its parts
+        const wl = w * (PLANT_CLUMP ? PLANT_CLUMP.dens : 1);
+        const stems = PLANT_CLUMP ? Math.max(1, Math.round(cfg.stems * 1.6 / PLANT_CLUMP.k)) : cfg.stems;
+        for (let s = 0; s < stems; s++) {
+          const x0 = (s - (stems - 1) / 2) * w * 0.22 + (rnd() - 0.5) * w * 0.08;
           const hh = H * (0.72 + rnd() * 0.28);
           const lean = (rnd() - 0.5) * 0.3;
           const pt = (f) => ({ x: x0 + lean * f * hh * 0.35 + Math.sin(time * (1.2 + PLANT_FLOW.s) + s * 1.3 + f * 2.2) * f * f * w * 0.07 * (1 + 2 * PLANT_FLOW.s) + PLANT_FLOW.bias * f * f * hh * 0.45, y: base - f * hh });
@@ -8822,15 +8825,15 @@
           if (tr) {   // reached the surface: up, over, and along it, with leaves all the way
             const P = trailPath(x0, base, tr, (f, hv) => ({ x: x0 + lean * f * hv * 0.35 + Math.sin(time * (1.2 + PLANT_FLOW.s) + s * 1.3 + f * 2.2) * f * f * w * 0.05, y: base - f * hv }), time, s);
             const Lt = P[P.length - 1].s;
-            ctx.strokeStyle = cfg.stemColor; ctx.lineWidth = Math.max(0.6, w * 0.02);
+            ctx.strokeStyle = cfg.stemColor; ctx.lineWidth = Math.max(0.6, wl * 0.02);
             ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
-            const nodes = Math.max(4, Math.round(Lt / Math.max(2.5, cfg.spacing * w)));
+            const nodes = Math.max(4, Math.round(Lt / Math.max(2.5, cfg.spacing * wl)));
             for (let i = 1; i <= nodes; i++) {
               const q = pathAt(P, Lt * i / nodes);
               const col = cfg.colorAt(Math.min(1, (Lt * i / nodes) / P.vEnd), rnd());
-              const ll = cfg.leafLen * w * (i / nodes > 0.94 ? 0.7 : 1);
+              const ll = cfg.leafLen * wl * (i / nodes > 0.94 ? 0.7 : 1);
               if (cfg.whorl) {
-                ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.45, w * 0.01);
+                ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.45, wl * 0.01);
                 for (let k = 0; k < 8; k++) {
                   const a = q.ang + (k < 4 ? -1 : 1) * (0.5 + (k % 4) * 0.28);
                   ctx.beginPath(); ctx.moveTo(q.x, q.y);
@@ -8839,27 +8842,27 @@
                 }
               } else {
                 const opts = { rib: cfg.rib, round: cfg.round };
-                plantLeaf(ctx, q.x, q.y, ll, cfg.leafWid * w, q.ang - cfg.spread, col, opts);
-                plantLeaf(ctx, q.x, q.y, ll, cfg.leafWid * w, q.ang + cfg.spread, col, opts);
+                plantLeaf(ctx, q.x, q.y, ll, cfg.leafWid * wl, q.ang - cfg.spread, col, opts);
+                plantLeaf(ctx, q.x, q.y, ll, cfg.leafWid * wl, q.ang + cfg.spread, col, opts);
               }
             }
             continue;
           }
           ctx.strokeStyle = cfg.stemColor;
-          ctx.lineWidth = Math.max(0.6, w * 0.02);
+          ctx.lineWidth = Math.max(0.6, wl * 0.02);
           ctx.beginPath();
           for (let i = 0; i <= 14; i++) { const p = pt(i / 14); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
           ctx.stroke();
-          const nodes = Math.max(4, Math.round(hh / Math.max(2.5, cfg.spacing * w)));
+          const nodes = Math.max(4, Math.round(hh / Math.max(2.5, cfg.spacing * wl)));
           for (let i = 1; i <= nodes; i++) {
             const f = i / nodes;
             const p = pt(f), q = pt(Math.min(1, f + 0.02));
             const ang = Math.atan2(q.y - p.y, q.x - p.x);
             const col = cfg.colorAt(f, rnd());
-            const ll = cfg.leafLen * w * (f > 0.88 ? 0.7 : 1);
+            const ll = cfg.leafLen * wl * (f > 0.88 ? 0.7 : 1);
             if (cfg.whorl) {
               ctx.strokeStyle = col;
-              ctx.lineWidth = Math.max(0.45, w * 0.01);
+              ctx.lineWidth = Math.max(0.45, wl * 0.01);
               for (let k = 0; k < 8; k++) {
                 const a = ang + (k < 4 ? -1 : 1) * (0.5 + (k % 4) * 0.28);
                 ctx.beginPath();
@@ -8869,8 +8872,8 @@
               }
             } else {
               const opts = { rib: cfg.rib, round: cfg.round };
-              plantLeaf(ctx, p.x, p.y, ll, cfg.leafWid * w, ang - cfg.spread, col, opts);
-              plantLeaf(ctx, p.x, p.y, ll, cfg.leafWid * w, ang + cfg.spread, col, opts);
+              plantLeaf(ctx, p.x, p.y, ll, cfg.leafWid * wl, ang - cfg.spread, col, opts);
+              plantLeaf(ctx, p.x, p.y, ll, cfg.leafWid * wl, ang + cfg.spread, col, opts);
             }
           }
         }
@@ -8878,6 +8881,7 @@
 
       let PLANT_FLOW = { s: 0, bias: 0 };   // set per plant from the circulation pump's stream while drawing
       let PLANT_ATTACH = null;   // set while drawing a plant tied onto stone / wood: { lo, hi } px to the stone's edges
+      let PLANT_CLUMP = null;    // set while drawing one part of a clump: { k: parts in the clump, dens: whole plant width / this part's width }
       let PLANT_SURF = null;     // set while drawing a plant grown taller than the water: { y: the surface (local px), over: how much too tall }
       // overgrown and not trimmed: a stem / blade that reaches the surface bends over and trails along it (null = stays upright).
       // Draws its own random numbers only for overgrown plants, so every other plant keeps exactly its usual look.
@@ -9132,6 +9136,46 @@
         }
       }
 
+      // one placed plant is drawn as a small group of plants ("포기") that grow into each other: the middle one tallest,
+      // the outer ones a little shorter and leaning outward, each its own size and side → a natural clump instead of a column.
+      // Low, wide carpets spread along the floor. Floating plants and plants tied onto stone / wood stay a single plant.
+      function plantClumpParts(def, item, itemW, itemH, pcm) {
+        if (def.zone === 'fl') return null;
+        const carpet = pcm.h < pcm.w * 0.6;
+        const k = item.size === 'S' ? 2 : 3;
+        const rnd = seededRandom(`clump|${item.uid}`), parts = [];
+        for (let i = 0; i < k; i++) {
+          const u = i / (k - 1) - 0.5;                                   // -0.5 … 0.5 across the clump
+          const edge = Math.abs(u) * 2;                                   // 0 in the middle … 1 at the ends
+          const hs = carpet ? 0.9 + rnd() * 0.15 - edge * 0.12 : 1 - edge * (0.2 + rnd() * 0.12) + (rnd() - 0.5) * 0.08;
+          parts.push({
+            dx: u * itemW * (carpet ? 0.42 : 0.46) + (rnd() - 0.5) * itemW * 0.06,
+            w: itemW * (carpet ? 0.76 : 0.68) * (0.92 + rnd() * 0.16),
+            h: itemH * Math.min(1, hs),
+            lean: carpet ? 0 : u * (0.16 + rnd() * 0.1),
+            flip: rnd() < 0.5, seed: `${item.uid}#${i}`, t: rnd() * 3
+          });
+        }
+        return parts.sort((a, b) => b.h - a.h);                           // tallest first, the shorter ones in front of it
+      }
+      function drawPlantClump(ctx, def, item, itemW, itemH, pcm, tied, time) {
+        const parts = tied ? null : plantClumpParts(def, item, itemW, itemH, pcm);
+        if (!parts) { drawPlantIllustration(ctx, def.id, itemW, itemH, item.uid, time); return; }
+        const surf = PLANT_SURF;
+        parts.forEach(pt => {
+          ctx.save();
+          ctx.translate(pt.dx, itemH * 0.46);                              // stand on the same base line
+          if (pt.lean && !surf) ctx.rotate(pt.lean);
+          if (pt.flip) ctx.scale(-1, 1);
+          ctx.translate(0, -pt.h * 0.46);
+          if (surf) PLANT_SURF = { ...surf, y: surf.y - (itemH * 0.46 - pt.h * 0.46) };   // the water line in this plant's own coordinates
+          PLANT_CLUMP = { k: parts.length, dens: itemW / pt.w };
+          drawPlantIllustration(ctx, def.id, pt.w, pt.h, pt.seed, time + pt.t);
+          PLANT_CLUMP = null;
+          ctx.restore();
+        });
+        PLANT_SURF = surf;
+      }
       function drawPlantIllustration(ctx, id, w, h, seed = id, time = 0) {
         if (REAL_FX && REAL_PLANTS[id]) { ctx.save(); const ok = drawRealPlant(ctx, id, w, h, seed, time); ctx.restore(); if (ok) return; }
         ctx.save();
@@ -10786,7 +10830,7 @@
           ctx.translate(0, centerY - pivotY);
           { const fw = flowAt((px - tank.x) / tank.w, (centerY - itemH * 0.2 - tank.y) / tank.h); PLANT_FLOW = { s: Math.min(1, fw.s), bias: Math.max(-0.35, Math.min(0.35, fw.vx * 0.3)) * (item.flip ? -1 : 1) }; }
           PLANT_ATTACH = rested ? (item.flip ? { lo: -rested.hi * 0.92, hi: -rested.lo * 0.92, prof: rested.prof ? rested.prof.map(([x, y]) => [-x, y]).reverse() : null } : { lo: rested.lo * 0.92, hi: rested.hi * 0.92, prof: rested.prof }) : null;
-          drawPlantIllustration(ctx, def.id, itemW, itemH, item.uid, performance.now() / 1000);
+          drawPlantClump(ctx, def, item, itemW, itemH, pcm, !!(rested || PLANT_ATTACH), performance.now() / 1000);
           PLANT_ATTACH = null;
           PLANT_SURF = null;
           PLANT_FLOW = { s: 0, bias: 0 };
