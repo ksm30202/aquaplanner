@@ -2170,7 +2170,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r91</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r92</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2344,7 +2344,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r91';
+    window.APP_VERSION = '2026.12.02-r92';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -6495,13 +6495,13 @@
         state.entities.forEach(ent => {
           const sp = ent.sp;
           ent.habit = HABIT_BY_SHAPE[sp.shape] || null;
-          ent.phase += 0.09 * dt * (ent.phaseRate ?? 1) * (ent.wiggle ?? 1);
+          const stl = swimStyle(sp);
+          ent.phase += 0.09 * dt * (ent.phaseRate ?? 1) * (ent.wiggle ?? 1) * (stl ? stl.beat * (0.55 + 0.9 * Math.min(1.4, ent._sn || 0)) : 1);
           if (ent.habit) {
             updateBenthic(ent, env, dt);
             return;
           }
           ent.alpha = 1;
-          ent.tilt = 0;
           ent.squash = 1;
           ent.phaseRate = 1;
           const nightSlow = env.lit ? 1 : 0.45;
@@ -6564,6 +6564,9 @@
           if (ent.ny < minY) { ent.ny = minY; ent.angle = Math.atan2(Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); }
           else if (ent.ny > maxY) { ent.ny = maxY; ent.angle = Math.atan2(-Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); }
           if (Math.abs(vx) > 0.00005) ent.facing = vx >= 0 ? 1 : -1;
+          // nose follows the direction of travel: up when rising, down when diving
+          const pitch = Math.max(-0.4, Math.min(0.4, Math.atan2(vy * 0.8, Math.abs(vx) + 1e-6)));
+          ent.tilt = (ent.tilt || 0) + (pitch - (ent.tilt || 0)) * Math.min(1, 0.08 * dt);
         });
       }
 
@@ -6851,6 +6854,62 @@
         ctx.beginPath(); ctx.ellipse(cx - S * 0.08, -dome * 0.7, S * 0.22, dome * 0.12, -0.1, 0, Math.PI * 2); ctx.fill();
       }
 
+      // ---- swimming: a fish is drawn once per fin-beat frame into a small cached sprite, then laid down in thin
+      // vertical strips that follow a travelling body wave (head steady, tail swinging), so the whole body bends
+      // like a real fish instead of a stiff cut-out. The wave's size and speed follow how fast the fish is going.
+      const SWIM = { warp: false, idle: 0 };
+      let SWIM_ON = true;   // body-wave swimming (can be switched off for comparison)
+      const SWIM_FRAMES = 12;
+      const _swimCache = new Map();
+      function swimStyle(sp) {
+        const sh = sp.shape;
+        if (['turtle', 'shrimp', 'crayfish', 'snail', 'stingray', 'eel'].includes(sh)) return null;   // these move by their own drawing
+        if (sh === 'weatherloach' || sh === 'loach') return { amp: 0.075, k: 1.25, pow: 1.0, start: 0.12, beat: 1.1 };   // snake-like loaches
+        if (sh === 'axolotl') return { amp: 0.05, k: 0.7, pow: 1.2, start: 0.35, beat: 0.6 };
+        if (sh === 'angel' || sh === 'discus') return { amp: 0.018, k: 0.6, pow: 2.2, start: 0.35, beat: 0.6 };      // tall bodies glide on their fins
+        if (sh === 'pleco' || sh === 'cory' || sh === 'puffer') return { amp: 0.035, k: 0.8, pow: 2.0, start: 0.3, beat: 0.9 };
+        if (sh === 'goldfish' || sh === 'betta' || sh === 'gourami') return { amp: 0.045, k: 0.65, pow: 1.7, start: 0.3, beat: 0.65 };   // slow, flowing
+        if (sh === 'catfish' || sh === 'snakehead' || sh === 'arowana' || sh === 'goby' || sh === 'sleeper' || sh === 'gudgeon') return { amp: 0.05, k: 0.95, pow: 1.4, start: 0.2, beat: 0.8 };
+        return { amp: 0.055, k: 0.85, pow: 2.2, start: 0.28, beat: 1.0 };   // ordinary fish: the back third does most of the work
+      }
+      function swimSprite(lookSp, len, S, frame, ent, sick) {
+        const key = `${lookSp.id}|${lookSp._sex || ''}|${lookSp._marks ? JSON.stringify(lookSp._marks) : ''}|${lookSp.color}|${Math.round(len * S / 2)}|${frame}|${sick ? ent.key + sick.t + Math.round(sick.sev * 4) : ''}`;
+        let c = _swimCache.get(key);
+        if (c) { _swimCache.delete(key); _swimCache.set(key, c); return c; }
+        const OW = Math.max(8, Math.ceil(len * 2.2 * S)), OH = Math.max(8, Math.ceil(len * 2.4 * S));
+        c = document.createElement('canvas'); c.width = OW; c.height = OH;
+        const g = c.getContext('2d');
+        g.setTransform(S, 0, 0, S, OW / 2, OH / 2);
+        SWIM.warp = true;
+        try { drawFishIllustration(g, lookSp, len, len * 3, (frame / SWIM_FRAMES) * Math.PI * 2); if (sick) drawSickMarks(g, ent.key, len, sick); }
+        finally { SWIM.warp = false; }
+        _swimCache.set(key, c);
+        while (_swimCache.size > 420) _swimCache.delete(_swimCache.keys().next().value);
+        return c;
+      }
+      // lay the sprite down in strips displaced by the body wave (in the fish's own facing-right frame)
+      function drawSwimming(ctx, ent, lookSp, len, st, sick) {
+        const m = ctx.getTransform(); const S = Math.max(0.5, Math.hypot(m.a, m.b));
+        const ph = ((ent.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const frame = Math.round(ph / (Math.PI * 2) * SWIM_FRAMES) % SWIM_FRAMES;
+        SWIM.idle = Math.max(0, 1 - (ent._sn || 0) * 2);
+        const spr = swimSprite(lookSp, len, S, frame, ent, sick);
+        const OW = spr.width, OH = spr.height, w = OW / S, h = OH / S;
+        const act = 0.3 + 0.7 * Math.min(1.4, ent._sn || 0);          // faster = bigger swings
+        const amp = st.amp * len * act;
+        const bend = ent._bend || 0;                                     // C-shape while turning
+        const N = Math.max(6, Math.min(28, Math.round(OW / 4)));
+        const head = 0.5 * len, span = len * 1.25;
+        for (let i = 0; i < N; i++) {
+          const sx0 = Math.floor(i * OW / N), sx1 = Math.floor((i + 1) * OW / N);
+          const xl = -w / 2 + (sx0 + sx1) / 2 / S;                       // strip centre, fish frame
+          const t = Math.max(0, Math.min(1, (head - xl) / span));        // 0 at the nose → 1 at the tail tip
+          const e = Math.pow(Math.max(0, (t - st.start) / (1 - st.start)), st.pow);
+          const dy = amp * e * Math.sin(Math.PI * 2 * st.k * t - ent.phase) + bend * len * 0.16 * t * t;
+          ctx.drawImage(spr, sx0, 0, sx1 - sx0 + 1, OH, -w / 2 + sx0 / S, -h / 2 + dy, (sx1 - sx0 + 1) / S, h);
+        }
+      }
+
       function drawFishIllustration(ctx, sp, w, h, phase = 0) {
         const shape = sp.shape || 'tetra';
         ctx.save();
@@ -6928,7 +6987,7 @@
         const fin = sp.finColor || body;
         const detail = L >= 26;
         const rnd = seededRandom(sp.id);
-        const sway = Math.sin(phase) * 0.16;
+        const sway = Math.sin(phase) * (SWIM.warp ? 0.05 : 0.16);
         const lw = Math.max(0.5, L * 0.012);
         ctx.translate((prof.tailLen * L) / 2, ((prof.anal || 0) * 0.85 - (prof.dorsal || 0) * 0.95) * D * 0.22);
 
@@ -7052,7 +7111,9 @@
         }
         ctx.restore();
 
-        // ---- dorsal / anal / pelvic fins ----
+        // ---- dorsal / anal / pelvic fins ---- (their tips ripple a little behind the tail beat)
+        const rip = Math.sin(phase - 0.9) * 0.05;
+        ctx.save(); ctx.transform(1, 0, rip * 0.6, 1, 0, 0);
         ctx.beginPath();
         if (prof.dorsalLong) {
           const ds = prof.finsBack ? -0.14 * L : 0.18 * L;   // arowana: dorsal and anal start far back, near the tail
@@ -7072,7 +7133,9 @@
         }
         ctx.closePath();
         fillFin(0.8);
+        ctx.restore();
 
+        ctx.save(); ctx.transform(1, 0, -rip * 0.6, 1, 0, 0);
         ctx.beginPath();
         if (prof.analLong) {
           const as = prof.finsBack ? -0.1 * L : 0.14 * L;
@@ -7086,6 +7149,7 @@
         }
         ctx.closePath();
         fillFin(0.75);
+        ctx.restore();
 
         ctx.beginPath();
         ctx.moveTo(0.18 * L, D * 0.44 * b);
@@ -7211,7 +7275,7 @@
         if (detail) {
           ctx.save();
           ctx.translate(0.22 * L, D * 0.12);
-          ctx.rotate(0.5 + Math.sin(phase * 1.7) * 0.2);
+          ctx.rotate(0.5 + Math.sin(phase * 2) * (0.2 + 0.25 * (SWIM.idle || 0)));   // pectorals scull faster-looking while hovering
           ctx.beginPath();
           if (sp.dumbo) ctx.ellipse(-0.1 * L, 0.01 * L, 0.14 * L, 0.065 * L, 0, 0, Math.PI * 2);   // dumbo ear: big pectoral fins
           else ctx.ellipse(-0.06 * L, 0, 0.08 * L, 0.035 * L, 0, 0, Math.PI * 2);
@@ -7709,7 +7773,7 @@
             const f = k / 6;
             const bx = 0.47 * L - f * 0.17 * L;
             const by = 0.0 * L - f * 0.11 * L;
-            const ang = -0.6 - f * 0.6 + Math.sin(phase * 0.8 + k) * 0.08;
+            const ang = -0.6 - f * 0.6 + Math.sin(phase + k) * 0.08;
             const len = (0.04 + rnd() * 0.035) * L * (few ? 0.45 : (sp._marks?.bristles === 'full' ? 1.25 : 1));
             const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
             ctx.beginPath();
@@ -7982,7 +8046,7 @@
         drawFishEye(ctx, head.x - 0.02 * L, head.y - TH(0) * 0.25, Math.max(0.8, L * 0.028), '#1f2937');
         ctx.strokeStyle = mixColor(acc, '#e2e8f0', 0.5, 0.7);
         ctx.lineWidth = lw * 0.7;
-        const sw = Math.sin(phase * 1.3) * 0.04 * L;
+        const sw = Math.sin(phase) * 0.04 * L;
         ctx.beginPath();
         ctx.moveTo(head.x + 0.02 * L, head.y);
         ctx.quadraticCurveTo(head.x + 0.3 * L, head.y - 0.18 * L, head.x + 0.08 * L + sw, head.y - 0.3 * L);
@@ -8179,7 +8243,7 @@
         ctx.stroke();
         for (let k = 0; k < 3; k++) {
           const bx = 0.25 * L - k * 0.035 * L, by = -0.07 * L;
-          const tx = 0.16 * L - k * 0.09 * L + Math.sin(phase * 1.5 + k) * 0.015 * L;
+          const tx = 0.16 * L - k * 0.09 * L + Math.sin(phase * 2 + k) * 0.015 * L;
           const ty = -0.24 * L + k * 0.045 * L;
           ctx.strokeStyle = shade(acc, -0.1);
           ctx.lineWidth = L * 0.018;
@@ -9633,16 +9697,26 @@
           const tilt = ent.tilt || 0;
           const face = ent.facing < 0 ? -1 : 1;
           const bx = -Math.sin(tilt) * face, by = Math.cos(tilt);
+          // how fast it is going (body lengths per second-ish), smoothed: drives the tail beat
+          if (ent._px != null) { const v = Math.hypot((ent.nx - ent._px) * tank.w, (ent.ny - ent._py) * tank.h) / Math.max(1, fishLen); ent._sn = (ent._sn || 0) * 0.88 + Math.min(0.12, v) * 8.3 * 0.12; }
+          ent._px = ent.nx; ent._py = ent.ny;
+          // turning: the fish swings round through a narrow, C-bent profile instead of flipping in one frame
+          ent._fv = ent._fv == null ? face : ent._fv + (face - ent._fv) * 0.2;
+          if (Math.abs(face - ent._fv) < 0.01) ent._fv = face;
+          ent._bend = (1 - Math.abs(ent._fv)) * (face > 0 ? -1 : 1);
+          const st = swimStyle(ent.sp);
+          const fv = Math.sign(ent._fv || face) * Math.max(0.14, Math.abs(ent._fv));
 
           ctx.save();
           ctx.globalAlpha = ent.alpha ?? 1;
           ctx.translate(px - bx * lift, py - by * lift);
-          if (face < 0) ctx.scale(-1, 1);
+          ctx.scale(st ? fv : face, 1);
           if (tilt) ctx.rotate(tilt);
           if (ent.squash && ent.squash !== 1) ctx.scale(1, ent.squash);
           if (ageNow != null && ageNow < 0) ctx.globalAlpha *= 0.85;                      // fry are see-through
-          drawFishIllustration(ctx, look.sp, fishLen, fishLen * 3, ent.phase);
-          { const sk = state.fishSick?.[ent.key]; if (sk) drawSickMarks(ctx, ent.key, fishLen, sk); }
+          const sk = state.fishSick?.[ent.key];
+          if (st && SWIM_ON) drawSwimming(ctx, ent, look.sp, fishLen, st, sk);
+          else { drawFishIllustration(ctx, look.sp, fishLen, fishLen * 3, ent.phase); if (sk) drawSickMarks(ctx, ent.key, fishLen, sk); }
           ctx.restore();
           fishHits.push({ id: ent.sp.id, key: ent.key, x: px, y: py - by * lift, r: Math.max(fishLen * 0.55, 12) });
           if (state.selectedFishId === ent.sp.id) {
