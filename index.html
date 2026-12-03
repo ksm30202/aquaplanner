@@ -9429,9 +9429,9 @@
       const MOSS_LOOK = {
         pl_moss: { c0: '#143a12', c1: '#8cc43a', tall: 0.78 },
         pl_christmas_moss: { c0: '#1a4a14', c1: '#9ad84a', tall: 0.72 },
-        pl_fissidens: { c0: '#12462a', c1: '#8fd14f', tall: 0.72 },
+        pl_fissidens: { c0: '#0c3618', c1: '#5fae3c', tall: 0.8 },
         pl_riccia: { c0: '#3a7414', c1: '#dcf7a4', tall: 0.66 },
-        pl_pellia: { c0: '#145c30', c1: '#a8efc4', tall: 0.62 },
+        pl_pellia: { c0: '#0e4420', c1: '#6cbf5e', tall: 0.66 },
         pl_flame_moss: { c0: '#0f3d22', c1: '#5fd38a', tall: 1 }
       };
       function drawMossArt(ctx, id, rnd, w, h, base, H, time) {
@@ -9498,10 +9498,10 @@
           return;
         }
         // the cushion's body: a lumpy dark mass the fronds grow out of
-        const body = (inset, col0, col1) => {
+        const body = (inset, col0, col1, round = false) => {
           ctx.beginPath();
           const M = 24;
-          for (let i = 0; i <= M; i++) { const x = cx - half + 2 * half * i / M; const y = yb(x) - thick(x) * inset; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          for (let i = 0; i <= M; i++) { const x = cx - half + 2 * half * i / M, u = (x - cx) / half; const y = yb(x) - (round ? tall * Math.sqrt(Math.max(0, 1 - u * u)) : thick(x)) * inset; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
           for (let i = M; i >= 0; i--) { const x = cx - half + 2 * half * i / M; ctx.lineTo(x, yb(x) + Math.min(2, H * 0.03)); }
           ctx.closePath();
           const g = ctx.createLinearGradient(0, base, 0, base - tall);
@@ -9510,6 +9510,7 @@
         };
         ctx.save(); ctx.globalAlpha = Pp ? 0.4 : 0.82;   // only a shadowy core: the fronds make the outline (none for the loose fronded mosses)
         if (flatTop) {
+          if (!Pp) body(0.62, shade(look.c0, -0.3), look.c0, true);   // a dark rounded heart under the loose fronds
         } else if (Pp) {   // tied: a soft dark core wrapped round the wood, no hard underside
           ctx.lineCap = 'round'; ctx.lineJoin = 'round';
           [[0.55, 0.45], [0.3, 0.8]].forEach(([f, k]) => {
@@ -9523,7 +9524,7 @@
         ctx.restore();
         if (id === 'pl_pellia') {   // overlapping lobed thalli, translucent, with a midrib
           const nL = cnt(0.32, 16, 70), lobes = [];
-          for (let i = 0; i < nL; i++) { const [x, y, v] = pick(0.8); lobes.push({ x, y, v, a: -Math.PI / 2 + (x - cx) / half * 1.1 + (rnd() - 0.5) * 0.8, len: w * (0.07 + rnd() * 0.05), wd: w * (0.035 + rnd() * 0.02) }); }
+          for (let i = 0; i < nL; i++) { const [x, y, v] = pick(0.8); lobes.push({ x, y, v, a: -Math.PI / 2 + (x - cx) / half * 1.3 + (rnd() - 0.5) * 0.9, len: w * (0.09 + rnd() * 0.06), wd: w * (0.026 + rnd() * 0.014) }); }
           lobes.sort((a, b) => a.v - b.v);
           lobes.forEach(o => {
             ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a + Math.PI / 2 + sw * o.v);
@@ -9576,12 +9577,12 @@
             }
           }
         } else if (id === 'pl_fissidens') {   // tiny upright feathers, densely packed, fanning out
-          const nS = cnt(1.3, 36, 220);
+          const nS = cnt(1.8, 50, 280);
           lw = Math.max(0.45, w * 0.007);
           for (let i = 0; i < nS; i++) {
             const [x, y, v] = pick(0.5), p = bin(v);
-            const a = -Math.PI / 2 + (x - cx) / half * 0.9 + (rnd() - 0.5) * 0.6 + sw * v;
-            const ln = w * (0.04 + rnd() * 0.03), ex = x + Math.cos(a) * ln, ey = y + Math.sin(a) * ln;
+            const a = Math.atan2(y - (yb(x) + tall * 0.25), (x - cx) * 0.8) + (rnd() - 0.5) * 0.5 + sw * v;   // radiating out of a dense dome
+            const ln = w * (0.045 + rnd() * 0.03), ex = x + Math.cos(a) * ln, ey = y + Math.sin(a) * ln;
             seg(p, x, y, ex, ey);
             for (let k = 1; k <= 6; k++) {
               const t = k / 7, bx = x + (ex - x) * t, by = y + (ey - y) * t, sl = ln * 0.26 * (1 - t * 0.5);
@@ -10104,16 +10105,15 @@
         if (detail) {
           band(0.38, 0.56, pal.light);
           // grain: long wandering fibres, some ending part-way
-          const m = Math.min(11, 5 + Math.round(w0 / 9));
+          // deep bark: long fissures, each with a lit ridge beside it, wandering and ending part-way
+          const m = Math.min(16, 6 + Math.round(w0 / 6));
           ctx.lineCap = 'round';
           for (let g = 0; g < m; g++) {
-            const off = -0.85 + 1.7 * r(), amp = 0.06 + r() * 0.12, fr = 0.15 + r() * 0.25, ph = r() * 6;
-            const s = Math.floor(r() * n * 0.35), t = n - Math.floor(r() * n * 0.35);
-            ctx.strokeStyle = g % 3 === 2 ? 'rgba(236, 200, 150, 0.2)' : 'rgba(28, 13, 4, 0.36)';
-            ctx.lineWidth = Math.max(0.4, w0 * (0.018 + r() * 0.02));
-            ctx.beginPath();
-            for (let i = s; i < t; i++) { const q = at(i, Math.max(-0.95, Math.min(0.95, off + amp * Math.sin(i * fr + ph)))); i > s ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
-            ctx.stroke();
+            const off = -0.88 + 1.76 * (g + r() * 0.8) / m, amp = 0.05 + r() * 0.1, fr = 0.12 + r() * 0.22, ph = r() * 6;
+            const s = Math.floor(r() * n * 0.3), t = n - Math.floor(r() * n * 0.3), lw = Math.max(0.45, w0 * (0.02 + r() * 0.025));
+            const line = (d) => { ctx.beginPath(); for (let i = s; i < t; i++) { const q = at(i, Math.max(-0.96, Math.min(0.96, off + d + amp * Math.sin(i * fr + ph)))); i > s ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); } ctx.stroke(); };
+            ctx.strokeStyle = 'rgba(20, 10, 3, 0.5)'; ctx.lineWidth = lw; line(0);
+            ctx.strokeStyle = off > -0.3 ? 'rgba(226, 196, 150, 0.24)' : 'rgba(200, 170, 130, 0.12)'; ctx.lineWidth = lw * 0.7; line(0.07);
           }
           // cracks in the bark
           ctx.strokeStyle = 'rgba(18, 8, 2, 0.5)';
@@ -10166,7 +10166,26 @@
         if (id.startsWith('tt_')) { drawTurtleHardscape(ctx, id, w, h, rnd); ctx.restore(); return; }
         const base = h * 0.45;
         const detail = w >= 30;
-        const WOOD = { base: '#6f4220', light: 'rgba(196, 140, 84, 0.55)', dark: 'rgba(40, 20, 8, 0.6)' };
+        const WOOD = { base: '#664a30', light: 'rgba(196, 160, 112, 0.5)', dark: 'rgba(34, 22, 10, 0.62)' };
+        // fine twigs: forking off a limb's end, the thicker ones drawn as wood, the finest as tapered strokes
+        const twig = (x, y, a, len, wd, d, pal = WOOD) => {
+          const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len, bend = (rnd() - 0.5) * len * 0.35;
+          const mx = (x + ex) / 2 - Math.sin(a) * bend, my = (y + ey) / 2 + Math.cos(a) * bend;
+          if (wd > 2.4 && detail) woodLimb(ctx, curvePts(x, y, mx, my, ex, ey, 4), wd, wd * 0.5, pal, detail);
+          else {
+            ctx.strokeStyle = shade(pal.base, -0.15); ctx.lineCap = 'round';
+            ctx.lineWidth = Math.max(0.6, wd); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(mx, my, (x + ex) / 2 + (ex - x) * 0.25, (y + ey) / 2 + (ey - y) * 0.25); ctx.stroke();
+            ctx.lineWidth = Math.max(0.4, wd * 0.5); ctx.beginPath(); ctx.moveTo((x + ex) / 2 + (ex - x) * 0.25, (y + ey) / 2 + (ey - y) * 0.25); ctx.lineTo(ex, ey); ctx.stroke();
+          }
+          if (d <= 0) return;
+          const kids = 1 + (rnd() < 0.6 ? 1 : 0);
+          for (let k = 0; k < kids; k++) {
+            const t = 0.4 + rnd() * 0.45, px = (1 - t) * (1 - t) * x + 2 * (1 - t) * t * mx + t * t * ex, py = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * my + t * t * ey;
+            twig(px, py, a + (k % 2 ? 1 : -1) * (0.4 + rnd() * 0.45), len * (0.4 + rnd() * 0.2), wd * 0.55, d - 1, pal);
+          }
+          twig(ex, ey, a + (rnd() - 0.5) * 0.5, len * (0.45 + rnd() * 0.2), wd * 0.6, d - 1, pal);
+        };
+        const endAng = (P) => Math.atan2(P[P.length - 1][1] - P[P.length - 2][1], P[P.length - 1][0] - P[P.length - 2][0]);
         const veins = (color, n) => (c, r, ww, hh) => {
           c.strokeStyle = color;
           c.lineWidth = Math.max(0.6, ww * 0.012);
@@ -10261,15 +10280,22 @@
           const trunk = curvePts(-0.2 * w, base, -0.05 * w, -0.05 * h, 0.32 * w, -0.44 * h, 12);
           [[0.3, -0.38, -0.36], [0.5, 0.36, -0.2], [0.65, -0.05, -0.45], [0.42, 0.15, -0.42]].forEach(([k, ex, ey]) => {
             const p = trunk[Math.round(k * 12)];
-            woodLimb(ctx, curvePts(p[0], p[1], (p[0] + ex * w) / 2, (p[1] + ey * h) / 2 + h * 0.05, ex * w, ey * h, 8), w * 0.045, w * 0.01, WOOD, detail);
+            const B = curvePts(p[0], p[1], (p[0] + ex * w) / 2, (p[1] + ey * h) / 2 + h * 0.05, ex * w, ey * h, 8);
+            woodLimb(ctx, B, w * 0.045, w * 0.014, WOOD, detail);
+            const m = B[5]; twig(m[0], m[1], endAng(B) + (rnd() < 0.5 ? -0.6 : 0.6), w * 0.07, w * 0.008, 1);
+            twig(ex * w, ey * h, endAng(B), w * 0.07, w * 0.01, 3);
           });
-          woodLimb(ctx, trunk, w * 0.1, w * 0.025, WOOD, detail);
+          woodLimb(ctx, trunk, w * 0.1, w * 0.03, WOOD, detail);
+          twig(trunk[12][0], trunk[12][1], endAng(trunk), w * 0.07, w * 0.016, 2);
         } else if (id === 'dw_mangrove') {
           contactShadow(ctx, w, h);
           const RED = { base: '#7a3b1f', light: 'rgba(214, 140, 96, 0.5)', dark: 'rgba(40, 12, 4, 0.6)' };
           [[-0.4, 0.45], [0.38, 0.45], [-0.15, 0.46]].forEach(([x, y]) => woodLimb(ctx, curvePts(0, base - h * 0.15, x * 0.6 * w, base - h * 0.05, x * w, y * h, 6), w * 0.08, w * 0.02, RED, detail));
           woodLimb(ctx, curvePts(0, base, -0.05 * w, -0.05 * h, -0.18 * w, -0.42 * h, 10), w * 0.2, w * 0.06, RED, detail);
-          woodLimb(ctx, curvePts(-0.02 * w, 0.05 * h, 0.15 * w, -0.15 * h, 0.2 * w, -0.4 * h, 8), w * 0.1, w * 0.03, RED, detail);
+          const T2 = curvePts(-0.02 * w, 0.05 * h, 0.15 * w, -0.15 * h, 0.2 * w, -0.4 * h, 8);
+          woodLimb(ctx, T2, w * 0.1, w * 0.03, RED, detail);
+          twig(0.2 * w, -0.4 * h, endAng(T2), w * 0.08, w * 0.014, 2, RED);
+          twig(-0.17 * w, -0.4 * h, -Math.PI / 2 - 0.5, w * 0.07, w * 0.016, 1, RED);
         } else if (id === 'dw_log') {
           contactShadow(ctx, w, h);
           const y0 = -0.2 * h, y1 = 0.42 * h, cy = (y0 + y1) / 2, ry = (y1 - y0) / 2;
@@ -10332,16 +10358,25 @@
           for (let i = 0; i < 8; i++) {
             const ex = (-0.45 + i * 0.13 + (rnd() - 0.5) * 0.06) * w;
             const ey = i % 3 === 0 ? (-0.1 + rnd() * 0.3) * h : base;
-            woodLimb(ctx, curvePts(knot[0], knot[1], (knot[0] + ex) / 2 + (rnd() - 0.5) * w * 0.2, knot[1] + (rnd() * 0.3) * h, ex, ey, 9), w * 0.06, w * 0.008, { base: '#7a4e22', light: 'rgba(214, 170, 110, 0.5)', dark: 'rgba(40, 20, 6, 0.6)' }, detail);
+            const RT = { base: '#6e5033', light: 'rgba(206, 172, 120, 0.5)', dark: 'rgba(36, 22, 8, 0.6)' };
+            const Lm = curvePts(knot[0], knot[1], (knot[0] + ex) / 2 + (rnd() - 0.5) * w * 0.2, knot[1] + (rnd() * 0.3) * h, ex, ey, 9);
+            woodLimb(ctx, Lm, w * 0.06, w * 0.012, RT, detail);
+            if (i % 3 === 0) twig(ex, ey, endAng(Lm), w * 0.06, w * 0.008, 1, RT);
+            else { const m = Lm[5]; twig(m[0], m[1], endAng(Lm) + (ex < 0 ? 0.7 : -0.7), w * 0.05, w * 0.006, 1, RT); }
           }
-          woodLimb(ctx, curvePts(0, -0.3 * h, 0.05 * w, -0.4 * h, 0.12 * w, -0.46 * h, 5), w * 0.06, w * 0.02, WOOD, detail);
+          const TP = curvePts(0, -0.3 * h, 0.05 * w, -0.4 * h, 0.12 * w, -0.46 * h, 5);
+          woodLimb(ctx, TP, w * 0.06, w * 0.022, WOOD, detail);
+          twig(0.12 * w, -0.46 * h, endAng(TP), w * 0.06, w * 0.01, 1);
         } else if (id === 'dw_arch') {
           contactShadow(ctx, w, h);
           const pts = [];
           for (let i = 0; i <= 16; i++) { const a = Math.PI + (i / 16) * Math.PI; pts.push([Math.cos(a) * 0.38 * w, base + Math.sin(a) * h * 0.85 + (rnd() - 0.5) * h * 0.04]); }
           woodLimb(ctx, pts.slice(0, 9), w * 0.11, w * 0.06, WOOD, detail);
           woodLimb(ctx, pts.slice(8), w * 0.06, w * 0.1, WOOD, detail);
-          woodLimb(ctx, curvePts(-0.05 * w, -0.35 * h, 0.05 * w, -0.48 * h, 0.15 * w, -0.5 * h, 5), w * 0.03, w * 0.01, WOOD, detail);
+          const TA = curvePts(-0.05 * w, -0.35 * h, 0.05 * w, -0.48 * h, 0.15 * w, -0.5 * h, 5);
+          woodLimb(ctx, TA, w * 0.03, w * 0.012, WOOD, detail);
+          twig(0.15 * w, -0.5 * h, endAng(TA), w * 0.06, w * 0.008, 1);
+          twig(0.25 * w, -0.3 * h, -0.6, w * 0.07, w * 0.01, 1);
         } else if (id === 'dc_shrimp_tube' || id === 'dc_pleco_cave') {
           contactShadow(ctx, w, h);
           const tc = (cx, cy, rw, rh) => {
