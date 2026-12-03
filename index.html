@@ -9498,33 +9498,10 @@
           return;
         }
         // the cushion's body: a lumpy dark mass the fronds grow out of
-        const body = (inset, col0, col1, round = false) => {
-          ctx.beginPath();
-          const M = 24;
-          for (let i = 0; i <= M; i++) { const x = cx - half + 2 * half * i / M, u = (x - cx) / half; const y = yb(x) - (round ? tall * Math.sqrt(Math.max(0, 1 - u * u)) : thick(x)) * inset; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-          for (let i = M; i >= 0; i--) { const x = cx - half + 2 * half * i / M; ctx.lineTo(x, yb(x) + Math.min(2, H * 0.03)); }
-          ctx.closePath();
-          const g = ctx.createLinearGradient(0, base, 0, base - tall);
-          g.addColorStop(0, col0); g.addColorStop(1, col1);
-          ctx.fillStyle = g; ctx.fill();
-        };
-        ctx.save(); ctx.globalAlpha = Pp ? 0.4 : 0.82;   // only a shadowy core: the fronds make the outline (none for the loose fronded mosses)
-        if (flatTop) {
-          if (!Pp) body(0.62, shade(look.c0, -0.3), look.c0, true);   // a dark rounded heart under the loose fronds
-        } else if (Pp) {   // tied: a soft dark core wrapped round the wood, no hard underside
-          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-          [[0.55, 0.45], [0.3, 0.8]].forEach(([f, k]) => {
-            ctx.strokeStyle = mixColor(look.c0, look.c1, 0.3 * k);
-            ctx.lineWidth = Math.max(1, tall * f);
-            ctx.beginPath();
-            for (let i = 0; i <= 20; i++) { const x = cx - half * 0.85 + 1.7 * half * i / 20; const y = yb(x) - thick(x) * 0.25; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-            ctx.stroke();
-          });
-        } else body(0.66, shade(look.c0, -0.25), mixColor(look.c0, look.c1, 0.3));
-        ctx.restore();
+        // no solid body: the cushion is only fronds laid over one another, darker underneath, lighter on top
         if (id === 'pl_pellia') {   // overlapping lobed thalli, translucent, with a midrib
-          const nL = cnt(0.32, 16, 70), lobes = [];
-          for (let i = 0; i < nL; i++) { const [x, y, v] = pick(0.8); lobes.push({ x, y, v, a: -Math.PI / 2 + (x - cx) / half * 1.3 + (rnd() - 0.5) * 0.9, len: w * (0.09 + rnd() * 0.06), wd: w * (0.026 + rnd() * 0.014) }); }
+          const nL = cnt(0.5, 24, 110), lobes = [];
+          for (let i = 0; i < nL; i++) { const [x, y, v] = pick(1.1); lobes.push({ x, y, v, a: -Math.PI / 2 + (x - cx) / half * 1.3 + (rnd() - 0.5) * 0.9, len: w * (0.09 + rnd() * 0.06), wd: w * (0.026 + rnd() * 0.014) }); }
           lobes.sort((a, b) => a.v - b.v);
           lobes.forEach(o => {
             ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a + Math.PI / 2 + sw * o.v);
@@ -9553,10 +9530,10 @@
           // loose feathery fronds: upright and spreading on top, the outer and lower ones arching out and hanging down
           // over the edge (java: irregular wiry twigs; christmas: neat paired side-branches like little fir sprays)
           const xmas = id === 'pl_christmas_moss';
-          const nS = Math.round((xmas ? cnt(1.1, 50, 160) : cnt(1.4, 60, 220)) * (Pp ? 1.5 : 1));
+          const nS = Math.round((xmas ? cnt(1.7, 70, 240) : cnt(2.2, 90, 320)) * (Pp ? 1.2 : 1));   // no solid core: layer upon layer of fronds, like hair
           lw = Math.max(0.5, w * (xmas ? 0.0075 : 0.008));
           for (let i = 0; i < nS; i++) {
-            const u = (rnd() * 2 - 1) * 0.92, x = cx + u * half, v = Math.pow(rnd(), 0.5), y = yb(x) - thick(x) * v, p = bin(v * 0.8 + 0.2 * (1 - Math.abs(u)));
+            const u = (rnd() * 2 - 1) * 0.92, x = cx + u * half, v = Math.pow(rnd(), 0.8), y = yb(x) - thick(x) * v, p = bin(v * 0.8 + 0.2 * (1 - Math.abs(u)));
             let a = -Math.PI / 2 + u * (1.0 + (1 - v) * 1.5) + (rnd() - 0.5) * 0.8 + sw * v;
             const droop = 0.12 + Math.abs(u) * 0.22 + (1 - v) * 0.15;
             const S = 5, ln = w * (xmas ? 0.022 + rnd() * 0.014 : 0.02 + rnd() * 0.016) * (Pp ? 1.25 : 1);
@@ -9577,10 +9554,10 @@
             }
           }
         } else if (id === 'pl_fissidens') {   // tiny upright feathers, densely packed, fanning out
-          const nS = cnt(1.8, 50, 280);
+          const nS = cnt(2.6, 70, 380);
           lw = Math.max(0.45, w * 0.007);
           for (let i = 0; i < nS; i++) {
-            const [x, y, v] = pick(0.5), p = bin(v);
+            const [x, y, v] = pick(1.1), p = bin(v);
             const a = Math.atan2(y - (yb(x) + tall * 0.25), (x - cx) * 0.8) + (rnd() - 0.5) * 0.5 + sw * v;   // radiating out of a dense dome
             const ln = w * (0.045 + rnd() * 0.03), ex = x + Math.cos(a) * ln, ey = y + Math.sin(a) * ln;
             seg(p, x, y, ex, ey);
@@ -9590,7 +9567,7 @@
             }
           }
         } else if (id === 'pl_riccia') {   // a mound of small forking ribbons
-          const nS = cnt(0.75, 24, 130);
+          const nS = cnt(1.2, 36, 200);
           lw = Math.max(0.8, w * 0.016);
           const fork = (p, x, y, a, ln, d) => {
             const ex = x + Math.cos(a) * ln, ey = y + Math.sin(a) * ln;
@@ -9598,7 +9575,7 @@
             if (d > 0) { fork(p, ex, ey, a - 0.42, ln * 0.72, d - 1); fork(p, ex, ey, a + 0.42, ln * 0.72, d - 1); }
           };
           for (let i = 0; i < nS; i++) {
-            const [x, y, v] = pick(0.6);
+            const [x, y, v] = pick(1.1);
             fork(bin(v), x, y, -Math.PI / 2 + (x - cx) / half * 1.2 + (rnd() - 0.5) * 1.4, w * (0.025 + rnd() * 0.015), 2);
           }
         }
