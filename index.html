@@ -2253,7 +2253,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r101</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r102</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2427,7 +2427,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r101';
+    window.APP_VERSION = '2026.12.02-r102';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7165,7 +7165,10 @@
       // ---- 🧪 photo-real experiment (open the site with ?real=1): AI-made photo sprites stand in for the drawn fish
       // of the species that have one; the strip body-wave below makes them swim. Off by default — nothing else changes.
       const REAL_FX = (() => { try { return new URLSearchParams(location.search).get('real') === '1'; } catch (_) { return false; } })();
-      const REAL_SPRITES = { tr_guppy: { m: 'img/sprite/tr_guppy_m.webp', f: 'img/sprite/tr_guppy_f.webp' } };
+      const REAL_GUPPY = { m: 'img/sprite/tr_guppy_m.webp', f: 'img/sprite/tr_guppy_f.webp' };
+      // experiment: the red guppies (and the mixed fancy guppies of the starter set-ups) share the Full Red photos for now
+      const REAL_SPRITES = { tr_guppy: REAL_GUPPY, tr_guppy_albino_red: REAL_GUPPY, tr_guppy_dumbo_red: REAL_GUPPY, tr_guppy_fancy: REAL_GUPPY };
+      if (REAL_FX) setTimeout(() => { try { showToast(L('🧪 실사 실험 모드 — 붉은 구피(풀레드·알비노·덤보·막구피)가 실사 이미지로 헤엄쳐요', '🧪 Photo-real experiment — red guppies (full red, albino, dumbo, mixed) swim as photo-real images', '🧪 実写化の実験モード — 赤いグッピー（フルレッド・アルビノ・ダンボ・ミックス）が実写風で泳ぎます'), 'ok'); } catch (_) {} }, 4800);
       const _realImg = {};
       function realSprite(sp) {
         const set = REAL_FX && REAL_SPRITES[sp.id];
