@@ -4618,7 +4618,7 @@
         const idle = !document.getElementById('startOverlay').hidden;
         // wide screens (PCs, and phones in the sideways full-screen view): the tank runs down to the bottom edge and the dock floats over the sand, so the tank is as wide as it can be
         const viewing = !state._fsEdit && !fsTab;   // just watching: nothing is kept clear for the dock
-        const roomy = viewing && state.wiringMode === 'off';
+        const roomy = viewing && FS_FILL && state.wiringMode === 'off';   // only the filled view runs under the dock; the whole tank stays clear of it
         hud.classList.toggle('roomy', W >= 600);
         state._fsPad = idle ? null : { H, top: topH + 8, bot: roomy ? 0 : tab + 14 + (fsTab && !side ? sheetH + 8 : 0), right: fsTab && side ? sheetW + 12 : 0, roomy, fill: FS_FILL && viewing && state.wiringMode === 'off' };
         hud.classList.toggle('viewing', viewing);
@@ -10698,8 +10698,9 @@
       // how the tank is drawn — the simulation and every animal's own look (sex, morph, growth, sickness) are the same.
       // Heavy pieces are made once and cached (caustic tile, substrate texture); a frame only moves them around.
       // =========================================================================
-      // 🖥️ full screen, filled edge to edge like a screen saver: the tank is enlarged until it covers the screen (what does not fit is cut off)
-      let FS_FILL = (() => { try { return localStorage.getItem('aq_fsfill') !== '0'; } catch (_) { return true; } })();
+      // full screen shows the whole tank; 🖥️ switches to a view filled edge to edge like a screen saver (the tank is enlarged until it
+      // covers the screen, what does not fit is cut off) — chosen by hand and remembered
+      let FS_FILL = (() => { try { return localStorage.getItem('aq_fsfill2') === '1'; } catch (_) { return false; } })();
       // where the filled view is looking (0…1 across what does not fit); it drifts slowly by itself and can be dragged
       const FS_PAN = { x: 0.5, y: 0.4, ax: 0, ay: 0, t: 0, hold: 0 };
       const fsPanPhase = () => { const ph = (p) => Math.acos(Math.max(-1, Math.min(1, 1 - 2 * p))); FS_PAN.ax = ph(FS_PAN.x); FS_PAN.ay = ph(FS_PAN.y); };
@@ -16562,16 +16563,7 @@
         };
         // full screen is viewed wide (landscape): lock the screen where the browser allows it, otherwise a phone held
         // upright shows the tank turned sideways to fill the tall screen (taps are mapped through the turn)
-        // which way round shows this tank biggest on this screen: wide tanks landscape, cubes and high tanks portrait
-        const bestTankOrient = () => {
-          const d = getTankDims();
-          const lamp = ['track', 'hanging'].includes(getLight().style) || state.hardscapeItems.some(it => it.id === 'tt_topper');
-          const r = Math.max(0.75, Math.min(3.2, d.w / Math.max(10, d.h))) * (lamp ? 0.8 : 1);   // room above for a ceiling lamp / dock
-          const a = Math.min(innerWidth, innerHeight), b = Math.max(innerWidth, innerHeight);
-          const portraitW = Math.min(a * 0.94, b * 0.86 * r), landscapeW = Math.min(b * 0.94, a * 0.86 * r);
-          return landscapeW > portraitW * 1.02 ? 'landscape' : 'portrait';
-        };
-        const fullOrient = () => (FS_FILL && state.wiringMode === 'off' ? 'landscape' : bestTankOrient());
+        const fullOrient = () => 'landscape';   // full screen is always viewed wide, whatever the tank's shape
         const updateTankRot = () => {
           const full = document.body.classList.contains('tank-full');
           const phone = window.matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 600;
@@ -16598,14 +16590,9 @@
         document.getElementById('btnNvFull').addEventListener('click', toggleNatural);
         document.getElementById('btnFsFill').addEventListener('click', () => {
           FS_FILL = !FS_FILL;
-          try { localStorage.setItem('aq_fsfill', FS_FILL ? '1' : '0'); } catch (_) {}
+          try { localStorage.setItem('aq_fsfill2', FS_FILL ? '1' : '0'); } catch (_) {}
           showToast(FS_FILL ? L('🖥️ 화면 가득 채우기 — 수조를 화면에 꽉 차게 키워요 (넘치는 부분은 잘려요)', '🖥️ Fill the screen — the tank is enlarged to cover the screen (what does not fit is cut off)', '🖥️ 画面いっぱい — 水槽を画面全体に広げます(はみ出す部分は切れます)')
                             : L('수조 전체가 보이게 돌아왔어요', 'Back to showing the whole tank', '水槽全体の表示に戻しました'));
-          if (document.body.classList.contains('tank-full')) {   // the way round follows: filled = wide, whole tank = whichever shows it biggest
-            state._fullOrient = fullOrient();
-            if (state._portraitLocked) { try { screen.orientation?.lock?.(state._fullOrient)?.catch?.(() => {}); } catch (_) {} }
-            updateTankRot();
-          }
           fsLayout(); updateAllDisplays();
         });
         document.getElementById('btnFullExit').addEventListener('click', () => setTankFull(false));
@@ -16784,7 +16771,7 @@
             const tk = get2DTankBounds({ width: canvas.offsetWidth, height: canvas.offsetHeight });
             if (tk.overX > 2) FS_PAN.x = Math.max(0, Math.min(1, g.px - (x - g.x) / tk.overX));
             if (tk.overY > 2) FS_PAN.y = Math.max(0, Math.min(1, g.py - (y - g.y) / tk.overY));
-            fsPanPhase(); FS_PAN.hold = performance.now() + 6000;
+            if (tk.overX > 2 || tk.overY > 2) { fsPanPhase(); FS_PAN.hold = performance.now() + 6000; }   // (the whole-tank view has nothing to look around)
             return;
           }
           if (state.rotatingUid) {
@@ -16819,7 +16806,7 @@
             if (g.moved < 5) {   // a tap, not a drag: on an animal it shows who it is, elsewhere it puts the card away
               if (g.fid) { state.selectedUid = null; state.selectedFishId = g.fid; state.selectedFishKey = g.key; renderSelectionBar(); renderHomeStock(true); }
               else if (state.selectedFishId) { state.selectedFishId = null; state.selectedFishKey = null; renderSelectionBar(); renderHomeStock(true); }
-            } else FS_PAN.hold = performance.now() + 6000;
+            } else if (state._fsPad && state._fsPad.fill) FS_PAN.hold = performance.now() + 6000;
             return;
           }
           setTimeout(historyCheckpoint, 0);
