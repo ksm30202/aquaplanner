@@ -1,0 +1,22 @@
+// thumbnails: nothing is fetched for a closed list; an open list draws what is on screen (pictures arrive and replace the drawing); scrolling draws the rest
+const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'); const ROOT = '/home/user/aquaplanner', S = process.argv[2];
+(async () => { const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); const f = u === '/' ? S + '/slowroot/index.html' : path.join(ROOT, u); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200); r.end(d); } }); });
+  await new Promise(k => srv.listen(0, k)); const B = 'http://127.0.0.1:' + srv.address().port; const b = await chromium.launch(); const R = []; const ok = (n, c, i = '') => R.push(`${c ? 'PASS' : 'FAIL'} ${n} ${i}`);
+  const c = await b.newContext({ viewport: { width: 390, height: 844 } }); await c.addInitScript(() => sessionStorage.setItem('aq_intro_seen', '1'));
+  await c.route(u => !u.href.startsWith(B), r => r.fulfill({ status: 204, body: '' })); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const pics = () => p.evaluate(() => performance.getEntriesByType('resource').map(e => e.name).filter(n => /img\/(wood|stone)\//.test(n)).map(n => n.split('/').pop().replace('.webp', '')));
+  const blank = (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].map(cv => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; const r = cv.getBoundingClientRect(); return { id: cv.dataset.thumbId, vis: r.width > 0 && r.bottom > 0 && r.top < innerHeight, painted: n > 20 }; }), sel);
+  await p.goto(B + '/?lang=ko'); await p.waitForTimeout(900); await p.evaluate(() => document.querySelector('[data-start="close"]')?.click()); await p.waitForTimeout(600);
+  ok('empty tank, lists closed: no picture fetched', (await pics()).length === 0, (await pics()).join(','));
+  await p.evaluate(() => { __S.hardscapeItems = [{ uid: 'h1', id: 'st_seiryu', nx: 0.4, ny: 0.5, size: 'M' }]; __R(); }); await p.waitForTimeout(800);
+  ok('one stone in the tank: only its picture fetched', (await pics()).join(',') === 'st_seiryu', (await pics()).join(','));
+  await p.locator('#btnOpenLayoutShop').click(); await p.waitForTimeout(300); await p.locator('#shopTabs [data-shop-tab="layout"]').click(); await p.waitForTimeout(900);
+  let t = await blank('#tabContent canvas[data-thumb-id]'); const vis = t.filter(x => x.vis), far = t.filter(x => !x.vis);
+  ok('open list: every thumbnail on screen is drawn', vis.length > 0 && vis.every(x => x.painted), JSON.stringify(vis.map(x => x.id + ':' + x.painted)));
+  const n1 = (await pics()).length; ok('open list: not every picture fetched yet', n1 < 12 && far.length > 0, `${n1} pictures, ${far.length} thumbnails off screen`);
+  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(900);
+  t = await blank('#tabContent canvas[data-thumb-id]'); const vis2 = t.filter(x => x.vis);
+  ok('after scrolling to the end: thumbnails there are drawn', vis2.length > 0 && vis2.every(x => x.painted), JSON.stringify(vis2.map(x => x.id + ':' + x.painted)));
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(400); await p.locator('#tabContent canvas[data-thumb-id="dw_branch"]').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(700);
+  await p.screenshot({ path: S + '/art3/thumbs.png' });
+  ok('no page errors', !errs.length, errs.join('|')); console.log(R.join('\n')); await b.close(); srv.close(); })();
