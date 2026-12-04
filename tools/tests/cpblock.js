@@ -1,0 +1,20 @@
+// an ad blocker stops Coupang's script: the empty banner box goes away and nothing throws
+const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'); const root = process.argv[2], repo = process.argv[3];
+(async () => { const R = []; const ok = (n, c, i = '') => R.push(`${c ? 'PASS' : 'FAIL'} ${n} ${i}`);
+  const srv = http.createServer((q, s) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const base = u.startsWith('/app/') ? root + '/sitev/site3' : repo; const f = path.join(base, u.replace(/^\/app/, '')); fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); s.end(); } else { s.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' }); s.end(d); } }); }).listen(0);
+  const U = 'http://localhost:' + srv.address().port; const b = await chromium.launch();
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36' });
+  await c.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); }); await c.route(/coupang\.com/, r => r.abort('blockedbyclient'));
+  const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(U + '/article-temperature.html'); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('.cp-slot').scrollIntoView()); await p.waitForTimeout(1200);
+  const a = await p.evaluate(() => { const x = document.querySelector('.cp-box'); return { has: !!x, h: x ? x.getBoundingClientRect().height : -1 }; });
+  ok('guide: blocked banner leaves no empty box', a.has && a.h === 0, JSON.stringify(a));
+  await p.goto(U + '/app/index.html?lang=ko'); await p.waitForTimeout(800);
+  await p.evaluate(() => { document.querySelector('[data-start="close"]')?.click(); __apply('starter_live'); __R(); }); await p.waitForTimeout(300);
+  await p.locator('#btnHomeList').scrollIntoViewIfNeeded(); await p.locator('#btnHomeList').click(); await p.waitForTimeout(600);
+  await p.evaluate(() => document.querySelector('#listBody .cp-box')?.scrollIntoView()); await p.waitForTimeout(1200);
+  const l = await p.evaluate(() => { const x = document.querySelector('#listBody .cp-box'); return { has: !!x, h: x ? x.getBoundingClientRect().height : -1 }; });
+  ok('list: blocked banner leaves no empty box', l.has && l.h === 0, JSON.stringify(l));
+  ok('no errors thrown', !errs.length, errs.join('|'));
+  console.log(R.join('\n')); await b.close(); srv.close(); })();
