@@ -8,3 +8,4 @@ cp site3/index.html sitev/site3/index.html
 sed -i 's/state._fsEdit = false;   \/\/ full screen opens for watching/state._fsEdit = true;   \/\/ TEST: opens in edit mode/' site3/index.html
 grep -c "TEST: opens in edit mode" site3/index.html
 sed 's/let NATURAL = (() => {/let NATURAL = true || (() => {/' site3/index.html > nvroot/site3/index.html
+for d in site3 sitev/site3 nvroot/site3 siteold; do cp /home/user/aquaplanner/stats.js $S/$d/ 2>/dev/null; done; true

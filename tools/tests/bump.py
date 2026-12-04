@@ -15,3 +15,4 @@ for lang, f in [('ko','devlog.html'),('en','en/devlog.html'),('ja','ja/devlog.ht
     assert d.count(f'>{o}<') == 1 and o not in d.replace(f'<td>{o}</td>', ''), (f, [m.start() for m in re.finditer(o, d)])
     open(f, 'w').write(d)
 print('ok')
+import subprocess; subprocess.run(['python3', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mklang.py')], check=True)

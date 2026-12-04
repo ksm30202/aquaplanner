@@ -16,15 +16,15 @@ ok('P3 turtle tab: 4 turtle setups, no level filter',await p.evaluate(()=>docume
 await p.locator('[data-preset-group="fish"]').click();await p.waitForTimeout(120);
 const ids=await p.evaluate(()=>[...document.querySelectorAll('[data-preset-apply]')].map(b=>b.dataset.presetApply));
 for(const id of ids){
- await p.evaluate(()=>{if(!document.getElementById('presetModal').classList.contains('open')){document.querySelector('[data-start="fish"]')?.click()||document.getElementById('btnPreset').click();}});await p.waitForTimeout(200);
- if(!(await p.evaluate(()=>document.getElementById('presetModal').classList.contains('open')))){await p.evaluate(()=>document.getElementById('btnPreset').click());await p.waitForTimeout(200);}
+ await p.evaluate(()=>{if(!document.getElementById('presetModal').classList.contains('open')){document.querySelector('[data-start="fish"]')?.click()||document.querySelector('[data-preset-open]').click();}});await p.waitForTimeout(200);
+ if(!(await p.evaluate(()=>document.getElementById('presetModal').classList.contains('open')))){await p.evaluate(()=>document.querySelector('[data-preset-open]').click());await p.waitForTimeout(200);}
  await p.evaluate(()=>{const b=document.querySelector('[data-preset-level="0"]');b&&b.click()});await p.waitForTimeout(100);
  await p.locator(`[data-preset-apply="${id}"]`).click();await p.waitForTimeout(700);
  const r=await p.evaluate((id)=>{const c=__S.computed;const p=__PRE.find(x=>x.id===id);const stockOk=Object.entries(p.fish).every(([s,n])=>__S.stockCounts[s]===n);return {stockOk,bad:c.diagnostics.filter(d=>d.level==='bad').length,warn:c.diagnostics.filter(d=>d.level==='warn').map(d=>d.text.slice(0,50)),pct:c.stockingPctAdult,temp:c.temp,ents:__S.entities.length,total:Object.values(__S.stockCounts).reduce((a,b)=>a+b,0)}},id);
  ok(`P4 ${id}: applies, no alerts or warnings, fits when grown`,r.stockOk&&r.bad===0&&r.warn.length===0&&r.pct<=100&&r.ents===r.total,JSON.stringify(r));
  await p.waitForTimeout(400);
 }
-await p.evaluate(()=>{document.getElementById('btnPreset').click()});await p.waitForTimeout(200);
+await p.evaluate(()=>{document.querySelector('[data-preset-open]').click()});await p.waitForTimeout(200);
 await p.locator('[data-preset-apply="advanced_monster"]').click();await p.waitForTimeout(800);
 const rays=await p.evaluate(()=>__S.entities.filter(e=>e.sp.id==='tr_motoro_ray').map(e=>({ny:e.ny,floor:__S._floorNy})));
 ok('P5 stingrays stay on the bottom',rays.length===2&&rays.every(r=>r.ny>r.floor-0.08),JSON.stringify(rays));

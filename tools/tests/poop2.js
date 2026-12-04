@@ -9,11 +9,12 @@ await p.locator('[data-start="fish"]').click();await p.locator('#presetModal but
 await p.evaluate(()=>{__S.stockCounts={tr_ryukin:3,tr_neon:10};__S.fishAge={};__R();Object.keys(__S.fishAge).forEach(k=>__S.fishAge[k]=400);__S._poops=[];__R();});
 await p.waitForTimeout(300);
 // P1 feeding fills guts
-await p.locator('#btnFeed').click();
+await p.locator('#btnFeed').click();const tFeed=Date.now();
 let fed=0;for(let i=0;i<40&&fed<5;i++){await p.waitForTimeout(250);fed=await p.evaluate(()=>__S.entities.filter(e=>e.gut>0).length);}
 ok('P1 eating fills the gut',fed>=3,fed);
 const dg=await p.evaluate(()=>__S.entities.filter(e=>e.gut>0).map(e=>Math.round(e.digest)));
-ok('P1 digestion takes 30 s–2 min',dg.every(d=>d>=1500&&d<=7300),JSON.stringify(dg));
+const ran=(Date.now()-tFeed)*0.06*1.15+30;   // the timer starts when a fish first eats: by now it has run for up to the time since feeding (60 per second)
+ok('P1 digestion takes 30 s–2 min',dg.every(d=>d>=1800-ran&&d<=7200),JSON.stringify([dg,Math.round(ran)]));
 // speed digestion up for the test
 const n0=await p.evaluate(()=>{__S._poops=[];__S.entities.forEach(e=>{if(e.gut>0)e.digest=30});return __S.entities.filter(e=>e.gut>0).length});
 await p.waitForTimeout(1500);
