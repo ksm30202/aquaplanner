@@ -5,7 +5,7 @@ await p.goto('file://'+out+'/site3/index.html?lang=ko');await p.waitForTimeout(8
 const ids=await p.evaluate(()=>__PRE.map(x=>x.id));
 let total=0;
 for(const id of ids){
- const r=await p.evaluate(async(id)=>{__apply(id);__S.stockCounts={};__S.pellets=[];__S._poops=[];__S.algaeLevel=0;__S.detritus=0;__R();const keepP=__S.plantItems.slice(), keepH=__S.hardscapeItems.slice();
+ const r=await p.evaluate(async(id)=>{__apply(id);__S.simHour=13;/* lights on: in the natural view at night the wood is too dark to tell from the water */__S.stockCounts={};__S.pellets=[];__S._poops=[];__S.algaeLevel=0;__S.detritus=0;__R();const keepP=__S.plantItems.slice(), keepH=__S.hardscapeItems.slice();
   performance.now=()=>5000;Date.now=()=>1.7e12;const cv=document.getElementById('aquariumCanvas');const g=cv.getContext('2d');const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   // A: empty water, B: hardscape only
   __S.plantItems=[];__S.hardscapeItems=keepH.map(h=>Object.assign({},h,{nx:-9}));__R();__scene();const A=g.getImageData(0,0,cv.width,cv.height).data;

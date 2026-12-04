@@ -11,9 +11,13 @@ const { chromium } = require('playwright'); const root = process.argv[2];
   const sel = () => p.evaluate(() => __S.selectedUid);
   let s = await pt('stone');
   await p.mouse.click(s.x, s.y); await p.waitForTimeout(150); ok('first tap picks the smaller thing on top', (await sel()) === 'stone', await sel());
+  ok('first time: a hint says how to reach what is underneath', await p.evaluate(() => document.getElementById('toast').textContent.includes('한 번 더 탭')));
+  await p.screenshot({ path: root + '/art3/hint.png', clip: { x: 0, y: 150, width: 1000, height: 550 } });
   s = await pt('stone'); await p.mouse.click(s.x, s.y); await p.waitForTimeout(150); ok('tapping the same spot again picks the wood under it', (await sel()) === 'wood', await sel());
   await p.screenshot({ path: root + '/art3/cycle_wood.png', clip: { x: 0, y: 150, width: 1000, height: 520 } });
   s = await pt('stone'); await p.mouse.click(s.x, s.y); await p.waitForTimeout(150); ok('and once more comes back round to the stone', (await sel()) === 'stone', await sel());
+  await p.evaluate(() => { document.getElementById('toast').textContent = ''; __S.selectedUid = null; __rsb(); }); s = await pt('stone'); await p.mouse.click(s.x, s.y); await p.waitForTimeout(150);
+  ok('the hint shows only once', await p.evaluate(() => document.getElementById('toast').textContent === ''));
   // drag while the wood is selected: the wood moves, not the stone on top
   s = await pt('stone'); await p.mouse.click(s.x, s.y); await p.waitForTimeout(150); s = await pt('stone');
   const before = await p.evaluate(() => ({ w: __S.hardscapeItems[0].nx, s: __S.hardscapeItems[1].nx }));
