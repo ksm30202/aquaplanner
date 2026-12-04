@@ -2322,7 +2322,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r134</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r135</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2504,7 +2504,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r134';
+    window.APP_VERSION = '2026.12.02-r135';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -15074,6 +15074,7 @@
         }
         if (act === 'layer') { state._selLayer = !state._selLayer; renderSelectionBar(); return; }
         if (act === 'zfront' || act === 'zfwd' || act === 'zbwd' || act === 'zback') {
+          historyCheckpoint();
           const how = act.slice(1), moved = reorderPlaced(it, how);
           const fwd = how === 'front' || how === 'fwd';
           showToast(moved
@@ -15081,7 +15082,7 @@
             : (how === 'front' || how === 'back'
               ? (fwd ? L('이미 맨 앞이에요', 'Already at the front', 'すでに最前面です') : L('이미 맨 뒤예요', 'Already at the back', 'すでに最背面です'))
               : (fwd ? L('겹친 것 중에서는 이미 맨 앞이에요', 'Already in front of everything it overlaps', '重なっている中ではすでに一番前です') : L('겹친 것 중에서는 이미 맨 뒤예요', 'Already behind everything it overlaps', '重なっている中ではすでに一番後ろです'))));
-          if (moved) { recalcAndRenderAll(false); renderSelectionBar(); }
+          if (moved) { recalcAndRenderAll(false); historyCheckpoint(); renderSelectionBar(); }
           return;
         }
         if (act === 'flip') {
