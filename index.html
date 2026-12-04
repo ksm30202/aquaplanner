@@ -931,7 +931,7 @@
     .fs-sheet-head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--border); font-weight: 800; font-size: 14px; }
     .fs-sheet-head button { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-strong); background: transparent; color: var(--text); font-size: 15px; cursor: pointer; }
     .fs-sheet-body { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-    .fs-sheet-body .shop-head, .fs-sheet-body #btnShopPreset, .fs-sheet-body #shopTabs, .fs-sheet-body #guideSteps, .fs-sheet-body #guideNext, .fs-sheet-body .shop-back-bottom, .fs-sheet-body .ad-slot { display: none !important; }
+    .fs-sheet-body .shop-head, .fs-sheet-body #shopTabs, .fs-sheet-body #guideSteps, .fs-sheet-body #guideNext, .fs-sheet-body .shop-back-bottom, .fs-sheet-body .ad-slot { display: none !important; }
     .fs-sheet-body #shopView { display: flex; flex-direction: column; gap: 10px; }
     .fs-sheet-body .control-panel { padding: 0; border: 0; box-shadow: none; background: none; }
     .fs-sheet-body .tank-actions { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); margin-top: 0; }
@@ -1217,7 +1217,7 @@
     .head-tools { display: flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; }
     .tool-btn { min-width: 34px; padding-left: 8px; padding-right: 8px; font-size: 15px; }
     .tool-btn:disabled { opacity: 0.35; cursor: default; }
-    #btnPhoto.tool-btn { font-size: 11.5px; }   /* labelled tools match the other small buttons */
+    #btnPreset.tool-btn, #btnPhoto.tool-btn { font-size: 11.5px; }   /* labelled tools match the other small buttons */
     .photo-bar { margin-top: 6px; padding: 8px 10px; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 12px; background: rgba(4, 12, 26, 0.88); display: grid; gap: 4px; font-size: 12px; }
     .photo-bar[hidden] { display: none; }
     .tank-status { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
@@ -2188,6 +2188,7 @@
         <div class="head-tools">
           <button id="btnUndo" class="btn btn-sm tool-btn" type="button" disabled>↶</button>
           <button id="btnRedo" class="btn btn-sm tool-btn" type="button" disabled>↷</button>
+          <button id="btnPreset" class="btn btn-sm tool-btn" type="button">🎯</button>
           <button id="btnPhoto" class="btn btn-sm tool-btn" type="button">📷</button>
           <button id="btnCollapseTank" class="btn btn-sm" type="button">📌 수조 접기</button>
         </div>
@@ -2290,7 +2291,6 @@
         <button id="btnShopBack" class="btn btn-sm" type="button">← 홈</button>
         <span id="shopTitle" class="shop-title"></span>
       </div>
-      <button id="btnShopPreset" type="button" class="ps-banner" data-preset-open="1" hidden><span id="txtShopPreset"></span><b id="txtShopPresetGo"></b></button>
       <div id="shopTabs"></div>
       <div id="guideSteps" class="guide-steps" hidden></div>
       <div id="shopNotice" class="shop-notice"></div>
@@ -4495,21 +4495,12 @@
         fish: []
       };
 
-      // recommended setups: always above the layout tabs (not in the livestock shop, not while the step-by-step guide runs)
-      function syncShopPreset() {
-        const b = document.getElementById('btnShopPreset');
-        if (!b) return;
-        b.hidden = state.shopMode === 'fish' || !!state.guided;
-        document.getElementById('txtShopPreset').textContent = L('🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
-        document.getElementById('txtShopPresetGo').textContent = L('보기 ›', 'Open ›', '見る ›');
-      }
       function renderShopChrome() {
         const tabsEl = document.getElementById('shopTabs');
         const titleEl = document.getElementById('shopTitle');
         const noticeEl = document.getElementById('shopNotice');
         if (!tabsEl || !titleEl || !noticeEl) return;
         const tabs = SHOP_TABS[state.shopMode] || [];
-        syncShopPreset();
         tabsEl.className = tabs.length ? `main-tabs cols-${tabs.length}` : '';
         tabsEl.innerHTML = tabs.map(tb => `<button type="button" class="tab-btn ${state.mainTab === tb.id ? 'active' : ''}" data-shop-tab="${tb.id}">${tb.label()}</button>`).join('');
         titleEl.textContent = state.shopMode === 'fish'
@@ -4539,7 +4530,6 @@
         return GUIDE_STEPS.findIndex(st => st.mode === state.shopMode && st.tab === state.mainTab);
       }
       function renderGuide() {
-        syncShopPreset();
         const stepsEl = document.getElementById('guideSteps');
         const nextEl = document.getElementById('guideNext');
         if (!stepsEl || !nextEl) return;
@@ -14996,6 +14986,7 @@
         document.documentElement.lang = state.lang;
         document.getElementById('txtHomePreset').textContent = L('🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
         document.getElementById('txtHomePresetGo').textContent = L('보기 ›', 'Open ›', '見る ›');
+        document.getElementById('btnPreset').title = L('경험별 추천 세팅', 'Recommended setups', '経験別おすすめセット');
         document.getElementById('btnPhoto').title = L('사진으로 레이아웃 (밑그림)', 'Photo → layout (tracing)', '写真からレイアウト（下絵）');
         document.getElementById('photoModalTitle').textContent = L('📷 사진으로 레이아웃', '📷 Photo → layout', '📷 写真からレイアウト');
         updateHistoryButtons();
@@ -15124,8 +15115,9 @@
         document.getElementById('txtAutoSaveTitle').textContent = L('⟳ 자동 저장 켜기', '⟳ Turn on auto-save', '⟳ 自動保存をオン');
         document.getElementById('btnAutoSaveCancel').textContent = L('취소', 'Cancel', 'キャンセル');
         document.getElementById('btnAutoSaveOn').textContent = L('주의 사항 확인, 켜기', 'Got it, turn on', '確認してオン');
+        document.getElementById('btnPreset').textContent = L('🎯 추천', '🎯 Setups', '🎯 おすすめ');
         document.getElementById('btnPhoto').textContent = L('📷 사진', '📷 Photo', '📷 写真');
-        ['btnUndo', 'btnRedo', 'btnPhoto'].forEach(id => { const el = document.getElementById(id); if (el && el.title) el.setAttribute('aria-label', el.title); });
+        ['btnUndo', 'btnRedo', 'btnPreset', 'btnPhoto'].forEach(id => { const el = document.getElementById(id); if (el && el.title) el.setAttribute('aria-label', el.title); });
         document.getElementById('txtTankInfoTitle').textContent = L('📐 어항 상세 정보', '📐 Tank Details', '📐 水槽の詳細');
         document.getElementById('btnCloseTankInfo').textContent = t('close');
         document.getElementById('txtGearCheckTitle').textContent = L('🧰 장비 점검', '🧰 Equipment Check', '🧰 機器チェック');
@@ -15657,6 +15649,7 @@
             { id: 'turtle', label: `🐢 ${L('거북 육지', 'Turtle', 'カメ用')} (${lc('turtle')})` }
           ].filter(c => ['all', 'plants', 'hard'].includes(c.id) || lc(c.id) > 0);
           container.innerHTML = `
+            ${state.guided ? '' : `<button type="button" class="ps-banner" data-preset-open="1"><span>🎯 ${L('처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', 'Not sure where to start? Try a recommended setup by level', '何から始めるか迷ったら、経験別おすすめセットから')}</span><b>${L('보기 ›', 'Open ›', '見る ›')}</b></button>`}
             ${renderCompHTML()}
             <div class="filter-bar">
               <label class="sr-only" for="selLayoutCat">${L('분류', 'Category', '分類')}</label>
@@ -16104,6 +16097,7 @@
 
         // photo → layout
         const pickPhoto = () => { const inp = document.getElementById('inpPhoto'); inp.value = ''; inp.click(); };
+        document.getElementById('btnPreset').addEventListener('click', openPresetModal);
         document.getElementById('presetModal').addEventListener('click', (e) => {
           const a = e.target.closest('[data-preset-apply]');
           if (a) { applySetupPreset(a.dataset.presetApply); return; }
