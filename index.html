@@ -1633,6 +1633,9 @@
     .sel-txt .sel-l2 { font-weight: 600; color: #fcd34d; opacity: 0.9; font-size: 10.5px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
     .sel-name small { font-weight: 600; color: #fcd34d; opacity: 0.85; }
     .sel-name { font-weight: 800; color: #fde68a; overflow: hidden; flex: 1 1 auto; min-width: 0; padding-right: 2px; display: flex; align-items: center; gap: 6px; }
+    .sel-layer { flex: 1 1 100%; display: flex; gap: 4px; }
+    .sel-layer .sel-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 12px; }
+    .sel-bar:has(.sel-layer) { flex-wrap: wrap; row-gap: 4px; height: auto; }
     .sel-btn {
       appearance: none; cursor: pointer; min-height: 26px; min-width: 26px; flex-shrink: 0;
       border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
@@ -4926,7 +4929,7 @@
       const ITEM_CM = {
         dw_branch: [18, 22.5, 14], dw_mangrove: [21, 23, 14], dw_log: [19, 12.8, 10], dw_bonsai: [17.5, 21.5, 14], dw_root: [23, 22.6, 16], dw_arch: [23, 21, 12],   // (w × h follow each picture's proportions)
         st_seiryu: [11, 15, 10], st_ohko: [10, 13.6, 9], st_lava: [10, 9.7, 8], st_unam: [12, 9.3, 9], st_mountain: [13, 13.9, 10], st_river: [12, 6, 9], st_white: [10, 8.7, 8], st_slate: [14, 6, 10],
-        dc_shrimp_tube: [8, 5, 5], dc_pleco_cave: [10, 6, 8], dc_ruin_arch: [12, 12, 6], dc_moss_ball: [5, 5, 5],
+        dc_shrimp_tube: [8, 5, 5], dc_pleco_cave: [10, 6, 8], dc_ruin_arch: [12, 12, 6], dc_moss_ball: [7, 7, 7],
         tt_float_dock: [24, 10, 14], tt_cork: [20, 8, 12], tt_topper: [36, 22, 25], tt_hide: [18, 9, 12],
         pl_hairgrass: [8, 6], pl_cuba: [10, 3], pl_monte: [10, 4], pl_glosso: [10, 4], pl_moss: [8, 5],
         pl_anubias: [8, 7], pl_buce: [6, 6], pl_javafern: [9, 13], pl_crypto: [10, 12], pl_bolbitis: [10, 14],
@@ -4939,6 +4942,24 @@
       const sizeFactor = (size) => (SIZE_VARIANTS.find(v => v.id === size) || SIZE_VARIANTS[1]).f;
       const ROOTED_PLANTS = ['pl_hairgrass', 'pl_cuba', 'pl_monte', 'pl_glosso', 'pl_crypto', 'pl_rotala', 'pl_ludwigia', 'pl_vallisneria', 'pl_sword', 'pl_hygrophila'];
       const CARPET_PLANTS = ['pl_hairgrass', 'pl_cuba', 'pl_monte', 'pl_glosso'];
+
+      // ---- front / back order of a placed stone, wood or plant: it.z overrides the usual depth order ----
+      // 'fwd' / 'bwd' step past the nearest thing it overlaps; 'front' / 'back' go all the way
+      function reorderPlaced(it, how) {
+        const seq = state._drawSeq || [], i = seq.findIndex(e => e.uid === it.uid);
+        if (i < 0) return false;
+        const B = (uid) => (state._itemBounds || []).find(b => b.uid === uid), me = B(it.uid);
+        const hit = (e) => { const b = B(e.uid); return !!(me && b && b.x < me.x + me.w && b.x + b.w > me.x && b.y < me.y + me.h && b.y + b.h > me.y); };
+        if (how === 'front') { if (i === seq.length - 1) return false; it.z = seq[seq.length - 1].key + 1; return true; }
+        if (how === 'back') { if (i === 0) return false; it.z = seq[0].key - 1; return true; }
+        const dir = how === 'fwd' ? 1 : -1;
+        let j = -1;
+        for (let k = i + dir; k >= 0 && k < seq.length; k += dir) if (hit(seq[k])) { j = k; break; }
+        if (j < 0) return false;
+        const a = seq[j].key, nb = seq[j + dir], b = nb ? nb.key : a + dir;
+        it.z = (a + b) / 2;
+        return true;
+      }
 
       function getItemCm(id, size) {
         const base = ITEM_CM[id] || [10, 10, 8];
@@ -9598,7 +9619,7 @@
         for (let i = 0; i <= 12; i++) { const x = x0 + (x1 - x0) * i / 12; P.push([x, base + yAt(x) - 0.5]); }
         const [rc, rootc] = EPI_LOOK[def.id] || EPI_LOOK.pl_anubias;
         CUR_PLANT_SEED = `${def.id}|${item.uid}`;
-        creepRhizome(ctx, P, itemW, rc, rootc, narrow ? 0 : itemH * 0.1, 0.03);   // one end root may hang over the edge
+        // (the rhizome and its roots are not drawn on a stone or wood: a brown line across the hardscape read as clutter — the crowns sit straight on the surface)
         // crowns along the rhizome: the middle ones tallest and upright, the outer ones smaller and leaning out over the edge
         const n = narrow ? 1 + ((x1 - x0) > itemW * 0.12 ? 1 : 0) : Math.max(2, Math.min(5, Math.round((x1 - x0) / (itemW * 0.2)) + (item.size === 'L' ? 1 : 0)));
         const crowns = [];
@@ -11719,6 +11740,7 @@
             lv.forEach((L, i) => { if (col[i] !== null) L.push(col[i]); L.sort((a, b) => a - b); });
             tops = { x0, bw, col, lv };
           }
+          hardDraws[hardDraws.length - 1].item = item;
           hardNorm.push({
             tops,
             poly: polyN,
@@ -11727,7 +11749,8 @@
             half: (itemW * (anchor ? 0.06 : 0.28) * Math.max(0.35, Math.abs(Math.cos(rot)))) / tank.w,
             top: Math.max(-0.1, Math.min(0.97, perchTop !== null ? perchTop : (ay - tank.y) / tank.h)),
             cave: CAVE_IDS.has(def.id),
-            bask: BASK_IDS.has(def.id)
+            bask: BASK_IDS.has(def.id),
+            noTie: def.id === 'dc_moss_ball'   // a marimo is a loose ball of algae: plants do not grow onto it
           });
         });
 
@@ -11770,7 +11793,7 @@
         // (a background plant tied onto a stone or wood stays in front of what it is tied to)
         const HARD = {};
         {
-          const hardRest = hardNorm.filter(h => !h.bask);
+          const hardRest = hardNorm.filter(h => !h.bask && !h.noTie);
           const isBack = (it) => {
             const d = PLANTS.find(p => p.id === it.id);
             if (!d || d.zone !== 'bg') return false;
@@ -11780,10 +11803,17 @@
             return !r;
           };
           const back = plantList.filter(isBack);
-          plantList = [...back, HARD, ...plantList.filter(it => !back.includes(it))];
+          // usual order: background plants, stones and wood, then the other plants — an item moved by hand (it.z) goes where it was put
+          const seq = [...back.map((it, i) => ({ it, key: 1000 + i })), ...hardDraws.map((f, i) => ({ it: f.item, hd: f, key: 2000 + i })),
+            ...plantList.filter(it => !back.includes(it)).map((it, i) => ({ it, key: 3000 + i }))];
+          seq.forEach(e => { if (typeof e.it.z === 'number') e.key = e.it.z; });
+          seq.sort((a, b) => a.key - b.key);
+          if (!state.previewDays) state._drawSeq = seq.map(e => ({ uid: e.it.uid, key: e.key }));
+          plantList = seq;
         }
-        plantList.forEach(item => {
-          if (item === HARD) { if (NATURAL) nvFlush(); hardDraws.forEach(f => f()); return; }
+        plantList.forEach(ent => {
+          if (ent.hd) { if (NATURAL) nvFlush(); ent.hd(); return; }
+          const item = ent.it;
           let rested = null;
           const def = PLANTS.find(p => p.id === item.id);
           if (!def) return;
@@ -11803,7 +11833,7 @@
             centerY = tank.y + tank.h * (surfNy() + 0.03) + itemH * 0.20;
           } else {
             const subBand = sub.id === 'bare' ? 0 : Math.max(0, tank.y + tank.h - (tank.y + (state._floorNy ?? 0.9) * tank.h));
-            let rootY = groundY(tank, item.ny, item.nx, ATTACHED_PLANTS.has(def.id) ? hardNorm.filter(h => !h.bask) : null, ATTACHED_PLANTS.has(def.id) ? 0 : groundSinkN() * tank.h, !!item.fall);   // rooted plants sit on the same ground line as the bottom animals
+            let rootY = groundY(tank, item.ny, item.nx, ATTACHED_PLANTS.has(def.id) ? hardNorm.filter(h => !h.bask && !h.noTie) : null, ATTACHED_PLANTS.has(def.id) ? 0 : groundSinkN() * tank.h, !!item.fall);   // rooted plants sit on the same ground line as the bottom animals
             rested = groundY.rest;
             if (rested) {
               // tied onto a stone: keep the base over the stone (not hanging off its edge)
@@ -14975,10 +15005,16 @@
             <button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲</button>
             <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳</button>
             <button type="button" class="sel-btn ${it.flip ? 'active' : ''}" data-sel-act="flip" title="${L('좌우 반전', 'Mirror', '左右反転')}">⇋</button>
+            <button type="button" class="sel-btn ${state._selLayer ? 'active' : ''}" data-sel-act="layer" title="${L('앞뒤 순서', 'Front / back order', '前後の順番')}">⧉</button>
             ${kind !== 'hardscape' && (it.gr || 1) > 1.05 ? `<button type="button" class="sel-btn" data-sel-act="trim" title="${L('트리밍 (심었을 때 크기로)', 'Trim back to planting size', 'トリミング（植えたときの大きさへ）')}">✂️</button>` : ''}
             <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}">ⓘ</button>
             <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('삭제', 'Remove', '削除')}">🗑</button>
-            <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>`;
+            <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>
+            ${state._selLayer ? `<span class="sel-layer">
+              <button type="button" class="sel-btn" data-sel-act="zfront">⤒ ${L('맨 앞', 'To front', '最前面')}</button>
+              <button type="button" class="sel-btn" data-sel-act="zfwd">↑ ${L('앞으로', 'Forward', '前へ')}</button>
+              <button type="button" class="sel-btn" data-sel-act="zbwd">↓ ${L('뒤로', 'Backward', '後ろへ')}</button>
+              <button type="button" class="sel-btn" data-sel-act="zback">⤓ ${L('맨 뒤', 'To back', '最背面')}</button></span>` : ''}`;
         }
         if (!bar.hidden) drawAllThumbnails(bar);
         if (state.view === 'shop' && state.mainTab === 'layout') renderCatalogList();
@@ -15034,6 +15070,18 @@
           it.rot = normDeg(d);
           renderSelectionBar();
           showToast(L(`↻ 회전 ${it.rot}°`, `↻ Rotation ${it.rot}°`, `↻ 回転 ${it.rot}°`));
+          return;
+        }
+        if (act === 'layer') { state._selLayer = !state._selLayer; renderSelectionBar(); return; }
+        if (act === 'zfront' || act === 'zfwd' || act === 'zbwd' || act === 'zback') {
+          const how = act.slice(1), moved = reorderPlaced(it, how);
+          const fwd = how === 'front' || how === 'fwd';
+          showToast(moved
+            ? { front: L('⤒ 맨 앞으로 보냈어요', '⤒ Brought to the front', '⤒ 最前面に移動しました'), fwd: L('↑ 한 단계 앞으로 보냈어요', '↑ Moved one step forward', '↑ ひとつ前に移動しました'), bwd: L('↓ 한 단계 뒤로 보냈어요', '↓ Moved one step back', '↓ ひとつ後ろに移動しました'), back: L('⤓ 맨 뒤로 보냈어요', '⤓ Sent to the back', '⤓ 最背面に移動しました') }[how]
+            : (how === 'front' || how === 'back'
+              ? (fwd ? L('이미 맨 앞이에요', 'Already at the front', 'すでに最前面です') : L('이미 맨 뒤예요', 'Already at the back', 'すでに最背面です'))
+              : (fwd ? L('겹친 것 중에서는 이미 맨 앞이에요', 'Already in front of everything it overlaps', '重なっている中ではすでに一番前です') : L('겹친 것 중에서는 이미 맨 뒤예요', 'Already behind everything it overlaps', '重なっている中ではすでに一番後ろです'))));
+          if (moved) { recalcAndRenderAll(false); renderSelectionBar(); }
           return;
         }
         if (act === 'flip') {
@@ -17324,7 +17372,7 @@
         const o = { v: 1 };
         SHARE_KEYS.forEach(k => { if (state[k] !== undefined) o[k] = state[k]; });
         o.stockCounts = Object.fromEntries(Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0));
-        const pack = (it) => { const a = [it.id, it.size || 'M', r3(it.nx), r3(it.ny)]; if (it.rot || it.flip || it.fall) { a.push(it.rot || 0); if (it.flip || it.fall) a.push(it.flip ? 1 : 0); if (it.fall) a.push(1); } return a; };   // fall: a tied-on plant placed by hand on a lower limb
+        const pack = (it) => { const a = [it.id, it.size || 'M', r3(it.nx), r3(it.ny)]; if (it.rot || it.flip || it.fall) { a.push(it.rot || 0); if (it.flip || it.fall) a.push(it.flip ? 1 : 0); if (it.fall) a.push(1); } if (typeof it.z === 'number') { while (a.length < 7) a.push(0); a.push(Math.round(it.z * 1e4) / 1e4); } return a; };   // fall: a tied-on plant placed by hand on a lower limb
         o.h = state.hardscapeItems.map(pack);
         o.p = state.plantItems.map(pack);
         return o;
@@ -17357,7 +17405,7 @@
         return `${dims ? `📏 ${dims}<br>` : ''}🌿 ${L(`수초 ${(o.p || []).length}포기`, `${(o.p || []).length} plants`, `水草 ${(o.p || []).length}株`)} · 🪨 ${L(`구조물 ${(o.h || []).length}개`, `${(o.h || []).length} decor`, `素材 ${(o.h || []).length}個`)}<br>🐟 ${L(`생물 ${nFish}마리`, `${nFish} animals`, `生体 ${nFish}匹`)}${names ? ` <small>(${names}${fish.length > 4 ? '…' : ''})</small>` : ''}`;
       }
       function applySharePayload(o) {
-        const unpack = (prefix) => (a) => { const it = { uid: nextUid(prefix), id: a[0], size: a[1] || 'M', nx: a[2], ny: a[3] }; if (a[4]) it.rot = a[4]; if (a[5]) it.flip = true; if (a[6]) it.fall = true; return it; };
+        const unpack = (prefix) => (a) => { const it = { uid: nextUid(prefix), id: a[0], size: a[1] || 'M', nx: a[2], ny: a[3] }; if (a[4]) it.rot = a[4]; if (a[5]) it.flip = true; if (a[6]) it.fall = true; if (typeof a[7] === 'number') it.z = a[7]; return it; };
         setEmptyTank();
         SHARE_KEYS.forEach(k => { if (o[k] !== undefined) state[k] = JSON.parse(JSON.stringify(o[k])); });
         state.hardscapeItems = (o.h || []).filter(a => HARDSCAPES.some(h => h.id === a[0])).map(unpack('hs'));
