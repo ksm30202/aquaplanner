@@ -2033,7 +2033,6 @@
   </style>
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
-  <script defer src="coupang.js"></script>
 </head>
 <body>
   <!-- Intro: 수조다 logo + meaning, once per browser session (skipped for crawlers, short with reduced motion) -->
@@ -2322,7 +2321,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r135</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r136</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2504,7 +2503,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r135';
+    window.APP_VERSION = '2026.12.02-r136';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -17488,10 +17487,6 @@
         document.getElementById('listBody').innerHTML = `<div class="buy-list">${G.map(g => `<h4>${g.title}</h4>${g.rows.map(r =>
           `<div class="buy-row"><span class="nm">${esc(r.name)}</span><span class="qty">${esc(r.qty)}</span><a href="${buySearchUrl(r.q)}" target="_blank" rel="noopener nofollow" data-buy-kind="${g.k}">${L('검색 ›', 'Search ›', '探す ›')}</a></div>`).join('')}`).join('')}</div>
           <p class="share-note">${L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>`;
-        if (state.lang === 'ko') {   // Coupang Partners banner: Korean only, with its commission notice
-          const slot = document.createElement('div'); slot.className = 'cp-slot';
-          document.querySelector('#listBody .buy-list').appendChild(slot); window.sjCoupang?.(slot);   // inside the scrolling list, so the buttons stay in view
-        }
         document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
           <button type="button" class="btn btn-teal btn-sm" data-list-act="copy">📋 ${L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
         m._text = G.map(g => `[${g.title}]\n${g.rows.map(r => `- ${r.name}${r.qty ? ' ' + r.qty : ''}`).join('\n')}`).join('\n\n');
