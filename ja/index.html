@@ -1298,6 +1298,10 @@
     .pa-sheet { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-width: 640px; margin: 0 auto; max-height: 46vh; overflow-y: auto; z-index: 60; background: #0b1024; border: 1px solid rgba(167, 139, 250, 0.6); border-radius: 16px; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55); padding: 4px; }
     .pa-sheet[hidden] { display: none; }
     .pa-sheet .pa-box { margin: 0; border: none; background: transparent; }
+.room-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .room-chip { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line, rgba(148, 163, 184, 0.35)); background: transparent; color: inherit; font-size: 12.5px; cursor: pointer; }
+    .heat-calc .item-spec { white-space: normal; overflow: visible; text-overflow: clip; display: block; -webkit-line-clamp: unset; line-height: 1.45; }
+    .room-chip.active { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); font-weight: 700; }
 .sub-calc { margin-top: 10px; display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(167, 139, 250, 0.4); background: rgba(30, 27, 75, 0.3); }
     .sub-calc-head { font-weight: 800; font-size: 13px; color: #ddd6fe; }
     .sub-calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -2314,7 +2318,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r130</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r131</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2496,7 +2500,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r130';
+    window.APP_VERSION = '2026.12.02-r131';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2772,7 +2776,7 @@
       ];
 
       const HEATERS = [
-        { id: 'none', name: { ko: '히터 없음 (실온 21°C)', en: 'No Heater (Room 21°C)', ja: 'ヒーターなし（室温21°C）' }, target: 21, watts: 0, cooling: false },
+        { id: 'none', name: { ko: '히터 없음 (실내 온도 그대로)', en: 'No Heater (room temperature)', ja: 'ヒーターなし（室温のまま）' }, target: 21, watts: 0, cooling: false },
         { id: 'heater_25', name: { ko: '자동 히터 25°C 설정', en: 'Auto Heater 25°C', ja: 'オートヒーター 25°C' }, target: 25, watts: 75, cooling: false },
         { id: 'heater_27', name: { ko: '자동 히터 27°C (열대어/치료)', en: 'Auto Heater 27°C (Tropical)', ja: 'オートヒーター 27°C（熱帯魚）' }, target: 27, watts: 100, cooling: false },
         { id: 'heater_28', name: { ko: '자동 히터 28°C (디스커스·고수온)', en: 'Auto Heater 28°C (Discus / warm)', ja: 'オートヒーター 28°C（ディスカス・高水温）' }, target: 28, watts: 150, cooling: false },
@@ -3203,6 +3207,7 @@
         lightSpots: null,
         airStone: 'round',
         waterLevel: 1,
+        roomTemp: 21,   // °C of the room the tank stands in
         co2Bps: 1.5,
         liquidFert: true,
 
@@ -3317,6 +3322,73 @@
 
       function getHeater() {
         return HEATERS.find(h => h.id === state.heaterId) || HEATERS[1];
+      }
+      // ---- heat balance: the tank loses heat through its glass and surface in proportion to (water − room).
+      // A rough estimate (about ±30%): a lid, draughts, the stand and day/night swings all matter.
+      const HEATER_SIZES = [25, 50, 75, 100, 150, 200, 300, 400, 500, 600, 800, 1000, 1500, 2000];
+      const sizeUp = (w) => HEATER_SIZES.find(x => x >= w) || HEATER_SIZES[HEATER_SIZES.length - 1];
+      function roomTempC() { const r = Number(state.roomTemp); return Number.isFinite(r) ? Math.max(5, Math.min(35, Math.round(r))) : 21; }
+      function tankUA() {   // watts lost per °C of difference
+        const d = getTankDims();
+        const waterM = d.h * 0.92 * Math.max(0.4, Math.min(1, state.waterLevel ?? 1)) / 100;
+        const side = 2 * (d.w + d.d) / 100 * waterM, floor = d.w * d.d / 10000;
+        return side * 9 + floor * 2.5 + floor * 12;   // glass walls, bottom on its stand, water surface (some evaporation)
+      }
+      // what the chosen temperature gear does in this room: resulting water temperature, the size it needs, and its average draw
+      function heatCalc(h = getHeater()) {
+        const room = roomTempC(), ua = tankUA();
+        if (!h.watts) return { room, ua, temp: room, watts: 0, need: 0, avgW: 0, duty: 0 };
+        if (h.cooling) {
+          const q = Math.max(0, ua * (room - h.target));                       // heat to pull out
+          const want = ua * (Math.max(room, 30) - h.target) / 2 / 0.8;         // sized for a 30°C summer room, COP ≈ 2
+          const watts = want <= h.watts ? h.watts : sizeUp(want);
+          const avgW = Math.min(watts, q / 2);
+          return { room, ua, temp: Math.min(h.target, room), watts, need: q, avgW, duty: avgW / watts };
+        }
+        const need = Math.max(0, ua * (h.target - room));
+        const watts = sizeUp(ua * (h.target - Math.min(room, 18)) / 0.7);      // sized for an 18°C room (or colder, if yours is) at ≤70% duty
+        const avgW = Math.min(watts, need);
+        return { room, ua, temp: Math.max(h.target, room), watts, need, avgW, duty: avgW / watts };
+      }
+      // water temperature some hours after the heater stops (power cut, broken heater)
+      function coolAfter(hours, hc = heatCalc()) {
+        const C = Math.max(5, state.computed?.netL || 5) * 4186;
+        return hc.room + (hc.temp - hc.room) * Math.exp(-hours * 3600 * hc.ua / C);
+      }
+      function heaterDutyLabel() {
+        const hc = heatCalc();
+        return L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.avgW)}W`, `avg ${Math.round(hc.avgW)}W in a ${hc.room}°C room`, `室温${hc.room}°Cで平均 ${Math.round(hc.avgW)}W`);
+      }
+      function heaterHours() { const hc = heatCalc(); return hc.watts ? 24 * hc.avgW / hc.watts : 0; }
+      function renderHeatHTML() {
+        const h = getHeater(), hc = heatCalc(h), RATE = 155;
+        const won = (n) => `${Math.round(n).toLocaleString()}${L('원', ' KRW', 'ウォン')}`;
+        const head = `🌡️ ${L(`실내 ${hc.room}°C → 수온 약 ${hc.temp}°C`, `Room ${hc.room}°C → water about ${hc.temp}°C`, `室温 ${hc.room}°C → 水温 約${hc.temp}°C`)}`;
+        const note = `<div class="item-spec">※ ${L('유리 면적과 온도 차로 어림한 값이에요. 뚜껑 유무·외풍·밤낮 온도 차에 따라 ±30% 정도 달라질 수 있어요.', 'Estimated from glass area and the temperature gap. A lid, draughts and day/night swings can shift it by about ±30%.', 'ガラス面積と温度差からの目安です。フタの有無・すきま風・昼夜の温度差で±30%ほど変わります。')}</div>`;
+        if (!h.watts) return `<div class="sub-calc heat-calc"><div class="sub-calc-head">${head}</div>
+          <div class="item-spec">${L('히터가 없으면 수온이 실내 온도를 거의 그대로 따라가요. 겨울밤에 방이 식으면 수온도 같이 내려가요.', 'Without a heater the water follows the room. When the room cools on winter nights, so does the tank.', 'ヒーターがないと水温はほぼ室温どおりになります。冬の夜に部屋が冷えると水温も下がります。')}</div></div>`;
+        const idle = hc.need <= 0;
+        const idleTxt = h.cooling
+          ? L('실내가 설정 온도보다 서늘해서 냉각 장비가 쉬어요. 수온은 실내 온도를 따라가요.', 'The room is cooler than the setting, so the chiller rests and the water follows the room.', '室温が設定より低いので冷却機器は休み、水温は室温どおりになります。')
+          : L('실내가 설정 온도보다 따뜻해서 히터가 쉬어요. 수온은 실내 온도까지 올라가요.', 'The room is warmer than the setting, so the heater rests and the water rises to room temperature.', '室温が設定より高いのでヒーターは休み、水温は室温まで上がります。');
+        const c6 = coolAfter(6, hc);
+        return `<div class="sub-calc heat-calc"><div class="sub-calc-head">${head}</div>
+          <div class="sub-calc-grid">
+            <div><span>${h.cooling ? L('권장 냉각 용량', 'Suggested chiller size', '推奨クーラー容量') : L('권장 히터 용량', 'Suggested heater size', '推奨ヒーター容量')}</span><b>${hc.watts}W</b></div>
+            <div><span>${L('평균 소비전력', 'Average draw', '平均消費電力')}</span><b>${Math.round(hc.avgW)}W · ${L('가동률', 'duty', '稼働率')} ${Math.round(hc.duty * 100)}%</b></div>
+            <div><span>${h.cooling ? L('냉각 월 전기세', 'Cooling per month', '冷却の月額電気代') : L('히터 월 전기세', 'Heating per month', 'ヒーターの月額電気代')}</span><b>${L('약 ', '≈ ', '約')}${won(hc.avgW * 24 * 30 / 1000 * RATE)}</b></div>
+            <div><span>${h.cooling ? L('냉각이 멈추면 6시간 뒤', '6 h after cooling stops', '冷却停止の6時間後') : L('히터가 꺼지면 6시간 뒤', '6 h after the heater stops', 'ヒーター停止の6時間後')}</span><b>${L('약 ', '≈ ', '約')}${c6.toFixed(1)}°C</b></div>
+          </div>
+          ${idle ? `<div class="item-spec">${idleTxt}</div>` : ''}${note}</div>`;
+      }
+      function renderHeaterCardsHTML() {
+        return HEATERS.map(h => `
+                  <button type="button" class="choice-card ${state.heaterId === h.id ? 'active' : ''}" data-heater-id="${h.id}">
+                    <span class="choice-title">${loc(h.name)}</span>
+                    <span class="choice-meta">${heatCalc(h).watts}W</span>
+                    ${heaterHintHTML(h)}
+                  </button>
+                `).join('');
       }
 
       // ceiling track / wire-hung lights: the user picks how many lamps hang (1…LIGHT_SPOTS_MAX); power and light follow the count
@@ -3451,7 +3523,8 @@
         const waveLph = Math.round(wave.lph * (state.wavePump?.power ?? 70) / 100);
         const circTurnover = (totalFlowLph + waveLph) / netL;      // filter + circulation pump: what the fish feel
         const waveWatts = wave.watts * Math.max(0.3, (state.wavePump?.power ?? 70) / 100);
-        const temp = heater.target;
+        const heat = heatCalc(heater);
+        const temp = heat.temp;
 
         let ph = 7.0 + sub.phDelta;
         state.hardscapeItems.forEach(item => {
@@ -3517,9 +3590,9 @@
 
         const lightEffectiveWatts = isLightActuallyOn ? (light.watts * (state.lightBrightness / 100)) : 0;
         const co2Watts = state.co2Mode === 'pressurized' ? 3 : 0;
-        const totalWatts = Math.round(filterWatts + pump.watts + waveWatts + heater.watts * 0.45 + lightEffectiveWatts + co2Watts + (isLightActuallyOn ? getBaskLamp().watts : 0));
+        const totalWatts = Math.round(filterWatts + pump.watts + waveWatts + heat.avgW + lightEffectiveWatts + co2Watts + (isLightActuallyOn ? getBaskLamp().watts : 0));
         const baskW = getBaskLamp().watts;
-        const monthlyKwh = (((filterWatts + pump.watts + waveWatts) * 24 + heater.watts * 10 + light.watts * (state.lightBrightness / 100) * 8 + co2Watts * 8 + baskW * 10) * 30) / 1000;
+        const monthlyKwh = (((filterWatts + pump.watts + waveWatts) * 24 + heat.avgW * 24 + light.watts * (state.lightBrightness / 100) * 8 + co2Watts * 8 + baskW * 10) * 30) / 1000;
         const monthlyCostWon = Math.round(monthlyKwh * 155);
 
         const diagnostics = [];
@@ -3765,6 +3838,7 @@
           dissolvedO2,
           totalWatts,
           monthlyCostWon,
+          heat,
           monthlyKwh: Number(monthlyKwh.toFixed(1)),
           totalAnimals,
           totalBioLoad: Number(totalBioLoad.toFixed(2)),
@@ -3938,7 +4012,7 @@
       }
 
       function suggestHeaterFor(ranges) {
-        const fits = (h, r) => h.target >= r[0] && h.target <= r[1];
+        const fits = (h, r) => { const T = heatCalc(h).temp; return T >= r[0] && T <= r[1]; };
         return HEATERS.find(h => ranges.every(r => fits(h, r))) || HEATERS.find(h => fits(h, ranges[0])) || null;
       }
 
@@ -12369,7 +12443,7 @@
           list.push({ key: fid, type: 'filter', fi: f.type === 'sponge' ? 0 : fi++, ftype: f.type, name: loc(f.name) + (f.type === 'sponge' ? L(' (에어펌프)', ' (air pump)', '（エアポンプ）') : ''), watts: f.watts });
         });
         const heater = getHeater();
-        if (heater.watts > 0) list.push({ key: 'heater', type: heater.cooling ? 'chiller' : 'heater', name: loc(heater.name), watts: heater.watts });
+        if (heater.watts > 0) list.push({ key: 'heater', type: heater.cooling ? 'chiller' : 'heater', name: loc(heater.name), watts: heatCalc(heater).watts });
         const light = getLight();
         if (light.id !== 'off') list.push({ key: 'light', type: 'light', name: loc(light.name), watts: light.watts });
         if (state.co2Mode === 'pressurized') list.push({ key: 'co2', type: 'co2', name: L('CO₂ 솔레노이드 밸브', 'CO₂ solenoid valve', 'CO₂ソレノイドバルブ'), watts: 3 });
@@ -12891,7 +12965,8 @@
         const r = stockTempRange();
         if (!r) return `<span class="choice-meta" style="color:var(--c-info)">${L('용도', 'For', '用途')}: ${HEATER_USE[h.id] ? HEATER_USE[h.id]() : ''}</span>`;
         if (r[0] > r[1]) return `<span class="choice-meta" style="color:var(--c-warn)">${L('지금 생물들의 적정 수온이 겹치지 않아요', 'Your livestock have no shared temperature range', '今の生体の適温が重なりません')}</span>`;
-        return h.target >= r[0] && h.target <= r[1]
+        const T = heatCalc(h).temp;
+        return T >= r[0] && T <= r[1]
           ? `<span class="choice-meta" style="color:var(--c-ok)">👍 ${L('지금 생물에 알맞음', 'Suits your livestock', '今の生体に適合')} (${r[0]}~${r[1]}°C)</span>`
           : `<span class="choice-meta" style="color:var(--c-warn)">${L('적정 수온 밖', 'Outside their range', '適温の範囲外')} (${r[0]}~${r[1]}°C)</span>`;
       }
@@ -13265,7 +13340,7 @@
       // 10-D. HISTORY (multi-step undo / redo of layout & equipment)
       // =========================================================================
       const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
-        'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel',
+        'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp',
         'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'customW', 'customD', 'customH'];
       const hist = { undo: [], redo: [], last: null };
       const snapLayout = () => JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
@@ -15589,17 +15664,19 @@
             <div class="section-block">
               <div class="section-label">
                 <span>${isEn ? 'Temperature Control' : (isJa ? '水温コントロール' : '수온 제어 (히터 / 냉각기)')}</span>
-                <span>${state.computed.temp}°C</span>
+                <span id="txtHeatTemp">${state.computed.temp}°C</span>
               </div>
-              <div class="grid-2">
-                ${HEATERS.map(h => `
-                  <button type="button" class="choice-card ${state.heaterId === h.id ? 'active' : ''}" data-heater-id="${h.id}">
-                    <span class="choice-title">${loc(h.name)}</span>
-                    <span class="choice-meta">${h.watts}W</span>
-                    ${heaterHintHTML(h)}
-                  </button>
-                `).join('')}
+              <div class="grid-2" id="heaterGrid">
+                ${renderHeaterCardsHTML()}
               </div>
+            </div>
+            <div class="section-block">
+              <div class="section-label"><span>🏠 ${L('실내 온도', 'Room temperature', '室温')}</span><span id="txtRoomTemp">${roomTempC()}°C</span></div>
+              <input id="rngRoomTemp" type="range" min="5" max="35" step="1" value="${roomTempC()}" aria-label="${L('실내 온도', 'Room temperature', '室温')}">
+              <div class="room-chips">
+                ${[[18, L('겨울', 'Winter', '冬')], [22, L('봄·가을', 'Spring/autumn', '春・秋')], [28, L('여름', 'Summer', '夏')]].map(([v, n]) => `<button type="button" class="room-chip ${roomTempC() === v ? 'active' : ''}" data-room-temp="${v}">${n} ${v}°C</button>`).join('')}
+              </div>
+              <div id="heatBox">${renderHeatHTML()}</div>
             </div>
             `,
             light: () => `
@@ -15930,6 +16007,7 @@
         state.baskLampId = 'none';
         state.lightSpots = null; state.airStone = 'round';
         state.waterLevel = 1;
+        state.roomTemp = 21;
         state.liquidFert = false;
         state.nightMode = false; state.lightForceOn = false;
         state.wiringMode = 'off';
@@ -16048,8 +16126,8 @@
         const c = state.computed;
         const RATE = 155;
         const won = (n) => `${Math.round(n).toLocaleString()}${L('원', ' KRW', 'ウォン')}`;
-        const hoursOf = (d) => d.type === 'heater' || d.type === 'chiller' || d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24;
-        const hoursLabel = (d) => d.type === 'heater' || d.type === 'chiller' || d.type === 'bask' ? L('하루 약 10시간', '~10 h/day', '1日約10時間')
+        const hoursOf = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24;
+        const hoursLabel = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간', '~10 h/day', '1日約10時間')
           : d.type === 'light' ? L(`하루 8시간 · 밝기 ${state.lightBrightness}%`, `8 h/day · ${state.lightBrightness}%`, `1日8時間・明るさ${state.lightBrightness}%`)
           : d.type === 'co2' ? L('하루 8시간', '8 h/day', '1日8時間') : L('24시간', '24 h/day', '24時間');
         const icon = { filter: '🧽', heater: '🌡️', chiller: '❄️', light: '💡', co2: '🫧', air: '💨', bask: '☀️' };
@@ -16084,8 +16162,8 @@
 
         // same assumptions as the KPI estimate: pumps 24h, heater ~10h/day duty, light × brightness × 8h, CO₂ valve 8h
         const RATE = 155;
-        const hoursOf = (d) => d.type === 'heater' || d.type === 'chiller' || d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24;
-        const hoursLabel = (d) => d.type === 'heater' || d.type === 'chiller' || d.type === 'bask' ? L('하루 약 10시간 가동', '~10 h/day', '1日約10時間')
+        const hoursOf = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24;
+        const hoursLabel = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간 가동', '~10 h/day', '1日約10時間')
           : d.type === 'light' ? L(`하루 8시간 · 밝기 ${state.lightBrightness}%`, `8 h/day · ${state.lightBrightness}%`, `1日8時間・明るさ${state.lightBrightness}%`)
           : d.type === 'co2' ? L('하루 8시간', '8 h/day', '1日8時間') : L('24시간', '24 h', '24時間');
         const devs = getPowerDevices();
@@ -16101,7 +16179,7 @@
           `${L('수조', 'Tank', '水槽')}: ${dims.w} × ${dims.d} × ${dims.h} cm (${L('실수량', 'net', '実水量')} ${c.netL}L)`,
           (() => { const sc = substrateCalc(); return `${L('바닥재', 'Substrate', '底床')}: ${loc(sub.name)} (${state.substrateSlopeCm ? `${L('앞', 'front', '前')} ${sc ? Math.round(sc.front * 10) / 10 : ''}~${L('뒤', 'back', '奥')} ${sc ? Math.round(sc.back * 10) / 10 : ''}` : state.substrateDepthCm}cm)${sc ? ` · ${L('필요량', 'need', '必要量')} ${Math.round(sc.needL * 10) / 10}L ≈ ${Math.round(sc.kg * 10) / 10}kg${sc.plan ? ` (${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')})` : ''}` : ''}`; })(),
           `${L('여과기', 'Filter', 'ろ過')}: ${filterNames} (${c.totalFlowLph}L/h · ${c.turnover}${L('회/h', 'x/h', '回/h')})`,
-          `${L('히터', 'Heater', 'ヒーター')}: ${loc(getHeater().name)}`,
+          `${L('히터', 'Heater', 'ヒーター')}: ${loc(getHeater().name)}${getHeater().watts ? ` · ${heatCalc().watts}W` : ''} (${L('실내', 'room', '室温')} ${roomTempC()}°C)`,
           `${L('조명', 'Light', '照明')}: ${loc(getLight().name)}`,
           `${L('기포기', 'Air', 'エア')}: ${loc(getAirPump().name)}`,
           `${L('수질', 'Water', '水質')}: ${c.temp}°C · pH ${c.ph} · GH ${c.gh} · DO ${c.dissolvedO2}mg/L`,
@@ -16331,6 +16409,8 @@
           const baskBtn = e.target.closest('[data-bask-lamp]');
           if (baskBtn) { state.baskLampId = baskBtn.dataset.baskLamp; recalcAndRenderAll(true); return; }
 
+          const roomBtn = e.target.closest('[data-room-temp]');
+          if (roomBtn) { state.roomTemp = Number(roomBtn.dataset.roomTemp); recalcAndRenderAll(true); return; }
           const heaterBtn = e.target.closest('[data-heater-id]');
           if (heaterBtn) { state.heaterId = heaterBtn.dataset.heaterId; recalcAndRenderAll(true); return; }
 
@@ -16552,6 +16632,14 @@
             recalcAndRenderAll(false);
             const lab = document.getElementById('txtWaterLevel'); if (lab) lab.textContent = `${e.target.value}%`;
           }
+          if (e.target.id === 'rngRoomTemp') {
+            state.roomTemp = Number(e.target.value);
+            recalcAndRenderAll(false);
+            const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+            set('txtRoomTemp', `${roomTempC()}°C`); set('txtHeatTemp', `${state.computed.temp}°C`);
+            set('heaterGrid', renderHeaterCardsHTML()); set('heatBox', renderHeatHTML());
+            document.querySelectorAll('.room-chip').forEach(b => b.classList.toggle('active', Number(b.dataset.roomTemp) === roomTempC()));
+          }
           if (e.target.id === 'rngLightBright') { state.lightBrightness = Number(e.target.value); recalcAndRenderAll(false); }
           if (e.target.id === 'rngCo2Bps') { state.co2Bps = Number(e.target.value); recalcAndRenderAll(false); }
           // Search: only refresh the list so the input keeps focus (and Korean IME composition)
@@ -16570,7 +16658,7 @@
           if (e.target.id === 'selOverheadOut') { state.filterPositions.overhead_outflow = e.target.value; drawFlowBlueprintDiagram(); }
           if (e.target.id === 'selSumpIn') { state.filterPositions.sump_intake = e.target.value; drawFlowBlueprintDiagram(); }
           if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; drawFlowBlueprintDiagram(); }
-          if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngLightBright', 'rngCo2Bps'].includes(e.target.id)) renderControlTab();
+          if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) renderControlTab();
         });
 
         const toggleTimeBar = (open) => {
@@ -17070,7 +17158,7 @@
         document.getElementById('btnResetTank').addEventListener('click', () => {
           const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
             'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
-            'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'nightMode', 'lightForceOn', 'zoom', 'wavePumpId', 'wavePump'];
+            'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'nightMode', 'lightForceOn', 'zoom', 'wavePumpId', 'wavePump'];
           const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
           setEmptyTank();
           startDismissed = false;
@@ -17168,7 +17256,7 @@
                 lang: state.lang, tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, substrateShape: state.substrateShape, substrateShapeCm: state.substrateShapeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
-                co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
+                co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, roomTemp: state.roomTemp, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
                 plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightForceOn: state.lightForceOn, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
@@ -17226,7 +17314,7 @@
       // 🔗 SHARE LINK — the setup travels in the address (#s=...), nothing is uploaded anywhere
       // =========================================================================
       const SHARE_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions',
-        'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump', 'lightSpots', 'airStone'];
+        'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump', 'lightSpots', 'airStone'];
       const r3 = (v) => Math.round((v || 0) * 1000) / 1000;
       function buildSharePayload() {
         const o = { v: 1 };
