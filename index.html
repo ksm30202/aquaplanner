@@ -7266,8 +7266,10 @@
           ctx.moveTo(w * 0.08, topY + h * 0.06); ctx.lineTo(w * 0.22, topY + h * 0.02);
           ctx.lineTo(w * 0.5, h * 0.46); ctx.lineTo(w * 0.34, h * 0.5); ctx.closePath(); ctx.fill();
           ctx.strokeStyle = 'rgba(50, 40, 25, 0.6)'; ctx.lineWidth = lw; ctx.stroke();
+          ctx.save(); ctx.clip();   // the ribs stay inside the ramp
           ctx.strokeStyle = 'rgba(60, 48, 30, 0.55)';
           for (let k = 1; k < 7; k++) { const t = k / 7; ctx.beginPath(); ctx.moveTo(w * (0.08 + t * 0.26), topY + h * 0.06 + t * (h * 0.94 - topY - h * 0.5 + h * 0.5)); ctx.lineTo(w * (0.22 + t * 0.28), topY + h * 0.02 + t * (h * 0.44 - topY)); ctx.stroke(); }
+          ctx.restore();
           // pontoon under the platform (darker, below the waterline)
           ctx.fillStyle = 'rgba(70, 60, 42, 0.95)';
           ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-w * 0.46, slabB - h * 0.04, w * 0.56, h * 0.22, h * 0.08); else ctx.rect(-w * 0.46, slabB - h * 0.04, w * 0.56, h * 0.22); ctx.fill();
@@ -10062,7 +10064,7 @@
           try { drawHardscapeIllustration(cx, id, w, h, seed); } finally { INK_PASS = false; }
           if (ink) {
             inkOutline(c, Math.max(1, Math.min(w, h * 1.6) * 0.013) * scale);
-            cx.save(); cx.globalCompositeOperation = 'destination-over'; contactShadow(cx, w, h); cx.restore();
+            if (!id.startsWith('tt_')) { cx.save(); cx.globalCompositeOperation = 'destination-over'; contactShadow(cx, w, h); cx.restore(); }   // (the turtle pieces never had a ground shadow)
           }
           if (NATURAL && !TOP_IDS.has(id)) nvShadeHardscape(cx, w, h);
           c._w = cw;
