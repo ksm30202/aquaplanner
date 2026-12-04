@@ -11064,7 +11064,7 @@
       }
       // stone and wood under water: lit from above, shaded low down where light hardly reaches, a faint surface texture
       // natural view: colours a little deeper than the classic view (plants, stones, wood), instead of a pale wash over them
-      const NV_RICH = 'saturate(1.28) contrast(1.07)';
+      const NV_RICH = 'saturate(1.5) contrast(1.12)';
       const NV_RICH_OK = (() => { try { const g = document.createElement('canvas').getContext('2d'); g.filter = NV_RICH; return g.filter === NV_RICH; } catch (_) { return false; } })();
       function nvRichCanvas(c) {   // once, when a piece is cached
         if (!NV_RICH_OK) return;
