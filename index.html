@@ -2168,7 +2168,7 @@
           <div class="brand-icon"><img src="img/logo.svg" alt="" width="40" height="40"></div>
           <div class="brand-text">
             <h1 class="brand-title"><span id="txtBrandName">수조다</span><span id="txtBrandTitle" class="sr-only">어항 레이아웃 & 물고기 생태 시뮬레이터</span></h1>
-            <div class="brand-meaning"><span id="txtBrandMeaning">수조(어항)를 다 담다</span><span id="txtBrandMeaning2" class="bm-more"> · 어항 설계 시뮬레이터</span></div>
+            <div class="brand-meaning"><span id="txtBrandMeaning">수조를 다 담다</span><span id="txtBrandMeaning2" class="bm-more"> · 어항 설계 시뮬레이터</span></div>
             <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · {N}종 생물 · 질소 사이클 & 이끼 관리</div>
           </div>
           <span class="app-topbar">
@@ -2322,7 +2322,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r139</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r140</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2504,7 +2504,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r139';
+    window.APP_VERSION = '2026.12.02-r140';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2564,7 +2564,7 @@
           flowTitle: '🧭 여과기 수류 방향 (입·출수 위치별)',
           flowLegend: '노란색: 입수 · 하늘색: 출수',
           diagTitle: '🩺 수질·수류·합사·이끼 생태 진단 리포트',
-          footer: '어항 레이아웃 & 물고기 생태 시뮬레이터',
+          footer: '어항 시뮬레이터',
           summaryModalTitle: '📋 현재 어항 세팅 요약 & 월간 유지비 리포트',
           close: '✕ 닫기',
           copy: '📋 텍스트 복사',
@@ -2622,7 +2622,7 @@
           flowTitle: '🧭 Filter flow direction',
           flowLegend: 'Yellow: Intake · Sky Blue: Outflow',
           diagTitle: '🩺 Water, Flow, Compatibility & Algae Diagnostics',
-          footer: 'Aquarium Layout & Fish Ecosystem Simulator',
+          footer: 'Aquarium Simulator',
           summaryModalTitle: '📋 Tank Setup Summary & Monthly Power Estimate',
           close: '✕ Close',
           copy: '📋 Copy Text',
@@ -2680,7 +2680,7 @@
           flowTitle: '🧭 ろ過器の水流方向',
           flowLegend: '黄: 入水 · 水色: 排水',
           diagTitle: '🩺 水質・水流・混泳・コケ生態診断レポート',
-          footer: '水槽レイアウト＆魚類生態シミュレーター',
+          footer: '水槽シミュレーター',
           summaryModalTitle: '📋 現在の水槽設定サマリー＆月額電気代',
           close: '✕ 閉じる',
           copy: '📋 テキストコピー',
@@ -15289,7 +15289,7 @@
         updateAutoSaveButton();
         updateThemeButton();
         document.getElementById('txtBrandName').textContent = L('수조다', 'Sujoda', 'Sujoda');
-        document.getElementById('txtBrandMeaning').textContent = L('수조(어항)를 다 담다', '“All of the tank”', '「水槽をまるごと」');
+        document.getElementById('txtBrandMeaning').textContent = L('수조를 다 담다', 'all-in-one tank', '水槽をまるごと');
         document.getElementById('txtBrandMeaning2').textContent = L(' · 어항 설계 시뮬레이터', ' · aquarium planner & simulator', ' · 水槽設計シミュレーター');
         document.getElementById('txtAutoSaveTitle').textContent = L('⟳ 자동 저장 켜기', '⟳ Turn on auto-save', '⟳ 自動保存をオン');
         document.getElementById('btnAutoSaveCancel').textContent = L('취소', 'Cancel', 'キャンセル');
