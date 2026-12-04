@@ -6920,6 +6920,17 @@
         q.nx = ent.nx + (ent.jx || 0) - face * lenN * 0.2;   // the vent: under the belly, just ahead of the anal fin
         q.ny = ent.ny + lenN * (q.tw / q.th) * 0.15;
       }
+      // a string still hanging from a fish is put back at the vent after the fish has moved this frame, so it never trails a frame behind
+      // (on the wrong side for one frame when the fish turns)
+      function syncHeldPoops() {
+        const fl = state._floorNy ?? 1;
+        (state._poops || []).forEach(q => {
+          if (!q.ent) return;
+          placeAtVent(q, q.ent);
+          q.ny = Math.max(surfNy() + 0.01, Math.min(fl - terrainNy(q.nx) - 0.004, q.ny));
+          q.rot = q.face * (0.55 + Math.sin(q.ent.phase * 0.7 + q.seed) * 0.25);
+        });
+      }
       function updatePoops(dt, floorNy) {
         if (!state._poops) state._poops = [];
         const P = state._poops;
@@ -17057,6 +17068,7 @@
         requestAnimationFrame(mainLoop);
         try {
           updateEntities(dt);
+          syncHeldPoops();
           const f0 = performance.now();
           drawAquarium2DScene();
           if (NATURAL) nvQualityTick(performance.now() - f0);
