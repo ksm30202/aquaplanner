@@ -4814,7 +4814,7 @@
       // =========================================================================
       // Hardscape: [width, height, depth] cm for size M · Plants: [clump width, grown height] cm
       const ITEM_CM = {
-        dw_branch: [24, 18, 14], dw_mangrove: [22, 18, 14], dw_log: [20, 9, 10], dw_bonsai: [18, 20, 14], dw_root: [24, 18, 16], dw_arch: [26, 13, 12],
+        dw_branch: [18, 22.5, 14], dw_mangrove: [21, 23, 14], dw_log: [19, 12.8, 10], dw_bonsai: [17.5, 21.5, 14], dw_root: [23, 22.6, 16], dw_arch: [23, 21, 12],   // (w × h follow each picture's proportions)
         st_seiryu: [12, 12, 10], st_ohko: [10, 12, 9], st_lava: [10, 8, 8], st_unam: [12, 10, 9], st_mountain: [11, 15, 10], st_river: [12, 6, 9], st_white: [9, 9, 8], st_slate: [14, 6, 10],
         dc_shrimp_tube: [8, 5, 5], dc_pleco_cave: [10, 6, 8], dc_ruin_arch: [12, 12, 6], dc_moss_ball: [5, 5, 5],
         tt_float_dock: [24, 10, 14], tt_cork: [20, 8, 12], tt_topper: [36, 22, 25], tt_hide: [18, 9, 12],
@@ -6354,7 +6354,7 @@
         crayfish: 'crawler', snail: 'snail', axolotl: 'walker', turtle: 'turtle', stingray: 'sifter'
       };
       const NOCTURNAL_HABITS = new Set(['sucker', 'burrower', 'lurker', 'crawler', 'loach']);
-      const WOOD_ANCHOR = { tt_topper: [-0.14, -0.23], tt_float_dock: [-0.14, -0.42], dw_branch: [0.04, -0.02], dw_root: [0.0, -0.3], dw_bonsai: [0.0, -0.36], dw_arch: [0.0, -0.4], dw_mangrove: [-0.08, -0.12] };
+      const WOOD_ANCHOR = { tt_topper: [-0.14, -0.23], tt_float_dock: [-0.14, -0.42], dw_branch: [-0.08, 0.12], dw_root: [-0.02, -0.32], dw_bonsai: [-0.03, 0.1], dw_arch: [0.0, -0.38], dw_mangrove: [-0.03, 0.0] };
       const CAVE_IDS = new Set(['tt_hide', 'dw_log', 'dc_pleco_cave', 'dc_shrimp_tube', 'dw_arch', 'dc_ruin_arch', 'dw_root', 'dw_mangrove']);
       const BELLY_LIFT = {
         cory: 0.15, pleco: 0.09, loach: 0.12, weatherloach: 0.06, eel: 0.06, goby: 0.1, sleeper: 0.1, gudgeon: 0.07, catfish: 0.1,
