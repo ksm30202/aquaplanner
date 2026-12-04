@@ -10057,7 +10057,13 @@
           const cx = c.getContext('2d');
           cx.scale(scale, scale);
           cx.translate(cw / 2, ch / 2);
-          drawHardscapeIllustration(cx, id, w, h, seed);
+          const ink = !(WOOD_ART[id] && realImg(WOOD_ART[id].url)) && !(REAL_FX && REAL_HARD[id] && realImg(REAL_HARD[id])) && !TOP_IDS.has(id);
+          INK_PASS = ink;
+          try { drawHardscapeIllustration(cx, id, w, h, seed); } finally { INK_PASS = false; }
+          if (ink) {
+            inkOutline(c, Math.max(1, Math.min(w, h * 1.6) * 0.013) * scale);
+            cx.save(); cx.globalCompositeOperation = 'destination-over'; contactShadow(cx, w, h); cx.restore();
+          }
           if (NATURAL && !TOP_IDS.has(id)) nvShadeHardscape(cx, w, h);
           c._w = cw;
           c._h = ch;
@@ -10097,7 +10103,20 @@
         ctx.closePath();
       }
 
+      // code-drawn pieces get the same bold dark outline as the picture pieces: the drawing is made without its ground shadow,
+      // its silhouette is spread by the line width and laid underneath in ink, and the shadow goes under that
+      let INK_PASS = false;
+      function inkOutline(c, r) {
+        const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+        const tx = t.getContext('2d'), N = 16;
+        for (let i = 0; i < N; i++) tx.drawImage(c, Math.cos(i / N * Math.PI * 2) * r, Math.sin(i / N * Math.PI * 2) * r);
+        tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#2a2019'; tx.fillRect(0, 0, t.width, t.height);
+        const cx = c.getContext('2d');
+        cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'destination-over'; cx.drawImage(t, 0, 0); cx.restore();
+        t.width = t.height = 1;
+      }
       function contactShadow(ctx, w, h) {
+        if (INK_PASS) return;
         const g = ctx.createRadialGradient(0, h * 0.45, 0, 0, h * 0.45, w * 0.5);
         g.addColorStop(0, 'rgba(0, 0, 0, 0.45)');
         g.addColorStop(1, 'rgba(0, 0, 0, 0)');
