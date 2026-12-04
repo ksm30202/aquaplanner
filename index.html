@@ -9091,36 +9091,56 @@
         // part of a clump: leaves keep the whole plant's size and spacing, and the clump shares the stems out between its parts
         const wl = w * (PLANT_CLUMP ? PLANT_CLUMP.dens : 1);
         const stems = PLANT_CLUMP ? Math.max(1, Math.round(cfg.stems * 1.6 / PLANT_CLUMP.k)) : cfg.stems;
+        // where the leaf nodes sit along a stem of this length: wide apart low down (old growth), closing up toward the tip
+        const nodeFs = (len) => {
+          const ll = cfg.leafLen * wl, out = [];
+          for (let d = ll * 0.4; d < len - ll * 0.15; d += Math.max(2.5, ll * ((cfg.whorl ? 0.74 : 0.86) - 0.4 * d / len) * (0.85 + rnd() * 0.3))) out.push(d / len);
+          return out;
+        };
+        // one node: a pair of leaves (every other pair turned toward the viewer, so seen short) or a whorl of fine needles
+        const node = (x, y, ang, f, i) => {
+          const col = cfg.colorAt(f, rnd());
+          const ll = cfg.leafLen * wl * (0.66 + 0.34 * Math.min(1, f / 0.3)) * (f > 0.9 ? 0.74 : 1) * (0.86 + rnd() * 0.28);
+          if (cfg.whorl) {
+            ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.45, wl * 0.01);
+            const open = 0.4 + rnd() * 0.2;
+            for (let k = 0; k < 8; k++) {
+              const a = ang + (k < 4 ? -1 : 1) * (open + (k % 4) * 0.27 + (rnd() - 0.5) * 0.1), l = ll * (0.82 + rnd() * 0.3);
+              ctx.beginPath(); ctx.moveTo(x, y);
+              ctx.quadraticCurveTo(x + Math.cos(a) * l * 0.6, y + Math.sin(a) * l * 0.6 - l * 0.1, x + Math.cos(a) * l, y + Math.sin(a) * l);
+              ctx.stroke();
+            }
+          } else {
+            const fore = i % 2 === 1, opts = { rib: cfg.rib, round: cfg.round };
+            const L = fore ? ll * 0.58 : ll, W = cfg.leafWid * wl * (fore ? 1.1 : 1), sp = cfg.spread * (fore ? 0.55 : 1);
+            plantLeaf(ctx, x, y, L, W, ang - sp + (rnd() - 0.5) * 0.3, col, opts);
+            plantLeaf(ctx, x, y, L * (0.9 + rnd() * 0.2), W, ang + sp + (rnd() - 0.5) * 0.3, col, opts);
+          }
+        };
+        // the growing tip: a small tuft of young leaves closing over the end of the stem
+        const crown = (x, y, ang) => {
+          const col = cfg.colorAt(1, rnd()), ll = cfg.leafLen * wl * 0.6;
+          if (cfg.whorl) {
+            ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.45, wl * 0.01);
+            for (let k = -2; k <= 2; k++) { const a = ang + k * 0.24; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * ll * 0.8, y + Math.sin(a) * ll * 0.8); ctx.stroke(); }
+          } else {
+            const opts = { rib: cfg.rib, round: cfg.round };
+            [-0.42, 0.42, 0].forEach(d => plantLeaf(ctx, x, y, ll * (d ? 0.9 : 1), cfg.leafWid * wl * 0.75, ang + d, col, opts));
+          }
+        };
         for (let s = 0; s < stems; s++) {
-          const x0 = (s - (stems - 1) / 2) * w * 0.22 + (rnd() - 0.5) * w * 0.08;
-          const hh = H * (0.72 + rnd() * 0.28);
-          const lean = (rnd() - 0.5) * 0.3;
-          const pt = (f) => ({ x: x0 + lean * f * hh * 0.35 + Math.sin(time * (1.2 + PLANT_FLOW.s) + s * 1.3 + f * 2.2) * f * f * w * 0.07 * (1 + 2 * PLANT_FLOW.s) + PLANT_FLOW.bias * f * f * hh * 0.45, y: base - f * hh });
+          const x0 = (s - (stems - 1) / 2) * w * 0.22 + (rnd() - 0.5) * w * 0.13;
+          const hh = H * (0.62 + rnd() * 0.38);
+          const lean = (rnd() - 0.5) * 0.34, bow = (rnd() - 0.5) * w * 0.16;   // each stem leans and bows its own way
+          const pt = (f) => ({ x: x0 + lean * f * hh * 0.35 + Math.sin(f * Math.PI) * bow * (1 - f * 0.4) + Math.sin(time * (1.2 + PLANT_FLOW.s) + s * 1.3 + f * 2.2) * f * f * w * 0.07 * (1 + 2 * PLANT_FLOW.s) + PLANT_FLOW.bias * f * f * hh * 0.45, y: base - f * hh });
           const tr = surfTrail(rnd, x0, H, w);
           if (tr) {   // reached the surface: up, over, and along it, with leaves all the way
             const P = trailPath(x0, base, tr, (f, hv) => ({ x: x0 + lean * f * hv * 0.35 + Math.sin(time * (1.2 + PLANT_FLOW.s) + s * 1.3 + f * 2.2) * f * f * w * 0.05, y: base - f * hv }), time, s);
             const Lt = P[P.length - 1].s;
             ctx.strokeStyle = cfg.stemColor; ctx.lineWidth = Math.max(0.6, wl * 0.02);
             ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
-            const nodes = Math.max(4, Math.round(Lt / Math.max(2.5, cfg.spacing * wl)));
-            for (let i = 1; i <= nodes; i++) {
-              const q = pathAt(P, Lt * i / nodes);
-              const col = cfg.colorAt(Math.min(1, (Lt * i / nodes) / P.vEnd), rnd());
-              const ll = cfg.leafLen * wl * (i / nodes > 0.94 ? 0.7 : 1);
-              if (cfg.whorl) {
-                ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.45, wl * 0.01);
-                for (let k = 0; k < 8; k++) {
-                  const a = q.ang + (k < 4 ? -1 : 1) * (0.5 + (k % 4) * 0.28);
-                  ctx.beginPath(); ctx.moveTo(q.x, q.y);
-                  ctx.quadraticCurveTo(q.x + Math.cos(a) * ll * 0.6, q.y + Math.sin(a) * ll * 0.6 - ll * 0.08, q.x + Math.cos(a) * ll, q.y + Math.sin(a) * ll);
-                  ctx.stroke();
-                }
-              } else {
-                const opts = { rib: cfg.rib, round: cfg.round };
-                plantLeaf(ctx, q.x, q.y, ll, cfg.leafWid * wl, q.ang - cfg.spread, col, opts);
-                plantLeaf(ctx, q.x, q.y, ll, cfg.leafWid * wl, q.ang + cfg.spread, col, opts);
-              }
-            }
+            nodeFs(Lt).forEach((f, i) => { const q = pathAt(P, Lt * f); node(q.x, q.y, q.ang, Math.min(1, (Lt * f) / P.vEnd), i); });
+            { const q = pathAt(P, Lt); crown(q.x, q.y, q.ang); }
             continue;
           }
           ctx.strokeStyle = cfg.stemColor;
@@ -9128,29 +9148,9 @@
           ctx.beginPath();
           for (let i = 0; i <= 14; i++) { const p = pt(i / 14); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
           ctx.stroke();
-          const nodes = Math.max(4, Math.round(hh / Math.max(2.5, cfg.spacing * wl)));
-          for (let i = 1; i <= nodes; i++) {
-            const f = i / nodes;
-            const p = pt(f), q = pt(Math.min(1, f + 0.02));
-            const ang = Math.atan2(q.y - p.y, q.x - p.x);
-            const col = cfg.colorAt(f, rnd());
-            const ll = cfg.leafLen * wl * (f > 0.88 ? 0.7 : 1);
-            if (cfg.whorl) {
-              ctx.strokeStyle = col;
-              ctx.lineWidth = Math.max(0.45, wl * 0.01);
-              for (let k = 0; k < 8; k++) {
-                const a = ang + (k < 4 ? -1 : 1) * (0.5 + (k % 4) * 0.28);
-                ctx.beginPath();
-                ctx.moveTo(p.x, p.y);
-                ctx.quadraticCurveTo(p.x + Math.cos(a) * ll * 0.6, p.y + Math.sin(a) * ll * 0.6 - ll * 0.08, p.x + Math.cos(a) * ll, p.y + Math.sin(a) * ll);
-                ctx.stroke();
-              }
-            } else {
-              const opts = { rib: cfg.rib, round: cfg.round };
-              plantLeaf(ctx, p.x, p.y, ll, cfg.leafWid * wl, ang - cfg.spread, col, opts);
-              plantLeaf(ctx, p.x, p.y, ll, cfg.leafWid * wl, ang + cfg.spread, col, opts);
-            }
-          }
+          const dir = (f) => { const p = pt(Math.max(0, f - 0.02)), q = pt(Math.min(1, f + 0.02)); return Math.atan2(q.y - p.y, q.x - p.x); };
+          nodeFs(hh).forEach((f, i) => { const p = pt(f); node(p.x, p.y, dir(f), f, i); });
+          { const p = pt(1); crown(p.x, p.y, dir(1)); }
         }
       }
 
@@ -10328,24 +10328,40 @@
         const base = h * 0.45;
         const detail = w >= 30;
         const WOOD = { base: '#664a30', light: 'rgba(196, 160, 112, 0.5)', dark: 'rgba(34, 22, 10, 0.62)' };
-        // fine twigs: forking off a limb's end, the thicker ones drawn as wood, the finest as tapered strokes
-        const twig = (x, y, a, len, wd, d, pal = WOOD) => {
-          const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len, bend = (rnd() - 0.5) * len * 0.35;
-          const mx = (x + ex) / 2 - Math.sin(a) * bend, my = (y + ey) / 2 + Math.cos(a) * bend;
-          if (wd > 2.4 && detail) woodLimb(ctx, curvePts(x, y, mx, my, ex, ey, 4), wd, wd * 0.5, pal, detail);
-          else {
-            ctx.strokeStyle = shade(pal.base, -0.15); ctx.lineCap = 'round';
-            ctx.lineWidth = Math.max(0.6, wd); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(mx, my, (x + ex) / 2 + (ex - x) * 0.25, (y + ey) / 2 + (ey - y) * 0.25); ctx.stroke();
-            ctx.lineWidth = Math.max(0.4, wd * 0.5); ctx.beginPath(); ctx.moveTo((x + ex) / 2 + (ex - x) * 0.25, (y + ey) / 2 + (ey - y) * 0.25); ctx.lineTo(ex, ey); ctx.stroke();
+        // a branching limb: a wandering line that tapers to a blunt end; side limbs leave it at an angle, each thinner than the wood it grows from, and curve on their own.
+        // Thick ones are drawn as bark (woodLimb), the finest as tapered slivers. Side limbs are drawn first so the parent's bark covers where they join.
+        const grow = (x, y, a, len, wd, depth, pal = WOOD, o = {}) => {
+          const n = o.n || 7, P = [[x, y]], kink = o.kink ?? 0.26, turn = (o.turn ?? (rnd() - 0.5) * 0.5) / n, end = o.end ?? 0.34;
+          let ca = a, cx = x, cy = y;
+          for (let i = 1; i <= n; i++) { ca += (rnd() - 0.5) * kink + turn; cx += Math.cos(ca) * len / n; cy += Math.sin(ca) * len / n; P.push([cx, cy]); }
+          if (depth > 0) {
+            const kids = o.kids ?? (2 + (rnd() < 0.45 ? 1 : 0));
+            let side = rnd() < 0.5 ? 1 : -1;
+            for (let k = 0; k < kids; k++) {
+              const t = 0.28 + 0.6 * (k + rnd() * 0.7) / kids, idx = Math.max(1, Math.min(n - 1, Math.round(t * n))), q = P[idx];
+              const dir = Math.atan2(P[idx + 1][1] - P[idx - 1][1], P[idx + 1][0] - P[idx - 1][0]);
+              const here = wd * (1 - (1 - end) * t);
+              grow(q[0], q[1], dir + side * (0.42 + rnd() * 0.45), len * (0.42 + rnd() * 0.26) * (1 - t * 0.25), here * (0.5 + rnd() * 0.16), depth - 1, pal, { kink: kink * 1.15, turn: -side * (0.25 + rnd() * 0.5) });
+              side = -side;
+            }
           }
-          if (d <= 0) return;
-          const kids = 1 + (rnd() < 0.6 ? 1 : 0);
-          for (let k = 0; k < kids; k++) {
-            const t = 0.4 + rnd() * 0.45, px = (1 - t) * (1 - t) * x + 2 * (1 - t) * t * mx + t * t * ex, py = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * my + t * t * ey;
-            twig(px, py, a + (k % 2 ? 1 : -1) * (0.4 + rnd() * 0.45), len * (0.4 + rnd() * 0.2), wd * 0.55, d - 1, pal);
+          if (wd > 2.4 && detail) woodLimb(ctx, P, wd, wd * end, pal, detail);
+          else {   // a sliver: dark body, a thin lit edge
+            const L = [], R = [];
+            for (let i = 0; i <= n; i++) {
+              const p0 = P[Math.max(0, i - 1)], p1 = P[Math.min(n, i + 1)], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy) || 1;
+              const hw = Math.max(0.35, wd * (1 - (1 - end) * i / n) / 2);
+              L.push([P[i][0] - dy / l * hw, P[i][1] + dx / l * hw]); R.push([P[i][0] + dy / l * hw, P[i][1] - dx / l * hw]);
+            }
+            ctx.beginPath(); L.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); for (let i = n; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]); ctx.closePath();
+            ctx.fillStyle = shade(pal.base, -0.2); ctx.fill();
+            ctx.strokeStyle = pal.light; ctx.lineWidth = Math.max(0.3, wd * 0.22); ctx.lineCap = 'round';
+            ctx.beginPath(); R.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.stroke();
           }
-          twig(ex, ey, a + (rnd() - 0.5) * 0.5, len * (0.45 + rnd() * 0.2), wd * 0.6, d - 1, pal);
+          return P;
         };
+        // the fine end of a hand-placed limb
+        const twig = (x, y, a, len, wd, d, pal = WOOD) => grow(x, y, a, len * (1.25 + 0.45 * d), Math.max(wd, w * 0.011), Math.min(2, d), pal, { kids: d > 1 ? 2 : 1, n: 6 });
         const endAng = (P) => Math.atan2(P[P.length - 1][1] - P[P.length - 2][1], P[P.length - 1][0] - P[P.length - 2][0]);
         const veins = (color, n) => (c, r, ww, hh) => {
           c.strokeStyle = color;
@@ -10459,16 +10475,8 @@
           });
         } else if (id === 'dw_branch') {
           contactShadow(ctx, w, h);
-          const trunk = curvePts(-0.2 * w, base, -0.05 * w, -0.05 * h, 0.32 * w, -0.44 * h, 12);
-          [[0.3, -0.38, -0.36], [0.5, 0.36, -0.2], [0.65, -0.05, -0.45], [0.42, 0.15, -0.42]].forEach(([k, ex, ey]) => {
-            const p = trunk[Math.round(k * 12)];
-            const B = curvePts(p[0], p[1], (p[0] + ex * w) / 2, (p[1] + ey * h) / 2 + h * 0.05, ex * w, ey * h, 8);
-            woodLimb(ctx, B, w * 0.045, w * 0.014, WOOD, detail);
-            const m = B[5]; twig(m[0], m[1], endAng(B) + (rnd() < 0.5 ? -0.6 : 0.6), w * 0.07, w * 0.008, 1);
-            twig(ex * w, ey * h, endAng(B), w * 0.07, w * 0.01, 3);
-          });
-          woodLimb(ctx, trunk, w * 0.1, w * 0.03, WOOD, detail);
-          twig(trunk[12][0], trunk[12][1], endAng(trunk), w * 0.07, w * 0.016, 2);
+          // one leaning limb that forks as it rises: every fork thinner than the wood it leaves
+          grow(-0.2 * w, base, -Math.PI / 2 + 0.1, h * 0.86, w * 0.115, 2, WOOD, { kids: 4, n: 12, kink: 0.26, turn: 0.42, end: 0.3 });
         } else if (id === 'dw_mangrove') {
           contactShadow(ctx, w, h);
           const RED = { base: '#7a3b1f', light: 'rgba(214, 140, 96, 0.5)', dark: 'rgba(40, 12, 4, 0.6)' };
@@ -10537,28 +10545,34 @@
         } else if (id === 'dw_root') {
           contactShadow(ctx, w, h);
           const knot = [0.0, -0.3 * h];
-          for (let i = 0; i < 8; i++) {
-            const ex = (-0.45 + i * 0.13 + (rnd() - 0.5) * 0.06) * w;
-            const ey = i % 3 === 0 ? (-0.1 + rnd() * 0.3) * h : base;
-            const RT = { base: '#6e5033', light: 'rgba(206, 172, 120, 0.5)', dark: 'rgba(36, 22, 8, 0.6)' };
-            const Lm = curvePts(knot[0], knot[1], (knot[0] + ex) / 2 + (rnd() - 0.5) * w * 0.2, knot[1] + (rnd() * 0.3) * h, ex, ey, 9);
-            woodLimb(ctx, Lm, w * 0.06, w * 0.012, RT, detail);
-            if (i % 3 === 0) twig(ex, ey, endAng(Lm), w * 0.06, w * 0.008, 1, RT);
-            else { const m = Lm[5]; twig(m[0], m[1], endAng(Lm) + (ex < 0 ? 0.7 : -0.7), w * 0.05, w * 0.006, 1, RT); }
-          }
-          const TP = curvePts(0, -0.3 * h, 0.05 * w, -0.4 * h, 0.12 * w, -0.46 * h, 5);
-          woodLimb(ctx, TP, w * 0.06, w * 0.022, WOOD, detail);
-          twig(0.12 * w, -0.46 * h, endAng(TP), w * 0.06, w * 0.01, 1);
+          const RT = { base: '#6e5033', light: 'rgba(206, 172, 120, 0.5)', dark: 'rgba(36, 22, 8, 0.6)' };
+          // roots arch out from the crown and come down to the sand like legs: the outer ones reach wide, some stop short in mid-water and fork
+          const feet = [-0.46, 0.44, -0.3, 0.3, -0.13, 0.15, 0.02].map(x => x + (rnd() - 0.5) * 0.05);
+          feet.forEach((fx, i) => {
+            const air = i === 2 || i === 5, ex = fx * w, ey = air ? (0.0 + rnd() * 0.2) * h : base, out = Math.abs(fx) / 0.46;
+            const pts = [];
+            for (let k = 0; k <= 9; k++) {
+              const t = k / 9, u = Math.pow(t, 0.75 - 0.25 * out);   // wide roots run out first, then drop
+              const lift = Math.sin(t * Math.PI) * h * (0.02 + 0.07 * out) + (k > 0 && k < 9 ? (rnd() - 0.5) * h * 0.035 : 0);
+              pts.push([knot[0] + (ex - knot[0]) * u + (k > 0 && k < 9 ? (rnd() - 0.5) * w * 0.025 : 0), knot[1] + (ey - knot[1]) * Math.pow(t, 1.25 + 0.5 * out) - lift]);
+            }
+            const wd0 = w * (0.05 + rnd() * 0.022);
+            const m = pts[4 + (i % 2)];
+            if (i % 2 === 0 || air) grow(m[0], m[1], Math.atan2(pts[6][1] - pts[4][1], pts[6][0] - pts[4][0]) + (fx < 0 ? 0.6 : -0.6) * (i % 4 ? 1 : -1), w * (0.1 + rnd() * 0.06), wd0 * 0.36, 1, RT, { kids: 1, n: 6 });
+            woodLimb(ctx, pts, wd0, w * 0.014, RT, detail);
+            if (air) grow(ex, ey, endAng(pts), w * 0.1, w * 0.012, 1, RT, { kids: 1, n: 6 });
+          });
+          const TP = curvePts(0, -0.24 * h, 0.03 * w, -0.36 * h, 0.1 * w, -0.44 * h, 5);
+          woodLimb(ctx, TP, w * 0.085, w * 0.03, RT, detail);
+          grow(0.1 * w, -0.44 * h, endAng(TP) - 0.5, w * 0.1, w * 0.014, 1, RT, { kids: 1, n: 6 });
         } else if (id === 'dw_arch') {
           contactShadow(ctx, w, h);
           const pts = [];
-          for (let i = 0; i <= 16; i++) { const a = Math.PI + (i / 16) * Math.PI; pts.push([Math.cos(a) * 0.38 * w, base + Math.sin(a) * h * 0.85 + (rnd() - 0.5) * h * 0.04]); }
-          woodLimb(ctx, pts.slice(0, 9), w * 0.11, w * 0.06, WOOD, detail);
-          woodLimb(ctx, pts.slice(8), w * 0.06, w * 0.1, WOOD, detail);
-          const TA = curvePts(-0.05 * w, -0.35 * h, 0.05 * w, -0.48 * h, 0.15 * w, -0.5 * h, 5);
-          woodLimb(ctx, TA, w * 0.03, w * 0.012, WOOD, detail);
-          twig(0.15 * w, -0.5 * h, endAng(TA), w * 0.06, w * 0.008, 1);
-          twig(0.25 * w, -0.3 * h, -0.6, w * 0.07, w * 0.01, 1);
+          for (let i = 0; i <= 18; i++) { const a = Math.PI + (i / 18) * Math.PI, q = 1 + 0.045 * Math.sin(i * 0.55 + 1.2); pts.push([Math.cos(a) * 0.38 * w * (i > 9 ? 1.04 : 1), base + Math.sin(a) * h * 0.85 * q + (rnd() - 0.5) * h * 0.03]); }
+          // a side limb that broke off near the top, and a thin shoot: both leave the arch at a shallow angle (drawn first, so the bark covers the joins)
+          grow(pts[6][0], pts[6][1], -1.15, w * 0.2, w * 0.034, 1, WOOD, { kids: 1, n: 7, turn: 0.5 });
+          grow(pts[13][0], pts[13][1], -0.95, w * 0.12, w * 0.014, 1, WOOD, { kids: 1, n: 6 });
+          woodLimb(ctx, pts, w * 0.115, w * 0.075, WOOD, detail);   // one piece of wood, foot to foot
         } else if (id === 'dc_shrimp_tube' || id === 'dc_pleco_cave') {
           contactShadow(ctx, w, h);
           const tc = (cx, cy, rw, rh) => {
