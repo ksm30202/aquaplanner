@@ -2030,6 +2030,7 @@
   </style>
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
+  <script defer src="coupang.js"></script>
 </head>
 <body>
   <!-- Intro: 수조다 logo + meaning, once per browser session (skipped for crawlers, short with reduced motion) -->
@@ -17438,6 +17439,10 @@
         document.getElementById('listBody').innerHTML = `<div class="buy-list">${G.map(g => `<h4>${g.title}</h4>${g.rows.map(r =>
           `<div class="buy-row"><span class="nm">${esc(r.name)}</span><span class="qty">${esc(r.qty)}</span><a href="${buySearchUrl(r.q)}" target="_blank" rel="noopener nofollow" data-buy-kind="${g.k}">${L('검색 ›', 'Search ›', '探す ›')}</a></div>`).join('')}`).join('')}</div>
           <p class="share-note">${L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>`;
+        if (state.lang === 'ko') {   // Coupang Partners banner: Korean only, with its commission notice
+          const slot = document.createElement('div'); slot.className = 'cp-slot';
+          document.querySelector('#listBody .buy-list').appendChild(slot); window.sjCoupang?.(slot);   // inside the scrolling list, so the buttons stay in view
+        }
         document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
           <button type="button" class="btn btn-teal btn-sm" data-list-act="copy">📋 ${L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
         m._text = G.map(g => `[${g.title}]\n${g.rows.map(r => `- ${r.name}${r.qty ? ' ' + r.qty : ''}`).join('\n')}`).join('\n\n');
