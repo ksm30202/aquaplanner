@@ -1405,6 +1405,12 @@
     .hs-pick { background: transparent; font: inherit; font-size: 11.5px; }
     .hs-pick.sel { outline: 2px solid #fbbf24; outline-offset: 1px; }
     .share-url { width: 100%; box-sizing: border-box; margin: 8px 0 4px; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.35); background: #0b1324; color: #e2e8f0; font: 12px/1.4 ui-monospace, monospace; }
+    .buy-list { margin: 8px 0 0; max-height: 56vh; overflow-y: auto; }
+    .buy-list h4 { margin: 10px 0 2px; font-size: 12px; color: var(--muted); font-weight: 700; }
+    .buy-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .buy-row .nm { flex: 1; min-width: 0; }
+    .buy-row .qty { color: var(--muted); white-space: nowrap; font-size: 12px; }
+    .buy-row a { color: var(--teal); white-space: nowrap; text-decoration: none; font-weight: 700; font-size: 12px; padding: 4px 6px; }
     .share-note { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 6px 0 0; }
     .share-sum { font-size: 13px; color: #e2e8f0; line-height: 1.7; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(56, 189, 248, 0.08); }
     .hs-share { margin-left: auto; font: inherit; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.5); background: transparent; color: #7dd3fc; cursor: pointer; }
@@ -2280,6 +2286,7 @@
         </button>
       </div>
       <div id="homeStock" class="home-stock" hidden></div>
+      <button id="btnHomeList" type="button" class="ps-banner list-banner" data-list-open="1"><span id="txtHomeList">🛒 이 수조 준비물 목록</span><b id="txtHomeListGo">보기 ›</b></button>
       <button id="btnHomePreset" type="button" class="ps-banner" data-preset-open="1"><span id="txtHomePreset">🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요</span><b id="txtHomePresetGo">보기 ›</b></button>
 
       <div class="ad-slot" data-ad-key="home" hidden></div>
@@ -2410,6 +2417,14 @@
   </div>
 
   <!-- 🔗 share a setup as a link / open a shared link -->
+  <div id="listModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="card-title" style="margin-bottom:0;"><span id="txtListTitle">🛒 준비물 목록</span></div>
+      <div id="listBody"></div>
+      <div class="modal-actions" id="listActions"></div>
+    </div>
+  </div>
+
   <div id="shareModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;"><span id="txtShareTitle">🔗 세팅 공유</span></div>
@@ -14998,6 +15013,8 @@
         document.documentElement.lang = state.lang;
         document.getElementById('txtHomePreset').textContent = L('🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
         document.getElementById('txtHomePresetGo').textContent = L('보기 ›', 'Open ›', '見る ›');
+        document.getElementById('txtHomeList').textContent = L('🛒 이 수조에 필요한 준비물 목록 · 구매처 검색', '🛒 What this tank needs · find where to buy', '🛒 この水槽に必要なもの一覧・購入先を探す');
+        document.getElementById('txtHomeListGo').textContent = L('보기 ›', 'Open ›', '見る ›');
         document.getElementById('btnPhoto').title = L('사진으로 레이아웃 (밑그림)', 'Photo → layout (tracing)', '写真からレイアウト（下絵）');
         document.getElementById('photoModalTitle').textContent = L('📷 사진으로 레이아웃', '📷 Photo → layout', '📷 写真からレイアウト');
         updateHistoryButtons();
@@ -17271,6 +17288,60 @@
         if (empty) { applySharePayload(o); historyCheckpoint(); showToast(L('🔗 공유받은 세팅을 열었어요', '🔗 Opened the shared setup', '🔗 共有された設定を開きました'), 'ok'); }
         else openImportModal(o);
       }
+      // 🛒 what this tank needs, grouped, each with a shopping search for the visitor's language
+      function buyListGroups() {
+        const short = (n) => String(n).split(' (')[0].split('（')[0].trim();
+        const dims = getTankDims(), sub = getSubstrate(), G = [];
+        G.push({ k: 'tank', title: L('수조', 'Tank', '水槽'), rows: [{ name: `${L('수조', 'Aquarium', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm`, q: `${L('어항', 'aquarium tank', '水槽')} ${dims.w}cm`, qty: '' }] });
+        if (sub.id !== 'bare') {
+          const l = Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
+          G.push({ k: 'substrate', title: L('바닥재', 'Substrate', '底床'), rows: [{ name: short(loc(sub.name)), q: `${L('어항', 'aquarium', '水槽')} ${short(loc(sub.name))}`, qty: L(`약 ${l}L`, `about ${l} L`, `約${l}L`) }] });
+        }
+        const gear = getPowerDevices().map(d => ({ name: short(d.name), q: `${L('어항', 'aquarium', '水槽')} ${short(d.name)}`, qty: d.watts ? `${d.watts}W` : '' }));
+        if (gear.length) G.push({ k: 'gear', title: L('장비', 'Equipment', '機材'), rows: gear });
+        const count = (items, defs, k, title, word) => {
+          const m = new Map(); items.forEach(it => m.set(it.id, (m.get(it.id) || 0) + 1));
+          const rows = [...m].map(([id, n]) => { const d = defs.find(x => x.id === id); return d ? { name: short(loc(d.name)), q: `${word} ${short(loc(d.name))}`.trim(), qty: `×${n}` } : null; }).filter(Boolean);
+          if (rows.length) G.push({ k, title, rows });
+        };
+        count(state.hardscapeItems, HARDSCAPES, 'hardscape', L('돌·유목·장식', 'Hardscape', '石・流木・飾り'), L('어항', 'aquarium', '水槽'));
+        count(state.plantItems, PLANTS, 'plant', L('수초', 'Plants', '水草'), L('수초', 'aquarium plant', '水草'));
+        const stock = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id, n]) => { const d = SPECIES.find(x => x.id === id); return d ? { name: short(loc(d.name)), q: short(loc(d.name)), qty: L(`${n}마리`, `×${n}`, `${n}匹`) } : null; }).filter(Boolean);
+        if (stock.length) G.push({ k: 'stock', title: L('생물', 'Livestock', '生体'), rows: stock });
+        return G;
+      }
+      function buySearchUrl(q) {
+        const e = encodeURIComponent(q);
+        return state.lang === 'ko' ? `https://search.shopping.naver.com/search/all?query=${e}` : state.lang === 'ja' ? `https://www.amazon.co.jp/s?k=${e}` : `https://www.amazon.com/s?k=${e}`;
+      }
+      function openListModal() {
+        const m = document.getElementById('listModal'), G = buyListGroups(), esc = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        document.getElementById('txtListTitle').textContent = L('🛒 이 수조 준비물 목록', '🛒 What this tank needs', '🛒 この水槽に必要なもの');
+        document.getElementById('listBody').innerHTML = `<div class="buy-list">${G.map(g => `<h4>${g.title}</h4>${g.rows.map(r =>
+          `<div class="buy-row"><span class="nm">${esc(r.name)}</span><span class="qty">${esc(r.qty)}</span><a href="${buySearchUrl(r.q)}" target="_blank" rel="noopener nofollow" data-buy-kind="${g.k}">${L('검색 ›', 'Search ›', '探す ›')}</a></div>`).join('')}`).join('')}</div>
+          <p class="share-note">${L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>`;
+        document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
+          <button type="button" class="btn btn-teal btn-sm" data-list-act="copy">📋 ${L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
+        m._text = G.map(g => `[${g.title}]\n${g.rows.map(r => `- ${r.name}${r.qty ? ' ' + r.qty : ''}`).join('\n')}`).join('\n\n');
+        m.classList.add('open');
+        window.sjTrack?.('list_open');
+      }
+      function bindList() {
+        document.addEventListener('click', (e) => { if (e.target.closest('[data-list-open]')) openListModal(); });
+        const m = document.getElementById('listModal');
+        m.addEventListener('click', async (e) => {
+          if (e.target === m) { m.classList.remove('open'); return; }
+          const a = e.target.closest('a[data-buy-kind]'); if (a) { window.sjTrack?.('list_search', { kind: a.dataset.buyKind }); return; }
+          const act = e.target.closest('[data-list-act]')?.dataset.listAct;
+          if (act === 'close') m.classList.remove('open');
+          else if (act === 'copy') {
+            let ok = false;
+            try { await navigator.clipboard.writeText(m._text); ok = true; } catch (_) {}
+            if (ok) window.sjTrack?.('list_copy');
+            showToast(ok ? L('📋 목록을 복사했어요', '📋 List copied', '📋 リストをコピーしました') : L('복사하지 못했어요', 'Could not copy', 'コピーできませんでした'), ok ? 'ok' : 'warn');
+          }
+        });
+      }
       function bindShare() {
         document.addEventListener('click', (e) => { if (e.target.closest('[data-share-open]')) { document.getElementById('tankInfoModal')?.classList.remove('open'); openShareModal(); } });
         const m = document.getElementById('shareModal');
@@ -17351,7 +17422,7 @@
         const restored = restoreSavedSetup();
         if (!restored) { setEmptyTank(); state.cycleMaturity = 100; }
         bindEvents();
-        bindShare();
+        bindShare(); bindList();
         document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
         document.getElementById('shopView').addEventListener('click', handleGuideClick);
         recalcAndRenderAll(true);
