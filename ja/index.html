@@ -1635,6 +1635,7 @@
     .sel-name small { font-weight: 600; color: #fcd34d; opacity: 0.85; }
     .sel-name { font-weight: 800; color: #fde68a; overflow: hidden; flex: 1 1 auto; min-width: 0; padding-right: 2px; display: flex; align-items: center; gap: 6px; }
     .sel-layer { flex: 1 1 100%; display: flex; gap: 4px; }
+    .sel-layer .sel-btn[data-sel-act="zreset"] { flex: 0 0 38px; }
     .sel-layer .sel-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 12px; }
     .sel-bar:has(.sel-layer) { flex-wrap: wrap; row-gap: 4px; height: auto; }
     .sel-btn {
@@ -2322,7 +2323,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r136</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r137</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2504,7 +2505,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r136';
+    window.APP_VERSION = '2026.12.02-r137';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -13458,8 +13459,8 @@
           desc: { ko: '수온·수질 적응력이 뛰어나 물잡이 직후에도 잘 버티는 두 종으로, 실내 온도(18~24°C)에서 히터 없이 기릅니다. 스펀지 여과기와 CO₂ 없이 자라는 수초만 썼어요.', en: 'Two species that shrug off temperature and water swings, even just after cycling, kept at room temperature (18–24°C) without a heater; sponge filter and plants that need no CO₂.', ja: '水温・水質の変化に強く立ち上げ直後でも丈夫な2種を、ヒーターなしの室温（18〜24°C）で。スポンジフィルターとCO₂不要の水草だけ。' },
           tips: { ko: ['제브라 다니오는 활동량이 많아 뛰어오르니 뚜껑을 덮어 주세요', '화이트 클라우드는 5마리 이상 모이면 발색이 살아나요', '주 1회 1/4 환수, 먹이는 2분 안에 먹을 만큼'], en: ['Zebra danios are lively jumpers — use a lid', 'White clouds colour up in groups of 5+', 'Change 1/4 of the water weekly; feed what is eaten in 2 min'], ja: ['ゼブラダニオは活発で飛び出すのでフタを', 'アカヒレは5匹以上の群れで発色が良くなる', '週1回1/4換水、餌は2分で食べきる量'] },
           cfg: { tankPresetId: 'tank45', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['st_river', 'M', 0.618], ['st_river', 'S', 0.71], ['dc_moss_ball', 'S', 0.52]],
-          plants: [['pl_hornwort', 'M', 0.06], ['pl_javafern', 'M', 0.56], ['pl_anubias', 'M', 0.68], ['pl_vallisneria', 'M', 0.86, 0.95], ['pl_frogbit', 'S', 0.3]],
+          hard: [['st_river', 'M', 0.618], ['st_river', 'S', 0.73], ['dc_moss_ball', 'S', 0.4]],
+          plants: [['pl_hornwort', 'M', 0.06], ['pl_javafern', 'M', 0.6], ['pl_anubias', 'M', 0.75], ['pl_vallisneria', 'M', 0.86, 0.95], ['pl_frogbit', 'S', 0.3]],
           fish: { tr_zebra_danio: 6, tr_white_cloud: 8 }
         },
         {
@@ -13482,7 +13483,7 @@
           tips: { ko: ['테트라는 10마리 이상일 때 가장 아름다워요', '수온 24~26°C, 주 1회 1/3 환수', '코리도라스는 가라앉은 먹이를 먹으니 바닥 먹이도 조금'], en: ['Tetras look best in groups of 10+', '24–26°C, change 1/3 of the water weekly', 'Corydoras eat what sinks — add a little bottom food'], ja: ['テトラは10匹以上で最も美しい', '水温24〜26°C、週1回1/3換水', 'コリドラスは沈んだ餌を食べるので沈下性も少し'] },
           cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['hob_filter'], heaterId: 'heater_25', lightId: 'wrgb_plant', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
           hard: [['dw_branch', 'M', 0.382], ['st_river', 'S', 0.3], ['st_river', 'S', 0.47]],
-          plants: [['pl_crypto', 'M', 0.27], ['pl_anubias_barteri', 'M', 0.4], ['pl_dwarf_sag', 'S', 0.54, 0.8], ['pl_vallisneria', 'M', 0.03, 0.12], ['pl_hygrophila', 'M', 0.86, 0.95], ['pl_salvinia', 'S', 0.62]],
+          plants: [['pl_crypto', 'M', 0.21], ['pl_anubias_barteri', 'M', 0.4], ['pl_dwarf_sag', 'S', 0.56, 0.8], ['pl_vallisneria', 'M', 0.03, 0.12], ['pl_hygrophila', 'M', 0.86, 0.95], ['pl_salvinia', 'S', 0.62]],
           fish: { tr_neon: 12, tr_cardinal: 10, tr_cory_bronze: 3, tr_cory_albino: 3 }
         },
         {
@@ -13492,8 +13493,8 @@
           desc: { ko: '라비린스 기관으로 공기를 들이마시는 베타는 물살이 약한 어항을 좋아해요. 벽면 이끼는 안시가 청소하고, 유목과 산란통을 넣어 안시 번식도 경험할 수 있어요.', en: 'Bettas breathe air with their labyrinth organ and like gentle water. Bristlenose plecos clean the glass, and wood plus a breeding cave let them breed.', ja: 'ラビリンス器官で空気を吸うベタは弱い水流を好みます。壁面のコケはブッシープレコが掃除し、流木と産卵筒で繁殖も体験できます。' },
           tips: { ko: ['베타 수컷은 수컷끼리 함께 기를 수 없어요(1마리만)', '스펀지 여과기로 물살을 약하게', '안시는 유목을 갉아 먹으니 유목을 꼭 넣어 주세요'], en: ['Only one male betta per tank', 'Sponge filter keeps the flow gentle', 'Plecos rasp on wood — include driftwood'], ja: ['ベタのオス同士は一緒に飼えない（1匹だけ）', 'スポンジフィルターで水流を弱く', 'プレコは流木をかじるので流木を必ず'] },
           cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'island', substrateShapeCm: 3, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_27', lightId: 'wrgb_plant', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'M', 0.68]],
-          plants: [['pl_anubias', 'M', 0.18], ['pl_javafern', 'M', 0.5], ['pl_crypto', 'M', 0.78, 0.86], ['pl_water_sprite', 'M', 0.95], ['pl_frogbit', 'S', 0.4], ['pl_salvinia', 'S', 0.62]],
+          hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'M', 0.67]],
+          plants: [['pl_anubias', 'M', 0.18], ['pl_javafern', 'M', 0.5], ['pl_crypto', 'M', 0.82, 0.9], ['pl_water_sprite', 'M', 0.95], ['pl_frogbit', 'S', 0.4], ['pl_salvinia', 'S', 0.62]],
           fish: { tr_betta: 1, tr_ancistrus: 2 }
         },
         // ---- 3 중수: specific water parameters, picky eaters, territory
@@ -13515,8 +13516,8 @@
           desc: { ko: '우아한 엔젤피쉬는 빨리 자라 커지고, 다 자라면 네온 같은 작은 테트라를 잡아먹어요. 그래서 바닥은 코리도라스, 벽면은 안시처럼 몸집이 있는 종과 함께 넉넉한 3자 수조에 길러요.', en: 'Elegant angelfish grow fast and, once grown, eat small tetras like neons — so they share a roomy 90cm tank with sturdier Corydoras on the bottom and a bristlenose on the glass.', ja: '優雅なエンゼルは成長が早く大きくなり、成魚はネオンなど小型テトラを食べます。底にコリドラス、壁にプレコと、体格のある種と広い90cmで。' },
           tips: { ko: ['키가 큰 수초(아마존 소드·발리스)로 위아래 공간을 살려요', '작은 테트라·새우와는 합사하지 않아요', '어릴 때 4~6마리 함께 키우면 짝을 지어요'], en: ['Tall plants (Amazon sword, Vallisneria) use the height', 'No small tetras or shrimp with them', 'Raise 4–6 young together and they pair off'], ja: ['背の高い水草（アマゾンソード・バリスネリア）で高さを活かす', '小型テトラやエビとは混泳させない', '幼魚を4〜6匹一緒に育てるとペアになる'] },
           cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 5, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'ada_solar_rgb', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
-          hard: [['dw_root', 'L', 0.618], ['dw_branch', 'M', 0.29]],
-          plants: [['pl_vallisneria', 'M', 0.02, 0.14], ['pl_sword', 'L', 0.4], ['pl_tiger_lotus', 'M', 0.22], ['pl_crypto', 'M', 0.3, 0.5], ['pl_sword', 'M', 0.7], ['pl_echinodorus_ozelot', 'M', 0.8], ['pl_vallisneria_spiralis', 'M', 0.88, 0.98]],
+          hard: [['dw_root', 'L', 0.618], ['dw_branch', 'M', 0.3]],
+          plants: [['pl_vallisneria', 'M', 0.02, 0.14], ['pl_sword', 'L', 0.4], ['pl_tiger_lotus', 'M', 0.17], ['pl_crypto', 'M', 0.34, 0.52], ['pl_sword', 'M', 0.7], ['pl_echinodorus_ozelot', 'M', 0.8], ['pl_vallisneria_spiralis', 'M', 0.88, 0.98]],
           fish: { tr_angelfish: 4, tr_cory_bronze: 6, tr_ancistrus: 1 }
         },
         {
@@ -13550,7 +13551,7 @@
           tips: { ko: ['RO수를 섞어 경도를 낮추면 산란이 잘 돼요', '알몬드 잎 등을 넣어 블랙워터로(실제 수조)', '치어에게는 브라인슈림프 유생을'], en: ['Mixing in RO water lowers hardness and helps spawning', 'Add catappa leaves for blackwater (in a real tank)', 'Feed fry newly hatched brine shrimp'], ja: ['RO水を混ぜて硬度を下げると産卵しやすい', 'マジックリーフなどでブラックウォーターに（実際の水槽で）', '稚魚にはブラインシュリンプ幼生を'] },
           cfg: { tankPresetId: 'tank60', substrateId: 'adsorp_soil', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
           hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'S', 0.52], ['dw_mangrove', 'M', 0.72]],
-          plants: [['pl_javafern', 'M', 0.14], ['pl_crypto_parva', 'S', 0.44, 0.62], ['pl_bolbitis', 'M', 0.88], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.5]],
+          plants: [['pl_javafern', 'M', 0.14], ['pl_crypto_parva', 'S', 0.28, 0.44], ['pl_bolbitis', 'M', 0.88], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.5]],
           fish: { tr_apisto_agassizii: 3, tr_pygmy_cory: 6 }
         },
         {
@@ -15014,7 +15015,8 @@
               <button type="button" class="sel-btn" data-sel-act="zfront">⤒ ${L('맨 앞', 'To front', '最前面')}</button>
               <button type="button" class="sel-btn" data-sel-act="zfwd">↑ ${L('앞으로', 'Forward', '前へ')}</button>
               <button type="button" class="sel-btn" data-sel-act="zbwd">↓ ${L('뒤로', 'Backward', '後ろへ')}</button>
-              <button type="button" class="sel-btn" data-sel-act="zback">⤓ ${L('맨 뒤', 'To back', '最背面')}</button></span>` : ''}`;
+              <button type="button" class="sel-btn" data-sel-act="zback">⤓ ${L('맨 뒤', 'To back', '最背面')}</button>
+              ${typeof it.z === 'number' ? `<button type="button" class="sel-btn" data-sel-act="zreset" title="${L('기본 순서로', 'Usual order', '元の順番に')}">↺</button>` : ''}</span>` : ''}`;
         }
         if (!bar.hidden) drawAllThumbnails(bar);
         if (state.view === 'shop' && state.mainTab === 'layout') renderCatalogList();
@@ -15073,6 +15075,11 @@
           return;
         }
         if (act === 'layer') { state._selLayer = !state._selLayer; renderSelectionBar(); return; }
+        if (act === 'zreset') {
+          historyCheckpoint(); delete it.z; recalcAndRenderAll(false); historyCheckpoint(); renderSelectionBar();
+          showToast(L('↺ 기본 순서로 돌렸어요', '↺ Back to the usual order', '↺ 元の順番に戻しました'));
+          return;
+        }
         if (act === 'zfront' || act === 'zfwd' || act === 'zbwd' || act === 'zback') {
           historyCheckpoint();
           const how = act.slice(1), moved = reorderPlaced(it, how);
@@ -16995,18 +17002,17 @@
           const cy = rect.height / 2;
           return { x: (src.clientX - rect.left - cx) / state.zoom + cx, y: (src.clientY - rect.top - cy) / state.zoom + cy };
         };
-        const findItemAt = (x, y) => {
-          let best = null;
+        // everything under a point, smallest first (the smallest is what a first tap picks)
+        const itemsAt = (x, y) => {
+          const hits = [];
           (state._itemBounds || []).forEach(bd => {
             const pad = 6;
             const q = toItemLocal(bd, x, y);
-            if (q.x >= bd.x - pad && q.x <= bd.x + bd.w + pad && q.y >= bd.y - pad && q.y <= bd.y + bd.h + pad) {
-              const area = bd.w * bd.h;
-              if (!best || area < best.area) best = { uid: bd.uid, area };
-            }
+            if (q.x >= bd.x - pad && q.x <= bd.x + bd.w + pad && q.y >= bd.y - pad && q.y <= bd.y + bd.h + pad) hits.push({ uid: bd.uid, area: bd.w * bd.h });
           });
-          return best ? best.uid : null;
+          return hits.sort((a, b) => a.area - b.area).map(h => h.uid);
         };
+        const findItemAt = (x, y) => itemsAt(x, y)[0] || null;
 
         const findFishAt = (x, y) => {
           let best = null;
@@ -17051,7 +17057,17 @@
             renderSelectionBar(); renderHomeStock(true);
             return;
           }
-          const uid = uid0;
+          let uid = uid0;
+          // pressing where the selected thing lies keeps it (so it can be dragged) even when something smaller sits on top;
+          // a tap there without moving it steps on to the next thing under the finger (see endDrag)
+          state._tapCycle = null;
+          if (state.selectedUid && !e.target?.closest?.('#selBar')) {
+            const under = itemsAt(x, y);
+            if (under.length > 1 && under.includes(state.selectedUid)) {
+              uid = state.selectedUid;
+              state._tapCycle = { uid, under, x, y, moved: 0 };
+            }
+          }
           if (state.selectedFishId) { state.selectedFishId = null; state.selectedFishKey = null; if (!uid) renderSelectionBar(); renderHomeStock(true); }
           if (uid !== state.selectedUid) {
             state.selectedUid = uid;
@@ -17075,6 +17091,7 @@
         };
 
         const moveDrag = (e) => {
+          if (state._tapCycle) { const q = getCanvasXY(e), t = state._tapCycle; t.moved = Math.max(t.moved, Math.hypot(q.x - t.x, q.y - t.y)); }
           if (state._fsPanDrag) {
             if (e.cancelable) e.preventDefault();
             const g = state._fsPanDrag, { x, y } = getCanvasXY(e);
@@ -17129,6 +17146,14 @@
           }
           const cf = document.querySelector('.comp-fold');   // the composition advice follows the main subject
           if (state.draggingUid && cf) cf.outerHTML = renderCompHTML();
+          const tc = state._tapCycle;
+          state._tapCycle = null;
+          if (tc && state.draggingUid === tc.uid && state.selectedUid === tc.uid) {   // a tap on overlapping things: the next one under the finger
+            if (tc.moved < 4) {
+              state.selectedUid = tc.under[(tc.under.indexOf(tc.uid) + 1) % tc.under.length];
+              renderSelectionBar();
+            }
+          }
           state.draggingUid = null;
         };
 
