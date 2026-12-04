@@ -1,8 +1,8 @@
 // Visit statistics for sujoda.kr (Google Tag Manager / Google Analytics + Naver Analytics). Loaded by every page.
 // Nothing is sent until an ID is filled in below, and never from a local copy, a preview host or a crawler.
 (function () {
-  var GTM_ID = 'GTM-PPPNTGG6';      // Google Tag Manager container (the Analytics tag is set up inside it)
-  var GA_ID = '';                   // or a Google Analytics measurement ID used directly, e.g. 'G-XXXXXXXXXX'
+  var GTM_ID = '';                  // Google Tag Manager container, if tags are managed there instead (was GTM-PPPNTGG6; one or the other, never both, or visits count twice)
+  var GA_ID = 'G-CHGEPRF3G1';       // Google Analytics 4 measurement ID, used directly
   var NAVER_ID = '8aa2ae0c12f7d0';  // Naver Analytics site ID
   window.sjTrack = function () {};
   try {
