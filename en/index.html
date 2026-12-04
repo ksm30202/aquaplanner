@@ -2323,7 +2323,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r137</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r138</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2505,7 +2505,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r137';
+    window.APP_VERSION = '2026.12.02-r138';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -13493,8 +13493,8 @@
           desc: { ko: '라비린스 기관으로 공기를 들이마시는 베타는 물살이 약한 어항을 좋아해요. 벽면 이끼는 안시가 청소하고, 유목과 산란통을 넣어 안시 번식도 경험할 수 있어요.', en: 'Bettas breathe air with their labyrinth organ and like gentle water. Bristlenose plecos clean the glass, and wood plus a breeding cave let them breed.', ja: 'ラビリンス器官で空気を吸うベタは弱い水流を好みます。壁面のコケはブッシープレコが掃除し、流木と産卵筒で繁殖も体験できます。' },
           tips: { ko: ['베타 수컷은 수컷끼리 함께 기를 수 없어요(1마리만)', '스펀지 여과기로 물살을 약하게', '안시는 유목을 갉아 먹으니 유목을 꼭 넣어 주세요'], en: ['Only one male betta per tank', 'Sponge filter keeps the flow gentle', 'Plecos rasp on wood — include driftwood'], ja: ['ベタのオス同士は一緒に飼えない（1匹だけ）', 'スポンジフィルターで水流を弱く', 'プレコは流木をかじるので流木を必ず'] },
           cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'island', substrateShapeCm: 3, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_27', lightId: 'wrgb_plant', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'M', 0.67]],
-          plants: [['pl_anubias', 'M', 0.18], ['pl_javafern', 'M', 0.5], ['pl_crypto', 'M', 0.82, 0.9], ['pl_water_sprite', 'M', 0.95], ['pl_frogbit', 'S', 0.4], ['pl_salvinia', 'S', 0.62]],
+          hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'M', 0.15]],
+          plants: [['pl_anubias', 'M', 0.7], ['pl_javafern', 'M', 0.5], ['pl_crypto', 'M', 0.82, 0.9], ['pl_water_sprite', 'M', 0.95], ['pl_frogbit', 'S', 0.4], ['pl_salvinia', 'S', 0.62]],
           fish: { tr_betta: 1, tr_ancistrus: 2 }
         },
         // ---- 3 중수: specific water parameters, picky eaters, territory
@@ -13516,8 +13516,8 @@
           desc: { ko: '우아한 엔젤피쉬는 빨리 자라 커지고, 다 자라면 네온 같은 작은 테트라를 잡아먹어요. 그래서 바닥은 코리도라스, 벽면은 안시처럼 몸집이 있는 종과 함께 넉넉한 3자 수조에 길러요.', en: 'Elegant angelfish grow fast and, once grown, eat small tetras like neons — so they share a roomy 90cm tank with sturdier Corydoras on the bottom and a bristlenose on the glass.', ja: '優雅なエンゼルは成長が早く大きくなり、成魚はネオンなど小型テトラを食べます。底にコリドラス、壁にプレコと、体格のある種と広い90cmで。' },
           tips: { ko: ['키가 큰 수초(아마존 소드·발리스)로 위아래 공간을 살려요', '작은 테트라·새우와는 합사하지 않아요', '어릴 때 4~6마리 함께 키우면 짝을 지어요'], en: ['Tall plants (Amazon sword, Vallisneria) use the height', 'No small tetras or shrimp with them', 'Raise 4–6 young together and they pair off'], ja: ['背の高い水草（アマゾンソード・バリスネリア）で高さを活かす', '小型テトラやエビとは混泳させない', '幼魚を4〜6匹一緒に育てるとペアになる'] },
           cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 5, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'ada_solar_rgb', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
-          hard: [['dw_root', 'L', 0.618], ['dw_branch', 'M', 0.3]],
-          plants: [['pl_vallisneria', 'M', 0.02, 0.14], ['pl_sword', 'L', 0.4], ['pl_tiger_lotus', 'M', 0.17], ['pl_crypto', 'M', 0.34, 0.52], ['pl_sword', 'M', 0.7], ['pl_echinodorus_ozelot', 'M', 0.8], ['pl_vallisneria_spiralis', 'M', 0.88, 0.98]],
+          hard: [['dw_root', 'L', 0.618], ['dw_branch', 'M', 0.13]],
+          plants: [['pl_vallisneria', 'M', 0.02, 0.14], ['pl_sword', 'L', 0.4], ['pl_tiger_lotus', 'S', 0.33], ['pl_crypto', 'M', 0.42, 0.54], ['pl_sword', 'M', 0.7], ['pl_echinodorus_ozelot', 'M', 0.8], ['pl_vallisneria_spiralis', 'M', 0.88, 0.98]],
           fish: { tr_angelfish: 4, tr_cory_bronze: 6, tr_ancistrus: 1 }
         },
         {
@@ -13540,7 +13540,7 @@
           tips: { ko: ['주 2~3회 30~50% 대량 환수', '전용 햄버그·냉동 먹이를 하루 3~4번 나눠서', '바닥에 남은 먹이는 바로 빼 주세요'], en: ['Change 30–50% of the water 2–3 times a week', 'Discus beef-heart mix or frozen food, 3–4 small meals a day', 'Siphon leftovers off the bare bottom right away'], ja: ['週2〜3回 30〜50%の大量換水', '専用ハンバーグ・冷凍餌を1日3〜4回に分けて', '底に残った餌はすぐ取り除く'] },
           cfg: { tankPresetId: 'tank120', substrateId: 'bare', substrateDepthCm: 0, substrateSlopeCm: 0, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_28', lightId: 'ada_solar_rgb', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair2000sb', liquidFert: false },
           hard: [['dw_root', 'L', 0.618]],
-          plants: [['pl_echinodorus_ozelot', 'M', 0.24], ['pl_anubias', 'M', 0.38], ['pl_anubias_barteri', 'M', 0.5], ['pl_javafern_windelov', 'M', 0.74]],
+          plants: [['pl_echinodorus_ozelot', 'M', 0.2], ['pl_anubias', 'M', 0.41], ['pl_anubias_barteri', 'M', 0.5], ['pl_javafern_windelov', 'M', 0.74]],
           fish: { tr_discus: 6, tr_cory_sterbai: 6 }
         },
         {
