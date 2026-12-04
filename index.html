@@ -1634,6 +1634,7 @@
     .sel-name small { font-weight: 600; color: #fcd34d; opacity: 0.85; }
     .sel-name { font-weight: 800; color: #fde68a; overflow: hidden; flex: 1 1 auto; min-width: 0; padding-right: 2px; display: flex; align-items: center; gap: 6px; }
     .sel-layer { flex: 1 1 100%; display: flex; gap: 4px; }
+    .sel-layer .sel-btn[data-sel-act="zreset"] { flex: 0 0 38px; }
     .sel-layer .sel-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 12px; }
     .sel-bar:has(.sel-layer) { flex-wrap: wrap; row-gap: 4px; height: auto; }
     .sel-btn {
@@ -15013,7 +15014,8 @@
               <button type="button" class="sel-btn" data-sel-act="zfront">⤒ ${L('맨 앞', 'To front', '最前面')}</button>
               <button type="button" class="sel-btn" data-sel-act="zfwd">↑ ${L('앞으로', 'Forward', '前へ')}</button>
               <button type="button" class="sel-btn" data-sel-act="zbwd">↓ ${L('뒤로', 'Backward', '後ろへ')}</button>
-              <button type="button" class="sel-btn" data-sel-act="zback">⤓ ${L('맨 뒤', 'To back', '最背面')}</button></span>` : ''}`;
+              <button type="button" class="sel-btn" data-sel-act="zback">⤓ ${L('맨 뒤', 'To back', '最背面')}</button>
+              ${typeof it.z === 'number' ? `<button type="button" class="sel-btn" data-sel-act="zreset" title="${L('기본 순서로', 'Usual order', '元の順番に')}">↺</button>` : ''}</span>` : ''}`;
         }
         if (!bar.hidden) drawAllThumbnails(bar);
         if (state.view === 'shop' && state.mainTab === 'layout') renderCatalogList();
@@ -15072,6 +15074,11 @@
           return;
         }
         if (act === 'layer') { state._selLayer = !state._selLayer; renderSelectionBar(); return; }
+        if (act === 'zreset') {
+          historyCheckpoint(); delete it.z; recalcAndRenderAll(false); historyCheckpoint(); renderSelectionBar();
+          showToast(L('↺ 기본 순서로 돌렸어요', '↺ Back to the usual order', '↺ 元の順番に戻しました'));
+          return;
+        }
         if (act === 'zfront' || act === 'zfwd' || act === 'zbwd' || act === 'zback') {
           historyCheckpoint();
           const how = act.slice(1), moved = reorderPlaced(it, how);
@@ -16994,18 +17001,17 @@
           const cy = rect.height / 2;
           return { x: (src.clientX - rect.left - cx) / state.zoom + cx, y: (src.clientY - rect.top - cy) / state.zoom + cy };
         };
-        const findItemAt = (x, y) => {
-          let best = null;
+        // everything under a point, smallest first (the smallest is what a first tap picks)
+        const itemsAt = (x, y) => {
+          const hits = [];
           (state._itemBounds || []).forEach(bd => {
             const pad = 6;
             const q = toItemLocal(bd, x, y);
-            if (q.x >= bd.x - pad && q.x <= bd.x + bd.w + pad && q.y >= bd.y - pad && q.y <= bd.y + bd.h + pad) {
-              const area = bd.w * bd.h;
-              if (!best || area < best.area) best = { uid: bd.uid, area };
-            }
+            if (q.x >= bd.x - pad && q.x <= bd.x + bd.w + pad && q.y >= bd.y - pad && q.y <= bd.y + bd.h + pad) hits.push({ uid: bd.uid, area: bd.w * bd.h });
           });
-          return best ? best.uid : null;
+          return hits.sort((a, b) => a.area - b.area).map(h => h.uid);
         };
+        const findItemAt = (x, y) => itemsAt(x, y)[0] || null;
 
         const findFishAt = (x, y) => {
           let best = null;
@@ -17050,7 +17056,17 @@
             renderSelectionBar(); renderHomeStock(true);
             return;
           }
-          const uid = uid0;
+          let uid = uid0;
+          // pressing where the selected thing lies keeps it (so it can be dragged) even when something smaller sits on top;
+          // a tap there without moving it steps on to the next thing under the finger (see endDrag)
+          state._tapCycle = null;
+          if (state.selectedUid && !e.target?.closest?.('#selBar')) {
+            const under = itemsAt(x, y);
+            if (under.length > 1 && under.includes(state.selectedUid)) {
+              uid = state.selectedUid;
+              state._tapCycle = { uid, under, x, y, moved: 0 };
+            }
+          }
           if (state.selectedFishId) { state.selectedFishId = null; state.selectedFishKey = null; if (!uid) renderSelectionBar(); renderHomeStock(true); }
           if (uid !== state.selectedUid) {
             state.selectedUid = uid;
@@ -17074,6 +17090,7 @@
         };
 
         const moveDrag = (e) => {
+          if (state._tapCycle) { const q = getCanvasXY(e), t = state._tapCycle; t.moved = Math.max(t.moved, Math.hypot(q.x - t.x, q.y - t.y)); }
           if (state._fsPanDrag) {
             if (e.cancelable) e.preventDefault();
             const g = state._fsPanDrag, { x, y } = getCanvasXY(e);
@@ -17128,6 +17145,14 @@
           }
           const cf = document.querySelector('.comp-fold');   // the composition advice follows the main subject
           if (state.draggingUid && cf) cf.outerHTML = renderCompHTML();
+          const tc = state._tapCycle;
+          state._tapCycle = null;
+          if (tc && state.draggingUid === tc.uid && state.selectedUid === tc.uid) {   // a tap on overlapping things: the next one under the finger
+            if (tc.moved < 4) {
+              state.selectedUid = tc.under[(tc.under.indexOf(tc.uid) + 1) % tc.under.length];
+              renderSelectionBar();
+            }
+          }
           state.draggingUid = null;
         };
 
