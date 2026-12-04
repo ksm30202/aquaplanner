@@ -7452,6 +7452,9 @@
         pl_hornwort: { kind: 'stem', urls: ['img/sprite/pl_hornwort_a_real.webp', 'img/sprite/pl_hornwort_b_real.webp'] },
         pl_salvinia: { kind: 'float', urls: ['img/sprite/pl_salvinia_real.webp'], pad: 0.2 }
       };
+      // plants shown as pictures in the normal view (two looks each, picked and mirrored per clump)
+      const PLANT_PICS = {};
+      ['pl_hairgrass', 'pl_cuba', 'pl_monte', 'pl_glosso', 'pl_moss'].forEach(id => { PLANT_PICS[id] = { kind: 'mound', urls: [`img/plant/${id}_a.webp`, `img/plant/${id}_b.webp`] }; });
       const REAL_HARD = { dc_moss_ball: 'img/sprite/dc_moss_ball_real.webp' };
       const REAL_SUB = { black_sand: 'img/sprite/sub_black_sand_real.webp' };
       const REAL_BG = 'img/sprite/bg_water_real.webp';
@@ -7462,7 +7465,7 @@
       }
       // a photo plant: cut into thin rows that bend with the current, the base stays put (a floating plant hangs from its leaves)
       function drawRealPlant(ctx, id, w, h, seed, time) {
-        const P = REAL_FX && REAL_PLANTS[id];
+        const P = (REAL_FX && REAL_PLANTS[id]) || PLANT_PICS[id];
         if (!P) return false;
         const ims = P.urls.map(u => realImg(u));
         if (ims.some(im => !im)) return false;
@@ -7516,11 +7519,12 @@
             ctx.restore();
           }
         } else if (P.kind === 'mound') {
-          const im = ims[0], asp = im.naturalWidth / im.naturalHeight;
+          const im = ims[Math.floor(rnd() * ims.length) % ims.length], asp = im.naturalWidth / im.naturalHeight;
+          if (ims.length > 1 && rnd() < 0.5) ctx.scale(-1, 1);   // several looks: also mirrored, so neighbours differ
           let dw = w * 1.04, dh = dw / asp;
           if (dh > H * 1.3) { dh = H * 1.3; dw = dh * asp; }
           const ph = rnd() * 6;
-          if (PLANT_ATTACH) {   // tied onto wood / stone: the moss lies over its surface like a blanket, following its shape
+          if (PLANT_ATTACH && P.tied) {   // tied onto wood / stone: the moss lies over its surface like a blanket, following its shape
             const A = PLANT_ATTACH, Pp = A.prof, dr = dh * 0.45;   // dr: how far it hangs down past the ends of the surface
             const surfAt = (x) => {   // the surface's height at x (local px; beyond its ends it falls away, so the moss drapes over)
               if (!Pp || Pp.length < 2) return 0;
@@ -7543,7 +7547,7 @@
             col((u0, u1, x0, x1, y) => ctx.drawImage(tim, u0 * IW, 0, (u1 - u0) * IW + 0.5, IH, x0 + sw, y + th * 0.32 - th, x1 - x0 + 0.6, th));
             return true;
           }
-          rows(im, -dw / 2, base - dh * 0.97, dw, dh, 16, (f) => Math.pow(1 - f, 2) * dh * (0.06 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph) + bias * 0.4));
+          rows(im, -dw / 2, base - dh * (PLANT_ATTACH ? 0.7 : 0.97), dw, dh, 16, (f) => Math.pow(1 - f, 2) * dh * (0.06 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph) + bias * 0.4));
         } else {
           const im = ims[0], dw = w * 1.05, dh = dw * im.naturalHeight / im.naturalWidth, ph = rnd() * 6;
           const top = -h * 0.2 - dh * P.pad + Math.sin(time * 1.2 + ph) * dh * 0.012;
@@ -9694,7 +9698,7 @@
         }
       }
       function drawPlantIllustration(ctx, id, w, h, seed = id, time = 0) {
-        if (REAL_FX && REAL_PLANTS[id]) { ctx.save(); const ok = drawRealPlant(ctx, id, w, h, seed, time); ctx.restore(); if (ok) return; }
+        if ((REAL_FX && REAL_PLANTS[id]) || PLANT_PICS[id]) { ctx.save(); const ok = drawRealPlant(ctx, id, w, h, seed, time); ctx.restore(); if (ok) return; }
         ctx.save();
         const rnd = seededRandom(`${id}|${seed}`);
         CUR_PLANT_SEED = `${id}|${seed}`;
