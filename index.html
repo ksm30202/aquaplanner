@@ -10105,7 +10105,7 @@
             inkOutline(c, Math.max(1, Math.min(w, h * 1.6) * 0.013) * scale);
             if (!id.startsWith('tt_')) { cx.save(); cx.globalCompositeOperation = 'destination-over'; contactShadow(cx, w, h); cx.restore(); }   // (the turtle pieces never had a ground shadow)
           }
-          if (NATURAL && !TOP_IDS.has(id)) nvShadeHardscape(cx, w, h);
+          if (NATURAL && !TOP_IDS.has(id)) { nvShadeHardscape(cx, w, h); nvRichCanvas(c); }
           c._w = cw;
           c._h = ch;
           HARDSCAPE_CACHE.set(key, c);
@@ -10914,8 +10914,8 @@
       function nvMood(isLit) {
         if (!isLit) return { tint: 'rgba(40, 80, 170, 0.10)', rays: 0 };
         const h = tankClock().h, t = Math.max(0, Math.min(1, (((h - PHOTO_ON) % 24) + 24) % 24 / PHOTO_LEN));
-        if (t < 0.22) return { tint: 'rgba(200, 236, 255, 0.06)', rays: 0.8 };       // morning: clear and cool
-        if (t > 0.72) return { tint: 'rgba(255, 186, 110, 0.08)', rays: 0.75 };      // late: warm
+        if (t < 0.22) return { tint: 'rgba(200, 236, 255, 0.03)', rays: 0.8 };       // morning: clear and cool
+        if (t > 0.72) return { tint: 'rgba(255, 186, 110, 0.05)', rays: 0.75 };      // late: warm
         return { tint: 'rgba(255, 250, 230, 0.015)', rays: 1 };                       // midday: bright
       }
       // where the light really comes from (natural view): one entry per lamp, with how wide its light is at the surface and at the floor.
@@ -10966,7 +10966,7 @@
               const x = L.x + u * L.hwS * 0.72 + drift;
               const fan = (x - L.lx) / Math.max(1, sY - L.ly) * 0.75 * (fY - sY);
               const wTop = Math.max(3, L.hwS / L.n * (0.32 + (r % 3) * 0.1)), wBot = wTop * (L.hwF / Math.max(1, L.hwS)) * 1.6;
-              const a = (0.065 + 0.035 * Math.sin(now * 0.0006 + r * 2.3) + 0.025 * A * Math.sin(now * 0.004 + r * 5.7)) * b * mood.rays * (REAL_FX ? 0.5 : 1);   // softer over photos, which would look washed out
+              const a = (0.036 + 0.02 * Math.sin(now * 0.0006 + r * 2.3) + 0.014 * A * Math.sin(now * 0.004 + r * 5.7)) * b * mood.rays * (REAL_FX ? 0.5 : 1);   // kept thin: laid over everything, a strong shaft turns plants and stones milky   // softer over photos, which would look washed out
               const gr = ctx.createLinearGradient(0, sY, 0, fY);
               gr.addColorStop(0, `rgba(210, 245, 255, ${a.toFixed(3)})`); gr.addColorStop(0.6, `rgba(170, 225, 245, ${(a * 0.45).toFixed(3)})`); gr.addColorStop(1, 'rgba(170, 225, 245, 0)');
               ctx.fillStyle = gr;
@@ -10981,7 +10981,7 @@
             ctx.save();
             ctx.translate(L.x, sY); ctx.scale(1, bh / Math.max(1, L.hwS * 1.25));
             const R = L.hwS * 1.25, sg = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
-            sg.addColorStop(0, `rgba(190, 240, 255, ${(0.09 * b).toFixed(3)})`); sg.addColorStop(0.7, `rgba(190, 240, 255, ${(0.05 * b).toFixed(3)})`); sg.addColorStop(1, 'rgba(190, 240, 255, 0)');
+            sg.addColorStop(0, `rgba(190, 240, 255, ${(0.05 * b).toFixed(3)})`); sg.addColorStop(0.7, `rgba(190, 240, 255, ${(0.025 * b).toFixed(3)})`); sg.addColorStop(1, 'rgba(190, 240, 255, 0)');
             ctx.fillStyle = sg; ctx.fillRect(-R, 0, R * 2, R);
             ctx.restore();
           });
@@ -11063,17 +11063,27 @@
         return (NV.mot = c);
       }
       // stone and wood under water: lit from above, shaded low down where light hardly reaches, a faint surface texture
+      // natural view: colours a little deeper than the classic view (plants, stones, wood), instead of a pale wash over them
+      const NV_RICH = 'saturate(1.28) contrast(1.07)';
+      const NV_RICH_OK = (() => { try { const g = document.createElement('canvas').getContext('2d'); g.filter = NV_RICH; return g.filter === NV_RICH; } catch (_) { return false; } })();
+      function nvRichCanvas(c) {   // once, when a piece is cached
+        if (!NV_RICH_OK) return;
+        const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+        const g = t.getContext('2d'); g.filter = NV_RICH; g.drawImage(c, 0, 0);
+        const cx = c.getContext('2d'); cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'copy'; cx.drawImage(t, 0, 0); cx.restore();
+        t.width = t.height = 1;
+      }
       function nvShadeHardscape(cx, w, h) {
         cx.save();
         cx.globalCompositeOperation = 'source-atop';
         const vg = cx.createLinearGradient(0, -h * 0.55, 0, h * 0.5);
-        vg.addColorStop(0, 'rgba(255, 246, 220, 0.22)'); vg.addColorStop(0.35, 'rgba(255, 246, 220, 0.04)'); vg.addColorStop(0.7, 'rgba(0, 14, 26, 0.12)'); vg.addColorStop(1, 'rgba(0, 10, 20, 0.42)');
+        vg.addColorStop(0, 'rgba(255, 246, 220, 0.10)'); vg.addColorStop(0.35, 'rgba(255, 246, 220, 0.02)'); vg.addColorStop(0.7, 'rgba(0, 14, 26, 0.12)'); vg.addColorStop(1, 'rgba(0, 10, 20, 0.42)');
         cx.fillStyle = vg; cx.fillRect(-w, -h, w * 2, h * 2);
         const hg = cx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
         hg.addColorStop(0, 'rgba(255, 250, 235, 0.08)'); hg.addColorStop(0.55, 'rgba(0, 0, 0, 0)'); hg.addColorStop(1, 'rgba(0, 12, 24, 0.22)');
         cx.fillStyle = hg; cx.fillRect(-w, -h, w * 2, h * 2);
         const pat = cx.createPattern(nvMottleTile(), 'repeat');
-        if (pat) { cx.globalAlpha = 0.8; cx.fillStyle = pat; cx.fillRect(-w, -h, w * 2, h * 2); }
+        if (pat) { cx.globalAlpha = 0.45; cx.fillStyle = pat; cx.fillRect(-w, -h, w * 2, h * 2); }
         cx.restore();
       }
       // soft contact shadow where a piece meets the floor
@@ -11128,7 +11138,7 @@
           const g = c.getContext('2d');
           g.clearRect(0, 0, c.width, c.height);
           const vg = g.createLinearGradient(0, 0, 0, c.height);
-          if (isLit) { vg.addColorStop(0, 'rgba(255, 244, 190, 0.07)'); vg.addColorStop(0.45, 'rgba(255, 244, 190, 0)'); vg.addColorStop(1, 'rgba(0, 18, 28, 0.26)'); }
+          if (isLit) { vg.addColorStop(0, 'rgba(255, 244, 190, 0.03)'); vg.addColorStop(0.45, 'rgba(255, 244, 190, 0)'); vg.addColorStop(1, 'rgba(0, 18, 28, 0.26)'); }
           else { vg.addColorStop(0, 'rgba(120, 160, 230, 0.06)'); vg.addColorStop(1, 'rgba(0, 8, 20, 0.30)'); }
           g.fillStyle = vg; g.fillRect(0, 0, c.width, c.height);
           if (isLit && lights && lights.length) {
@@ -11137,7 +11147,7 @@
             g.fillStyle = hg; g.fillRect(0, 0, c.width, c.height);
           }
           const pat = g.createPattern(nvMottleTile(), 'repeat');
-          if (pat) { g.globalAlpha = 0.55; g.fillStyle = pat; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; }
+          if (pat) { g.globalAlpha = 0.3; g.fillStyle = pat; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; }
           NV.lo = { sig, c };
         }
         L2.save(); L2.setTransform(dprM); L2.globalCompositeOperation = 'source-atop';
@@ -11649,10 +11659,10 @@
           nvLightLayer(L2, nvLayer.width, nvLayer.height, tank, mainCtx.getTransform(), isLit, nvL);
           if (nvZone === 'bg') {
             L2.save(); L2.setTransform(1, 0, 0, 1, 0, 0); L2.globalCompositeOperation = 'source-atop';
-            L2.fillStyle = isLit ? `rgba(22, 104, 168, ${REAL_FX ? 0.08 : 0.15})` : 'rgba(4, 14, 32, 0.38)'; L2.fillRect(nvRect.x, nvRect.y, nvRect.w, nvRect.h); L2.restore();
+            L2.fillStyle = isLit ? `rgba(22, 104, 168, ${REAL_FX ? 0.04 : 0.06})` : 'rgba(4, 14, 32, 0.38)'; L2.fillRect(nvRect.x, nvRect.y, nvRect.w, nvRect.h); L2.restore();
           }
           const R = nvRect;
-          mainCtx.save(); mainCtx.setTransform(1, 0, 0, 1, 0, 0); mainCtx.drawImage(nvLayer, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h); mainCtx.restore();
+          mainCtx.save(); mainCtx.setTransform(1, 0, 0, 1, 0, 0); if (NV.q && isLit && NV_RICH_OK) mainCtx.filter = NV_RICH; mainCtx.drawImage(nvLayer, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h); mainCtx.restore();
           nvLayer = null; nvZone = null;
         };
         // only the tank (plus a margin for leaves poking past the glass) is cleared and copied — in device pixels
