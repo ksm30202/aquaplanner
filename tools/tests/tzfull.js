@@ -38,6 +38,7 @@ ok('F1 closing returns to the normal page',await p.evaluate(()=>!document.body.c
 await p.context().close();
 p=await mk({viewport:{width:844,height:390},hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile'},true);
 await p.evaluate(()=>document.getElementById('btnFullTank').click());await p.waitForTimeout(400);
+await p.waitForFunction(()=>document.getElementById('aquariumCanvas').offsetHeight===390,null,{timeout:3000}).catch(()=>{});   // the canvas settles a frame or two after the resize on a busy machine
 const sw=await p.evaluate(()=>({rot:document.body.classList.contains('tank-rot'),w:document.getElementById('aquariumCanvas').offsetWidth,h:document.getElementById('aquariumCanvas').offsetHeight}));
 ok('F2 phone held sideways: plain wide full screen, no turn',!sw.rot&&sw.w===844&&sw.h===390,JSON.stringify(sw));
 await p.setViewportSize({width:390,height:844});await p.evaluate(()=>window.dispatchEvent(new Event('resize')));await p.waitForTimeout(300);

@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const root = process.argv[2];
+(async () => { const b = await chromium.launch();
+  const c = await b.newContext({ viewport: { width: 390, height: 1500 }, deviceScaleFactor: 2 });
+  await c.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_theme', 'dark'); }); const p = await c.newPage();
+  await p.goto('file://' + root + '/sitev/site3/index.html?lang=ko'); await p.waitForTimeout(700);
+  await p.evaluate(() => { document.querySelector('[data-start="close"]')?.click(); __apply('starter_live'); __S.roomTemp = 18; __R(); });
+  await p.locator('#btnOpenLayoutShop').click(); await p.waitForTimeout(200); await p.locator('[data-shop-tab="gear"]').click(); await p.waitForTimeout(200); await p.locator('[data-gear-step="heat"]').first().click(); await p.waitForTimeout(400);
+  const box = await p.locator('#tabContent').boundingBox();
+  await p.screenshot({ path: root + '/art3/heat_panel.png', clip: { x: 0, y: box.y, width: 390, height: Math.min(box.height, 1500 - box.y) } });
+  await b.close(); })();
