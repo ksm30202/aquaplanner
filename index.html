@@ -7498,7 +7498,7 @@
       const REAL_BG = 'img/sprite/bg_water_real.webp';
       function realImg(url, onload) {   // null until loaded; redraws whatever caches the drawn look
         let im = _realImg[url];
-        if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); } catch (_) {} clearTimeout(realImg._t); realImg._t = setTimeout(() => { try { drawAllThumbnails(); } catch (_) {} }, 60); };   // (thumbnails drawn before the picture arrived are redrawn with it) im.src = url; }
+        if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); } catch (_) {} clearTimeout(realImg._t); realImg._t = setTimeout(() => { try { drawAllThumbnails(); } catch (_) {} }, 60); }; im.src = url; }   // (thumbnails drawn before the picture arrived are redrawn with it)
         return im.complete && im.naturalWidth ? im : null;
       }
       // a photo plant: cut into thin rows that bend with the current, the base stays put (a floating plant hangs from its leaves)
