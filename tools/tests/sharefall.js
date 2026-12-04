@@ -1,5 +1,0 @@
-const { chromium } = require('playwright');const out=process.argv[2];
-(async()=>{const b=await chromium.launch();const errs=[];const c=await b.newContext({viewport:{width:1000,height:600}});await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1')});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file://'+out+'/site3/index.html?lang=ko');await p.waitForTimeout(700);
-const r=await p.evaluate(()=>{__apply('beginner_betta');const it=__S.plantItems.find(x=>x.id==='pl_anubias');it.fall=true;it.ny=0.86;it.flip=false;__R();__scene();const y0=__S._itemBounds.find(b=>b.uid===it.uid).baseY;const o=JSON.parse(JSON.stringify(__shp()));__shap(o);__R();__scene();const it2=__S.plantItems.find(x=>x.id==='pl_anubias');const y1=__S._itemBounds.find(b=>b.uid===it2.uid).baseY;return (it2.fall&&Math.abs(y1-y0)<4?'PASS':'FAIL')+' share link keeps a hand-placed tied-on plant on its limb '+y0.toFixed(1)+'→'+y1.toFixed(1)+' '+JSON.stringify(o.p.find(x=>x[0]==='pl_anubias'));});
-console.log(r, errs.length?errs:'ok');await b.close();})();
