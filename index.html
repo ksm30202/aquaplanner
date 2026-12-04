@@ -7498,7 +7498,7 @@
       const REAL_BG = 'img/sprite/bg_water_real.webp';
       function realImg(url, onload) {   // null until loaded; redraws whatever caches the drawn look
         let im = _realImg[url];
-        if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); } catch (_) {} }; im.src = url; }
+        if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); } catch (_) {} clearTimeout(realImg._t); realImg._t = setTimeout(() => { try { drawAllThumbnails(); } catch (_) {} }, 60); };   // (thumbnails drawn before the picture arrived are redrawn with it) im.src = url; }
         return im.complete && im.naturalWidth ? im : null;
       }
       // a photo plant: cut into thin rows that bend with the current, the base stays put (a floating plant hangs from its leaves)
@@ -15850,8 +15850,21 @@
         drawAllThumbnails();
       }
 
+      // thumbnails are drawn when they are on (or near) the screen: a list that is closed or scrolled away costs nothing,
+      // and a picture piece's file is only fetched once its thumbnail or the piece itself is actually shown
+      let _thumbIO = null;
       function drawAllThumbnails(root = document) {
+        const vh = window.innerHeight || 800, vw = window.innerWidth || 800;
+        if (!_thumbIO && 'IntersectionObserver' in window) _thumbIO = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { _thumbIO.unobserve(e.target); drawThumb(e.target); } }), { rootMargin: '300px' });
         root.querySelectorAll('canvas[data-thumb-id]').forEach(cvs => {
+          if (!_thumbIO) { drawThumb(cvs); return; }
+          const r = cvs.getBoundingClientRect();
+          if (r.width > 0 && r.bottom > -300 && r.top < vh + 300 && r.right > -300 && r.left < vw + 300) { _thumbIO.unobserve(cvs); drawThumb(cvs); }
+          else _thumbIO.observe(cvs);
+        });
+      }
+      function drawThumb(cvs) {
+        {
           const ctx = cvs.getContext('2d');
           const kind = cvs.dataset.thumbKind;
           const id = cvs.dataset.thumbId;
@@ -15868,7 +15881,7 @@
             if (sp) drawFishIllustration(ctx, key ? sexLook({ sp, key }, fishAgeOf(key, 0)).sp : sp, cvs.width * 0.78, cvs.height * 0.76);
           }
           ctx.restore();
-        });
+        }
       }
 
       // =========================================================================
