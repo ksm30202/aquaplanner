@@ -2323,7 +2323,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r141</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r142</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2505,7 +2505,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r141';
+    window.APP_VERSION = '2026.12.02-r142';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -11856,6 +11856,7 @@
               PLANT_SURF = { y: sY - centerY + 1, over, maxExt: Math.min(tank.w * 0.3, Math.max(px - tank.x, tank.x + tank.w - px) - 6) };
             }
           }
+          if (item.uid === state.draggingUid && ATTACHED_PLANTS.has(def.id) && def.zone !== 'fl') state._dragTie = { uid: item.uid, tied: !!rested };   // shown beside the plant while it is dragged
           if (window.__dbgAttach && rested) { const m = ctx.getTransform(); window.__dbgAttach.push({ id: def.id, px, rootY: centerY + itemH * 0.46, prof: rested.prof, lo: rested.lo, hi: rested.hi, m: [m.a, m.b, m.c, m.d, m.e, m.f] }); }   // test hook
           const rot = (item.rot || 0) * Math.PI / 180;
           const pivotY = def.zone === 'fl' ? centerY : centerY + itemH * 0.46;
@@ -13303,6 +13304,24 @@
           ctx.beginPath(); ctx.roundRect(p.x + 12 / z, p.y - 8 / z, tw + 8 / z, 16 / z, 4 / z); ctx.fill();
           ctx.fillStyle = '#fde68a';
           ctx.fillText(txt, p.x + 16 / z, p.y + 4 / z);
+          ctx.restore();
+        }
+        // a rhizome plant being dragged: say whether letting go here ties it onto the stone / wood or leaves it on the floor
+        const dt = state._dragTie;
+        if (dt && dt.uid === b.uid && state.draggingUid === b.uid && !state.rotatingUid) {
+          ctx.save();
+          ctx.font = `800 ${11 / z}px system-ui, sans-serif`;
+          const txt = dt.tied ? L('🪢 여기에 활착', '🪢 Ties on here', '🪢 ここに活着') : L('바닥 · 돌·유목 위로 끌면 활착', 'On the floor · drag onto stone or wood to tie', '底床 · 石や流木の上へドラッグで活着');
+          const tw = ctx.measureText(txt).width, bw = tw + 12 / z, bh = 18 / z;
+          const T = get2DTankBounds({ width: ctx.canvas.offsetWidth, height: ctx.canvas.offsetHeight });
+          const lx = Math.max(T.x + 2 / z, Math.min(T.x + T.w - bw - 2 / z, b.baseX - bw / 2)), ly = Math.max(T.y + 2 / z, b.y - bh - 34 / z);
+          ctx.fillStyle = dt.tied ? 'rgba(6, 78, 59, 0.94)' : 'rgba(4, 10, 22, 0.9)';
+          ctx.beginPath(); ctx.roundRect(lx, ly, bw, bh, 5 / z); ctx.fill();
+          ctx.strokeStyle = dt.tied ? '#34d399' : 'rgba(148, 163, 184, 0.7)'; ctx.lineWidth = 1 / z; ctx.stroke();
+          ctx.fillStyle = dt.tied ? '#a7f3d0' : '#cbd5e1';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(txt, lx + 6 / z, ly + bh / 2 + 0.5 / z);
+          if (dt.tied) { ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2 / z; ctx.beginPath(); ctx.arc(b.baseX, b.baseY, 7 / z, 0, Math.PI * 2); ctx.stroke(); }
           ctx.restore();
         }
       }
