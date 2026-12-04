@@ -2318,7 +2318,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r131</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r132</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2500,7 +2500,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r131';
+    window.APP_VERSION = '2026.12.02-r132';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3325,6 +3325,13 @@
       }
       // ---- heat balance: the tank loses heat through its glass and surface in proportion to (water − room).
       // A rough estimate (about ±30%): a lid, draughts, the stand and day/night swings all matter.
+      // electricity price and currency follow the language: Korea 155 KRW, US average about $0.17, Japan's 31 yen guideline — all per kWh
+      const POWER_RATE = { ko: 155, en: 0.17, ja: 31 };
+      function powerRate() { return POWER_RATE[state.lang] || POWER_RATE.ko; }
+      function money(n) { return state.lang === 'en' ? `$${n.toFixed(2)}` : `${Math.round(n).toLocaleString()}${state.lang === 'ja' ? '円' : '원'}`; }
+      function monthlyCostText() { return money((state.computed.monthlyCostWon || 0) / POWER_RATE.ko * powerRate()); }
+      function rateNote() { return L(`1kWh당 ${POWER_RATE.ko}원 기준 추정치예요 (누진제·기본요금 제외).`, `Estimate at $${POWER_RATE.en}/kWh, about the US average — check your own bill for your rate.`, `1kWh=${POWER_RATE.ja}円換算の目安です（基本料金・燃料費調整などを除く）。`); }
+      const ROOM_CHIPS = { ko: [18, 22, 28], en: [20, 22, 26], ja: [16, 22, 28] };   // typical winter / spring-autumn / summer rooms
       const HEATER_SIZES = [25, 50, 75, 100, 150, 200, 300, 400, 500, 600, 800, 1000, 1500, 2000];
       const sizeUp = (w) => HEATER_SIZES.find(x => x >= w) || HEATER_SIZES[HEATER_SIZES.length - 1];
       function roomTempC() { const r = Number(state.roomTemp); return Number.isFinite(r) ? Math.max(5, Math.min(35, Math.round(r))) : 21; }
@@ -3357,12 +3364,11 @@
       }
       function heaterDutyLabel() {
         const hc = heatCalc();
-        return L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.avgW)}W`, `avg ${Math.round(hc.avgW)}W in a ${hc.room}°C room`, `室温${hc.room}°Cで平均 ${Math.round(hc.avgW)}W`);
+        return L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.avgW)}W`, `avg ${Math.round(hc.avgW)}W at ${hc.room}°C room temperature`, `室温${hc.room}°Cで平均 ${Math.round(hc.avgW)}W`);
       }
       function heaterHours() { const hc = heatCalc(); return hc.watts ? 24 * hc.avgW / hc.watts : 0; }
       function renderHeatHTML() {
-        const h = getHeater(), hc = heatCalc(h), RATE = 155;
-        const won = (n) => `${Math.round(n).toLocaleString()}${L('원', ' KRW', 'ウォン')}`;
+        const h = getHeater(), hc = heatCalc(h), RATE = powerRate(), won = money;
         const head = `🌡️ ${L(`실내 ${hc.room}°C → 수온 약 ${hc.temp}°C`, `Room ${hc.room}°C → water about ${hc.temp}°C`, `室温 ${hc.room}°C → 水温 約${hc.temp}°C`)}`;
         const note = `<div class="item-spec">※ ${L('유리 면적과 온도 차로 어림한 값이에요. 뚜껑 유무·외풍·밤낮 온도 차에 따라 ±30% 정도 달라질 수 있어요.', 'Estimated from glass area and the temperature gap. A lid, draughts and day/night swings can shift it by about ±30%.', 'ガラス面積と温度差からの目安です。フタの有無・すきま風・昼夜の温度差で±30%ほど変わります。')}</div>`;
         if (!h.watts) return `<div class="sub-calc heat-calc"><div class="sub-calc-head">${head}</div>
@@ -15280,9 +15286,7 @@
             ? (isEn ? 'Near limit' : (isJa ? '適正上限' : '적정 상한'))
             : (isEn ? 'Comfortable density' : (isJa ? 'ゆとりある生体密度' : '여유로운 생태 밀도')));
 
-        document.getElementById('kpiPower').textContent = isEn
-          ? `${c.totalWatts}W · ₩${c.monthlyCostWon.toLocaleString()}`
-          : (isJa ? `${c.totalWatts}W · ${c.monthlyCostWon.toLocaleString()}ウォン` : `${c.totalWatts}W · ${c.monthlyCostWon.toLocaleString()}원`);
+        document.getElementById('kpiPower').textContent = `${c.totalWatts}W · ${monthlyCostText()}`;
 
         document.getElementById('kpiCycleSub').textContent = isEn
           ? `Bio Cycle ${Math.round(state.cycleMaturity)}%`
@@ -15674,7 +15678,7 @@
               <div class="section-label"><span>🏠 ${L('실내 온도', 'Room temperature', '室温')}</span><span id="txtRoomTemp">${roomTempC()}°C</span></div>
               <input id="rngRoomTemp" type="range" min="5" max="35" step="1" value="${roomTempC()}" aria-label="${L('실내 온도', 'Room temperature', '室温')}">
               <div class="room-chips">
-                ${[[18, L('겨울', 'Winter', '冬')], [22, L('봄·가을', 'Spring/autumn', '春・秋')], [28, L('여름', 'Summer', '夏')]].map(([v, n]) => `<button type="button" class="room-chip ${roomTempC() === v ? 'active' : ''}" data-room-temp="${v}">${n} ${v}°C</button>`).join('')}
+                ${(ROOM_CHIPS[state.lang] || ROOM_CHIPS.ko).map((v, i) => `<button type="button" class="room-chip ${roomTempC() === v ? 'active' : ''}" data-room-temp="${v}">${[L('겨울', 'Winter', '冬'), L('봄·가을', 'Spring/autumn', '春・秋'), L('여름', 'Summer', '夏')][i]} ${v}°C${state.lang === 'en' ? ` (${Math.round(v * 9 / 5 + 32)}°F)` : ''}</button>`).join('')}
               </div>
               <div id="heatBox">${renderHeatHTML()}</div>
             </div>
@@ -16124,8 +16128,7 @@
 
       function renderPowerHTML() {
         const c = state.computed;
-        const RATE = 155;
-        const won = (n) => `${Math.round(n).toLocaleString()}${L('원', ' KRW', 'ウォン')}`;
+        const RATE = powerRate(), won = money;
         const hoursOf = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24;
         const hoursLabel = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간', '~10 h/day', '1日約10時間')
           : d.type === 'light' ? L(`하루 8시간 · 밝기 ${state.lightBrightness}%`, `8 h/day · ${state.lightBrightness}%`, `1日8時間・明るさ${state.lightBrightness}%`)
@@ -16136,7 +16139,7 @@
         const short = (n) => n.split(' (')[0].split('（')[0];
         return `<div class="pw-box">
           <div class="pw-head">
-            <div><span>⚡ ${L('예상 월 전기세', 'Est. monthly electricity', '月額電気代の目安')}</span><b>${L('약 ', '≈ ', '約')}${won(c.monthlyCostWon)}</b></div>
+            <div><span>⚡ ${L('예상 월 전기세', 'Est. monthly electricity', '月額電気代の目安')}</span><b>${L('약 ', '≈ ', '約')}${monthlyCostText()}</b></div>
             <div class="pw-side"><span>${c.totalWatts}W</span><span>${c.monthlyKwh ?? '-'}kWh/${L('월', 'mo', '月')}</span></div>
           </div>
           ${devs.length ? devs.sort((a, b) => b.cost - a.cost).map(d => `
@@ -16145,7 +16148,7 @@
               <div class="pw-bar"><i style="width:${Math.max(3, d.cost / total * 100).toFixed(0)}%"></i></div>
               <div class="pw-meta">${d.watts}W · ${hoursLabel(d)} · ${d.kwh.toFixed(1)}kWh</div>
             </div>`).join('') : `<div class="pw-meta">${L('전기를 쓰는 장비가 없어요', 'No powered gear', '電気を使う機器はありません')}</div>`}
-          <div class="pw-note">※ ${L(`1kWh당 ${RATE}원 기준 추정치예요 (누진제·기본요금 제외).`, `Estimate at ${RATE} KRW/kWh (excl. tiers & base fee).`, `1kWh=${RATE}ウォン換算の目安です（累進・基本料金除く）。`)}</div>
+          <div class="pw-note">※ ${rateNote()}</div>
         </div>`;
       }
 
@@ -16153,7 +16156,7 @@
         const dims = getTankDims();
         const sub = getSubstrate();
         const c = state.computed;
-        const won = (n) => `${Math.round(n).toLocaleString()}${L('원', ' KRW', 'ウォン')}`;
+        const won = money;
         const filterNames = state.selectedFilterIds.map(id => loc(FILTERS.find(f => f.id === id)?.name)).filter(Boolean).join(', ') || L('없음', 'None', 'なし');
         const stockLines = Object.entries(state.stockCounts)
           .filter(([, cnt]) => cnt > 0)
@@ -16161,7 +16164,7 @@
           .join('\n') || `  - ${L('없음', 'None', 'なし')}`;
 
         // same assumptions as the KPI estimate: pumps 24h, heater ~10h/day duty, light × brightness × 8h, CO₂ valve 8h
-        const RATE = 155;
+        const RATE = powerRate();
         const hoursOf = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24;
         const hoursLabel = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간 가동', '~10 h/day', '1日約10時間')
           : d.type === 'light' ? L(`하루 8시간 · 밝기 ${state.lightBrightness}%`, `8 h/day · ${state.lightBrightness}%`, `1日8時間・明るさ${state.lightBrightness}%`)
@@ -16187,9 +16190,9 @@
           `⚡ ${L('전기세', 'Electricity', '電気代')}`,
           `${L('현재 소비전력', 'Current draw', '現在の消費電力')}: ${c.totalWatts}W`,
           `${L('예상 월 사용량', 'Est. monthly use', '月間使用量')}: ${c.monthlyKwh ?? '-'}kWh`,
-          `${L('예상 월 전기세', 'Est. monthly cost', '月額電気代')}: ${L('약 ', '≈ ', '約')}${won(c.monthlyCostWon)}`,
+          `${L('예상 월 전기세', 'Est. monthly cost', '月額電気代')}: ${L('약 ', '≈ ', '約')}${monthlyCostText()}`,
           powerLines,
-          `  ※ ${L(`1kWh당 ${RATE}원 기준 추정치 (누진제·기본요금 제외)`, `Estimate at ${RATE} KRW/kWh (excl. tiers & base fee)`, `1kWh=${RATE}ウォン換算の目安（累進・基本料金除く）`)}`,
+          `  ※ ${rateNote()}`,
           LINE,
           `🐟 ${L('생물', 'Livestock', '生体')}`,
           stockLines
