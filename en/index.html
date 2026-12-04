@@ -2323,7 +2323,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r138</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r139</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2505,7 +2505,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r138';
+    window.APP_VERSION = '2026.12.02-r139';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -17072,6 +17072,12 @@
           if (uid !== state.selectedUid) {
             state.selectedUid = uid;
             renderSelectionBar();
+            // first time something is picked where things overlap: say once how to reach what lies underneath
+            if (uid && itemsAt(x, y).length > 1) {
+              let seen = true;
+              try { seen = !!localStorage.getItem('aq_hint_overlap'); if (!seen) localStorage.setItem('aq_hint_overlap', '1'); } catch (err) {}
+              if (!seen) showToast(L('💡 겹친 곳은 한 번 더 탭하면 아래 것이 선택돼요 · ⧉ 로 앞뒤 순서를 바꿀 수 있어요', '💡 Tap again to pick what lies underneath · ⧉ changes front / back order', '💡 もう一度タップで下のものを選択 · ⧉ で前後の順番を変更'));
+            }
           }
           state.draggingUid = uid;
           if (uid) {
