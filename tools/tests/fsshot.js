@@ -1,0 +1,11 @@
+const { chromium } = require('playwright');const D=process.argv[2];
+(async()=>{const b=await chromium.launch();const errs=[];
+const c=await b.newContext({viewport:{width:1000,height:640}});await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_view','natural')});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+D+'/site3/index.html?lang=ko');await p.waitForTimeout(600);
+const pre='t_advanced';
+await p.evaluate((k)=>{__apply(k);__S.lightForceOn=true;__R();},pre);
+await p.evaluate(()=>document.getElementById('btnFullTank').click());await p.waitForTimeout(700);
+await p.screenshot({path:D+'/fs_turtle.png'});
+await p.evaluate(()=>document.querySelector('[data-fs-tab="gear"]').click());await p.waitForTimeout(500);
+await p.screenshot({path:D+'/fs_turtle2.png'});
+console.log(pre,JSON.stringify(errs));await b.close();})();

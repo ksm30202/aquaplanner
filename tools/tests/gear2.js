@@ -1,0 +1,23 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const errs=[];
+const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
+await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_theme','dark')});
+const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file:///home/user/aquaplanner/index.html?lang=ko');await p.waitForTimeout(800);
+await p.locator('[data-start="fish"]').click();await p.locator('#presetModal button:visible').filter({hasText:/적용/}).nth(2).click();await p.waitForTimeout(600);
+console.log('home actions visible', await p.locator('.tank-actions').isVisible());
+await p.locator('#btnOpenLayoutShop').click();await p.waitForTimeout(600);
+console.log('shop actions visible', await p.locator('.tank-actions').isVisible());
+await p.screenshot({path:process.argv[2]+'/t_tank.png'});
+await p.selectOption('#selTankGroup','std');await p.waitForTimeout(300);
+console.log('cards', await p.locator('.tank-card').count());
+await p.locator('.tank-card').nth(1).click();await p.waitForTimeout(300);
+await p.locator('#shopTabs [data-shop-tab="gear"]').click();await p.waitForTimeout(500);
+const pin=await p.evaluate(()=>document.querySelector('.top-pinned-shell').getBoundingClientRect().bottom);
+for(let i=0;i<3;i++){const nx=p.locator('.gear-next');await nx.scrollIntoViewIfNeeded();await nx.click();await p.waitForTimeout(900);
+ const top=await p.evaluate(()=>document.querySelector('#tabContent .gear-steps').getBoundingClientRect().top);
+ console.log('step',i+2,'gear-steps top',Math.round(top),'pinned bottom',Math.round(pin));}
+await p.screenshot({path:process.argv[2]+'/t_gearstep.png'});
+await p.locator('#btnShopBack').click();await p.waitForTimeout(300);
+console.log('home actions visible again', await p.locator('.tank-actions').isVisible());
+console.log('errors',errs);await b.close();})();

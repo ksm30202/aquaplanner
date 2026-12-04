@@ -1,0 +1,5 @@
+const { chromium } = require('playwright');const out=process.argv[2];const pre=process.argv[3]||'intermediate';const mode=process.argv[4]||'natural';const hr=process.argv[5];
+(async()=>{const b=await chromium.launch();const errs=[];const c=await b.newContext({viewport:{width:1300,height:900},deviceScaleFactor:1.5});await c.addInitScript(m=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_theme','dark');localStorage.setItem('aq_view',m)},mode);const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.goto('file://'+out+'/site3/index.html?lang=ko');await p.waitForTimeout(800);
+await p.evaluate(([pre,hr])=>{__apply(pre);if(hr==='lit'){__S.lightForceOn=true;__S.nightMode=false;}__R();document.getElementById('aquariumCanvas').scrollIntoView({block:'center'});},[pre,hr]);await p.waitForTimeout(1500);
+await (await p.$('#aquariumCanvas')).screenshot({path:out+`/nv_${pre}_${mode}${hr||""}.png`});console.log(JSON.stringify(errs));await b.close();})();

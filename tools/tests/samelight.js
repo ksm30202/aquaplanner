@@ -1,0 +1,7 @@
+const { chromium } = require('playwright');const out=process.argv[2];
+const CASES={track5topper:"s.lightId='track_spot5';s.waterLevel=0.72;s.hardscapeItems.push({id:'tt_topper',nx:0.85,ny:0.1,size:'m'})",track3:"s.lightId='track_spot3'",pend2:"s.lightId='ceiling_pendant2'",ada:"s.lightId='ada_solar_rgb'",toppL:"s.lightId='track_spot3';s.hardscapeItems.push({id:'tt_topper',nx:0.1,ny:0.1,size:'m'})"};
+(async()=>{const b=await chromium.launch();const R=[];
+const shot=async(site,src)=>{const c=await b.newContext({viewport:{width:1000,height:600},deviceScaleFactor:1});await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_theme','dark')});const p=await c.newPage();await p.goto('file://'+out+'/'+site+'/index.html?lang=ko');await p.waitForTimeout(700);
+ const u=await p.evaluate(src=>{__apply('intermediate');const s=__S;eval(src);s.lightForceOn=true;__S.stockCounts={};__S.fish=[];__S.pellets=[];__S._poops=[];performance.now=()=>5000;Date.now=()=>1.7e12;Math.random=()=>0.5;__R();__scene();const cv=document.getElementById('aquariumCanvas');const g=cv.getContext('2d');const d=g.getImageData(0,0,cv.width,cv.height).data;let h=0;for(let i=0;i<d.length;i+=4)h=(h*31+d[i]+d[i+1]*7+d[i+2]*13)>>>0;return h;},src);await c.close();return u;};
+for(const [k,src] of Object.entries(CASES)){const a=await shot('siteold',src),n=await shot('site3',src);R.push(`${a===n?'PASS':'FAIL'} classic view unchanged with ceiling/pendant lights: ${k}`);}
+console.log(R.join('\n'));await b.close();})();

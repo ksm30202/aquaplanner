@@ -1,0 +1,24 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
+await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_theme','dark')});
+const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file:///home/user/aquaplanner/index.html?lang=ko');await p.waitForTimeout(800);
+await p.locator('[data-start="fish"]').click();await p.locator('#presetModal button:visible').filter({hasText:/적용/}).nth(2).click();await p.waitForTimeout(1000);
+console.log('after setup clock', await p.locator('#simClock').innerText(), '|', await p.locator('#simClock').getAttribute('title'));
+const plantsBefore=(await p.locator('#homeStock').innerText()).match(/수초 (\d+)포기/)[1];
+await p.locator('#btnPreview').click();
+for (const d of [30,90,180]){await p.locator(`[data-pv-days="${d}"]`).click();await p.waitForTimeout(400);
+ console.log(d,(await p.locator('#previewBar .pv-sum').innerText()).replace(/\n/g,' | '));}
+await p.locator('.pinned-tank-band').screenshot({path:process.argv[2]+'/run_180.png'});
+await p.locator('[data-pv-close]').click();
+await p.locator('#btnTimeOpen').click();
+for(let i=0;i<40;i++) await p.locator('#btnStep24').click();
+await p.waitForTimeout(300);
+const hs=await p.locator('#homeStock').innerText();
+console.log('trim', await p.locator('#btnTrim').innerText(), 'diag', (await p.locator('#diagList').innerText()).slice(0,200).replace(/\n/g,' / '), 'log', (await p.locator('#logBox').innerText()).slice(0,300).replace(/\n/g,' / '));
+console.log('day', await p.locator('#simClock').innerText(), 'plants before',plantsBefore,'now', hs.match(/수초 (\d+)포기/)[1], '| sel cardinal size?');
+await p.locator('.pinned-tank-band').screenshot({path:process.argv[2]+'/run_d40.png'});
+await p.locator('#btnResetDay').click();await p.waitForTimeout(300);
+const hs2=await p.locator('#homeStock').innerText();
+console.log('after reset', await p.locator('#simClock').innerText(), 'plants', hs2.match(/수초 (\d+)포기/)[1], 'kpi', await p.locator('#kpiStock').innerText());
+console.log('errors',errs);await b.close();})();

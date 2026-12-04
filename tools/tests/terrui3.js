@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');const D=process.argv[2];
+(async()=>{const b=await chromium.launch();
+ const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,userAgent:'Mozilla/5.0 Chrome/131 Mobile'});await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1')});const p=await c.newPage();
+ await p.goto('file://'+D+'/site3/index.html?lang=ko');await p.waitForTimeout(800);
+ await p.locator('[data-start="diy"]').click();await p.waitForTimeout(600);
+ await p.locator('[data-shop-tab="substrate"]').first().click();await p.waitForTimeout(400);
+ await p.locator('[data-substrate]:not([data-substrate="bare"])').first().click();await p.waitForTimeout(400);await p.selectOption('#selSubShape','island');await p.waitForTimeout(400);
+ const r=await p.evaluate(()=>{const e=document.getElementById('selSubShape');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]});
+ console.log(r);await p.waitForTimeout(300);
+ await p.screenshot({path:D+'/terr/ui.png'});await b.close();})();

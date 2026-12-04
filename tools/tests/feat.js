@@ -1,0 +1,11 @@
+const { chromium } = require('playwright');const out=process.argv[2];
+(async()=>{const b=await chromium.launch();const errs=[];
+const c=await b.newContext({viewport:{width:1300,height:900},deviceScaleFactor:2});await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_theme','dark')});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+out+'/site3/index.html?lang=ko');await p.waitForTimeout(800);
+const shot=async(name,src)=>{await p.evaluate(src=>{__apply('intermediate');const s=__S;eval(src);s.lightForceOn=true;__R();document.getElementById('aquariumCanvas').scrollIntoView({block:'center'});},src);await p.waitForTimeout(600);await (await p.$('#aquariumCanvas')).screenshot({path:out+'/ft_'+name+'.png'});};
+await shot('spots2',"s.lightId='track_spot5';s.lightSpots=2");
+await shot('bar1',"s.airPumpId='gex_eair1500sb';s.airStone='bar'");
+await shot('bar2',"s.airPumpId='eheim_air200';s.airStone='bar'");
+await shot('wire',"s.airPumpId='eheim_air200';s.selectedFilterIds=['eheim_2213','sponge_twin','hob_filter'];s.heaterId='heater_25';s.co2Mode='pressurized';s.wavePumpId=WAVE_PUMPS[1].id;s.wiringMode='neat';s.wiringAuto=false;document.body.classList.add('wiring-on')");
+await shot('wiremessy',"s.airPumpId='eheim_air200';s.selectedFilterIds=['eheim_2213','sponge_twin'];s.heaterId='heater_25';s.wiringMode='messy';s.wiringAuto=false");
+console.log(JSON.stringify(errs));await b.close();})();

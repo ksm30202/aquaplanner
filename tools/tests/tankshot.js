@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:1400,height:900},deviceScaleFactor:2});
+await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_theme','dark')});
+const p=await c.newPage();
+await p.goto('file:///home/user/aquaplanner/index.html?lang=ko');await p.waitForTimeout(1000);
+await p.locator('[data-start="fish"]').click();await p.waitForTimeout(400);
+const btns=p.locator('button:visible').filter({hasText:/적용/});console.log('presets',await btns.count());
+await btns.nth(Math.min(2,(await btns.count())-1)).click();await p.waitForTimeout(4000);
+await p.locator('#aquariumCanvas').screenshot({path:process.argv[2]+'/tank.png'});
+await b.close();})();

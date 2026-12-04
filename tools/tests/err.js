@@ -1,0 +1,1 @@
+const { chromium } = require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message,e.stack&&e.stack.split('\n')[1]));p.on('console',m=>{if(m.type()==='error')console.log('CON',m.text())});await p.goto('file:///home/user/aquaplanner/index.html');await p.waitForTimeout(1000);await b.close();})();

@@ -1,0 +1,11 @@
+const { chromium } = require('playwright');const out=process.argv[2];
+(async()=>{const b=await chromium.launch();const errs=[];const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,userAgent:'Mozilla/5.0 Chrome/131 Mobile'});
+await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_theme','dark')});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+out+'/site3/index.html?lang=ko');await p.waitForTimeout(800);
+await p.locator('[data-start="fish"]').click();await p.locator('#presetModal button:visible').filter({hasText:/적용/}).nth(2).click();await p.waitForTimeout(600);
+await p.evaluate(()=>{__S.stockCounts.tr_guppy=6;__S.fishAge={};__R();Object.keys(__S.fishAge).forEach(k=>__S.fishAge[k]=300);const f=Object.keys(__S.fishSex).find(k=>k.startsWith('tr_guppy_')&&__S.fishSex[k]==='f');__S.fishPreg[f]=10;__S.events.unshift({d:5,type:'birth',id:'tr_guppy',n:7},{d:6,type:'death',id:'tr_guppy',n:2});__S.selectedFishId='tr_guppy';__S.selectedFishKey=f;__R();scrollTo(0,0)});
+await p.waitForTimeout(300);await p.screenshot({path:out+'/sb_fish.png',clip:{x:0,y:90,width:390,height:360}});
+const pos=await p.evaluate(()=>{const s=document.getElementById('selBar').getBoundingClientRect(),t=document.querySelector('.head-tools').getBoundingClientRect(),cv=document.getElementById('aquariumCanvas').getBoundingClientRect();return {sel:s.top,tools:t.bottom,canvas:cv.top,txt:document.getElementById('selBar').innerText.replace(/\s+/g,' ')}});console.log(JSON.stringify(pos));
+await p.evaluate(()=>{__S.selectedFishId=null;__S.selectedUid=__S.plantItems[0].uid;__R()});await p.waitForTimeout(200);
+await p.screenshot({path:out+'/sb_plant.png',clip:{x:0,y:90,width:390,height:240}});
+console.log(errs);await b.close();})();

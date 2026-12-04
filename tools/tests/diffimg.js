@@ -1,0 +1,8 @@
+const { chromium } = require('playwright');const out=process.argv[2];
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:1000,height:470},deviceScaleFactor:1});await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_theme','dark')});const p=await c.newPage();
+await p.goto('file://'+out+'/site3/index.html?lang=ko');await p.waitForTimeout(800);
+const url=await p.evaluate(async()=>{__apply('advanced_wildbetta');__S.stockCounts={};__R();const keepP=__S.plantItems.slice(),keepH=__S.hardscapeItems.slice();performance.now=()=>5000;const cv=document.getElementById('aquariumCanvas');const g=cv.getContext('2d');
+__S.plantItems=[];__S.hardscapeItems=keepH.map(h=>Object.assign({},h,{nx:-9}));__R();__scene();const A=g.getImageData(0,0,cv.width,cv.height);__S.hardscapeItems=keepH;__R();__scene();const B=g.getImageData(0,0,cv.width,cv.height);
+const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const og=o.getContext('2d');const D=og.createImageData(cv.width,cv.height);for(let i=0;i<D.data.length;i+=4){const d=Math.abs(A.data[i]-B.data[i])+Math.abs(A.data[i+1]-B.data[i+1])+Math.abs(A.data[i+2]-B.data[i+2]);D.data[i]=D.data[i+1]=D.data[i+2]=d>30?255:0;D.data[i+3]=255;}
+window.__dbgAttach=[];__S.plantItems=keepP;__R();__scene();const r=window.__dbgAttach.find(x=>x.id==='pl_bolbitis');og.putImageData(D,0,0);og.strokeStyle='#f00';og.lineWidth=2;og.beginPath();og.arc(r.px,r.rootY,6,0,7);og.stroke();return o.toDataURL();});
+require('fs').writeFileSync(out+'/diff.png',Buffer.from(url.split(',')[1],'base64'));await b.close();})();

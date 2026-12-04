@@ -1,0 +1,10 @@
+#!/bin/bash
+# builds the test copies: sitev = as shipped (full screen opens for watching); site3 / nvroot = full screen opens in edit mode (older tests)
+S=__TESTDIR__
+cd $S && python3 mk3.py >/dev/null && python3 hooks.py >/dev/null && sed -i 's/window.__H=HABIT_BY_SHAPE;/window.__H=HABIT_BY_SHAPE; window.__HS=HARDSCAPES; window.__PL=PLANTS; window.__icm=getItemCm; window.__tny=terrainNy; window.__tpl=applyScapeTemplate; window.__drf=drawRealFish; window.__rs=realSprite;/' site3/index.html && python3 hk2.py site3/index.html >/dev/null
+python3 inline_wood.py site3/index.html
+mkdir -p sitev/site3
+cp site3/index.html sitev/site3/index.html
+sed -i 's/state._fsEdit = false;   \/\/ full screen opens for watching/state._fsEdit = true;   \/\/ TEST: opens in edit mode/' site3/index.html
+grep -c "TEST: opens in edit mode" site3/index.html
+sed 's/let NATURAL = (() => {/let NATURAL = true || (() => {/' site3/index.html > nvroot/site3/index.html
