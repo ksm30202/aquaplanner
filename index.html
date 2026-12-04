@@ -2018,6 +2018,7 @@
 :root[data-theme="light"] .event-box .ev-day { color: #075985; }
 :root[data-theme="light"] .light-seg button.on { color: #5c4300; background: rgba(250, 204, 21, 0.24); border-color: #b58a00; }
   </style>
+  <script defer src="stats.js"></script>
 </head>
 <body>
   <!-- Intro: 수조다 logo + meaning, once per browser session (skipped for crawlers, short with reduced motion) -->
@@ -13518,6 +13519,7 @@
         return out;
       }
       function applySetupPreset(id) {
+        window.sjTrack?.('preset_apply', { preset: String(id) });
         const p = SETUP_PRESETS.find(x => x.id === id);
         if (!p) return;
         historyCheckpoint();
@@ -16682,7 +16684,7 @@
         };
         window.addEventListener('resize', updateTankRot);
         window.addEventListener('orientationchange', () => setTimeout(updateTankRot, 150));
-        document.getElementById('btnFullTank').addEventListener('click', () => setTankFull(true));
+        document.getElementById('btnFullTank').addEventListener('click', () => { window.sjTrack?.('full_screen'); setTankFull(true); });
         // 🌊 natural live view: only how the tank looks changes (remembered on this device)
         const toggleNatural = () => {
           NATURAL = !NATURAL;
@@ -16940,7 +16942,7 @@
         }, { passive: false });
 
         document.getElementById('btnSaveLocal').addEventListener('click', () => {
-          if (saveSetupNow()) showToast(t('toastSaved'));
+          if (saveSetupNow()) { showToast(t('toastSaved')); window.sjTrack?.('tank_save'); }
         });
         // auto-save: on/off per browser; while on, changes are written to the same slot as 💾 Save
         document.getElementById('btnAutoSave').addEventListener('click', () => {
@@ -17255,6 +17257,7 @@
         m.addEventListener('click', async (e) => {
           if (e.target === m) { m.classList.remove('open'); return; }
           const act = e.target.closest('[data-share-act]')?.dataset.shareAct;
+          if (act) window.sjTrack?.('share', { method: act });
           if (!act) return;
           if (act === 'close') m.classList.remove('open');
           else if (act === 'import') { applySharePayload(m._payload); m.classList.remove('open'); historyCheckpoint(); showToast(L('🔗 공유받은 세팅을 열었어요 · ↶로 되돌릴 수 있어요', '🔗 Opened the shared setup · ↶ to undo', '🔗 共有された設定を開きました · ↶で戻せます'), 'ok'); }
