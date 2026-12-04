@@ -2030,6 +2030,7 @@
 :root[data-theme="light"] .light-seg button.on { color: #5c4300; background: rgba(250, 204, 21, 0.24); border-color: #b58a00; }
   </style>
   <script defer src="stats.js"></script>
+  <script defer src="units.js"></script>
 </head>
 <body>
   <!-- Intro: 수조다 logo + meaning, once per browser session (skipped for crawlers, short with reduced motion) -->
@@ -2318,7 +2319,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r132</span>
+    <span id="txtFooter">어항 레이아웃 & 물고기 생태 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r133</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2500,7 +2501,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r132';
+    window.APP_VERSION = '2026.12.02-r133';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -11951,7 +11952,7 @@
         const dims = getTankDims();
         // size label sits just under the tank (right-aligned) so it never covers the filter, pipes or heater
         if (state.wiringMode === 'off' && !state._fsPad) {   // (the full-screen info card shows it instead)
-        const dimTxt = `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L`;
+        const dimTxt = `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L` + (state.lang === 'en' ? ` (${Math.round(state.computed.netL / 3.785)} gal)` : '');   // drawn text: units.js cannot reach it
         ctx.font = '600 10px sans-serif';
         const tw = ctx.measureText(dimTxt).width;
         const lx = tank.x + tank.w - tw - 10, ly = tank.y + tank.h + 2;
@@ -13614,7 +13615,7 @@
           </div>
           ${presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
           <p class="ps-level-note">${[L('입문 → 고수로 갈수록 수질 적응력·먹이 반응·합사·번식·장비 요구가 까다로워져요.', 'From First to Advanced, water tolerance, feeding, tankmates, breeding and gear get more demanding.', '入門→上級になるほど水質適応・餌・混泳・繁殖・機材の要求が厳しくなります。'), L('물잡이 직후에도 잘 버티고 기본 사료에 빨리 적응하는 강한 어종', 'Tough fish that cope with a just-cycled tank and take ordinary food', '立ち上げ直後でも丈夫で、普通の餌にすぐ慣れる魚'), L('24~26°C 유지와 주기적인 부분 환수만 지키면 건강한 대중 어종', 'Popular fish that thrive with 24–26°C and regular partial water changes', '24〜26°Cと定期的な部分換水で元気に育つ定番魚'), L('약산성 연수 등 수질 조건, 까다로운 식성·영역 다툼을 다뤄야 하는 어종', 'Fish that need specific water, picky feeding or territory management', '弱酸性の軟水など水質条件、難しい食性や縄張りを扱う魚'), L('대형 수조·정교한 여과·RO수·생먹이·자연 번식 유도 등 깊은 노하우가 필요한 어종', 'Big tanks, precise filtration, RO water, live food and breeding know-how', '大型水槽・精密なろ過・RO水・生餌・繁殖誘導など深いノウハウが必要')][presetLevel]}</p>` : ''}
-          ${presetGroup === 'turtle' ? `<div class="ps-legal">⚠️ ${L('붉은귀거북·노랑배거북 등 붉은귀거북속 전종, 리버쿠터, 중국줄무늬목거북, 플로리다붉은배거북, 늑대거북·악어거북은 생태계교란 생물이라 새로 사거나 팔 수 없어요. 어떤 거북도 자연에 풀어 주면 안 돼요.', 'In Korea, all Trachemys sliders, river cooters, Chinese stripe-necked, Florida red-bellied, snapping and alligator snapping turtles are designated invasive — no new purchase or sale. Never release any turtle.', '韓国ではアカミミガメ属全種、リバークーター、ハナガメ、フロリダアカハラガメ、カミツキガメ・ワニガメは生態系撹乱生物で新規購入・販売不可。どのカメも放流は禁止です。')}</div>` : ''}
+          ${presetGroup === 'turtle' ? `<div class="ps-legal">⚠️ ${L('붉은귀거북·노랑배거북 등 붉은귀거북속 전종, 리버쿠터, 중국줄무늬목거북, 플로리다붉은배거북, 늑대거북·악어거북은 생태계교란 생물이라 새로 사거나 팔 수 없어요. 어떤 거북도 자연에 풀어 주면 안 돼요.', 'Rules differ by country. In the EU, pond sliders (Trachemys scripta, including red-eared sliders) are a listed invasive species, with restrictions on sale, keeping, breeding and release, and other places restrict sliders or snapping turtles too. Check your local rules before getting a turtle, and never release any turtle.', '日本ではアカミミガメは条件付特定外来生物です。今飼っている個体は飼い続けられますが、販売・購入・輸入・野外への放出は禁止されています。カミツキガメは特定外来生物で、飼育は原則として禁止です。どのカメも野外に放さないでください。')}</div>` : ''}
           ${list.map(p => {
             const s = presetSummary(p);
             return `<div class="ps-card" style="--ps:${p.color}">
