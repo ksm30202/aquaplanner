@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const root = process.argv[2];
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 });
+  await c.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_theme', 'dark'); localStorage.setItem('aq_hint_overlap', '1'); }); const p = await c.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
+  await p.goto('file://' + root + '/sitec/site3/index.html?lang=ko'); await p.waitForTimeout(800);
+  await p.evaluate(() => { document.querySelector('[data-start="close"]')?.click(); __apply('starter'); __S.simHour = 13; __S.setupClockH = 0; __S.stockCounts = {}; __R(); }); await p.waitForTimeout(3500);
+  await p.evaluate(() => { const it = __S.plantItems.find(x => x.id === 'pl_javafern') || __S.plantItems[1]; __S.selectedUid = it.uid; __R(); }); await p.waitForTimeout(400);
+  await p.locator('[data-sel-act="swap"]').click(); await p.waitForTimeout(600); await p.screenshot({ path: root + '/art3/swap1.png' });
+  console.log(await p.evaluate(() => document.querySelectorAll('.sel-swap-btn').length));
+  await p.locator('.sel-swap-btn').nth(2).click(); await p.waitForTimeout(700); await p.screenshot({ path: root + '/art3/swap2.png' });
+  await b.close(); })();
