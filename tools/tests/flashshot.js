@@ -1,0 +1,12 @@
+const { chromium } = require('playwright'); const root = process.argv[2];
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 });
+  await c.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_theme', 'dark'); localStorage.setItem('aq_hint_overlap', '1'); }); const p = await c.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
+  await p.goto('file://' + root + '/sitec/site3/index.html?lang=ko'); await p.waitForTimeout(800);
+  await p.evaluate(() => { document.querySelector('[data-start="close"]')?.click(); __apply('starter'); __S.simHour = 13; __S.setupClockH = 0; __S.stockCounts = {}; __R(); }); await p.waitForTimeout(2500);
+  console.log('flash after preset:', await p.evaluate(() => JSON.stringify(__S._flash)));
+  await p.locator('#btnOpenLayoutShop').click(); await p.waitForTimeout(500); await p.locator('[data-shop-tab="layout"]').click(); await p.waitForTimeout(600);
+  const add = p.locator('[data-layout-delta="1"]:visible').nth(4); await add.scrollIntoViewIfNeeded(); await add.click(); await p.waitForTimeout(120);
+  console.log('flash after add:', await p.evaluate(() => JSON.stringify(__S._flash)));
+  await p.screenshot({ path: root + '/art3/flash1.png' }); await p.waitForTimeout(250); await p.screenshot({ path: root + '/art3/flash2.png' }); await p.waitForTimeout(1200);
+  console.log('flash later:', await p.evaluate(() => JSON.stringify(__S._flash)));
+  await b.close(); })();
