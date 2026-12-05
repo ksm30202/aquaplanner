@@ -1251,16 +1251,28 @@
       body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
       body.compact:not(.hdr-open) .header-actions { display: none; }
       body.compact:not(.tools-open) .tank-actions { display: none; }
-      body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnMoreTools) { display: none; }
+      body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnMoreTools):not(.vt-keep) { display: none; }
       body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
-      /* while choosing layout items the tank status line steps aside, and the two labelled head buttons shrink to their icons */
+      /* while choosing layout items the tank status line steps aside */
       body.compact.in-shop .tank-status { display: none; }
       /* the tank gets a taller window so it fills the width of the phone */
       body.compact .pinned-tank-band:not(.collapsed):not(.wiring) #aquariumCanvas { height: clamp(195px, 34svh, 300px); }
       body.compact .canvas-shell { border-radius: 10px; }
-      body.compact #btnPhoto.tool-btn, body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank { font-size: 0; padding-left: 9px; padding-right: 9px; }
-      body.compact #btnPhoto.tool-btn::before { content: '📷'; font-size: 14px; }
-      body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank::before { content: '📌'; font-size: 14px; }
+      /* undo / redo / collapse sit in the row under the tank (photo goes with the folded tools), so nothing sits above or on the tank */
+      body.compact .pinned-tank-head:not(.has-sel) { display: none; }
+      body.compact .pinned-tank-head.has-sel { margin-bottom: 4px; }
+      body.compact .view-tools > .vt-keep { font-size: 14px; padding: 3px 6px; min-width: 34px; }
+      body.compact .view-tools > .vt-keep:disabled { opacity: 0.4; }
+      body.compact.tools-open .view-tools { flex-wrap: wrap; row-gap: 5px; }   /* opened: the view tools take a second line */
+      body.compact.tools-open .view-tools .canvas-hint { flex: 1 0 auto; }
+      body.compact.tools-open .view-tools > #btnMoreTools { margin-left: auto; }
+      body.compact .view-tools #lightStatusBadge[data-short] { font-size: 0; }
+      body.compact .view-tools #lightStatusBadge[data-short]::after { content: attr(data-short); font-size: 12px; }
+      body.compact .view-tools > #btnPhoto { font-size: 0; }
+      body.compact .view-tools > #btnPhoto::before { content: '📷'; font-size: 14px; }
+      body.compact .view-tools > #btnCollapseTank { font-size: 0; }
+      body.compact .view-tools > #btnCollapseTank::before { content: '📌'; font-size: 14px; }
+      body.compact .pinned-tank-band.collapsed .view-tools > #btnCollapseTank { border-color: var(--accent, #38bdf8); background: rgba(56, 189, 248, 0.16); }
     }
     .view-tools .canvas-hint { position: static; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
     .vt-btn { flex: 0 0 auto; min-width: 36px; min-height: 32px; padding: 3px 7px; border-radius: 9px; border: 1px solid var(--border); background: transparent; color: #cbd5e1; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -2344,7 +2356,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r145</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r146</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2526,7 +2538,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r145';
+    window.APP_VERSION = '2026.12.02-r146';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -15427,6 +15439,10 @@
         document.getElementById('lightStatusBadge').textContent = c.isLightActuallyOn ? (state.lightForceOn ? L(`💡 수동 점등 (${state.lightBrightness}%)`, `💡 On by hand (${state.lightBrightness}%)`, `💡 手動点灯 (${state.lightBrightness}%)`) : t('lightOn')(state.lightBrightness))
           : (getLight().id === 'off' ? L('💡 조명 없음', '💡 No light', '💡 照明なし') : state.nightMode ? L('🌙 조명 꺼짐', '🌙 Lights off', '🌙 消灯中') : (state.realTime && !isTankEmpty() ? L(`🌙 소등 시간 · ${PHOTO_ON}:00 점등`, `🌙 Lights off · on at ${PHOTO_ON}:00`, `🌙 消灯中 · ${PHOTO_ON}:00 点灯`) : t('lightOff')));
 
+        // phones: the row under the tank also holds undo / redo, so the badge has a short form there
+        document.getElementById('lightStatusBadge').dataset.short = c.isLightActuallyOn ? `${state.lightForceOn ? '💡' : '☀️'} ${state.lightBrightness}%`
+          : (getLight().id === 'off' ? L('💡 없음', '💡 None', '💡 なし') : state.nightMode ? L('🌙 꺼짐', '🌙 Off', '🌙 消灯') : (state.realTime && !isTankEmpty() ? `🌙 → ${PHOTO_ON}:00` : L('🌙 소등', '🌙 Off', '🌙 消灯')));
+
         renderDiagnostics();
         renderEvents();
         renderPreviewBar();
@@ -17254,6 +17270,21 @@
           bt.textContent = `🧪 ${L('시뮬레이션', 'Simulate', 'シミュ')} ${o ? '▴' : '▾'}`; bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
         };
         window.__syncCompact = syncCompact;
+        // phones: undo / redo / collapse move into the row under the tank, photo joins the folded tools; a wide window gets them back above the tank
+        if (COMPACT_HOME && window.matchMedia) {
+          const mq = window.matchMedia('(max-width: 640px)');
+          const place = () => {
+            const vt = document.querySelector('.view-tools'), ht = document.querySelector('.head-tools'), g = (id) => document.getElementById(id);
+            const keep = ['btnUndo', 'btnRedo', 'btnCollapseTank'].map(g), photo = g('btnPhoto');
+            if (mq.matches) {
+              keep.forEach(el => { el.classList.add('vt-btn', 'vt-keep'); vt.insertBefore(el, vt.querySelector('.canvas-hint')); });
+              photo.classList.add('vt-btn'); vt.insertBefore(photo, g('btnFullTank'));
+            } else {
+              [g('btnUndo'), g('btnRedo'), photo, g('btnCollapseTank')].forEach(el => { el.classList.remove('vt-btn', 'vt-keep'); ht.appendChild(el); });
+            }
+          };
+          place(); (mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place));
+        }
         document.getElementById('btnHdrMenu').addEventListener('click', () => { document.body.classList.toggle('hdr-open'); syncCompact(); });
         document.getElementById('btnMoreTools').addEventListener('click', () => {
           const o = document.body.classList.toggle('tools-open');
