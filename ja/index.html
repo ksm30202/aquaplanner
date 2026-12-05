@@ -1677,6 +1677,7 @@
     .sel-layer .sel-btn[data-sel-act="zreset"] { flex: 0 0 38px; }
     .sel-layer .sel-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 12px; }
     .sel-bar:has(.sel-layer), .sel-bar:has(.sel-swap) { flex-wrap: wrap; row-gap: 4px; height: auto; }
+    @media (max-width: 480px) { .pinned-tank-head .sel-bar .sel-btn { flex: 1 1 13%; min-height: 32px; } .pinned-tank-head .sel-bar .sel-layer .sel-btn { flex: 1 1 0; } }
     .sel-swap { flex: 1 1 100%; min-width: 0; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 3px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
     .sel-swap-btn { appearance: none; flex: 0 0 66px; min-width: 0; width: 66px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 2px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(30, 41, 59, 0.7); color: #e2e8f0; font: inherit; font-size: 10px; line-height: 1.15; cursor: pointer; }
     .sel-swap-btn span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
@@ -2369,7 +2370,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r149</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r150</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2551,7 +2552,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r149';
+    window.APP_VERSION = '2026.12.02-r150';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -15101,6 +15102,7 @@
             <button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲</button>
             <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳</button>
             <button type="button" class="sel-btn ${it.flip ? 'active' : ''}" data-sel-act="flip" title="${L('좌우 반전', 'Mirror', '左右反転')}">⇋</button>
+            <button type="button" class="sel-btn" data-sel-act="dup" title="${L('하나 더 (같은 크기·방향으로 옆에)', 'One more (same size and angle, beside it)', 'もう1つ（同じサイズ・向きで隣に）')}">+1</button>
             <button type="button" class="sel-btn ${state._selSwap === it.uid ? 'active' : ''}" data-sel-act="swap" title="${L('다른 것으로 바꾸기 (자리·크기 그대로)', 'Swap for another (same spot and size)', '別のものに替える（場所・サイズはそのまま）')}">🔁</button>
             <button type="button" class="sel-btn ${state._selLayer ? 'active' : ''}" data-sel-act="layer" title="${L('앞뒤 순서', 'Front / back order', '前後の順番')}">⧉</button>
             ${kind !== 'hardscape' && (it.gr || 1) > 1.05 ? `<button type="button" class="sel-btn" data-sel-act="trim" title="${L('트리밍 (심었을 때 크기로)', 'Trim back to planting size', 'トリミング（植えたときの大きさへ）')}">✂️</button>` : ''}
@@ -15128,12 +15130,35 @@
         const rest = all.filter(d => d.id !== it.id);
         return [...rest.filter(d => me && d[key] === me[key]), ...rest.filter(d => !me || d[key] !== me[key])];
       }
+      // ➕ one more of the selected item, right beside it: same size, rotation and mirror
+      function duplicatePlaced(it, kind) {
+        const dims = getTankDims(), wN = Math.min(0.9, getItemCm(it.id, it.size || 'M').w / dims.w), step = Math.max(0.04, wN * 0.8);
+        const lo = 0.04, hi = 0.96, list = kind === 'hardscape' ? state.hardscapeItems : state.plantItems;
+        const taken = (x, tol) => list.some(o => o.id === it.id && Math.abs(o.nx - x) < tol && Math.abs((o.ny ?? 0) - (it.ny ?? 0)) < 0.08);
+        let nx = null;
+        // nearest free spot, right first; when the row is full, tuck it in between at half, then quarter spacing
+        for (const div of [1, 2, 4]) { const st = step / div; for (let k = 1; k <= 12 * div && nx == null; k++) for (const d of [1, -1]) { const x = it.nx + d * st * k; if (x >= lo && x <= hi && !taken(x, st * 0.5)) { nx = x; break; } } if (nx != null) break; }
+        if (nx == null) nx = Math.min(hi, Math.max(lo, it.nx + (it.nx < 0.5 ? step : -step) * 0.37));
+        historyCheckpoint();
+        const copy = { uid: nextUid(kind === 'hardscape' ? 'hs' : 'pl'), id: it.id, size: it.size || 'M', nx: Math.round(nx * 1000) / 1000, ny: it.ny };
+        if (it.rot) copy.rot = it.rot;
+        if (it.flip) copy.flip = it.flip;
+        list.push(copy);
+        if (kind !== 'hardscape') state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1;
+        state.selectedUid = copy.uid; state._selSwap = null;
+        recalcAndRenderAll(true); historyCheckpoint();
+        const def = (kind === 'hardscape' ? HARDSCAPES : PLANTS).find(d => d.id === it.id), n = list.filter(o => o.id === it.id).length;
+        const fit = checkItemFit(kind, it.id, copy.size), bad = fit.reasons.find(r => r.level === 'bad'), nm = loc(def?.name).split(' (')[0].split('（')[0];
+        showToast(bad ? `⛔ ${bad.text}` : L(`➕ ${nm} 하나 더 (${n}개)`, `➕ One more ${nm} (${n})`, `➕ ${nm} をもう1つ（${n}個）`));
+        return copy;
+      }
       function swapPlaced(it, kind, id) {
         const all = kind === 'hardscape' ? HARDSCAPES : PLANTS, from = all.find(d => d.id === it.id), to = all.find(d => d.id === id);
         if (!to) return false;
         const floats = (d) => kind === 'hardscape' ? FLOAT_IDS.has(d.id) : d.zone === 'fl';
         historyCheckpoint();
         if (from && floats(from) !== floats(to)) it.ny = kind === 'hardscape' ? (floats(to) ? 0.15 : 0.85) : (floats(to) ? 0.12 : 0.88);   // surface <-> floor
+        if (kind !== 'hardscape') { state.plantCounts[it.id] = Math.max(0, (state.plantCounts[it.id] || 0) - 1); state.plantCounts[id] = (state.plantCounts[id] || 0) + 1; }
         it.id = id; delete it.gr;   // the newcomer starts at planting size
         state._flash = { uid: it.uid, t0: performance.now() };
         recalcAndRenderAll(true); historyCheckpoint();
@@ -15196,6 +15221,7 @@
         }
         const swapBtn = e.target.closest('[data-sel-swap]');
         if (swapBtn) { state._selSwapScroll = swapBtn.parentElement.scrollLeft; swapPlaced(it, kind, swapBtn.dataset.selSwap); return; }
+        if (act === 'dup') { duplicatePlaced(it, kind); return; }
         if (act === 'swap') { state._selSwap = state._selSwap === it.uid ? null : it.uid; state._selSwapScroll = 0; if (state._selSwap) state._selLayer = false; renderSelectionBar(); return; }
         if (act === 'layer') { state._selLayer = !state._selLayer; if (state._selLayer) state._selSwap = null; renderSelectionBar(); return; }
         if (act === 'zreset') {

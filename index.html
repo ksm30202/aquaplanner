@@ -2369,7 +2369,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r149</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r150</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2551,7 +2551,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r149';
+    window.APP_VERSION = '2026.12.02-r150';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -15133,10 +15133,11 @@
       function duplicatePlaced(it, kind) {
         const dims = getTankDims(), wN = Math.min(0.9, getItemCm(it.id, it.size || 'M').w / dims.w), step = Math.max(0.04, wN * 0.8);
         const lo = 0.04, hi = 0.96, list = kind === 'hardscape' ? state.hardscapeItems : state.plantItems;
-        const taken = (x) => list.some(o => o.id === it.id && Math.abs(o.nx - x) < step * 0.5 && Math.abs((o.ny ?? 0) - (it.ny ?? 0)) < 0.08);
+        const taken = (x, tol) => list.some(o => o.id === it.id && Math.abs(o.nx - x) < tol && Math.abs((o.ny ?? 0) - (it.ny ?? 0)) < 0.08);
         let nx = null;
-        for (let k = 1; k <= 12 && nx == null; k++) for (const d of [1, -1]) { const x = it.nx + d * step * k; if (x >= lo && x <= hi && !taken(x)) { nx = x; break; } }   // nearest free spot, right first
-        if (nx == null) nx = Math.min(hi, Math.max(lo, it.nx + (it.nx < 0.5 ? step : -step)));
+        // nearest free spot, right first; when the row is full, tuck it in between at half, then quarter spacing
+        for (const div of [1, 2, 4]) { const st = step / div; for (let k = 1; k <= 12 * div && nx == null; k++) for (const d of [1, -1]) { const x = it.nx + d * st * k; if (x >= lo && x <= hi && !taken(x, st * 0.5)) { nx = x; break; } } if (nx != null) break; }
+        if (nx == null) nx = Math.min(hi, Math.max(lo, it.nx + (it.nx < 0.5 ? step : -step) * 0.37));
         historyCheckpoint();
         const copy = { uid: nextUid(kind === 'hardscape' ? 'hs' : 'pl'), id: it.id, size: it.size || 'M', nx: Math.round(nx * 1000) / 1000, ny: it.ny };
         if (it.rot) copy.rot = it.rot;
