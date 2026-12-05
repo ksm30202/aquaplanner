@@ -1252,6 +1252,11 @@
       body.compact:not(.tools-open) .tank-actions { display: none; }
       body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnMoreTools) { display: none; }
       body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
+      /* while choosing layout items the tank status line steps aside, and the two labelled head buttons shrink to their icons */
+      body.compact.in-shop .tank-status { display: none; }
+      body.compact #btnPhoto.tool-btn, body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank { font-size: 0; padding-left: 9px; padding-right: 9px; }
+      body.compact #btnPhoto.tool-btn::before { content: '📷'; font-size: 14px; }
+      body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank::before { content: '📌'; font-size: 14px; }
     }
     .view-tools .canvas-hint { position: static; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
     .vt-btn { flex: 0 0 auto; min-width: 36px; min-height: 32px; padding: 3px 7px; border-radius: 9px; border: 1px solid var(--border); background: transparent; color: #cbd5e1; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -1409,6 +1414,7 @@
     .ps-apply { width: 100%; }
     .ps-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 12px; margin-bottom: 8px; border-radius: 12px; border: 1px dashed rgba(45,212,191,0.55); background: rgba(45,212,191,0.08); color: #e2e8f0; font-size: 12.5px; cursor: pointer; text-align: left; }
     .ps-banner b { color: var(--teal); white-space: nowrap; }
+    .ps-banner.ps-slim { padding: 5px 12px; font-size: 12px; border-style: solid; border-color: rgba(45,212,191,0.28); background: transparent; }
     .pa-thumb.sub { width: 34px; height: 20px; }
     .pa-fish { display: inline-flex; align-items: center; gap: 3px; }
     .home-stock { border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; padding: 10px 12px; background: rgba(13, 22, 40, 0.7); display: grid; gap: 6px; }
@@ -4614,7 +4620,10 @@
         const b = document.getElementById('btnShopPreset');
         if (!b) return;
         b.hidden = state.shopMode === 'fish' || !!state.guided;
-        document.getElementById('txtShopPreset').textContent = L('🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
+        // once something is in the tank the invitation shrinks to one quiet line
+        const started = (state.plantItems || []).length + (state.hardscapeItems || []).length > 0;
+        b.classList.toggle('ps-slim', started);
+        document.getElementById('txtShopPreset').textContent = started ? L('🎯 추천 세팅으로 바꾸기', '🎯 Switch to a recommended setup', '🎯 おすすめセットに変える') : L('🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
         document.getElementById('txtShopPresetGo').textContent = L('보기 ›', 'Open ›', '見る ›');
       }
       function renderShopChrome() {
