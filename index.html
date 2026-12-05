@@ -1677,6 +1677,12 @@
     .sel-layer .sel-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 12px; }
     .sel-bar:has(.sel-layer), .sel-bar:has(.sel-swap) { flex-wrap: wrap; row-gap: 4px; height: auto; }
     @media (max-width: 480px) { .pinned-tank-head .sel-bar .sel-btn { flex: 1 1 13%; min-height: 32px; } .pinned-tank-head .sel-bar .sel-layer .sel-btn { flex: 1 1 0; } }
+    .pinned-tank-head .sel-bar .sel-multi, .sel-bar .sel-multi { flex: 1 1 0; min-width: 0; }
+    .pinned-tank-head .sel-bar:has(.sel-multi) { flex-wrap: nowrap; }
+    .sel-bar .sel-done { flex: 0 0 auto !important; padding: 0 12px; white-space: nowrap; font-weight: 800; border-color: #2dd4bf; color: #99f6e4; }
+    .sel-bar:has(.sel-multi) { border-color: rgba(94, 234, 212, 0.7); }
+    .sel-bar:has(.sel-multi) .sel-btn.danger { flex: 0 0 44px !important; }
+    :root[data-theme="light"] .sel-bar .sel-done { color: #0f766e; }
     .sel-swap { flex: 1 1 100%; min-width: 0; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 3px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
     .sel-swap-btn { appearance: none; flex: 0 0 66px; min-width: 0; width: 66px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 2px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(30, 41, 59, 0.7); color: #e2e8f0; font: inherit; font-size: 10px; line-height: 1.15; cursor: pointer; }
     .sel-swap-btn span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
@@ -13330,6 +13336,19 @@
       }
       function drawSelection(ctx, canvasW) {
         drawNewFlash(ctx);
+        if (state._multi) {
+          const z = state.zoom || 1;
+          (state.groupUids || []).forEach(uid => {
+            const b = (state._itemBounds || []).find(x => x.uid === uid);
+            if (!b) return;
+            ctx.save();
+            if (b.rot) { ctx.translate(b.pivotX, b.pivotY); ctx.rotate(b.rot); ctx.translate(-b.pivotX, -b.pivotY); }
+            ctx.fillStyle = 'rgba(94, 234, 212, 0.10)'; ctx.fillRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
+            ctx.strokeStyle = '#5eead4'; ctx.lineWidth = 2 / z; ctx.setLineDash([6 / z, 4 / z]); ctx.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
+            ctx.restore();
+          });
+          return;
+        }
         if (!state.selectedUid) return;
         const b = (state._itemBounds || []).find(x => x.uid === state.selectedUid);
         if (!b) return;
@@ -15066,6 +15085,20 @@
         if (state.selectedFishId && !(state.stockCounts[state.selectedFishId] > 0)) state.selectedFishId = null;
         const fsp = !it && state.selectedFishId ? SPECIES.find(x => x.id === state.selectedFishId) : null;
         bar.parentElement?.classList.toggle('has-sel', !!(it || fsp));
+        if (state._multi) {   // ☑ several things picked to move together
+          state.groupUids = (state.groupUids || []).filter(u => findPlacedItem(u));
+          if (!state.groupUids.length || !state.groupUids.includes(state.selectedUid)) { state._multi = false; state.groupUids = []; }   // emptied, or something else was picked elsewhere
+          else {
+            const n = state.groupUids.length;
+            bar.parentElement?.classList.add('has-sel');
+            bar.hidden = false;
+            bar.innerHTML = `
+              <span class="sel-name sel-multi"><span class="sel-txt"><span class="sel-l1">☑ ${L(`${n}개 선택`, `${n} selected`, `${n}個を選択`)}</span><small class="sel-l2">${L('탭: 추가·빼기 · 끌기: 같이 이동', 'Tap: add / remove · Drag: move together', 'タップ: 追加・解除 · ドラッグ: まとめて移動')}</small></span></span>
+              <button type="button" class="sel-btn danger" data-sel-act="mdel" title="${L('선택한 것 모두 삭제', 'Remove all selected', '選択したものをすべて削除')}">🗑</button>
+              <button type="button" class="sel-btn sel-done" data-sel-act="mdone">✓ ${L('완료', 'Done', '完了')}</button>`;
+            return;
+          }
+        }
         if (fsp) {
           const n = state.stockCounts[fsp.id] || 0;
           const unit = L('마리', '', '匹');
@@ -15101,6 +15134,7 @@
             <button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲</button>
             <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳</button>
             <button type="button" class="sel-btn ${it.flip ? 'active' : ''}" data-sel-act="flip" title="${L('좌우 반전', 'Mirror', '左右反転')}">⇋</button>
+            <button type="button" class="sel-btn" data-sel-act="multi" title="${L('여러 개 선택해서 같이 옮기기', 'Select several and move them together', '複数選んでまとめて動かす')}">☑</button>
             <button type="button" class="sel-btn" data-sel-act="dup" title="${L('하나 더 (같은 크기·방향으로 옆에)', 'One more (same size and angle, beside it)', 'もう1つ（同じサイズ・向きで隣に）')}">+1</button>
             <button type="button" class="sel-btn ${state._selSwap === it.uid ? 'active' : ''}" data-sel-act="swap" title="${L('다른 것으로 바꾸기 (자리·크기 그대로)', 'Swap for another (same spot and size)', '別のものに替える（場所・サイズはそのまま）')}">🔁</button>
             <button type="button" class="sel-btn ${state._selLayer ? 'active' : ''}" data-sel-act="layer" title="${L('앞뒤 순서', 'Front / back order', '前後の順番')}">⧉</button>
@@ -15166,7 +15200,23 @@
         return true;
       }
 
+      function endMultiSelect() { state._multi = false; state.groupUids = []; state._grpDrag = null; }
       function handleSelectionBarClick(e) {
+        if (state._multi) {
+          const mact = e.target.closest('[data-sel-act]')?.dataset.selAct;
+          if (mact === 'mdone') { endMultiSelect(); renderSelectionBar(); }
+          else if (mact === 'mdel') {
+            const G = new Set(state.groupUids), n = G.size;
+            historyCheckpoint();
+            state.plantItems.filter(x => G.has(x.uid)).forEach(x => { state.plantCounts[x.id] = Math.max(0, (state.plantCounts[x.id] || 0) - 1); });
+            state.plantItems = state.plantItems.filter(x => !G.has(x.uid));
+            state.hardscapeItems = state.hardscapeItems.filter(x => !G.has(x.uid));
+            state.selectedUid = null; endMultiSelect();
+            recalcAndRenderAll(true); historyCheckpoint();
+            showToast(L(`🗑 ${n}개를 뺐어요 · ↶로 되돌리기`, `🗑 Removed ${n} · ↶ to undo`, `🗑 ${n}個を外しました · ↶で元に戻す`));
+          }
+          return;
+        }
         const it = findPlacedItem(state.selectedUid);
         if (!it && state.selectedFishId) {
           const id = state.selectedFishId;
@@ -15221,6 +15271,12 @@
         const swapBtn = e.target.closest('[data-sel-swap]');
         if (swapBtn) { state._selSwapScroll = swapBtn.parentElement.scrollLeft; swapPlaced(it, kind, swapBtn.dataset.selSwap); return; }
         if (act === 'dup') { duplicatePlaced(it, kind); return; }
+        if (act === 'multi') {
+          state._multi = true; state.groupUids = [it.uid]; state._selSwap = null; state._selLayer = false;
+          renderSelectionBar();
+          showToast(L('☑ 같이 옮길 것을 수조에서 탭해 추가하세요', '☑ Tap more things in the tank to add them', '☑ 一緒に動かすものを水槽でタップして追加'));
+          return;
+        }
         if (act === 'swap') { state._selSwap = state._selSwap === it.uid ? null : it.uid; state._selSwapScroll = 0; if (state._selSwap) state._selLayer = false; renderSelectionBar(); return; }
         if (act === 'layer') { state._selLayer = !state._selLayer; if (state._selLayer) state._selSwap = null; renderSelectionBar(); return; }
         if (act === 'zreset') {
@@ -17194,6 +17250,17 @@
             if (e.cancelable && e.touches) e.preventDefault();
             return;
           }
+          if (state._multi) {
+            state._tapCycle = null;
+            const uid = findItemAt(x, y);
+            if (!uid) return;
+            const G = state.groupUids, was = G.includes(uid);
+            if (!was) G.push(uid);
+            state.selectedUid = uid;
+            state._grpDrag = { uid, was, x, y, moved: 0, pt: getNormalizedPointFromEvent(e), base: G.map(u => { const it = findPlacedItem(u); return it ? { it, nx: it.nx, ny: it.ny } : null; }).filter(Boolean) };
+            renderSelectionBar();
+            return;
+          }
           // rotate knob of the current selection takes priority
           if (state.selectedUid) {
             const bd = (state._itemBounds || []).find(b => b.uid === state.selectedUid);
@@ -17269,6 +17336,17 @@
             if (tk.overX > 2 || tk.overY > 2) { fsPanPhase(); FS_PAN.hold = performance.now() + 6000; }   // (the whole-tank view has nothing to look around)
             return;
           }
+          if (state._grpDrag) {
+            if (e.cancelable) e.preventDefault();
+            const g = state._grpDrag, q = getCanvasXY(e), pt = getNormalizedPointFromEvent(e);
+            g.moved = Math.max(g.moved, Math.hypot(q.x - g.x, q.y - g.y));
+            if (g.moved < 4) return;
+            // one shift for all, stopped where the first member would leave the tank
+            let dx = pt.nx - g.pt.nx, dy = pt.ny - g.pt.ny;
+            g.base.forEach(b => { dx = Math.max(Math.min(0.06, b.nx) - b.nx, Math.min(Math.max(0.94, b.nx) - b.nx, dx)); dy = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, dy)); });
+            g.base.forEach(b => { b.it.nx = b.nx + dx; b.it.ny = b.ny + dy; });
+            return;
+          }
           if (state.rotatingUid) {
             if (e.cancelable) e.preventDefault();
             const it = findPlacedItem(state.rotatingUid);
@@ -17302,6 +17380,18 @@
               if (g.fid) { state.selectedUid = null; state.selectedFishId = g.fid; state.selectedFishKey = g.key; renderSelectionBar(); renderHomeStock(true); }
               else if (state.selectedFishId) { state.selectedFishId = null; state.selectedFishKey = null; renderSelectionBar(); renderHomeStock(true); }
             } else if (state._fsPad && state._fsPad.fill) FS_PAN.hold = performance.now() + 6000;
+            return;
+          }
+          if (state._grpDrag) {
+            const g = state._grpDrag; state._grpDrag = null;
+            if (g.moved < 4) {
+              if (g.was) {   // a tap on a member takes it out again
+                state.groupUids = state.groupUids.filter(u => u !== g.uid);
+                state.selectedUid = state.groupUids[state.groupUids.length - 1] || g.uid;
+                if (!state.groupUids.length) endMultiSelect();
+              }
+            } else { g.base.forEach(b => { b.it.nx = Math.round(b.it.nx * 1000) / 1000; b.it.ny = Math.round(b.it.ny * 1000) / 1000; }); setTimeout(historyCheckpoint, 0); }
+            renderSelectionBar();
             return;
           }
           setTimeout(historyCheckpoint, 0);
