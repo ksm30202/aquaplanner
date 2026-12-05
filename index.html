@@ -1676,10 +1676,14 @@
     .sel-layer { flex: 1 1 100%; display: flex; gap: 4px; }
     .sel-layer .sel-btn[data-sel-act="zreset"] { flex: 0 0 38px; }
     .sel-layer .sel-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 12px; }
-    .sel-bar:has(.sel-layer), .sel-bar:has(.sel-swap) { flex-wrap: wrap; row-gap: 4px; height: auto; }
-    @media (max-width: 480px) { .pinned-tank-head .sel-bar .sel-btn { flex: 1 1 13%; min-height: 32px; } .pinned-tank-head .sel-bar .sel-layer .sel-btn { flex: 1 1 0; } }
+    .sel-bar:has(.sel-layer), .sel-bar:has(.sel-swap), .sel-bar:has(.sel-nudge) { flex-wrap: wrap; row-gap: 4px; height: auto; }
+    .sel-nudge { flex: 1 1 100%; display: flex; gap: 4px; align-items: center; min-width: 0; }
+    .sel-nudge .sel-btn, .pinned-tank-head .sel-bar .sel-nudge .sel-btn { flex: 0 0 48px; min-height: 34px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .sel-nudge-pos { flex: 1 1 auto; min-width: 0; padding-left: 4px; font-weight: 600; font-size: 11px; color: #fcd34d; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 480px) { .pinned-tank-head .sel-bar .sel-btn { flex: 1 1 13%; min-height: 32px; order: 2; } .pinned-tank-head .sel-bar .sel-name:not(.sel-multi) { flex: 1 1 calc(100% - 48px); order: 0; } .pinned-tank-head .sel-bar .sel-btn[data-sel-act="close"] { flex: 0 0 40px; order: 1; } .pinned-tank-head .sel-bar .sel-layer, .pinned-tank-head .sel-bar .sel-nudge, .pinned-tank-head .sel-bar .sel-swap { order: 3; } .pinned-tank-head .sel-bar .sel-layer .sel-btn { flex: 1 1 0; } .pinned-tank-head .sel-bar .sel-nudge .sel-btn { flex: 1 1 0; max-width: 56px; } }
     .pinned-tank-head .sel-bar .sel-multi, .sel-bar .sel-multi { flex: 1 1 0; min-width: 0; }
-    .pinned-tank-head .sel-bar:has(.sel-multi) { flex-wrap: nowrap; }
+    .pinned-tank-head .sel-bar:has(.sel-multi) { flex-wrap: wrap; }
+    .sel-bar .sel-multi { flex-basis: 120px !important; }
     .sel-bar .sel-done { flex: 0 0 auto !important; padding: 0 12px; white-space: nowrap; font-weight: 800; border-color: #2dd4bf; color: #99f6e4; }
     .sel-bar:has(.sel-multi) { border-color: rgba(94, 234, 212, 0.7); }
     .sel-bar:has(.sel-multi) .sel-btn.danger { flex: 0 0 44px !important; }
@@ -15096,7 +15100,8 @@
             bar.innerHTML = `
               <span class="sel-name sel-multi"><span class="sel-txt"><span class="sel-l1">☑ ${L(`${n}개 선택`, `${n} selected`, `${n}個を選択`)}</span><small class="sel-l2">${L('탭: 추가·빼기 · 끌기: 같이 이동', 'Tap: add / remove · Drag: move together', 'タップ: 追加・解除 · ドラッグ: まとめて移動')}</small></span></span>
               <button type="button" class="sel-btn danger" data-sel-act="mdel" title="${L('선택한 것 모두 삭제', 'Remove all selected', '選択したものをすべて削除')}">🗑</button>
-              <button type="button" class="sel-btn sel-done" data-sel-act="mdone">✓ ${L('완료', 'Done', '完了')}</button>`;
+              <button type="button" class="sel-btn sel-done" data-sel-act="mdone">✓ ${L('완료', 'Done', '完了')}</button>
+              ${nudgeRowHTML(null)}`;
             return;
           }
         }
@@ -15138,6 +15143,7 @@
             <button type="button" class="sel-btn" data-sel-act="multi" title="${L('여러 개 선택해서 같이 옮기기', 'Select several and move them together', '複数選んでまとめて動かす')}">☑</button>
             <button type="button" class="sel-btn" data-sel-act="dup" title="${L('하나 더 (같은 크기·방향으로 옆에)', 'One more (same size and angle, beside it)', 'もう1つ（同じサイズ・向きで隣に）')}">+1</button>
             <button type="button" class="sel-btn ${state._selSwap === it.uid ? 'active' : ''}" data-sel-act="swap" title="${L('다른 것으로 바꾸기 (자리·크기 그대로)', 'Swap for another (same spot and size)', '別のものに替える（場所・サイズはそのまま）')}">🔁</button>
+            <button type="button" class="sel-btn ${state._selNudge ? 'active' : ''}" data-sel-act="nudge" title="${L('조금씩 옮기기 (1cm)', 'Move a little at a time (1 cm)', '少しずつ動かす（1cm）')}">✥</button>
             <button type="button" class="sel-btn ${state._selLayer ? 'active' : ''}" data-sel-act="layer" title="${L('앞뒤 순서', 'Front / back order', '前後の順番')}">⧉</button>
             ${kind !== 'hardscape' && (it.gr || 1) > 1.05 ? `<button type="button" class="sel-btn" data-sel-act="trim" title="${L('트리밍 (심었을 때 크기로)', 'Trim back to planting size', 'トリミング（植えたときの大きさへ）')}">✂️</button>` : ''}
             <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}">ⓘ</button>
@@ -15149,6 +15155,7 @@
               <button type="button" class="sel-btn" data-sel-act="zbwd">↓ ${L('뒤로', 'Backward', '後ろへ')}</button>
               <button type="button" class="sel-btn" data-sel-act="zback">⤓ ${L('맨 뒤', 'To back', '最背面')}</button>
               ${typeof it.z === 'number' ? `<button type="button" class="sel-btn" data-sel-act="zreset" title="${L('기본 순서로', 'Usual order', '元の順番に')}">↺</button>` : ''}</span>` : ''}
+            ${state._selNudge ? nudgeRowHTML(it) : ''}
             ${state._selSwap === it.uid ? `<span class="sel-swap" role="listbox" aria-label="${L('바꿀 대상', 'Swap for', '替える候補')}">${swapChoices(kind, it).map(d =>
               `<button type="button" class="sel-swap-btn" data-sel-swap="${d.id}" title="${loc(d.name)}"><canvas class="sel-thumb" width="80" height="60" data-thumb-kind="${kind === 'hardscape' ? 'hardscape' : 'plant'}" data-thumb-id="${d.id}"></canvas><span>${loc(d.name).split(' (')[0].split('（')[0]}</span></button>`).join('')}</span>` : ''}`;
           const sw = bar.querySelector('.sel-swap');
@@ -15201,8 +15208,37 @@
         return true;
       }
 
+      // ✥ fine move: one step is 1 cm of the tank (Shift or a held button: 5 cm). Works on the one selected thing or on the whole ☑ group
+      function nudgePosText(it) {
+        const t = getTankDims();
+        return L(`왼쪽에서 ${Math.round(it.nx * t.w)}cm · 위에서 ${Math.round(it.ny * t.h)}cm`, `${Math.round(it.nx * t.w)} cm from the left · ${Math.round(it.ny * t.h)} cm from the top`, `左から${Math.round(it.nx * t.w)}cm · 上から${Math.round(it.ny * t.h)}cm`);
+      }
+      function nudgeRowHTML(it) {
+        const b = (dx, dy, ch, ko, en, ja) => `<button type="button" class="sel-btn" data-sel-nudge="${dx},${dy}" aria-label="${L(ko, en, ja)}" title="${L(ko, en, ja)} 1cm">${ch}</button>`;
+        return `<span class="sel-nudge">${b(-1, 0, '◀', '왼쪽으로', 'Left', '左へ')}${b(0, -1, '▲', '위로', 'Up', '上へ')}${b(0, 1, '▼', '아래로', 'Down', '下へ')}${b(1, 0, '▶', '오른쪽으로', 'Right', '右へ')}<small class="sel-nudge-pos" id="selNudgePos">${it ? nudgePosText(it) : L('1cm씩 · 길게 누르면 계속', '1 cm each · hold to keep going', '1cmずつ · 長押しで連続')}</small></span>`;
+      }
+      function nudgeSelected(dx, dy, big) {
+        const it = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
+        if (!it) return false;
+        const t = getTankDims(), k = big ? 5 : 1;
+        const list = state._multi && (state.groupUids || []).length ? state.groupUids.map(u => findPlacedItem(u)).filter(Boolean) : [it];
+        let mx = dx * k / t.w, my = dy * k / t.h;
+        list.forEach(b => { mx = Math.max(Math.min(0.06, b.nx) - b.nx, Math.min(Math.max(0.94, b.nx) - b.nx, mx)); my = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, my)); });
+        if (Math.abs(mx) < 1e-6 && Math.abs(my) < 1e-6) return true;   // against the glass
+        list.forEach(b => {
+          b.nx = Math.round((b.nx + mx) * 10000) / 10000; b.ny = Math.round((b.ny + my) * 10000) / 10000;
+          if (ATTACHED_PLANTS.has(b.id) && state.plantItems.includes(b)) b.fall = true;
+        });
+        const lab = document.getElementById('selNudgePos');
+        if (lab && !state._multi) lab.textContent = nudgePosText(it);
+        clearTimeout(nudgeSelected._t);
+        nudgeSelected._t = setTimeout(() => { historyCheckpoint(); const cf = document.querySelector('.comp-fold'); if (cf) cf.outerHTML = renderCompHTML(); }, 500);
+        return true;
+      }
       function endMultiSelect() { state._multi = false; state.groupUids = []; state._grpDrag = null; }
       function handleSelectionBarClick(e) {
+        const nb = e.target.closest('[data-sel-nudge]');
+        if (nb) { if (e.detail === 0) { const [dx, dy] = nb.dataset.selNudge.split(',').map(Number); nudgeSelected(dx, dy, e.shiftKey); } return; }   // pointer presses are handled on pointerdown (hold repeats)
         if (state._multi) {
           const mact = e.target.closest('[data-sel-act]')?.dataset.selAct;
           if (mact === 'mdone') { endMultiSelect(); renderSelectionBar(); }
@@ -15278,8 +15314,9 @@
           showToast(L('☑ 같이 옮길 것을 수조에서 탭해 추가하세요', '☑ Tap more things in the tank to add them', '☑ 一緒に動かすものを水槽でタップして追加'));
           return;
         }
-        if (act === 'swap') { state._selSwap = state._selSwap === it.uid ? null : it.uid; state._selSwapScroll = 0; if (state._selSwap) state._selLayer = false; renderSelectionBar(); return; }
-        if (act === 'layer') { state._selLayer = !state._selLayer; if (state._selLayer) state._selSwap = null; renderSelectionBar(); return; }
+        if (act === 'swap') { state._selSwap = state._selSwap === it.uid ? null : it.uid; state._selSwapScroll = 0; if (state._selSwap) { state._selLayer = false; state._selNudge = false; } renderSelectionBar(); return; }
+        if (act === 'layer') { state._selLayer = !state._selLayer; if (state._selLayer) { state._selSwap = null; state._selNudge = false; } renderSelectionBar(); return; }
+        if (act === 'nudge') { state._selNudge = !state._selNudge; if (state._selNudge) { state._selSwap = null; state._selLayer = false; } renderSelectionBar(); return; }
         if (act === 'zreset') {
           historyCheckpoint(); delete it.z; recalcAndRenderAll(false); historyCheckpoint(); renderSelectionBar();
           showToast(L('↺ 기본 순서로 돌렸어요', '↺ Back to the usual order', '↺ 元の順番に戻しました'));
@@ -16482,7 +16519,7 @@
         document.getElementById('btnUndo').addEventListener('click', () => historyStep(-1));
         document.getElementById('btnRedo').addEventListener('click', () => historyStep(1));
         // any click / committed input may have changed the layout → record a checkpoint afterwards
-        document.addEventListener('click', () => setTimeout(historyCheckpoint, 0), true);
+        document.addEventListener('click', (e) => { if (e.target.closest?.('[data-sel-nudge]')) return; setTimeout(historyCheckpoint, 0); }, true);   // (a run of ✥ steps is one undo)
         document.addEventListener('change', () => setTimeout(historyCheckpoint, 0), true);
         // Esc closes the top-most open popup the same way a tap outside it does
         document.addEventListener('keydown', (e) => {
@@ -17420,6 +17457,30 @@
 
         canvas.addEventListener('mousedown', startDrag);
         document.getElementById('selBar').addEventListener('click', handleSelectionBarClick);
+        {
+          const sb = document.getElementById('selBar');
+          let hold = null;
+          const stop = () => { if (hold) { clearTimeout(hold.t); clearInterval(hold.i); hold = null; } };
+          sb.addEventListener('pointerdown', (e) => {
+            const nb = e.target.closest('[data-sel-nudge]');
+            if (!nb || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            e.preventDefault();
+            stop();
+            const [dx, dy] = nb.dataset.selNudge.split(',').map(Number), big = e.shiftKey;
+            nudgeSelected(dx, dy, big);
+            hold = { t: setTimeout(() => { if (hold) hold.i = setInterval(() => nudgeSelected(dx, dy, big), 70); }, 380) };
+          });
+          ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => sb.addEventListener(n, stop));
+          window.addEventListener('blur', stop);
+          document.addEventListener('keydown', (e) => {
+            const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+            if (!d || e.ctrlKey || e.metaKey || e.altKey || !state.selectedUid) return;
+            const ae = document.activeElement;
+            if (/^(INPUT|TEXTAREA|SELECT)$/.test(ae?.tagName || '') || ae?.isContentEditable) return;
+            if (document.querySelector('.modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+            if (nudgeSelected(d[0], d[1], e.shiftKey)) e.preventDefault();
+          });
+        }
         window.addEventListener('mousemove', moveDrag);
         window.addEventListener('mouseup', endDrag);
         canvas.addEventListener('touchstart', startDrag, { passive: false });
