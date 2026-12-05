@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const root = process.argv[2];
     await c.addInitScript((pre) => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_theme', 'dark'); if (pre) localStorage.setItem('aq_tools_open', pre); }, pre || '');
     const p = await c.newPage(); p._errs = []; p.on('pageerror', e => p._errs.push(e.message));
     await p.goto('file://' + root + '/sitec/site3/index.html?lang=' + lang); await p.waitForTimeout(800);
-    await p.evaluate(() => { document.querySelector('[data-start="close"]')?.click(); __apply('starter'); __S.simHour = 13; __R(); }); await p.waitForTimeout(700); return p; };
+    await p.evaluate(() => { document.querySelector('[data-start="close"]')?.click(); __apply('starter'); __S.simHour = 13; __S.setupClockH = 0; __R(); }); await p.waitForTimeout(700); return p; };
   const vis = (p, ids) => p.evaluate((ids) => Object.fromEntries(ids.map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [id, r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden']; })), ids);
   const CARE = ['btnFeed', 'btnWaterChange', 'btnTrim', 'btnTimeOpen', 'btnPreview'], VIEW = ['btnToggleGrid', 'btnZoomIn', 'btnNatural'], SAVE = ['btnSaveLocal', 'btnLoadLocal', 'btnResetTank', 'btnAutoSave'];
   const all = (o) => Object.values(o).every(Boolean), none = (o) => Object.values(o).every(v => !v);
