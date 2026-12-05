@@ -2377,7 +2377,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r152</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r153</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2559,7 +2559,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r152';
+    window.APP_VERSION = '2026.12.02-r153';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -17501,9 +17501,9 @@
           saveSetupNow();
           showToast(L('⟳ 자동 저장을 켰어요. 바꿀 때마다 이 브라우저에 저장돼요', '⟳ Auto-save is on. Changes are saved in this browser as you go', '⟳ 自動保存をオンにしました。変更するたびにこのブラウザに保存されます'), 'ok');
         });
-        setInterval(() => { if (autoSaveOn()) saveSetupNow(); }, 4000);
-        window.addEventListener('pagehide', () => { if (autoSaveOn()) saveSetupNow(); });
-        document.addEventListener('visibilitychange', () => { if (document.hidden && autoSaveOn()) saveSetupNow(); });
+        setInterval(autoSaveTick, 4000);
+        window.addEventListener('pagehide', autoSaveTick);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) autoSaveTick(); });
 
         document.getElementById('btnLoadLocal').addEventListener('click', () => {
           try {
@@ -17660,9 +17660,33 @@
         updateThemeButton();
         try { drawAllThumbnails(); } catch (_) {}
       }
-      function autoSaveOn() { try { return localStorage.getItem('aq_autosave') === '1'; } catch (_) { return false; } }
+      // auto-save is on by default for a browser that has nothing saved yet; one that already holds a hand-saved setup keeps it off
+      // (so that setup is never overwritten without being asked). '1' / '0' is the stored choice.
+      function autoSaveOn() {
+        try {
+          let v = localStorage.getItem('aq_autosave');
+          if (v !== '1' && v !== '0') {
+            v = localStorage.getItem('aquarium_sim_save_v2') ? '0' : '1';
+            localStorage.setItem('aq_autosave', v);
+            if (v === '1') localStorage.setItem('aq_autosave_auto', '1');   // turned on by default: say so once (see autoSaveTick)
+          }
+          return v === '1';
+        } catch (_) { return false; }
+      }
+      function autoSaveTick() {
+        if (!autoSaveOn()) return;
+        let has = false; try { has = !!localStorage.getItem('aquarium_sim_save_v2'); } catch (_) {}
+        if (isTankEmpty() && !has) return;   // nothing worth keeping yet
+        if (!saveSetupNow()) return;
+        try {
+          if (!isTankEmpty() && localStorage.getItem('aq_autosave_auto') === '1' && !localStorage.getItem('aq_autosave_told')) {
+            localStorage.setItem('aq_autosave_told', '1');
+            showToast(L('⟳ 자동 저장 중이에요 · 이 브라우저에만 저장되고, "자동저장" 버튼으로 끌 수 있어요', '⟳ Auto-saving in this browser only · the "Auto" button turns it off', '⟳ 自動保存中 · このブラウザにだけ保存され、「自動」ボタンでオフにできます'));
+          }
+        } catch (_) {}
+      }
       function setAutoSave(on) {
-        try { if (on) localStorage.setItem('aq_autosave', '1'); else localStorage.removeItem('aq_autosave'); } catch (_) {}
+        try { localStorage.setItem('aq_autosave', on ? '1' : '0'); if (!on) localStorage.removeItem('aq_autosave_auto'); } catch (_) {}
         updateAutoSaveButton();
       }
       function updateAutoSaveButton() {
