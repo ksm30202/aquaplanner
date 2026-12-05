@@ -1255,6 +1255,12 @@
       body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
       /* while choosing layout items the tank status line steps aside */
       body.compact.in-shop .tank-status { display: none; }
+      /* what is in the tank: one line with counts; the chips open on tap */
+      body.compact .hs-toggle { flex: 1 1 auto; cursor: pointer; min-height: 30px; align-items: center; }
+      body.compact .hs-toggle .hs-caret { display: inline; color: var(--muted); font-size: 12px; }
+      body.compact:not(.stock-open) .hs-toggle .hs-sum { display: inline; font-size: 12px; color: var(--muted); white-space: nowrap; }
+      body.compact:not(.stock-open) .home-stock > :not(.hs-top) { display: none; }
+      body.compact .home-stock .hs-top { flex-wrap: nowrap; align-items: center; }
       /* the tank gets a taller window so it fills the width of the phone */
       body.compact .pinned-tank-band:not(.collapsed):not(.wiring) #aquariumCanvas { height: clamp(195px, 34svh, 300px); }
       body.compact .canvas-shell { border-radius: 10px; }
@@ -1437,6 +1443,8 @@
     .home-stock[hidden] { display: none; }
     .hs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; color: #e2e8f0; }
     .hs-head span { font-size: 11px; color: var(--muted); }
+    .hs-toggle { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; cursor: default; }
+    .hs-toggle .hs-sum, .hs-toggle .hs-caret { display: none; }
     .hs-sec { font-size: 11.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
     .hs-pick { background: transparent; font: inherit; font-size: 11.5px; }
     .hs-pick.sel { outline: 2px solid #fbbf24; outline-offset: 1px; }
@@ -2356,7 +2364,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r146</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r147</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2538,7 +2546,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r146';
+    window.APP_VERSION = '2026.12.02-r147';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -16220,7 +16228,9 @@
         const sec = (label, html) => html ? `<div class="hs-sec">${label}</div><div class="pa-list">${html}</div>` : '';
         const nFish = fish.reduce((a, [, n]) => a + n, 0);
         box.hidden = false;
-        box.innerHTML = `<div class="hs-head"><b>🗂️ ${L('내 어항 구성', 'In my tank', 'わたしの水槽')}</b><button type="button" class="hs-share" data-share-open="1">🔗 ${L('세팅 공유', 'Share setup', '設定を共有')}</button></div>
+        const sum = [fish.length ? `🐟 ${nFish}` : '', plants.length ? `🌿 ${state.plantItems.length}` : '', hard.length ? `🪨 ${state.hardscapeItems.length}` : ''].filter(Boolean).join(' · ');
+        const open = document.body.classList.contains('stock-open');
+        box.innerHTML = `<div class="hs-head hs-top"><button type="button" class="hs-toggle" data-hs-toggle="1" aria-expanded="${open}"><b>🗂️ ${L('내 어항 구성', 'In my tank', 'わたしの水槽')}</b><span class="hs-sum">${sum}</span><span class="hs-caret" aria-hidden="true">${open ? '▴' : '▾'}</span></button><button type="button" class="hs-share" data-share-open="1">🔗 ${L('세팅 공유', 'Share setup', '設定を共有')}</button></div>
           <div class="hs-head"><span>${L('이름을 누르면 수조에서 선택 · −/+로 바로 조절', 'Tap a name to select it in the tank · −/+ to adjust', '名前をタップで水槽内を選択 · −/+で調整')}</span></div>
           ${sec(`🐟 ${L(`생물 ${nFish}마리`, `Livestock ${nFish}`, `生体 ${nFish}匹`)}`, fish.map(([id, n]) => chip('fish', id, short(SPECIES.find(s => s.id === id)), n, '#38bdf8')).join(''))}
           ${sec(`🌿 ${L(`수초 ${state.plantItems.length}포기`, `Plants ${state.plantItems.length}`, `水草 ${state.plantItems.length}株`)}`, plants.map(([id, n]) => chip('plant', id, short(PLANTS.find(p => p.id === id)), n, '#4ade80')).join(''))}
@@ -16619,6 +16629,11 @@
         };
         tabContent.addEventListener('click', handlePanelClick);
         document.getElementById('homeStock').addEventListener('click', (e) => {
+          if (e.target.closest('[data-hs-toggle]')) {   // phones: the list of what is in the tank opens and closes on tap (remembered)
+            const o = document.body.classList.toggle('stock-open');
+            try { localStorage.setItem('aq_stock_open', o ? '1' : '0'); } catch (err) {}
+            renderHomeStock(true); return;
+          }
           const pick = e.target.closest('[data-hs-pick]');
           if (pick) {
             const [kind, id] = pick.dataset.hsPick.split(':');
@@ -17262,6 +17277,7 @@
         if (COMPACT_HOME) {
           document.body.classList.add('compact');
           try { if (localStorage.getItem('aq_tools_open') === '1') document.body.classList.add('tools-open'); } catch (err) {}
+          try { if (localStorage.getItem('aq_stock_open') === '1') document.body.classList.add('stock-open'); } catch (err) {}
         }
         const syncCompact = () => {
           const h = document.body.classList.contains('hdr-open'), o = document.body.classList.contains('tools-open');
