@@ -22,7 +22,7 @@ const { chromium } = require('playwright'); const root = process.argv[2];
       await p.waitForTimeout(350); };
     await p.locator('[data-sel-act="multi"]').click(); await p.waitForTimeout(300); let s = await st();
     ok(`${lang}: ☑ starts a group with the selected plant`, s.multi && s.G.join() === 'a');
-    ok(`${lang}: the bar shows the count, delete-all and done only`, await p.evaluate(() => /1/.test(document.querySelector('.sel-multi .sel-l1').textContent) && document.querySelectorAll('#selBar .sel-btn').length === 2 && !!document.querySelector('[data-sel-act="mdone"]')));
+    ok(`${lang}: the bar shows the count, delete-all, done and the four ✥ arrows, nothing else`, await p.evaluate(() => /1/.test(document.querySelector('.sel-multi .sel-l1').textContent) && document.querySelectorAll('#selBar .sel-btn:not([data-sel-nudge])').length === 2 && document.querySelectorAll('#selBar [data-sel-nudge]').length === 4 && !!document.querySelector('[data-sel-act="mdone"]')));
     await tap('b'); await tap('st'); s = await st();
     ok(`${lang}: tapping other things adds them`, s.G.join() === 'a,b,st' && s.multi, s.G.join());
     ok(`${lang}: the count follows and the bar does not overflow`, await p.evaluate(() => /3/.test(document.querySelector('.sel-multi .sel-l1').textContent) && document.documentElement.scrollWidth <= innerWidth + 1));
