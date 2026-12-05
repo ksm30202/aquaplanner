@@ -2288,7 +2288,7 @@
         <button id="btnZoomIn" class="vt-btn" type="button">➕</button>
         <button id="btnNatural" class="vt-btn" type="button">🌊</button>
         <button id="btnFullTank" class="vt-btn" type="button">⛶</button>
-        <button id="btnMoreTools" class="vt-btn more-tools-btn" type="button" aria-expanded="false">🧰 관리 ▾</button>
+        <button id="btnMoreTools" class="vt-btn more-tools-btn" type="button" aria-expanded="false">🧪 시뮬레이션 ▾</button>
       </div>
     </section>
   </div>
@@ -2334,7 +2334,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r143</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r144</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2516,7 +2516,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r143';
+    window.APP_VERSION = '2026.12.02-r144';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -17229,7 +17229,7 @@
           sel.dispatchEvent(new Event('change', { bubbles: true }));
         }));
         document.getElementById('btnTheme').addEventListener('click', () => setTheme(currentTheme() === 'light' ? 'dark' : 'light', true));
-        // phones: save / load sit behind ☰, care and view tools behind "관리" (the tools choice is remembered)
+        // phones: save / load sit behind ☰, care and view tools behind "시뮬레이션" (the tools choice is remembered)
         if (COMPACT_HOME) {
           document.body.classList.add('compact');
           try { if (localStorage.getItem('aq_tools_open') === '1') document.body.classList.add('tools-open'); } catch (err) {}
@@ -17238,7 +17238,7 @@
           const h = document.body.classList.contains('hdr-open'), o = document.body.classList.contains('tools-open');
           const bh = document.getElementById('btnHdrMenu'), bt = document.getElementById('btnMoreTools');
           bh.textContent = h ? '✕' : '☰'; bh.setAttribute('aria-expanded', h); bh.title = L('저장 · 불러오기 · 초기화', 'Save · Load · Reset', '保存・読み込み・リセット'); bh.setAttribute('aria-label', bh.title);
-          bt.textContent = `🧰 ${L('관리', 'Care', 'お世話')} ${o ? '▴' : '▾'}`; bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
+          bt.textContent = `🧪 ${L('시뮬레이션', 'Simulate', 'シミュ')} ${o ? '▴' : '▾'}`; bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
         };
         window.__syncCompact = syncCompact;
         document.getElementById('btnHdrMenu').addEventListener('click', () => { document.body.classList.toggle('hdr-open'); syncCompact(); });
