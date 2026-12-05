@@ -1250,20 +1250,36 @@
       body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
       body.compact:not(.hdr-open) .header-actions { display: none; }
       body.compact:not(.tools-open) .tank-actions { display: none; }
-      body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnMoreTools) { display: none; }
+      body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnMoreTools):not(.vt-keep) { display: none; }
       body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
       /* while choosing layout items the tank status line steps aside, and the two labelled head buttons shrink to their icons */
       body.compact.in-shop .tank-status { display: none; }
       /* the tank gets a taller window so it fills the width of the phone */
       body.compact .pinned-tank-band:not(.collapsed):not(.wiring) #aquariumCanvas { height: clamp(195px, 34svh, 300px); }
       body.compact .canvas-shell { border-radius: 10px; }
-      /* undo / redo / photo / collapse float in the corner of the tank window, so the tank sits right under the header */
-      body.compact .pinned-tank-band:not(.collapsed) .pinned-tank-head { position: relative; margin-bottom: 0; min-height: 0; z-index: 3; }
-      body.compact .pinned-tank-band:not(.collapsed) .pinned-tank-head.has-sel { margin-bottom: 4px; }
-      body.compact .pinned-tank-band:not(.collapsed) .head-tools { position: absolute; top: calc(100% + 5px); right: 5px; gap: 3px; margin: 0; }
-      body.compact .pinned-tank-band:not(.collapsed) .pinned-tank-head.has-sel .head-tools { top: calc(100% + 9px); }
-      body.compact .pinned-tank-band:not(.collapsed) .head-tools .btn { min-height: 0; height: 28px; min-width: 30px; padding: 0 7px; border-radius: 8px; background: rgba(4, 10, 22, 0.55); border-color: rgba(148, 163, 184, 0.28); backdrop-filter: blur(3px); }
-      body.compact.tank-full .head-tools { display: none; }
+      /* undo / redo / collapse sit in the row under the tank (photo goes with the folded tools), so nothing sits above or on the tank */
+      body.compact .pinned-tank-head:not(.has-sel) { display: none; }
+      body.compact .pinned-tank-head.has-sel { margin-bottom: 4px; }
+      body.compact .view-tools > .vt-keep { font-size: 14px; padding: 3px 6px; min-width: 34px; }
+      body.compact .view-tools > .vt-keep:disabled { opacity: 0.4; }
+      body.compact .view-tools > #btnPhoto { font-size: 0; }
+      body.compact .view-tools > #btnPhoto::before { content: '📷'; font-size: 14px; }
+      body.compact .view-tools > #btnCollapseTank { font-size: 0; }
+      body.compact .view-tools > #btnCollapseTank::before { content: '📌'; font-size: 14px; }
+      body.compact .pinned-tank-band.collapsed .view-tools > #btnCollapseTank { border-color: var(--accent, #38bdf8); background: rgba(56, 189, 248, 0.16); }
+      /* the tank gets a taller window so it fills the width of the phone */
+      body.compact .pinned-tank-band:not(.collapsed):not(.wiring) #aquariumCanvas { height: clamp(195px, 34svh, 300px); }
+      body.compact .canvas-shell { border-radius: 10px; }
+      /* undo / redo / collapse sit in the row under the tank (photo goes with the folded tools), so nothing sits above or on the tank */
+      body.compact .pinned-tank-head:not(.has-sel) { display: none; }
+      body.compact .pinned-tank-head.has-sel { margin-bottom: 4px; }
+      body.compact .view-tools > .vt-keep { font-size: 14px; padding: 3px 6px; min-width: 34px; }
+      body.compact .view-tools > .vt-keep:disabled { opacity: 0.4; }
+      body.compact .view-tools > #btnPhoto { font-size: 0; }
+      body.compact .view-tools > #btnPhoto::before { content: '📷'; font-size: 14px; }
+      body.compact .view-tools > #btnCollapseTank { font-size: 0; }
+      body.compact .view-tools > #btnCollapseTank::before { content: '📌'; font-size: 14px; }
+      body.compact .pinned-tank-band.collapsed .view-tools > #btnCollapseTank { border-color: var(--accent, #38bdf8); background: rgba(56, 189, 248, 0.16); }
       body.compact #btnPhoto.tool-btn, body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank { font-size: 0; padding-left: 9px; padding-right: 9px; }
       body.compact #btnPhoto.tool-btn::before { content: '📷'; font-size: 14px; }
       body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank::before { content: '📌'; font-size: 14px; }
@@ -17260,6 +17276,21 @@
           bt.textContent = `🧪 ${L('시뮬레이션', 'Simulate', 'シミュ')} ${o ? '▴' : '▾'}`; bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
         };
         window.__syncCompact = syncCompact;
+        // phones: undo / redo / collapse move into the row under the tank, photo joins the folded tools; a wide window gets them back above the tank
+        if (COMPACT_HOME && window.matchMedia) {
+          const mq = window.matchMedia('(max-width: 640px)');
+          const place = () => {
+            const vt = document.querySelector('.view-tools'), ht = document.querySelector('.head-tools'), g = (id) => document.getElementById(id);
+            const keep = ['btnUndo', 'btnRedo', 'btnCollapseTank'].map(g), photo = g('btnPhoto');
+            if (mq.matches) {
+              keep.forEach(el => { el.classList.add('vt-btn', 'vt-keep'); vt.insertBefore(el, vt.querySelector('.canvas-hint')); });
+              photo.classList.add('vt-btn'); vt.insertBefore(photo, g('btnFullTank'));
+            } else {
+              [g('btnUndo'), g('btnRedo'), photo, g('btnCollapseTank')].forEach(el => { el.classList.remove('vt-btn', 'vt-keep'); ht.appendChild(el); });
+            }
+          };
+          place(); (mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place));
+        }
         document.getElementById('btnHdrMenu').addEventListener('click', () => { document.body.classList.toggle('hdr-open'); syncCompact(); });
         document.getElementById('btnMoreTools').addEventListener('click', () => {
           const o = document.body.classList.toggle('tools-open');
