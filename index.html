@@ -1254,6 +1254,9 @@
       body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
       /* while choosing layout items the tank status line steps aside, and the two labelled head buttons shrink to their icons */
       body.compact.in-shop .tank-status { display: none; }
+      /* the tank gets a taller window so it fills the width of the phone */
+      body.compact .pinned-tank-band:not(.collapsed):not(.wiring) #aquariumCanvas { height: clamp(195px, 34svh, 300px); }
+      body.compact .canvas-shell { border-radius: 10px; }
       body.compact #btnPhoto.tool-btn, body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank { font-size: 0; padding-left: 9px; padding-right: 9px; }
       body.compact #btnPhoto.tool-btn::before { content: '📷'; font-size: 14px; }
       body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank::before { content: '📌'; font-size: 14px; }
