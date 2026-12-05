@@ -2185,6 +2185,7 @@
         if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
         var force = /[?&]intro=1\b/.test(location.search);   // ?intro=1 always plays it (for checking)
         if (!force && /[#&]s=/.test(location.hash)) return;   // a shared setup link opens straight into the tank
+        if (!force && /[?&]fish=[a-z0-9_]+/.test(location.search)) return;   // so does a link from a species page
         var sv = null; try { sv = JSON.parse(localStorage.getItem('aquarium_sim_save_v2') || 'null'); } catch (e) {}
         if (!force && sv && ((sv.hardscapeItems || []).length || (sv.plantItems || []).length || Object.keys(sv.stockCounts || {}).some(function (k) { return sv.stockCounts[k] > 0; }))) return;   // a set-up tank opens straight away
         if (!force && sessionStorage.getItem('aq_intro_seen')) return;
@@ -17852,6 +17853,15 @@
         m.dataset.mode = 'in'; m._payload = o;
         m.classList.add('open');
       }
+      // a species page links here with ?fish=<id>: show that animal's details (with this tank's compatibility) and leave the tank as it is
+      function handleFishLinkOnLoad() {
+        let id = null;
+        try { id = new URLSearchParams(location.search).get('fish'); } catch (_) {}
+        if (!id || !SPECIES.some(s => s.id === id)) return;
+        try { const u = new URL(location.href); u.searchParams.delete('fish'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (_) {}
+        document.querySelector('[data-start="close"]')?.click();
+        openDetailModal('fish', id);
+      }
       async function handleSharedLinkOnLoad() {
         const mt = (location.hash || '').match(/[#&]s=([A-Za-z0-9_-]+)/);
         if (!mt) return;
@@ -18006,6 +18016,7 @@
         historyCheckpoint();
         const shared = /[#&]s=/.test(location.hash || '');
         if (shared) handleSharedLinkOnLoad();
+        else setTimeout(handleFishLinkOnLoad, 0);
         if (restored && !shared) setTimeout(() => showToast(L('📂 저장해 둔 세팅으로 열었어요', '📂 Opened your saved setup', '📂 保存した設定で開きました'), 'ok'), 400);
         requestAnimationFrame(mainLoop);
       });
