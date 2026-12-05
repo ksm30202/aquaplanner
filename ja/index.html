@@ -813,6 +813,7 @@
     /* filter chips → search box → list: keep clear gaps so the boxes never touch */
     #tabContent > .sub-tabs { margin-bottom: 10px; row-gap: 7px; }
     body.in-shop .tank-actions, body.in-shop .time-bar, body.in-shop .preview-bar, body.in-shop .light-bar { display: none !important; }
+    body.tank-empty .tank-actions, body.tank-empty .time-bar, body.tank-empty .preview-bar, body.tank-empty .tank-status { display: none !important; }
     .light-btn { cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 800; border: 1px solid rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.1); border-radius: 9px; padding: 4px 8px; min-height: 30px; white-space: nowrap; flex: 0 1 auto !important; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .view-tools .canvas-hint { overflow: hidden; }
     @media (max-width: 359px) { .view-tools { gap: 3px; } .view-tools .vt-btn { padding: 3px 4px; min-width: 28px; } }
@@ -2376,7 +2377,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r151</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r152</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2558,7 +2559,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r151';
+    window.APP_VERSION = '2026.12.02-r152';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -16150,7 +16151,7 @@
                 <div class="item-left">
                   <canvas class="item-thumb" width="144" height="114" data-thumb-kind="${item.kind}" data-thumb-id="${item.id}"></canvas>
                   <div class="item-info">
-                    <div class="item-name"><span class="compat-badge ${fit.level}">${FIT_LABEL[fit.level](item.kind)}</span>${loc(item.name)}</div>
+                    <div class="item-name">${fit.level === 'ok' ? '' : `<span class="compat-badge ${fit.level}">${FIT_LABEL[fit.level](item.kind)}</span>`}${loc(item.name)}</div>
                     <div class="item-spec">${specText}</div>
                     ${issue ? `<div class="item-compat ${issue.level}">${issue.text}</div>` : ''}
                   </div>
@@ -16343,6 +16344,7 @@
         }
         renderSelectionBar();
         updateStartOverlay();
+        document.body.classList.toggle('tank-empty', emptyNow);
         renderHomeStock();
       }
 
