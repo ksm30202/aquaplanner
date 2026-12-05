@@ -1243,6 +1243,16 @@
     .photo-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #e2e8f0; }
     .photo-row select { flex: 1 1 auto; min-height: 36px; font-size: 13px; }
     .view-tools { display: flex; align-items: center; gap: 5px; margin-top: 6px; min-width: 0; }
+    /* phones: the first screen shows the tank and the two main buttons; save / load and the care and view tools open on request */
+    .hdr-menu-btn, .more-tools-btn { display: none; }
+    @media (max-width: 640px) {
+      body.compact .hdr-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+      body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
+      body.compact:not(.hdr-open) .header-actions { display: none; }
+      body.compact:not(.tools-open) .tank-actions { display: none; }
+      body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnMoreTools) { display: none; }
+      body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
+    }
     .view-tools .canvas-hint { position: static; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
     .vt-btn { flex: 0 0 auto; min-width: 36px; min-height: 32px; padding: 3px 7px; border-radius: 9px; border: 1px solid var(--border); background: transparent; color: #cbd5e1; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
     .vt-btn.active { border-color: rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.14); color: #e0f2fe; }
@@ -2178,6 +2188,7 @@
               <option value="ja">🇯🇵 JA</option>
             </select>
             <button id="btnTheme" class="theme-icon-btn" type="button">☀️</button>
+            <button id="btnHdrMenu" class="theme-icon-btn hdr-menu-btn" type="button" aria-expanded="false">☰</button>
           </span>
         </div>
         <div class="header-actions">
@@ -2277,6 +2288,7 @@
         <button id="btnZoomIn" class="vt-btn" type="button">➕</button>
         <button id="btnNatural" class="vt-btn" type="button">🌊</button>
         <button id="btnFullTank" class="vt-btn" type="button">⛶</button>
+        <button id="btnMoreTools" class="vt-btn more-tools-btn" type="button" aria-expanded="false">🧰 관리 ▾</button>
       </div>
     </section>
   </div>
@@ -4960,6 +4972,8 @@
         it.z = (a + b) / 2;
         return true;
       }
+
+      const COMPACT_HOME = true;   // phones start with the tools folded away
 
       function getItemCm(id, size) {
         const base = ITEM_CM[id] || [10, 10, 8];
@@ -15189,6 +15203,7 @@
         document.getElementById('photoModalTitle').textContent = L('📷 사진으로 레이아웃', '📷 Photo → layout', '📷 写真からレイアウト');
         updateHistoryButtons();
         document.getElementById('txtCanvasHint').textContent = t('canvasHint');
+        window.__syncCompact?.();
         document.getElementById('btnFeed').textContent = L('🍖 먹이', '🍖 Feed', '🍖 餌やり');
         document.getElementById('btnScrapeAlgae').textContent = L('🧽 이끼', '🧽 Algae', '🧽 コケ');
         document.getElementById('btnScrapeAlgae').title = L('유리면 이끼 청소', 'Clean algae off the glass', 'ガラス面のコケ掃除');
@@ -17214,6 +17229,25 @@
           sel.dispatchEvent(new Event('change', { bubbles: true }));
         }));
         document.getElementById('btnTheme').addEventListener('click', () => setTheme(currentTheme() === 'light' ? 'dark' : 'light', true));
+        // phones: save / load sit behind ☰, care and view tools behind "관리" (the tools choice is remembered)
+        if (COMPACT_HOME) {
+          document.body.classList.add('compact');
+          try { if (localStorage.getItem('aq_tools_open') === '1') document.body.classList.add('tools-open'); } catch (err) {}
+        }
+        const syncCompact = () => {
+          const h = document.body.classList.contains('hdr-open'), o = document.body.classList.contains('tools-open');
+          const bh = document.getElementById('btnHdrMenu'), bt = document.getElementById('btnMoreTools');
+          bh.textContent = h ? '✕' : '☰'; bh.setAttribute('aria-expanded', h); bh.title = L('저장 · 불러오기 · 초기화', 'Save · Load · Reset', '保存・読み込み・リセット'); bh.setAttribute('aria-label', bh.title);
+          bt.textContent = `🧰 ${L('관리', 'Care', 'お世話')} ${o ? '▴' : '▾'}`; bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
+        };
+        window.__syncCompact = syncCompact;
+        document.getElementById('btnHdrMenu').addEventListener('click', () => { document.body.classList.toggle('hdr-open'); syncCompact(); });
+        document.getElementById('btnMoreTools').addEventListener('click', () => {
+          const o = document.body.classList.toggle('tools-open');
+          try { localStorage.setItem('aq_tools_open', o ? '1' : '0'); } catch (err) {}
+          syncCompact(); window.dispatchEvent(new Event('resize'));
+        });
+        syncCompact();
         try {   // follow the device while the user has not picked a theme
           matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
             let saved = null; try { saved = localStorage.getItem('aq_theme'); } catch (_) {}
