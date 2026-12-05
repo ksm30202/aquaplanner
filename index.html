@@ -1257,6 +1257,13 @@
       /* the tank gets a taller window so it fills the width of the phone */
       body.compact .pinned-tank-band:not(.collapsed):not(.wiring) #aquariumCanvas { height: clamp(195px, 34svh, 300px); }
       body.compact .canvas-shell { border-radius: 10px; }
+      /* undo / redo / photo / collapse float in the corner of the tank window, so the tank sits right under the header */
+      body.compact .pinned-tank-band:not(.collapsed) .pinned-tank-head { position: relative; margin-bottom: 0; min-height: 0; z-index: 3; }
+      body.compact .pinned-tank-band:not(.collapsed) .pinned-tank-head.has-sel { margin-bottom: 4px; }
+      body.compact .pinned-tank-band:not(.collapsed) .head-tools { position: absolute; top: calc(100% + 5px); right: 5px; gap: 3px; margin: 0; }
+      body.compact .pinned-tank-band:not(.collapsed) .pinned-tank-head.has-sel .head-tools { top: calc(100% + 9px); }
+      body.compact .pinned-tank-band:not(.collapsed) .head-tools .btn { min-height: 0; height: 28px; min-width: 30px; padding: 0 7px; border-radius: 8px; background: rgba(4, 10, 22, 0.55); border-color: rgba(148, 163, 184, 0.28); backdrop-filter: blur(3px); }
+      body.compact.tank-full .head-tools { display: none; }
       body.compact #btnPhoto.tool-btn, body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank { font-size: 0; padding-left: 9px; padding-right: 9px; }
       body.compact #btnPhoto.tool-btn::before { content: '📷'; font-size: 14px; }
       body.compact .pinned-tank-band:not(.collapsed) #btnCollapseTank::before { content: '📌'; font-size: 14px; }
