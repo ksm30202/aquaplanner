@@ -1845,7 +1845,7 @@
       .app-split #aquariumCanvas { height: min(60vh, 600px); }
       .app-split .pinned-tank-band.wiring #aquariumCanvas { height: min(70vh, 700px); }
       .app-split .pinned-tank-band.collapsed #aquariumCanvas { height: 0px; }
-      .app-split > main.container { max-width: none; padding: 12px 0 36px; min-width: 0; }
+      .app-split > main.container { max-width: none; padding: 12px 0 36px; min-width: 0; margin: 0; }
       .app-split .home-actions { grid-template-columns: 1fr 1fr; }
     }
     /* ===== phone held sideways (short and wide): the pinned tank would fill the whole screen and hide the panels,
@@ -1857,7 +1857,7 @@
       .app-split #aquariumCanvas { height: max(150px, calc(100vh - 176px)); height: max(150px, calc(100svh - 176px)); }   /* svh: stays the same while the browser's address bar slides in and out on scroll */
       .app-split .pinned-tank-band.wiring #aquariumCanvas { height: max(170px, calc(100vh - 96px)); height: max(170px, calc(100svh - 96px)); }
       .app-split .pinned-tank-band.collapsed #aquariumCanvas { height: 0px; }
-      .app-split > main.container { max-width: none; padding: 8px 0 28px; min-width: 0; }
+      .app-split > main.container { max-width: none; padding: 8px 0 28px; min-width: 0; margin: 0; }
     }
     /* ===== LIGHT THEME =====
        Generated from the dark rules above (light text → dark until readable, dark surfaces → light; accent fills kept),
