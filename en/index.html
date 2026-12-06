@@ -2419,7 +2419,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r175</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r176</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2601,7 +2601,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r175';
+    window.APP_VERSION = '2026.12.02-r176';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7664,7 +7664,7 @@
         // --- Korean stream fish ---
         kr_opsariichthys:      { eye: 'fierce', iris: '#fde68a', jaw: 'under', prof: { bigMouth: true } },
         kr_dark_chub:          { eyeScale: 1.3, upperIris: '#ef4444' },
-        kr_korean_chub:        { eyeScale: 1.3, iris: '#e2e8f0' },
+        kr_korean_chub:        { eyeScale: 1.3, upperIris: '#1f2937' },   // unlike the dark chub, no red above the pupil
         kr_shiri:              { iris: '#fde047' },
         kr_dace:               { eye: 'gentle', eyeScale: 1.1 },
         kr_gudgeon:            { lips: true },
@@ -7683,7 +7683,7 @@
         // gobies and bottom fish
         kr_goby:               { eye: 'stern', iris: '#fde68a' },
         kr_goby_rhinogobius:   { eye: 'stern', cheek: '#38bdf8' },
-        kr_dark_goby:          { eye: 'stern', dorsalEdge: '#fde047', tailEdge: '#fde047' },
+        kr_dark_goby:          { eye: 'stern' },
         kr_floating_goby:      { eye: 'stern', jaw: 'under' },
         kr_yellowhead_catfish: { eyeScale: 0.7, eye: 'stern' },
         kr_korean_bullhead:    { eyeScale: 1.1, iris: '#fde68a' },
@@ -8359,7 +8359,7 @@
         ctx.save();
         if (tr.tailEdge) finEdge(tr.tailEdge, TL * 0.13, (p) => p.rect(-TL * 3, -H * 2, TL * 2.45, H * 4));   // only the trailing edge
         ctx.clip();   // spots and fin rays stay inside the tail outline (females and young have a shorter, rounder tail)
-        if (tr.tailSpots) {
+        if (tr.tailSpots && sp._sex !== 'f') {
           ctx.fillStyle = tr.tailSpots;
           for (let c = 0; c < 3; c++) for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(-TL * (0.3 + c * 0.24), k * H * 0.15 * (0.6 + c * 0.2), TL * 0.07, H * 0.04, 0, 0, Math.PI * 2); ctx.fill(); }
         }
@@ -8463,7 +8463,7 @@
             const x0 = ds - 0.035 * L - k * 0.045 * L, up = [0.34, 0.52, 0.66, 0.76, 0.84, 0.88, 0.9][k];
             ctx.beginPath(); ctx.moveTo(x0, -D * 0.46); ctx.lineTo(x0 - 0.035 * L, -D * 0.5 + (top + D * 0.5) * up); ctx.stroke();
           }
-          for (let k = 0; k < (tr.crest || 0); k++) {   // long front rays held up like a crest
+          for (let k = 0; k < (sp._sex === 'f' ? 0 : (tr.crest || 0)); k++) {   // long front rays held up like a crest
             const x0 = ds - 0.02 * L - k * 0.04 * L, len = 1.12 + (tr.crest >= 3 ? 0.22 : 0) - k * 0.1;
             ctx.beginPath(); ctx.moveTo(x0, -D * 0.47); ctx.lineTo(x0 - 0.035 * L, -D * 0.47); ctx.lineTo(x0 - 0.06 * L, -D * 0.5 + (top + D * 0.5) * len); ctx.closePath();
             ctx.fillStyle = finStyle(0.9, k === 0 ? shade(finOf('dorsal'), -0.5) : finOf('dorsal')); ctx.fill(); ctx.stroke();
