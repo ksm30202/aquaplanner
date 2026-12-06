@@ -251,6 +251,15 @@
     .start-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(3, 7, 18, 0.55); backdrop-filter: blur(1.5px); z-index: 3; }
     [hidden] { display: none !important; }   /* the hidden attribute always wins over component display rules */
     .start-overlay[hidden] { display: none; }
+    /* first visit: a finished example tank, with one slim line under it for making it one's own */
+    .example-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; padding: 7px 9px; border: 1px dashed rgba(20, 184, 166, 0.55); border-radius: 12px; background: rgba(20, 184, 166, 0.08); font-size: 12.5px; }
+    .example-bar[hidden], body.tank-full .example-bar { display: none; }
+    .example-bar .ex-label { flex: 1 1 100%; font-weight: 700; color: var(--text, inherit); }
+    .example-bar .ex-label small { font-weight: 500; opacity: 0.75; }
+    .example-bar button { appearance: none; flex: 1 1 0; min-width: 0; font: inherit; font-size: 12px; font-weight: 700; padding: 8px 4px; border-radius: 9px; border: 1px solid rgba(20, 184, 166, 0.5); background: var(--card, #fff); color: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .example-bar button.primary { background: rgba(20, 184, 166, 0.2); }
+    @media (max-width: 380px) { .example-bar button { font-size: 11px; padding: 8px 2px; } }
+    @media (min-width: 700px) { .example-bar .ex-label { flex: 1 1 auto; } .example-bar button { flex: 0 0 auto; padding: 7px 12px; } }
     .start-card { position: relative; width: min(440px, 100%); background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 14px; padding: 12px 12px 10px; text-align: center; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
     .start-card h3 { margin: 0 22px 2px; font-size: 15px; color: #e0f2fe; }
     .start-card p { margin: 0 0 9px; font-size: 11.5px; color: #94a3b8; line-height: 1.4; }
@@ -2288,6 +2297,7 @@
           <nav class="fs-dock"><div id="fsTabs" class="fs-tabs"></div><div id="fsSim" class="fs-sim"></div></nav>
         </div>
       </div>
+      <div id="exampleBar" class="example-bar" hidden></div>
       <!-- 🐠 tank care area: status, care actions, time and view tools all sit right under the tank -->
       <div class="tank-status">
         <button id="simClock" class="ts-clock" type="button">⏱️ Day 1 · 12:00</button>
@@ -13879,8 +13889,8 @@
         });
         return out;
       }
-      function applySetupPreset(id) {
-        window.sjTrack?.('preset_apply', { preset: String(id) });
+      function applySetupPreset(id, quiet) {
+        if (!quiet) window.sjTrack?.('preset_apply', { preset: String(id) });
         const p = SETUP_PRESETS.find(x => x.id === id);
         if (!p) return;
         historyCheckpoint();
@@ -13908,6 +13918,7 @@
         renderSelectionBar();
         historyCheckpoint();
         document.getElementById('presetModal').classList.remove('open');
+        if (quiet) return;   // the example tank of a first visit: shown without a word
         window.scrollTo({ top: 0, behavior: 'smooth' });
         addLog(L(`${p.icon} ${loc(p.level)} 추천 세팅 적용`, `${p.icon} ${loc(p.level)} setup applied`, `${p.icon} ${loc(p.level)}セットを適用`));
         showToast(L(`${p.icon} ${loc(p.level)} 세팅을 적용했어요 · ↶ 로 되돌리기`, `${p.icon} ${loc(p.level)} setup applied · ↶ to undo`, `${p.icon} ${loc(p.level)}セットを適用しました · ↶ で戻す`), 'ok');
@@ -16431,6 +16442,53 @@
         }
         el.hidden = false;
       }
+      // First visit (nothing saved): instead of an empty tank and a card to choose from, a finished example tank is shown at once.
+      // It stays "the example" — not auto-saved, with a line under the tank for swapping it — until the visitor changes something in it.
+      let exampleSig = null;
+      function exampleSigNow() {
+        return JSON.stringify([state.tankPresetId, state.customW, state.customD, state.customH, state.substrateId, state.selectedFilterIds, state.heaterId, state.lightId, state.co2Mode,
+          state.hardscapeItems.map(i => [i.id, i.size, i.nx, i.ny]), state.plantItems.map(i => [i.id, i.nx, i.ny]), state.stockCounts]);
+      }
+      function isExampleTank() {
+        if (exampleSig && exampleSig !== exampleSigNow()) exampleSig = null;
+        return !!exampleSig;
+      }
+      function showExampleTank() {
+        applySetupPreset('starter', true);
+        markSetup();   // set up "now": its clock follows the wall clock, as when a setup is applied by hand
+        recalcAndRenderAll(true);
+        // a first look should not be a dark tank: outside the light timer's hours the light is switched on by hand (the 💡 button puts it back on the timer)
+        if (!state.computed.isLightActuallyOn) { state.lightForceOn = true; recalcAndRenderAll(true); }
+        exampleSig = exampleSigNow();
+      }
+      function updateExampleBar() {
+        const el = document.getElementById('exampleBar');
+        if (!el) return;
+        const show = isExampleTank();
+        if (!show) { if (!el.hidden) el.hidden = true; return; }
+        if (el.dataset.lang !== state.lang || el.hidden) {
+          el.dataset.lang = state.lang;
+          el.innerHTML = `<span class="ex-label">✨ ${L('예시 어항이에요', 'This is an example tank', 'これは見本の水槽です')} <small>${L('· 마음껏 만져 보고, 내 어항으로 바꿔 보세요', '· play with it, then make it yours', '· 自由に触って、自分の水槽にしてみましょう')}</small></span>
+            <button type="button" class="primary" data-ex="presets">🎯 ${L('다른 추천', 'Setups', 'おすすめ')}</button>
+            <button type="button" data-ex="diy">🌿 ${L('직접 꾸미기', 'Build my own', '自分で作る')}</button>
+            <button type="button" data-ex="photo">📷 ${L('사진으로', 'Photo', '写真から')}</button>`;
+        }
+        el.hidden = false;
+      }
+      function handleExampleBarClick(e) {
+        const b = e.target.closest('[data-ex]');
+        if (!b) return;
+        const act = b.dataset.ex;
+        if (act === 'presets') { presetGroup = 'fish'; openPresetModal(); return; }
+        historyCheckpoint();
+        setEmptyTank(); state.cycleMaturity = 100;
+        exampleSig = null; startDismissed = true;
+        if (typeof syncWiringAuto === 'function') syncWiringAuto();
+        recalcAndRenderAll(true);
+        historyCheckpoint();
+        if (act === 'diy') { state.guided = true; state.tankGroup = 'cube'; openShop('layout', 'tank'); }
+        else if (act === 'photo') document.getElementById('btnPhoto').click();
+      }
       function handleStartOverlayClick(e) {
         const b = e.target.closest('[data-start]');
         if (!b) return;
@@ -16457,6 +16515,7 @@
         }
         renderSelectionBar();
         updateStartOverlay();
+        updateExampleBar();
         document.body.classList.toggle('tank-empty', emptyNow);
         renderHomeStock();
       }
@@ -17764,6 +17823,7 @@
       const SAVE_KEY = 'aquarium_sim_save_v2';
       let lastSavedJson = null;
       function saveSetupNow() {
+        exampleSig = null;   // saved by hand: it is theirs now
         try {
           const json = JSON.stringify({
                 lang: state.lang, tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
@@ -17812,6 +17872,7 @@
       }
       function autoSaveTick() {
         if (!autoSaveOn()) return;
+        if (isExampleTank()) return;   // the untouched example of a first visit is not the visitor's tank yet
         let has = false; try { has = !!localStorage.getItem('aquarium_sim_save_v2'); } catch (_) {}
         if (isTankEmpty() && !has) return;   // nothing worth keeping yet
         if (!saveSetupNow()) return;
@@ -18085,6 +18146,8 @@
         bindEvents();
         bindShare(); bindList();
         document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
+        document.getElementById('exampleBar').addEventListener('click', handleExampleBarClick);
+        if (!restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }
         document.getElementById('shopView').addEventListener('click', handleGuideClick);
         recalcAndRenderAll(true);
         renderLogs();
