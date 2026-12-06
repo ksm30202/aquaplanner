@@ -2418,7 +2418,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r171</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r172</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2600,7 +2600,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r171';
+    window.APP_VERSION = '2026.12.02-r172';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3244,6 +3244,10 @@
         { id: 'tr_hillstream', cat: 'tropical', shape: 'pleco', name: { ko: '힐스트림 로치', en: 'Hillstream Loach', ja: 'ヒルストリームローチ' }, sizeCm: 6.0, bioLoad: 1.2, temp: [20, 24], ph: [6.5, 7.8], flowPref: 'high', diet: 'herbivore', schooling: false, color: '#78716c', finColor: '#d6d3d1' },
         { id: 'tr_glass_catfish', cat: 'tropical', shape: 'catfish', name: { ko: '글래스 캣피쉬', en: 'Glass Catfish', ja: 'グラスキャットフィッシュ' }, sizeCm: 8.0, bioLoad: 1.6, temp: [23, 28], ph: [6.5, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#dbe4ee', finColor: '#cbd5e1', glass: true },
         { id: 'tr_electric_yellow', cat: 'tropical', shape: 'cichlid', name: { ko: '일렉트릭 옐로우 시클리드', en: 'Electric Yellow Cichlid', ja: 'ラビドクロミス・イエロー' }, sizeCm: 10.0, bioLoad: 3.0, temp: [24, 28], ph: [7.5, 8.5], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#facc15', finColor: '#111827' },
+        { id: 'tr_acei', cat: 'tropical', shape: 'cichlid', name: { ko: '옐로우테일 아세이', en: 'Yellow-tail Acei', ja: 'イエローテールアセイ' }, sizeCm: 12.0, bioLoad: 3.4, temp: [24, 28], ph: [7.6, 8.6], flowPref: 'low_med', diet: 'herbivore', schooling: false, color: '#7c7fe0', finColor: '#facc15' },
+        { id: 'tr_demasoni', cat: 'tropical', shape: 'cichlid', name: { ko: '데마소니', en: 'Demasoni Cichlid', ja: 'デマソニ' }, sizeCm: 8.0, bioLoad: 2.4, temp: [24, 28], ph: [7.6, 8.6], flowPref: 'low_med', diet: 'herbivore', schooling: false, color: '#60a5fa', finColor: '#0f172a' },
+        { id: 'tr_red_zebra', cat: 'tropical', shape: 'cichlid', name: { ko: '레드 제브라 시클리드', en: 'Red Zebra Cichlid', ja: 'レッドゼブラ' }, sizeCm: 12.0, bioLoad: 3.4, temp: [24, 28], ph: [7.6, 8.6], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#fb923c', finColor: '#fdba74' },
+        { id: 'tr_pencilfish', cat: 'tropical', shape: 'tetra', name: { ko: '골든 펜슬피쉬', en: 'Golden Pencilfish', ja: 'ペンシルフィッシュ（ベックフォルディ）' }, sizeCm: 5.0, bioLoad: 1.0, temp: [24, 28], ph: [5.5, 7.2], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#d9b45a', finColor: '#ef4444' },
         { id: 'tr_oscar', cat: 'tropical', shape: 'cichlid', name: { ko: '오스카 (타이거 오스카)', en: 'Oscar', ja: 'オスカー' }, sizeCm: 30.0, bioLoad: 12.0, temp: [24, 28], ph: [6.0, 7.8], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#57534e', finColor: '#f97316' },
         { id: 'tr_flowerhorn', cat: 'tropical', shape: 'cichlid', name: { ko: '플라워혼', en: 'Flowerhorn', ja: 'フラワーホーン' }, sizeCm: 30.0, bioLoad: 12.0, temp: [26, 30], ph: [7.0, 8.0], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#f87171', finColor: '#a855f7', prof: { kok: true } },
         { id: 'tr_ryukin', cat: 'tropical', shape: 'goldfish', name: { ko: '류킨 금붕어', en: 'Ryukin Goldfish', ja: '琉金' }, sizeCm: 15.0, bioLoad: 5.5, temp: [16, 24], ph: [7.0, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f97316', finColor: '#fdba74', prof: { wen: false, hump: true, depth: 0.68 } },
@@ -6285,7 +6289,7 @@
         if (sh === 'betta' || sh === 'gourami') return { mode: 'bubble', period: 21, brood: [20, 60], surv: 0.05, cap: 20, eatsOwn: true, calm: true };
         if (sh === 'cory') return { mode: 'scatter', period: 21, brood: [8, 20], surv: 0.06, cap: 30, eatsOwn: true };
         if (id === 'tr_ancistrus') return { mode: 'cave', period: 30, brood: [10, 30], surv: 0.35, cap: 20, cave: true };
-        if (id === 'tr_electric_yellow') return { mode: 'mouth', period: 35, brood: [10, 25], surv: 0.45, cap: 25 };
+        if (id === 'tr_electric_yellow' || id === 'tr_acei' || id === 'tr_demasoni' || id === 'tr_red_zebra') return { mode: 'mouth', period: 35, brood: [10, 25], surv: 0.45, cap: 25 };
         if (id === 'tr_oscar' || id === 'tr_flowerhorn' || sh === 'discus') return { mode: 'none', why: L('큰 수조와 따로 꾸린 번식 세팅이 필요해 일반 어항에서는 다루지 않아요', 'needs a big, dedicated breeding setup, so it isn\'t simulated in a community tank', '大型の専用繁殖水槽が必要なため、一般水槽では扱いません') };
         if (sh === 'cichlid' || sh === 'angel') return { mode: 'guard', period: 30, brood: [20, 60], surv: 0.12, cap: 20, cave: id !== 'tr_angelfish' };
         if ((sh === 'tetra' || sh === 'danio' || sh === 'barb' || sh === 'goldfish') && sp.cat !== 'native' || id === 'kr_crucian') return { mode: 'scatter', period: 14, brood: [20, 60], surv: 0.012, cap: 40, eatsOwn: true, plantEggs: true };
@@ -7532,6 +7536,7 @@
         tr_espei: 'harlequin', tr_odessa_barb: 'odessa', tr_gold_barb: 'spots_dark', tr_rosy_barb: 'spots_dark', tr_leopard_danio: 'spots_dark',
         tr_neon_rainbow: 'lateral', tr_boesemani: 'boesemani', tr_sparkling_gourami: 'pearl', tr_killi_gardneri: 'redspots',
         tr_dalmatian_molly: 'spots_dark', tr_cory_julii: 'leopard', tr_cory_bronze: '', tr_hillstream: 'mottled', tr_glass_catfish: '',
+        tr_demasoni: 'bands', tr_pencilfish: 'darkstripe', tr_acei: '', tr_red_zebra: '',
         tr_electric_yellow: '', tr_oscar: 'oscar', tr_flowerhorn: 'oscar', tr_ryukin: '', tr_ranchu: ''
       };
       const FISH_PATTERN_BY_SHAPE = { bitterling: 'bitterling', danio: 'lateral', loach: 'mottled', weatherloach: 'mottled', gudgeon: 'mottled', goby: 'mottled', sleeper: 'mottled', perch: 'mottled', catfish: 'mottled', snakehead: 'mottled', carp: '', crucian: '' };
@@ -14107,12 +14112,12 @@
           id: 'b_amazon', group: 'biotope', icon: '🌴', color: '#f59e0b', stars: 3,
           level: { ko: '남미', en: 'South America', ja: '南米' },
           title: { ko: '아마존 블랙워터 지류', en: 'Amazon blackwater creek', ja: 'アマゾンのブラックウォーター支流' },
-          desc: { ko: '숲에서 떨어진 낙엽과 가지가 바닥에 쌓이고, 타닌으로 물이 홍차색인 네그루강 지류예요. 카디널 테트라 떼가 뿌리 사이를 지나고, 바닥에는 코리도라스와 아피스토가 낙엽을 뒤져요.', en: 'A Rio Negro side creek: fallen leaves and branches cover the floor and tannins turn the water tea-brown. Cardinal tetras shoal between the roots while corydoras and an apisto pair pick through the litter.', ja: '森から落ちた葉や枝が底に積もり、タンニンで水が紅茶色のネグロ川支流です。カージナルテトラの群れが根の間を通り、底ではコリドラスとアピストが落ち葉を探ります。' },
+          desc: { ko: '숲에서 떨어진 낙엽과 가지가 바닥에 쌓이고, 타닌으로 물이 홍차색인 네그루강 지류예요. 카디널 테트라 떼가 뿌리 사이를 지나고, 수면 아래에는 펜슬피쉬가 떠 있고, 바닥에는 코리도라스와 아피스토가 낙엽을 뒤져요.', en: 'A Rio Negro side creek: fallen leaves and branches cover the floor and tannins turn the water tea-brown. Cardinal tetras shoal between the roots, pencilfish hover under the surface, while corydoras and an apisto pair pick through the litter.', ja: '森から落ちた葉や枝が底に積もり、タンニンで水が紅茶色のネグロ川支流です。カージナルテトラの群れが根の間を通り、水面下にはペンシルフィッシュが浮かび、底ではコリドラスとアピストが落ち葉を探ります。' },
           tips: { ko: ['낙엽은 몇 주마다 삭으니 조금씩 새로 넣어요', '조명은 약하게 — 원래 숲 그늘의 물이에요', '환수는 조금씩 자주, pH가 급히 변하지 않게'], en: ['Leaves break down in a few weeks — top them up little by little', 'Keep the light dim: this is water under forest shade', 'Small, frequent water changes so the pH never jumps'], ja: ['落ち葉は数週間で崩れるので少しずつ足す', '照明は弱く — 森の木陰の水です', '換水は少量をこまめに、pHを急変させない'] },
           cfg: { tankPresetId: 'tank60w', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['eheim_2213'], heaterId: 'heater_27', lightId: 'basic_led', lightBrightness: 40, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
           hard: [['dw_root', 'L', 0.36], ['dw_mangrove', 'M', 0.76], ['bio_leaf_litter', 'L', 0.3], ['bio_leaf_litter', 'M', 0.62], ['bio_catappa', 'M', 0.48], ['bio_seed_pods', 'M', 0.88], ['bio_twigs', 'M', 0.14]],
           plants: [['pl_frogbit', 'S', 0.28], ['pl_salvinia', 'S', 0.7], ['pl_sword', 'M', 0.94]],
-          fish: { tr_cardinal: 12, tr_cory_sterbai: 6, tr_apisto_agassizii: 2 }
+          fish: { tr_cardinal: 12, tr_pencilfish: 6, tr_cory_sterbai: 6, tr_apisto_agassizii: 2 }
         },
         {
           id: 'b_peat', group: 'biotope', icon: '🍂', color: '#f59e0b', stars: 2,
@@ -14140,12 +14145,12 @@
           id: 'b_malawi', group: 'biotope', icon: '🪨', color: '#f59e0b', stars: 3,
           level: { ko: '동아프리카', en: 'East Africa', ja: '東アフリカ' },
           title: { ko: '말라위 호수 암석 지대', en: 'Lake Malawi rocky shore', ja: 'マラウイ湖の岩場' },
-          desc: { ko: '수초가 거의 없고 돌무더기와 모래뿐인, 물이 단단하고 알칼리성인 호숫가예요. 일렉트릭 옐로우가 돌 틈마다 자기 영역을 잡아요. 산호사로 pH를 높게 유지해요.', en: 'A lake shore of rock piles and sand with almost no plants, and hard, alkaline water. Electric yellows each claim a crevice. Coral sand keeps the pH high.', ja: '水草がほとんどなく、積み石と砂だけの、硬くアルカリ性の湖岸です。ラビドクロミス・イエローが岩のすき間ごとに縄張りを作ります。サンゴ砂でpHを高く保ちます。' },
+          desc: { ko: '수초가 거의 없고 돌무더기와 모래뿐인, 물이 단단하고 알칼리성인 호숫가예요. 일렉트릭 옐로우가 돌 틈마다 자기 영역을 잡고, 옐로우테일 아세이 무리가 그 위 넓은 물을 헤엄쳐요. 산호사로 pH를 높게 유지해요.', en: 'A lake shore of rock piles and sand with almost no plants, and hard, alkaline water. Electric yellows each claim a crevice while a group of yellow-tail acei cruises the open water above. Coral sand keeps the pH high.', ja: '水草がほとんどなく、積み石と砂だけの、硬くアルカリ性の湖岸です。ラビドクロミス・イエローが岩のすき間ごとに縄張りを作り、イエローテールアセイの群れがその上の開けた水を泳ぎます。サンゴ砂でpHを高く保ちます。' },
           tips: { ko: ['돌은 유리에 직접 쌓지 말고 바닥에 단단히 — 시클리드가 모래를 파요', '틈새를 넉넉히 만들면 다툼이 줄어요', '수컷 1마리에 암컷 여러 마리가 안정적이에요'], en: ['Seat the rocks firmly on the floor, not on loose sand — cichlids dig', 'Plenty of crevices means fewer fights', 'One male with several females keeps the peace'], ja: ['石は砂の上でなく底にしっかり — シクリッドは砂を掘ります', 'すき間を多く作ると争いが減ります', 'オス1匹にメス複数が安定します'] },
           cfg: { tankPresetId: 'tank90', substrateId: 'coral_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'flat', substrateShapeCm: 0, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair2000sb', liquidFert: false },
           hard: [['bio_rock_pile', 'L', 0.3], ['bio_rock_pile', 'M', 0.74], ['bio_cobble', 'L', 0.54], ['bio_cobble', 'M', 0.92], ['bio_pebbles', 'M', 0.1]],
           plants: [['pl_vallisneria', 'M', 0.95, 0.98]],
-          fish: { tr_electric_yellow: 6 }
+          fish: { tr_electric_yellow: 4, tr_acei: 4 }
         },
         {
           id: 'b_rapids', group: 'biotope', icon: '🌊', color: '#f59e0b', stars: 2,
