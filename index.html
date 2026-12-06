@@ -1267,6 +1267,10 @@
     body.compact:not(.tools-open) .tank-actions, body.compact:not(.tools-open) .tank-status .ts-clock, body.compact:not(.tools-open) .tank-status .ts-chem { display: none; }
     body.compact:not(.tools-open) .tank-status { display: none; }
     body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
+    body.compact:not(.tools-open):has(#btnReport.warn) .more-tools-btn::after { content: '●'; color: #f59e0b; font-size: 10px; }
+    body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn::after { content: '●'; color: #ef4444; font-size: 10px; }
+    body.compact:not(.tools-open):has(#btnReport.warn) .more-tools-btn { border-color: rgba(245, 158, 11, 0.8); }
+    body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color: rgba(239, 68, 68, 0.85); }
     @media (max-width: 640px) {
       body.compact .hdr-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
       body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
@@ -1276,17 +1280,12 @@
       body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
       /* while choosing layout items the tank status line steps aside */
       body.compact.in-shop .tank-status, body.compact.in-shop .view-tools > .ts-report, body.compact.in-shop .view-tools > #btnTankInfo { display: none; }
-      /* one row under the tank: undo, redo, pin, light, full screen, health, details, simulation — so details and simulation shrink to icons */
-      body.compact .view-tools > #btnTankInfo { font-size: 0; padding: 3px 6px; min-width: 34px; min-height: 30px; border-radius: 10px; }
-      body.compact .view-tools > #btnTankInfo::before { content: '📋'; font-size: 14px; }
-      body.compact .view-tools > .ts-report { min-height: 30px; padding: 3px 7px; }
-      body.compact .view-tools > #btnMoreTools { padding: 3px 7px; }
-      body.compact .view-tools > #btnMoreTools .mt-txt { display: none; }
+      /* one row under the tank: undo, redo, pin, light, full screen, simulation; health and details open with the simulation tools */
+      body.compact .view-tools > #btnMoreTools { padding: 3px 8px; }
       body.compact .view-tools { gap: 4px; }
       body.compact .view-tools > .canvas-hint { flex: 0 0 auto; margin-right: auto; overflow: visible; padding: 0; border: 0; background: none; }   /* the light badge is never cut; spare room goes between it and the buttons on the right */
       body.compact .view-tools > #btnMoreTools { white-space: nowrap; }
-      @media (max-width: 375px) { body.compact .view-tools > button.vt-keep, body.compact .view-tools > button#btnFullTank, body.compact .view-tools > button#btnTankInfo { min-width: 30px; padding: 3px 4px; } body.compact .view-tools > .ts-report, body.compact .view-tools > #btnMoreTools { padding: 3px 5px; } }
-      @media (max-width: 340px) { body.compact .view-tools { gap: 3px; } body.compact .view-tools #lightStatusBadge { padding: 4px 4px; } body.compact .view-tools > button#btnMoreTools { padding: 3px 3px; min-width: 30px; } body.compact .view-tools > .ts-report { font-size: 0; padding: 3px 6px; min-width: 32px; } body.compact .view-tools > .ts-report::before { content: '🩺'; font-size: 14px; } body.compact .view-tools > button.vt-keep, body.compact .view-tools > button#btnFullTank, body.compact .view-tools > button#btnTankInfo { min-width: 31px; padding: 3px 4px; } }
+      @media (max-width: 340px) { body.compact .view-tools > #btnMoreTools .mt-txt { display: none; } }
       /* what is in the tank: one line with counts; the chips open on tap */
       body.compact .hs-toggle { flex: 1 1 auto; cursor: pointer; min-height: 30px; align-items: center; }
       body.compact .hs-toggle .hs-caret { display: inline; color: var(--muted); font-size: 12px; }
@@ -2327,13 +2326,13 @@
         <button id="btnZoomIn" class="vt-btn" type="button">➕</button>
         <button id="btnNatural" class="vt-btn" type="button">🌊</button>
         <button id="btnFullTank" class="vt-btn" type="button">⛶</button>
-        <button id="btnReport" class="ts-report" type="button">🩺</button>
-        <button id="btnTankInfo" class="canvas-detail-btn" type="button">📋 상세</button>
         <button id="btnMoreTools" class="vt-btn more-tools-btn" type="button" aria-expanded="false">🧪 시뮬레이션 ▾</button>
       </div>
       <div class="tank-status">
         <button id="simClock" class="ts-clock" type="button">⏱️ Day 1 · 12:00</button>
         <span id="chemSummary" class="ts-chem"></span>
+        <button id="btnReport" class="ts-report" type="button">🩺</button>
+        <button id="btnTankInfo" class="canvas-detail-btn" type="button">📋 상세</button>
       </div>
       <div class="tank-actions">
         <button id="btnFeed" class="ta-btn feed" type="button">🍖 먹이</button>
