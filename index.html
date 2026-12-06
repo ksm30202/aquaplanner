@@ -2418,7 +2418,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r178</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r179</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2600,7 +2600,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r178';
+    window.APP_VERSION = '2026.12.02-r179';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7551,6 +7551,14 @@
       };
       const FISH_PATTERN_BY_SHAPE = { bitterling: 'bitterling', danio: 'lateral', loach: 'mottled', weatherloach: 'mottled', gudgeon: 'mottled', goby: 'mottled', sleeper: 'mottled', perch: 'mottled', catfish: 'mottled', snakehead: 'mottled', carp: '', crucian: '' };
 
+      // how pointed the snout is (0 = round arc, 1 = long and sharp); by body plan, then by species
+      const FISH_SNOUT_BY_SHAPE = { danio: 0.5, tetra: 0.25, guppy: 0.45, swordtail: 0.45, platy: 0.3, betta: 0.4, barb: 0.3, bitterling: 0.3, carp: 0.35, cichlid: 0.3, perch: 0.6, gourami: 0.45,
+        loach: 0.45, weatherloach: 0.4, gudgeon: 0.55, snakehead: 0.55, arowana: 0.35, crucian: 0.25 };
+      const FISH_SNOUT = { kr_shiri: 0.8, kr_ssogari: 0.8, kr_mandarin: 0.6, kr_opsariichthys: 0.7, kr_pale_chub: 0.55, kr_barbel_steed: 0.85, kr_longnose_barbel: 0.85, kr_sand_loach: 0.85, kr_koreocobitis: 0.7,
+        kr_gudgeon: 0.75, kr_sarcocheilichthys: 0.45, kr_rainbow_gudgeon: 0.45, kr_slender_gudgeon: 0.6, kr_medaka: 0.5, kr_dace: 0.45, kr_amur_minnow: 0.45, kr_false_dace: 0.6, kr_snakehead: 0.6,
+        kr_microphysogobio: 0.3, kr_abbottina: 0.3, kr_false_gudgeon: 0.4, kr_longfin_gudgeon: 0.3, kr_paradise_fish: 0.5,
+        tr_pencilfish: 0.8, tr_glass_catfish: 0.4, tr_discus: 0, tr_oscar: 0.1, tr_flowerhorn: 0, tr_angelfish: 0.45, tr_kribensis: 0.4, tr_ramirezi: 0.2, tr_bolivian_ram: 0.3, tr_ram_electric_blue: 0.2,
+        tr_hillstream: 0, tr_sae: 0.7, tr_redtail_shark: 0.5, tr_clown_loach: 0.6, tr_yoyo: 0.6, tr_kuhli: 0.4, tr_demasoni: 0.15, tr_red_zebra: 0.15, tr_electric_yellow: 0.2, tr_acei: 0.2 };
       const FISH_PROFILES = {
         tetra:      { depth: 0.34, belly: 1.0, tail: 'fork', tailLen: 0.24, dorsal: 0.55, anal: 0.45, adipose: true },
         danio:      { depth: 0.25, belly: 0.95, tail: 'fork', tailLen: 0.24, dorsal: 0.4, anal: 0.42 },
@@ -7671,7 +7679,8 @@
         kr_rainbow_gudgeon:    { dorsalSpot: true },
         // bitterlings: males show a red upper iris; the fin edges differ from species to species
         kr_sarcocheilichthys:  { dorsalSpot: true },   // dark band across the dorsal fin
-        kr_bitterling:         { dorsalEdge: '#ef4444', analEdge: '#ef4444' },   // breeding males: bright red fin edges
+        kr_bitterling:         { dorsalEdge: '#ef4444', analEdge: '#ef4444' },
+        kr_lanceolate_bitterling: { analEdge: '#ef4444' },   // male: red margin on the anal fin   // breeding males: bright red fin edges
         wn_jp_tanago:          { dorsalEdge: '#ef4444' },
         kr_striped_shiner:     { analEdge: '#f8fafc' },
         kr_sword_bitterling:   { dorsalEdge: '#fde047', analEdge: '#fde047', fins: { dorsal: '#374151', anal: '#374151' } },
@@ -8278,19 +8287,20 @@
 
         const peakX = prof.bigHead ? 0.2 * L : (prof.peakFwd ? 0.12 * L : 0.05 * L);
         const noseY = prof.snoutDown ? D * 0.26 : D * 0.06;
+        const pt = Math.max(0, Math.min(1, FISH_SNOUT[sp.id] ?? FISH_SNOUT_BY_SHAPE[sp.shape] ?? 0));   // 0 = round head, 1 = long pointed snout
         const bodyPath = () => {
           ctx.beginPath();
           ctx.moveTo(nx, noseY);
           const hp = prof.hump ? 0.62 : 0.5;   // ryukin: the back rises steeply behind the head
-          ctx.bezierCurveTo(nx - (prof.snoutDown ? 0.06 * L : 0), -D * (prof.fore ?? (prof.hump ? 0.5 : 0.3)), peakX + 0.26 * L, -D * hp, peakX, -D * hp);
+          ctx.bezierCurveTo(nx - (prof.snoutDown ? 0.06 * L : 0) - pt * 0.17 * L, noseY * pt * 0.7 - D * (prof.fore ?? (prof.hump ? 0.5 : 0.3)) * (1 - 0.5 * pt), peakX + (0.26 - 0.06 * pt) * L, -D * hp, peakX, -D * hp);
           ctx.bezierCurveTo(peakX - 0.26 * L, -D * hp, pX + 0.14 * L, -pd * 0.6, pX, -pd / 2);
           ctx.lineTo(pX, pd / 2);
           if (prof.flatBelly) {
             ctx.bezierCurveTo(pX + 0.2 * L, pd * 0.7, -0.1 * L, D * 0.44, 0.15 * L, D * 0.44);
-            ctx.quadraticCurveTo(nx - 0.04 * L, D * 0.44, nx, noseY);
+            ctx.quadraticCurveTo(nx - (0.04 + 0.1 * pt) * L, D * 0.44 - (D * 0.44 - noseY) * 0.45 * pt, nx, noseY);
           } else {
             ctx.bezierCurveTo(pX + 0.14 * L, pd * 0.6, -0.12 * L, D * 0.5 * b, 0.08 * L, D * 0.5 * b);
-            ctx.bezierCurveTo(0.3 * L, D * 0.5 * b, nx, D * 0.32, nx, noseY);
+            ctx.bezierCurveTo((0.3 - 0.04 * pt) * L, D * 0.5 * b, nx - pt * 0.15 * L, D * 0.32 - (D * 0.32 - noseY) * 0.6 * pt, nx, noseY);
           }
           ctx.closePath();
         };
@@ -18552,6 +18562,31 @@
         setInterval(autoSaveTick, 4000);
         window.addEventListener('pagehide', autoSaveTick);
         document.addEventListener('visibilitychange', () => { if (document.hidden) autoSaveTick(); });
+        // a new release went live while this page stayed open: say so and offer a reload (never reload by itself)
+        (function () {
+          let last = 0, shown = false;
+          const show = (v) => {
+            if (shown || !v || v === window.APP_VERSION) return; shown = true;
+            const bar = document.createElement('div'); bar.id = 'updateBar'; bar.setAttribute('role', 'status');
+            bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 12px;border-radius:14px;background:#0f172a;color:#f8fafc;font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+            const t = document.createElement('span'); t.textContent = L('🔄 새 버전이 나왔어요. 새로고침하면 적용돼요 (지금 수조는 자동 저장돼 있어요).', '🔄 A new version is out. Reload to get it (your tank is auto-saved).', '🔄 新しいバージョンが出ました。再読み込みで反映されます（水槽は自動保存済みです）。');
+            const go = document.createElement('button'); go.type = 'button'; go.id = 'updateReload'; go.textContent = L('새로고침', 'Reload', '再読み込み');
+            go.style.cssText = 'flex:none;border:0;border-radius:10px;padding:8px 12px;background:#22c55e;color:#052e16;font-weight:700;font-size:14px;cursor:pointer';
+            go.addEventListener('click', () => { try { autoSaveTick(); } catch (_) {} location.reload(); });
+            const x = document.createElement('button'); x.type = 'button'; x.id = 'updateLater'; x.textContent = '✕'; x.setAttribute('aria-label', L('나중에', 'Later', 'あとで'));
+            x.style.cssText = 'flex:none;border:0;background:transparent;color:#cbd5e1;font-size:16px;cursor:pointer;padding:6px';
+            x.addEventListener('click', () => bar.remove());
+            bar.append(t, go, x); document.body.appendChild(bar);
+          };
+          const check = () => {
+            if (shown || !/^https?:$/.test(location.protocol) || Date.now() - last < 120000) return; last = Date.now();
+            fetch('/version.json?t=' + last, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && typeof j.v === 'string') show(j.v); }).catch(() => {});
+          };
+          window.__updShow = show;
+          setInterval(check, 600000);
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+          setTimeout(check, 30000);
+        })();
 
         document.getElementById('btnLoadLocal').addEventListener('click', () => {
           try {
