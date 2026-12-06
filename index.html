@@ -10900,7 +10900,7 @@
           let w = canvas.width, h = w / ratio;
           if (h < canvas.height) { h = canvas.height; w = h * ratio; }
           const overX = w - canvas.width, overY = h - canvas.height;
-          fsPanStep(overX, overY);
+          fsPanStep(overX, overY, w, h, canvas.width, canvas.height);
           return { x: -overX * FS_PAN.x, y: -overY * FS_PAN.y, w, h, overX, overY };
         }
         if (fp) {
@@ -11024,10 +11024,61 @@
       const FS_PAN = { x: 0.5, y: 0.4, ax: 0, ay: 0, t: 0, hold: 0 };
       const fsPanPhase = () => { const ph = (p) => Math.acos(Math.max(-1, Math.min(1, 1 - 2 * p))); FS_PAN.ax = ph(FS_PAN.x); FS_PAN.ay = ph(FS_PAN.y); };
       fsPanPhase();
-      function fsPanStep(overX, overY) {
-        const now = performance.now(), dt = FS_PAN.t ? Math.min(100, Math.max(0, now - FS_PAN.t)) : 0;
+      // 🎥 with animals in the tank the filled view follows them instead of sweeping: the tapped animal if there is one, otherwise each
+      // species in turn (the biggest group first, about 25 s each). The camera stays put while the subject is near the middle and only then
+      // eases after it at a capped speed, so a darting fish does not shake the picture. No animals: the slow sweep as before.
+      const FS_FOLLOW = { id: null, until: 0, sx: null, sy: null, picked: false };
+      function fsFollowTarget(now) {
+        const hits = state._fishHits || [];
+        if (!hits.length) return null;
+        let list = null, picked = false;
+        if (state.selectedFishId) {
+          list = state.selectedFishKey ? hits.filter(h => h.key === state.selectedFishKey) : [];
+          if (!list.length) list = hits.filter(h => h.id === state.selectedFishId);
+          picked = list.length > 0;
+        }
+        if (!list || !list.length) {
+          const by = {};
+          hits.forEach(h => { (by[h.id] = by[h.id] || []).push(h); });
+          const ids = Object.keys(by).sort((a, b) => by[b].length - by[a].length || (a < b ? -1 : 1));
+          if (!by[FS_FOLLOW.id]) { FS_FOLLOW.id = ids[0]; FS_FOLLOW.until = now + 25000; }
+          else if (now > FS_FOLLOW.until) { FS_FOLLOW.id = ids[(ids.indexOf(FS_FOLLOW.id) + 1) % ids.length]; FS_FOLLOW.until = now + 25000; }
+          list = by[FS_FOLLOW.id];
+        }
+        let x = 0, y = 0;
+        list.forEach(h => { x += h.x; y += h.y; });
+        return { x: x / list.length, y: y / list.length, picked };
+      }
+      function fsPanStep(overX, overY, w, h, cw, ch) {
+        const now = performance.now(), raw = FS_PAN.t ? Math.max(0, now - FS_PAN.t) : 0, dt = Math.min(100, raw);
         FS_PAN.t = now;
-        if (now < FS_PAN.hold || !dt) return;
+        if (now < FS_PAN.hold || !dt) { FS_FOLLOW.sx = FS_FOLLOW.sy = null; FS_FOLLOW.vx = FS_FOLLOW.vy = 0; return; }
+        const tg = w ? fsFollowTarget(now) : null;
+        if (tg) {
+          const F = FS_FOLLOW, cx = (cw / 2 + overX * FS_PAN.x) / w, cy = (ch / 2 + overY * FS_PAN.y) / h;   // where the view is looking, as a share of the tank
+          const fx = (tg.x + overX * FS_PAN.x) / w, fy = (tg.y + overY * FS_PAN.y) / h, fdt = Math.min(250, raw), a = 1 - Math.exp(-fdt / (tg.picked ? 500 : 2500));   // (on a slow device the camera keeps real time, up to a quarter second a frame)
+          if (F.sx == null) { F.sx = cx; F.sy = cy; }
+          F.sx += (fx - F.sx) * a; F.sy += (fy - F.sy) * a; F.picked = tg.picked;
+          // err in px. Inside the quiet zone the camera coasts to a stop; beyond it, it closes the rest at a capped speed (a little faster when
+          // the subject is far off, e.g. after turning to another species), and the speed itself changes gradually, so it never jerks
+          const ease = (err, dead, over, cur, ax) => {
+            if (over <= 2) { F[ax] = 0; return cur; }
+            const rest = Math.max(0, Math.abs(err) - dead), cap = (tg.picked ? 70 : 28) + Math.min(tg.picked ? 220 : 60, rest * (tg.picked ? 1.2 : 0.3));
+            // by itself the camera stays calm: it drifts to where the group mostly is and lets them swim in and out of view, rather than chase a
+            // quick school up and down a long tank. A tapped animal it really does keep up with
+            const want = Math.sign(err) * Math.min(cap, rest * 1.2);
+            const v0 = F[ax] || 0, dv = (want - v0) * (1 - Math.exp(-fdt / 600)), lim = 300 * fdt / 1000;   // and never changes faster than 300 px/s²
+            F[ax] = v0 + Math.max(-lim, Math.min(lim, dv));
+            const nx = Math.max(0, Math.min(1, cur + F[ax] * fdt / 1000 / over));
+            if (nx === 0 || nx === 1) F[ax] = 0;
+            return nx;
+          };
+          FS_PAN.x = ease((F.sx - cx) * w, cw * (tg.picked ? 0.08 : 0.16), overX, FS_PAN.x, 'vx');
+          FS_PAN.y = ease((F.sy - cy) * h, ch * (tg.picked ? 0.10 : 0.18), overY, FS_PAN.y, 'vy');
+          fsPanPhase();   // the sweep, when it resumes, carries on from here
+          return;
+        }
+        FS_FOLLOW.sx = FS_FOLLOW.sy = null; FS_FOLLOW.vx = FS_FOLLOW.vy = 0;
         if (overX > 2) { FS_PAN.ax += dt * (Math.PI / 110000) * Math.min(1, 700 / overX + 0.3); FS_PAN.x = 0.5 - 0.5 * Math.cos(FS_PAN.ax); }
         if (overY > 2) { FS_PAN.ay += dt * (Math.PI / 90000) * Math.min(1, 700 / overY + 0.3); FS_PAN.y = 0.5 - 0.5 * Math.cos(FS_PAN.ay); }
       }
