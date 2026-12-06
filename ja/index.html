@@ -825,6 +825,11 @@
     body.tank-empty .tank-actions, body.tank-empty .time-bar, body.tank-empty .preview-bar, body.tank-empty .tank-status { display: none !important; }
     .light-btn { cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 800; border: 1px solid rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.1); border-radius: 9px; padding: 4px 8px; min-height: 30px; white-space: nowrap; flex: 0 1 auto !important; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .view-tools .canvas-hint { overflow: hidden; }
+    .view-tools .canvas-hint-text { flex: 0 1000 auto; min-width: 0; }
+    .view-tools .canvas-hint > .light-btn { flex: 0 0 auto !important; max-width: none; }
+    .more-tools-btn { gap: 4px; align-items: center; }
+    /* the row now also holds health and details: below a very wide window the light badge uses its short form (☀️ 70%) so it is never cut */
+    @media (max-width: 1500px) { body.compact .view-tools #lightStatusBadge[data-short] { font-size: 0; } body.compact .view-tools #lightStatusBadge[data-short]::after { content: attr(data-short); font-size: 12px; } }
     @media (max-width: 359px) { .view-tools { gap: 3px; } .view-tools .vt-btn { padding: 3px 4px; min-width: 28px; } }
     @media (max-width: 420px) { .view-tools .vt-txt { display: none; } }   /* phones: icons only, so the light hint keeps its room */
     .light-btn.off { border-color: var(--border); background: transparent; }
@@ -1240,7 +1245,8 @@
     .ts-chem b.warn { color: #fcd34d; } .ts-chem b.bad { color: #fca5a5; }
     .ts-report { flex: 0 0 auto; min-height: 34px; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: #bbf7d0; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .ts-report.warn { color: #fcd34d; border-color: rgba(251, 191, 36, 0.55); } .ts-report.bad { color: #fca5a5; border-color: rgba(248, 113, 113, 0.6); }
-    .tank-status .canvas-detail-btn { position: static; flex: 0 0 auto; }
+    .tank-status .canvas-detail-btn, .view-tools .canvas-detail-btn { position: static; flex: 0 0 auto; }
+    body.tank-empty .view-tools > .ts-report, body.tank-empty .view-tools > #btnTankInfo { display: none !important; }
     .tank-actions { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
     .ta-btn { min-height: 38px; padding: 4px 3px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: #e2e8f0; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ta-btn.feed { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
@@ -1260,7 +1266,7 @@
     /* the simulation tools (care buttons, clock, water values) stay folded behind "시뮬레이션" on every screen; the health badge stays in sight */
     body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
     body.compact:not(.tools-open) .tank-actions, body.compact:not(.tools-open) .tank-status .ts-clock, body.compact:not(.tools-open) .tank-status .ts-chem { display: none; }
-    body.compact:not(.tools-open) .tank-status { justify-content: flex-end; }
+    body.compact:not(.tools-open) .tank-status { display: none; }
     body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
     @media (max-width: 640px) {
       body.compact .hdr-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
@@ -1270,7 +1276,18 @@
       body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnMoreTools):not(.vt-keep) { display: none; }
       body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
       /* while choosing layout items the tank status line steps aside */
-      body.compact.in-shop .tank-status { display: none; }
+      body.compact.in-shop .tank-status, body.compact.in-shop .view-tools > .ts-report, body.compact.in-shop .view-tools > #btnTankInfo { display: none; }
+      /* one row under the tank: undo, redo, pin, light, full screen, health, details, simulation — so details and simulation shrink to icons */
+      body.compact .view-tools > #btnTankInfo { font-size: 0; padding: 3px 6px; min-width: 34px; min-height: 30px; border-radius: 10px; }
+      body.compact .view-tools > #btnTankInfo::before { content: '📋'; font-size: 14px; }
+      body.compact .view-tools > .ts-report { min-height: 30px; padding: 3px 7px; }
+      body.compact .view-tools > #btnMoreTools { padding: 3px 7px; }
+      body.compact .view-tools > #btnMoreTools .mt-txt { display: none; }
+      body.compact .view-tools { gap: 4px; }
+      body.compact .view-tools > .canvas-hint { flex: 0 0 auto; margin-right: auto; overflow: visible; padding: 0; border: 0; background: none; }   /* the light badge is never cut; spare room goes between it and the buttons on the right */
+      body.compact .view-tools > #btnMoreTools { white-space: nowrap; }
+      @media (max-width: 375px) { body.compact .view-tools > button.vt-keep, body.compact .view-tools > button#btnFullTank, body.compact .view-tools > button#btnTankInfo { min-width: 30px; padding: 3px 4px; } body.compact .view-tools > .ts-report, body.compact .view-tools > #btnMoreTools { padding: 3px 5px; } }
+      @media (max-width: 340px) { body.compact .view-tools { gap: 3px; } body.compact .view-tools #lightStatusBadge { padding: 4px 4px; } body.compact .view-tools > button#btnMoreTools { padding: 3px 3px; min-width: 30px; } body.compact .view-tools > .ts-report { font-size: 0; padding: 3px 6px; min-width: 32px; } body.compact .view-tools > .ts-report::before { content: '🩺'; font-size: 14px; } body.compact .view-tools > button.vt-keep, body.compact .view-tools > button#btnFullTank, body.compact .view-tools > button#btnTankInfo { min-width: 31px; padding: 3px 4px; } }
       /* what is in the tank: one line with counts; the chips open on tap */
       body.compact .hs-toggle { flex: 1 1 auto; cursor: pointer; min-height: 30px; align-items: center; }
       body.compact .hs-toggle .hs-caret { display: inline; color: var(--muted); font-size: 12px; }
@@ -1286,13 +1303,10 @@
       body.compact .view-tools > .vt-keep { font-size: 14px; padding: 3px 6px; min-width: 34px; }
       body.compact .view-tools > .vt-keep:disabled { opacity: 0.4; }
       body.compact.tools-open .view-tools { flex-wrap: wrap; row-gap: 5px; }   /* opened: the view tools take a second line */
-      body.compact.tools-open .view-tools > #btnMoreTools { margin-left: auto; }
       /* the first line stays as it is when closed; the extra tools get a line of their own, so nothing jumps when the zoom label changes width */
       body.compact.tools-open .view-tools::after { content: ''; flex: 0 0 100%; order: 4; height: 0; }
       body.compact.tools-open .view-tools > #btnToggleGrid, body.compact.tools-open .view-tools > #btnZoomOut, body.compact.tools-open .view-tools > #btnZoomReset,
       body.compact.tools-open .view-tools > #btnZoomIn, body.compact.tools-open .view-tools > #btnNatural, body.compact.tools-open .view-tools > #btnPhoto { order: 5; flex: 1 1 0; min-width: 0; align-self: stretch; white-space: nowrap; }
-      @media (max-width: 380px) { body.compact.tools-open .view-tools > #btnFullTank { order: 5; flex: 1 1 0; min-width: 0; align-self: stretch; } }   /* narrow phones: full screen joins the second line so the first one fits */
-      @media (max-width: 340px) { body.compact.tools-open .view-tools > #btnMoreTools { font-size: 11px; padding-left: 6px; padding-right: 6px; } body.compact.tools-open .view-tools { column-gap: 3px; } }
       body.compact .view-tools #lightStatusBadge[data-short] { font-size: 0; }
       body.compact .view-tools #lightStatusBadge[data-short]::after { content: attr(data-short); font-size: 12px; }
       body.compact .view-tools > #btnPhoto { font-size: 0; }
@@ -2306,11 +2320,21 @@
       </div>
       <div id="exampleBar" class="example-bar" hidden></div>
       <!-- 🐠 tank care area: status, care actions, time and view tools all sit right under the tank -->
+      <div class="view-tools">
+        <span class="canvas-hint"><span id="txtCanvasHint" class="canvas-hint-text">💡 탭해서 선택 · 끌어서 이동</span><button id="lightStatusBadge" class="canvas-light-badge light-btn" type="button">☀️</button></span>
+        <button id="btnToggleGrid" class="vt-btn active" type="button">📐</button>
+        <button id="btnZoomOut" class="vt-btn" type="button">➖</button>
+        <button id="btnZoomReset" class="vt-btn" type="button">100%</button>
+        <button id="btnZoomIn" class="vt-btn" type="button">➕</button>
+        <button id="btnNatural" class="vt-btn" type="button">🌊</button>
+        <button id="btnFullTank" class="vt-btn" type="button">⛶</button>
+        <button id="btnReport" class="ts-report" type="button">🩺</button>
+        <button id="btnTankInfo" class="canvas-detail-btn" type="button">📋 상세</button>
+        <button id="btnMoreTools" class="vt-btn more-tools-btn" type="button" aria-expanded="false">🧪 시뮬레이션 ▾</button>
+      </div>
       <div class="tank-status">
         <button id="simClock" class="ts-clock" type="button">⏱️ Day 1 · 12:00</button>
         <span id="chemSummary" class="ts-chem"></span>
-        <button id="btnReport" class="ts-report" type="button">🩺</button>
-        <button id="btnTankInfo" class="canvas-detail-btn" type="button">📋 상세</button>
       </div>
       <div class="tank-actions">
         <button id="btnFeed" class="ta-btn feed" type="button">🍖 먹이</button>
@@ -2349,16 +2373,6 @@
       </div>
       <div id="photoBar" class="photo-bar" hidden></div>
       <div id="previewBar" class="photo-bar preview-bar" hidden></div>
-      <div class="view-tools">
-        <span class="canvas-hint"><span id="txtCanvasHint" class="canvas-hint-text">💡 탭해서 선택 · 끌어서 이동</span><button id="lightStatusBadge" class="canvas-light-badge light-btn" type="button">☀️</button></span>
-        <button id="btnToggleGrid" class="vt-btn active" type="button">📐</button>
-        <button id="btnZoomOut" class="vt-btn" type="button">➖</button>
-        <button id="btnZoomReset" class="vt-btn" type="button">100%</button>
-        <button id="btnZoomIn" class="vt-btn" type="button">➕</button>
-        <button id="btnNatural" class="vt-btn" type="button">🌊</button>
-        <button id="btnFullTank" class="vt-btn" type="button">⛶</button>
-        <button id="btnMoreTools" class="vt-btn more-tools-btn" type="button" aria-expanded="false">🧪 시뮬레이션 ▾</button>
-      </div>
     </section>
   </div>
 
@@ -2403,7 +2417,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r164</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r165</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2585,7 +2599,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r164';
+    window.APP_VERSION = '2026.12.02-r165';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -17718,7 +17732,7 @@
           const h = document.body.classList.contains('hdr-open'), o = document.body.classList.contains('tools-open');
           const bh = document.getElementById('btnHdrMenu'), bt = document.getElementById('btnMoreTools');
           bh.textContent = h ? '✕' : '☰'; bh.setAttribute('aria-expanded', h); bh.title = FIRST_LOOK ? L('초기화', 'Reset', 'リセット') : L('저장 · 불러오기 · 초기화', 'Save · Load · Reset', '保存・読み込み・リセット'); bh.setAttribute('aria-label', bh.title);
-          bt.textContent = `🧪 ${L('시뮬레이션', 'Simulate', 'シミュ')} ${o ? '▴' : '▾'}`; bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
+          bt.innerHTML = `🧪 <span class="mt-txt">${L('시뮬레이션', 'Simulate', 'シミュ')} </span>${o ? '▴' : '▾'}`; bt.setAttribute('aria-label', L('시뮬레이션', 'Simulate', 'シミュレーション')); bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
         };
         window.__syncCompact = syncCompact;
         // phones: undo / redo / collapse move into the row under the tank, photo joins the folded tools; a wide window gets them back above the tank
