@@ -2418,7 +2418,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r174</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r175</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2600,7 +2600,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r174';
+    window.APP_VERSION = '2026.12.02-r175';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2855,10 +2855,12 @@
         { id: 'qq_bc1000', type: 'canister', name: { ko: 'QQ BC-1000 외부여과기', en: 'QQ BC-1000 Canister', ja: 'QQ BC-1000 外部フィルター' }, lph: 1000, bio: 58, watts: 18, desc: { ko: '3자 이상 대용량 인기 QQ BC-1000', en: 'High-capacity QQ BC-1000 canister', ja: '大型水槽向け大容量QQ BC-1000' } },
         { id: 'eheim_eco300', type: 'canister', name: { ko: '에하임 에코프로 300 (2036)', en: 'Eheim Ecco Pro 300', ja: 'エーハイム エココンフォート 2236' }, lph: 750, bio: 45, watts: 8, desc: { ko: '멀티핸들 저전력 에하임 인기 모델', en: 'Low-wattage Eheim Ecco Pro 300', ja: '省電力で扱いやすいエーハイム人気機' } },
         { id: 'sponge_twin', type: 'sponge', name: { ko: '쌍기 스펀지 여과기 (+기포기)', en: 'Twin Sponge Filter (+Air)', ja: 'ツインスポンジフィルター（エア付）' }, lph: 180, bio: 16, watts: 3, desc: { ko: '치어·새우 안전 + 풍부한 용존산소', en: 'Fry/shrimp safe + high aeration', ja: '稚魚・エビ安全・高酸素供給' } },
+        { id: 'sponge_large', type: 'sponge', name: { ko: '대형 쌍기 스펀지 여과기 (+기포기)', en: 'Large Twin Sponge Filter (+Air)', ja: '大型ツインスポンジフィルター（エア付）' }, lph: 320, bio: 26, watts: 5, desc: { ko: '45~60cm 수조용 · 치어·새우 안전, 물살은 순하게', en: 'For 45–60 cm tanks · fry/shrimp safe, gentle current', ja: '45〜60cm水槽向け・稚魚やエビに安全、水流は穏やか' } },
         { id: 'hob_filter', type: 'hob', name: { ko: '대용량 걸이식 여과기 (HOB)', en: 'High-Flow HOB Filter', ja: '大容量外掛けフィルター' }, lph: 480, bio: 19, watts: 6, desc: { ko: '설치 간편 · 수면 낙차 산소 공급', en: 'Easy hang-on with surface oxygen', ja: '設置簡単・水面落下で酸素供給' } },
         { id: 'internal_side', type: 'internal', name: { ko: '내부 측면 여과기', en: 'Internal Power Filter', ja: '水中側面フィルター' }, lph: 550, bio: 14, watts: 8, desc: { ko: '강력한 직진 수류 · 물리 여과', en: 'Strong directional flow & filtration', ja: '直線水流・物理ろ過に優れる' } },
         { id: 'overhead_box', type: 'overhead', name: { ko: '상면 여과기 (3단 여과박스)', en: '3-Tier Overhead Filter', ja: '3段上部フィルター' }, lph: 750, bio: 48, watts: 12, desc: { ko: '수조 상단 거치 · 산소 포화도 최상', en: 'Top-mounted 3-tray high DO', ja: '上部設置3段・溶存酸素抜群' } },
-        { id: 'sump_system', type: 'sump', name: { ko: '하부 섬프 여과 시스템', en: 'Bottom Sump System', ja: '下部オーバーフロー水槽（サンプ）' }, lph: 1600, bio: 95, watts: 28, desc: { ko: '대형항·과밀항 최상급 생물학적 여과', en: 'Maximum bio-capacity for large tanks', ja: '大型・高過密水槽向け最高峰ろ過' } }
+        { id: 'sump_system', type: 'sump', name: { ko: '하부 섬프 여과 시스템', en: 'Bottom Sump System', ja: '下部オーバーフロー水槽（サンプ）' }, lph: 1600, bio: 95, watts: 28, desc: { ko: '대형항·과밀항 최상급 생물학적 여과', en: 'Maximum bio-capacity for large tanks', ja: '大型・高過密水槽向け最高峰ろ過' } },
+        { id: 'sump_large', type: 'sump', name: { ko: '대형 섬프 여과 시스템 (150cm 이상)', en: 'Large Sump System (150 cm+ tanks)', ja: '大型サンプシステム（150cm以上）' }, lph: 3600, bio: 190, watts: 65, desc: { ko: '초대형 수조용 · 큰 리턴 펌프로 수조 전체를 돌려요', en: 'For very large tanks · a big return pump turns the whole tank over', ja: '超大型水槽向け・大きなリターンポンプで水槽全体を回します' } }
       ];
 
       const CANISTER_INTAKE_OPTS = [
@@ -3744,6 +3746,11 @@
         if (state.plantItems.length && Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(x => x.id === sid)?.cat === 'turtle')) {
           diagnostics.push({ level: 'info', text: `🐢 ${TURTLE_PLANT_TXT.general()}. ${L('넣는다면 아누비아스·자바펀처럼 질긴 활착 수초를 단단히 고정하세요.', 'If you add any, use tough epiphytes such as anubias or java fern, tied down firmly.', '入れるならアヌビアスやミクロソリウムなど丈夫な活着水草をしっかり固定しましょう。')}` });
         }
+        if (flowPat.loop === 'clash') {
+          diagnostics.push({ level: 'warn', text: L(`🌊 마주 보는 물줄기가 수조 가운데에서 부딪혀 순환이 약해져요 (합계 ${circTurnover.toFixed(1)}회/h → 체감 약 ${(circTurnover * flowPat.eff).toFixed(1)}회/h). 출수 방향을 한쪽으로 맞추거나 높이를 다르게 해 보세요.`, `🌊 Opposing streams collide mid-tank and weaken the circulation (total ${circTurnover.toFixed(1)}x/h → felt ≈ ${(circTurnover * flowPat.eff).toFixed(1)}x/h). Aim the outlets the same way round, or set them at different heights.`, `🌊 向かい合う水流が水槽の中央でぶつかり、循環が弱まります（合計 ${circTurnover.toFixed(1)}回/h → 体感 約${(circTurnover * flowPat.eff).toFixed(1)}回/h）。吐出の向きをそろえるか、高さを変えてみてください。`) });
+        } else if (flowPat.dead >= 0.35) {
+          diagnostics.push({ level: 'warn', text: L(`🌊 물줄기가 수조 길이의 약 ${Math.round(flowPat.dead * 100)}%에 닿지 않아 그쪽에 찌꺼기가 쌓여요. 출수구를 긴 쪽으로 향하게 하거나 수류 모터를 더해 보세요.`, `🌊 The streams do not reach about ${Math.round(flowPat.dead * 100)}% of the tank's length, so debris settles there. Aim the outlet along the tank or add a circulation pump.`, `🌊 水流が水槽の長さの約${Math.round(flowPat.dead * 100)}%に届かず、そこにゴミがたまります。吐出を長辺方向へ向けるか、水流ポンプを追加してみてください。`) });
+        }
         if (state.selectedFilterIds.length && (state.filterClog || 0) >= 0.45) {
           diagnostics.push({ level: state.filterClog >= 0.75 ? 'bad' : 'warn', text: L(`🧰 여과기가 막혀 출수량이 ${Math.round((1 - clogF) * 100)}% 줄었어요 (${totalFlowLph}/${ratedFlowLph} L/h). 여과재를 어항 물로 헹궈 주세요.`, `🧰 The filter is clogging: flow is down ${Math.round((1 - clogF) * 100)}% (${totalFlowLph}/${ratedFlowLph} L/h). Rinse the media in tank water.`, `🧰 ろ過器が詰まり、流量が${Math.round((1 - clogF) * 100)}%減っています（${totalFlowLph}/${ratedFlowLph} L/h）。ろ材を飼育水ですすぎましょう。`) });
         }
@@ -4153,8 +4160,8 @@
         if (sp.flowPref === 'low' && (c.circTurnover ?? c.turnover) > 9.5) {
           add('warn', L(`약한 수류 선호 · 현재 수류 ${c.circTurnover ?? c.turnover}회/h로 강함${c.waveLph ? ' (수류 모터 포함 · 세기를 낮추거나 방향을 바꿔 보세요)' : ''}`, `Prefers gentle flow · circulation ${c.circTurnover ?? c.turnover}x/h${c.waveLph ? ' (incl. the pump — turn it down or re-aim it)' : ''}`, `弱い水流を好む · 現在の水流 ${c.circTurnover ?? c.turnover}回/h`));
         }
-        if (sp.flowPref === 'high' && (c.circTurnover ?? c.turnover) < 6) {
-          add('warn', L(`계류성 어종 · 수류 부족 (${c.circTurnover ?? c.turnover}회/h, 권장 6회 이상 · 수류 모터로 보충 가능)`, `Stream fish · flow too weak (${c.circTurnover ?? c.turnover}x/h, 6x+ ideal · a circulation pump can help)`, `渓流魚 · 水流不足（${c.turnover}回/h、6回以上推奨）`));
+        if (sp.flowPref === 'high' && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6) {
+          add('warn', L(`계류성 어종 · 수류 부족 (체감 ${c.effTurnover ?? c.circTurnover ?? c.turnover}회/h, 권장 6회 이상 · 수류 모터로 보충 가능)`, `Stream fish · flow too weak (felt ${c.effTurnover ?? c.circTurnover ?? c.turnover}x/h, 6x+ ideal · a circulation pump can help)`, `渓流魚 · 水流不足（体感 ${c.effTurnover ?? c.circTurnover ?? c.turnover}回/h、6回以上推奨）`));
         }
 
         if (sp.cat === 'axolotl' && sub.id === 'gravel') add('bad', L('굵은 자갈 삼킴 위험 (장폐색)', 'Coarse gravel impaction risk', '大粒砂利の誤飲リスク'));
@@ -4238,7 +4245,7 @@
         if (c.temp < sp.temp[0] || c.temp > sp.temp[1]) {
           needs.push(heaterNeed([sp.temp, ...getOtherStock(sp.id).map(o => o.sp.temp)], c.temp < sp.temp[0]));
         }
-        if (!state.selectedFilterIds.length || (sp.flowPref === 'high' && (c.circTurnover ?? c.turnover) < 6)) {
+        if (!state.selectedFilterIds.length || (sp.flowPref === 'high' && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6)) {
           const n = flowNeed(sp.flowPref === 'high' ? 6 : 5);
           if (n) needs.push(n);
         }
@@ -4251,7 +4258,7 @@
         }
         if (isTurtleSp(sp)) needs.push(...turtleNeeds([sp]));
         const hasPoweredFilter = state.selectedFilterIds.some(id => FILTERS.find(f => f.id === id)?.type !== 'sponge');
-        if (sp.shape === 'shrimp' && hasPoweredFilter && !state.selectedFilterIds.includes('sponge_twin')) {
+        if (sp.shape === 'shrimp' && hasPoweredFilter && !state.selectedFilterIds.some(id => (FILTERS.find(f => f.id === id) || {}).type === 'sponge')) {
           needs.push({ level: 'info', text: L('치비 흡입 방지: 입수구 스펀지 또는 스펀지 여과기 권장', 'Protect shrimplets: intake sponge or sponge filter', '稚エビ吸い込み防止：ストレーナースポンジ推奨'), action: { kind: 'filter', id: 'sponge_twin' } });
         }
         return needs;
@@ -12804,6 +12811,7 @@
       }
       // FLOW PATTERN — every outlet (filter or circulation pump) is a stream. Streams that face each other at the same height
       // cancel where they meet; water that no stream reaches stands still. An overlay of streams, not a fluid simulation.
+      const CANISTER_OUT_NY = { top: 0.14, mid: 0.4, low: 0.64 };   // outlet height as a share of the tank's height
       function flowJets(netL, clogF) {
         const jets = [], Lcm = Math.max(20, getTankDims().w), P = state.filterPositions || {};
         const add = (o) => { if (o.lph > 0) { o.mom = o.mom ?? o.lph; jets.push(o); } };
@@ -12813,7 +12821,7 @@
           const lph = f.lph * clogF, jet = 30 + lph / 6, stir = 26 + lph / 9;   // reach in cm: a nozzle carries further than a waterfall or an air lift
           if (f.type === 'canister') {
             const pos = P[fid] || { intake: 'left_back', outflow: 'left_to_right' };
-            if (pos.outflow === 'left_to_right' || pos.outflow === 'right_to_left') add({ fid, nx: pos.outflow === 'left_to_right' ? 0.03 : 0.97, ny: 0.14, dx: pos.outflow === 'left_to_right' ? 1 : -1, lph, reachCm: jet });
+            if (pos.outflow === 'left_to_right' || pos.outflow === 'right_to_left') add({ fid, nx: pos.outflow === 'left_to_right' ? 0.03 : 0.97, ny: CANISTER_OUT_NY[pos.h] || 0.14, dx: pos.outflow === 'left_to_right' ? 1 : -1, lph, reachCm: jet });
             else add({ fid, nx: pos.outflow === 'rear_left_front' ? 0.25 : 0.75, ny: 0.14, dx: 0, lph, reachCm: stir });   // sprays from the back glass to the front
           } else if (f.type === 'internal') {
             const l = (P.internal_pos || 'right_to_left').startsWith('left');
@@ -13016,7 +13024,7 @@
             ctx.strokeStyle = '#94a3b8';
             ctx.lineWidth = 1;
             for (let k = 0; k < 5; k++) line(intakeX - 4.5, inBot + 1 + k * 3, intakeX + 4.5, inBot + 1 + k * 3);
-            const ny = tank.y + tank.h * 0.14;
+            const ny = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 16, tank.y + tank.h * (CANISTER_OUT_NY[pos.h] || 0.14));   // outlet height: near the surface, mid-water or low
             const dir = outX < tank.x + tank.w / 2 ? 1 : -1;
             ctx.strokeStyle = 'rgba(56, 189, 248, 0.95)';
             ctx.lineWidth = 4;
@@ -14375,7 +14383,7 @@
           title: { ko: '구피·플래티·몰리 새끼 낳는 어항', en: 'Guppies, platies & mollies — a breeding first tank', ja: 'グッピー・プラティ・モーリーの繁殖水槽' },
           desc: { ko: '번식이 쉽고 온순한 난태생어 어항입니다. 플래티·몰리는 이끼와 찌꺼기도 조금씩 먹고, 촘촘한 수초가 갓 태어난 새끼의 은신처가 돼요. 약알칼리 물을 좋아해 강모래를 깔았어요.', en: 'Gentle, easy-breeding livebearers. Platies and mollies graze some algae and leftovers, and dense plants hide the newborns. River sand keeps the water slightly alkaline, as they like.', ja: '繁殖が簡単でおとなしい卵胎生魚の水槽。プラティ・モーリーはコケや残り餌も少し食べ、茂った水草が稚魚の隠れ家に。弱アルカリを好むので川砂を使用。' },
           tips: { ko: ['금방 늘어나니 암수를 나누거나 수컷 1 : 암컷 2~3로', '모스·혼와트·부상초를 넉넉히 두면 새끼가 많이 살아남아요', '스펀지 여과기는 새끼가 빨려 들어가지 않아요'], en: ['They multiply fast — separate the sexes or keep 1 male to 2–3 females', 'Plenty of moss, hornwort and floaters means more fry survive', 'A sponge filter won\'t suck in the fry'], ja: ['すぐ増えるので雌雄を分けるか オス1：メス2〜3に', 'モス・マツモ・浮草を多めにすると稚魚が生き残る', 'スポンジフィルターは稚魚を吸い込まない'] },
-          cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
           hard: [['dw_branch', 'M', 0.382], ['st_river', 'S', 0.3]],
           plants: [['pl_moss', 'S', 0.4], ['pl_anubias', 'M', 0.3], ['pl_hornwort', 'M', 0.04, 0.14], ['pl_water_sprite', 'M', 0.86, 0.95], ['pl_frogbit', 'S', 0.66], ['pl_salvinia', 'S', 0.78]],
           fish: { tr_guppy_fancy: 6, tr_platy: 4, tr_black_molly: 3 }
@@ -14398,7 +14406,7 @@
           title: { ko: '베타 + 안시 잔잔한 어항', en: 'Betta with bristlenose plecos — a calm tank', ja: 'ベタ＋ブッシープレコの静かな水槽' },
           desc: { ko: '라비린스 기관으로 공기를 들이마시는 베타는 물살이 약한 어항을 좋아해요. 벽면 이끼는 안시가 청소하고, 유목과 산란통을 넣어 안시 번식도 경험할 수 있어요.', en: 'Bettas breathe air with their labyrinth organ and like gentle water. Bristlenose plecos clean the glass, and wood plus a breeding cave let them breed.', ja: 'ラビリンス器官で空気を吸うベタは弱い水流を好みます。壁面のコケはブッシープレコが掃除し、流木と産卵筒で繁殖も体験できます。' },
           tips: { ko: ['베타 수컷은 수컷끼리 함께 기를 수 없어요(1마리만)', '스펀지 여과기로 물살을 약하게', '안시는 유목을 갉아 먹으니 유목을 꼭 넣어 주세요'], en: ['Only one male betta per tank', 'Sponge filter keeps the flow gentle', 'Plecos rasp on wood — include driftwood'], ja: ['ベタのオス同士は一緒に飼えない（1匹だけ）', 'スポンジフィルターで水流を弱く', 'プレコは流木をかじるので流木を必ず'] },
-          cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'island', substrateShapeCm: 3, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_27', lightId: 'wrgb_plant', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'island', substrateShapeCm: 3, selectedFilterIds: ['sponge_large'], heaterId: 'heater_27', lightId: 'wrgb_plant', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
           hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'M', 0.15]],
           plants: [['pl_anubias', 'M', 0.7], ['pl_javafern', 'M', 0.5], ['pl_crypto', 'M', 0.82, 0.9], ['pl_water_sprite', 'M', 0.95], ['pl_frogbit', 'S', 0.4], ['pl_salvinia', 'S', 0.62]],
           fish: { tr_betta: 1, tr_ancistrus: 2 }
@@ -14455,7 +14463,7 @@
           title: { ko: '아피스토그라마 블랙워터 브리딩', en: 'Apistogramma blackwater breeding tank', ja: 'アピストグラマのブラックウォーター繁殖水槽' },
           desc: { ko: '아피스토는 알과 새끼를 부부가 지키는 모습을 볼 수 있는 소형 시클리드예요. 흡착소일로 낮은 pH의 연수를 만들고, 은신처와 산란 동굴을 여러 개 둬 수컷 1 : 암컷 2로 길러요.', en: 'Apistogramma pairs guard their eggs and young — great to watch. Adsorbing soil makes soft, low-pH water; several caves and hides suit one male with two females.', ja: 'アピストは卵と稚魚をペアで守る姿が見られる小型シクリッド。吸着系ソイルで低pHの軟水にし、隠れ家と産卵用の洞窟を複数置いて オス1：メス2で。' },
           tips: { ko: ['RO수를 섞어 경도를 낮추면 산란이 잘 돼요', '알몬드 잎·낙엽을 넣으면 물이 갈색으로 물들어요(pH도 조금 내려가요)', '치어에게는 브라인슈림프 유생을'], en: ['Mixing in RO water lowers hardness and helps spawning', 'Catappa leaves and leaf litter stain the water brown (and lower pH a little)', 'Feed fry newly hatched brine shrimp'], ja: ['RO水を混ぜて硬度を下げると産卵しやすい', 'マジックリーフや落ち葉を入れると水が茶色に染まります（pHも少し下がります）', '稚魚にはブラインシュリンプ幼生を'] },
-          cfg: { tankPresetId: 'tank60', substrateId: 'adsorp_soil', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          cfg: { tankPresetId: 'tank60', substrateId: 'adsorp_soil', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
           hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'S', 0.52], ['dw_mangrove', 'M', 0.72], ['bio_coconut', 'S', 0.88], ['bio_pebbles', 'S', 0.24]],
           plants: [['pl_javafern', 'M', 0.14], ['pl_crypto_parva', 'S', 0.28, 0.44], ['pl_bolbitis', 'M', 0.88], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.5]],
           fish: { tr_apisto_agassizii: 3, tr_pygmy_cory: 6 }
@@ -14477,7 +14485,7 @@
           title: { ko: '대형어 6자 섬프 수조 — 모토로 가오리', en: '180cm sump tank — motoro stingrays', ja: '180cm サンプ水槽 — モトロ（淡水エイ）' },
           desc: { ko: '바닥을 기는 담수 가오리는 최소 4자, 다 자라면 6자 이상의 수조와 강력한 섬프 여과가 필요해요. 먹이와 배설이 많아 수질 부하 관리가 핵심이에요. 실버 아로와나처럼 90cm까지 크는 대형어는 이보다 훨씬 큰 수조가 필요해, 생물 추가에서 넣으면 수조 크기 경고가 나와요.', en: 'Bottom-gliding stingrays need at least 120cm — 180cm+ once grown — and strong sump filtration; heavy feeding and waste make water-load control the key. Giants like the silver arowana (up to 90cm) need far more room, and the app warns about tank size if you add one.', ja: '底を這う淡水エイには最低120cm、成長後は180cm以上の水槽と強力なサンプろ過が必要。餌と排泄が多く水質負荷の管理が鍵。90cmまで育つシルバーアロワナなどの大型魚はさらに大きな水槽が必要で、追加すると水槽サイズの警告が出ます。' },
           tips: { ko: ['가오리는 고운 모래 바닥, 날카로운 돌·장식은 피해요', '꼬리 가시에 독이 있으니 손 넣을 때 조심', '먹이 후 찌꺼기는 바로 치우고 주 2회 대량 환수'], en: ['Fine sand for the rays; no sharp stones or decor', 'The tail spine is venomous — careful with your hands', 'Clear leftovers after each meal; big water changes twice a week'], ja: ['エイには細かい砂、尖った石や飾りは避ける', '尾の棘に毒があるので手を入れる時は注意', '給餌後の残りはすぐ除去、週2回の大量換水'] },
-          cfg: { tankPresetId: 'custom', customW: 180, customD: 75, customH: 60, substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, selectedFilterIds: ['sump_system'], heaterId: 'heater_27', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair2000sb', liquidFert: false },
+          cfg: { tankPresetId: 'custom', customW: 180, customD: 75, customH: 60, substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, selectedFilterIds: ['sump_large'], heaterId: 'heater_27', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair2000sb', liquidFert: false },
           hard: [['dw_log', 'L', 0.78]],
           plants: [],
           fish: { tr_motoro_ray: 2 }
@@ -16786,6 +16794,12 @@
                             ${CANISTER_OUTFLOW_OPTS.map(o => `<option value="${o.id}" ${pos.outflow === o.id ? 'selected' : ''}>${loc(o.label)}</option>`).join('')}
                           </select>
                         </div>
+                        <div class="field">
+                          <label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label>
+                          <select data-canister-height="${fid}">
+                            ${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(pos.h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}
+                          </select>
+                        </div>
                       </div>
                     </div>
                   `;
@@ -17937,6 +17951,7 @@
 
         tabContent.addEventListener('change', (e) => {
           if (e.target.dataset.canisterIntake) { ensureCanisterPosKey(e.target.dataset.canisterIntake).intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.dataset.canisterHeight) { ensureCanisterPosKey(e.target.dataset.canisterHeight).h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
           if (e.target.dataset.canisterOutflow) { ensureCanisterPosKey(e.target.dataset.canisterOutflow).outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
           if (e.target.id === 'selSpongePos') { state.filterPositions.sponge_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
           if (e.target.id === 'selHobPos') { state.filterPositions.hob_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
