@@ -1255,6 +1255,12 @@
     .view-tools { display: flex; align-items: center; gap: 5px; margin-top: 6px; min-width: 0; }
     /* phones: the first screen shows the tank and the two main buttons; save / load and the care and view tools open on request */
     .hdr-menu-btn, .more-tools-btn { display: none; }
+    body.autosave-only #btnSaveLocal, body.autosave-only #btnLoadLocal, body.autosave-only #btnAutoSave { display: none !important; }
+    /* the simulation tools (care buttons, clock, water values) stay folded behind "시뮬레이션" on every screen; the health badge stays in sight */
+    body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
+    body.compact:not(.tools-open) .tank-actions, body.compact:not(.tools-open) .tank-status .ts-clock, body.compact:not(.tools-open) .tank-status .ts-chem { display: none; }
+    body.compact:not(.tools-open) .tank-status { justify-content: flex-end; }
+    body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
     @media (max-width: 640px) {
       body.compact .hdr-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
       body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
@@ -2396,7 +2402,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r157</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r158</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2578,7 +2584,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r157';
+    window.APP_VERSION = '2026.12.02-r158';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3224,6 +3230,9 @@
       // =========================================================================
       // 5. APPLICATION STATE
       // =========================================================================
+      // The first look a visitor gets: a finished example tank, shown in the natural view with the light on, the simulation tools folded
+      // away, and everything auto-saved (no save / load buttons).  (The test builds switch this off so older tests keep their bare start.)
+      const FIRST_LOOK = true;
       const state = {
         lang: (() => { try {
           // 언어 기본값: ?lang= > 직접 고른 언어(aq_lang) > 언어별 주소(/en/, /ja/ 사본의 data-page-lang) > 브라우저 언어(ko/ja/en, 그 외 en). 검색·광고 로봇은 한국어
@@ -3299,6 +3308,7 @@
         lastRealTs: 0,
         cycleMaturity: 100,
         nightMode: false,       // lights switched off by hand (ignores the timer)
+        lightChosen: !FIRST_LOOK,   // false until the light mode is picked by hand: the tank is shown lit at any hour, while plants and algae are still worked out on the timer's hours
         lightForceOn: false,    // lights switched on by hand (ignores the timer)
         showGrid: true,
         zoom: 1.0,
@@ -3654,7 +3664,7 @@
         // in real time the light follows its timer (on 09:00–17:00), so a night visit shows the tank after lights-out
         const lh = lightHourAt(tankHours());
         const timerOff = state.realTime && !isTankEmpty() && (lh < PHOTO_ON || lh >= PHOTO_OFF);
-        const isLightActuallyOn = !state.nightMode && light.id !== 'off' && (state.lightForceOn || !timerOff);
+        const isLightActuallyOn = !state.nightMode && light.id !== 'off' && (state.lightForceOn || !state.lightChosen || !timerOff);
         const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0);
         // a pump aimed near the surface ripples it and adds oxygen; a deep one mostly moves water around
         const surfaceAgitation = Math.min(2.9, turnover * 0.24 + (waveLph / netL) * 0.1 * (1.3 - Math.min(1, state.wavePump?.depth ?? 0.35)));
@@ -11112,7 +11122,7 @@
         if (overX > 2) { FS_PAN.ax += dt * (Math.PI / 110000) * Math.min(1, 700 / overX + 0.3); FS_PAN.x = 0.5 - 0.5 * Math.cos(FS_PAN.ax); }
         if (overY > 2) { FS_PAN.ay += dt * (Math.PI / 90000) * Math.min(1, 700 / overY + 0.3); FS_PAN.y = 0.5 - 0.5 * Math.cos(FS_PAN.ay); }
       }
-      let NATURAL = (() => { try { return localStorage.getItem('aq_view') === 'natural'; } catch (_) { return false; } })();
+      let NATURAL = (() => { try { const v = localStorage.getItem('aq_view'); return v === 'natural' || (FIRST_LOOK && v !== 'classic'); } catch (_) { return FIRST_LOOK; } })();   // on unless switched off
       const NV = { tile: null, sub: new Map(), layer: null, q: 1, ema: 0, n: 0 };
       // natural view adapts to the device: when frames get slow, the costliest extra (lighting the front plants on their own layer) is dropped;
       // it comes back once there is room again. Fast / GPU-drawn canvases keep everything.
@@ -15516,11 +15526,12 @@
           document.getElementById('txtLightTitle').textContent = L('💡 조명', '💡 Lights', '💡 照明');
           ['lightModeSeg', 'txtLightMode', 'rngLightQuick'].forEach(id => { document.getElementById(id).hidden = none; });
           document.querySelectorAll('#lightBar .lb-row').forEach(r => { r.hidden = none; });
-          const mode = state.nightMode ? 'off' : (state.lightForceOn ? 'on' : 'auto');
+          const mode = state.nightMode ? 'off' : (state.lightForceOn || !state.lightChosen ? 'on' : 'auto');
           const lbl = { auto: L('⏰ 타이머', '⏰ Timer', '⏰ タイマー'), on: L('💡 켜기', '💡 On', '💡 点灯'), off: L('🌙 끄기', '🌙 Off', '🌙 消灯') };
           document.querySelectorAll('#lightModeSeg [data-light-mode]').forEach(b => { const m = b.dataset.lightMode; b.textContent = lbl[m]; b.classList.toggle('on', m === mode); b.setAttribute('aria-checked', m === mode ? 'true' : 'false'); b.setAttribute('role', 'radio'); });
           document.getElementById('txtLightMode').textContent = mode === 'auto'
             ? L(`${PHOTO_ON}:00–${PHOTO_OFF}:00에 자동으로 켜지고 꺼져요`, `Turns on at ${PHOTO_ON}:00 and off at ${PHOTO_OFF}:00 by itself`, `${PHOTO_ON}:00–${PHOTO_OFF}:00に自動で点灯・消灯`)
+            : !state.lightChosen ? L(`언제 들어와도 밝게 보여요 · 수초·이끼 계산은 하루 ${PHOTO_OFF - PHOTO_ON}시간 점등 기준이에요`, `Shown lit at any hour · plants and algae are worked out for ${PHOTO_OFF - PHOTO_ON} hours of light a day`, `いつ開いても明るく表示 · 水草とコケの計算は1日${PHOTO_OFF - PHOTO_ON}時間点灯が基準です`)
             : mode === 'on' ? L('점등 시간 밖에도 계속 켜져 있어요 · 감상이 끝나면 ⏰ 타이머로 돌려 주세요', 'Stays on outside the timer · switch back to ⏰ Timer when you are done', '点灯時間外も点いたまま · 見終わったら⏰ タイマーへ')
             : L('다시 바꿀 때까지 꺼져 있어요', 'Stays off until you change it', '変えるまで消灯したまま');
           const rq = document.getElementById('rngLightQuick'); if (document.activeElement !== rq) rq.value = state.lightBrightness;
@@ -16405,7 +16416,7 @@
         state.waterLevel = 1;
         state.roomTemp = 21;
         state.liquidFert = false;
-        state.nightMode = false; state.lightForceOn = false;
+        state.nightMode = false; state.lightForceOn = false; state.lightChosen = !FIRST_LOOK;
         state.wiringMode = 'off';
         state.wiringAuto = false;
         state.wiringUserOff = false;
@@ -16446,7 +16457,7 @@
       // It stays "the example" — not auto-saved, with a line under the tank for swapping it — until the visitor changes something in it.
       let exampleSig = null;
       function exampleSigNow() {
-        return JSON.stringify([state.tankPresetId, state.customW, state.customD, state.customH, state.substrateId, state.selectedFilterIds, state.heaterId, state.lightId, state.co2Mode,
+        return JSON.stringify([state.tankPresetId, state.customW, state.customD, state.customH, state.substrateId, state.selectedFilterIds, state.heaterId, state.lightId, state.co2Mode, state.lightChosen, state.nightMode, state.lightForceOn, state.lightBrightness, state.waterLevel,
           state.hardscapeItems.map(i => [i.id, i.size, i.nx, i.ny]), state.plantItems.map(i => [i.id, i.nx, i.ny]), state.stockCounts]);
       }
       function isExampleTank() {
@@ -16457,8 +16468,6 @@
         applySetupPreset('starter', true);
         markSetup();   // set up "now": its clock follows the wall clock, as when a setup is applied by hand
         recalcAndRenderAll(true);
-        // a first look should not be a dark tank: outside the light timer's hours the light is switched on by hand (the 💡 button puts it back on the timer)
-        if (!state.computed.isLightActuallyOn) { state.lightForceOn = true; recalcAndRenderAll(true); }
         exampleSig = exampleSigNow();
       }
       function updateExampleBar() {
@@ -17351,7 +17360,7 @@
         });
         document.getElementById('lightModeSeg').addEventListener('click', (e) => {
           const m = e.target.closest('[data-light-mode]')?.dataset.lightMode; if (!m) return;
-          state.lightForceOn = m === 'on'; state.nightMode = m === 'off';
+          state.lightForceOn = m === 'on'; state.nightMode = m === 'off'; state.lightChosen = true;
           recalcAndRenderAll(false);
           showToast(m === 'on' ? L('💡 조명을 직접 켰어요 · 점등 시간과 상관없이 켜져 있어요 (오래 켜 두면 이끼가 늘어요)', '💡 Lights on by hand · they stay on outside the timer (long hours grow algae)', '💡 手動で点灯 · 点灯時間に関係なく点いています（長時間はコケが増えます）')
             : m === 'off' ? L('🌙 조명을 직접 껐어요 · 다시 켤 때까지 꺼져 있어요', '🌙 Lights off by hand · they stay off until you change it', '🌙 手動で消灯 · 変えるまで消えています')
@@ -17650,6 +17659,7 @@
         }));
         document.getElementById('btnTheme').addEventListener('click', () => setTheme(currentTheme() === 'light' ? 'dark' : 'light', true));
         // phones: save / load sit behind ☰, care and view tools behind "시뮬레이션" (the tools choice is remembered)
+        if (FIRST_LOOK) document.body.classList.add('autosave-only');
         if (COMPACT_HOME) {
           document.body.classList.add('compact');
           try { if (localStorage.getItem('aq_tools_open') === '1') document.body.classList.add('tools-open'); } catch (err) {}
@@ -17658,7 +17668,7 @@
         const syncCompact = () => {
           const h = document.body.classList.contains('hdr-open'), o = document.body.classList.contains('tools-open');
           const bh = document.getElementById('btnHdrMenu'), bt = document.getElementById('btnMoreTools');
-          bh.textContent = h ? '✕' : '☰'; bh.setAttribute('aria-expanded', h); bh.title = L('저장 · 불러오기 · 초기화', 'Save · Load · Reset', '保存・読み込み・リセット'); bh.setAttribute('aria-label', bh.title);
+          bh.textContent = h ? '✕' : '☰'; bh.setAttribute('aria-expanded', h); bh.title = FIRST_LOOK ? L('초기화', 'Reset', 'リセット') : L('저장 · 불러오기 · 초기화', 'Save · Load · Reset', '保存・読み込み・リセット'); bh.setAttribute('aria-label', bh.title);
           bt.textContent = `🧪 ${L('시뮬레이션', 'Simulate', 'シミュ')} ${o ? '▴' : '▾'}`; bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
         };
         window.__syncCompact = syncCompact;
@@ -17730,7 +17740,7 @@
         document.getElementById('btnResetTank').addEventListener('click', () => {
           const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
             'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
-            'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'nightMode', 'lightForceOn', 'zoom', 'wavePumpId', 'wavePump'];
+            'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'nightMode', 'lightForceOn', 'lightChosen', 'zoom', 'wavePumpId', 'wavePump'];
           const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
           setEmptyTank();
           startDismissed = false;
@@ -17830,7 +17840,7 @@
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, substrateShape: state.substrateShape, substrateShapeCm: state.substrateShapeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, roomTemp: state.roomTemp, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightForceOn: state.lightForceOn, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightChosen: state.lightChosen, lightForceOn: state.lightForceOn, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               });
@@ -17860,6 +17870,7 @@
       // auto-save is on by default for a browser that has nothing saved yet; one that already holds a hand-saved setup keeps it off
       // (so that setup is never overwritten without being asked). '1' / '0' is the stored choice.
       function autoSaveOn() {
+        if (FIRST_LOOK) return true;   // one tank, always kept: the save / load / auto-save buttons are gone until there are several tanks to keep
         try {
           let v = localStorage.getItem('aq_autosave');
           if (v !== '1' && v !== '0') {
@@ -17877,9 +17888,10 @@
         if (isTankEmpty() && !has) return;   // nothing worth keeping yet
         if (!saveSetupNow()) return;
         try {
-          if (!isTankEmpty() && localStorage.getItem('aq_autosave_auto') === '1' && !localStorage.getItem('aq_autosave_told')) {
+          if (!isTankEmpty() && (FIRST_LOOK || localStorage.getItem('aq_autosave_auto') === '1') && !localStorage.getItem('aq_autosave_told')) {
             localStorage.setItem('aq_autosave_told', '1');
-            showToast(L('⟳ 자동 저장 중이에요 · 이 브라우저에만 저장되고, "자동저장" 버튼으로 끌 수 있어요', '⟳ Auto-saving in this browser only · the "Auto" button turns it off', '⟳ 自動保存中 · このブラウザにだけ保存され、「自動」ボタンでオフにできます'));
+            if (FIRST_LOOK) showToast(L('⟳ 바꾼 내용은 이 브라우저에 자동으로 저장돼요 · 다음에 열면 그대로 이어져요', '⟳ Your changes are saved in this browser by themselves · next time it opens as you left it', '⟳ 変更はこのブラウザに自動保存されます · 次に開くとそのまま続きます'), 'ok');
+            else showToast(L('⟳ 자동 저장 중이에요 · 이 브라우저에만 저장되고, "자동저장" 버튼으로 끌 수 있어요', '⟳ Auto-saving in this browser only · the "Auto" button turns it off', '⟳ 自動保存中 · このブラウザにだけ保存され、「自動」ボタンでオフにできます'));
           }
         } catch (_) {}
       }
@@ -18120,6 +18132,7 @@
         Object.assign(state, data);
         if (!data.fishAge) { state.fishAge = {}; state._legacyAdult = true; }
         if (data.setupClockH == null) state.setupClockH = 0;   // older saves: tank hour = light hour
+        if (data.lightChosen == null) state.lightChosen = !FIRST_LOOK || !!(data.nightMode || data.lightForceOn);   // older saves: on / off by hand counts as chosen, the timer does not
         syncPhoto();   // saves from before growth: keep those animals full-grown
         if (!('nitrate' in data)) {
           const empty = !(data.hardscapeItems || []).length && !(data.plantItems || []).length && !Object.values(data.stockCounts || {}).some(n => n > 0);
@@ -18147,7 +18160,7 @@
         bindShare(); bindList();
         document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
         document.getElementById('exampleBar').addEventListener('click', handleExampleBarClick);
-        if (!restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }
+        if (FIRST_LOOK && !restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }
         document.getElementById('shopView').addEventListener('click', handleGuideClick);
         recalcAndRenderAll(true);
         renderLogs();
