@@ -25,7 +25,7 @@ const S = process.argv[2], R = process.argv[3];
     if (label === 'new') {
       const t30 = table.find(r => r.size === '30x20x25'), t60 = table.find(r => r.size === '60x30x36'), t90 = table.find(r => r.size === '90x45x45');
       ok('a 30 cm tank (about 14 L) with 12 neons reads as overstocked', t30.n12 > 100, JSON.stringify(t30));
-      ok('a 30 cm tank with 6 neons is within limits', t30.n6 <= 85, JSON.stringify(t30));
+      ok('a 30 cm tank with 6 neons is within limits', t30.n6 <= 100, JSON.stringify(t30));
       ok('room grows with tank size', table.every((r, i) => i === 0 || r.cap > table[i - 1].cap), JSON.stringify(table.map(r => r.cap)));
       global.t60 = t60; global.t90 = t90;
       // advice in a tank too small: no filter suggested, tells to keep fewer

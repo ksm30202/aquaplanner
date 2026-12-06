@@ -3,11 +3,11 @@
 import os, re
 os.chdir('/home/user/aquaplanner')
 src = open('index.html', encoding='utf-8').read()
-KO_T = '수조다 | 어항 레이아웃·물고기 생태 시뮬레이터'
-KO_D = '수초·유목 배치와 물고기·새우·거북이 궁합, 수온·pH, 여과, 전기세까지 미리 계산하는 무료 어항 설계 도구.'
+KO_T = '수조다 | 어항·수조 시뮬레이터 – 레이아웃과 물고기 궁합 미리보기'
+KO_D = '무료 어항·수조 시뮬레이터. 수초·유목 레이아웃을 꾸미고 물고기·새우·거북이 합사 궁합, 수온·pH, 여과, 전기세를 사기 전에 미리 확인하세요.'
 L = {
- 'en': ('Sujoda | Aquarium Layout &amp; Fish Ecosystem Simulator', 'A free aquarium planner: lay out plants and driftwood, check fish, shrimp and turtle compatibility, and work out temperature, pH, filtration and electricity cost before you buy.', 'Sujoda'),
- 'ja': ('スジョダ | 水槽レイアウト＆魚類生態シミュレーター', '水草・流木の配置、魚・エビ・カメの相性、水温・pH、ろ過、電気代まで事前に計算できる無料の水槽設計ツール。', 'スジョダ'),
+ 'en': ('Sujoda | Aquarium Simulator &amp; Tank Planner – Layout and Fish Compatibility', 'A free aquarium simulator and tank planner: lay out plants and driftwood, check fish, shrimp and turtle compatibility, and work out temperature, pH, filtration and electricity cost before you buy.', 'Sujoda'),
+ 'ja': ('スジョダ | 水槽シミュレーター – レイアウトと魚の相性チェック', '無料の水槽シミュレーター。水草・流木のレイアウトを作り、魚・エビ・カメの混泳相性、水温・pH、ろ過、電気代を買う前に確認できます。', 'スジョダ'),
 }
 for lang, (title, desc, name) in L.items():
     s = src
