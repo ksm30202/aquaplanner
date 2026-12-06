@@ -1270,8 +1270,13 @@
       body.compact .view-tools > .vt-keep { font-size: 14px; padding: 3px 6px; min-width: 34px; }
       body.compact .view-tools > .vt-keep:disabled { opacity: 0.4; }
       body.compact.tools-open .view-tools { flex-wrap: wrap; row-gap: 5px; }   /* opened: the view tools take a second line */
-      body.compact.tools-open .view-tools .canvas-hint { flex: 1 0 auto; }
       body.compact.tools-open .view-tools > #btnMoreTools { margin-left: auto; }
+      /* the first line stays as it is when closed; the extra tools get a line of their own, so nothing jumps when the zoom label changes width */
+      body.compact.tools-open .view-tools::after { content: ''; flex: 0 0 100%; order: 4; height: 0; }
+      body.compact.tools-open .view-tools > #btnToggleGrid, body.compact.tools-open .view-tools > #btnZoomOut, body.compact.tools-open .view-tools > #btnZoomReset,
+      body.compact.tools-open .view-tools > #btnZoomIn, body.compact.tools-open .view-tools > #btnNatural, body.compact.tools-open .view-tools > #btnPhoto { order: 5; flex: 1 1 0; min-width: 0; align-self: stretch; white-space: nowrap; }
+      @media (max-width: 380px) { body.compact.tools-open .view-tools > #btnFullTank { order: 5; flex: 1 1 0; min-width: 0; align-self: stretch; } }   /* narrow phones: full screen joins the second line so the first one fits */
+      @media (max-width: 340px) { body.compact.tools-open .view-tools > #btnMoreTools { font-size: 11px; padding-left: 6px; padding-right: 6px; } body.compact.tools-open .view-tools { column-gap: 3px; } }
       body.compact .view-tools #lightStatusBadge[data-short] { font-size: 0; }
       body.compact .view-tools #lightStatusBadge[data-short]::after { content: attr(data-short); font-size: 12px; }
       body.compact .view-tools > #btnPhoto { font-size: 0; }
@@ -2225,7 +2230,7 @@
           <div class="brand-icon"><img src="img/logo.svg" alt="" width="40" height="40"></div>
           <div class="brand-text">
             <h1 class="brand-title"><span id="txtBrandName">수조다</span><span id="txtBrandTitle" class="sr-only">어항 레이아웃 & 물고기 생태 시뮬레이터</span></h1>
-            <div class="brand-meaning"><span id="txtBrandMeaning">수조를 다 담다</span><span id="txtBrandMeaning2" class="bm-more"> · 어항 설계 시뮬레이터</span></div>
+            <div class="brand-meaning"><span id="txtBrandMeaning">어항 시뮬레이터</span><span id="txtBrandMeaning2" class="bm-more"> · 수조를 다 담다</span></div>
             <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · {N}종 생물 · 질소 사이클 & 이끼 관리</div>
           </div>
           <span class="app-topbar">
@@ -2381,7 +2386,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r154</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r155</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2563,7 +2568,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r154';
+    window.APP_VERSION = '2026.12.02-r155';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -15534,8 +15539,8 @@
         updateAutoSaveButton();
         updateThemeButton();
         document.getElementById('txtBrandName').textContent = L('수조다', 'Sujoda', 'Sujoda');
-        document.getElementById('txtBrandMeaning').textContent = L('수조를 다 담다', 'all-in-one tank', '水槽をまるごと');
-        document.getElementById('txtBrandMeaning2').textContent = L(' · 어항 설계 시뮬레이터', ' · aquarium planner & simulator', ' · 水槽設計シミュレーター');
+        document.getElementById('txtBrandMeaning').textContent = L('어항 시뮬레이터', 'aquarium simulator', '水槽シミュレーター');
+        document.getElementById('txtBrandMeaning2').textContent = L(' · 수조를 다 담다', ' · all-in-one tank', ' · 水槽をまるごと');
         document.getElementById('txtAutoSaveTitle').textContent = L('⟳ 자동 저장 켜기', '⟳ Turn on auto-save', '⟳ 自動保存をオン');
         document.getElementById('btnAutoSaveCancel').textContent = L('취소', 'Cancel', 'キャンセル');
         document.getElementById('btnAutoSaveOn').textContent = L('주의 사항 확인, 켜기', 'Got it, turn on', '確認してオン');
