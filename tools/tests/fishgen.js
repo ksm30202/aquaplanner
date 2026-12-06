@@ -92,7 +92,7 @@ const CSS = '.ft{width:100%;border-collapse:collapse;font-size:.92rem}.ft th,.ft
       const tags = [...card.matchAll(/<span class="tag">(.*?)<\/span>/g)].map(m => m[1]), tips = [...card.matchAll(/<li>(.*?)<\/li>/g)].map(m => m[1]);
       const flow = [...card.matchAll(/<dd>(.*?)<\/dd>/g)].map(m => m[1])[3] || '';
       // pairs the simulator's check lets through but that are commonly advised against: not recommended on the pages
-      const isShrimp = (x) => x.shape === 'shrimp', avoid = (a, b) => (a.id === 'tr_betta' && (['guppy', 'gourami', 'angel', 'betta'].includes(b.shape) || isShrimp(b))) || (isShrimp(a) && (b.sizeCm > 5.5 || b.diet === 'carnivore'));
+      const isShrimp = (x) => x.shape === 'shrimp', avoid = (a, b) => (a.id === 'tr_betta' && (['guppy', 'gourami', 'angel', 'betta'].includes(b.shape) || isShrimp(b))) || (isShrimp(a) && b.shape !== 'cory' && b.id !== 'tr_kuhli' && b.diet !== 'herbivore' && (b.sizeCm > 5.5 || b.diet === 'carnivore'));
       d.good = d.good.filter(x => !avoid(s, x) && !avoid(x, s));
       const good = pick(d.good, 8), bad = pick(d.bad.slice().sort((a, b) => (a.lvl === 'bad' ? 0 : 1) - (b.lvl === 'bad' ? 0 : 1)), 6);
       const link = (x) => `<a href="${SLUG[x.id] ? `fish-${SLUG[x.id]}.html` : `guide.html#${x.id}`}">${esc(short(x))}</a>`;
