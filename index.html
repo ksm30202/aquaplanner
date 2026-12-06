@@ -2402,7 +2402,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r160</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r161</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2584,7 +2584,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r160';
+    window.APP_VERSION = '2026.12.02-r161';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3192,6 +3192,8 @@
         { id: 'sh_kr_snail', cat: 'shrimp', shape: 'snail', name: { ko: '토종 다슬기', en: 'Korean River Snail', ja: 'カワニナ' }, sizeCm: 2.5, bioLoad: 0.45, temp: [10, 24], ph: [6.6, 7.8], flowPref: 'med_high', diet: 'herbivore', schooling: false, color: '#3f3f46', finColor: '#71717a' },
         { id: 'sh_kr_palaemon', cat: 'shrimp', shape: 'shrimp', name: { ko: '토종 줄새우', en: 'Korean Lake Prawn', ja: 'スジエビ' }, sizeCm: 5.0, bioLoad: 0.7, temp: [6, 26], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#e2e8f0', finColor: '#a8a29e' },
         { id: 'sh_kr_mud_snail', cat: 'shrimp', shape: 'snail', name: { ko: '논우렁이', en: 'Chinese Mystery Snail', ja: 'マルタニシ系' }, sizeCm: 4.5, bioLoad: 0.8, temp: [8, 28], ph: [6.8, 8.0], flowPref: 'low_med', diet: 'herbivore', schooling: false, color: '#292524', finColor: '#57534e' },
+        { id: 'sh_kr_river_prawn', cat: 'shrimp', shape: 'crayfish', name: { ko: '징거미새우', en: 'Oriental River Prawn', ja: 'テナガエビ' }, sizeCm: 8.0, bioLoad: 1.6, temp: [8, 28], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#9aa593', finColor: '#5b6b7a' },
+        { id: 'sh_kr_mussel', cat: 'shrimp', shape: 'snail', name: { ko: '말조개', en: 'Korean Freshwater Mussel', ja: 'イシガイ類（マルチョゲ）' }, sizeCm: 7.0, bioLoad: 0.6, temp: [5, 28], ph: [6.8, 8.0], flowPref: 'low_med', diet: 'herbivore', schooling: false, color: '#4a4233', finColor: '#8a7a52' },
         // ---- more popular aquarium fish ----
         { id: 'tr_glowlight', cat: 'tropical', shape: 'tetra', name: { ko: '글로라이트 테트라', en: 'Glowlight Tetra', ja: 'グローライトテトラ' }, sizeCm: 3.5, bioLoad: 0.9, temp: [24, 28], ph: [5.8, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e7e5e4', finColor: '#fb923c' },
         { id: 'tr_black_phantom', cat: 'tropical', shape: 'tetra', name: { ko: '블랙 팬텀 테트라', en: 'Black Phantom Tetra', ja: 'ブラックファントムテトラ' }, sizeCm: 4.5, bioLoad: 1.1, temp: [22, 28], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#a8a29e', finColor: '#1f2937' },
@@ -3669,7 +3671,7 @@
           if (isBottomDwellerSp(sp)) hasBottomDweller = true;
         });
 
-        const effectiveCapacity = Math.max(8, netL * 0.48 + bioCapacity * 0.55);
+        const effectiveCapacity = Math.max(3, stockRoomWater(netL) + Math.min(bioCapacity * 0.55, stockRoomFilterMax(netL)));
         const stockingPct = Math.round((totalBioLoad / effectiveCapacity) * 100);
         const stockingPctAdult = Math.round((totalBioLoadAdult / effectiveCapacity) * 100);
 
@@ -4173,9 +4175,13 @@
         };
       }
 
+      // room for animals: water volume (counted less below 40 L, where water swings fast) plus filtration (up to 0.4 per litre)
+      function stockRoomWater(netL) { return netL * 0.48 * Math.max(0.55, Math.min(1, 0.55 + netL / 90)); }
+      function stockRoomFilterMax(netL) { return netL * 0.4; }
       function bioNeed(totalLoad, level) {
         const c = state.computed;
-        const needBio = Math.max(1, Math.ceil((totalLoad - c.netL * 0.48) / 0.55 - c.bioCapacity));
+        if (totalLoad - stockRoomWater(c.netL) > stockRoomFilterMax(c.netL) + 0.01) return { level, text: L('이 수조 크기에는 생물이 너무 많아요 — 여과를 늘려도 해결되지 않으니 마릿수를 줄이거나 더 큰 수조가 필요해요', 'Too many animals for this tank size — more filtration will not fix it; keep fewer or use a bigger tank', 'この水槽サイズには生き物が多すぎます — ろ過を増やしても解決しないので、数を減らすか大きな水槽が必要です'), action: null };
+        const needBio = Math.max(1, Math.ceil((totalLoad - stockRoomWater(c.netL)) / 0.55 - c.bioCapacity));
         const f = suggestFilter(0, needBio);
         return {
           level,
@@ -5307,7 +5313,7 @@
             load += sp.bioLoad * Math.max(0.25, f * f);
           }
         });
-        return Math.round((load / Math.max(8, state.computed.effectiveCapacity || 8)) * 100);
+        return Math.round((load / Math.max(3, state.computed.effectiveCapacity || 8)) * 100);
       }
 
       function getTankSpace() {
@@ -6192,6 +6198,9 @@
       function breedRule(sp) {
         const id = sp.id, sh = sp.shape;
         if (['sh_amano', 'sh_pinocchio', 'sh_nerite', 'sh_horn_snail'].includes(id)) return { mode: 'none', why: L('유생이 바닷물(기수)에서만 자라 어항에서는 번식하지 않아요', 'larvae need brackish water, so they don\'t breed in a freshwater tank', '幼生は汽水でしか育たないため、淡水水槽では繁殖しません') };
+        if (id === 'sh_kr_mussel') return { mode: 'none', why: L('유생이 물고기 아가미에 붙어 자라야 해서 어항에서는 늘어나지 않아요', 'its larvae must grow attached to fish gills, so it does not multiply in a tank', '幼生が魚のエラに付いて育つ必要があるため、水槽では増えません') };
+        if (id === 'sh_kr_river_prawn') return { mode: 'larvae', period: 45, brood: [15, 40], surv: 0.02, cap: 10 };
+        if (sh === 'bitterling' && (state.stockCounts.sh_kr_mussel || 0) > 0) return { mode: 'mussel', period: 30, brood: [3, 9], surv: 0.5, cap: 25 };
         if (sh === 'bitterling') return { mode: 'none', why: L('살아 있는 민물조개 속에 알을 낳아야 해서 조개 없이는 번식하지 않아요', 'they lay eggs inside a live freshwater mussel, so no mussel means no breeding', '生きた淡水二枚貝の中に産卵するため、貝がいないと繁殖しません') };
         if (sh === 'guppy' && id !== 'kr_medaka' || sh === 'platy' || sh === 'swordtail') return { mode: 'live', period: 28, brood: [5, 16], surv: 0.3, cap: 40, eatsOwn: true };
         if (id === 'kr_medaka') return { mode: 'scatter', period: 10, brood: [8, 20], surv: 0.08, cap: 40, eatsOwn: true, plantEggs: true };
@@ -6215,7 +6224,7 @@
           : L('어항에서 번식시키기 어려운 종이에요', 'rarely breeds in a home tank', '水槽での繁殖は難しい種です'), quiet: sp.cat !== 'turtle' };
       }
       const BREED_MODE_NAME = {
-        live: ['새끼를 낳음(난태생)', 'livebearer', '卵胎生'], scatter: ['알을 흩뿌림', 'egg scatterer', 'ばらまき産卵'], shrimp: ['포란 후 치새우', 'carries eggs, hatches as shrimplets', '抱卵→稚エビ'],
+        mussel: ['조개 속에 산란', 'lays eggs inside a mussel', '貝の中に産卵'], live: ['새끼를 낳음(난태생)', 'livebearer', '卵胎生'], scatter: ['알을 흩뿌림', 'egg scatterer', 'ばらまき産卵'], shrimp: ['포란 후 치새우', 'carries eggs, hatches as shrimplets', '抱卵→稚エビ'],
         larvae: ['포란 후 유생', 'carries eggs, larvae drift', '抱卵→浮遊幼生'], eggs_above: ['수면 위 벽에 알덩이', 'egg clutch above the waterline', '水面上に卵塊'], berried: ['배에 알을 품음', 'carries eggs under the tail', '腹に抱卵'],
         bubble: ['거품집 산란', 'bubble-nest builder', '泡巣産卵'], cave: ['동굴 산란·수컷이 지킴', 'cave spawner, male guards', '洞窟産卵・オスが守る'], mouth: ['입에 품어 기름', 'mouthbrooder', 'マウスブルーダー'], guard: ['알·치어를 부부가 지킴', 'pair guards eggs and fry', 'ペアで卵と稚魚を守る']
       };
@@ -6995,14 +7004,14 @@
           case 'snail': {
             const onWall = (s) => s === 'wallL' || s === 'wallR';
             if (ent.mode === 'crawl') {
-              if (stepToward(ent, 0.00028 * Math.max(0.6, act), dt)) {
+              if (stepToward(ent, (ent.sp.id === 'sh_kr_mussel' ? 0.00006 : 0.00028) * Math.max(0.6, act), dt)) {
                 if (ent.path && ent.path.length) {
                   const seg = ent.path.shift();
                   ent.tx = seg.x; ent.ty = seg.y; ent.surface = seg.travel;
                 } else { ent.mode = 'graze'; ent.surface = ent.tSurface; ent.timer = 8 + Math.random() * 20; }
               }
             } else if (ent.timer <= 0) {
-              const tg = targetFor(pickSurface(env, { floor: 2, wall: 3, rock: 2 }), env, ent, 0.25);
+              const tg = targetFor(pickSurface(env, ent.sp.id === 'sh_kr_mussel' ? { floor: 1 } : { floor: 2, wall: 3, rock: 2 }), env, ent, ent.sp.id === 'sh_kr_mussel' ? 0.06 : 0.25);
               const cur = ent.surface && ent.surface !== 'swim' ? ent.surface : 'floor';
               const path = [];
               if ((onWall(cur) && tg.surface !== cur) || (cur === 'rock' && tg.surface !== 'rock')) path.push({ x: ent.nx, y: fAt(ent.nx), travel: cur });
@@ -9091,6 +9100,26 @@
         const L = Math.max(4, Math.min(w / 1.25, h / 0.95));
         const col = sp.color, acc = sp.finColor;
         const lw = Math.max(0.5, L * 0.014);
+        if (sp.id === 'sh_kr_mussel') {
+          // a mussel half sunk in the bed: long oval shell with growth rings, pale foot and two siphons
+          const open = 0.5 + 0.5 * Math.sin(phase * 0.35);
+          ctx.fillStyle = 'rgba(240, 226, 200, 0.9)';
+          ctx.beginPath(); ctx.ellipse(0.3 * L, 0.3 * L, 0.16 * L, 0.05 * L * (0.5 + open), 0.1, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(214, 190, 150, 0.95)';
+          ctx.beginPath(); ctx.ellipse(-0.47 * L, 0.02 * L, 0.035 * L, 0.03 * L * (0.6 + open * 0.6), 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(-0.45 * L, 0.11 * L, 0.03 * L, 0.025 * L * (0.6 + open * 0.6), 0, 0, Math.PI * 2); ctx.fill();
+          const g = ctx.createLinearGradient(0, -0.28 * L, 0, 0.34 * L);
+          g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.4));
+          const shell = () => { ctx.beginPath(); ctx.moveTo(-0.46 * L, 0.1 * L); ctx.bezierCurveTo(-0.44 * L, -0.2 * L, 0.02 * L, -0.34 * L, 0.3 * L, -0.2 * L); ctx.bezierCurveTo(0.5 * L, -0.1 * L, 0.52 * L, 0.2 * L, 0.3 * L, 0.3 * L); ctx.bezierCurveTo(0.02 * L, 0.38 * L, -0.4 * L, 0.34 * L, -0.46 * L, 0.1 * L); ctx.closePath(); };
+          shell(); ctx.fillStyle = g; ctx.fill();
+          ctx.save(); shell(); ctx.clip();
+          ctx.strokeStyle = shade(acc, 0.1, 0.55); ctx.lineWidth = Math.max(0.5, L * 0.012);
+          for (let k = 1; k <= 5; k++) { ctx.beginPath(); ctx.ellipse(0.16 * L, -0.2 * L, 0.13 * L * k, 0.1 * L * k, 0.12, 0, Math.PI * 2); ctx.stroke(); }
+          ctx.fillStyle = shade(acc, 0.45, 0.5); ctx.beginPath(); ctx.ellipse(0.16 * L, -0.2 * L, 0.07 * L, 0.05 * L, 0.12, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          shell(); ctx.strokeStyle = shade(col, -0.6, 0.7); ctx.lineWidth = lw; ctx.stroke();
+          return;
+        }
         const ext = Math.sin(phase * 0.5) * 0.02 * L;
         const skin = sp.id === 'sh_apple_snail' ? '#d6b25e' : (sp.id === 'sh_kr_snail' ? '#57534e' : '#cbd5e1');
         ctx.fillStyle = mixColor(skin, skin, 0, 0.92);
