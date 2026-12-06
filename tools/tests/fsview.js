@@ -42,10 +42,13 @@ const ok = (name, c, extra = '') => { console.log((c ? 'PASS ' : 'FAIL ') + name
     ok(`${vn} 🖥️ on: tank covers the screen`, s.t.w >= s.cw - 1 && s.t.h >= s.ch - 1 && s.t.x <= 0.5 && s.t.y <= 0.5 && s.t.x + s.t.w >= s.cw - 0.5 && s.t.y + s.t.h >= s.ch - 0.5, JSON.stringify(s.t));
     if (shots) await p.screenshot({ path: `${root}/land/v_${vn}_watch.png` });
     // drifts by itself
+    // (with no animals in the tank; with animals it follows them instead — see followtest.js)
+    const kept = await p.evaluate(() => { const k = __S.stockCounts; __S.stockCounts = {}; __R(); return k; }); await p.waitForTimeout(400); s = await st();
     const y0 = s.t.y, x0 = s.t.x;
     await p.waitForTimeout(2500);
     s = await st();
-    ok(`${vn} the view drifts slowly`, Math.abs(s.t.y - y0) + Math.abs(s.t.x - x0) > 0.3 && Math.abs(s.t.y - y0) + Math.abs(s.t.x - x0) < 80, JSON.stringify({ dy: s.t.y - y0, dx: s.t.x - x0 }));
+    ok(`${vn} with no animals the view drifts slowly by itself`, Math.abs(s.t.y - y0) + Math.abs(s.t.x - x0) > 0.3 && Math.abs(s.t.y - y0) + Math.abs(s.t.x - x0) < 80, JSON.stringify({ dy: s.t.y - y0, dx: s.t.x - x0 }));
+    await p.evaluate((k) => { __S.stockCounts = k; __R(); }, kept); await p.waitForTimeout(300);
     // drag looks around and moves nothing
     const items0 = s.items;
     const rot = vn === 'port';

@@ -1,0 +1,169 @@
+{
+ "tr_neon": {
+  "sci": "Paracheirodon innesi",
+  "lead": "The best-known small tropical fish, with a glowing blue stripe and a red tail. It is cheap and peaceful, which makes it a common first fish, but it copes poorly with a tank that has not finished cycling, so timing matters.",
+  "about": [
+   "Neon tetras come from shaded, soft-water streams in the upper Amazon basin. They show stronger colour in a tank with plants or wood for shade and cover than in a bare tank under bright light.",
+   "Kept alone or in twos and threes they hide in a corner and fade. Six is the minimum, and ten or more is where you see them school across the middle of the tank the way they should.",
+   "Their colour pales when the light goes off and returns in the morning; that is normal. A fish that stays pale in the daytime, shows white patches or hangs apart from the group may be ill and is safer moved to a separate tank."
+  ],
+  "care": [
+   "Add them only after the filter bacteria are established (ammonia and nitrite staying at zero). They do not hold up well in a tank that is still cycling.",
+   "Their mouths are small. Feed crushed flakes or micro pellets once or twice a day, only as much as they finish in a minute or two.",
+   "On the day you bring them home, float the bag to match temperature, then mix in tank water a little at a time. They are sensitive to sudden changes in water chemistry."
+  ]
+ },
+ "tr_cardinal": {
+  "sci": "Paracheirodon axelrodi",
+  "lead": "A close look-alike of the neon tetra, but the red band runs the whole length of the body. It is slightly larger and more intensely coloured, and prefers warmer, softer water than the neon.",
+  "about": [
+   "Cardinal tetras live in the Rio Negro and Orinoco basins, in acidic water stained tea-brown by fallen leaves. The easiest way to tell them from neons is the red band: on a neon only the rear half is red, on a cardinal the whole lower body is.",
+   "They look their best in a group of ten or more over a dark substrate with planted shade, and suit planted tanks with aquasoil and driftwood particularly well."
+  ],
+  "care": [
+   "The first few weeks after purchase are when they are most fragile. Put them into a well-established tank and acclimate them slowly.",
+   "Small, frequent water changes are safer than large ones. They dislike sudden shifts in temperature and pH."
+  ]
+ },
+ "tr_guppy": {
+  "name": "Full Red Guppy",
+  "sci": "Poecilia reticulata",
+  "lead": "A classic first fish, loved for its showy tail and easy breeding. Guppies are livebearers: they give birth to free-swimming young instead of laying eggs, so a mixed group multiplies quickly. Know that before you start.",
+  "about": [
+   "Male guppies are small with large, colourful tails; females are bigger and plainer. Full Red is a fixed strain with a red body and tail: kept only with its own strain, the young come out the same colour. Mixed with other strains, colours and patterns blend over the generations.",
+   "A female usually gives birth about once a month and, after a single mating, can produce several broods without a male. The fry swim at once but can be eaten by adults, their mother included, so give them plenty of cover such as moss or floating plants if you want them to survive.",
+   "Males pursue females persistently. One female receiving all the attention gets worn down, so one male to two or three females is a comfortable ratio. Keeping males only is an option if you do not want fry."
+  ],
+  "care": [
+   "Start with fewer fish than the recommended number to leave room for the young, and plan to rehome fish or separate the sexes before the tank becomes overstocked.",
+   "Long tails tire in strong current and attract fin-nippers. Aim the filter outlet at the glass or use a sponge filter.",
+   "They eat as much as they are given. Feed once or twice a day, only what they finish in two minutes. Overfeeding fouls the water and causes bloating."
+  ]
+ },
+ "tr_cory_panda": {
+  "sci": "Corydoras panda",
+  "lead": "A small corydoras with black patches over the eyes and at the base of the tail, like a panda. It is a peaceful bottom-dweller that is always busy sifting the floor, and is not hard to keep as long as it has fine sand and a group of its own kind.",
+  "about": [
+   "Panda corydoras come from clear, cool headwaters in Peru. They are comfortable at slightly lower temperatures than most tropical fish and struggle when the water stays warm for long periods in summer.",
+   "They find food by feeling the bottom with the barbels around the mouth. On coarse or sharp substrate the barbels wear down or get injured, and infection often follows. If the barbels look short, check the substrate and how clean the bottom is first.",
+   "Now and then one darts to the surface, gulps air and returns. This is normal: corydoras can absorb oxygen through the gut. If it happens noticeably more often, it can be a sign of low oxygen or declining water quality."
+  ],
+  "care": [
+   "They are not a clean-up crew. Leftovers from the fish above are not enough: feed sinking food (tablets or sinking pellets) around lights-out.",
+   "They are the first to suffer when waste builds up on the bottom. Remove debris from the substrate surface when you change water.",
+   "They sometimes shoot out of the water on a dash to the surface, so a tank with a lid is safer."
+  ]
+ },
+ "tr_cory_sterbai": {
+  "sci": "Corydoras sterbai",
+  "lead": "A corydoras with a dark body covered in fine white spots and orange pectoral fins. It tolerates warm water better than most of its relatives, which makes it a good bottom fish for species that like heat.",
+  "about": [
+   "Sterbai corydoras come from rivers along the border of Brazil and Bolivia. Most corydoras prefer cooler water, but this one does well at 26–28°C, so it is a frequent choice for the bottom of tanks with warm-water fish such as rams and cardinal tetras.",
+   "Like other corydoras it searches the bottom with its barbels and feels secure in a group. Keep six or more over fine sand and you will see them work across the floor in a line."
+  ],
+  "care": [
+   "The spines in the pectoral and dorsal fins are stiff and catch in nets. Move the fish with a cup or small container of water instead.",
+   "Give them their own sinking food. Fish left to live on leftovers slowly lose condition."
+  ]
+ },
+ "tr_otocinclus": {
+  "name": "Otocinclus",
+  "sci": "Otocinclus",
+  "lead": "A small catfish that clings to glass and leaves and rasps off soft algae. It is a popular algae eater because it leaves plants unharmed, but in a new tank with no algae to eat it starves easily.",
+  "about": [
+   "Otocinclus live in groups in well-planted South American streams. With a sucker-like mouth they scrape brown algae (diatoms) and thin biofilm from surfaces. They eat very little of the long, tough algae such as black beard or hair algae.",
+   "Many are already underfed by the time they reach a shop. Avoid fish with a pinched, hollow belly and choose ones that look rounded. The belly remains the best way to check how well they are feeding once they are in your tank."
+  ],
+  "care": [
+   "Add them to a tank that has been running for a few months and has started to grow algae on the glass and stones. A spotless new tank has nothing for them to eat.",
+   "When the algae run low, offer blanched courgette or cucumber, or a vegetable-based tablet, around lights-out. Take uneaten vegetables out the next day.",
+   "They are sensitive to changes in water quality. Acclimate slowly and avoid large water changes."
+  ]
+ },
+ "tr_betta": {
+  "name": "Betta",
+  "sci": "Betta splendens",
+  "lead": "A fish that fills a tank on its own with its long, flowing fins. It can live in a small tank, but a heater is essential, and two males can never share one.",
+  "about": [
+   "Bettas come from rice paddies and shallow pools in Thailand and elsewhere in Southeast Asia. Alongside gills they have a labyrinth organ and breathe air at the surface. The surface must stay clear, and a lid helps keep the air above the water close to the water temperature.",
+   "A male that sees another male flares his gill covers and attacks, and the fight continues until one is badly hurt, which is why a tank holds only one male. A betta may also mistake fish with large, colourful tails, such as guppies, for rivals.",
+   "A raft of bubbles at the surface is a bubble nest built by the male: a sign that he is healthy and settled."
+  ],
+  "care": [
+   "Cups and jars are not suitable. Keep a betta in a tank large enough for a heater and hold the water at 24°C or above.",
+   "The long fins make it a poor swimmer. Keep the flow gentle and provide broad leaves or floating plants near the surface to rest on.",
+   "It is a carnivore. Feed a few betta pellets once or twice a day; a visibly swollen belly means too much.",
+   "Bettas jump. Use a lid and keep the water level a little lower."
+  ],
+  "tankNote": "Whatever the tank size, keep only one male betta."
+ },
+ "tr_platy": {
+  "sci": "Xiphophorus maculatus",
+  "lead": "A platy with a black mark at the base of the tail shaped like Mickey Mouse's head. It is hardy, peaceful and unfussy about food, which suits a first tank, and like the guppy it bears live young.",
+  "about": [
+   "Platies are livebearers from Central America and prefer neutral to slightly alkaline, harder water. That matches tap water in many places, so they are easy to keep without adjusting the water. In a planted tank where aquasoil pushes the water acidic, they may not do as well.",
+   "Females give birth every four to six weeks. Males chase females constantly, so keep one male to two or three females, and provide cover such as moss or floating plants if you want the fry to survive."
+  ],
+  "care": [
+   "They like plant matter. Mix a vegetable-based flake into the regular food; they also graze soft algae from glass and leaves.",
+   "They breed fast. Start with a small group and leave room for the numbers to grow."
+  ]
+ },
+ "tr_zebra_danio": {
+  "sci": "Danio rerio",
+  "lead": "A lively small fish with blue horizontal stripes that never stops swimming. It tolerates a wide range of temperature and water conditions and is one of the hardiest fish for beginners.",
+  "about": [
+   "Zebra danios come from streams and rice paddies in India and Bangladesh. They adapt to cool water, and in a home that stays evenly warm they are sometimes kept without a heater. Where the water would fall below 18°C in winter, a heater is needed.",
+   "They race back and forth in the upper part of the tank. A long tank suits them better than a tall one, and a group of six or more keeps their chasing among themselves instead of spilling over onto other fish."
+  ],
+  "care": [
+   "They are jumpers. Always use a lid.",
+   "They reach food very quickly. With slower eaters in the tank, scatter the food in several places.",
+   "Their constant motion can stress slow, quiet fish such as bettas and gouramis."
+  ]
+ },
+ "tr_angelfish": {
+  "sci": "Pterophyllum scalare",
+  "lead": "A well-known cichlid that glides along on a triangular body and long trailing fins. Young fish are small and peaceful, but an adult stands up to 20 cm tall and treats any fish that fits in its mouth as food.",
+  "about": [
+   "Angelfish live in slow water among plants and tree roots in the Amazon basin. Because the body is tall, tank height matters more than length: a tank at least 45 cm high lets them spread their fins fully.",
+   "The coin-sized juveniles sold in shops seem to get along with neon tetras, but as they grow they will eat small tetras and shrimp. Choose tank mates for the adult size from the start.",
+   "Adults that pair off pick a spawning site and drive other fish away hard. In a group, it is common for the remaining fish to be pushed out once a pair has formed."
+  ],
+  "care": [
+   "Do not keep them with fin-nippers such as tiger barbs or serpae tetras.",
+   "Keep the flow gentle and give them vertical cover with tall plants or upright driftwood.",
+   "They are largely carnivorous. Use cichlid pellets as the staple and add frozen bloodworms or similar now and then."
+  ]
+ },
+ "tr_honey_gourami": {
+  "sci": "Trichogaster chuna",
+  "lead": "A small, gentle gourami with a honey-yellow body. It is the mildest of the gouramis and makes a good centrepiece for a small community tank.",
+  "about": [
+   "Honey gouramis come from slow, heavily planted waters in India and Bangladesh. Like bettas they have a labyrinth organ and breathe air, so the surface must stay open. They move slowly, feeling their surroundings with long, thread-like pelvic fins.",
+   "They are timid and often hide for the first few days. Shade from floating and broad-leaved plants brings them out quickly. A breeding male turns deep orange, with a dark blue-black throat and belly."
+  ],
+  "care": [
+   "Keep the flow gentle. In strong current they stay in a corner.",
+   "They lose out when food is contested. With fast fish such as danios or barbs, check that they are getting their share.",
+   "Males can squabble over territory, so in a small tank one male with one or two females works best."
+  ]
+ },
+ "sh_cherry": {
+  "name": "Cherry Shrimp",
+  "sci": "Neocaridina davidi",
+  "lead": "A small red freshwater shrimp that picks over plants for algae and debris. It is hardy and breeds in fresh water without any help, which makes it the usual first choice for shrimp keeping.",
+  "about": [
+   "Cherry shrimp are a red colour form bred from a shrimp native to Taiwan and southern China. Females are larger and more deeply coloured; they carry eggs under the abdomen for three to four weeks, after which tiny copies of the adults emerge. Under good conditions the numbers grow steadily with no intervention.",
+   "They moult regularly as they grow. A transparent shell on the bottom is not a dead shrimp. Leave it in the tank: the shrimp eat it to recover calcium.",
+   "To most fish, baby shrimp are food. If you want them to breed, keep shrimp on their own or only with species that leave them alone, such as otocinclus, and add plenty of moss for cover."
+  ],
+  "care": [
+   "They are very sensitive to copper. Fish medications and snail treatments containing copper must not be used in a shrimp tank.",
+   "Cover the filter intake with a sponge so that young shrimp are not drawn in. A sponge filter is the safest choice.",
+   "A sudden change in water chemistry can cause a failed moult and death. Change water a little at a time and acclimate new shrimp slowly.",
+   "Feed very little. Algae and biofilm in the tank are their main diet; shrimp food every two or three days, only as much as they finish in two to three hours, is enough."
+  ],
+  "goodNote": "Only small species that are generally safe with adult shrimp are listed. Even these may eat newly hatched shrimp."
+ }
+}
