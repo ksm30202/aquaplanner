@@ -256,7 +256,7 @@
     .example-bar[hidden], body.tank-full .example-bar { display: none; }
     .example-bar .ex-label { flex: 1 1 100%; font-weight: 700; color: var(--text, inherit); }
     .example-bar .ex-label small { font-weight: 500; opacity: 0.75; }
-    .example-bar button { appearance: none; flex: 1 1 0; min-width: 0; font: inherit; font-size: 12px; font-weight: 700; padding: 8px 4px; border-radius: 9px; border: 1px solid rgba(20, 184, 166, 0.5); background: var(--card, #fff); color: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .example-bar button { appearance: none; flex: 1 1 0; min-width: 0; font: inherit; font-size: 12px; font-weight: 700; padding: 8px 4px; border-radius: 9px; border: 1px solid rgba(20, 184, 166, 0.5); background: rgba(20, 184, 166, 0.06); color: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .example-bar button.primary { background: rgba(20, 184, 166, 0.2); }
     @media (max-width: 380px) { .example-bar button { font-size: 11px; padding: 8px 2px; } }
     @media (min-width: 700px) { .example-bar .ex-label { flex: 1 1 auto; } .example-bar button { flex: 0 0 auto; padding: 7px 12px; } }
@@ -2402,7 +2402,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r163</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r164</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2584,7 +2584,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r163';
+    window.APP_VERSION = '2026.12.02-r164';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
