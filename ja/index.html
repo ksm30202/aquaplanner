@@ -2419,7 +2419,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r173</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r174</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2601,7 +2601,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r173';
+    window.APP_VERSION = '2026.12.02-r174';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3664,6 +3664,7 @@
         const wave = getWavePump();
         const waveLph = Math.round(wave.lph * (state.wavePump?.power ?? 70) / 100);
         const circTurnover = (totalFlowLph + waveLph) / netL;      // filter + circulation pump: what the fish feel
+        const flowPat = flowPattern(netL, clogF);                   // do the streams work together, collide, or leave water standing?
         const waveWatts = wave.watts * Math.max(0.3, (state.wavePump?.power ?? 70) / 100);
         const heat = heatCalc(heater);
         const temp = heat.temp;
@@ -3991,6 +3992,8 @@
           stockingPctAdult,
           waveLph,
           circTurnover: Number(circTurnover.toFixed(1)),
+          flowPat,
+          effTurnover: Number((circTurnover * flowPat.eff).toFixed(1)),
           ratedFlowLph,
           clogF,
           effectiveCapacity: Number(effectiveCapacity.toFixed(2)),
@@ -6141,7 +6144,7 @@
         const produced = (load / Math.max(1, state.computed.simCapacity || state.computed.effectiveCapacity || netL / 3)) * 0.24 * step + leftoverCount * 0.02 * step;   // a tank stocked to ~70% settles near 30% mulm if never siphoned
         const rot = D * 0.004;                                                   // per hour, back into the ammonia pool
         const picked = (pickers / Math.max(1, netL / 30)) * 0.05 * (D / (D + 10)) * step;
-        const flowF = Math.min(1.5, (state.computed.turnover || 0) / 6) * (1 + Math.min(1, stirrers * 0.15)) * (1 + (state._wave ? 0.8 * Math.min(1, state._wave.S || 0.5) : 0));
+        const flowF = Math.min(1.5, (state.computed.turnover || 0) / 6) * (state.computed.flowPat?.eff ?? 1) * (1 + Math.min(1, stirrers * 0.15)) * (1 + (state._wave ? 0.8 * Math.min(1, state._wave.S || 0.5) : 0));
         const toFilter = D * 0.0015 * flowF * step;   // a stirred-up, well-circulated bottom loses mulm to the filter
         state.detritus = Number(Math.max(0, Math.min(100, D + produced - rot * step - picked - toFilter)).toFixed(2));
         return { rot, toFilter };
@@ -7452,7 +7455,7 @@
             if (!targetPellet) {
               const up = Math.atan2(-fw.vy, -fw.vx);
               if (pref > 0) ent.angle += Math.sin(up - ent.angle) * 0.07 * Math.min(1, fw.s) * dt;
-              else if (pref < 0) { const w = state._wave; ent.angle += Math.sin(Math.atan2(ent.ny - w.ny, ent.nx - w.nx) + (Math.random() < 0.5 ? 0.8 : -0.8) - ent.angle) * 0.04 * dt; }
+              else if (pref < 0) { const w = fw.src || state._wave || ent; ent.angle += Math.sin(Math.atan2(ent.ny - w.ny, ent.nx - w.nx) + (Math.random() < 0.5 ? 0.8 : -0.8) - ent.angle) * 0.04 * dt; }
             }
           } else if (sp.flowPref === 'high' && state._wave && Math.random() < 0.003 * dt) {
             const w = state._wave;   // stream fish drift back toward the current now and then
@@ -12800,16 +12803,104 @@
         if (wp.id === 'none') return 0;
         return Math.min(1.6, (wp.lph * (state.wavePump?.power ?? 70) / 100) / Math.max(10, (state.computed.netL || 60) * 12));
       }
+      // FLOW PATTERN — every outlet (filter or circulation pump) is a stream. Streams that face each other at the same height
+      // cancel where they meet; water that no stream reaches stands still. An overlay of streams, not a fluid simulation.
+      function flowJets(netL, clogF) {
+        const jets = [], Lcm = Math.max(20, getTankDims().w), P = state.filterPositions || {};
+        const add = (o) => { if (o.lph > 0) { o.mom = o.mom ?? o.lph; jets.push(o); } };
+        (state.selectedFilterIds || []).forEach(fid => {
+          const f = FILTERS.find(x => x.id === fid);
+          if (!f) return;
+          const lph = f.lph * clogF, jet = 30 + lph / 6, stir = 26 + lph / 9;   // reach in cm: a nozzle carries further than a waterfall or an air lift
+          if (f.type === 'canister') {
+            const pos = P[fid] || { intake: 'left_back', outflow: 'left_to_right' };
+            if (pos.outflow === 'left_to_right' || pos.outflow === 'right_to_left') add({ fid, nx: pos.outflow === 'left_to_right' ? 0.03 : 0.97, ny: 0.14, dx: pos.outflow === 'left_to_right' ? 1 : -1, lph, reachCm: jet });
+            else add({ fid, nx: pos.outflow === 'rear_left_front' ? 0.25 : 0.75, ny: 0.14, dx: 0, lph, reachCm: stir });   // sprays from the back glass to the front
+          } else if (f.type === 'internal') {
+            const l = (P.internal_pos || 'right_to_left').startsWith('left');
+            add({ fid, nx: l ? 0.04 : 0.96, ny: 0.2, dx: l ? 1 : -1, lph, reachCm: jet });
+          } else if (f.type === 'sump') {
+            const r = P.sump_outflow !== 'left';
+            add({ fid, nx: r ? 0.96 : 0.04, ny: 0.16, dx: r ? -1 : 1, lph, reachCm: jet });
+          } else if (f.type === 'hob') {
+            const p = P.hob_pos || 'rear_center';
+            add({ fid, nx: p.includes('left') ? 0.22 : (p.includes('right') ? 0.78 : 0.5), ny: 0.1, dx: 0, lph, reachCm: stir });
+          } else if (f.type === 'sponge') {
+            const p = P.sponge_pos || 'left_rear';
+            add({ fid, nx: p.includes('right') ? 0.92 : (p === 'center_rear' ? 0.5 : 0.08), ny: 0.3, dx: 0, lph, reachCm: 24 + lph / 7 });
+          } else if (f.type === 'overhead') add({ fid, nx: P.overhead_outflow === 'left' ? 0.1 : 0.9, ny: 0.1, dx: 0, lph, reachCm: stir });
+          else add({ fid, nx: 0.5, ny: 0.15, dx: 0, lph, reachCm: stir });
+        });
+        const wp = getWavePump();
+        if (wp.id !== 'none') {
+          const w = state.wavePump || {}, left = w.side !== 'right', lph = wp.lph * (w.power ?? 70) / 100;
+          add({ wave: true, nx: left ? 0.02 : 0.98, ny: 0.1 + 0.8 * Math.max(0, Math.min(1, w.depth ?? 0.35)), dx: left ? 1 : -1, lph, mom: lph * 0.5, reachCm: 30 + lph / 14 });   // a wide, slow stream
+        }
+        jets.forEach(j => { j.reach = Math.min(1.2, j.reachCm / Lcm); j.S = Math.min(1.6, j.lph / (Math.max(10, netL) * 12)); });
+        return jets;
+      }
+      function flowPattern(netL, clogF) {
+        const jets = flowJets(netL, clogF), N = 24;
+        if (!jets.length) return { jets, loop: 'none', clash: 0, dead: 0, eff: 1, meetX: null, deadCells: [] };
+        const hz = jets.filter(j => j.dx), Rj = hz.filter(j => j.dx > 0), Lj = hz.filter(j => j.dx < 0);
+        const sum = (a) => a.reduce((t, j) => t + j.mom, 0);
+        // how far the opposing streams share a height (1 = head-on, 0 = one passes above the other)
+        let hov = 0, ws = 0;
+        Rj.forEach(a => Lj.forEach(b => { const w = a.mom * b.mom; hov += w * Math.max(0, 1 - Math.abs(a.ny - b.ny) / 0.3); ws += w; }));
+        hov = ws ? hov / ws : 0;
+        const top = Math.max(...jets.map(j => j.mom));
+        const far = hz.some(j => j.reach >= 0.6) ? 0.3 : 0;   // a stream that crosses most of the tank drags a return flow through the rest
+        let lost = 0, tot = 0, meetX = null, prev = 0;
+        const deadCells = [];
+        for (let i = 0; i < N; i++) {
+          const x = (i + 0.5) / N;
+          let r = 0, l = 0, st = 0;
+          jets.forEach(j => {
+            if (j.dx) { const d = (x - j.nx) * j.dx; if (d >= -0.03 && d < j.reach) { const a = (j.mom / top) * (1 - Math.max(0, d) / j.reach); if (j.dx > 0) r += a; else l += a; } }
+            else { const d = Math.abs(x - j.nx); if (d < j.reach) st += (j.mom / top) * (1 - d / j.reach); }
+          });
+          lost += 2 * Math.min(r, l) * hov; tot += r + l;
+          const net = r - l;
+          if (i && meetX === null && prev > 0 && net <= 0 && l > 0) meetX = i / N;
+          if (net) prev = net;
+          if (r + l + st + far < 0.1) deadCells.push(i);
+        }
+        const clash = tot ? Math.min(1, lost / tot) : 0, dead = deadCells.length / N;
+        const opposed = Rj.length && Lj.length && 2 * Math.min(sum(Rj), sum(Lj)) / (sum(Rj) + sum(Lj)) >= 0.3;
+        const loop = clash >= 0.3 ? 'clash' : (opposed && hov < 0.35 ? 'gyre' : (hz.length ? 'one' : 'local'));
+        const eff = Math.max(0.45, 1 - 0.45 * clash - 0.4 * dead);
+        return { jets, loop, clash: Number(clash.toFixed(2)), dead: Number(dead.toFixed(2)), eff: Number(eff.toFixed(2)), meetX: loop === 'clash' ? (meetX ?? 0.5) : null, deadCells, hov: Number(hov.toFixed(2)) };
+      }
       // flow vector at a normalised point: a cone spreading from the nozzle that fades with distance
-      function flowAt(nx, ny) {
+      const NO_FLOW = { vx: 0, vy: 0, s: 0 };
+      function flowWaveAt(nx, ny) {
         const w = state._wave;
-        if (!w || !w.S) return { vx: 0, vy: 0, s: 0 };
+        if (!w || !w.S) return NO_FLOW;
         const rx = nx - w.nx, ry = (ny - w.ny) * w.aspect;
         const along = rx * w.dx + ry * w.dy, side = -rx * w.dy + ry * w.dx;
-        if (along < -0.02 || along > w.reach) return { vx: 0, vy: 0, s: 0 };
+        if (along < -0.02 || along > w.reach) return NO_FLOW;
         const half = 0.05 + Math.max(0, along) * 0.38;
         const m = w.S * (1 - Math.max(0, along) / w.reach) * Math.exp(-(side * side) / (half * half));
-        return { vx: w.dx * m, vy: w.dy * m / w.aspect, s: m };
+        return { vx: w.dx * m, vy: w.dy * m / w.aspect, s: m, src: w };
+      }
+      function flowAt(nx, ny) {
+        const a = flowWaveAt(nx, ny), fj = state._fj;
+        if (!fj || !fj.length) return a;
+        let vx = a.vx, vy = a.vy, gross = a.s, r = Math.max(0, a.vx), l = Math.max(0, -a.vx), src = a.src || null, best = a.s;
+        for (const j of fj) {
+          const along = (nx - j.nx) * j.dx;
+          if (along < -0.02 || along > j.reach) continue;
+          const side = (ny - j.ny) * j.aspect, half = 0.04 + Math.max(0, along) * 0.3;
+          const m = j.S * (1 - Math.max(0, along) / j.reach) * Math.exp(-(side * side) / (half * half));
+          if (m < 0.004) continue;
+          vx += j.dx * m; gross += m;
+          if (j.dx > 0) r += m; else l += m;
+          if (m > best) { best = m; src = j; }
+        }
+        if (gross <= 0) return NO_FLOW;
+        const cancel = 2 * Math.min(r, l);                 // what two opposing streams take from each other…
+        vy += cancel * 0.45 / (fj[0].aspect || 0.5);       // …turns downward where they meet
+        return { vx, vy, s: Math.max(0, gross - cancel * 0.6), src, cancel };
       }
       // heater: right-back corner by default; slides inward (then to the left side) until it is clear of the other equipment
       function heaterXOf(tank) {
@@ -12844,6 +12935,28 @@
       // a bar stone (air curtain) lies along the floor; the airline plugs into its left end
       const airBarLen = (tank, ap) => (state.airStone === 'bar' ? Math.max(34, tank.w * (ap.outlets > 1 ? 0.16 : 0.24)) : 0);
       const airTubeX = (tank, ap, sx) => (state.airStone === 'bar' ? sx - airBarLen(tank, ap) / 2 + 3 : sx);
+
+      // where opposing streams meet: the water piles up, rolls and turns down
+      function drawFlowClash(ctx, tank) {
+        const fp = state.computed.flowPat;
+        if (!fp || fp.loop !== 'clash' || fp.meetX == null) return;
+        const hz = fp.jets.filter(j => j.dx), t = performance.now() * 0.003;
+        const ny = Math.max(surfNy() + 0.05, hz.reduce((a, j) => a + j.ny * j.mom, 0) / Math.max(1, hz.reduce((a, j) => a + j.mom, 0)));
+        const x = tank.x + tank.w * fp.meetX, y = tank.y + tank.h * ny, k = Math.min(1, fp.clash + 0.3);
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineWidth = 1.2;
+        for (let i = 0; i < 4; i++) {                       // streaks turning down
+          const off = (t * 22 + i * 14) % 56, sx = x + (i - 1.5) * 5;
+          ctx.strokeStyle = `rgba(186, 230, 253, ${(0.3 * k) * (1 - off / 56)})`;
+          ctx.beginPath(); ctx.moveTo(sx, y + 4 + off); ctx.lineTo(sx + Math.sin(t + i) * 1.5, y + 13 + off); ctx.stroke();
+        }
+        for (const d of [-1, 1]) {                           // a roll on each side
+          const a0 = t * 1.6 * d;
+          ctx.strokeStyle = `rgba(186, 230, 253, ${0.26 * k})`;
+          ctx.beginPath(); ctx.arc(x + d * 13, y + 6, 6, a0, a0 + Math.PI * 1.3, d < 0); ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       function drawFiltersIn2D(ctx, tank) {
         const t = performance.now() * 0.003;
@@ -13032,6 +13145,8 @@
         });
 
         // 🌀 circulation pump: magnet-mounted body on the side glass, a cone of moving streaks shows direction and strength
+        state._fj = ((state.computed.flowPat || {}).jets || []).filter(j => j.dx && !j.wave).map(j => ({ nx: j.nx, ny: Math.max(j.ny, surfNy() + 0.04), dx: j.dx, reach: Math.min(0.95, j.reach), S: j.S * 0.55, aspect: tank.h / tank.w }));
+        drawFlowClash(ctx, tank);
         state._wave = null;
         if (getWavePump().id !== 'none') {
           const wg = waveGeom(tank);
@@ -13657,6 +13772,11 @@
               ? L(`순환 ${c.turnover}회/h로 강함 → ${joinNames(gentle)} 스트레스. 출수구를 벽 쪽으로 돌리거나 유량 조절`, `Strong ${c.turnover}x/h → stresses ${joinNames(gentle)}; aim outlet at the glass`, `循環 ${c.turnover}回/hで強い → ${joinNames(gentle)}にストレス。排水を壁側へ`)
               : L(`순환 ${c.turnover}회/h로 강한 편 (계류어·수초항엔 적합)`, `Strong ${c.turnover}x/h (fine for stream fish & planted tanks)`, `循環 ${c.turnover}回/hで強め（渓流魚・水草水槽向き）`));
           } else add('ok', L(`순환 ${c.turnover}회/h · 적정`, `Turnover ${c.turnover}x/h · good`, `循環 ${c.turnover}回/h · 適正`));
+          const fp = c.flowPat;
+          if (fp && fp.loop === 'clash') add('warn', L(`마주 보는 물줄기가 수조 가운데에서 부딪혀 서로 약해져요 (체감 순환 약 ${c.effTurnover}회/h) → 출수 방향을 한쪽으로 맞추거나 높이를 다르게`, `Opposing streams collide mid-tank and weaken each other (felt turnover ≈ ${c.effTurnover}x/h) → aim the outlets the same way round, or at different heights`, `向かい合う水流が水槽の中央でぶつかり弱め合います（体感の循環 約${c.effTurnover}回/h）→ 吐出の向きをそろえるか、高さを変える`));
+          else if (fp && fp.dead >= 0.35) add('warn', L(`물줄기가 수조 길이의 약 ${Math.round(fp.dead * 100)}%에 닿지 않아요 (정체 구역에 찌꺼기가 쌓임) → 출수구를 긴 쪽으로 향하게 하거나 수류 모터 추가`, `The streams do not reach about ${Math.round(fp.dead * 100)}% of the tank's length (debris settles in the still water) → aim the outlet along the tank or add a circulation pump`, `水流が水槽の長さの約${Math.round(fp.dead * 100)}%に届きません（よどみにゴミがたまる）→ 吐出を長辺方向へ向けるか水流ポンプを追加`));
+          else if (fp && fp.loop === 'gyre') add('ok', L('위·아래 물줄기가 서로 반대로 흘러 크게 한 바퀴 도는 순환', 'Upper and lower streams run opposite ways: one large loop', '上下の水流が逆向きに流れ、大きく一周する循環'));
+          else if (fp && fp.loop === 'one') add('ok', L('물줄기가 한 방향으로 도는 순환', 'The streams circulate one way round', '水流が一方向に回る循環'));
 
           if (c.stockingPct > 100) add('bad', L(`생물 여과 용량 초과 (${c.stockingPct}%) → 여과재가 많은 여과기 추가`, `Bio-filter overloaded (${c.stockingPct}%)`, `生物ろ過の容量超過（${c.stockingPct}%）`));
           else if (c.stockingPct > 75) add('warn', L(`생물 여과 여유 ${100 - c.stockingPct}% → 추가 입수는 신중하게`, `Only ${100 - c.stockingPct}% bio headroom left`, `生物ろ過の余裕 ${100 - c.stockingPct}%`));
@@ -13857,6 +13977,10 @@
         }
 
         const notes = [];
+        const fpat = state.computed.flowPat || {};
+        const meetPx = fpat.loop === 'clash' && fpat.meetX != null ? bx + bw * fpat.meetX : null;
+        const stopR = (x) => (meetPx == null ? x : Math.min(x, meetPx - 10)), stopL = (x) => (meetPx == null ? x : Math.max(x, meetPx + 10));   // a stream ends where it meets the opposing one
+        ((fpat.dead || 0) >= 0.35 ? fpat.deadCells : []).forEach(i => { ctx.fillStyle = 'rgba(248, 113, 113, 0.13)'; ctx.fillRect(bx + bw * i / 24, by + 1, bw / 24 + 0.5, bh - 2); });
         function drawArrow(x1, y1, x2, y2, color, dashed = false) {
           ctx.save();
           ctx.strokeStyle = color;
@@ -13900,11 +14024,11 @@
             drawArrow(inCoords[0] + (inCoords[0] < bx + bw / 2 ? 28 : -28), inCoords[1] + 22, inCoords[0], inCoords[1], '#fbbf24', true);
 
             if (pos.outflow === 'left_to_right') {
-              drawArrow(bx + 16, by + bh * 0.35, bx + bw - 20, by + bh * 0.35, '#38bdf8');
-              drawArrow(bx + bw - 24, by + bh * 0.45, bx + 26, by + bh * 0.78, '#2dd4bf', true);
+              drawArrow(bx + 16, by + bh * 0.35, stopR(bx + bw - 20), by + bh * 0.35, '#38bdf8');
+              if (meetPx == null) drawArrow(bx + bw - 24, by + bh * 0.45, bx + 26, by + bh * 0.78, '#2dd4bf', true);
             } else if (pos.outflow === 'right_to_left') {
-              drawArrow(bx + bw - 16, by + bh * 0.35, bx + 20, by + bh * 0.35, '#38bdf8');
-              drawArrow(bx + 24, by + bh * 0.45, bx + bw - 26, by + bh * 0.78, '#2dd4bf', true);
+              drawArrow(bx + bw - 16, by + bh * 0.35, stopL(bx + 20), by + bh * 0.35, '#38bdf8');
+              if (meetPx == null) drawArrow(bx + 24, by + bh * 0.45, bx + bw - 26, by + bh * 0.78, '#2dd4bf', true);
             } else if (pos.outflow === 'rear_left_front') {
               drawArrow(bx + bw * 0.25, by + 16, bx + bw * 0.35, by + bh - 16, '#38bdf8');
               drawArrow(bx + bw * 0.40, by + bh - 18, bx + bw * 0.78, by + bh * 0.35, '#2dd4bf', true);
@@ -13932,8 +14056,8 @@
             notes.push(`• ${fName}: ${f.lph} L/h`);
           } else if (f.type === 'internal') {
             const iPos = state.filterPositions.internal_pos || 'right_to_left';
-            if (iPos === 'left_to_right') drawArrow(bx + 16, by + bh * 0.5, bx + bw - 18, by + bh * 0.5, '#38bdf8');
-            else drawArrow(bx + bw - 16, by + bh * 0.5, bx + 18, by + bh * 0.5, '#38bdf8');
+            if (iPos === 'left_to_right') drawArrow(bx + 16, by + bh * 0.5, stopR(bx + bw - 18), by + bh * 0.5, '#38bdf8');
+            else drawArrow(bx + bw - 16, by + bh * 0.5, stopL(bx + 18), by + bh * 0.5, '#38bdf8');
             notes.push(`• ${fName}: ${f.lph} L/h`);
           } else if (f.type === 'overhead') {
             const inX = state.filterPositions.overhead_intake === 'right' ? bx + bw - 24 : bx + 24;
@@ -13953,6 +14077,22 @@
             notes.push(`• ${fName}: ${f.lph} L/h`);
           }
         });
+
+        if (getWavePump().id !== 'none') {   // circulation pump: a wide stream from its side glass
+          const left = (state.wavePump || {}).side !== 'right', y = by + bh * 0.62;
+          if (left) drawArrow(bx + 14, y, stopR(bx + bw * 0.8), y, '#a78bfa'); else drawArrow(bx + bw - 14, y, stopL(bx + bw * 0.2), y, '#a78bfa');
+          notes.push(`• ${loc(getWavePump().name)}: ${state.computed.waveLph} L/h`);
+        }
+        if (meetPx != null) {                // where the streams collide: a burst, and the water rolling away to both sides
+          ctx.save();
+          ctx.strokeStyle = '#f87171'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+          for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3; ctx.beginPath(); ctx.moveTo(meetPx + Math.cos(a) * 4, by + bh * 0.4 + Math.sin(a) * 4); ctx.lineTo(meetPx + Math.cos(a) * 10, by + bh * 0.4 + Math.sin(a) * 10); ctx.stroke(); }
+          ctx.restore();
+          drawArrow(meetPx - 6, by + bh * 0.52, meetPx - 34, by + bh * 0.8, '#f87171', true);
+          drawArrow(meetPx + 6, by + bh * 0.52, meetPx + 34, by + bh * 0.8, '#f87171', true);
+          notes.push(L(`⚠️ 마주 보는 물줄기가 부딪혀 약해져요 · 체감 순환 약 ${state.computed.effTurnover}회/h (합계 ${state.computed.circTurnover}회/h)`, `⚠️ Opposing streams collide and weaken · felt turnover ≈ ${state.computed.effTurnover}x/h (total ${state.computed.circTurnover}x/h)`, `⚠️ 向かい合う水流がぶつかって弱まります · 体感の循環 約${state.computed.effTurnover}回/h（合計 ${state.computed.circTurnover}回/h）`));
+        } else if (fpat.loop === 'gyre') notes.push(L('✅ 위·아래 물줄기가 반대로 흘러 크게 한 바퀴 돌아요', '✅ Upper and lower streams run opposite ways: one large loop', '✅ 上下の水流が逆向きで、大きく一周します'));
+        if ((fpat.dead || 0) >= 0.35) notes.push(L(`⚠️ 붉게 칠한 곳(약 ${Math.round(fpat.dead * 100)}%)은 물줄기가 닿지 않는 정체 구역`, `⚠️ The red areas (about ${Math.round(fpat.dead * 100)}%) are still water no stream reaches`, `⚠️ 赤い部分（約${Math.round(fpat.dead * 100)}%）は水流が届かないよどみ`));
 
         summaryEl.innerHTML = notes.join('<br>');
       }
@@ -17797,15 +17937,15 @@
         tabContent.addEventListener('input', handlePanelInput);
 
         tabContent.addEventListener('change', (e) => {
-          if (e.target.dataset.canisterIntake) { ensureCanisterPosKey(e.target.dataset.canisterIntake).intake = e.target.value; drawFlowBlueprintDiagram(); }
-          if (e.target.dataset.canisterOutflow) { ensureCanisterPosKey(e.target.dataset.canisterOutflow).outflow = e.target.value; drawFlowBlueprintDiagram(); }
-          if (e.target.id === 'selSpongePos') { state.filterPositions.sponge_pos = e.target.value; drawFlowBlueprintDiagram(); }
-          if (e.target.id === 'selHobPos') { state.filterPositions.hob_pos = e.target.value; drawFlowBlueprintDiagram(); }
-          if (e.target.id === 'selInternalPos') { state.filterPositions.internal_pos = e.target.value; drawFlowBlueprintDiagram(); }
-          if (e.target.id === 'selOverheadIn') { state.filterPositions.overhead_intake = e.target.value; drawFlowBlueprintDiagram(); }
-          if (e.target.id === 'selOverheadOut') { state.filterPositions.overhead_outflow = e.target.value; drawFlowBlueprintDiagram(); }
-          if (e.target.id === 'selSumpIn') { state.filterPositions.sump_intake = e.target.value; drawFlowBlueprintDiagram(); }
-          if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; drawFlowBlueprintDiagram(); }
+          if (e.target.dataset.canisterIntake) { ensureCanisterPosKey(e.target.dataset.canisterIntake).intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.dataset.canisterOutflow) { ensureCanisterPosKey(e.target.dataset.canisterOutflow).outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.id === 'selSpongePos') { state.filterPositions.sponge_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.id === 'selHobPos') { state.filterPositions.hob_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.id === 'selInternalPos') { state.filterPositions.internal_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.id === 'selOverheadIn') { state.filterPositions.overhead_intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.id === 'selOverheadOut') { state.filterPositions.overhead_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.id === 'selSumpIn') { state.filterPositions.sump_intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
           if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) renderControlTab();
         });
 
