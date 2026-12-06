@@ -2419,7 +2419,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r169</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r170</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2601,7 +2601,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r169';
+    window.APP_VERSION = '2026.12.02-r170';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2970,6 +2970,17 @@
         { id: 'dc_pleco_cave', cat: 'decor', name: { ko: '안시 산란 토관', en: 'Pleco Breeding Cave', ja: 'プレコ産卵シェルター' }, volL: 0.6, phDelta: 0.0, w: 0.14, h: 0.09, desc: { ko: '반원형 테라코타 번식·휴식 동굴', en: 'Terracotta cave for plecos', ja: 'テラコッタ製の産卵・休息洞窟' } },
         { id: 'dc_ruin_arch', cat: 'decor', name: { ko: '이끼 낀 고대 석조 아치', en: 'Mossy Stone Ruin Arch', ja: '苔むした古代石造アーチ' }, volL: 1.2, phDelta: 0.05, w: 0.18, h: 0.18, desc: { ko: '중경 포인트 석조 구조물', en: 'Midground stone ruin accent', ja: '中景のアクセントになる石造遺跡' } },
         { id: 'dc_moss_ball', cat: 'decor', name: { ko: '마리모 (녹색 이끼볼)', en: 'Marimo Moss Ball', ja: 'マリモ（緑の藻玉）' }, volL: 0.2, phDelta: 0.0, w: 0.08, h: 0.08, desc: { ko: '귀여운 둥근 벨벳 녹조류 포인트', en: 'Velvety round green moss ball', ja: '丸いベルベット状の緑色マリモ' } },
+        { id: 'bio_catappa', cat: 'bio', tint: 1, name: { ko: '알몬드 잎 (카타파 잎)', en: 'Catappa (Indian Almond) Leaves', ja: 'マジックリーフ（アーモンドの葉）' }, volL: 0.05, phDelta: -0.1, w: 0.12, h: 0.05, desc: { ko: '물을 연한 갈색으로 물들이고 pH를 조금 낮춰요 · 새우·베타 수조의 단골', en: 'Tints the water amber and lowers pH slightly · a staple for shrimp and bettas', ja: '水を薄茶色に染めてpHを少し下げる・エビやベタの定番' } },
+        { id: 'bio_leaf_litter', cat: 'bio', tint: 1.5, name: { ko: '참나무 낙엽 더미', en: 'Oak Leaf Litter', ja: 'ナラの落ち葉' }, volL: 0.15, phDelta: -0.15, w: 0.2, h: 0.06, desc: { ko: '바닥에 쌓인 낙엽층 · 치어와 새우의 은신처, 블랙워터 비오톱의 기본', en: 'A layer of fallen leaves · cover for fry and shrimp, the base of a blackwater biotope', ja: '底に積もる落ち葉の層・稚魚やエビの隠れ家、ブラックウォーターの基本' } },
+        { id: 'bio_twigs', cat: 'bio', name: { ko: '잔가지 묶음', en: 'Twig Bundle', ja: '小枝の束' }, volL: 0.2, phDelta: -0.05, w: 0.22, h: 0.12, desc: { ko: '물에 떨어진 가는 나뭇가지 · 강가·둠벙 바닥의 느낌', en: 'Thin fallen branches · the look of a riverbank or pond floor', ja: '水に落ちた細い枝・川岸やため池の底の雰囲気' } },
+        { id: 'bio_roots', cat: 'bio', name: { ko: '잔뿌리 덤불 (뿌리 뭉치)', en: 'Fine Root Tangle', ja: '細根の茂み（根株）' }, volL: 0.4, phDelta: -0.1, w: 0.16, h: 0.26, desc: { ko: '물가에서 씻겨 나온 뿌리 뭉치 · 가는 뿌리 사이에 작은 물고기가 숨어요', en: 'A root wad washed out of the bank · small fish hide among the fine roots', ja: '岸から洗い出された根株・細い根の間に小魚が隠れる' } },
+        { id: 'bio_alder_cones', cat: 'bio', tint: 0.8, name: { ko: '오리나무 열매 (알더콘)', en: 'Alder Cones', ja: 'ヤシャブシの実（アルダーコーン）' }, volL: 0.02, phDelta: -0.1, w: 0.08, h: 0.035, desc: { ko: '작은 솔방울 모양 열매 · 타닌이 나와 새우항에 좋아요', en: 'Tiny cone-like fruits · release tannins, good for shrimp tanks', ja: '小さな松かさ状の実・タンニンが出てエビ水槽向き' } },
+        { id: 'bio_seed_pods', cat: 'bio', tint: 0.4, name: { ko: '씨앗 꼬투리 (보타니컬)', en: 'Seed Pods (Botanicals)', ja: '種のさや（ボタニカル）' }, volL: 0.08, phDelta: -0.05, w: 0.12, h: 0.055, desc: { ko: '배 모양의 마른 꼬투리 · 아피스토·새우가 안에 들어가요', en: 'Dry boat-shaped pods · apistos and shrimp crawl inside', ja: '舟形の乾いたさや・アピストやエビが中に入る' } },
+        { id: 'bio_gravel_pile', cat: 'bio', name: { ko: '자갈 무더기', en: 'Gravel Heap', ja: '砂利の山' }, volL: 0.5, phDelta: 0.0, w: 0.2, h: 0.055, desc: { ko: '굵고 잔 자갈이 섞여 쌓인 여울 바닥', en: 'Mixed coarse and fine gravel, like a riffle bed', ja: '大小の砂利が混ざった瀬の底' } },
+        { id: 'bio_cobble', cat: 'bio', name: { ko: '호박돌 (큰 강돌)', en: 'River Cobbles', ja: '玉石（大きな川石）' }, volL: 1.4, phDelta: 0.05, w: 0.17, h: 0.13, desc: { ko: '물살에 닳은 크고 둥근 돌 · 계류 물고기가 뒤에서 쉬어요', en: 'Large water-worn stones · stream fish rest behind them', ja: '流れに磨かれた大きな丸石・渓流魚が陰で休む' } },
+        { id: 'bio_pebbles', cat: 'bio', name: { ko: '흩뿌린 조약돌', en: 'Scattered Pebbles', ja: '散らした小石' }, volL: 0.15, phDelta: 0.0, w: 0.24, h: 0.035, desc: { ko: '모래 위에 드문드문 놓인 작은 돌 · 여백을 자연스럽게', en: 'Small stones dotted over the sand · breaks up open floor naturally', ja: '砂の上にまばらな小石・空いた底を自然に' } },
+        { id: 'bio_coconut', cat: 'bio', name: { ko: '코코넛 껍질 은신처', en: 'Coconut Shell Cave', ja: 'ココナッツシェルター' }, volL: 0.5, phDelta: -0.05, w: 0.13, h: 0.09, desc: { ko: '반으로 자른 코코넛 껍질 · 아피스토·안시의 산란 동굴', en: 'Half a coconut shell · a spawning cave for apistos and plecos', ja: '半分に割ったヤシ殻・アピストやプレコの産卵洞窟' } },
+        { id: 'bio_reed', cat: 'bio', name: { ko: '마른 갈대 줄기', en: 'Dry Reed Stems', ja: '枯れたヨシの茎' }, volL: 0.15, phDelta: 0.0, w: 0.1, h: 0.36, desc: { ko: '겨울 둠벙의 꺾인 갈대 · 송사리·붕어 수조의 배경', en: 'Broken winter reeds of a pond · a backdrop for ricefish and crucian carp', ja: '冬のため池の折れたヨシ・メダカやフナ水槽の背景' } },
         { id: 'tt_float_dock', cat: 'turtle', name: { ko: '측면 부착형 거북 섬 (터틀 독)', en: 'Side-mounted Turtle Dock', ja: '側面取付け型の浮島（タートルドック）' }, volL: 0.3, phDelta: 0, w: 0.22, h: 0.08, desc: { ko: '흡착판으로 좌·우 유리에 붙여 수면에 띄우는 육지 · 놓으면 가까운 벽에 붙어요', en: 'Suction-cup dock on the left or right glass at the waterline; snaps to the nearer wall', ja: '吸盤で左右のガラスに付ける水面の陸地・近い壁に自動で付く' } },
         { id: 'tt_cork', cat: 'turtle', name: { ko: '코르크 바크 육지', en: 'Cork Bark Island', ja: 'コルクバーク浮島' }, volL: 0.4, phDelta: -0.05, w: 0.2, h: 0.1, desc: { ko: '물에 뜨는 천연 코르크 · 가볍고 미끄럽지 않음', en: 'Natural floating cork, light and grippy', ja: '水に浮く天然コルク' } },
         { id: 'tt_topper', cat: 'turtle', name: { ko: '수조 위 상단 육지 (탑퍼)', en: 'Above-tank Basking Topper', ja: '水槽上部の陸地（トッパー）' }, volL: 0, phDelta: 0, w: 0.3, h: 0.35, desc: { ko: '수조 위에 얹어 바깥으로 나오는 아크릴 육지 · 경사로가 물까지 내려가요 · 좌·우 끝에 놓여요', en: 'Acrylic basking box sitting on top of the tank with a ramp down to the water; placed at the left or right end', ja: '水槽の上に載せるアクリル陸地・スロープで水面へ・左右の端に配置' } },
@@ -5077,6 +5088,7 @@
         dw_branch: [18, 22.5, 14], dw_mangrove: [21, 23, 14], dw_log: [19, 12.8, 10], dw_bonsai: [17.5, 21.5, 14], dw_root: [23, 22.6, 16], dw_arch: [23, 21, 12],   // (w × h follow each picture's proportions)
         st_seiryu: [11, 15, 10], st_ohko: [10, 13.6, 9], st_lava: [10, 9.7, 8], st_unam: [12, 9.3, 9], st_mountain: [13, 13.9, 10], st_river: [12, 6, 9], st_white: [10, 8.7, 8], st_slate: [14, 6, 10],
         dc_shrimp_tube: [8, 5, 5], dc_pleco_cave: [10, 6, 8], dc_ruin_arch: [12, 12, 6], dc_moss_ball: [7, 7, 7],
+        bio_catappa: [10, 3, 7], bio_leaf_litter: [16, 4, 10], bio_twigs: [18, 8, 8], bio_roots: [16, 18, 9], bio_alder_cones: [6, 2.2, 5], bio_seed_pods: [9, 3.6, 5], bio_gravel_pile: [16, 4, 10], bio_cobble: [14, 9.5, 11], bio_pebbles: [20, 2.4, 10], bio_coconut: [10, 6.5, 9], bio_reed: [8, 28, 5],
         tt_float_dock: [24, 10, 14], tt_cork: [20, 8, 12], tt_topper: [36, 22, 25], tt_hide: [18, 9, 12],
         pl_hairgrass: [8, 6], pl_cuba: [10, 3], pl_monte: [10, 4], pl_glosso: [10, 4], pl_moss: [8, 5],
         pl_anubias: [8, 7], pl_buce: [6, 6], pl_javafern: [9, 13], pl_crypto: [10, 12], pl_bolbitis: [10, 14],
@@ -5344,10 +5356,11 @@
         return { dims, sub, subD, innerH: dims.h - subD, waterH: Math.round((dims.h * 0.92 * Math.max(0.4, Math.min(1, state.waterLevel ?? 1)) - subD) * 10) / 10 };
       }
 
+      const FLOOR_LITTER = new Set(['bio_catappa', 'bio_leaf_litter', 'bio_alder_cones', 'bio_seed_pods', 'bio_gravel_pile', 'bio_pebbles']);   // lie flat: fish swim right over them
       function getFootprintPct(extraArea = 0) {
         const { dims } = getTankSpace();
         let area = extraArea;
-        state.hardscapeItems.forEach(it => { const cm = getItemCm(it.id, it.size); area += cm.w * cm.d; });
+        state.hardscapeItems.forEach(it => { if (FLOOR_LITTER.has(it.id)) return; const cm = getItemCm(it.id, it.size); area += cm.w * cm.d; });
         return Math.round((area / (dims.w * dims.d)) * 100);
       }
 
@@ -5386,7 +5399,7 @@
           } else if (cm.h > waterH * 0.85) {
             add('info', L('수면 가까이까지 올라옴', 'Reaches near the surface', '水面近くまで届く'));
           }
-          const fp = getFootprintPct(cm.w * cm.d);
+          const fp = getFootprintPct(FLOOR_LITTER.has(id) ? 0 : cm.w * cm.d);
           if (fp > 75) add('warn', L(`추가 시 바닥 점유 ${fp}% → 헤엄칠 공간 부족`, `Floor ${fp}% covered after adding → little swim space`, `追加で床占有 ${fp}% → 遊泳スペース不足`));
         } else {
           const def = PLANTS.find(p => p.id === id);
@@ -5775,17 +5788,17 @@
         { id: 'stream', icon: '🏔️', name: () => L('계류 (토종 냇가)', 'Stream (native brook)', '渓流（在来の小川）'),
           desc: () => L('둥근 강돌과 통나무, 토종 수초 몇 포기로 꾸민 냇가 바닥. 헤엄칠 공간이 넓어 피라미·버들치 같은 토종 민물고기에 맞아요.', 'A brook bed of rounded river stones, a log and a few native plants. Wide open water for native stream fish such as minnows and chubs.', '丸い川石と丸太、在来の水草を少し植えた小川の底。泳ぐ空間が広く、オイカワやアブラハヤなど在来の川魚に合います。'),
           shape: ['right', 4],
-          hard: [['st_river', 'L', 0.68], ['st_river', 'M', 0.84], ['st_river', 'S', 0.5], ['dw_log', 'M', 0.24], ['st_river', 'S', 0.1]],
+          hard: [['st_river', 'L', 0.68], ['st_river', 'M', 0.84], ['st_river', 'S', 0.5], ['dw_log', 'M', 0.24], ['st_river', 'S', 0.1], ['bio_cobble', 'M', 0.4], ['bio_gravel_pile', 'M', 0.56]],
           plants: [['pl_hydrilla', 'M', 0.9, 0.98], ['pl_myriophyllum', 'M', 0.02, 0.08], ['pl_vallisneria_spiralis', 'M', 0.74, 0.78], ['pl_sagittaria', 'S', 0.3, 0.4]] },
         { id: 'pond', icon: '🪷', name: () => L('둠벙 (토종 연못)', 'Pond (native still water)', 'ため池（在来の止水）'),
           desc: () => L('물살 없는 둠벙처럼 토종 수초가 양옆에 우거지고 수면에 개구리밥이 뜬 구성. 송사리·붕어·미꾸리·버들붕어처럼 고인 물에 사는 토종어에 맞아요.', 'Like a still pond: native plants thick on both sides and duckweed on the surface. For native fish of standing water such as ricefish, crucian carp, loaches and paradise fish.', '流れのないため池のように、在来の水草が両側に茂り、水面にウキクサが浮かぶ構成。メダカ、フナ、ドジョウ、チョウセンブナなど止水にすむ在来魚に合います。'),
           shape: ['flat', 4],
-          hard: [['dw_log', 'M', 0.34], ['st_river', 'S', 0.56], ['st_river', 'S', 0.16]],
+          hard: [['dw_log', 'M', 0.34], ['st_river', 'S', 0.56], ['st_river', 'S', 0.16], ['bio_reed', 'M', 0.9], ['bio_leaf_litter', 'M', 0.66], ['bio_twigs', 'S', 0.46]],
           plants: [['pl_hydrilla', 'M', 0.03, 0.18], ['pl_myriophyllum', 'M', 0.8, 0.97], ['pl_hornwort', 'M', 0.7, 0.74], ['pl_vallisneria_spiralis', 'M', 0.22, 0.24], ['pl_sagittaria', 'S', 0.44, 0.62], ['pl_duckweed', 'S', 0.2, 0.28], ['pl_trapa', 'S', 0.74, 0.74]] },
         { id: 'riffle', icon: '🌊', name: () => L('모래 여울 (토종 바닥고기)', 'Sand riffle (native bottom fish)', '砂の瀬（在来の底生魚）'),
           desc: () => L('고운 모래 바닥을 넓게 비우고 판석과 강돌 몇 개만 놓은 여울. 모래무지·참종개·돌마자처럼 모래를 뒤지거나 파고드는 토종 바닥고기에 맞아요.', 'A riffle with a wide, open floor of fine sand and only a few slates and river stones. For native bottom fish that sift or dig into sand, such as sand gudgeons and spined loaches.', '細かい砂の底を広く空け、板石と川石を少しだけ置いた瀬。カマツカやシマドジョウの仲間のように、砂をあさったり潜ったりする在来の底生魚に合います。'),
           shape: ['left', 3],
-          hard: [['st_slate', 'M', 0.2], ['st_river', 'M', 0.1], ['st_river', 'S', 0.34], ['st_river', 'S', 0.86]],
+          hard: [['st_slate', 'M', 0.2], ['st_river', 'M', 0.1], ['st_river', 'S', 0.34], ['st_river', 'S', 0.86], ['bio_pebbles', 'M', 0.56], ['bio_gravel_pile', 'S', 0.74]],
           plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.07], ['pl_hydrilla', 'M', 0.93, 0.97]] }
       ];
       function applyScapeTemplate(id) {
@@ -6673,7 +6686,7 @@
       };
       const NOCTURNAL_HABITS = new Set(['sucker', 'burrower', 'lurker', 'crawler', 'loach']);
       const WOOD_ANCHOR = { tt_topper: [-0.14, -0.23], tt_float_dock: [-0.14, -0.42], dw_branch: [-0.08, 0.12], dw_root: [-0.02, -0.32], dw_bonsai: [-0.03, 0.1], dw_arch: [0.0, -0.38], dw_mangrove: [-0.03, 0.0] };
-      const CAVE_IDS = new Set(['tt_hide', 'dw_log', 'dc_pleco_cave', 'dc_shrimp_tube', 'dw_arch', 'dc_ruin_arch', 'dw_root', 'dw_mangrove']);
+      const CAVE_IDS = new Set(['bio_coconut', 'tt_hide', 'dw_log', 'dc_pleco_cave', 'dc_shrimp_tube', 'dw_arch', 'dc_ruin_arch', 'dw_root', 'dw_mangrove']);
       const BELLY_LIFT = {
         cory: 0.15, pleco: 0.09, loach: 0.12, weatherloach: 0.06, eel: 0.06, goby: 0.1, sleeper: 0.1, gudgeon: 0.07, catfish: 0.1,
         snakehead: 0.1, stingray: 0.16, shrimp: 0.15, crayfish: 0.13, snail: 0.33, axolotl: 0.16, turtle: 0.2
@@ -10468,6 +10481,14 @@
         cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'destination-over'; cx.drawImage(t, 0, 0); cx.restore();
         t.width = t.height = 1;
       }
+      // 0 … 1: how strongly botanicals stain the water (their amount against the water volume)
+      function tanninLevel() {
+        let t = 0;
+        state.hardscapeItems.forEach(it => { const d = HARDSCAPES.find(x => x.id === it.id); if (d && d.tint) t += d.tint * Math.pow(sizeFactor(it.size), 2); });
+        if (!t) return 0;
+        const L2 = Math.max(5, (state.computed && state.computed.netL) || 50);
+        return Math.min(1, t * 12 / L2);
+      }
       function contactShadow(ctx, w, h) {
         if (INK_PASS) return;
         const g = ctx.createRadialGradient(0, h * 0.45, 0, 0, h * 0.45, w * 0.5);
@@ -10696,6 +10717,116 @@
         return out;
       }
 
+      // 🍂 biotope materials: things that lie on the floor of a real stream, pond or flooded forest
+      function drawBiotopeItem(ctx, id, w, h, base, rnd) {
+        const lw = (k) => Math.max(0.5, w * k);
+        const pebble = (cx, cy, RX, RY, c) => {
+          const rot = (rnd() - 0.5) * 0.4, ph = rnd() * 6, N = 14, P = [];
+          for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, q = 1 + 0.07 * Math.sin(a * 2 + ph) + 0.05 * Math.sin(a * 3 + ph * 2); const ex = Math.cos(a) * RX * q, ey = Math.sin(a) * RY * q * (Math.sin(a) > 0 ? 0.8 : 1); P.push([cx + ex * Math.cos(rot) - ey * Math.sin(rot), cy + ex * Math.sin(rot) + ey * Math.cos(rot)]); }
+          const trace = () => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const p = P[i % N], q = P[(i + 1) % N], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; i ? ctx.quadraticCurveTo(p[0], p[1], mx, my) : ctx.moveTo(mx, my); } ctx.closePath(); };
+          const g = ctx.createRadialGradient(cx - RX * 0.35, cy - RY * 0.5, 0, cx, cy, RX * 1.1);
+          g.addColorStop(0, shade(c, 0.45)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.5));
+          trace(); ctx.fillStyle = g; ctx.fill();
+          if (RX > 3) { ctx.save(); trace(); ctx.clip(); for (let i = 0; i < Math.min(30, RX); i++) { ctx.fillStyle = rnd() > 0.5 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.2)'; ctx.beginPath(); ctx.arc(cx + (rnd() - 0.5) * RX * 2, cy + (rnd() - 0.5) * RY * 2, Math.max(0.4, RX * 0.04 * rnd()), 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)'; ctx.beginPath(); ctx.ellipse(cx - RX * 0.3, cy - RY * 0.45, RX * 0.35, RY * 0.16, rot - 0.2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+          trace(); ctx.strokeStyle = shade(c, -0.65, 0.5); ctx.lineWidth = lw(0.006); ctx.stroke();
+        };
+        // a dead leaf seen a little from the side: pointed oval, midrib and a few side veins; `lobed` gives an oak outline
+        const leaf = (cx, cy, len, wid, rot, c, lobed) => {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+          ctx.beginPath(); ctx.moveTo(-len / 2, 0);
+          const N = lobed ? 8 : 2;
+          for (let side = -1; side <= 1; side += 2) {
+            for (let i = 1; i <= N; i++) { const t = side < 0 ? i / N : 1 - i / N, x = -len / 2 + len * t, prof = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * (0.75 + 0.25 * t), lob = lobed ? (i % 2 ? 1 : 0.62) : 1;
+              const px = -len / 2 + len * (side < 0 ? (i - 0.5) / N : 1 - (i - 0.5) / N), pprof = Math.sin(Math.PI * Math.min(1, Math.max(0, (px + len / 2) / len)));
+              ctx.quadraticCurveTo(px, side * wid / 2 * pprof * (lobed ? 1.15 : 1.25), x, side * wid / 2 * prof * lob * (i === N ? 0 : 1)); }
+          }
+          ctx.closePath();
+          const g = ctx.createLinearGradient(0, -wid / 2, 0, wid / 2); g.addColorStop(0, shade(c, 0.28)); g.addColorStop(1, shade(c, -0.35));
+          ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = shade(c, -0.6, 0.7); ctx.lineWidth = lw(0.005); ctx.stroke();
+          if (len > 6) { ctx.strokeStyle = shade(c, -0.5, 0.75); ctx.lineWidth = lw(0.006); ctx.beginPath(); ctx.moveTo(-len / 2 - len * 0.08, 0); ctx.lineTo(len / 2, 0);
+            for (let i = 1; i < 5; i++) { const x = -len / 2 + len * i / 5.5, r = wid * 0.3 * Math.sin(Math.PI * i / 5.5); ctx.moveTo(x, 0); ctx.lineTo(x + len * 0.08, -r); ctx.moveTo(x, 0); ctx.lineTo(x + len * 0.08, r); } ctx.stroke(); }
+          ctx.restore();
+        };
+        // a thin dry stick with a couple of side shoots
+        const twig = (x1, y1, x2, y2, t, c, shoots = 2) => {
+          const mx = (x1 + x2) / 2 + (rnd() - 0.5) * w * 0.05, my = (y1 + y2) / 2 + (rnd() - 0.5) * h * 0.12;
+          ctx.lineCap = 'round'; ctx.strokeStyle = shade(c, -0.55); ctx.lineWidth = t + lw(0.008); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+          ctx.strokeStyle = c; ctx.lineWidth = t; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+          ctx.strokeStyle = shade(c, 0.35, 0.6); ctx.lineWidth = Math.max(0.4, t * 0.3); ctx.beginPath(); ctx.moveTo(x1, y1 - t * 0.25); ctx.quadraticCurveTo(mx, my - t * 0.25, x2, y2 - t * 0.25); ctx.stroke();
+          for (let i = 0; i < shoots; i++) { const k = 0.3 + rnd() * 0.5, bx = x1 + (x2 - x1) * k, by = (1 - k) * (1 - k) * y1 + 2 * (1 - k) * k * my + k * k * y2, L2 = Math.hypot(x2 - x1, y2 - y1) * (0.18 + rnd() * 0.2), a = Math.atan2(y2 - y1, x2 - x1) + (rnd() > 0.5 ? -1 : 1) * (0.5 + rnd() * 0.5);
+            ctx.strokeStyle = c; ctx.lineWidth = Math.max(0.5, t * 0.55); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a) * L2, Math.min(base, by + Math.sin(a) * L2)); ctx.stroke(); }
+        };
+        const BROWN = ['#8a5a2b', '#a06a35', '#6f4423', '#b07a3c', '#7b4a22', '#94663a', '#5e3a1c'], GREY = ['#8b8f94', '#7c6f64', '#a3a7ab', '#6f7a80', '#9a8f84', '#b0b4b8', '#8a7a66'];
+        contactShadow(ctx, w, h);
+        if (id === 'bio_catappa') {   // two big leaves lying flat, one curled up at the tip
+          leaf(-w * 0.14, base - h * 0.2, w * 0.62, h * 0.52, -0.06, '#7b4a22');
+          leaf(w * 0.16, base - h * 0.42, w * 0.58, h * 0.5, 0.16, '#9a6230');
+        } else if (id === 'bio_leaf_litter') {
+          for (let i = 0; i < 16; i++) { const x = (rnd() - 0.5) * w * 0.82, up = rnd() * h * 0.62 * (1 - Math.abs(x) / (w * 0.5)); leaf(x, base - h * 0.1 - up, w * (0.2 + rnd() * 0.1), h * (0.3 + rnd() * 0.16), (rnd() - 0.5) * 1.1, BROWN[i % BROWN.length], i % 3 !== 2); }
+        } else if (id === 'bio_twigs') {
+          const t = Math.max(1, w * 0.022);
+          twig(-w * 0.46, base - h * 0.08, w * 0.4, base - h * 0.55, t * 1.3, '#7a5230', 3);
+          twig(-w * 0.3, base - h * 0.62, w * 0.46, base - h * 0.06, t, '#8d6238', 2);
+          twig(-w * 0.12, base - h * 0.04, w * 0.1, base - h * 0.9, t * 0.8, '#6a4526', 2);
+          twig(-w * 0.44, base - h * 0.3, w * 0.2, base - h * 0.02, t * 0.7, '#96704a', 1);
+        } else if (id === 'bio_roots') {   // a washed-out root wad: a short stump on the floor, fine roots forking up and outwards
+          ctx.lineCap = 'round';
+          const fork = (x, y, ang, len, t, depth, c) => {
+            const bend = (rnd() - 0.5) * 0.7, x2 = x + Math.sin(ang) * len, y2 = Math.max(base - h * 0.95, y - Math.cos(ang) * len), cx2 = x + Math.sin(ang + bend) * len * 0.55, cy2 = y - Math.cos(ang + bend) * len * 0.55;
+            const X2 = Math.max(-w * 0.49, Math.min(w * 0.49, x2));
+            ctx.strokeStyle = shade(c, -0.5); ctx.lineWidth = t + lw(0.005); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(cx2, cy2, X2, y2); ctx.stroke();
+            ctx.strokeStyle = c; ctx.lineWidth = t; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(cx2, cy2, X2, y2); ctx.stroke();
+            if (depth > 0) { const n = depth > 1 ? 2 : 1 + (rnd() > 0.4 ? 1 : 0); for (let i = 0; i < n; i++) fork(X2, y2, ang + (i ? 1 : -1) * (0.25 + rnd() * 0.5) + (rnd() - 0.5) * 0.2, len * (0.55 + rnd() * 0.25), Math.max(0.5, t * 0.6), depth - 1, c); }
+          };
+          for (let i = 0; i < 11; i++) fork((i / 10 - 0.5) * w * 0.32, base - h * 0.1, (i / 10 - 0.5) * 1.9 + (rnd() - 0.5) * 0.25, h * (0.26 + rnd() * 0.16), Math.max(0.9, w * 0.024), 3, BROWN[i % BROWN.length]);
+          const g = ctx.createLinearGradient(0, base - h * 0.2, 0, base); g.addColorStop(0, '#8a5f38'); g.addColorStop(1, '#3f2814');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-w * 0.24, base); ctx.bezierCurveTo(-w * 0.24, base - h * 0.16, -w * 0.12, base - h * 0.22, 0, base - h * 0.2); ctx.bezierCurveTo(w * 0.12, base - h * 0.22, w * 0.24, base - h * 0.14, w * 0.22, base); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(30, 18, 8, 0.6)'; ctx.lineWidth = lw(0.01); ctx.stroke();
+        } else if (id === 'bio_alder_cones') {
+          [[-0.3, 0.02, 0.2], [-0.05, 0, -0.3], [0.2, 0.03, 0.5], [0.36, 0, -0.1], [0.06, 0.34, 0.1]].forEach(([x, up, rot]) => {
+            const cx = x * w, RX = w * 0.11, RY = h * 0.3, cy = base - RY - up * h;
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+            ctx.fillStyle = '#3a2414'; ctx.beginPath(); ctx.ellipse(0, 0, RX, RY, 0, 0, Math.PI * 2); ctx.fill();
+            for (let r = -2; r <= 2; r++) for (let k = -1; k <= 1; k++) { ctx.fillStyle = (r + k) % 2 ? '#6b4526' : '#54351c'; ctx.beginPath(); ctx.ellipse(k * RX * 0.5 + (r % 2 ? RX * 0.25 : 0) - RX * 0.1, r * RY * 0.36, RX * 0.3, RY * 0.2, 0, 0, Math.PI * 2); ctx.fill(); }
+            ctx.strokeStyle = '#2a190c'; ctx.lineWidth = lw(0.012); ctx.beginPath(); ctx.moveTo(0, -RY); ctx.lineTo(RX * 0.3, -RY * 1.5); ctx.stroke();
+            ctx.restore(); });
+        } else if (id === 'bio_seed_pods') {
+          [[-0.22, 0, 0.56, -0.08, '#7a4f2a'], [0.2, 0.3, 0.5, 0.2, '#93643a'], [0.26, 0, 0.36, 0.05, '#5f3c1e']].forEach(([x, up, len, rot, c]) => {
+            const L2 = len * w, D = h * 0.55; ctx.save(); ctx.translate(x * w, base - D * 0.5 - up * h); ctx.rotate(rot);
+            ctx.beginPath(); ctx.moveTo(-L2 / 2, -D * 0.3); ctx.quadraticCurveTo(0, D * 1.05, L2 / 2, -D * 0.3); ctx.quadraticCurveTo(0, -D * 0.02, -L2 / 2, -D * 0.3); ctx.closePath();
+            const g = ctx.createLinearGradient(0, -D * 0.3, 0, D * 0.5); g.addColorStop(0, shade(c, 0.3)); g.addColorStop(1, shade(c, -0.45)); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = shade(c, -0.65); ctx.lineWidth = lw(0.008); ctx.stroke();
+            ctx.fillStyle = 'rgba(20, 10, 4, 0.55)'; ctx.beginPath(); ctx.moveTo(-L2 * 0.42, -D * 0.24); ctx.quadraticCurveTo(0, D * 0.28, L2 * 0.42, -D * 0.24); ctx.quadraticCurveTo(0, -D * 0.02, -L2 * 0.42, -D * 0.24); ctx.fill();
+            ctx.strokeStyle = shade(c, 0.3, 0.5); ctx.lineWidth = lw(0.004); for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * L2 * 0.16, D * 0.1); ctx.lineTo(i * L2 * 0.13, D * 0.42 - Math.abs(i) * D * 0.1); ctx.stroke(); }
+            ctx.restore(); });
+        } else if (id === 'bio_gravel_pile') {
+          for (let i = 0; i < 34; i++) { const x = (rnd() - 0.5) * w * 0.86, top = h * 0.72 * Math.pow(1 - Math.abs(x) / (w * 0.5), 0.8), R = w * (0.022 + rnd() * 0.03); pebble(x, base - R * 0.6 - rnd() * Math.max(0, top - R), R * 1.25, R * 0.9, GREY[i % GREY.length]); }
+        } else if (id === 'bio_cobble') {
+          pebble(w * 0.2, base - h * 0.26, w * 0.26, h * 0.27, '#7c6f64');
+          pebble(-w * 0.14, base - h * 0.42, w * 0.33, h * 0.43, '#8b8f94');
+          pebble(w * 0.34, base - h * 0.1, w * 0.1, h * 0.1, '#a3a7ab');
+        } else if (id === 'bio_pebbles') {
+          for (let i = 0; i < 11; i++) { const x = (i / 10 - 0.5) * w * 0.88 + (rnd() - 0.5) * w * 0.05, R = w * (0.016 + rnd() * 0.022); pebble(x, base - R * 0.62, R * 1.3, Math.min(h * 0.45, R * 0.9), GREY[(i * 3) % GREY.length]); }
+        } else if (id === 'bio_coconut') {
+          const R = w * 0.44, top = base - h * 0.92;
+          ctx.beginPath(); ctx.moveTo(-R, base); ctx.bezierCurveTo(-R, top + h * 0.1, -R * 0.55, top, 0, top); ctx.bezierCurveTo(R * 0.55, top, R, top + h * 0.1, R, base); ctx.closePath();
+          const g = ctx.createRadialGradient(-R * 0.3, top + h * 0.25, 0, 0, base - h * 0.3, R * 1.2); g.addColorStop(0, '#9a6b3e'); g.addColorStop(0.6, '#6b4526'); g.addColorStop(1, '#3a2412');
+          ctx.fillStyle = g; ctx.fill();
+          ctx.save(); ctx.clip(); ctx.lineWidth = lw(0.006);
+          for (let i = 0; i < 46; i++) { const x = (rnd() - 0.5) * 2 * R, y = top + rnd() * h * 0.9; ctx.strokeStyle = rnd() > 0.5 ? 'rgba(210, 170, 120, 0.3)' : 'rgba(30, 16, 6, 0.35)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + x * 0.08, y + h * 0.1, x + x * 0.12, y + h * 0.22); ctx.stroke(); }
+          ctx.restore();
+          ctx.fillStyle = '#120a05'; ctx.beginPath(); ctx.moveTo(-R * 0.36, base); ctx.bezierCurveTo(-R * 0.36, base - h * 0.5, R * 0.36, base - h * 0.5, R * 0.36, base); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-R, base); ctx.bezierCurveTo(-R, top + h * 0.1, -R * 0.55, top, 0, top); ctx.bezierCurveTo(R * 0.55, top, R, top + h * 0.1, R, base); ctx.strokeStyle = 'rgba(25, 14, 6, 0.7)'; ctx.lineWidth = lw(0.012); ctx.stroke();
+        } else if (id === 'bio_reed') {
+          [[-0.3, 0.86, -0.07, 0], [-0.12, 0.97, 0.03, 0], [0.06, 0.74, 0.1, 1], [0.22, 0.9, -0.03, 0], [0.34, 0.5, 0.1, 1], [-0.38, 0.42, -0.1, 0]].forEach(([x, hh, lean, broken], i) => {
+            const c = ['#c9a86a', '#b8935a', '#d6ba80', '#a98550'][i % 4], x0 = x * w, L2 = hh * h * 0.95, t = Math.max(1, w * 0.045), x1 = x0 + Math.sin(lean) * L2, y1 = base - Math.cos(lean) * L2;
+            ctx.lineCap = 'butt'; ctx.strokeStyle = shade(c, -0.5); ctx.lineWidth = t + lw(0.012); ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x1, y1); ctx.stroke();
+            const g = ctx.createLinearGradient(x0 - t, 0, x0 + t, 0); g.addColorStop(0, shade(c, 0.3)); g.addColorStop(1, shade(c, -0.25)); ctx.strokeStyle = g; ctx.lineWidth = t; ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x1, y1); ctx.stroke();
+            ctx.strokeStyle = shade(c, -0.55, 0.8); ctx.lineWidth = lw(0.012);
+            for (let k = 1; k < 5; k++) { const q = k / 5, nx2 = x0 + (x1 - x0) * q, ny2 = base + (y1 - base) * q; ctx.beginPath(); ctx.moveTo(nx2 - t * 0.6, ny2); ctx.lineTo(nx2 + t * 0.6, ny2); ctx.stroke(); }
+            if (broken) { const a = lean - 2.2, L3 = h * 0.1; ctx.strokeStyle = c; ctx.lineWidth = t * 0.9; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + Math.sin(a) * L3, y1 - Math.cos(a) * L3); ctx.stroke(); } });
+        }
+      }
       function drawHardscapeIllustration(ctx, id, w, h, seed = id) {
         ctx.save();
         const rnd = seededRandom(`${id}|${seed}`);
@@ -10994,6 +11125,8 @@
             for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.arc(0, base, 0.36 * w * (k / 5) + 0.05 * w, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
             ctx.beginPath(); ctx.arc(0, base, 0.18 * w, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#140c06'; ctx.fill();
           }
+        } else if (id.startsWith('bio_')) {
+          drawBiotopeItem(ctx, id, w, h, base, rnd);
         } else if (id === 'dc_ruin_arch') {
           contactShadow(ctx, w, h);
           const block = (x, y, bw, bh) => {
@@ -11688,7 +11821,9 @@
         ctx.fillStyle = waterGrad;
         ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
         const bgIm = REAL_FX ? realImg(REAL_BG) : null;
-        if (bgIm) ctx.drawImage(bgIm, tank.x, tank.y, tank.w, tank.h);   // photo water behind everything (dimmed for the dark / a low lamp at the end, with the fish)
+        if (bgIm) ctx.drawImage(bgIm, tank.x, tank.y, tank.w, tank.h);
+        const tan = tanninLevel();   // leaf litter, alder cones and pods stain the water tea-brown
+        if (tan > 0) { ctx.fillStyle = `rgba(${isLit ? '168, 104, 28' : '70, 42, 10'}, ${(0.34 * tan).toFixed(3)})`; ctx.fillRect(tank.x, tank.y, tank.w, tank.h); }   // photo water behind everything (dimmed for the dark / a low lamp at the end, with the fish)
 
         if (light.id !== 'off') {
           // the light's legs stand on the tank ends; next to a basking topper they stand on the rim beside it
@@ -12010,7 +12145,7 @@
             top: Math.max(-0.1, Math.min(0.97, perchTop !== null ? perchTop : (ay - tank.y) / tank.h)),
             cave: CAVE_IDS.has(def.id),
             bask: BASK_IDS.has(def.id),
-            noTie: def.id === 'dc_moss_ball'   // a marimo is a loose ball of algae: plants do not grow onto it
+            noTie: def.id === 'dc_moss_ball' || def.id.startsWith('bio_')   // a marimo is a loose ball of algae: plants do not grow onto it
           });
         });
 
@@ -13864,9 +13999,9 @@
           level: { ko: '고수', en: 'Advanced', ja: '上級' },
           title: { ko: '아피스토그라마 블랙워터 브리딩', en: 'Apistogramma blackwater breeding tank', ja: 'アピストグラマのブラックウォーター繁殖水槽' },
           desc: { ko: '아피스토는 알과 새끼를 부부가 지키는 모습을 볼 수 있는 소형 시클리드예요. 흡착소일로 낮은 pH의 연수를 만들고, 은신처와 산란 동굴을 여러 개 둬 수컷 1 : 암컷 2로 길러요.', en: 'Apistogramma pairs guard their eggs and young — great to watch. Adsorbing soil makes soft, low-pH water; several caves and hides suit one male with two females.', ja: 'アピストは卵と稚魚をペアで守る姿が見られる小型シクリッド。吸着系ソイルで低pHの軟水にし、隠れ家と産卵用の洞窟を複数置いて オス1：メス2で。' },
-          tips: { ko: ['RO수를 섞어 경도를 낮추면 산란이 잘 돼요', '알몬드 잎 등을 넣어 블랙워터로(실제 수조)', '치어에게는 브라인슈림프 유생을'], en: ['Mixing in RO water lowers hardness and helps spawning', 'Add catappa leaves for blackwater (in a real tank)', 'Feed fry newly hatched brine shrimp'], ja: ['RO水を混ぜて硬度を下げると産卵しやすい', 'マジックリーフなどでブラックウォーターに（実際の水槽で）', '稚魚にはブラインシュリンプ幼生を'] },
+          tips: { ko: ['RO수를 섞어 경도를 낮추면 산란이 잘 돼요', '알몬드 잎·낙엽을 넣으면 물이 갈색으로 물들어요(블랙워터)', '치어에게는 브라인슈림프 유생을'], en: ['Mixing in RO water lowers hardness and helps spawning', 'Catappa leaves and leaf litter stain the water brown (blackwater)', 'Feed fry newly hatched brine shrimp'], ja: ['RO水を混ぜて硬度を下げると産卵しやすい', 'マジックリーフや落ち葉を入れると水が茶色に染まります（ブラックウォーター）', '稚魚にはブラインシュリンプ幼生を'] },
           cfg: { tankPresetId: 'tank60', substrateId: 'adsorp_soil', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'S', 0.52], ['dw_mangrove', 'M', 0.72]],
+          hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'S', 0.52], ['dw_mangrove', 'M', 0.72], ['bio_leaf_litter', 'M', 0.26], ['bio_coconut', 'S', 0.88], ['bio_seed_pods', 'S', 0.6]],
           plants: [['pl_javafern', 'M', 0.14], ['pl_crypto_parva', 'S', 0.28, 0.44], ['pl_bolbitis', 'M', 0.88], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.5]],
           fish: { tr_apisto_agassizii: 3, tr_pygmy_cory: 6 }
         },
@@ -13875,9 +14010,9 @@
           level: { ko: '고수', en: 'Advanced', ja: '上級' },
           title: { ko: '와일드 베타(마우스브리더) 블랙워터', en: 'Wild mouthbrooding betta in blackwater', ja: 'ワイルドベタ（マウスブルーダー）のブラックウォーター' },
           desc: { ko: '개량 베타와 달리 수수한 멋의 원종 베타로, 수컷이 알을 입에 품어 부화시키는 모습을 볼 수 있어요. 낮은 pH의 연수와 어두운 조명, 부상초로 그늘을 만든 조용한 수조예요.', en: 'A plainer wild species, unlike show bettas — the male carries the eggs in his mouth until they hatch. Soft, low-pH water, dim light and floating plants for shade.', ja: '改良ベタと違う渋い原種ベタで、オスが卵を口に含んで孵化させる姿が見られます。低pHの軟水、暗めの照明、浮草の日陰の静かな水槽。' },
-          tips: { ko: ['알몬드 잎·유목으로 블랙워터를 만들어요(실제 수조)', '물살은 거의 없게, 뚜껑으로 수면 위 공기를 따뜻하게', '입에 알을 품는 동안 수컷은 먹지 않으니 방해하지 않아요'], en: ['Leaves and wood make blackwater (in a real tank)', 'Almost no current; a lid keeps the air above warm', 'A brooding male won\'t eat — leave him in peace'], ja: ['マジックリーフや流木でブラックウォーターに（実際の水槽で）', '水流はほぼなし、フタで水面上の空気を暖かく', '口内保育中のオスは餌を食べないので邪魔しない'] },
+          tips: { ko: ['알몬드 잎·낙엽·유목이 물을 갈색으로 물들여요(블랙워터)', '물살은 거의 없게, 뚜껑으로 수면 위 공기를 따뜻하게', '입에 알을 품는 동안 수컷은 먹지 않으니 방해하지 않아요'], en: ['Leaves and wood stain the water brown (blackwater)', 'Almost no current; a lid keeps the air above warm', 'A brooding male won\'t eat — leave him in peace'], ja: ['マジックリーフや落ち葉、流木が水を茶色に染めます（ブラックウォーター）', '水流はほぼなし、フタで水面上の空気を暖かく', '口内保育中のオスは餌を食べないので邪魔しない'] },
           cfg: { tankPresetId: 'tank45', substrateId: 'adsorp_soil', substrateDepthCm: 3, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 40, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['dw_branch', 'M', 0.382], ['dw_root', 'S', 0.66]],
+          hard: [['dw_branch', 'M', 0.382], ['dw_root', 'S', 0.66], ['bio_catappa', 'M', 0.2], ['bio_leaf_litter', 'S', 0.52], ['bio_alder_cones', 'S', 0.84]],
           plants: [['pl_javafern', 'M', 0.22], ['pl_crypto_parva', 'S', 0.46, 0.58], ['pl_bolbitis', 'M', 0.82], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.6]],
           fish: { tr_betta_albimarginata: 2 }
         },
@@ -13900,7 +14035,7 @@
           desc: { ko: '논 옆 둠벙처럼 물살이 거의 없는 어항입니다. 송사리는 수면 가까이 무리 짓고, 생이새우와 논우렁이가 바닥과 이끼를 맡아요. 히터 없이 실내 온도로 기르고, 검정말·물수세미·개구리밥 같은 토종 수초만 썼어요.', en: 'Still water like a pond beside a rice paddy. Ricefish school near the surface while native shrimp and pond snails look after the floor and the algae. No heater, room temperature, and only native plants: hydrilla, water milfoil and duckweed.', ja: '田んぼのそばのため池のように、流れのほとんどない水槽。メダカは水面近くで群れ、ヌマエビとタニシが底とコケを担当します。ヒーターなしの室温で、クロモ・フサモ・ウキクサなど在来の水草だけを使いました。' },
           tips: { ko: ['송사리는 물살이 약해야 편해요 — 스펀지 여과기면 충분해요', '뚜껑을 덮어 주세요. 놀라면 뛰어오릅니다', '여름 한낮 수온이 28°C를 넘지 않게 그늘진 곳에 두세요'], en: ['Ricefish like gentle flow — a sponge filter is enough', 'Use a lid: they jump when startled', 'Keep it out of the sun so summer afternoons stay under 28°C'], ja: ['メダカは弱い流れを好みます。スポンジフィルターで十分', 'フタを。驚くと飛び出します', '夏の日中に28°Cを超えないよう、日陰に置きます'] },
           cfg: { tankPresetId: 'tank45', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'flat', substrateShapeCm: 0, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['dw_log', 'S', 0.3], ['st_river', 'S', 0.62], ['st_river', 'S', 0.14]],
+          hard: [['dw_log', 'S', 0.3], ['st_river', 'S', 0.62], ['st_river', 'S', 0.14], ['bio_reed', 'M', 0.9], ['bio_leaf_litter', 'S', 0.46], ['bio_twigs', 'S', 0.74]],
           plants: [['pl_hydrilla', 'M', 0.04, 0.16], ['pl_myriophyllum', 'M', 0.82, 0.96], ['pl_hornwort', 'M', 0.7], ['pl_sagittaria', 'S', 0.44, 0.56], ['pl_duckweed', 'S', 0.24, 0.3], ['pl_trapa', 'S', 0.72]],
           fish: { kr_medaka: 8, sh_kr_shrimp: 8, sh_kr_mud_snail: 2 }
         },
@@ -13911,7 +14046,7 @@
           desc: { ko: '각시붕어는 살아 있는 조개 속에 알을 낳습니다. 말조개가 파고들 수 있게 고운 강모래를 넉넉히 깔고, 가운데는 비워 무리가 헤엄칠 자리를 두었어요. 바닥은 점줄종개와 다슬기가 맡아요.', en: 'Rosy bitterlings lay their eggs inside a living mussel. Fine river sand is laid deep enough for the mussels to dig in, and the middle is left open for the school. Spined loaches and native snails work the floor.', ja: 'カゼトゲタナゴ系のタナゴは、生きた二枚貝の中に卵を産みます。貝が潜れるよう細かい川砂を厚めに敷き、中央は群れが泳げるように空けました。底はシマドジョウの仲間とカワニナが担当します。' },
           tips: { ko: ['말조개는 물속 먹이를 걸러 먹어요 — 너무 깨끗한 물에서는 굶으니 여과를 과하게 하지 마세요', '봄에 수컷의 혼인색이 붉게 올라오면 산란기예요', '조개가 입을 벌린 채 움직이지 않으면 바로 꺼내 주세요'], en: ['Mussels filter food from the water — they starve in water that is too clean, so do not over-filter', 'In spring the males flush red: spawning season', 'Remove a mussel at once if it gapes and stops moving'], ja: ['二枚貝は水中の餌をこし取って食べます。きれいすぎる水では飢えるので、ろ過は控えめに', '春にオスの婚姻色が赤く出たら産卵期', '貝が口を開けたまま動かなくなったら、すぐに取り出します'] },
           cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 5, substrateSlopeCm: 0, substrateShape: 'valley', substrateShapeCm: 3, selectedFilterIds: ['hob_filter'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['st_river', 'M', 0.2], ['st_river', 'S', 0.32], ['dw_branch', 'S', 0.84], ['st_river', 'S', 0.74]],
+          hard: [['st_river', 'M', 0.2], ['st_river', 'S', 0.32], ['dw_branch', 'S', 0.84], ['st_river', 'S', 0.74], ['bio_pebbles', 'M', 0.52], ['bio_leaf_litter', 'S', 0.9]],
           plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.12], ['pl_hydrilla', 'M', 0.88, 0.97], ['pl_myriophyllum', 'M', 0.16], ['pl_sagittaria', 'S', 0.24, 0.3], ['pl_sagittaria', 'S', 0.68, 0.76]],
           fish: { kr_bitterling: 6, sh_kr_mussel: 2, kr_spotline_loach: 2, sh_kr_snail: 3 }
         },
@@ -13922,7 +14057,7 @@
           desc: { ko: '맑은 냇물의 여울을 옮긴 어항입니다. 둥근 강돌과 통나무만 놓고 가운데를 넓게 비워, 피라미와 버들치가 물살을 거슬러 헤엄쳐요. 여름에도 22°C 아래로 지키도록 냉각기를 달고, 외부 여과기로 물을 넉넉히 돌려요.', en: 'A riffle from a clear brook. Only rounded river stones and a log, with the middle wide open, so pale chubs and minnows swim against the current. A chiller holds it under 22°C through summer and a canister filter keeps the water turning over.', ja: '澄んだ小川の瀬を写した水槽。丸い川石と丸太だけを置いて中央を広く空け、オイカワとアブラハヤが流れに逆らって泳ぎます。夏も22°C以下を保つようクーラーを付け、外部式フィルターでしっかり水を回します。' },
           tips: { ko: ['피라미는 잘 뛰어올라요 — 틈 없는 뚜껑이 꼭 필요해요', '수컷 피라미는 초여름에 혼인색과 추성이 올라와요', '참종개는 모래에 파고드니 바닥 일부는 고운 모래로 남겨 두세요'], en: ['Pale chubs jump well — a tight lid is a must', 'Male pale chubs colour up and grow tubercles in early summer', 'Spined loaches dig in, so leave part of the floor as fine sand'], ja: ['オイカワはよく跳ねます。すき間のないフタが必須', 'オスのオイカワは初夏に婚姻色と追星が出ます', 'シマドジョウの仲間は砂に潜るので、底の一部は細かい砂のままに'] },
           cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['st_river', 'L', 0.7], ['st_river', 'M', 0.84], ['st_river', 'M', 0.56], ['dw_log', 'M', 0.22], ['st_river', 'S', 0.1], ['st_river', 'S', 0.4]],
+          hard: [['st_river', 'L', 0.7], ['st_river', 'M', 0.84], ['st_river', 'M', 0.56], ['dw_log', 'M', 0.22], ['st_river', 'S', 0.1], ['st_river', 'S', 0.4], ['bio_cobble', 'M', 0.92], ['bio_gravel_pile', 'M', 0.46], ['bio_pebbles', 'M', 0.3]],
           plants: [['pl_hydrilla', 'M', 0.92, 0.98], ['pl_myriophyllum', 'M', 0.03, 0.07], ['pl_vallisneria_spiralis', 'M', 0.78], ['pl_sagittaria', 'S', 0.3, 0.36]],
           fish: { kr_pale_chub: 6, kr_dace: 6, kr_spined_loach: 2, sh_kr_snail: 4 }
         },
@@ -13933,7 +14068,7 @@
           desc: { ko: '꺽지는 돌 틈에 자리를 잡고 지나가는 먹이를 덮치는 육식어입니다. 제 영역을 지키느라 다른 물고기를 공격하므로 한 마리만 기릅니다. 판석과 강돌을 쌓아 굴을 만들고, 살아 있는 먹이에서 냉동 먹이로 천천히 바꿔 가요.', en: 'The Korean aucha perch settles in a gap between stones and ambushes passing prey. It defends its territory and attacks other fish, so it is kept alone. Slate and river stones are stacked into caves, and it is weaned slowly from live to frozen food.', ja: 'コウライオヤニラミは石のすき間に陣取り、通りかかる獲物を襲う肉食魚です。縄張りを守ってほかの魚を攻撃するので、1匹だけで飼います。板石と川石を積んで穴をつくり、生き餌から冷凍餌へゆっくり切り替えます。' },
           tips: { ko: ['입에 들어가는 물고기와 새우는 모두 먹이가 돼요 — 합사하지 않아요', '처음에는 살아 있는 먹이만 먹어요. 냉동 장구벌레를 핀셋으로 흔들어 길들여요', '찬물을 좋아해요 — 여름에도 22°C 아래로 지키도록 냉각기를 달았어요'], en: ['Any fish or shrimp that fits in its mouth is food — no tankmates', 'At first it takes only live food; train it with frozen bloodworms wiggled on tweezers', 'It likes cool water — a chiller holds it under 22°C through summer'], ja: ['口に入る魚やエビはすべて餌になります。混泳はしません', '最初は生き餌しか食べません。ピンセットで冷凍アカムシを揺らして慣らします', '冷たい水を好みます。夏も22°C以下を保つようクーラーを付けました'] },
           cfg: { tankPresetId: 'tank60w', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['eheim_2213'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-          hard: [['st_slate', 'L', 0.3], ['st_river', 'L', 0.16], ['st_river', 'M', 0.46], ['dw_log', 'M', 0.74], ['st_river', 'S', 0.9]],
+          hard: [['st_slate', 'L', 0.3], ['st_river', 'L', 0.16], ['st_river', 'M', 0.46], ['dw_log', 'M', 0.74], ['st_river', 'S', 0.9], ['bio_cobble', 'M', 0.6], ['bio_pebbles', 'M', 0.5]],
           plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.08], ['pl_hydrilla', 'M', 0.9, 0.97], ['pl_javafern', 'M', 0.74]],
           fish: { kr_mandarin: 1 }
         },
@@ -16310,10 +16445,11 @@
           const cats = [
             { id: 'all', label: `${L('전체', 'All', 'すべて')} (${HARDSCAPES.length + PLANTS.length})` },
             { id: 'plants', label: `🌿 ${L('수초 전체', 'All plants', '水草すべて')} (${PLANTS.length})` },
-            { id: 'hard', label: `🪨 ${L('유목·돌·장식 전체', 'All wood, stone & decor', '流木・石・装飾すべて')} (${HARDSCAPES.length})` },
+            { id: 'hard', label: `🪨 ${L('유목·돌·장식·비오톱 전체', 'All wood, stone, decor & biotope', '流木・石・装飾・ビオトープすべて')} (${HARDSCAPES.length})` },
             { id: 'wood', label: `🪵 ${L('유목', 'Wood', '流木')} (${lc('wood')})` },
             { id: 'stone', label: `🪨 ${L('수석', 'Stone', '石')} (${lc('stone')})` },
             { id: 'decor', label: `🏺 ${L('장식', 'Decor', '装飾')} (${lc('decor')})` },
+            { id: 'bio', label: `🍂 ${L('비오톱 재료', 'Biotope materials', 'ビオトープ素材')} (${lc('bio')})` },
             { id: 'fg', label: `🌱 ${L('전경', 'Fore', '前景')} (${lc('fg')})` },
             { id: 'mg', label: `🌿 ${L('중경', 'Mid', '中景')} (${lc('mg')})` },
             { id: 'bg', label: `🌾 ${L('후경', 'Back', '後景')} (${lc('bg')})` },
