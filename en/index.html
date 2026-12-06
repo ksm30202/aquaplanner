@@ -7571,6 +7571,125 @@
         arowana:    { depth: 0.26, belly: 1.0, tail: 'round', tailLen: 0.16, dorsal: 0.32, anal: 0.42, dorsalLong: true, analLong: true, finsBack: true, bigMouth: true, upMouth: true, barbels: 'chin' }
       };
 
+      // FACES AND MARKS — what tells two similar fish apart at a glance: the look of the eye, iris colour, lips and jaws,
+      // marks on the face, and the colour of each fin. `prof` adjusts the body outline, `pat` replaces the body pattern.
+      const FISH_TRAITS = {
+        // South American dwarf cichlids
+        tr_ramirezi:           { iris: '#dc2626', cheek: '#7dd3fc', crest: 2, spiny: true, prof: { depth: 0.47, fore: 0.42, dorsal: 0.5 } },
+        tr_ram_electric_blue:  { iris: '#dc2626', pat: 'ramblue', spiny: true, prof: { depth: 0.47, fore: 0.42, dorsal: 0.5 } },
+        tr_bolivian_ram:       { iris: '#b45309', pat: 'bolivian', spiny: true, dorsalEdge: '#ef4444', tailEdge: '#ef4444', fins: { dorsal: '#cbd5e1', tail: '#e2e8f0' }, prof: { depth: 0.43, fore: 0.4 } },
+        tr_apisto_cacatuoides: { crest: 4, cheekStripe: true, tailSpots: '#ef4444', fins: { tail: '#fde68a', anal: '#fde68a' }, prof: { depth: 0.31, bigMouth: true } },
+        tr_apisto_agassizii:   { cheekStripe: true, tailEdge: '#e0f2fe', dorsalEdge: '#e0f2fe', prof: { depth: 0.29, tail: 'spade', tailLen: 0.32 } },
+        tr_kribensis:          { iris: '#fbbf24', dorsalEdge: '#fbbf24', finEye: true, fins: { dorsal: '#a8a29e', tail: '#fde68a' }, prof: { depth: 0.3, fore: 0.24 } },
+        // Lake Malawi mbuna
+        tr_electric_yellow:    { eye: 'stern', dorsalEdge: '#111827', eggSpots: true, spiny: true, fins: { dorsal: '#facc15', tail: '#facc15' }, prof: { depth: 0.34, fore: 0.4 } },
+        tr_acei:               { dorsalEdge: '#facc15', eggSpots: true, fins: { dorsal: '#7c7fe0', anal: '#7c7fe0', pelvic: '#7c7fe0' }, prof: { depth: 0.31, fore: 0.36, tail: 'fork', tailLen: 0.26 } },
+        tr_demasoni:           { eye: 'stern', dorsalEdge: '#93c5fd', tailEdge: '#93c5fd', eggSpots: true, fins: { dorsal: '#1e40af', tail: '#1e40af', anal: '#1e3a8a' }, prof: { depth: 0.4, fore: 0.44, tailLen: 0.2 } },
+        tr_red_zebra:          { eye: 'stern', iris: '#fef3c7', eggSpots: true, dorsalEdge: '#fed7aa', prof: { depth: 0.42, fore: 0.46 } },
+        // large cichlids
+        tr_oscar:              { iris: '#f97316', eyeScale: 1.15, lips: true, ocellus: '#f97316', dorsalEdge: '#c2410c', fins: { dorsal: '#44403c', anal: '#44403c', tail: '#44403c', pelvic: '#44403c' }, prof: { depth: 0.5, fore: 0.44, bigMouth: true, dorsal: 0.4, anal: 0.4 } },
+        tr_flowerhorn:         { eye: 'fierce', iris: '#ef4444', lips: true, pat: 'flowerhorn', spiny: true, tailSpots: '#bae6fd', prof: { depth: 0.52, fore: 0.4 } },
+        tr_discus:             { iris: '#dc2626', eyeScale: 0.9 },
+        // other tropical hunters
+        tr_silver_arowana:     { iris: '#fde68a', eyeScale: 1.3 },
+        tr_pea_puffer:         { eye: 'gentle', iris: '#5eead4', beak: true },
+        tr_betta:              { eye: 'stern' },
+        // Korean predators
+        kr_ssogari:            { eye: 'fierce', iris: '#fde047', jaw: 'under', pat: 'ssogari', eyeLine: true, spiny: true, prof: { depth: 0.36, fore: 0.24, dorsal: 0.5 } },
+        kr_mandarin:           { eye: 'fierce', iris: '#fde68a', jaw: 'under', pat: 'kkeokji', gillSpot: '#22d3ee', spiny: true, prof: { depth: 0.4, fore: 0.34 } },
+        kr_snakehead:          { eye: 'fierce', iris: '#f59e0b', eyeX: 0.415, eyeY: 0.2, jaw: 'under', pat: 'snakehead', prof: { fore: 0.12, bigMouth: true } },
+        kr_dark_sleeper:       { eye: 'fierce', iris: '#d6d3d1', eyeScale: 0.85, jaw: 'under', lips: true },
+        kr_spotted_sleeper:    { eye: 'fierce', iris: '#e7e5e4', eyeScale: 0.85, jaw: 'under', lips: true },
+        kr_catfish:            { eyeScale: 0.55, lips: true },
+        // --- small schooling fish: wide, soft eyes; the colour of the upper iris and of single fins tells them apart ---
+        tr_neon:               { eye: 'gentle', upperIris: '#7dd3fc' },
+        tr_green_neon:         { eye: 'gentle', upperIris: '#5eead4' },
+        tr_ember:              { eye: 'gentle', iris: '#fdba74' },
+        tr_chili_rasbora:      { eye: 'gentle', iris: '#fecaca' },
+        tr_harlequin:          { eye: 'gentle', upperIris: '#f97316', fins: { dorsal: '#fb923c', tail: '#fb923c', anal: '#fdba74', pelvic: '#fdba74' } },
+        tr_espei:              { eye: 'gentle', upperIris: '#f97316' },
+        tr_black_neon:         { upperIris: '#ef4444' },
+        tr_lemon_tetra:        { upperIris: '#ef4444', dorsalTip: '#111827', analEdge: '#111827' },
+        tr_glowlight:          { upperIris: '#ef4444', dorsalTip: '#f8fafc' },
+        tr_headtail:           { upperIris: '#ef4444' },
+        tr_diamond_tetra:      { upperIris: '#ef4444' },
+        tr_bleeding_heart:     { upperIris: '#ef4444', dorsalTip: '#fbcfe8' },
+        tr_serpae:             { dorsalSpot: true, dorsalTip: '#f8fafc', analEdge: '#111827', fins: { dorsal: '#dc2626', tail: '#dc2626', anal: '#dc2626', pelvic: '#dc2626' } },
+        tr_xray:               { dorsalSpot: true, dorsalTip: '#f8fafc', analEdge: '#f8fafc', fins: { tail: '#fca5a5' } },
+        tr_congo_tetra:        { eyeScale: 1.15, iris: '#bae6fd', dorsalEdge: '#f8fafc', tailEdge: '#f8fafc' },
+        tr_white_cloud:        { eye: 'gentle', dorsalTip: '#f8fafc' },
+        wn_mm_cpd:             { eye: 'gentle', dorsalEdge: '#111827', analEdge: '#111827' },
+        tr_threadfin:          { eye: 'gentle' },
+        tr_blueeye:            { eye: 'gentle' },
+        kr_medaka:             { eye: 'gentle', eyeScale: 1.2, upperIris: '#7dd3fc' },
+        wn_jp_medaka_youkihi:  { eye: 'gentle', eyeScale: 1.2 },
+        tr_neon_rainbow:       { eyeScale: 1.2, iris: '#fde68a', dorsalEdge: '#ef4444' },
+        tr_killi_gardneri:     { dorsalEdge: '#fde047', tailEdge: '#fde047', analEdge: '#fde047', prof: { upMouth: true } },
+        // --- barbs and their look-alikes ---
+        tr_tiger_barb:         { eye: 'stern', snout: '#ef4444', dorsalEdge: '#ef4444', fins: { dorsal: '#111827', tail: '#fde68a', anal: '#fde68a', pelvic: '#ef4444' } },
+        tr_odessa_barb:        { iris: '#ef4444', dorsalSpot: true, fins: { dorsal: '#e5e7eb', tail: '#e5e7eb', anal: '#e5e7eb' } },
+        tr_rosy_barb:          { dorsalTip: '#111827' },
+        tr_boesemani:          { eyeScale: 1.15, dorsalEdge: '#f8fafc' },
+        tr_redtail_shark:      { eye: 'stern', iris: '#7f1d1d', dorsalTip: '#f8fafc', fins: { dorsal: '#111827', anal: '#111827', pelvic: '#111827', pec: '#111827' } },
+        // --- labyrinth fish and livebearers ---
+        tr_dwarf_gourami:      { iris: '#ef4444' },
+        tr_pearl_gourami:      { iris: '#ef4444' },
+        tr_honey_gourami:      { eye: 'gentle' },
+        tr_sparkling_gourami:  { eye: 'gentle', iris: '#38bdf8' },
+        kr_paradise_fish:      { eye: 'stern', iris: '#ef4444', gillSpot: '#22d3ee' },
+        tr_black_molly:        { iris: '#d6d3d1', prof: { upMouth: true } },
+        tr_dalmatian_molly:    { prof: { upMouth: true } },
+        tr_goldfish:           { eye: 'gentle', eyeScale: 1.1 },
+        tr_ryukin:             { eye: 'gentle', eyeScale: 1.1 },
+        tr_ranchu:             { eye: 'gentle', eyeScale: 1.1 },
+        // --- corydoras: big soft eyes; which fins are dark or orange is the quickest clue ---
+        tr_cory_panda:         { eye: 'gentle', fins: { tail: '#f1f5f9', anal: '#f1f5f9', pelvic: '#f1f5f9', pec: '#f1f5f9' } },
+        tr_cory_sterbai:       { eye: 'gentle', iris: '#fdba74', fins: { dorsal: '#94a3b8', tail: '#94a3b8', anal: '#94a3b8', pec: '#f97316' } },
+        tr_cory_julii:         { eye: 'gentle', dorsalSpot: true },
+        tr_cory_bronze:        { eye: 'gentle', cheek: '#34d399' },
+        tr_cory_peppered:      { eye: 'gentle' },
+        tr_pygmy_cory:         { eye: 'gentle', eyeScale: 1.15 },
+        tr_cory_hastatus:      { eye: 'gentle', eyeScale: 1.15 },
+        tr_cory_habrosus:      { eye: 'gentle', eyeScale: 1.15 },
+        // --- Korean stream fish ---
+        kr_opsariichthys:      { eye: 'fierce', iris: '#fde68a', jaw: 'under', prof: { bigMouth: true } },
+        kr_dark_chub:          { eyeScale: 1.3, upperIris: '#ef4444' },
+        kr_korean_chub:        { eyeScale: 1.3, iris: '#e2e8f0' },
+        kr_shiri:              { iris: '#fde047' },
+        kr_dace:               { eye: 'gentle', eyeScale: 1.1 },
+        kr_gudgeon:            { lips: true },
+        kr_false_dace:         { prof: { upMouth: true } },
+        kr_sarcocheilichthys:  { dorsalSpot: true },
+        kr_rainbow_gudgeon:    { dorsalSpot: true },
+        // bitterlings: males show a red upper iris; the fin edges differ from species to species
+        kr_bitterling:         { upperIris: '#ef4444', dorsalEdge: '#111827' },
+        kr_korean_bitterling:  { upperIris: '#ef4444' },
+        kr_rosy_bitterling:    { upperIris: '#ef4444', dorsalEdge: '#f8fafc' },
+        wn_jp_tanago:          { upperIris: '#ef4444', dorsalEdge: '#ef4444' },
+        kr_striped_shiner:     { analEdge: '#f8fafc', dorsalEdge: '#f8fafc' },
+        kr_sword_bitterling:   { dorsalEdge: '#fde047', analEdge: '#fde047', fins: { dorsal: '#374151', anal: '#374151' } },
+        kr_lanceolate_bitterling: { dorsalEdge: '#fb923c', analEdge: '#fb923c' },
+        kr_spiny_bitterling:   { dorsalEdge: '#facc15' },
+        // gobies and bottom fish
+        kr_goby:               { eye: 'stern', iris: '#fde68a' },
+        kr_goby_rhinogobius:   { eye: 'stern', cheek: '#38bdf8' },
+        kr_dark_goby:          { eye: 'stern', dorsalEdge: '#fde047', tailEdge: '#fde047' },
+        kr_floating_goby:      { eye: 'stern', jaw: 'under' },
+        kr_yellowhead_catfish: { eyeScale: 0.7, eye: 'stern' },
+        kr_korean_bullhead:    { eyeScale: 1.1, iris: '#fde68a' },
+        kr_torrent_catfish:    { eyeScale: 0.55 },
+        kr_south_torrent_catfish: { eyeScale: 0.55 },
+        kr_barbel_steed:       { lips: true },
+        kr_sand_loach:         { eyeScale: 1.15, prof: { fore: 0.2 } },
+        kr_longfin_gudgeon:    { dorsalEdge: '#f97316', prof: { dorsal: 0.85 } }
+      };
+      SPECIES.forEach(sp => {
+        const t = FISH_TRAITS[sp.id]; if (!t) return;
+        sp.tr = t;
+        if (t.prof) sp.prof = Object.assign({}, sp.prof || {}, t.prof);
+        if (t.pat !== undefined) FISH_PATTERN[sp.id] = t.pat;
+      });
+
       // =========================================================================
       // TURTLES — basking lamps, drawing
       // =========================================================================
@@ -8061,23 +8180,78 @@
         drawFishEye(ctx, 0.36 * L, 0.0, Math.max(0.8, L * 0.016), shade(body, 0.3));
       }
 
-      function drawFishEye(ctx, x, y, r, ring) {
+      // look: 'fierce' (small pupil under a slanted lid), 'stern' (a light brow), 'gentle' (wide pupil, big highlight)
+      function drawFishEye(ctx, x, y, r, ring, look, lid, upper) {
+        const pr = look === 'fierce' ? 0.46 : (look === 'stern' ? 0.56 : (look === 'gentle' ? 0.72 : 0.64));
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fillStyle = ring;
         ctx.fill();
+        if (upper) { ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fillStyle = upper; ctx.fill(); }
         ctx.beginPath();
-        ctx.arc(x + r * 0.08, y, r * 0.64, 0, Math.PI * 2);
+        ctx.arc(x + r * (look === 'fierce' ? 0.2 : 0.08), y + (look === 'fierce' ? r * 0.1 : 0), r * pr, 0, Math.PI * 2);
         ctx.fillStyle = '#05070d';
         ctx.fill();
         if (r > 1.4) {
           ctx.beginPath();
-          ctx.arc(x - r * 0.2, y - r * 0.28, r * 0.24, 0, Math.PI * 2);
+          ctx.arc(x - r * 0.2, y - r * 0.28, r * (look === 'gentle' ? 0.32 : 0.24), 0, Math.PI * 2);
           ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
           ctx.fill();
+          if (look === 'gentle') { ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.3, r * 0.13, 0, Math.PI * 2); ctx.fill(); }
+        }
+        if ((look === 'fierce' || look === 'stern') && r > 1.1) {
+          // the lid runs down towards the snout, so the fish seems to glare
+          const f = look === 'fierce';
+          const x0 = x - r * 1.25, y0 = y - r * (f ? 1.0 : 1.05), x1 = x + r * 1.3, y1 = y - r * (f ? 0.02 : 0.5);
+          if (f) {
+            ctx.save();
+            ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, Math.PI * 2); ctx.clip();
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x1, y - r * 2); ctx.lineTo(x0, y - r * 2); ctx.closePath();
+            ctx.fillStyle = lid || '#1f2937'; ctx.fill();
+            ctx.restore();
+          }
+          ctx.save();
+          ctx.strokeStyle = f ? 'rgba(8, 10, 16, 0.92)' : 'rgba(8, 10, 16, 0.7)'; ctx.lineWidth = Math.max(0.6, r * (f ? 0.3 : 0.22)); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+          ctx.restore();
         }
       }
 
+      const NO_TRAITS = {};
+      // marks on the head and flank that belong to one species (drawn clipped to the body)
+      function drawFishFaceMarks(ctx, sp, tr, g) {
+        const { L, D, pd, nx, pX, noseY, lw } = g;
+        const body = sp.color || '#94a3b8';
+        if (tr.snout) {   // a coloured snout
+          const sg = ctx.createRadialGradient(nx, noseY, 0, nx, noseY, 0.13 * L);
+          sg.addColorStop(0, tr.snout); sg.addColorStop(0.6, tr.snout); sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.save(); ctx.globalAlpha *= 0.85; ctx.fillStyle = sg; ctx.fillRect(nx - 0.14 * L, -D, 0.14 * L, D * 2); ctx.restore();
+        }
+        if (tr.eyeLine) {   // a dark line from the snout through the eye to the nape
+          ctx.strokeStyle = shade(body, -0.7, 0.8); ctx.lineWidth = D * 0.09; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(nx, noseY); ctx.quadraticCurveTo(0.37 * L, -D * 0.12, 0.2 * L, -D * 0.46); ctx.stroke();
+        }
+        if (tr.cheekStripe) {   // a dark stripe from the eye down across the cheek
+          ctx.strokeStyle = 'rgba(17, 24, 39, 0.78)'; ctx.lineWidth = Math.max(0.7, D * 0.07); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(0.36 * L, -D * 0.04); ctx.lineTo(0.3 * L, D * 0.36); ctx.stroke();
+        }
+        if (tr.cheek) {   // shining squiggles on the cheek and gill cover
+          ctx.strokeStyle = tr.cheek; ctx.lineWidth = Math.max(0.6, lw * 1.2); ctx.lineCap = 'round';
+          for (let k = 0; k < 3; k++) {
+            const y = D * (0.1 + k * 0.1);
+            ctx.beginPath(); ctx.moveTo(0.42 * L - k * 0.01 * L, y); ctx.quadraticCurveTo(0.36 * L, y + D * 0.06, 0.3 * L, y - D * 0.02); ctx.stroke();
+          }
+        }
+        if (tr.gillSpot) {   // a bright-rimmed dark spot on the gill cover
+          ctx.beginPath(); ctx.ellipse(0.2 * L, -D * 0.02, 0.04 * L, D * 0.11, 0, 0, Math.PI * 2); ctx.fillStyle = tr.gillSpot; ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0.2 * L, -D * 0.02, 0.024 * L, D * 0.065, 0, 0, Math.PI * 2); ctx.fillStyle = '#0b1220'; ctx.fill();
+        }
+        if (tr.ocellus) {   // an eyespot at the base of the tail
+          const x = pX + 0.075 * L, y = -pd * 0.12;
+          ctx.beginPath(); ctx.arc(x, y, 0.055 * L, 0, Math.PI * 2); ctx.fillStyle = tr.ocellus; ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, 0.034 * L, 0, Math.PI * 2); ctx.fillStyle = '#0c0a09'; ctx.fill();
+        }
+      }
       function drawBonyFish(ctx, sp, w, h, phase) {
         const prof = sp._prof || (sp.prof ? Object.assign({}, FISH_PROFILES[sp.shape], sp.prof) : null) || FISH_PROFILES[sp.shape] || FISH_PROFILES.tetra;
         const tailH = { halfmoon: 2.6, delta: 1.9, twin: 1.7, sword: 1.2 }[prof.tail] || 1.0;
@@ -8103,7 +8277,7 @@
           ctx.beginPath();
           ctx.moveTo(nx, noseY);
           const hp = prof.hump ? 0.62 : 0.5;   // ryukin: the back rises steeply behind the head
-          ctx.bezierCurveTo(nx - (prof.snoutDown ? 0.06 * L : 0), -D * (prof.hump ? 0.5 : 0.3), peakX + 0.26 * L, -D * hp, peakX, -D * hp);
+          ctx.bezierCurveTo(nx - (prof.snoutDown ? 0.06 * L : 0), -D * (prof.fore ?? (prof.hump ? 0.5 : 0.3)), peakX + 0.26 * L, -D * hp, peakX, -D * hp);
           ctx.bezierCurveTo(peakX - 0.26 * L, -D * hp, pX + 0.14 * L, -pd * 0.6, pX, -pd / 2);
           ctx.lineTo(pX, pd / 2);
           if (prof.flatBelly) {
@@ -8115,8 +8289,12 @@
           }
           ctx.closePath();
         };
-        const finStyle = (a = 0.78) => mixColor(fin, body, 0.12, a);
-        const fillFin = (a) => { ctx.fillStyle = finStyle(a); ctx.fill(); };
+        const tr = sp.tr || NO_TRAITS;
+        const finOf = (k) => (tr.fins && tr.fins[k]) || fin;   // a species may colour each fin separately
+        const finStyle = (a = 0.78, c = fin) => mixColor(c, body, 0.12, a);
+        const fillFin = (a, c) => { ctx.fillStyle = finStyle(a, c); ctx.fill(); };
+        // a coloured band along the free edge of the fin just filled
+        const finEdge = (c, wd, keep) => { ctx.save(); ctx.clip(); if (keep) { const p = new Path2D(); keep(p); ctx.clip(p); } ctx.strokeStyle = c; ctx.lineWidth = wd * 2; ctx.stroke(); ctx.restore(); };
         // fin rays showing through the membrane (clipped to the fin just filled)
         const finRays = (dir) => {
           ctx.save(); ctx.clip();
@@ -8133,8 +8311,8 @@
         const TL = prof.tailLen * L;
         const H = D * tailH;
         const tg = ctx.createLinearGradient(0, 0, -TL * 1.1, 0);
-        tg.addColorStop(0, finStyle(0.92));
-        tg.addColorStop(1, finStyle(0.5));
+        tg.addColorStop(0, finStyle(0.92, finOf('tail')));
+        tg.addColorStop(1, finStyle(0.5, finOf('tail')));
         ctx.fillStyle = tg;
         ctx.beginPath();
         if (prof.tail === 'round') {
@@ -8151,6 +8329,10 @@
           ctx.bezierCurveTo(-TL * 0.25, -H * 0.52, -TL * 0.85, -H * 0.56, -TL, -H * 0.3);
           ctx.quadraticCurveTo(-TL * 1.14, 0, -TL, H * 0.3);
           ctx.bezierCurveTo(-TL * 0.85, H * 0.56, -TL * 0.25, H * 0.52, 0, pd * 0.5);
+        } else if (prof.tail === 'spade') {   // a pointed, spear-shaped tail
+          ctx.moveTo(0, -pd * 0.45);
+          ctx.bezierCurveTo(-TL * 0.4, -H * 0.6, -TL * 0.8, -H * 0.3, -TL * 1.12, 0);
+          ctx.bezierCurveTo(-TL * 0.8, H * 0.3, -TL * 0.4, H * 0.6, 0, pd * 0.45);
         } else if (prof.tail === 'twin') {
           ctx.moveTo(0, -pd * 0.4);
           ctx.bezierCurveTo(-TL * 0.4, -H * 0.6, -TL * 1.1, -H * 0.55, -TL, -H * 0.12);
@@ -8165,7 +8347,16 @@
         ctx.closePath();
         ctx.fill();
         ctx.save();
+        if (tr.tailEdge) finEdge(tr.tailEdge, TL * 0.13, (p) => p.rect(-TL * 3, -H * 2, TL * 2.45, H * 4));   // only the trailing edge
         ctx.clip();   // spots and fin rays stay inside the tail outline (females and young have a shorter, rounder tail)
+        if (tr.tailSpots) {
+          ctx.fillStyle = tr.tailSpots;
+          for (let c = 0; c < 3; c++) for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(-TL * (0.3 + c * 0.24), k * H * 0.15 * (0.6 + c * 0.2), TL * 0.07, H * 0.04, 0, 0, Math.PI * 2); ctx.fill(); }
+        }
+        if (tr.finEye) {   // kribensis: a gold-ringed eyespot in the upper tail
+          ctx.beginPath(); ctx.arc(-TL * 0.5, -H * 0.24, TL * 0.13, 0, Math.PI * 2); ctx.fillStyle = '#fbbf24'; ctx.fill();
+          ctx.beginPath(); ctx.arc(-TL * 0.5, -H * 0.24, TL * 0.075, 0, Math.PI * 2); ctx.fillStyle = '#0c0a09'; ctx.fill();
+        }
         if (pattern === 'rummy') {
           ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
           [-1, 0, 1].forEach(k => {
@@ -8245,8 +8436,29 @@
           ctx.lineTo(-0.16 * L + dx, -D * 0.44);
         }
         ctx.closePath();
-        fillFin(0.62);
+        fillFin(tr.fins ? 0.8 : 0.62, finOf('dorsal'));
+        if (tr.dorsalEdge) finEdge(tr.dorsalEdge, D * 0.085, (p) => { const m = D * 0.2; p.moveTo(0.4 * L, -D * 0.47 - m); p.lineTo(pX - 0.4 * L, -pd * 0.55 - m); p.lineTo(pX - 0.4 * L, -D * 4); p.lineTo(0.4 * L, -D * 4); p.closePath(); });   // not along the base
+        if (tr.dorsalSpot || tr.dorsalTip) {
+          const dxx = prof.dorsalLong ? -0.1 * L : (prof.dorsalBack ? -0.24 * L : 0), hh = D * prof.dorsal;
+          ctx.save(); ctx.clip();
+          if (tr.dorsalSpot) { ctx.beginPath(); ctx.ellipse(-0.02 * L + dxx, -D * 0.5 - hh * 0.5, 0.075 * L, hh * 0.3, -0.5, 0, Math.PI * 2); ctx.fillStyle = tr.dorsalSpot === true ? 'rgba(10, 10, 15, 0.88)' : tr.dorsalSpot; ctx.fill(); }
+          if (tr.dorsalTip) { ctx.fillStyle = tr.dorsalTip; ctx.fillRect(-L, -D * 0.5 - hh * 2, L * 2, hh * 2 - hh * 0.74); }
+          ctx.restore();
+        }
         if (detail) finRays(-1);
+        if (tr.spiny || tr.crest) {
+          const ds = 0.18 * L, top = -D * (0.5 + prof.dorsal);
+          ctx.strokeStyle = shade(finOf('dorsal'), -0.4, 0.7); ctx.lineWidth = Math.max(0.5, lw * 0.8); ctx.lineCap = 'round';
+          if (tr.spiny) for (let k = 0; k < 7; k++) {   // hard spines stand a little proud of the membrane
+            const x0 = ds - 0.035 * L - k * 0.045 * L, up = [0.34, 0.52, 0.66, 0.76, 0.84, 0.88, 0.9][k];
+            ctx.beginPath(); ctx.moveTo(x0, -D * 0.46); ctx.lineTo(x0 - 0.035 * L, -D * 0.5 + (top + D * 0.5) * up); ctx.stroke();
+          }
+          for (let k = 0; k < (tr.crest || 0); k++) {   // long front rays held up like a crest
+            const x0 = ds - 0.02 * L - k * 0.04 * L, len = 1.12 + (tr.crest >= 3 ? 0.22 : 0) - k * 0.1;
+            ctx.beginPath(); ctx.moveTo(x0, -D * 0.47); ctx.lineTo(x0 - 0.035 * L, -D * 0.47); ctx.lineTo(x0 - 0.06 * L, -D * 0.5 + (top + D * 0.5) * len); ctx.closePath();
+            ctx.fillStyle = finStyle(0.9, k === 0 ? shade(finOf('dorsal'), -0.5) : finOf('dorsal')); ctx.fill(); ctx.stroke();
+          }
+        }
         ctx.restore();
 
         ctx.save(); ctx.transform(1, 0, -rip * 0.6, 1, 0, 0);
@@ -8262,8 +8474,15 @@
           ctx.lineTo(pX + 0.12 * L, pd * 0.6);
         }
         ctx.closePath();
-        fillFin(0.6);
+        fillFin(tr.fins ? 0.78 : 0.6, finOf('anal'));
+        if (tr.analEdge) finEdge(tr.analEdge, D * 0.07, (p) => p.rect(-L, D * (0.5 * b + 0.12), L * 2, D * 4));
         if (detail) finRays(1);
+        if (tr.eggSpots && sp._sex !== 'f' && !prof.analLong) {   // mbuna males: yellow egg spots on the anal fin
+          for (let k = 0; k < 3; k++) {
+            ctx.beginPath(); ctx.arc(-0.12 * L - k * 0.04 * L, D * (0.5 * b + prof.anal * (0.42 + k * 0.07)), Math.max(0.6, L * 0.014), 0, Math.PI * 2);
+            ctx.fillStyle = '#fde047'; ctx.fill(); ctx.strokeStyle = 'rgba(15, 23, 42, 0.6)'; ctx.lineWidth = Math.max(0.3, lw * 0.4); ctx.stroke();
+          }
+        }
         ctx.restore();
 
         ctx.beginPath();
@@ -8271,7 +8490,7 @@
         ctx.lineTo(0.06 * L, D * (0.5 * b + 0.32));
         ctx.lineTo(0.03 * L, D * 0.46 * b);
         ctx.closePath();
-        fillFin(0.7);
+        fillFin(0.7, finOf('pelvic'));
         if (sp.threads && sp._sex !== 'f') {   // threadfin rainbow: thread-like rays trailing from dorsal and anal fins
           ctx.strokeStyle = finStyle(0.9); ctx.lineWidth = Math.max(0.6, lw * 0.8);
           [[-0.1, -1], [-0.16, -1], [-0.12, 1], [-0.2, 1]].forEach(([x0, dir], i) => { ctx.beginPath(); ctx.moveTo(x0 * L, dir * D * (0.5 + (dir < 0 ? prof.dorsal : prof.anal) * 0.8)); ctx.quadraticCurveTo((x0 - 0.2) * L, dir * D * (0.9 + 0.15 * i), (x0 - 0.42) * L, dir * D * (0.75 + Math.sin(phase + i) * 0.08)); ctx.stroke(); });
@@ -8322,6 +8541,7 @@
         bodyPath();
         ctx.clip();
         drawFishPattern(ctx, sp, pattern, { L, D, pd, nx, pX, rnd, detail, lw });
+        if (sp.tr) drawFishFaceMarks(ctx, sp, tr, { L, D, pd, nx, pX, noseY, lw, detail });
         if (detail) {
           const s = Math.max(2.2, L * 0.05);
           ctx.strokeStyle = prof.armored ? shade(body, -0.45, 0.18) : 'rgba(255, 255, 255, 0.09)';
@@ -8394,20 +8614,37 @@
           ctx.beginPath();
           if (sp.dumbo) ctx.ellipse(-0.1 * L, 0.01 * L, 0.14 * L, 0.065 * L, 0, 0, Math.PI * 2);   // dumbo ear: big pectoral fins
           else ctx.ellipse(-0.06 * L, 0, 0.08 * L, 0.035 * L, 0, 0, Math.PI * 2);
-          ctx.fillStyle = finStyle(sp.dumbo ? 0.7 : 0.45);
+          ctx.fillStyle = finStyle(sp.dumbo ? 0.7 : (tr.fins && tr.fins.pec ? 0.85 : 0.45), finOf('pec'));
           ctx.fill();
           ctx.restore();
         }
-        const er = Math.max(0.9, L * 0.042 * (prof.bigEye ? 1.7 : 1));
-        const ex = (prof.bigHead ? 0.34 : 0.37) * L;
-        const ey = -D * (prof.eyeTop ? 0.32 : (prof.armored || prof.flatBelly ? 0.2 : (prof.depth > 0.7 ? 0.05 : 0.1)));
-        const ring = sp.id === 'tr_rummynose' || sp.id === 'tr_cardinal' ? '#ef4444' : (sp.id === 'tr_blueeye' ? '#38bdf8' : mixColor(body, '#e7e5e4', 0.6));
-        drawFishEye(ctx, ex, ey, er, sp.redEye ? '#fecdd3' : ring);
+        const er = Math.max(0.9, L * 0.042 * (prof.bigEye ? 1.7 : 1) * (tr.eyeScale || 1));
+        const ex = (tr.eyeX || (prof.bigHead ? 0.34 : 0.37)) * L;
+        const ey = -D * (tr.eyeY || (prof.eyeTop ? 0.32 : (prof.armored || prof.flatBelly ? 0.2 : (prof.depth > 0.7 ? 0.05 : 0.1))));
+        const ring = tr.iris || (sp.id === 'tr_rummynose' || sp.id === 'tr_cardinal' ? '#ef4444' : (sp.id === 'tr_blueeye' ? '#38bdf8' : mixColor(body, '#e7e5e4', 0.6)));
+        drawFishEye(ctx, ex, ey, er, sp.redEye ? '#fecdd3' : ring, sp.redEye ? '' : tr.eye, shade(body, -0.42), tr.upperIris);
         if (sp.redEye) { ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(ex + er * 0.08, ey, er * 0.6, 0, Math.PI * 2); ctx.fill(); }   // albino: red eye
         ctx.strokeStyle = shade(body, -0.55, 0.7);
         ctx.lineWidth = lw;
+        if (tr.jaw === 'under') {   // the lower jaw juts out past the snout, the gape runs back under the eye
+          ctx.beginPath();
+          ctx.moveTo(nx - 0.15 * L, noseY + D * 0.27);
+          ctx.quadraticCurveTo(nx - 0.02 * L, noseY + D * 0.26, nx + 0.035 * L, noseY + D * 0.06);
+          ctx.lineTo(nx + 0.005 * L, noseY - D * 0.01);
+          ctx.lineTo(nx - 0.13 * L, noseY + D * 0.14);
+          ctx.closePath();
+          ctx.fillStyle = shade(body, 0.3); ctx.fill(); ctx.stroke();
+        }
+        if (tr.lips) {   // thick lips
+          ctx.fillStyle = shade(body, 0.16);
+          [[-0.03, -0.03], [-0.038, 0.07]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.ellipse(nx + dx * L + (tr.jaw === 'under' && dy > 0 ? 0.03 * L : 0), noseY + D * dy, 0.026 * L, Math.max(0.6, D * 0.045), -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+        }
+        if (tr.beak) {   // puffer: a small pale beak
+          ctx.beginPath(); ctx.ellipse(nx - 0.012 * L, noseY + D * 0.03, 0.022 * L, D * 0.07, 0, 0, Math.PI * 2); ctx.fillStyle = '#f8fafc'; ctx.fill(); ctx.stroke();
+        }
         ctx.beginPath();
-        if (prof.upMouth) { ctx.moveTo(nx, noseY - D * 0.02); ctx.lineTo(nx - L * (prof.bigMouth ? 0.16 : 0.06), noseY - D * (prof.bigMouth ? 0.2 : 0.1)); }   // mouth opening upward
+        if (tr.jaw === 'under') { ctx.moveTo(nx + 0.005 * L, noseY - D * 0.01); ctx.lineTo(nx - 0.13 * L, noseY + D * 0.14); }
+        else if (prof.upMouth) { ctx.moveTo(nx, noseY - D * 0.02); ctx.lineTo(nx - L * (prof.bigMouth ? 0.16 : 0.06), noseY - D * (prof.bigMouth ? 0.2 : 0.1)); }   // mouth opening upward
         else { ctx.moveTo(nx, noseY + D * 0.02); ctx.lineTo(nx - L * (prof.bigMouth ? 0.12 : 0.05), noseY + D * (prof.bigMouth ? 0.1 : 0.05)); }
         ctx.stroke();
         if (prof.barbels === 'chin') {   // arowana: a pair of barbels at the tip of the lower jaw, pointing forward and up
@@ -8592,6 +8829,49 @@
             dots(big ? 10 : 18, shade(body, -0.55, 0.7), 0.008, 0.016, -0.48, -0.18);
             break;
           }
+          case 'flowerhorn': {   // red forehead and breast, a row of black "flower" blotches, pearly flecks
+            const fg = ctx.createRadialGradient(0.34 * L, D * 0.1, 0, 0.34 * L, D * 0.1, 0.34 * L);
+            fg.addColorStop(0, 'rgba(220, 38, 38, 0.9)'); fg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+            rect(nx, -0.05 * L, -D, D, fg);
+            for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.ellipse(0.12 * L - i * 0.085 * L, -D * 0.03 + (rnd() - 0.5) * D * 0.08, L * (0.03 + rnd() * 0.02), D * (0.09 + rnd() * 0.06), rnd() * 3, 0, Math.PI * 2); ctx.fillStyle = 'rgba(12, 10, 9, 0.88)'; ctx.fill(); }
+            dots(34, 'rgba(186, 230, 253, 0.85)', 0.006, 0.012);
+            break;
+          }
+          case 'ramblue': {   // electric blue ram: orange forehead, shining flecks, no black marks
+            const rg = ctx.createRadialGradient(0.4 * L, -D * 0.1, 0, 0.4 * L, -D * 0.1, 0.22 * L);
+            rg.addColorStop(0, 'rgba(249, 115, 22, 0.8)'); rg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            rect(nx, 0.1 * L, -D, D, rg);
+            dots(34, 'rgba(191, 219, 254, 0.85)', 0.007, 0.013);
+            break;
+          }
+          case 'bolivian': {   // Bolivian ram: eye bar, one flank spot, faint bars, a yellow breast
+            const bg = ctx.createRadialGradient(0.26 * L, D * 0.2, 0, 0.26 * L, D * 0.2, 0.26 * L);
+            bg.addColorStop(0, 'rgba(250, 204, 21, 0.6)'); bg.addColorStop(1, 'rgba(250, 204, 21, 0)');
+            rect(nx, pX, -D, D, bg);
+            bars([0.16, 0.04, -0.08, -0.2, -0.32], 0.05, 'rgba(31, 41, 55, 0.18)');
+            rect(0.39 * L, 0.34 * L, -D, D * 0.25, 'rgba(10, 10, 15, 0.8)');
+            ctx.beginPath(); ctx.ellipse(0.02 * L, -D * 0.04, 0.045 * L, D * 0.12, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10, 10, 15, 0.85)'; ctx.fill();
+            break;
+          }
+          case 'ssogari':   // leopard blotches with pale centres over the yellow body
+            for (let i = 0; i < 22; i++) {
+              const x = pX + rnd() * L * 0.9, y = D * (rnd() - 0.5) * 0.92, rx = L * (0.03 + rnd() * 0.035), ry = D * (0.09 + rnd() * 0.09), rot = rnd() * 3;
+              ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); ctx.fillStyle = 'rgba(41, 20, 4, 0.86)'; ctx.fill();
+              if (i % 3 === 0) { ctx.beginPath(); ctx.ellipse(x, y, rx * 0.42, ry * 0.42, rot, 0, Math.PI * 2); ctx.fillStyle = shade(body, 0.1, 0.9); ctx.fill(); }
+            }
+            break;
+          case 'kkeokji':   // broad dark bars down the side, fine pale flecks
+            bars([0.2, 0.08, -0.04, -0.16, -0.28, -0.4], 0.07, shade(body, -0.62, 0.62));
+            dots(26, 'rgba(254, 240, 138, 0.7)', 0.005, 0.01);
+            break;
+          case 'snakehead':   // two rows of big dark blotches, upper and lower, out of step with each other
+            for (let i = 0; i < 9; i++) {
+              ctx.fillStyle = shade(body, -0.68, 0.85);
+              ctx.beginPath(); ctx.ellipse(0.3 * L - i * 0.095 * L, -D * 0.2, L * 0.04, D * 0.2, 0.3, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.ellipse(0.25 * L - i * 0.095 * L, D * 0.16, L * 0.036, D * 0.16, -0.3, 0, Math.PI * 2); ctx.fill();
+            }
+            rect(nx, 0.3 * L, -D * 0.02, D * 0.06, shade(body, -0.7, 0.7));
+            break;
           case 'bands':
             bars([0.36, 0.27, 0.18, 0.09, 0.0, -0.09, -0.18, -0.27, -0.36, -0.44], 0.045, shade(body, -0.68, 0.82));
             break;
