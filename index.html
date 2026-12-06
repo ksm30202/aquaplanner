@@ -2386,7 +2386,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r156</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r157</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2568,7 +2568,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r156';
+    window.APP_VERSION = '2026.12.02-r157';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -4053,6 +4053,26 @@
         }
         if (sp.id === 'tr_betta' && (state.stockCounts.tr_betta || 0) >= 1) {
           add('bad', L('수컷 베타끼리는 심하게 싸움', 'Male bettas fight each other', 'オスのベタ同士は激しく争います'));
+        }
+        // a male betta takes other showy, long-finned fish for rivals, and hunts small shrimp
+        const isBettaRival = (s) => (s.shape === 'guppy' && s.id !== 'kr_medaka' && s.id !== 'wn_jp_medaka_youkihi') || s.shape === 'gourami' || s.shape === 'angel';
+        if (sp.id === 'tr_betta') {
+          const rv = others.filter(o => isBettaRival(o.sp));
+          if (rv.length) add('warn', L(`화려한 지느러미를 경쟁자로 여겨 ${joinNames(rv)}을(를) 공격할 수 있음`, `Takes showy fins for a rival — may attack ${joinNames(rv)}`, `派手なヒレをライバルとみなし、${joinNames(rv)}を攻撃する恐れ`));
+        }
+        if (isBettaRival(sp) && others.some(o => o.sp.id === 'tr_betta')) {
+          add('warn', L('베타가 경쟁자로 여겨 공격할 수 있음 (서로 지느러미를 뜯기도 함)', 'The betta may take it for a rival and attack (they may nip each other\'s fins)', 'ベタにライバルとみなされ攻撃される恐れ（互いにヒレをかじることも）'));
+        }
+        // shrimp are food to most fish that can fit one in their mouth: bigger fish and meat-eaters (plant-eaters, corydoras and kuhli loaches leave them alone)
+        const eatsShrimp = (s) => isFishSp(s) && s.shape !== 'puffer' && s.shape !== 'cory' && s.id !== 'tr_kuhli' && s.diet !== 'herbivore' && (s.sizeCm > 5.5 || s.diet === 'carnivore');
+        const shrimpCovered = (f, sh) => isPredatorSp(f) && isPreySp(sh) && f.sizeCm >= sh.sizeCm * 2.5;   // already reported above as 'may eat'
+        if (sp.shape === 'shrimp') {
+          const ft = others.filter(o => eatsShrimp(o.sp) && !shrimpCovered(o.sp, sp));
+          if (ft.length) add('warn', L(`${joinNames(ft)}에게 잡아먹힐 수 있음 (특히 어린 새우) — 모스·은신처를 넉넉히`, `${joinNames(ft)} may eat it (the young above all) — give plenty of moss and cover`, `${joinNames(ft)}に食べられる恐れ（特に稚エビ）— モスや隠れ家をたっぷり`));
+        }
+        if (eatsShrimp(sp)) {
+          const sh = others.filter(o => o.sp.shape === 'shrimp' && !shrimpCovered(sp, o.sp));
+          if (sh.length) add('warn', L(`${joinNames(sh)}을(를) 잡아먹을 수 있음 (특히 어린 새우)`, `May eat ${joinNames(sh)} (the young above all)`, `${joinNames(sh)}を食べる恐れ（特に稚エビ）`));
         }
 
         if (sp.flowPref === 'low' && (c.circTurnover ?? c.turnover) > 9.5) {
