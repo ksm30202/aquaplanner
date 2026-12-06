@@ -13,9 +13,9 @@ const { chromium } = require('playwright'); const root = process.argv[2];
     ok(`${T} the natural view is on from the start`, s.nat, JSON.stringify(s));
     ok(`${T} no sideways scroll`, !s.wide);
     // simulation tools folded, the health badge and the button to open them in sight
-    ok(`${T} the care buttons, clock and water values are folded away; the health badge and "simulation" button are in sight`, !(await vis(p, '#btnFeed')) && !(await vis(p, '#simClock')) && !(await vis(p, '#chemSummary')) && await vis(p, '#btnReport') && await vis(p, '#btnMoreTools'));
+    ok(`${T} the care buttons, clock, water values and health badge are folded away; the "simulation" button is in sight`, !(await vis(p, '#btnFeed')) && !(await vis(p, '#simClock')) && !(await vis(p, '#chemSummary')) && !(await vis(p, '#btnReport')) && await vis(p, '#btnMoreTools'));
     await p.locator('#btnMoreTools').click(); await p.clock.runFor(400);
-    ok(`${T} "simulation" opens them`, await vis(p, '#btnFeed') && await vis(p, '#simClock') && await vis(p, '#btnWaterChange'));
+    ok(`${T} "simulation" opens them`, await vis(p, '#btnFeed') && await vis(p, '#simClock') && await vis(p, '#btnReport') && await vis(p, '#btnWaterChange'));
     ok(`${T} opened, nothing runs off the side`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('.tank-actions .ta-btn, .view-tools > *')].every(e => { const r = e.getBoundingClientRect(); return r.width === 0 || (r.left >= -1 && r.right <= innerWidth + 1); })));
     await p.reload(); await p.clock.runFor(1500);
     ok(`${T} the opened state is remembered on the next visit`, await vis(p, '#btnFeed'));

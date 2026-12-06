@@ -12,7 +12,7 @@ const { chromium } = require('playwright'); const root = process.argv[2];
   for (const lang of ['ko', 'en', 'ja']) {
     const p = await open(390, 844, lang); let s = await q(p);
     ok(`${lang} phone home: taller tank window`, s.cv.h >= 280 && s.cv.h <= 300, s.cv.h);
-    ok(`${lang} phone home: status line stays on the home screen`, s.st.h > 0);
+    ok(`${lang} phone home: status line is folded away with the simulation tools`, s.st.h === 0);
     const row = await p.evaluate(() => { const vt = document.querySelector('.view-tools'), r = (id) => document.getElementById(id).getBoundingClientRect(), v = vt.getBoundingClientRect(); const ids = ['btnUndo', 'btnRedo', 'btnCollapseTank', 'lightStatusBadge', 'btnFullTank', 'btnMoreTools'];
       return { inRow: ids.every(id => { const b = r(id); return b.width > 0 && b.top >= v.top - 1 && b.bottom <= v.bottom + 1 && b.right <= v.right + 1; }), order: ids.map(id => Math.round(r(id).left)), photo: r('btnPhoto').width, head: document.querySelector('.pinned-tank-head').getBoundingClientRect().height,
         gap: Math.round(document.querySelector('.canvas-shell').getBoundingClientRect().top - document.querySelector('header, .app-header, .topbar')?.getBoundingClientRect().bottom), short: document.getElementById('lightStatusBadge').dataset.short, badgeW: Math.round(r('lightStatusBadge').width), hintW: Math.round(document.querySelector('.view-tools .canvas-hint').getBoundingClientRect().width) }; });
@@ -45,5 +45,5 @@ const { chromium } = require('playwright'); const root = process.argv[2];
   { const p = await open(375, 667, 'ko'); const s = await q(p); const y = await p.evaluate(() => Math.round(document.getElementById('btnOpenLayoutShop').getBoundingClientRect().top));
     ok('small phone: window scales down and the main buttons still start on the first screen', s.cv.h >= 195 && s.cv.h <= 235 && y < 667, s.cv.h + ' ' + y); await p.context().close(); }
   { const p = await open(1280, 800, 'ko'); let s = await q(p); const h0 = s.cv.h; await p.locator('#btnOpenLayoutShop').click(); await p.waitForTimeout(500); s = await q(p);
-    ok('desktop: labels, status line and window unchanged', s.st.h > 0 && s.photo.w > 50 && h0 > 300 && await p.evaluate(() => document.getElementById('btnUndo').parentElement.classList.contains('head-tools') && !document.getElementById('lightStatusBadge').matches('.x') && getComputedStyle(document.getElementById('lightStatusBadge')).fontSize !== '0px'), JSON.stringify([s.st.h, s.photo.w, h0])); await p.context().close(); }
+    ok('desktop: labels and window unchanged, status line folded with the simulation tools', s.st.h === 0 && s.photo.w > 50 && h0 > 300 && await p.evaluate(() => document.getElementById('btnUndo').parentElement.classList.contains('head-tools') && !document.getElementById('lightStatusBadge').matches('.x') && (getComputedStyle(document.getElementById('lightStatusBadge')).fontSize !== '0px' || getComputedStyle(document.getElementById('lightStatusBadge'), '::after').content.length > 4)), JSON.stringify([s.st.h, s.photo.w, h0])); await p.context().close(); }
   console.log(R.join('\n')); await b.close(); })();

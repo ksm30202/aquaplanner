@@ -6,7 +6,7 @@ require('fs').mkdirSync(O, { recursive: true });
     await c.addInitScript((o) => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_test_firstlook', '1'); localStorage.setItem('aq_theme', o.theme || 'dark'); if (o.tools) localStorage.setItem('aq_tools_open', '1'); }, opts);
     const p = await c.newPage(); await p.goto('file://' + S + '/sitec/site3/index.html?lang=ko'); await p.waitForTimeout(1800);
     if (fn) await fn(p); await p.waitForTimeout(opts.wait || 2500); await p.screenshot({ path: `${O}/${name}.png`, fullPage: !!opts.full }); await c.close(); console.log('ok', name); };
-  await app(1280, 820, '01_pc_first', null);
+  await app(1280, 820, '01_pc_first', null); await app(1280, 820, '01b_pc_first_light', null, { theme: 'light' }); await app(390, 844, '02b_mobile_first_light', null, { theme: 'light' });
   await app(390, 844, '02_mobile_first', null);
   await app(1280, 820, '03_pc_planted', async p => { await p.evaluate(() => { __apply('intermediate', true); __R(); }); });
   await app(1280, 820, '04_pc_native', async p => { await p.evaluate(() => { __apply('advanced', true); __R(); }); });
