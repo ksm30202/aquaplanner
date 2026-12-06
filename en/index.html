@@ -8,13 +8,13 @@
     /* theme: saved choice (aq_theme) > device setting; set before first paint */
     (function () { try { var t = localStorage.getItem('aq_theme'); if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); } })();
   </script>
-  <title>Sujoda | Aquarium Layout &amp; Fish Ecosystem Simulator</title>
+  <title>Sujoda | Aquarium Simulator &amp; Tank Planner – Layout and Fish Compatibility</title>
   <meta name="google-site-verification" content="0Zw4kUuHKGwWxtPdtoghcVCqr_IJZIx4NJ2a6SRWVOk" />
   <meta name="naver-site-verification" content="0c3815b9a87fb2aca6cfa609ba5d6d9d2d57bdf8" />
   <meta name="google-site-verification" content="XwX7hGdrW_X2k-45K0xhMlYtGEHuKNYO5XNcbMKLKm0" />
   <meta name="naver-site-verification" content="909f4d72afa3394adc150dd0648e4ad2140859e0" />
   <meta name="naver-site-verification" content="3e7902c1821473a9cb1c5d551193b0ae93e2aa8e" />
-  <meta name="description" content="A free aquarium planner: lay out plants and driftwood, check fish, shrimp and turtle compatibility, and work out temperature, pH, filtration and electricity cost before you buy." />
+  <meta name="description" content="A free aquarium simulator and tank planner: lay out plants and driftwood, check fish, shrimp and turtle compatibility, and work out temperature, pH, filtration and electricity cost before you buy." />
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" />
   <meta name="theme-color" content="#040914" />
   <meta property="og:type" content="website" />
@@ -23,14 +23,14 @@
   <meta property="og:image" content="https://sujoda.kr/img/og-en.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Sujoda", "alternateName": ["Sujoda", "スジョダ"], "url": "https://sujoda.kr/en/", "description": "A free aquarium planner: lay out plants and driftwood, check fish, shrimp and turtle compatibility, and work out temperature, pH, filtration and electricity cost before you buy.", "applicationCategory": "LifestyleApplication", "operatingSystem": "Web", "inLanguage": ["ko", "en", "ja"], "isAccessibleForFree": true, "image": "https://sujoda.kr/img/og-en.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "author": {"@type": "Person", "name": "Seongmin Kim"}}, {"@context": "https://schema.org", "@type": "WebSite", "name": "Sujoda", "alternateName": ["Sujoda", "スジョダ"], "url": "https://sujoda.kr/en/", "inLanguage": ["ko", "en", "ja"]}]</script>
+  <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Sujoda", "alternateName": ["Sujoda", "スジョダ"], "url": "https://sujoda.kr/en/", "description": "A free aquarium simulator and tank planner: lay out plants and driftwood, check fish, shrimp and turtle compatibility, and work out temperature, pH, filtration and electricity cost before you buy.", "applicationCategory": "LifestyleApplication", "operatingSystem": "Web", "inLanguage": ["ko", "en", "ja"], "isAccessibleForFree": true, "image": "https://sujoda.kr/img/og-en.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "author": {"@type": "Person", "name": "Seongmin Kim"}}, {"@context": "https://schema.org", "@type": "WebSite", "name": "Sujoda", "alternateName": ["Sujoda", "スジョダ"], "url": "https://sujoda.kr/en/", "inLanguage": ["ko", "en", "ja"]}]</script>
   <link rel="alternate" hreflang="ko" href="https://sujoda.kr/" />
   <link rel="alternate" hreflang="en" href="https://sujoda.kr/en/" />
   <link rel="alternate" hreflang="ja" href="https://sujoda.kr/ja/" />
   <link rel="alternate" hreflang="x-default" href="https://sujoda.kr/" />
   <meta property="og:site_name" content="수조다 Sujoda" />
-  <meta property="og:title" content="Sujoda | Aquarium Layout &amp; Fish Ecosystem Simulator" />
-  <meta property="og:description" content="A free aquarium planner: lay out plants and driftwood, check fish, shrimp and turtle compatibility, and work out temperature, pH, filtration and electricity cost before you buy." />
+  <meta property="og:title" content="Sujoda | Aquarium Simulator &amp; Tank Planner – Layout and Fish Compatibility" />
+  <meta property="og:description" content="A free aquarium simulator and tank planner: lay out plants and driftwood, check fish, shrimp and turtle compatibility, and work out temperature, pH, filtration and electricity cost before you buy." />
   <meta name="twitter:card" content="summary_large_image" />
   <!-- ===================== Google AdSense 설정 =====================
        1) 게시자 ID(ca-pub-5927461367586003) 적용 완료.
@@ -2245,7 +2245,7 @@
         <div class="brand">
           <div class="brand-icon"><img src="img/logo.svg" alt="" width="40" height="40"></div>
           <div class="brand-text">
-            <h1 class="brand-title"><span id="txtBrandName">수조다</span><span id="txtBrandTitle" class="sr-only">어항 레이아웃 & 물고기 생태 시뮬레이터</span></h1>
+            <h1 class="brand-title"><span id="txtBrandName">수조다</span><span id="txtBrandTitle" class="sr-only">어항·수조 시뮬레이터 – 레이아웃과 물고기 궁합 미리보기</span></h1>
             <div class="brand-meaning"><span id="txtBrandMeaning">어항 시뮬레이터</span><span id="txtBrandMeaning2" class="bm-more"> · 수조를 다 담다</span></div>
             <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · {N}종 생물 · 질소 사이클 & 이끼 관리</div>
           </div>
@@ -2403,7 +2403,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r162</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r163</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2585,7 +2585,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r162';
+    window.APP_VERSION = '2026.12.02-r163';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -2604,7 +2604,7 @@
       // =========================================================================
       const I18N = {
         ko: {
-          brandTitle: '어항 레이아웃 & 물고기 생태 시뮬레이터',
+          brandTitle: '어항·수조 시뮬레이터 – 레이아웃과 물고기 궁합 미리보기',
           brandSub: '2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · {N}종 생물 · 질소 사이클 & 이끼 관리',
           save: '💾 저장',
           load: '📂 불러오기',
@@ -2662,7 +2662,7 @@
           customDim: '사용자 정의 규격'
         },
         en: {
-          brandTitle: 'Aquarium Layout & Fish Ecosystem Simulator',
+          brandTitle: 'Aquarium Simulator & Tank Planner – Layout and Fish Compatibility',
           brandSub: '2D Front Layout · Filter Intake/Outflow Flow Blueprint · {N} Species · Nitrogen Cycle & Algae',
           save: '💾 Save',
           load: '📂 Load',
@@ -2720,7 +2720,7 @@
           customDim: 'Custom Dimensions'
         },
         ja: {
-          brandTitle: '水槽レイアウト＆魚類生態シミュレーター',
+          brandTitle: '水槽シミュレーター – レイアウトと魚の相性チェック',
           brandSub: '2D正面レイアウト・ろ過器入排水水流図・{N}種生体・窒素サイクル＆コケ管理',
           save: '💾 保存',
           load: '📂 読込',
