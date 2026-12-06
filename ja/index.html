@@ -5748,7 +5748,32 @@
           desc: () => L('돌·유목 없이 색과 잎 모양이 다른 수초 무리를 계단처럼 층층이. 낮은 수초로 비스듬한 \'길\'을 내요.', 'No stone or wood: groups of plants with contrasting colour and leaf shape, stepped in terraces, with a low diagonal "street".', '石・流木なしで、色や葉形の違う水草の群れを段々に。低い水草で斜めの「道」をつくります。'),
           shape: ['terrace_l', 6], hard: [],
           plants: [['pl_rotala_rotundifolia', 'M', 0.02, 0.14], ['pl_limnophila', 'M', 0.16, 0.3], ['pl_ammannia', 'M', 0.32, 0.42], ['pl_rotala_wallichii', 'M', 0.58, 0.7], ['pl_bacopa', 'M', 0.72, 0.84], ['pl_ludwigia_repens', 'M', 0.86, 0.98],
-            ['pl_alternanthera', 'M', 0.22, 0.3], ['pl_hygro_pinnatifida', 'M', 0.5, 0.56], ['pl_staurogyne', 'S', 0.36, 0.5], ['pl_pogostemon', 'S', 0.62, 0.72], ['pl_marsilea', 'S', 0.04, 0.96]] }
+            ['pl_alternanthera', 'M', 0.22, 0.3], ['pl_hygro_pinnatifida', 'M', 0.5, 0.56], ['pl_staurogyne', 'S', 0.36, 0.5], ['pl_pogostemon', 'S', 0.62, 0.72], ['pl_marsilea', 'S', 0.04, 0.96]] },
+        { id: 'triangle', icon: '📐', name: () => L('삼각 구도', 'Triangle', '三角構図'),
+          desc: () => L('한쪽을 높이 쌓고 반대쪽으로 비스듬히 낮아지는 구도. 가지유목이 빈 쪽을 향해 뻗고, 낮은 쪽은 비워 헤엄칠 공간을 둬요.', 'High on one side, sloping down to the other. Branch wood reaches toward the open side, which stays clear for swimming.', '片側を高く盛り、反対側へ斜めに低くなる構図。枝流木が空いた側へ伸び、低い側は泳ぐ空間として空けます。'),
+          shape: ['left', 7],
+          hard: [['dw_branch', 'L', 0.24], ['st_ohko', 'M', 0.16], ['st_ohko', 'S', 0.38]],
+          plants: [['pl_rotala_rotundifolia', 'M', 0.02, 0.14], ['pl_ludwigia_repens', 'M', 0.16, 0.26], ['pl_javafern', 'M', 0.28, 0.34], ['pl_crypto_green', 'M', 0.38, 0.48], ['pl_staurogyne', 'S', 0.5, 0.62], ['pl_monte', 'S', 0.44, 0.96]] },
+        { id: 'concave', icon: '🏞️', name: () => L('요(凹)형 구도', 'Concave (valley)', '凹型構図'),
+          desc: () => L('양쪽을 높이고 가운데를 비워 골짜기처럼. 가운데 빈 길이 안쪽으로 이어져 깊이감이 생기고, 물고기 무리가 그 사이를 지나가요.', 'Both sides raised, the middle left open like a valley. The open path draws the eye inward and gives schools a lane to swim through.', '両側を高くし、中央を谷のように空ける構図。中央の道が奥へ続いて奥行きが生まれ、魚の群れがその間を通ります。'),
+          shape: ['valley', 6],
+          hard: [['dw_root', 'M', 0.22], ['st_seiryu', 'M', 0.12], ['st_seiryu', 'S', 0.34], ['dw_branch', 'M', 0.8], ['st_seiryu', 'M', 0.9], ['st_seiryu', 'S', 0.7]],
+          plants: [['pl_rotala', 'M', 0.02, 0.12], ['pl_hygrophila', 'M', 0.14, 0.2], ['pl_limnophila', 'M', 0.86, 0.98], ['pl_crypto', 'M', 0.26, 0.32], ['pl_crypto_green', 'M', 0.7, 0.76], ['pl_christmas_moss', 'S', 0.22, 0.24], ['pl_anubias_petite', 'S', 0.8, 0.82], ['pl_hairgrass', 'S', 0.36, 0.66]] },
+        { id: 'bonsai', icon: '🌲', name: () => L('본사이 (나무 한 그루)', 'Bonsai (single tree)', '盆栽（一本の木）'),
+          desc: () => L('언덕 위에 모스를 올린 본사이 유목 한 그루. 낮은 카펫 수초가 들판처럼 깔려 작은 수조에도 잘 어울려요.', 'One bonsai tree with moss on a low hill, over a meadow of carpet plants. Suits small tanks well.', '低い丘にモスをのせた盆栽流木を一本。丈の低い前景草が草原のように広がり、小型水槽にもよく合います。'),
+          shape: ['island', 5],
+          hard: [['dw_bonsai', 'L', 0.6], ['st_mountain', 'S', 0.44], ['st_mountain', 'S', 0.74]],
+          plants: [['pl_christmas_moss', 'S', 0.56, 0.64], ['pl_anubias_petite', 'S', 0.46, 0.48], ['pl_cuba', 'S', 0.04, 0.96], ['pl_dwarf_sag', 'S', 0.04, 0.14], ['pl_dwarf_sag', 'S', 0.86, 0.96]] },
+        { id: 'jungle', icon: '🌴', name: () => L('정글', 'Jungle', 'ジャングル'),
+          desc: () => L('큰 잎 수초와 긴 발리스네리아가 수면까지 우거진 숲. 손질을 덜 해도 자연스럽고, 숨을 곳이 많아 겁 많은 물고기에게 좋아요.', 'A thicket of broad leaves and long vallisneria up to the surface. Looks natural with little trimming, and its cover suits shy fish.', '大きな葉の水草と長いバリスネリアが水面まで茂る森。手入れが少なくても自然に見え、隠れ場所が多いので臆病な魚に向きます。'),
+          shape: ['flat', 6],
+          hard: [['dw_mangrove', 'L', 0.36], ['dw_root', 'M', 0.72]],
+          plants: [['pl_vallisneria', 'M', 0.02, 0.2], ['pl_vallisneria_spiralis', 'M', 0.84, 0.98], ['pl_sword', 'M', 0.54, 0.6], ['pl_water_sprite', 'M', 0.22, 0.26], ['pl_echinodorus_ozelot', 'M', 0.64, 0.66], ['pl_javafern', 'M', 0.36, 0.42], ['pl_anubias_barteri', 'M', 0.72, 0.76], ['pl_bolbitis', 'M', 0.46, 0.5], ['pl_crypto', 'M', 0.28, 0.34], ['pl_crypto_green', 'M', 0.78, 0.82], ['pl_sagittaria', 'S', 0.44, 0.6], ['pl_frogbit', 'S', 0.3, 0.5]] },
+        { id: 'stream', icon: '🏔️', name: () => L('계류 (토종 냇가)', 'Stream (native brook)', '渓流（在来の小川）'),
+          desc: () => L('둥근 강돌과 통나무, 토종 수초 몇 포기로 꾸민 냇가 바닥. 헤엄칠 공간이 넓어 피라미·버들치 같은 토종 민물고기에 맞아요.', 'A brook bed of rounded river stones, a log and a few native plants. Wide open water for native stream fish such as minnows and chubs.', '丸い川石と丸太、在来の水草を少し植えた小川の底。泳ぐ空間が広く、オイカワやアブラハヤなど在来の川魚に合います。'),
+          shape: ['right', 4],
+          hard: [['st_river', 'L', 0.68], ['st_river', 'M', 0.84], ['st_river', 'S', 0.5], ['dw_log', 'M', 0.24], ['st_river', 'S', 0.1]],
+          plants: [['pl_hydrilla', 'M', 0.9, 0.98], ['pl_myriophyllum', 'M', 0.02, 0.08], ['pl_vallisneria_spiralis', 'M', 0.74, 0.78], ['pl_sagittaria', 'S', 0.3, 0.4]] }
       ];
       function applyScapeTemplate(id) {
         const t = SCAPE_TPL.find(x => x.id === id);
