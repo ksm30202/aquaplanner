@@ -2402,7 +2402,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r161</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r162</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2584,7 +2584,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r161';
+    window.APP_VERSION = '2026.12.02-r162';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3671,7 +3671,7 @@
           if (isBottomDwellerSp(sp)) hasBottomDweller = true;
         });
 
-        const effectiveCapacity = Math.max(3, stockRoomWater(netL) + Math.min(bioCapacity * 0.55, stockRoomFilterMax(netL)));
+        const effectiveCapacity = Math.max(3, stockRoomWater(netL) + Math.min(bioCapacity * 0.45, stockRoomFilterMax(netL)));
         const stockingPct = Math.round((totalBioLoad / effectiveCapacity) * 100);
         const stockingPctAdult = Math.round((totalBioLoadAdult / effectiveCapacity) * 100);
 
@@ -4175,13 +4175,13 @@
         };
       }
 
-      // room for animals: water volume (counted less below 40 L, where water swings fast) plus filtration (up to 0.4 per litre)
-      function stockRoomWater(netL) { return netL * 0.48 * Math.max(0.55, Math.min(1, 0.55 + netL / 90)); }
-      function stockRoomFilterMax(netL) { return netL * 0.4; }
+      // room for animals: water volume (counted less below 40 L, where water swings fast) plus filtration (up to 0.3 per litre)
+      function stockRoomWater(netL) { return netL * 0.38 * Math.max(0.55, Math.min(1, 0.55 + netL / 90)); }
+      function stockRoomFilterMax(netL) { return netL * 0.3; }
       function bioNeed(totalLoad, level) {
         const c = state.computed;
         if (totalLoad - stockRoomWater(c.netL) > stockRoomFilterMax(c.netL) + 0.01) return { level, text: L('이 수조 크기에는 생물이 너무 많아요 — 여과를 늘려도 해결되지 않으니 마릿수를 줄이거나 더 큰 수조가 필요해요', 'Too many animals for this tank size — more filtration will not fix it; keep fewer or use a bigger tank', 'この水槽サイズには生き物が多すぎます — ろ過を増やしても解決しないので、数を減らすか大きな水槽が必要です'), action: null };
-        const needBio = Math.max(1, Math.ceil((totalLoad - stockRoomWater(c.netL)) / 0.55 - c.bioCapacity));
+        const needBio = Math.max(1, Math.ceil((totalLoad - stockRoomWater(c.netL)) / 0.45 - c.bioCapacity));
         const f = suggestFilter(0, needBio);
         return {
           level,
@@ -13744,7 +13744,7 @@
           cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['hob_filter'], heaterId: 'heater_25', lightId: 'wrgb_plant', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
           hard: [['dw_branch', 'M', 0.382], ['st_river', 'S', 0.3], ['st_river', 'S', 0.47]],
           plants: [['pl_crypto', 'M', 0.21], ['pl_anubias_barteri', 'M', 0.4], ['pl_dwarf_sag', 'S', 0.56, 0.8], ['pl_vallisneria', 'M', 0.03, 0.12], ['pl_hygrophila', 'M', 0.86, 0.95], ['pl_salvinia', 'S', 0.62]],
-          fish: { tr_neon: 12, tr_cardinal: 10, tr_cory_bronze: 3, tr_cory_albino: 3 }
+          fish: { tr_neon: 10, tr_cardinal: 8, tr_cory_bronze: 2, tr_cory_albino: 2 }
         },
         {
           id: 'beginner_betta', icon: '🐠', color: '#38bdf8', stars: 2,
