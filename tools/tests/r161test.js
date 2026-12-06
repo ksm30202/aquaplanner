@@ -56,9 +56,9 @@ const S = process.argv[2], R = process.argv[3];
   for (const [lang, file] of [['ko', 'guide.html'], ['en', 'en/guide.html'], ['ja', 'ja/guide.html']]) {
     const p = await b.newPage(); await p.goto('file://' + R + '/' + file); await p.waitForTimeout(500);
     const r = await p.evaluate(() => ({ cards: document.querySelectorAll('article.card.g').length, all: document.querySelector('[data-cat="all"] small').textContent, sh: document.querySelector('[data-cat="shrimp"] small').textContent, shc: document.querySelectorAll('article.card.g[data-cat="shrimp"]').length, imgs: ['sh_kr_river_prawn', 'sh_kr_mussel'].map(i => document.querySelector('#' + i + ' img')?.getAttribute('src')) }));
-    ok(lang + ' guide: 280 cards, 20 invertebrates, counts agree', r.cards === 280 && r.all === '280' && r.sh === '20' && r.shc === 20, JSON.stringify(r));
+    ok(lang + ' guide: 284 cards, 20 invertebrates, counts agree', r.cards === 284 && r.all === '284' && r.sh === '20' && r.shc === 20, JSON.stringify(r));
     ok(lang + ' guide: pictures exist', r.imgs.every(s => s && fs.existsSync(path.resolve(R, lang === 'ko' ? '.' : lang, s))), JSON.stringify(r.imgs));
-    const txt = fs.readFileSync(R + '/' + file, 'utf8'); ok(lang + ' guide says 196', /196(종|種| animals)/.test(txt) && !/194(종|種| animals)/.test(txt));
+    const txt = fs.readFileSync(R + '/' + file, 'utf8'); ok(lang + ' guide says 200', /200(종|種| animals)/.test(txt) && !/196(종|種| animals)/.test(txt));
     await p.close();
   }
   console.log(Rr.join('\n')); console.log(`r161test pass=${Rr.filter(x => x.startsWith('PASS')).length} fail=${Rr.filter(x => x.startsWith('FAIL')).length}`); await b.close(); })();

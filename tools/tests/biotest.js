@@ -11,7 +11,7 @@ const IDS = ['bio_catappa', 'bio_leaf_litter', 'bio_twigs', 'bio_roots', 'bio_al
     // catalog group
     await p.evaluate(() => { __apply('beginner', true); __R(); document.getElementById('btnOpenLayoutShop').click(); __S.mainTab = 'layout'; __S.layoutCat = 'bio'; __rct(); }); await p.waitForTimeout(500);
     const cat = await p.evaluate(() => { const sel = document.getElementById('selLayoutCat'); const o = [...sel.options].find(x => x.value === 'bio'); const cvs = [...document.querySelectorAll('#tabContent canvas[data-thumb-id^="bio_"]')]; cvs.forEach(c => c.scrollIntoView()); return { label: o && o.textContent, sel: sel.value, n: cvs.length, txt: document.getElementById('tabContent').textContent, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; });
-    ok(`${t}: the catalog has a "biotope materials" group listing them`, cat.label && /\(11\)/.test(cat.label) && cat.sel === 'bio' && cat.n >= 8 && !/undefined|NaN/.test(cat.txt) && cat.sw <= cat.cw, JSON.stringify([cat.label, cat.n, cat.sw, cat.cw]));
+    ok(`${t}: the catalog has a "biotope materials" group listing them`, cat.label && /\(13\)/.test(cat.label) && cat.sel === 'bio' && cat.n >= 8 && !/undefined|NaN/.test(cat.txt) && cat.sw <= cat.cw, JSON.stringify([cat.label, cat.n, cat.sw, cat.cw]));
     await p.waitForTimeout(500);
     const drawn = await p.evaluate(() => [...document.querySelectorAll('#tabContent canvas[data-thumb-id^="bio_"]')].map(cv => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return [cv.dataset.thumbId, n]; }));
     ok(`${t}: each one has a drawn thumbnail`, drawn.length >= 8 && drawn.every(x => x[1] > 15), JSON.stringify(drawn));
