@@ -3672,6 +3672,8 @@
         });
 
         const effectiveCapacity = Math.max(3, stockRoomWater(netL) + Math.min(bioCapacity * 0.45, stockRoomFilterMax(netL)));
+        // the water-quality model keeps its own scale (mulm, filter clogging): tightening the stocking advice must not make a well-kept tank dirtier
+        const simCapacity = Math.max(8, netL * 0.48 + bioCapacity * 0.55);
         const stockingPct = Math.round((totalBioLoad / effectiveCapacity) * 100);
         const stockingPctAdult = Math.round((totalBioLoadAdult / effectiveCapacity) * 100);
 
@@ -3958,6 +3960,8 @@
           ratedFlowLph,
           clogF,
           effectiveCapacity: Number(effectiveCapacity.toFixed(2)),
+          simCapacity: Number(simCapacity.toFixed(2)),
+          simLoadPct: Math.round((totalBioLoad / simCapacity) * 100),
           isLightActuallyOn,
           diagnostics
         };
@@ -6006,7 +6010,7 @@
         const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0) ? state.plantItems.reduce((a, it) => a + (it.gr || 1), 0) : 0;   // grown plants take up more nutrients
         if (lit) growPlants(step);
         // filter media clogs with waste and leftover food: ~6 weeks to badly clogged in a normally stocked tank
-        if (state.selectedFilterIds.length) state.filterClog = Math.min(1, (state.filterClog || 0) + step / 24 * (1 / 42) * (0.5 + Math.min(1.5, (state.computed.stockingPct || 0) / 100) + leftoverCount * 0.05) + wk.toFilter * 0.0004);
+        if (state.selectedFilterIds.length) state.filterClog = Math.min(1, (state.filterClog || 0) + step / 24 * (1 / 42) * (0.5 + Math.min(1.5, (state.computed.simLoadPct ?? state.computed.stockingPct ?? 0) / 100) + leftoverCount * 0.05) + wk.toFilter * 0.0004);
         if (state.fishAge) Object.keys(state.fishAge).forEach(k => {
           const a0 = state.fishAge[k]; if (!(a0 < 99999)) return;
           const a1 = state.fishAge[k] = Math.round((a0 + step / 24) * 100) / 100;
@@ -6063,7 +6067,7 @@
           if (h === 'cory' || h === 'loach' || h === 'sifter' || h === 'burrower') stirrers += cnt;
         });
         const D = state.detritus || 0;
-        const produced = (load / Math.max(1, state.computed.effectiveCapacity || netL / 3)) * 0.24 * step + leftoverCount * 0.02 * step;   // a tank stocked to ~70% settles near 30% mulm if never siphoned
+        const produced = (load / Math.max(1, state.computed.simCapacity || state.computed.effectiveCapacity || netL / 3)) * 0.24 * step + leftoverCount * 0.02 * step;   // a tank stocked to ~70% settles near 30% mulm if never siphoned
         const rot = D * 0.004;                                                   // per hour, back into the ammonia pool
         const picked = (pickers / Math.max(1, netL / 30)) * 0.05 * (D / (D + 10)) * step;
         const flowF = Math.min(1.5, (state.computed.turnover || 0) / 6) * (1 + Math.min(1, stirrers * 0.15)) * (1 + (state._wave ? 0.8 * Math.min(1, state._wave.S || 0.5) : 0));
