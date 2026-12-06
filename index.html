@@ -2418,7 +2418,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r176</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r177</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2600,7 +2600,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r176';
+    window.APP_VERSION = '2026.12.02-r177';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7668,20 +7668,15 @@
         kr_dace:               { eye: 'gentle', eyeScale: 1.1 },
         kr_gudgeon:            { lips: true },
         kr_false_dace:         { prof: { upMouth: true } },
-        kr_sarcocheilichthys:  { dorsalSpot: true },
         kr_rainbow_gudgeon:    { dorsalSpot: true },
         // bitterlings: males show a red upper iris; the fin edges differ from species to species
-        kr_bitterling:         { upperIris: '#ef4444', dorsalEdge: '#111827' },
-        kr_korean_bitterling:  { upperIris: '#ef4444' },
-        kr_rosy_bitterling:    { upperIris: '#ef4444', dorsalEdge: '#f8fafc' },
-        wn_jp_tanago:          { upperIris: '#ef4444', dorsalEdge: '#ef4444' },
-        kr_striped_shiner:     { analEdge: '#f8fafc', dorsalEdge: '#f8fafc' },
+        kr_bitterling:         { dorsalEdge: '#ef4444', analEdge: '#ef4444' },   // breeding males: bright red fin edges
+        wn_jp_tanago:          { dorsalEdge: '#ef4444' },
+        kr_striped_shiner:     { analEdge: '#f8fafc' },
         kr_sword_bitterling:   { dorsalEdge: '#fde047', analEdge: '#fde047', fins: { dorsal: '#374151', anal: '#374151' } },
-        kr_lanceolate_bitterling: { dorsalEdge: '#fb923c', analEdge: '#fb923c' },
-        kr_spiny_bitterling:   { dorsalEdge: '#facc15' },
         // gobies and bottom fish
         kr_goby:               { eye: 'stern', iris: '#fde68a' },
-        kr_goby_rhinogobius:   { eye: 'stern', cheek: '#38bdf8' },
+        kr_goby_rhinogobius:   { eye: 'stern' },
         kr_dark_goby:          { eye: 'stern' },
         kr_floating_goby:      { eye: 'stern', jaw: 'under' },
         kr_yellowhead_catfish: { eyeScale: 0.7, eye: 'stern' },
@@ -12825,10 +12820,10 @@
             else add({ fid, nx: pos.outflow === 'rear_left_front' ? 0.25 : 0.75, ny: 0.14, dx: 0, lph, reachCm: stir });   // sprays from the back glass to the front
           } else if (f.type === 'internal') {
             const l = (P.internal_pos || 'right_to_left').startsWith('left');
-            add({ fid, nx: l ? 0.04 : 0.96, ny: 0.2, dx: l ? 1 : -1, lph, reachCm: jet });
+            add({ fid, nx: l ? 0.04 : 0.96, ny: (CANISTER_OUT_NY[P.internal_h] || 0.14) + 0.06, dx: l ? 1 : -1, lph, reachCm: jet });
           } else if (f.type === 'sump') {
             const r = P.sump_outflow !== 'left';
-            add({ fid, nx: r ? 0.96 : 0.04, ny: 0.16, dx: r ? -1 : 1, lph, reachCm: jet });
+            add({ fid, nx: r ? 0.96 : 0.04, ny: (CANISTER_OUT_NY[P.sump_h] || 0.14) + 0.02, dx: r ? -1 : 1, lph, reachCm: jet });
           } else if (f.type === 'hob') {
             const p = P.hob_pos || 'rear_center';
             add({ fid, nx: p.includes('left') ? 0.22 : (p.includes('right') ? 0.78 : 0.5), ny: 0.1, dx: 0, lph, reachCm: stir });
@@ -13070,7 +13065,7 @@
             }
           } else if (f.type === 'internal') {
             const ix = internalXOf(tank);
-            const iy = Math.max(tank.y + tank.h * 0.16, waveY + 6);   // an internal filter must sit under the water line
+            const iy = Math.max(waveY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[state.filterPositions.internal_h] || 0.14) + 0.02), waveY + 6)));   // an internal filter must sit under the water line
             ctx.fillStyle = '#1e293b';
             ctx.beginPath();
             ctx.roundRect(ix, iy, 14, 48, 3);
@@ -13124,7 +13119,7 @@
             // other side: a bulkhead drilled in that side glass just under the surface, with a short nozzle aimed into the tank
             const outR = state.filterPositions.sump_outflow !== 'left';
             const dir = outR ? -1 : 1;
-            const ry = Math.max(comb + 8, waveY + Math.max(8, tank.h * 0.05));   // always under the water line
+            const ry = Math.min(Math.max(comb + 8, tank.y + tank.h * (state._floorNy ?? 0.9) - 18), Math.max(comb + 8, waveY + Math.max(8, tank.h * 0.05)) + tank.h * ({ mid: 0.24, low: 0.48 }[state.filterPositions.sump_h] || 0));   // always under the water line
             let nx0, ny0;
             ctx.save();
             if (outR === inR) {
@@ -16842,6 +16837,7 @@
                           <option value="left_to_right" ${state.filterPositions.internal_pos === 'left_to_right' ? 'selected' : ''}>${isEn ? 'Left → Right' : (isJa ? '左 → 右' : '좌측 → 우측')}</option>
                         </select>
                       </div>
+                      <div class="field"><label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label><select id="selInternalH">${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(state.filterPositions.internal_h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}</select></div>
                     </div>
                   `;
                 }
@@ -16863,6 +16859,7 @@
                       <div class="grid-2">
                         <div class="field"><label>${isEn ? 'Overflow' : (isJa ? '入水' : '입수')}</label><select id="selSumpIn"><option value="left" ${state.filterPositions.sump_intake === 'left' ? 'selected' : ''}>Left / 左 / 좌</option><option value="right" ${state.filterPositions.sump_intake === 'right' ? 'selected' : ''}>Right / 右 / 우</option></select></div>
                         <div class="field"><label>${isEn ? 'Return' : (isJa ? '排水' : '출수')}</label><select id="selSumpOut"><option value="right" ${state.filterPositions.sump_outflow === 'right' ? 'selected' : ''}>Right / 右 / 우</option><option value="left" ${state.filterPositions.sump_outflow === 'left' ? 'selected' : ''}>Left / 左 / 좌</option></select></div>
+                        <div class="field"><label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label><select id="selSumpH">${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(state.filterPositions.sump_h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}</select></div>
                       </div>
                     </div>
                   `;
@@ -17959,6 +17956,8 @@
           if (e.target.id === 'selOverheadIn') { state.filterPositions.overhead_intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
           if (e.target.id === 'selOverheadOut') { state.filterPositions.overhead_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
           if (e.target.id === 'selSumpIn') { state.filterPositions.sump_intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.id === 'selInternalH') { state.filterPositions.internal_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+          if (e.target.id === 'selSumpH') { state.filterPositions.sump_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
           if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
           if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) renderControlTab();
         });
