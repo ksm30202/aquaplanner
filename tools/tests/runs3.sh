@@ -4,7 +4,7 @@
 S=__TESTDIR__
 cd $S; mkdir -p out; rm -f out/*.txt
 # baseline for the "same picture" tests = the last release (origin/master)
-(cd /home/user/aquaplanner && git show origin/master:index.html) > old_index.html && python3 mkold.py && python3 inline_wood.py siteold/index.html && cp /home/user/aquaplanner/stats.js siteold/
+(cd /home/user/aquaplanner && git show origin/master:index.html) > old_index.html && python3 mkold.py && sed -i "s/const FIRST_LOOK = true;/const FIRST_LOOK = (() => { try { return localStorage.getItem('aq_test_firstlook') === '1'; } catch (_) { return false; } })();/" siteold/index.html && python3 inline_wood.py siteold/index.html && cp /home/user/aquaplanner/stats.js siteold/
 # tests that save and reload run over http (httprun.js): opened as a file, the browser sometimes drops the saved tank
 HT=" feattest breed evt lightui sex2 sexb sick waste nvtest "
 run(){ r=$1; shift; for t in "$@"; do if [[ "$HT" == *" $t "* ]]; then timeout 600 node httprun.js $t.js $r > out/$(basename $r)_$t.txt 2>&1; else timeout 600 node $t.js $r > out/$(basename $r)_$t.txt 2>&1; fi; done; }
