@@ -1327,6 +1327,8 @@
     .comp-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
     .comp-tpls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
     .comp-tpl { text-align: left; align-items: flex-start; }
+    @media (max-width: 560px) { .comp-tpl { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; align-items: start; } .comp-tpl .tpl-thumb { grid-row: 1 / span 2; margin-bottom: 0; } }
+    .comp-tpl .tpl-thumb { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; border-radius: 8px; margin-bottom: 6px; background: #0b2a4a; }
     .comp-tpl .choice-meta { white-space: normal; line-height: 1.35; }
     .event-box { display: grid; gap: 3px; border-top: 1px solid var(--border); padding-top: 8px; font-size: 12px; }
     .event-box .ev-head { font-weight: 800; font-size: 13px; }
@@ -5826,7 +5828,7 @@
           <div class="compat-reason ${adv.lv}">• ${adv.txt}</div>
           ${adv.it && !adv.ok ? `<button type="button" class="btn btn-sm btn-teal" data-comp-snap="1" style="margin-top:6px;">🎯 ${L('주인공을 가까운 선으로 옮기기', 'Move the main subject onto the nearest line', '主役を近い線へ動かす')}</button>` : ''}
           <div class="section-label" style="font-size:11.5px; margin-top:10px;"><span>${L('스타일 템플릿', 'Style templates', 'スタイルテンプレート')}</span></div>
-          <div class="comp-tpls">${SCAPE_TPL.map(t => `<button type="button" class="choice-card comp-tpl" data-scape-tpl="${t.id}"><span class="choice-title">${t.icon} ${t.name()}</span><span class="choice-meta">${t.desc()}</span></button>`).join('')}</div>
+          <div class="comp-tpls">${SCAPE_TPL.map(t => `<button type="button" class="choice-card comp-tpl" data-scape-tpl="${t.id}"><canvas class="tpl-thumb" width="300" height="150" data-thumb-kind="scape" data-thumb-id="${t.id}" aria-hidden="true"></canvas><span class="choice-title">${t.icon} ${t.name()}</span><span class="choice-meta">${t.desc()}</span></button>`).join('')}</div>
           <div class="item-spec" style="margin-top:6px; white-space:normal; overflow:visible;">${L('템플릿은 바닥 모양·돌·유목·수초를 바꿔요. 물고기와 장비는 그대로이고, ↶ 로 되돌릴 수 있어요.', 'A template replaces the floor shape, stones, wood and plants. Fish and gear stay; ↶ undoes it.', 'テンプレートは底床の形・石・流木・水草を入れ替えます。魚と機材はそのまま、↶ で元に戻せます。')}</div>
         </details>`;
       }
@@ -15474,7 +15476,7 @@
         const lab = document.getElementById('selNudgePos');
         if (lab && !state._multi) lab.textContent = nudgePosText(it);
         clearTimeout(nudgeSelected._t);
-        nudgeSelected._t = setTimeout(() => { historyCheckpoint(); const cf = document.querySelector('.comp-fold'); if (cf) cf.outerHTML = renderCompHTML(); }, 500);
+        nudgeSelected._t = setTimeout(() => { historyCheckpoint(); const cf = document.querySelector('.comp-fold'); if (cf) { cf.outerHTML = renderCompHTML(); drawAllThumbnails(document.querySelector('.comp-fold')); } }, 500);
         return true;
       }
       function endMultiSelect() { state._multi = false; state.groupUids = []; state._grpDrag = null; }
@@ -16502,12 +16504,43 @@
           else _thumbIO.observe(cvs);
         });
       }
+      // a style template as it would look in a 60 × 30 cm front view: floor shape, then plants at the back, stones and wood, low plants in front
+      function drawScapeThumb(ctx, id, W, H) {
+        const t = SCAPE_TPL.find(x => x.id === id);
+        if (!t) return;
+        const CM = 60, k = W / CM, floor0 = H * 0.86;   // 1 cm = k px; the flat floor line
+        const floorY = (nx) => floor0 - terrainProfile(t.shape[0], Math.max(0, Math.min(1, nx))) * t.shape[1] * k * (t.shape[0] === 'flat' ? 0 : 1);
+        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2f86b8'); g.addColorStop(1, '#0d3358');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        const item = (kind, pid, size, nx, front) => {
+          const cm = getItemCm(pid, size), w = cm.w * k, h = Math.min(cm.h * k, floor0 - 4);
+          const fl = kind === 'plant' && (PLANTS.find(p => p.id === pid) || {}).zone === 'fl';
+          ctx.save();
+          ctx.translate(nx * W, fl ? 4 + h * 0.5 : floorY(nx) + (front ? 2 : 0) - h * 0.45);
+          if (kind === 'plant') drawPlantIllustration(ctx, pid, w, h, `${id}${nx}`); else drawHardscapeIllustration(ctx, pid, w, h);
+          ctx.restore();
+        };
+        const rows = [];
+        t.plants.forEach(([pid, size, a, b]) => {
+          const step = Math.max(0.04, getItemCm(pid, size).w * 0.9 / CM), n = Math.max(1, Math.round((b - a) / step) + 1);
+          for (let i = 0; i < n; i++) rows.push([pid, size, n === 1 ? (a + b) / 2 : a + (b - a) * i / (n - 1)]);
+        });
+        const tall = (r) => getItemCm(r[0], r[1]).h >= 14;
+        rows.filter(tall).forEach(r => item('plant', r[0], r[1], r[2], false));
+        t.hard.forEach(([hid, size, nx]) => item('hard', hid, size, nx, false));
+        // the floor, drawn over the feet of what stands on it
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (let i = 0; i <= 40; i++) ctx.lineTo(i / 40 * W, floorY(i / 40));
+        ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = '#3b3f4a'; ctx.fill();
+        rows.filter(r => !tall(r)).forEach(r => item('plant', r[0], r[1], r[2], true));
+      }
       function drawThumb(cvs) {
         {
           const ctx = cvs.getContext('2d');
           const kind = cvs.dataset.thumbKind;
           const id = cvs.dataset.thumbId;
           ctx.clearRect(0, 0, cvs.width, cvs.height);
+          if (kind === 'scape') { drawScapeThumb(ctx, id, cvs.width, cvs.height); return; }
           ctx.save();
           ctx.translate(cvs.width / 2, cvs.height / 2);
           if (kind === 'hardscape') {
@@ -17732,7 +17765,7 @@
             renderSelectionBar();
           }
           const cf = document.querySelector('.comp-fold');   // the composition advice follows the main subject
-          if (state.draggingUid && cf) cf.outerHTML = renderCompHTML();
+          if (state.draggingUid && cf) { cf.outerHTML = renderCompHTML(); drawAllThumbnails(document.querySelector('.comp-fold')); }
           const tc = state._tapCycle;
           state._tapCycle = null;
           if (tc && state.draggingUid === tc.uid && state.selectedUid === tc.uid) {   // a tap on overlapping things: the next one under the finger
