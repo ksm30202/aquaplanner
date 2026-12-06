@@ -2403,7 +2403,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r159</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r160</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2585,7 +2585,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r159';
+    window.APP_VERSION = '2026.12.02-r160';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3082,6 +3082,18 @@
         { id: 'kr_spotted_sleeper', cat: 'native', shape: 'cory', name: { ko: '얼룩동사리', en: 'Spotted Dark Sleeper', ja: 'マダラドンコ' }, sizeCm: 14.0, bioLoad: 3.8, temp: [8, 25], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#a8a29e', finColor: '#44403c' },
         { id: 'kr_yellowhead_catfish', cat: 'native', shape: 'catfish', name: { ko: '동자개 (빠가사리)', en: 'Yellowhead Catfish', ja: 'コウライギギ' }, sizeCm: 22.0, bioLoad: 6.5, temp: [10, 28], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#ca8a04', finColor: '#422006' },
         { id: 'kr_dark_goby', cat: 'native', shape: 'cory', name: { ko: '민물검정망둑', en: 'Freshwater Dark Goby', ja: 'ヌマチチブ' }, sizeCm: 8.0, bioLoad: 2.2, temp: [8, 27], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#44403c', finColor: '#a3a3a3' },
+        { id: 'kr_longnose_barbel', cat: 'native', shape: 'cory', name: { ko: '참마자', en: 'Long-nosed Barbel', ja: 'ズナガニゴイ' }, sizeCm: 18.0, bioLoad: 4.6, temp: [8, 26], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#cbd5e1', finColor: '#94a3b8' },
+        { id: 'kr_barbel_steed', cat: 'native', shape: 'cory', name: { ko: '누치 (유어)', en: 'Barbel Steed (juvenile)', ja: 'コウライニゴイ（幼魚）' }, sizeCm: 25.0, bioLoad: 7.0, temp: [6, 27], ph: [6.5, 8.0], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#d1d5db', finColor: '#9ca3af' },
+        { id: 'kr_jeoni_gudgeon', cat: 'native', shape: 'cory', name: { ko: '됭경모치', en: 'Doenggyeong Gudgeon', ja: 'カマツカ類（トェンギョンモチ）' }, sizeCm: 8.0, bioLoad: 2.0, temp: [8, 25], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#e7e5e4', finColor: '#a8a29e' },
+        { id: 'kr_rainbow_gudgeon', cat: 'native', shape: 'danio', name: { ko: '중고기', en: 'Rainbow Gudgeon', ja: 'ヒガイ類（チュンゴギ）' }, sizeCm: 12.0, bioLoad: 3.0, temp: [8, 26], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#b8c4a8', finColor: '#57534e' },
+        { id: 'kr_spiny_bitterling', cat: 'native', shape: 'bitterling', name: { ko: '가시납지리', en: 'Khanka Spiny Bitterling', ja: 'トゲタナゴ類（カシナプチリ）' }, sizeCm: 10.0, bioLoad: 2.7, temp: [8, 27], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#d4dbe6', finColor: '#facc15' },
+        { id: 'kr_abbottina', cat: 'native', shape: 'cory', name: { ko: '왜매치', en: 'Korean Dwarf Gudgeon', ja: 'ツチフキ類（ウェメチ）' }, sizeCm: 8.0, bioLoad: 2.0, temp: [8, 26], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#d6d3d1', finColor: '#78716c' },
+        { id: 'kr_floating_goby', cat: 'native', shape: 'cory', name: { ko: '꾹저구', en: 'Floating Goby', ja: 'ウキゴリ' }, sizeCm: 12.0, bioLoad: 3.2, temp: [6, 25], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#a8a29e', finColor: '#57534e' },
+        { id: 'kr_longfin_gudgeon', cat: 'native', shape: 'cory', name: { ko: '배가사리', en: 'Long-finned Gudgeon', ja: 'カマツカ類（ペガサリ）' }, sizeCm: 11.0, bioLoad: 2.7, temp: [8, 24], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#d6d3d1', finColor: '#f97316' },
+        { id: 'kr_kumgang_minnow', cat: 'native', shape: 'danio', name: { ko: '금강모치', en: 'Kumgang Fat Minnow', ja: 'クムガンモチ（ヒメハヤ類）' }, sizeCm: 8.0, bioLoad: 2.0, temp: [4, 20], ph: [6.5, 7.6], flowPref: 'high', diet: 'omnivore', schooling: true, color: '#b6a77c', finColor: '#f59e0b' },
+        { id: 'kr_spotline_loach', cat: 'native', shape: 'cory', name: { ko: '점줄종개', en: 'Spot-lined Spined Loach', ja: 'シマドジョウ類（チョムジュルチョンゲ）' }, sizeCm: 9.0, bioLoad: 2.0, temp: [8, 26], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#fef3c7', finColor: '#78350f' },
+        { id: 'kr_korean_bullhead', cat: 'native', shape: 'catfish', name: { ko: '눈동자개', en: 'Korean Bullhead', ja: 'コウライギギ類（ヌンドンジャゲ）' }, sizeCm: 16.0, bioLoad: 4.4, temp: [8, 26], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'carnivore', schooling: false, color: '#a16207', finColor: '#451a03' },
+        { id: 'kr_south_torrent_catfish', cat: 'native', shape: 'catfish', name: { ko: '자가사리', en: 'Southern Torrent Catfish', ja: 'アカザ類（チャガサリ）' }, sizeCm: 10.0, bioLoad: 2.6, temp: [8, 22], ph: [6.5, 7.8], flowPref: 'high', diet: 'carnivore', schooling: false, color: '#b45309', finColor: '#fde68a' },
 
         // World Native Fish (6)
         { id: 'wn_jp_tanago', cat: 'world_native', shape: 'bitterling', name: { ko: '일본 타나고 (야리타나고)', en: 'Japanese Bitterling (Tanago)', ja: 'ヤリタナゴ（日本在来）' }, sizeCm: 8.5, bioLoad: 2.5, temp: [12, 24], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#f9a8d4', finColor: '#fb923c' },
@@ -7419,6 +7431,7 @@
         kr_goby: 'goby', kr_goby_rhinogobius: 'goby', kr_snakehead: 'snakehead',
         kr_false_gudgeon: 'gudgeon', kr_spined_loach: 'weatherloach', kr_eight_barbel_loach: 'weatherloach', kr_muddy_loach: 'weatherloach', kr_dark_sleeper: 'sleeper',
         kr_microphysogobio: 'gudgeon', kr_koreocobitis: 'weatherloach', kr_longbody_loach: 'weatherloach', kr_niwaella: 'weatherloach', kr_spotted_sleeper: 'sleeper', kr_dark_goby: 'goby',
+        kr_longnose_barbel: 'gudgeon', kr_barbel_steed: 'gudgeon', kr_jeoni_gudgeon: 'gudgeon', kr_abbottina: 'gudgeon', kr_floating_goby: 'goby', kr_longfin_gudgeon: 'gudgeon', kr_spotline_loach: 'weatherloach',
         tr_ramirezi: 'cichlid', tr_apisto_cacatuoides: 'cichlid', tr_cherry_barb: 'barb', wn_us_flagfish: 'platy'
       };
       SPECIES.forEach(sp => { if (FISH_SHAPE_FIX[sp.id]) sp.shape = FISH_SHAPE_FIX[sp.id]; });
@@ -7432,6 +7445,7 @@
         tr_white_cloud: 'whitecloud', tr_chili_rasbora: 'chili', tr_discus: 'discus', tr_pea_puffer: 'puffer',
         tr_endlers_guppy: 'endler', tr_ram_electric_blue: 'ram', tr_silver_arowana: 'scales_big', tr_guppy_tuxedo: 'tuxedo', tr_guppy_tuxedo_blue: 'tuxedo', tr_guppy_cobra: 'cobra', tr_guppy_koi: 'koi', tr_guppy_monkey_banana: 'glassbelly',
         tr_guppy_japan_blue: 'metal_blue', tr_guppy_platinum: 'metal_white', tr_guppy_leopard: 'spots_dark', tr_guppy_pairi: 'koi', tr_kribensis: 'krib', tr_apisto_cacatuoides: 'apisto', tr_ember: '', tr_lemon_tetra: '',
+        kr_spotline_loach: 'cobitis', kr_jeoni_gudgeon: 'cobitis', kr_abbottina: 'cobitis', kr_longnose_barbel: 'spots_dark', kr_rainbow_gudgeon: 'darkstripe', kr_kumgang_minnow: 'lateral',
         wn_us_flagfish: 'flag', wn_mm_cpd: 'spots_light', wn_us_rainbow_shiner: 'rainbow', wn_eu_minnow: 'lateral',
         kr_shiri: 'shiri', kr_pale_chub: 'chub', kr_dark_chub: 'darkstripe', kr_dace: 'lateral', kr_gudgeon: 'darkstripe',
         kr_false_dace: 'lateral', kr_opsariichthys: 'chub', kr_slender_gudgeon: 'lateral', kr_striped_gudgeon: 'darkstripe', kr_dwarf_minnow: 'lateral', kr_spined_loach: 'cobitis', kr_longbody_loach: 'cobitis', kr_oil_shiner: 'cobitis', kr_koreocobitis: 'cobitis_big', kr_niwaella: 'bands', kr_sand_loach: 'cobitis', kr_microphysogobio: 'cobitis', kr_eight_barbel_loach: 'darkstripe', kr_spotted_sleeper: 'saddle',
