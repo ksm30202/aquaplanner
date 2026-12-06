@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'); const S=process.argv[2];
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:1280,height:860}});await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_test_firstlook','1');});
+const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+S+'/sitec/site3/index.html?lang=ko');await p.waitForTimeout(1500);const R=[];const ok=(n,c,i='')=>R.push(`${c?'PASS':'FAIL'} ${n} ${i}`);
+for (const [f,key,sel,tank] of [['internal_side','internal_h','selInternalH','tank60'],['sump_system','sump_h','selSumpH','tank120']]) for (const h of ['top','mid','low']) {
+ const r=await p.evaluate(async([f,key,sel,tank,h])=>{__apply('intermediate',true);__S.stockCounts={};__S.tankPresetId=tank;__S.selectedFilterIds=[f];__S.filterPositions[key]='top';__S.wavePumpId='none';__R();__S.mainTab='gear';__S.gearStep='filter';__rct();await new Promise(r=>setTimeout(r,200));
+  const e=document.getElementById(sel);if(!e)return{no:1};e.value=h;e.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,900));const j=__S.computed.flowPat.jets[0];return{saved:__S.filterPositions[key],ny:j.ny,fj:(__S._fj||[]).map(x=>+x.ny.toFixed(2)),kept:document.getElementById(sel).value,opts:e.options.length};},[f,key,sel,tank,h]);
+ R.h=R.h||{};R.h[f+h]=r.ny;ok(`${f} outlet ${h}: chosen in the panel, saved, the stream moves`,!r.no&&r.saved===h&&r.kept===h&&r.opts===3&&r.fj.length===1,JSON.stringify(r));
+ await p.screenshot({path:`${S}/art3/h_${f}_${h}.png`,clip:{x:300,y:60,width:700,height:520}}).catch(()=>{});}
+ok('lower settings give a lower stream',R.h.internal_sidetop<R.h.internal_sidemid&&R.h.internal_sidemid<R.h.internal_sidelow&&R.h.sump_systemtop<R.h.sump_systemlow,JSON.stringify(R.h));
+const t=await p.evaluate(()=>({b:__SP.find(s=>s.id==='kr_bitterling').tr,g:!!__SP.find(s=>s.id==='kr_goby_rhinogobius').tr.cheek,n:__SP.filter(s=>s.tr).length}));ok('corrected traits',t.b.dorsalEdge==='#ef4444'&&!t.b.upperIris&&!t.g&&t.n===91,JSON.stringify(t));
+ok('no page errors',errs.length===0,errs.join('|'));console.log(R.filter(x=>x.startsWith('FAIL')).join('\n'));console.log(`h3 pass=${R.filter(x=>x.startsWith('PASS')).length} fail=${R.filter(x=>x.startsWith('FAIL')).length}`);await b.close();})();
