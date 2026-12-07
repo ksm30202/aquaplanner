@@ -16,11 +16,11 @@ const { chromium } = require('playwright'); const S = process.argv[2];
     ok(`${lang}: five optional questions with 18 answers, nothing chosen, no candidates yet`, a.qs === 5 && a.chips === 18 && a.on.length === 0 && a.ids.length === 0 && !/undefined/.test(a.txt) && a.fit && a.sw, JSON.stringify([a.qs, a.chips, a.fit, a.sw]));
     // questions alone: best twelve of all 61
     await tap('barb', '2'); await tap('pat', 'b'); await tap('hab', 'r'); await tap('sys', 'n'); a = await st();
-    ok(`${lang}: questions alone show the twelve best of all 61, best first`, a.ids.length === 12 && a.n.every((x, i) => i === 0 || a.out[i - 1] !== a.out[i] || x <= a.n[i - 1]) && a.on.length === 4 && !a.warn, JSON.stringify([a.ids, a.n]));
+    ok(`${lang}: questions alone show the twelve best of all 64, best first`, a.ids.length === 12 && a.n.every((x, i) => i === 0 || a.out[i - 1] !== a.out[i] || x <= a.n[i - 1]) && a.on.length === 4 && !a.warn, JSON.stringify([a.ids, a.n]));
     ok(`${lang}: barbelled, barred, riffle, Nakdong → Kichulchoia and the king spined loach lead with 4/4`, ['niwaella', 'longbody_loach'].every(x => a.ids.slice(0, 2).includes(x)) && /4\/4/.test(a.score[0]) && /4\/4/.test(a.score[1]) && !a.out[0] && !a.ids.slice(0, 2).includes('spined_loach'), JSON.stringify([a.ids.slice(0, 4), a.score.slice(0, 4)]));
     // within a group
     await grp('loach'); a = await st(); const ix = (id) => a.ids.indexOf(id);
-    ok(`${lang}: in the loach group all ten stay, ranked; Nakdong puts the king loach above the Korean spined loach, which is marked out of range`, a.ids.length === 10 && ix('longbody_loach') < ix('spined_loach') && a.out[ix('spined_loach')] && !a.out[ix('longbody_loach')] && a.warn && a.score.every(x => /\d\/4/.test(x)), JSON.stringify([a.ids, a.out]));
+    ok(`${lang}: in the loach group all eleven stay, ranked; Nakdong puts the king loach above the Korean spined loach, which is marked out of range`, a.ids.length === 11 && ix('longbody_loach') < ix('spined_loach') && a.out[ix('spined_loach')] && !a.out[ix('longbody_loach')] && a.warn && a.score.every(x => /\d\/4/.test(x)), JSON.stringify([a.ids, a.out]));
     ok(`${lang}: every out-of-range species comes after every in-range one`, a.out.lastIndexOf(false) < (a.out.indexOf(true) < 0 ? 99 : a.out.indexOf(true)), JSON.stringify(a.out));
     await tap('sys', 'h'); a = await st();
     ok(`${lang}: switching to the Han system puts the Korean spined loach on top and marks the king loach out of range`, a.ids[0] === 'spined_loach' && a.out[a.ids.indexOf('longbody_loach')] && a.on.filter(x => /^sys/.test(x)).length === 1, JSON.stringify([a.ids, a.on]));
@@ -35,7 +35,7 @@ const { chromium } = require('playwright'); const S = process.argv[2];
     await tap('size', 'l'); await tap('barb', '0');
     // every species has trait data: with one answer per question each group must contain at least one card scoring ≥ 3 and none scoring NaN
     let bad = []; for (const k of ['bitter', 'chub', 'gudgeon', 'sand', 'loach', 'goby', 'cat', 'pred']) { await grp(k); for (const [q, vs] of [['barb', '012'], ['pat', 'sbdn'], ['hab', 'rpw']]) { let any = new Set(); for (const v of vs) { await tap(q, v); const s2 = await st(); s2.ids.forEach((id, i) => { if (s2.n[i] === 1) any.add(id); if (!(s2.n[i] >= 0)) bad.push(id + ':nan'); }); await tap(q, v); } const s3 = await st(); for (const id of s3.ids) if (!any.has(id)) bad.push(id + ':' + q); } }
-    ok(`${lang}: every one of the 61 species fits at least one answer of each question`, bad.length === 0, bad.join(','));
+    ok(`${lang}: every one of the 64 species fits at least one answer of each question`, bad.length === 0, bad.join(','));
     a = await st();
     ok(`${lang}: layout holds, no text is undefined, and nothing was sent anywhere`, a.fit && a.sw && !/undefined|NaN/.test(a.txt) && reqs.length === before, JSON.stringify([a.fit, a.sw, reqs.slice(before)]));
     if (lang === 'ko') { await grp('loach'); await tap('sys', 'n'); await tap('pat', 'b'); await p.evaluate(() => document.getElementById('findListHead').scrollIntoView()); await p.waitForTimeout(500); await p.screenshot({ path: S + '/plants/findq.png' }); }

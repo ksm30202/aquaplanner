@@ -15,7 +15,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
     ok(info.filter(x => x.shape === 'cory').length === 0, lang + ' no native left on the cory silhouette');
     const dup = await p.evaluate(() => { const m = {}; __SP.forEach(s => { m[s.id] = (m[s.id] || 0) + 1; }); const n = {}; __SP.forEach(s => { n[s.name.ko] = (n[s.name.ko] || 0) + 1; }); return [Object.keys(m).filter(k => m[k] > 1), Object.keys(n).filter(k => n[k] > 1), __SP.filter(s => s.cat === 'native').length]; });
     ok(dup[0].length === 0 && dup[1].length === 0, lang + ' no duplicate ids or names ' + JSON.stringify(dup));
-    ok(dup[2] === 61, lang + ' 61 natives, got ' + dup[2]);
+    ok(dup[2] === 64, lang + ' 64 natives, got ' + dup[2]);
     const stock = await p.evaluate(() => Object.keys(__S.stockCounts || {}).length);
     ok(stock === 12, lang + ' saved stock of 12 loaded, got ' + stock);
     if (lang === 'ko') await p.locator('#aquariumCanvas').screenshot({ path: S + '/art3/native6_tank.png' });
@@ -28,8 +28,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
     const p = await b.newPage({ viewport: { width: 390, height: 900 } }); p.on('pageerror', e => errs.push('guide ' + lang + ': ' + e.message));
     await p.goto('file://' + R + '/' + file); await p.waitForTimeout(800);
     const r = await p.evaluate((ids) => ({ cards: document.querySelectorAll('article.card.g').length, nat: document.querySelectorAll('article.card.g[data-cat="native"]').length, has: ids.every(i => document.getElementById(i)), tabAll: document.querySelector('[data-cat="all"] small').textContent, tabNat: document.querySelector('[data-cat="native"] small').textContent, tips: ids.every(i => document.querySelectorAll('#' + i + ' .tips li').length >= 3), imgs: ids.map(i => document.querySelector('#' + i + ' img').getAttribute('src')) }), ids);
-    ok(r.cards === 303 && r.tabAll === "303", lang + ' guide 303 cards ' + r.cards + '/' + r.tabAll);
-    ok(r.nat === 61 && r.tabNat === '61', lang + ' guide 61 natives ' + r.nat + '/' + r.tabNat);
+    ok(r.cards === 313 && r.tabAll === "313", lang + ' guide 313 cards ' + r.cards + '/' + r.tabAll);
+    ok(r.nat === 64 && r.tabNat === '64', lang + ' guide 64 natives ' + r.nat + '/' + r.tabNat);
     ok(r.has && r.tips, lang + ' guide cards with tips');
     ok(r.imgs.every(s => fs.existsSync(require('path').resolve(R, lang === 'ko' ? '.' : lang, s))), lang + ' guide images exist');
     const txt = fs.readFileSync(R + '/' + file, 'utf8');
