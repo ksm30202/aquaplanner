@@ -2449,7 +2449,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r189</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r190</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2631,7 +2631,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r189';
+    window.APP_VERSION = '2026.12.02-r190';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3184,13 +3184,13 @@
         { id: 'wn_eu_minnow', cat: 'world_native', shape: 'danio', name: { ko: '유럽 미노우 (피레네 미노우)', en: 'European Minnow', ja: 'ヨーロピアンミノー（欧州在来）' }, sizeCm: 8.0, bioLoad: 2.3, temp: [12, 22], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'omnivore', schooling: true, color: '#a7f3d0', finColor: '#f59e0b' },
 
         // Tropical Fish
-        { id: 'tr_neon', cat: 'tropical', shape: 'tetra', name: { ko: '네온 테트라', en: 'Neon Tetra', ja: 'ネオンテトラ' }, sizeCm: 3.5, bioLoad: 0.9, temp: [22, 27], ph: [5.8, 7.2], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#38bdf8', finColor: '#ef4444' },
-        { id: 'tr_cardinal', cat: 'tropical', shape: 'tetra', name: { ko: '카디널 테트라', en: 'Cardinal Tetra', ja: 'カージナルテトラ' }, sizeCm: 4.5, bioLoad: 1.1, temp: [23, 28], ph: [5.5, 7.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#0ea5e9', finColor: '#dc2626' },
+        { id: 'tr_neon', cat: 'tropical', shape: 'tetra', name: { ko: '네온 테트라', en: 'Neon Tetra', ja: 'ネオンテトラ' }, sizeCm: 3.5, bioLoad: 0.9, temp: [22, 27], ph: [5.8, 7.2], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#8fb7c9', finColor: '#ef4444' },
+        { id: 'tr_cardinal', cat: 'tropical', shape: 'tetra', name: { ko: '카디널 테트라', en: 'Cardinal Tetra', ja: 'カージナルテトラ' }, sizeCm: 4.5, bioLoad: 1.1, temp: [23, 28], ph: [5.5, 7.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#7fb0cc', finColor: '#dc2626' },
         { id: 'tr_rummynose', cat: 'tropical', shape: 'tetra', name: { ko: '러미노즈 테트라', en: 'Rummy-nose Tetra', ja: 'ラミーノーズテトラ' }, sizeCm: 4.5, bioLoad: 1.2, temp: [24, 28], ph: [5.8, 7.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e2e8f0', finColor: '#ef4444' },
         { id: 'tr_ember', cat: 'tropical', shape: 'tetra', name: { ko: '엠버 테트라', en: 'Ember Tetra', ja: 'エンバーテトラ' }, sizeCm: 2.5, bioLoad: 0.7, temp: [22, 28], ph: [5.8, 7.2], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#fb923c', finColor: '#fde047' },
         { id: 'tr_guppy_fancy', cat: 'tropical', shape: 'guppy', name: { ko: '막구피 (혼합 팬시 구피)', en: 'Mixed Fancy Guppy', ja: 'ミックスグッピー（雑種）' }, sizeCm: 4.5, bioLoad: 1.4, temp: [20, 29], ph: [6.5, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#cbd5e1', finColor: '#f97316', tail: 'grass' },
         { id: 'tr_ram_electric_blue', cat: 'tropical', shape: 'cichlid', name: { ko: '일렉트릭 블루 람', en: 'Electric Blue Ram', ja: 'エレクトリックブルー・ラミレジィ' }, sizeCm: 6.0, bioLoad: 1.9, temp: [26, 30], ph: [5.5, 7.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#2563eb', finColor: '#60a5fa' },
-        { id: 'tr_betta_albimarginata', cat: 'tropical', shape: 'betta', name: { ko: '와일드 베타 알비마르기나타 (마우스브리더)', en: 'Wild Betta albimarginata (mouthbrooder)', ja: 'ワイルドベタ・アルビマルギナータ（マウスブルーダー）' }, sizeCm: 4.5, bioLoad: 1.3, temp: [22, 27], ph: [5.0, 6.8], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#b45309', finColor: '#7c2d12', prof: { tail: 'round', tailLen: 0.3, dorsal: 0.45, anal: 0.65, dorsalLong: false, analLong: true } },
+        { id: 'tr_betta_albimarginata', cat: 'tropical', shape: 'betta', name: { ko: '와일드 베타 알비마르기나타 (마우스브리더)', en: 'Wild Betta albimarginata (mouthbrooder)', ja: 'ワイルドベタ・アルビマルギナータ（マウスブルーダー）' }, sizeCm: 4.5, bioLoad: 1.3, temp: [22, 27], ph: [5.0, 6.8], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#b45309', finColor: '#3b1d0f', prof: { tail: 'round', tailLen: 0.3, dorsal: 0.45, anal: 0.65, dorsalLong: false, analLong: true } },
         { id: 'tr_silver_arowana', cat: 'tropical', shape: 'arowana', name: { ko: '실버 아로와나', en: 'Silver Arowana', ja: 'シルバーアロワナ' }, sizeCm: 90.0, bioLoad: 30.0, temp: [24, 30], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#e2e8f0', finColor: '#94a3b8' },
         { id: 'tr_motoro_ray', cat: 'tropical', shape: 'stingray', name: { ko: '모토로 가오리 (담수 가오리)', en: 'Motoro Stingray', ja: 'モトロ（淡水エイ）' }, sizeCm: 45.0, bioLoad: 22.0, temp: [24, 30], ph: [6.0, 7.5], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#6b4a2e', finColor: '#f59e0b' },
         { id: 'tr_guppy', cat: 'tropical', shape: 'guppy', name: { ko: '고정 구피 (풀레드)', en: 'Full Red Guppy', ja: 'フルレッドグッピー' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f87171', finColor: '#ef4444' },
@@ -3213,17 +3213,17 @@
         { id: 'tr_guppy_monkey_banana', cat: 'tropical', shape: 'guppy', name: { ko: '몽키바나나 구피 (골든 글라스벨리 숏바디)', en: 'Monkey Banana Guppy (golden glass-belly short body)', ja: 'モンキーバナナグッピー（ゴールデン・グラスベリー・ショートボディ）' }, sizeCm: 3.8, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fde047', finColor: '#facc15', tail: 'solid', femaleColor: '#fde68a', prof: { depth: 0.33, belly: 1.15, tailLen: 0.4 } },
         { id: 'tr_guppy_pairi', cat: 'tropical', shape: 'guppy', name: { ko: '파이리 구피 (국내 유통명)', en: 'Pairi Guppy (Korean trade name)', ja: 'パイリグッピー（韓国の流通名）' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fb923c', finColor: '#ef4444', tail: 'solid' },
         { id: 'tr_betta', cat: 'tropical', shape: 'betta', name: { ko: '베타 (하프문 수컷)', en: 'Halfmoon Betta Male', ja: 'ハーフムーンベタ（オス）' }, sizeCm: 6.5, bioLoad: 2.0, temp: [24, 29], ph: [6.2, 7.5], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#6366f1', finColor: '#ec4899' },
-        { id: 'tr_cory_panda', cat: 'tropical', shape: 'cory', name: { ko: '팬더 코리도라스', en: 'Panda Corydoras', ja: 'パンダコリドラス' }, sizeCm: 5.0, bioLoad: 1.6, temp: [22, 26], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#f8fafc', finColor: '#1e293b' },
-        { id: 'tr_cory_sterbai', cat: 'tropical', shape: 'cory', name: { ko: '스터바이 코리도라스', en: 'Sterbai Corydoras', ja: 'ステルバイコリドラス' }, sizeCm: 6.0, bioLoad: 1.8, temp: [23, 28], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#94a3b8', finColor: '#f97316' },
+        { id: 'tr_cory_panda', cat: 'tropical', shape: 'cory', name: { ko: '팬더 코리도라스', en: 'Panda Corydoras', ja: 'パンダコリドラス' }, sizeCm: 5.0, bioLoad: 1.6, temp: [22, 26], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#f3e9dc', finColor: '#1e293b' },
+        { id: 'tr_cory_sterbai', cat: 'tropical', shape: 'cory', name: { ko: '스터바이 코리도라스', en: 'Sterbai Corydoras', ja: 'ステルバイコリドラス' }, sizeCm: 6.0, bioLoad: 1.8, temp: [23, 28], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#5b5148', finColor: '#f97316' },
         { id: 'tr_otocinclus', cat: 'tropical', shape: 'pleco', name: { ko: '오토싱 (이끼 청소부)', en: 'Otocinclus Catfish', ja: 'オトシンクルス' }, sizeCm: 4.0, bioLoad: 1.1, temp: [22, 27], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'herbivore', schooling: true, color: '#cbd5e1', finColor: '#475569' },
         { id: 'tr_ancistrus', cat: 'tropical', shape: 'pleco', name: { ko: '안시 롱핀 (이끼 청소부)', en: 'Longfin Bristlenose Pleco', ja: 'ロングフィンブッシープレコ' }, sizeCm: 10.0, bioLoad: 3.2, temp: [22, 28], ph: [6.2, 7.6], flowPref: 'low_med', diet: 'herbivore', schooling: false, color: '#facc15', finColor: '#fef08a' },
-        { id: 'tr_angelfish', cat: 'tropical', shape: 'angel', name: { ko: '엔젤피쉬', en: 'Angelfish', ja: 'エンゼルフィッシュ' }, sizeCm: 12.0, bioLoad: 3.8, temp: [24, 29], ph: [6.0, 7.4], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#e2e8f0', finColor: '#38bdf8' },
+        { id: 'tr_angelfish', cat: 'tropical', shape: 'angel', name: { ko: '엔젤피쉬', en: 'Angelfish', ja: 'エンゼルフィッシュ' }, sizeCm: 12.0, bioLoad: 3.8, temp: [24, 29], ph: [6.0, 7.4], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#e2e8f0', finColor: '#cbd5e1' },
         { id: 'tr_ramirezi', cat: 'tropical', shape: 'cichlid', name: { ko: '저먼 블루 라미레지', en: 'German Blue Ram', ja: 'ジャーマンラミレジィ' }, sizeCm: 6.0, bioLoad: 1.9, temp: [25, 30], ph: [5.5, 7.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#38bdf8', finColor: '#fbbf24' },
         { id: 'tr_harlequin', cat: 'tropical', shape: 'tetra', name: { ko: '할리퀸 라스보라', en: 'Harlequin Rasbora', ja: 'ラスボラ・ヘテロモルファ' }, sizeCm: 4.5, bioLoad: 1.1, temp: [22, 28], ph: [6.0, 7.2], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fb923c', finColor: '#1e293b' },
         { id: 'tr_zebra_danio', cat: 'tropical', shape: 'danio', name: { ko: '제브라 다니오', en: 'Zebra Danio', ja: 'ゼブラダニオ' }, sizeCm: 4.5, bioLoad: 1.2, temp: [18, 26], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'omnivore', schooling: true, color: '#93c5fd', finColor: '#fef08a' },
         { id: 'tr_platy', cat: 'tropical', shape: 'platy', name: { ko: '미키마우스 플래티', en: 'Mickey Mouse Platy', ja: 'ミッキーマウスプラティ' }, sizeCm: 5.0, bioLoad: 1.5, temp: [21, 27], ph: [6.8, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#f97316', finColor: '#fde047' },
         { id: 'tr_goldfish', cat: 'tropical', shape: 'goldfish', name: { ko: '오란다 금붕어', en: 'Oranda Goldfish', ja: 'オランダシシガシラ' }, sizeCm: 14.0, bioLoad: 5.5, temp: [14, 24], ph: [6.8, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#f97316', finColor: '#ffffff' },
-        { id: 'tr_green_neon', cat: 'tropical', shape: 'tetra', name: { ko: '그린 네온 테트라', en: 'Green Neon Tetra', ja: 'グリーンネオンテトラ' }, sizeCm: 3.0, bioLoad: 0.8, temp: [22, 26], ph: [5.5, 6.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#2dd4bf', finColor: '#38bdf8' },
+        { id: 'tr_green_neon', cat: 'tropical', shape: 'tetra', name: { ko: '그린 네온 테트라', en: 'Green Neon Tetra', ja: 'グリーンネオンテトラ' }, sizeCm: 3.0, bioLoad: 0.8, temp: [22, 26], ph: [5.5, 6.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#7fb3a6', finColor: '#38bdf8' },
         { id: 'tr_apisto_cacatuoides', cat: 'tropical', shape: 'angel', name: { ko: '아피스토그라마 카카투오이데스', en: 'Apistogramma Cacatuoides', ja: 'アピストグラマ・カカトイデス' }, sizeCm: 7.5, bioLoad: 2.3, temp: [23, 28], ph: [5.8, 7.2], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#fde047', finColor: '#ef4444' },
         { id: 'tr_cherry_barb', cat: 'tropical', shape: 'bitterling', name: { ko: '체리 바브', en: 'Cherry Barb', ja: 'チェリーバルブ' }, sizeCm: 4.5, bioLoad: 1.2, temp: [22, 27], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#f43f5e', finColor: '#fb7185' },
         { id: 'tr_endlers_guppy', cat: 'tropical', shape: 'guppy', name: { ko: '엔드러스 라이브베어러', en: "Endler's Livebearer", ja: 'エンドラーズ・ライブベアラー' }, sizeCm: 3.5, bioLoad: 1.1, temp: [22, 28], ph: [6.8, 8.0], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#fb923c', finColor: '#38bdf8' },
@@ -3293,7 +3293,7 @@
         { id: 'tr_dalmatian_molly', cat: 'tropical', shape: 'platy', name: { ko: '달마시안 몰리', en: 'Dalmatian Molly', ja: 'ダルメシアンモーリー' }, sizeCm: 8.0, bioLoad: 2.3, temp: [24, 28], ph: [7.0, 8.5], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#f8fafc', finColor: '#e5e7eb' },
         { id: 'tr_cory_julii', cat: 'tropical', shape: 'cory', name: { ko: '줄리 코리도라스', en: 'Julii Cory', ja: 'コリドラス・ジュリー' }, sizeCm: 5.5, bioLoad: 1.1, temp: [22, 27], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#d6d3d1', finColor: '#cbd5e1' },
         { id: 'tr_cory_bronze', cat: 'tropical', shape: 'cory', name: { ko: '브론즈 코리도라스', en: 'Bronze Cory', ja: 'コリドラス・アエネウス' }, sizeCm: 7.0, bioLoad: 1.4, temp: [20, 26], ph: [6.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#a16207', finColor: '#ca8a04' },
-        { id: 'tr_hillstream', cat: 'tropical', shape: 'pleco', name: { ko: '힐스트림 로치', en: 'Hillstream Loach', ja: 'ヒルストリームローチ' }, sizeCm: 6.0, bioLoad: 1.2, temp: [20, 24], ph: [6.5, 7.8], flowPref: 'high', diet: 'herbivore', schooling: false, color: '#78716c', finColor: '#d6d3d1' },
+        { id: 'tr_hillstream', cat: 'tropical', shape: 'pleco', name: { ko: '힐스트림 로치', en: 'Hillstream Loach', ja: 'ヒルストリームローチ' }, sizeCm: 6.0, bioLoad: 1.2, temp: [20, 24], ph: [6.5, 7.8], flowPref: 'high', diet: 'herbivore', schooling: false, color: '#3f3a34', finColor: '#a8a29e' },
         { id: 'tr_glass_catfish', cat: 'tropical', shape: 'catfish', name: { ko: '글래스 캣피쉬', en: 'Glass Catfish', ja: 'グラスキャットフィッシュ' }, sizeCm: 8.0, bioLoad: 1.6, temp: [23, 28], ph: [6.5, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#dbe4ee', finColor: '#cbd5e1', glass: true },
         { id: 'tr_electric_yellow', cat: 'tropical', shape: 'cichlid', name: { ko: '일렉트릭 옐로우 시클리드', en: 'Electric Yellow Cichlid', ja: 'ラビドクロミス・イエロー' }, sizeCm: 10.0, bioLoad: 3.0, temp: [24, 28], ph: [7.5, 8.5], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#facc15', finColor: '#111827' },
         { id: 'tr_acei', cat: 'tropical', shape: 'cichlid', name: { ko: '옐로우테일 아세이', en: 'Yellow-tail Acei', ja: 'イエローテールアセイ' }, sizeCm: 12.0, bioLoad: 3.4, temp: [24, 28], ph: [7.6, 8.6], flowPref: 'low_med', diet: 'herbivore', schooling: false, color: '#7c7fe0', finColor: '#facc15' },
@@ -3307,7 +3307,7 @@
         { id: 'tr_cory_hastatus', cat: 'tropical', shape: 'cory', name: { ko: '하스타투스 코리도라스', en: 'Hastatus Cory (Dwarf Cory)', ja: 'コリドラス・ハステータス' }, sizeCm: 2.5, bioLoad: 0.6, temp: [22, 27], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#cbd5e1', finColor: '#e2e8f0' },
         { id: 'tr_cory_habrosus', cat: 'tropical', shape: 'cory', name: { ko: '하브로수스 코리도라스', en: 'Habrosus Cory', ja: 'コリドラス・ハブロスス' }, sizeCm: 2.5, bioLoad: 0.6, temp: [22, 26], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#d6d3d1', finColor: '#e7e5e4' },
         { id: 'tr_cory_albino', cat: 'tropical', shape: 'cory', name: { ko: '알비노 코리도라스', en: 'Albino Cory', ja: 'アルビノコリドラス' }, sizeCm: 6.5, bioLoad: 1.4, temp: [21, 27], ph: [6.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fde2e4', finColor: '#fecdd3' },
-        { id: 'tr_cory_peppered', cat: 'tropical', shape: 'cory', name: { ko: '페퍼드 코리도라스', en: 'Peppered Cory', ja: 'コリドラス・パレアタス' }, sizeCm: 6.5, bioLoad: 1.4, temp: [20, 26], ph: [6.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#9ca3af', finColor: '#d1d5db' },
+        { id: 'tr_cory_peppered', cat: 'tropical', shape: 'cory', name: { ko: '페퍼드 코리도라스', en: 'Peppered Cory', ja: 'コリドラス・パレアタス' }, sizeCm: 6.5, bioLoad: 1.4, temp: [20, 26], ph: [6.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#a39b84', finColor: '#d6d3c4' },
         { id: 'tr_penguin', cat: 'tropical', shape: 'tetra', name: { ko: '펭귄 테트라', en: 'Penguin Tetra', ja: 'ペンギンテトラ' }, sizeCm: 6.0, bioLoad: 1.5, temp: [22, 28], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e7e5e4', finColor: '#fef3c7' },
         { id: 'tr_diamond_tetra', cat: 'tropical', shape: 'tetra', name: { ko: '다이아몬드 테트라', en: 'Diamond Tetra', ja: 'ダイヤモンドテトラ' }, sizeCm: 6.0, bioLoad: 1.6, temp: [24, 28], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#cbd5e1', finColor: '#ddd6fe' },
         { id: 'tr_headtail', cat: 'tropical', shape: 'tetra', name: { ko: '헤드앤테일라이트 테트라', en: 'Head and Tail Light Tetra', ja: 'テトラ・オセラファー' }, sizeCm: 5.0, bioLoad: 1.2, temp: [22, 28], ph: [6.0, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e2e8f0', finColor: '#f1f5f9' },
@@ -7698,15 +7698,18 @@
         kr_spotted_sleeper:    { eye: 'fierce', iris: '#e7e5e4', eyeScale: 0.85, jaw: 'under', lips: true },
         kr_catfish:            { eyeScale: 0.55, lips: true },
         // --- small schooling fish: wide, soft eyes; the colour of the upper iris and of single fins tells them apart ---
-        tr_neon:               { eye: 'gentle', upperIris: '#7dd3fc' },
-        tr_green_neon:         { eye: 'gentle', upperIris: '#5eead4' },
+        tr_cardinal: { clearFins: true },
+        tr_rummynose: { clearFins: true },
+        tr_betta_albimarginata: { tailEdge: '#f8fafc', dorsalEdge: '#f8fafc', analEdge: '#f8fafc' },
+        tr_neon:               { clearFins: true, eye: 'gentle', upperIris: '#7dd3fc' },
+        tr_green_neon:         { clearFins: true, eye: 'gentle', upperIris: '#5eead4' },
         tr_ember:              { eye: 'gentle', iris: '#fdba74' },
         tr_chili_rasbora:      { eye: 'gentle', iris: '#fecaca' },
         tr_harlequin:          { eye: 'gentle', upperIris: '#f97316', fins: { dorsal: '#fb923c', tail: '#fb923c', anal: '#fdba74', pelvic: '#fdba74' } },
         tr_espei:              { eye: 'gentle', upperIris: '#f97316' },
-        tr_black_neon:         { upperIris: '#ef4444' },
+        tr_black_neon:         { clearFins: true, upperIris: '#ef4444' },
         tr_lemon_tetra:        { upperIris: '#ef4444', dorsalTip: '#111827', analEdge: '#111827' },
-        tr_glowlight:          { upperIris: '#ef4444', dorsalTip: '#f8fafc' },
+        tr_glowlight:          { clearFins: true, upperIris: '#ef4444', dorsalTip: '#f8fafc' },
         tr_headtail:           { upperIris: '#ef4444' },
         tr_diamond_tetra:      { upperIris: '#ef4444' },
         tr_bleeding_heart:     { upperIris: '#ef4444', dorsalTip: '#fbcfe8' },
@@ -7740,7 +7743,7 @@
         tr_ranchu:             { eye: 'gentle', eyeScale: 1.1 },
         // --- corydoras: big soft eyes; which fins are dark or orange is the quickest clue ---
         tr_cory_panda:         { eye: 'gentle', fins: { tail: '#f1f5f9', anal: '#f1f5f9', pelvic: '#f1f5f9', pec: '#f1f5f9' } },
-        tr_cory_sterbai:       { eye: 'gentle', iris: '#fdba74', fins: { dorsal: '#94a3b8', tail: '#94a3b8', anal: '#94a3b8', pec: '#f97316' } },
+        tr_cory_sterbai:       { eye: 'gentle', iris: '#fdba74', fins: { dorsal: '#8a7f73', tail: '#8a7f73', anal: '#8a7f73', pec: '#f97316' } },
         tr_cory_julii:         { eye: 'gentle', dorsalSpot: true },
         tr_cory_bronze:        { eye: 'gentle', cheek: '#34d399' },
         tr_cory_peppered:      { eye: 'gentle' },
@@ -8398,7 +8401,7 @@
         };
         const tr = sp.tr || NO_TRAITS;
         const finOf = (k) => (tr.fins && tr.fins[k]) || fin;   // a species may colour each fin separately
-        const finStyle = (a = 0.78, c = fin) => mixColor(c, body, 0.12, a);
+        const finStyle = (a = 0.78, c = fin) => tr.clearFins ? mixColor('#e2e8f0', body, 0.12, a * 0.45) : mixColor(c, body, 0.12, a);   // clearFins: glassy, colourless fins (neon tetras and their kin)
         const fillFin = (a, c) => { ctx.fillStyle = finStyle(a, c); ctx.fill(); };
         // a coloured band along the free edge of the fin just filled
         const finEdge = (c, wd, keep) => { ctx.save(); ctx.clip(); if (keep) { const p = new Path2D(); keep(p); ctx.clip(p); } ctx.strokeStyle = c; ctx.lineWidth = wd * 2; ctx.stroke(); ctx.restore(); };
@@ -9095,8 +9098,8 @@
             rect(0.32 * L, pX, -D * 0.07, -D * 0.01, 'rgba(253, 224, 71, 0.85)');
             break;
           case 'chili':
-            ctx.beginPath(); ctx.ellipse(0.0, 0, 0.08 * L, D * 0.18, 0, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(69, 10, 10, 0.85)'; ctx.fill();
+            rect(0.3 * L, pX, -D * 0.2, -D * 0.06, 'rgba(252, 165, 165, 0.9)');   // bright red line over a dark one, from the gill to the tail
+            rect(0.3 * L, pX, -D * 0.06, D * 0.12, 'rgba(48, 12, 12, 0.85)');
             break;
           case 'puffer':
             rect(nx, pX, D * 0.14, D * 0.7, 'rgba(248, 250, 252, 0.85)');
@@ -9256,7 +9259,7 @@
           for (let i = 0; i < 40; i++) {
             ctx.beginPath();
             ctx.arc(-0.45 * L + rnd() * 0.9 * L, hump + rnd() * (belly - hump), L * (0.008 + rnd() * 0.008), 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(248, 250, 252, 0.7)';
+            ctx.fillStyle = sp.id === 'tr_hillstream' ? 'rgba(253, 224, 130, 0.85)' : 'rgba(248, 250, 252, 0.7)';   // hillstream loach: yellow dots on a dark body
             ctx.fill();
           }
         }
