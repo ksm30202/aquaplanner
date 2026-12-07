@@ -28,12 +28,12 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
     const p = await b.newPage({ viewport: { width: 390, height: 900 } }); p.on('pageerror', e => errs.push('guide ' + lang + ': ' + e.message));
     await p.goto('file://' + R + '/' + file); await p.waitForTimeout(800);
     const r = await p.evaluate((ids) => ({ cards: document.querySelectorAll('article.card.g').length, nat: document.querySelectorAll('article.card.g[data-cat="native"]').length, has: ids.every(i => document.getElementById(i)), tabAll: document.querySelector('[data-cat="all"] small').textContent, tabNat: document.querySelector('[data-cat="native"] small').textContent, tips: ids.every(i => document.querySelectorAll('#' + i + ' .tips li').length >= 3), imgs: ids.map(i => document.querySelector('#' + i + ' img').getAttribute('src')) }), ids);
-    ok(r.cards === 313 && r.tabAll === "313", lang + ' guide 313 cards ' + r.cards + '/' + r.tabAll);
+    ok(r.cards === 316 && r.tabAll === "316", lang + ' guide 316 cards ' + r.cards + '/' + r.tabAll);
     ok(r.nat === 64 && r.tabNat === '64', lang + ' guide 64 natives ' + r.nat + '/' + r.tabNat);
     ok(r.has && r.tips, lang + ' guide cards with tips');
     ok(r.imgs.every(s => fs.existsSync(require('path').resolve(R, lang === 'ko' ? '.' : lang, s))), lang + ' guide images exist');
     const txt = fs.readFileSync(R + '/' + file, 'utf8');
-    ok(!/200(종|種| animals)/.test(txt) && /210(종|種| animals)/.test(txt), lang + ' guide says 210');
+    ok(!/210(종|種| animals)/.test(txt) && /213(종|種| animals)/.test(txt), lang + ' guide says 213');
     if (lang === 'ko') { await p.evaluate(() => { const t = document.querySelector('[data-cat="native"]'); if (t) t.click(); }); await p.waitForTimeout(300); await p.evaluate(() => { const a = document.getElementById('kr_longfin_gudgeon'); a.querySelector('details').open = true; a.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(500); await p.screenshot({ path: S + '/art3/native6_guide.png' }); }
     await p.close();
   }
