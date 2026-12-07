@@ -2482,7 +2482,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r192</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r193</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2670,7 +2670,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r192';
+    window.APP_VERSION = '2026.12.02-r193';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -12813,6 +12813,15 @@
           let px = Math.max(tank.x + itemW * 0.38, Math.min(tank.x + tank.w - itemW * 0.38, tank.x + item.nx * tank.w));
           let centerY;
           if (def.zone === 'fl') {
+            // the surface current slowly carries a floating plant downstream; the layer gathers toward the far glass, keeping its order (display only: the saved place does not change)
+            const now = performance.now() / 1000, fd = FLOAT_DRIFT.get(item.uid) || { d: 0, t: now };
+            const fv = flowAt(item.nx, surfNy() + 0.05).vx || 0, f = Math.min(0.5, Math.abs(fv) * 1.8);
+            const want = item.uid === state.draggingUid ? 0 : (fv > 0 ? (1 - item.nx) * f : -item.nx * f);
+            const dt = Math.max(0, Math.min(0.1, now - fd.t));
+            fd.d = item.uid === state.draggingUid ? 0 : fd.d + (want - fd.d) * (1 - Math.exp(-dt / 4)); fd.t = now; FLOAT_DRIFT.set(item.uid, fd);
+            const bob = item.uid === state.draggingUid ? 0 : Math.sin(now * 0.5 + item.nx * 9) * 0.004 * Math.min(1, 0.3 + f * 4);
+            px = Math.max(tank.x + itemW * 0.38, Math.min(tank.x + tank.w - itemW * 0.38, tank.x + (item.nx + fd.d + bob) * tank.w));
+            if (window.__flDbg) window.__flDbg[item.uid] = { nx: item.nx, d: fd.d, want, vx: fv, px: (px - tank.x) / tank.w };
             centerY = tank.y + tank.h * (surfNy() + 0.03) + itemH * 0.20;
           } else {
             const subBand = sub.id === 'bare' ? 0 : Math.max(0, tank.y + tank.h - (tank.y + (state._floorNy ?? 0.9) * tank.h));
@@ -13194,6 +13203,7 @@
         if (p.form === 'lily') return 0.7;
         return 1;
       }
+      const FLOAT_DRIFT = new Map();   // uid → { d: how far the current has carried a floating plant (tank widths), t }
       function flowAt(nx, ny) {
         const a = flowWaveAt(nx, ny), fj = state._fj;
         if (!fj || !fj.length) return a;
