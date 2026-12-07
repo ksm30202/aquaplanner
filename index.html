@@ -2482,7 +2482,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r193</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r194</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2670,7 +2670,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r193';
+    window.APP_VERSION = '2026.12.02-r194';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3198,6 +3198,9 @@
         { id: 'kr_koreocobitis', cat: 'native', shape: 'cory', name: { ko: '새코미꾸리', en: 'Korean Long-nosed Loach', ja: 'コウライハナドジョウ' }, sizeCm: 14.0, bioLoad: 3.0, temp: [6, 22], ph: [6.5, 7.8], flowPref: 'high', diet: 'omnivore', schooling: false, color: '#a8802e', finColor: '#d99a2e' },
         { id: 'kr_longbody_loach', cat: 'native', shape: 'cory', name: { ko: '왕종개', en: 'Korean Long-body Loach', ja: 'コウライオオシマドジョウ' }, sizeCm: 14.0, bioLoad: 2.9, temp: [8, 24], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#c9a35c', finColor: '#b08a4a' },
         { id: 'kr_niwaella', cat: 'native', shape: 'cory', name: { ko: '수수미꾸리', en: 'Korean Banded Loach', ja: 'コウライアジメドジョウ' }, sizeCm: 12.0, bioLoad: 2.6, temp: [6, 22], ph: [6.5, 7.8], flowPref: 'high', diet: 'omnivore', schooling: false, color: '#d1b24a', finColor: '#451a03' },
+        { id: 'kr_true_shiri', cat: 'native', shape: 'danio', name: { ko: '참쉬리', en: 'Southern Shiri Minnow', ja: 'チャムシュリ（南部のシリ）' }, sizeCm: 9.0, bioLoad: 2.8, temp: [10, 21], ph: [6.5, 7.5], flowPref: 'high', diet: 'omnivore', schooling: true, color: '#d9d3b8', finColor: '#f5e7a0' },
+        { id: 'kr_true_squalidus', cat: 'native', shape: 'danio', name: { ko: '참몰개', en: 'Korean Shiner Gudgeon', ja: 'チャムモルゲ' }, sizeCm: 10.0, bioLoad: 2.5, temp: [8, 26], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#d2d0bc', finColor: '#d6d0b8' },
+        { id: 'kr_south_loach', cat: 'native', shape: 'cory', name: { ko: '남방종개', en: 'Southern Spined Loach', ja: 'ナンバンジョンゲ' }, sizeCm: 10.0, bioLoad: 2.4, temp: [8, 25], ph: [6.5, 7.8], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#dcb866', finColor: '#b98a3a' },
         { id: 'kr_spotted_sleeper', cat: 'native', shape: 'cory', name: { ko: '얼룩동사리', en: 'Spotted Dark Sleeper', ja: 'マダラドンコ' }, sizeCm: 14.0, bioLoad: 3.8, temp: [8, 25], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#6e5a3e', finColor: '#a08a5a' },
         { id: 'kr_yellowhead_catfish', cat: 'native', shape: 'catfish', name: { ko: '동자개 (빠가사리)', en: 'Yellowhead Catfish', ja: 'コウライギギ' }, sizeCm: 22.0, bioLoad: 6.5, temp: [10, 28], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#ca8a04', finColor: '#422006' },
         { id: 'kr_dark_goby', cat: 'native', shape: 'cory', name: { ko: '민물검정망둑', en: 'Freshwater Dark Goby', ja: 'ヌマチチブ' }, sizeCm: 8.0, bioLoad: 2.2, temp: [8, 27], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#6b5a3a', finColor: '#c9a23a' },
@@ -3356,6 +3359,13 @@
         { id: 'tr_apisto_agassizii', cat: 'tropical', shape: 'cichlid', name: { ko: '아피스토그라마 아가시지', en: 'Agassizii Dwarf Cichlid', ja: 'アピストグラマ・アガシジィ' }, sizeCm: 7.0, bioLoad: 2.0, temp: [24, 29], ph: [5.5, 7.0], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#fcd34d', finColor: '#f97316' },
         { id: 'tr_redtail_shark', cat: 'tropical', shape: 'barb', name: { ko: '레드테일 블랙샤크', en: 'Red-tailed Black Shark', ja: 'レッドテールブラックシャーク' }, sizeCm: 12.0, bioLoad: 4.0, temp: [22, 27], ph: [6.5, 7.5], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#111827', finColor: '#dc2626' },
         { id: 'tr_yoyo', cat: 'tropical', shape: 'loach', name: { ko: '요요 로치', en: 'Yoyo Loach', ja: 'ヨーヨーローチ' }, sizeCm: 10.0, bioLoad: 3.0, temp: [24, 28], ph: [6.5, 7.5], flowPref: 'med_high', diet: 'omnivore', schooling: true, color: '#e5e7eb', finColor: '#d1d5db' },
+        { id: 'tr_blue_gourami', cat: 'tropical', shape: 'gourami', name: { ko: '블루 구라미 (쓰리스팟)', en: 'Blue (Three-spot) Gourami', ja: 'スリースポットグラミー（ブルー）' }, sizeCm: 12.0, bioLoad: 3.8, temp: [23, 28], ph: [6.0, 8.0], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#7fa8c9', finColor: '#a9c8de' },
+        { id: 'tr_chocolate_gourami', cat: 'tropical', shape: 'gourami', name: { ko: '초콜릿 구라미', en: 'Chocolate Gourami', ja: 'チョコレートグラミー' }, sizeCm: 5.0, bioLoad: 1.8, temp: [25, 29], ph: [4.5, 6.5], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#6b3f22', finColor: '#9a6a3c' },
+        { id: 'tr_dwarf_chain_loach', cat: 'tropical', shape: 'loach', name: { ko: '난쟁이 체인 로치 (시드티)', en: 'Dwarf Chain Loach', ja: 'チェーンローチ（シドティ）' }, sizeCm: 5.5, bioLoad: 1.8, temp: [24, 28], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#e7dcc0', finColor: '#f1ead6' },
+        { id: 'tr_zebra_loach', cat: 'tropical', shape: 'loach', name: { ko: '제브라 로치', en: 'Zebra Loach', ja: 'ゼブラローチ' }, sizeCm: 9.0, bioLoad: 2.8, temp: [23, 27], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#d9c98f', finColor: '#cbb878' },
+        { id: 'tr_clown_pleco', cat: 'tropical', shape: 'pleco', name: { ko: '클라운 플레코', en: 'Clown Pleco', ja: 'クラウンプレコ' }, sizeCm: 9.0, bioLoad: 2.6, temp: [23, 28], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'herbivore', schooling: false, color: '#3b2a1a', finColor: '#c98a3c' },
+        { id: 'tr_altum_angel', cat: 'tropical', shape: 'angel', name: { ko: '알툼 엔젤', en: 'Altum Angelfish', ja: 'アルタムエンゼル' }, sizeCm: 18.0, bioLoad: 5.5, temp: [27, 31], ph: [4.8, 6.5], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#d9d2c0', finColor: '#b8ae98' },
+        { id: 'tr_discus_blue', cat: 'tropical', shape: 'discus', name: { ko: '디스커스 (블루 다이아몬드)', en: 'Discus (Blue Diamond)', ja: 'ディスカス（ブルーダイヤモンド）' }, sizeCm: 15.0, bioLoad: 5.0, temp: [28, 31], ph: [5.5, 7.0], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#3b9fe0', finColor: '#6fbdf2' },
         // ---- pet turtles (aquatic) ----
         { id: 'tt_common_musk', cat: 'turtle', shape: 'turtle', name: { ko: '커먼 머스크 터틀 (사향거북)', en: 'Common Musk Turtle', ja: 'ニオイガメ' }, sizeCm: 12.0, bioLoad: 5.0, temp: [22, 28], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#3f3a32', finColor: '#57534e', stripe: '#e7e5e4', bask: 0.15, uvb: true, dome: 0.32 },
         { id: 'tt_razorback', cat: 'turtle', shape: 'turtle', name: { ko: '레이저백 머스크 터틀', en: 'Razorback Musk Turtle', ja: 'カブトニオイガメ' }, sizeCm: 15.0, bioLoad: 6.0, temp: [24, 28], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#8a6a43', finColor: '#a8a29e', stripe: '#3f3a32', bask: 0.2, uvb: true, dome: 0.4, keel: true },
@@ -6396,7 +6406,7 @@
         if (id === 'tr_ancistrus') return { mode: 'cave', period: 30, brood: [10, 30], surv: 0.35, cap: 20, cave: true };
         if (id === 'tr_electric_yellow' || id === 'tr_acei' || id === 'tr_demasoni' || id === 'tr_red_zebra') return { mode: 'mouth', period: 35, brood: [10, 25], surv: 0.45, cap: 25 };
         if (id === 'tr_oscar' || id === 'tr_flowerhorn' || sh === 'discus') return { mode: 'none', why: L('큰 수조와 따로 꾸린 번식 세팅이 필요해 일반 어항에서는 다루지 않아요', 'needs a big, dedicated breeding setup, so it isn\'t simulated in a community tank', '大型の専用繁殖水槽が必要なため、一般水槽では扱いません') };
-        if (sh === 'cichlid' || sh === 'angel') return { mode: 'guard', period: 30, brood: [20, 60], surv: 0.12, cap: 20, cave: id !== 'tr_angelfish' };
+        if (sh === 'cichlid' || sh === 'angel') return { mode: 'guard', period: 30, brood: [20, 60], surv: 0.12, cap: 20, cave: id !== 'tr_angelfish' && id !== 'tr_altum_angel' };
         if ((sh === 'tetra' || sh === 'danio' || sh === 'barb' || sh === 'goldfish') && sp.cat !== 'native' || id === 'kr_crucian') return { mode: 'scatter', period: 14, brood: [20, 60], surv: 0.012, cap: 40, eatsOwn: true, plantEggs: true };
         return { mode: 'none', why: sp.cat === 'turtle' ? L('알을 낳을 육지 둥지와 부화 온도 관리가 따로 필요해요', 'needs a land nesting box and egg incubation', '産卵用の陸地と卵の温度管理が別に必要です')
           : sp.cat === 'native' ? L('계절 변화·여울 등 자연 조건이 있어야 해서 어항 번식은 드물어요', 'needs seasonal changes and riffles, so it rarely breeds in a tank', '季節変化や瀬などの自然条件が必要で、水槽での繁殖はまれです')
@@ -7640,7 +7650,7 @@
         kr_loach: 'weatherloach', kr_mud_minnow: 'weatherloach', kr_oil_shiner: 'weatherloach', kr_sand_loach: 'gudgeon',
         kr_goby: 'goby', kr_goby_rhinogobius: 'goby', kr_snakehead: 'snakehead',
         kr_false_gudgeon: 'gudgeon', kr_spined_loach: 'weatherloach', kr_eight_barbel_loach: 'weatherloach', kr_muddy_loach: 'weatherloach', kr_dark_sleeper: 'sleeper',
-        kr_microphysogobio: 'gudgeon', kr_koreocobitis: 'weatherloach', kr_longbody_loach: 'weatherloach', kr_niwaella: 'weatherloach', kr_spotted_sleeper: 'sleeper', kr_dark_goby: 'goby',
+        kr_microphysogobio: 'gudgeon', kr_koreocobitis: 'weatherloach', kr_longbody_loach: 'weatherloach', kr_niwaella: 'weatherloach', kr_south_loach: 'weatherloach', kr_spotted_sleeper: 'sleeper', kr_dark_goby: 'goby',
         kr_longnose_barbel: 'gudgeon', kr_barbel_steed: 'gudgeon', kr_jeoni_gudgeon: 'gudgeon', kr_abbottina: 'gudgeon', kr_floating_goby: 'goby', kr_longfin_gudgeon: 'gudgeon', kr_spotline_loach: 'weatherloach',
         tr_ramirezi: 'cichlid', tr_apisto_cacatuoides: 'cichlid', tr_cherry_barb: 'barb', wn_us_flagfish: 'platy'
       };
@@ -7659,7 +7669,7 @@
         wn_us_flagfish: 'flag', wn_mm_cpd: 'spots_light', wn_us_rainbow_shiner: 'rainbow', wn_eu_minnow: 'lateral',
         kr_shiri: 'shiri', kr_pale_chub: 'chub', kr_dark_chub: 'darkstripe', kr_dace: 'lateral', kr_gudgeon: 'darkstripe', kr_sarcocheilichthys: 'darkstripe', kr_catfish: 'mottled', kr_goby: 'mottled', kr_dark_goby: 'mottled',
         kr_false_dace: 'lateral', kr_opsariichthys: 'chub', kr_slender_gudgeon: 'lateral', kr_striped_gudgeon: 'darkstripe', kr_dwarf_minnow: 'lateral', kr_spined_loach: 'cobitis', kr_longbody_loach: 'bands', kr_oil_shiner: 'cobitis', kr_koreocobitis: 'cobitis_big', kr_niwaella: 'bands', kr_sand_loach: 'cobitis', kr_microphysogobio: 'cobitis', kr_eight_barbel_loach: 'darkstripe', kr_spotted_sleeper: 'mottled',
-        tr_cory_hastatus: 'hastatus', tr_cory_habrosus: 'darkstripe', tr_cory_albino: '', tr_cory_peppered: 'spots_dark', tr_penguin: 'hockey', tr_diamond_tetra: 'pearl', tr_headtail: 'headtail', tr_black_skirt: 'skirt', tr_threadfin: '', tr_blueeye: '', tr_apisto_agassizii: 'apisto', tr_redtail_shark: '', tr_yoyo: 'bands', kr_false_gudgeon: 'mottled', kr_dark_sleeper: 'saddle', kr_medaka: '', wn_jp_medaka_youkihi: '',
+        tr_cory_hastatus: 'hastatus', tr_cory_habrosus: 'darkstripe', tr_cory_albino: '', tr_cory_peppered: 'spots_dark', tr_penguin: 'hockey', tr_diamond_tetra: 'pearl', tr_headtail: 'headtail', tr_black_skirt: 'skirt', tr_threadfin: '', tr_blueeye: '', tr_apisto_agassizii: 'apisto', tr_redtail_shark: '', tr_yoyo: 'bands', tr_dwarf_chain_loach: 'bands', tr_zebra_loach: 'bands', tr_clown_pleco: '', tr_discus_blue: '', tr_blue_gourami: 'threespot', tr_chocolate_gourami: 'choco', kr_true_shiri: 'shiri', kr_south_loach: 'cobitis', kr_true_squalidus: 'lateral', kr_false_gudgeon: 'mottled', kr_dark_sleeper: 'saddle', kr_medaka: '', wn_jp_medaka_youkihi: '',
         tr_glowlight: 'glowline', tr_black_phantom: 'phantom', tr_serpae: 'phantom', tr_bleeding_heart: 'heart', tr_xray: 'lateral',
         tr_espei: 'harlequin', tr_odessa_barb: 'odessa', tr_gold_barb: 'spots_dark', tr_rosy_barb: 'spots_dark', tr_leopard_danio: 'spots_dark',
         tr_neon_rainbow: 'lateral', tr_boesemani: 'boesemani', tr_sparkling_gourami: 'pearl', tr_killi_gardneri: 'redspots',
@@ -7676,7 +7686,7 @@
         kr_gudgeon: 0.75, kr_sarcocheilichthys: 0.45, kr_rainbow_gudgeon: 0.45, kr_slender_gudgeon: 0.6, kr_medaka: 0.5, kr_dace: 0.45, kr_amur_minnow: 0.45, kr_false_dace: 0.6, kr_snakehead: 0.6,
         kr_microphysogobio: 0.3, kr_abbottina: 0.3, kr_false_gudgeon: 0.4, kr_longfin_gudgeon: 0.3, kr_paradise_fish: 0.5,
         tr_pencilfish: 0.8, tr_glass_catfish: 0.4, tr_discus: 0, tr_oscar: 0.1, tr_flowerhorn: 0, tr_angelfish: 0.45, tr_kribensis: 0.4, tr_ramirezi: 0.2, tr_bolivian_ram: 0.3, tr_ram_electric_blue: 0.2,
-        tr_hillstream: 0, tr_sae: 0.7, tr_redtail_shark: 0.5, tr_clown_loach: 0.6, tr_yoyo: 0.6, tr_kuhli: 0.4, tr_demasoni: 0.15, tr_red_zebra: 0.15, tr_electric_yellow: 0.2, tr_acei: 0.2 };
+        tr_hillstream: 0, tr_sae: 0.7, tr_redtail_shark: 0.5, tr_clown_loach: 0.6, tr_yoyo: 0.6, tr_dwarf_chain_loach: 0.5, tr_zebra_loach: 0.55, tr_kuhli: 0.4, tr_demasoni: 0.15, tr_red_zebra: 0.15, tr_electric_yellow: 0.2, tr_acei: 0.2 };
       const FISH_PROFILES = {
         tetra:      { depth: 0.34, belly: 1.0, tail: 'fork', tailLen: 0.24, dorsal: 0.55, anal: 0.45, adipose: true },
         danio:      { depth: 0.25, belly: 0.95, tail: 'fork', tailLen: 0.24, dorsal: 0.4, anal: 0.42 },
@@ -7793,6 +7803,7 @@
         kr_opsariichthys:      { eye: 'fierce', iris: '#fde68a', jaw: 'under', prof: { bigMouth: true } },
         kr_dark_chub:          { eyeScale: 1.3, upperIris: '#ef4444' },
         kr_korean_chub:        { eyeScale: 1.3, upperIris: '#1f2937' },   // unlike the dark chub, no red above the pupil
+        kr_true_shiri:         { iris: '#fde047', tailSpots: '#1c1917' },
         kr_shiri:              { iris: '#fde047', tailSpots: '#1c1917' },
         kr_dace:               { eye: 'gentle', eyeScale: 1.1 },
         kr_gudgeon:            { lips: true },
@@ -9056,6 +9067,12 @@
             }
             rect(nx, 0.3 * L, -D * 0.02, D * 0.06, shade(body, -0.7, 0.7));
             break;
+          case 'threespot':   // a dark spot at mid-body and one at the tail base (the eye is the "third")
+            [[0.02 * L, D * 0.14], [pX + 0.05 * L, D * 0.11]].forEach(([x, r]) => { ctx.beginPath(); ctx.arc(x, 0, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(15, 23, 42, 0.8)'; ctx.fill(); });
+            break;
+          case 'choco':   // a few thin pale bars on chocolate brown
+            bars([0.2, 0.02, -0.16, -0.32], 0.035, 'rgba(250, 235, 200, 0.8)');
+            break;
           case 'bands':
             bars([0.36, 0.27, 0.18, 0.09, 0.0, -0.09, -0.18, -0.27, -0.36, -0.44], 0.045, shade(body, -0.68, 0.82));
             break;
@@ -9294,7 +9311,11 @@
           ctx.fillStyle = shade(body, -0.45, 0.6);
           ctx.fillRect(-0.5 * L, hump, L, 0.05 * L);
         }
-        if (!oto && body !== '#facc15') {
+        if (sp.id === 'tr_clown_pleco') {   // orange bands, a little wavy, on a dark body
+          ctx.strokeStyle = 'rgba(245, 170, 70, 0.9)'; ctx.lineWidth = L * 0.022; ctx.lineCap = 'round';
+          for (let i = 0; i < 9; i++) { const x = 0.4 * L - i * 0.1 * L, k = (rnd() - 0.5) * 0.04 * L;
+            ctx.beginPath(); ctx.moveTo(x, hump); ctx.quadraticCurveTo(x - 0.035 * L + k, (hump + belly) / 2, x - 0.01 * L, belly); ctx.stroke(); }
+        } else if (!oto && body !== '#facc15') {
           for (let i = 0; i < 40; i++) {
             ctx.beginPath();
             ctx.arc(-0.45 * L + rnd() * 0.9 * L, hump + rnd() * (belly - hump), L * (0.008 + rnd() * 0.008), 0, Math.PI * 2);
@@ -17638,13 +17659,13 @@
           ids: ['kr_pale_chub', 'kr_dark_chub', 'kr_korean_chub', 'kr_opsariichthys', 'kr_dace', 'kr_amur_minnow', 'kr_kumgang_minnow'],
           warn: () => L('버들가지·연준모치·열목어·어름치는 보호종이에요. 강원도 차가운 계곡에서 잡았다면 특히 주의하세요.', 'Rhynchocypris semotilus, Phoxinus phoxinus, lenok (Brachymystax) and Hemibarbus mylodon are protected. Take extra care in cold mountain streams.', 'ボドゥルガジ、ヨンジュンモチ、コクチマス、オルムチは保護種です。冷たい渓流では特に注意してください。') },
         { k: 'gudgeon', rep: 'kr_gudgeon', name: () => L('돌고기·몰개·쉬리류', 'Gudgeons, shiners & shiri', 'ムギツク・モロコ類'), hint: () => L('작고 몸 옆에 줄무늬나 띠가 있음', 'small, with a stripe or band along the side', '小型で体側に縦帯がある'),
-          ids: ['kr_gudgeon', 'kr_false_dace', 'kr_shiri', 'kr_squalidus', 'kr_slender_gudgeon', 'kr_striped_gudgeon', 'kr_dwarf_minnow', 'kr_sarcocheilichthys', 'kr_rainbow_gudgeon'],
+          ids: ['kr_gudgeon', 'kr_false_dace', 'kr_shiri', 'kr_true_shiri', 'kr_squalidus', 'kr_true_squalidus', 'kr_slender_gudgeon', 'kr_striped_gudgeon', 'kr_dwarf_minnow', 'kr_sarcocheilichthys', 'kr_rainbow_gudgeon'],
           warn: () => L('감돌고기(멸종위기 I급)와 가는돌고기(II급)는 돌고기와 아주 비슷해요. 지느러미에 검은 띠가 있거나 몸이 유난히 가늘면 놓아주세요.', 'Pseudopungtungia nigra (endangered, class I) and P. tenuicorpa (class II) look very like the striped gudgeon: black bands on the fins or a notably slender body mean release it.', 'カムドルコギ（絶滅危惧I級）とカヌンドルコギ（II級）はムギツクによく似ています。ひれに黒い帯がある、または体が特に細い場合は放してください。') },
         { k: 'sand', rep: 'kr_sand_loach', name: () => L('모래무지·마자류', 'Sand gudgeons', 'カマツカ類'), hint: () => L('바닥에 붙어 지내고 입이 아래로 향함', 'lives on the bottom, mouth points down', '底にいて口が下向き'),
           ids: ['kr_sand_loach', 'kr_false_gudgeon', 'kr_abbottina', 'kr_microphysogobio', 'kr_longfin_gudgeon', 'kr_jeoni_gudgeon', 'kr_longnose_barbel', 'kr_barbel_steed'],
           warn: () => L('꾸구리·돌상어·흰수마자·여울마자·모래주사는 보호종이에요. 여울의 자갈 바닥에서 잡은 작은 모래무지류는 특히 조심하세요.', 'Gobiobotia macrocephala, G. brevibarba, G. naktongensis, Microphysogobio rapidus and M. koreensis are protected: take care with small bottom gudgeons from gravel riffles.', 'クグリ、トルサンオ、フィンスマジャなどは保護種です。瀬の砂利底で採れた小型のカマツカ類は特に注意してください。') },
         { k: 'loach', rep: 'kr_spined_loach', name: () => L('미꾸리·종개류', 'Loaches', 'ドジョウ類'), hint: () => L('길쭉한 몸에 입수염', 'long body with barbels', '細長い体に口ひげ'),
-          ids: ['kr_loach', 'kr_muddy_loach', 'kr_eight_barbel_loach', 'kr_mud_minnow', 'kr_oil_shiner', 'kr_spotline_loach', 'kr_spined_loach', 'kr_longbody_loach', 'kr_koreocobitis', 'kr_niwaella'],
+          ids: ['kr_loach', 'kr_muddy_loach', 'kr_eight_barbel_loach', 'kr_mud_minnow', 'kr_oil_shiner', 'kr_spotline_loach', 'kr_spined_loach', 'kr_south_loach', 'kr_longbody_loach', 'kr_koreocobitis', 'kr_niwaella'],
           warn: () => L('미호종개·부안종개·좀수수치·얼룩새코미꾸리는 보호종이에요. 종개류는 무늬가 지역마다 달라 구별이 어려우니 잡은 수계를 함께 확인하세요.', 'Cobitis choii, Iksookimia pumila, Kichulchoia brevifasciata and Koreocobitis naktongensis are protected. Spined loaches differ by river system, so check where it was caught.', 'ミホジョンゲ、プアンジョンゲなどは保護種です。シマドジョウ類は水系ごとに模様が違うので、採集した水系も確認してください。') },
         { k: 'goby', rep: 'kr_goby', name: () => L('망둑·동사리류', 'Gobies & sleepers', 'ハゼ・ドンコ類'), hint: () => L('머리가 크고 바닥이나 돌에 붙음', 'big head, sits on the bottom or on stones', '頭が大きく底や石に付く'),
           ids: ['kr_goby', 'kr_goby_rhinogobius', 'kr_dark_goby', 'kr_floating_goby', 'kr_dark_sleeper', 'kr_spotted_sleeper'],
@@ -17679,6 +17700,8 @@
         kr_gudgeon: ['주둥이 끝에서 꼬리까지 굵은 검은 세로띠. 입이 작고 주둥이가 돼지코처럼 뾰족', 'A broad black stripe from snout to tail. Small mouth on a pointed, pig-like snout', '吻端から尾まで太い黒い縦帯。口が小さく、吻がとがる', 0],
         kr_false_dace: ['입이 작고 위를 향함. 비늘마다 가장자리가 어두워 그물무늬처럼 보임', 'Small upturned mouth. Each scale dark-edged, giving a net-like look', '口が小さく上向き。うろこの縁が暗く、網目模様に見える', 0],
         kr_shiri: ['몸 옆에 주황·보라·검정 띠가 나란히. 꼬리·등지느러미에 검은 줄무늬, 여울에 삶', 'Orange, violet and black bands side by side. Black bars on the tail and dorsal fins; lives in riffles', '体側に橙・紫・黒の帯が並ぶ。尾・背びれに黒い縞、瀬にすむ', 1],
+        kr_true_shiri: ['쉬리와 매우 비슷하나 낙동강·섬진강 등 남부 수계에 삶. 등·꼬리지느러미의 검은 줄무늬가 더 굵고 뚜렷함', 'Very like the shiri, but of southern rivers (Nakdong, Seomjin). The black bars on the dorsal and tail fins are broader and clearer', 'シュリによく似るが洛東江・蟾津江など南部の水系にすむ。背・尾びれの黒い縞がより太く明瞭', 1],
+        kr_true_squalidus: ['몰개보다 눈이 크고 입수염이 더 김(눈동자 지름 정도). 옆줄 위쪽의 검은 점줄이 뚜렷', 'Larger eye and longer barbels (about the pupil width) than the shiner gudgeon. A clear row of dark dots above the lateral line', 'モルゲより目が大きく口ひげが長い（瞳の直径ほど）。側線の上の黒点列が明瞭', 1],
         kr_squalidus: ['은빛 몸에 옆줄을 따라 작은 검은 점이 줄지어 있음. 입수염 1쌍이 짧음', 'Silvery, with small dark dots in a row along the lateral line. One short pair of barbels', '銀色の体、側線に沿って小さな黒点が並ぶ。口ひげ1対が短い', 0],
         kr_slender_gudgeon: ['몰개보다 몸이 가늘고 길며 입수염이 더 김(눈 지름 정도)', 'Slimmer and longer than the shiner gudgeon, with longer barbels (about the eye width)', 'モルゲより細長く、口ひげが長い（目の直径ほど）', 1],
         kr_striped_gudgeon: ['몸 옆 가운데에 뚜렷한 검은 세로줄 하나, 그 위아래로 가는 줄', 'One clear dark stripe along the middle of the side, with fine lines above and below', '体側中央に明瞭な黒い縦線が1本、その上下に細い線', 0],
@@ -17700,6 +17723,7 @@
         kr_oil_shiner: ['몸 옆에 긴 세로줄 무늬(점이 이어진 줄). 눈 아래에 작은 가시', 'Long stripes along the side (dots joined into lines). A small spine under the eye', '体側に長い縦線（点がつながった線）。目の下に小さなとげ', 0],
         kr_spotline_loach: ['몸 옆에 둥근 점이 한 줄로 늘어섬. 그 위로 가는 점줄', 'Round spots in a single row along the side, with a finer row of dots above', '体側に丸い斑が1列に並ぶ。その上に細かい点列', 0],
         kr_spined_loach: ['몸 옆에 세로로 긴 가로무늬(역삼각형)가 10여 개. 한강·금강 수계', 'About ten tall bar-like marks (inverted triangles) on the side. Han and Geum river systems', '体側に縦長の横斑（逆三角形）が10個ほど。漢江・錦江水系', 1],
+        kr_south_loach: ['참종개와 비슷한 세로로 긴 가로무늬. 영산강·탐진강 등 전남 서남부 하천에만 삶', 'Tall bar-like marks like the Korean spined loach. Only in rivers of the south-west (Yeongsan, Tamjin)', 'チャムジョンゲに似た縦長の横斑。栄山江・耽津江など全羅南道南西部の川だけにすむ', 1],
         kr_longbody_loach: ['참종개보다 크고(15cm 이상) 가로무늬가 더 굵음. 첫 무늬가 특히 진함', 'Larger than the Korean spined loach (over 15 cm) with thicker bars; the first one is darkest', 'チャムジョンゲより大きく（15cm以上）、横斑が太い。最初の斑が特に濃い', 1],
         kr_koreocobitis: ['주둥이가 붉은빛을 띠고 몸에 구름무늬. 15cm 이상 자라며 큰 돌 밑에 삶', 'Reddish snout and cloudy mottling. Grows over 15 cm; lives under large stones', '吻が赤みを帯び、体に雲状斑。15cm以上になり、大きな石の下にすむ', 1],
         kr_niwaella: ['노란 바탕에 검은 가로띠가 촘촘함. 몸이 가늘고 길며 여울의 자갈 틈에 삶', 'Close-set black bars on yellow. Thin and long; lives among gravel in riffles', '黄色地に黒い横帯が密に並ぶ。細長く、瀬の砂利のすき間にすむ', 1],
@@ -17728,12 +17752,12 @@
         kr_big_bitterling: ['01', 'sn', 'pw', ''], kr_spiny_bitterling: ['0', 'sn', 'pw', ''], kr_crucian: ['0', 'n', 'pw', ''],
         kr_pale_chub: ['0', 'b', 'rp', ''], kr_dark_chub: ['0', 's', 'p', ''], kr_korean_chub: ['0', 's', 'rp', ''], kr_opsariichthys: ['0', 'bn', 'p', ''], kr_dace: ['0', 'dn', 'rp', ''],
         kr_amur_minnow: ['0', 'sn', 'rp', ''], kr_kumgang_minnow: ['0', 's', 'r', 'hg'],
-        kr_gudgeon: ['1', 's', 'rp', ''], kr_false_dace: ['0', 'sn', 'pw', ''], kr_shiri: ['0', 's', 'r', ''], kr_squalidus: ['1', 'ds', 'pw', ''], kr_slender_gudgeon: ['1', 's', 'pw', ''],
+        kr_gudgeon: ['1', 's', 'rp', ''], kr_false_dace: ['0', 'sn', 'pw', ''], kr_shiri: ['0', 's', 'r', 'hge'], kr_true_shiri: ['0', 's', 'r', 'ns'], kr_true_squalidus: ['1', 'ds', 'pw', ''], kr_squalidus: ['1', 'ds', 'pw', ''], kr_slender_gudgeon: ['1', 's', 'pw', ''],
         kr_striped_gudgeon: ['1', 's', 'pw', ''], kr_dwarf_minnow: ['0', 'n', 'w', ''], kr_sarcocheilichthys: ['1', 'd', 'rp', ''], kr_rainbow_gudgeon: ['1', 'dn', 'p', ''],
         kr_sand_loach: ['1', 'd', 'rp', ''], kr_false_gudgeon: ['1', 'd', 'pw', ''], kr_abbottina: ['1', 'd', 'p', ''], kr_microphysogobio: ['1', 'd', 'r', ''], kr_longfin_gudgeon: ['1', 'd', 'r', 'hg'],
         kr_jeoni_gudgeon: ['1', 'd', 'rp', ''], kr_longnose_barbel: ['1', 'd', 'rp', ''], kr_barbel_steed: ['1', 'dn', 'p', ''],
         kr_loach: ['2', 'dn', 'w', ''], kr_muddy_loach: ['2', 'dn', 'w', ''], kr_eight_barbel_loach: ['2', 's', 'w', ''], kr_mud_minnow: ['2', 'd', 'rp', 'eh'], kr_oil_shiner: ['2', 's', 'rp', 'ne'],
-        kr_spotline_loach: ['2', 'd', 'p', 'gs'], kr_spined_loach: ['2', 'b', 'r', 'hg'], kr_longbody_loach: ['2', 'b', 'r', 'ns'], kr_koreocobitis: ['2', 'd', 'r', 'h'], kr_niwaella: ['2', 'b', 'r', 'n'],
+        kr_spotline_loach: ['2', 'd', 'p', 'gs'], kr_spined_loach: ['2', 'b', 'r', 'hg'], kr_south_loach: ['2', 'b', 'rp', 's'], kr_longbody_loach: ['2', 'b', 'r', 'ns'], kr_koreocobitis: ['2', 'd', 'r', 'h'], kr_niwaella: ['2', 'b', 'r', 'n'],
         kr_goby: ['0', 'd', 'rp', ''], kr_goby_rhinogobius: ['0', 'd', 'p', ''], kr_dark_goby: ['0', 'n', 'p', ''], kr_floating_goby: ['0', 'b', 'p', ''], kr_dark_sleeper: ['0', 'b', 'rp', ''],
         kr_spotted_sleeper: ['0', 'd', 'p', 'hgs'],
         kr_catfish: ['2', 'dn', 'pw', ''], kr_yellowhead_catfish: ['2', 'd', 'p', ''], kr_korean_bullhead: ['2', 'n', 'rp', ''], kr_torrent_catfish: ['2', 'n', 'r', 'hg'], kr_south_torrent_catfish: ['2', 'n', 'r', 'gns'],
@@ -17769,7 +17793,7 @@
         if (nAns) ranked.sort((a, b) => (a.out - b.out) || (b.n - a.n) || (a.i - b.i));
         if (!g) ranked = ranked.slice(0, 12);
         body.innerHTML = `
-          <div class="find-note">${L('한국 토종 민물고기 61종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 자동 판별이 아니라 비교 도우미예요. 사진은 이 기기 밖으로 보내지 않아요. 수염·무늬·수계 같은 특징을 고르면 잘 맞는 순서로 보여드려요.', 'Narrow down among 61 Korean native freshwater fishes and compare your photo with the drawings and telling points. This is a comparison aid, not automatic identification. Your photo never leaves this device. Pick traits such as barbels, pattern and river system to sort the candidates by fit.', '韓国の在来淡水魚61種から候補をしぼり、自分の写真と絵・見分けポイントを並べて比べます。自動判定ではなく比較の手助けです。写真はこの端末の外へ送りません。ひげ・模様・水系などの特徴を選ぶと、合う順に並べます。')}</div>
+          <div class="find-note">${L('한국 토종 민물고기 64종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 자동 판별이 아니라 비교 도우미예요. 사진은 이 기기 밖으로 보내지 않아요. 수염·무늬·수계 같은 특징을 고르면 잘 맞는 순서로 보여드려요.', 'Narrow down among 64 Korean native freshwater fishes and compare your photo with the drawings and telling points. This is a comparison aid, not automatic identification. Your photo never leaves this device. Pick traits such as barbels, pattern and river system to sort the candidates by fit.', '韓国の在来淡水魚64種から候補をしぼり、自分の写真と絵・見分けポイントを並べて比べます。自動判定ではなく比較の手助けです。写真はこの端末の外へ送りません。ひげ・模様・水系などの特徴を選ぶと、合う順に並べます。')}</div>
           <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<img id="findImg" src="${findState.url}" alt="">` : ''}
             <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 내 사진 올리기 (선택)', '📷 Add my photo (optional)', '📷 写真を選ぶ（任意）')}<input id="findFile" type="file" accept="image/*" hidden></label></div>
           <b>${L('1. 어떤 모양에 가까운가요?', '1. Which shape is it closest to?', '1. どの形に近いですか？')}</b>
@@ -17777,7 +17801,7 @@
           <b>${L('2. 아는 것만 골라 주세요 (선택)', '2. Pick what you know (optional)', '2. 分かるものだけ選んでください（任意）')}</b>
           <div class="find-note">${L('고른 답과 맞는 순서로 후보를 정렬해요. 모르는 항목은 비워 두세요. 한 번 더 누르면 지워져요.', 'Candidates are sorted by how well they fit your answers. Leave blank what you do not know; tap again to clear.', '選んだ答えに合う順に候補を並べます。分からない項目は空のままで。もう一度押すと消えます。')}</div>
           <div class="find-qs">${FIND_QS.map(x => `<div class="find-q"><span>${x.name()}</span><div class="find-chips">${x.opts.map(o => `<button type="button" class="find-chip ${findState.q[x.k] === o[0] ? 'on' : ''}" data-find-q="${x.k}" data-find-v="${o[0]}" aria-pressed="${findState.q[x.k] === o[0]}">${o[1]()}</button>`).join('')}</div></div>`).join('')}</div>
-          ${g || nAns ? `<b id="findListHead">${g ? L(`3. ${g.name()} 후보 ${ranked.length}종`, `3. ${g.name()}: ${ranked.length} candidates`, `3. ${g.name()} の候補 ${ranked.length}種`) : L(`3. 61종 가운데 잘 맞는 ${ranked.length}종`, `3. The ${ranked.length} best fits among all 61`, `3. 61種のうちよく合う${ranked.length}種`)}</b>
+          ${g || nAns ? `<b id="findListHead">${g ? L(`3. ${g.name()} 후보 ${ranked.length}종`, `3. ${g.name()}: ${ranked.length} candidates`, `3. ${g.name()} の候補 ${ranked.length}種`) : L(`3. 64종 가운데 잘 맞는 ${ranked.length}종`, `3. The ${ranked.length} best fits among all 64`, `3. 64種のうちよく合う${ranked.length}種`)}</b>
             ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
             <div class="find-list">${ranked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || '';
               return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''}
