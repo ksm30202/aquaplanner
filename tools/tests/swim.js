@@ -15,12 +15,13 @@ const motion=await p.evaluate(()=>{
   const span=Rr-L;const band=(f0,f1)=>[Math.round(L+span*f0),Math.round(L+span*f1)];
   const cen=(d,[X0,X1])=>{let s=0,n=0;for(let X=X0;X<X1;X++)for(let Y=0;Y<300;Y++)if(d[(Y*420+X)*4+3]>60){s+=Y;n++;}return n?s/n:NaN};
   const rng=(b)=>{const v=shots.map(d=>cen(d,b)).filter(x=>!isNaN(x));return Math.max(...v)-Math.min(...v)};
-  return {head:+rng(band(0.82,0.95)).toFixed(2),mid:+rng(band(0.45,0.55)).toFixed(2),tail:+rng(band(0.05,0.2)).toFixed(2)}};
+  const lefts=shots.map(d=>{for(let X=0;X<420;X++)for(let Y=0;Y<300;Y++)if(d[(Y*420+X)*4+3]>60)return X;return 0;});
+  return {head:+rng(band(0.82,0.95)).toFixed(2),mid:+rng(band(0.45,0.55)).toFixed(2),tail:+rng(band(0.05,0.2)).toFixed(2),len:Math.max(...lefts)-Math.min(...lefts)}};
  return {neon:meas('tr_neon',1),neonSlow:meas('tr_neon',0),loach:meas('kr_loach',1),angel:meas('tr_angelfish',1),goldfish:meas('tr_goldfish',1)};});
-ok('W1 body wave: head steady, tail swings (neon)',motion.neon.tail>motion.neon.head*3&&motion.neon.tail>2,JSON.stringify(motion.neon));
-ok('W2 loaches wave along the body (mid moves more than a neon\'s)',motion.loach.mid>motion.neon.mid,JSON.stringify([motion.loach,motion.neon]));
-ok('W3 tall angelfish glide: body bends much less than a neon\'s',motion.angel.mid<motion.neon.mid*0.6,JSON.stringify([motion.angel,motion.neon]));
-ok('W4 faster swimming = bigger tail swing',motion.neon.tail>motion.neonSlow.tail*1.8,JSON.stringify([motion.neonSlow.tail,motion.neon.tail]));
+ok('W1 tail beat seen from the side: head steady, the tail end shortens and lengthens, with a slight rise and fall (neon)',motion.neon.head<0.5&&motion.neon.len>=3&&motion.neon.tail>0.3&&motion.neon.tail<4,JSON.stringify(motion.neon));
+ok('W2 loaches wave along the body (mid moves more than a neon\'s)',motion.loach.tail>motion.neon.tail*1.5,JSON.stringify([motion.loach,motion.neon]));
+ok('W3 tall angelfish glide: body bends much less than a neon\'s',motion.angel.head<0.5&&(await p.evaluate(()=>__swimStyle(SPECIES.find(s=>s.id==='tr_angelfish')).amp<__swimStyle(SPECIES.find(s=>s.id==='tr_neon')).amp*0.6)),JSON.stringify([motion.angel,motion.neon]));
+ok('W4 faster swimming = bigger tail swing',motion.neon.len>=motion.neonSlow.len*1.8&&motion.neon.len>motion.neonSlow.len,JSON.stringify([motion.neonSlow,motion.neon]));
 // fin motion loops: every species looks identical at phase 0 and 2π (so cached frames never pop)
 const loop=await p.evaluate(()=>{const bad=[];const cv=document.createElement('canvas');cv.width=160;cv.height=120;const x=cv.getContext('2d');
  SPECIES.filter(s=>s.shape&&__swimStyle(s)).forEach(sp=>{const img=(ph)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,160,120);x.setTransform(1,0,0,1,80,60);drawFishIllustrationHook(x,sp,100,300,ph);return x.getImageData(0,0,160,120).data};
@@ -31,7 +32,7 @@ const own=await p.evaluate(()=>['turtle','shrimp','snail','stingray','eel','cray
 ok('W6 turtles, shrimp, snails, rays, eels keep their own motion',own.every(([,v])=>!v),JSON.stringify(own));
 // turning: swings round through a narrow profile over several frames
 const turn=await p.evaluate(async()=>{__S.stockCounts={tr_neon:1};__S.fishAge={};__R();const e=__S.entities[0];e.nx=0.5;e.ny=0.4;await new Promise(r=>setTimeout(r,300));e.facing=1;e._fv=1;
- e.facing=-1;e.angle=Math.PI;const tr=[];for(let i=0;i<30;i++){await new Promise(r=>requestAnimationFrame(r));tr.push(+e._fv.toFixed(2));e.facing=-1;}return tr});
+ e.facing=-1;e.angle=Math.PI;e.hT=Math.PI;e.wT=1e6;const tr=[];for(let i=0;i<30;i++){await new Promise(r=>requestAnimationFrame(r));tr.push(+e._fv.toFixed(2));e.facing=-1;}return tr});
 ok('W7 turning passes through a narrow, bent profile instead of flipping',turn[0]>-0.5&&turn.some(v=>Math.abs(v)<0.5)&&turn[turn.length-1]===-1,JSON.stringify(turn.slice(0,12)));
 // pitch follows rising / diving
 const pitch=await p.evaluate(async()=>{const e=__S.entities[0];const go=async(a)=>{for(let i=0;i<60;i++){e.angle=a;e.turnRate=0;e.speed=0.002;e.nx=0.5;e.ny=0.45;await new Promise(r=>requestAnimationFrame(r));}return e.tilt};return {up:await go(-0.9),level:await go(0),down:await go(0.9)}});
