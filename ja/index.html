@@ -8293,7 +8293,7 @@
           ctx.beginPath();
           ctx.moveTo(nx, noseY);
           const hp = prof.hump ? 0.62 : 0.5;   // ryukin: the back rises steeply behind the head
-          ctx.bezierCurveTo(nx - (prof.snoutDown ? 0.06 * L : 0) - pt * 0.075 * L, noseY * pt * 0.35 - D * (prof.fore ?? (prof.hump ? 0.5 : 0.3)) * (1 - 0.22 * pt), peakX + 0.26 * L, -D * hp, peakX, -D * hp);
+          ctx.bezierCurveTo(nx - (prof.snoutDown ? 0.06 * L : 0) - pt * 0.075 * L, noseY * pt * 0.2 - D * (prof.fore ?? (prof.hump ? 0.5 : 0.3)) * (1 - 0.08 * pt), peakX + 0.26 * L, -D * hp, peakX, -D * hp);
           ctx.bezierCurveTo(peakX - 0.26 * L, -D * hp, pX + 0.14 * L, -pd * 0.6, pX, -pd / 2);
           ctx.lineTo(pX, pd / 2);
           if (prof.flatBelly) {
@@ -8641,7 +8641,7 @@
         let ey = -D * (tr.eyeY || (prof.eyeTop ? 0.32 : (prof.armored || prof.flatBelly ? 0.2 : (prof.depth > 0.7 ? 0.05 : 0.1))));
         {
           const hp = prof.hump ? 0.62 : 0.5, bz = (t, a0, a1, a2, a3) => { const u = 1 - t; return u * u * u * a0 + 3 * u * u * t * a1 + 3 * u * t * t * a2 + t * t * t * a3; };
-          const T = [nx, noseY, nx - (prof.snoutDown ? 0.06 * L : 0) - pt * 0.075 * L, noseY * pt * 0.35 - D * (prof.fore ?? (prof.hump ? 0.5 : 0.3)) * (1 - 0.22 * pt), peakX + 0.26 * L, -D * hp, peakX, -D * hp];
+          const T = [nx, noseY, nx - (prof.snoutDown ? 0.06 * L : 0) - pt * 0.075 * L, noseY * pt * 0.2 - D * (prof.fore ?? (prof.hump ? 0.5 : 0.3)) * (1 - 0.08 * pt), peakX + 0.26 * L, -D * hp, peakX, -D * hp];
           const qx = nx - (0.04 + 0.05 * pt) * L, qy = D * 0.44 - (D * 0.44 - noseY) * 0.22 * pt;   // flat belly: a quadratic, written as a cubic
           const B = prof.flatBelly
             ? [nx, noseY, nx + (qx - nx) * 2 / 3, noseY + (qy - noseY) * 2 / 3, 0.15 * L + (qx - 0.15 * L) * 2 / 3, D * 0.44 + (qy - D * 0.44) * 2 / 3, 0.15 * L, D * 0.44]
@@ -8650,7 +8650,7 @@
           const span = (x) => [Math.max(edge(T, x - er), edge(T, x), edge(T, x + er)), Math.min(edge(B, x - er), edge(B, x), edge(B, x + er))];
           let [top, bot] = span(ex);
           if (pt > 0) for (let k = 0; k < 4 && bot - top < er * 2.9; k++) { ex -= 0.008 * L; [top, bot] = span(ex); }
-          if (!(prof.eyeTop && pt === 0)) { const lo = top + er * 1.2, hi = bot - er * 1.2; ey = hi < lo ? (top + bot) / 2 : Math.min(hi, Math.max(lo, ey)); }
+          if (!(prof.eyeTop && pt === 0)) { const lo = top + er * 1.2, hi = bot - er * 1.2; if (pt > 0) { const want = top + (bot - top) * 0.3, k = Math.min(1, pt * 2); ey = ey * (1 - k) + want * k; } ey = hi < lo ? (top + bot) / 2 : Math.min(hi, Math.max(lo, ey)); }
           if (window.__eyeDbg) window.__eyeDbg[sp.id] = Math.min(ey - er - top, bot - ey - er) / er;   // test hook: clearance between the eye and the head outline, in eye radii
         }
         const ring = tr.iris || (sp.id === 'tr_rummynose' || sp.id === 'tr_cardinal' ? '#ef4444' : (sp.id === 'tr_blueeye' ? '#38bdf8' : mixColor(body, '#e7e5e4', 0.6)));
