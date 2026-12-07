@@ -12816,7 +12816,7 @@
           if (def.zone === 'fl') {
             // the surface current slowly carries a floating plant downstream; the layer gathers toward the far glass, keeping its order (display only: the saved place does not change)
             const now = performance.now() / 1000, fd = FLOAT_DRIFT.get(item.uid) || { d: 0, t: now };
-            const fv = flowAt(item.nx, surfNy() + 0.05).vx || 0, f = Math.min(0.5, Math.abs(fv) * 1.8);
+            const fv = flowAt(item.nx, surfNy() + 0.05).vx || 0, f = Math.min(0.35, Math.abs(fv) * 1.3);
             const want = item.uid === state.draggingUid ? 0 : (fv > 0 ? (1 - item.nx) * f : -item.nx * f);
             const dt = Math.max(0, Math.min(0.1, now - fd.t));
             fd.d = item.uid === state.draggingUid ? 0 : fd.d + (want - fd.d) * (1 - Math.exp(-dt / 4)); fd.t = now; FLOAT_DRIFT.set(item.uid, fd);
@@ -12869,7 +12869,7 @@
           ctx.restore();
           itemBounds.push({
             uid: item.uid, x: px - itemW * 0.48, y: centerY - itemH * (def.zone === 'fl' ? 0.32 : 0.5), w: itemW * 0.96, h: itemH * (def.zone === 'fl' ? 0.78 : 0.97),
-            baseX: px, baseY: def.zone === 'fl' ? centerY - itemH * 0.2 : centerY + itemH * 0.46, pivotX: px, pivotY, rot,
+            baseX: px, baseY: def.zone === 'fl' ? centerY - itemH * 0.2 : centerY + itemH * 0.46, pivotX: px, pivotY, rot, drifted: def.zone === 'fl' && Math.abs(px - (tank.x + item.nx * tank.w)) > 0.2,
             label: `${loc(def.name)} · ${item.size || 'M'} ↕${pcm.h}cm`
           });
         });
@@ -18828,9 +18828,9 @@
           (state._itemBounds || []).forEach(bd => {
             const pad = 6;
             const q = toItemLocal(bd, x, y);
-            if (q.x >= bd.x - pad && q.x <= bd.x + bd.w + pad && q.y >= bd.y - pad && q.y <= bd.y + bd.h + pad) hits.push({ uid: bd.uid, area: bd.w * bd.h });
+            if (q.x >= bd.x - pad && q.x <= bd.x + bd.w + pad && q.y >= bd.y - pad && q.y <= bd.y + bd.h + pad) hits.push({ uid: bd.uid, area: bd.w * bd.h, dr: bd.drifted ? 1 : 0 });
           });
-          return hits.sort((a, b) => a.area - b.area).map(h => h.uid);
+          return hits.sort((a, b) => (a.dr - b.dr) || (a.area - b.area)).map(h => h.uid);   // a floating plant the current carried here comes after what was placed here
         };
         const findItemAt = (x, y) => itemsAt(x, y)[0] || null;
 
@@ -18925,6 +18925,12 @@
                 it.nx = Math.max(0.06, Math.min(0.94, (bd.baseX - tk.x) / tk.w));
                 it.ny = Math.max(0.10, Math.min(0.97, (bd.baseY - tk.y) / tk.h - 0.03));
               }
+            }
+            if (it && state.plantItems.includes(it) && FLOAT_DRIFT.has(uid)) {
+              // a floating plant the current has carried: pick it up from where it is shown
+              const bd = (state._itemBounds || []).find(b => b.uid === uid), tk = get2DTankBounds({ width: canvas.offsetWidth, height: canvas.offsetHeight });
+              if (bd) it.nx = Math.max(0.03, Math.min(0.97, (bd.baseX - tk.x) / tk.w));
+              FLOAT_DRIFT.delete(uid);
             }
             state.dragOffset = { dx: it.nx - pt.nx, dy: it.ny - pt.ny };
           }
