@@ -2419,7 +2419,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r184</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r185</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2601,7 +2601,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r184';
+    window.APP_VERSION = '2026.12.02-r185';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -6806,11 +6806,11 @@
       function targetFor(kind, env, ent, range = 0.3) {
         if (kind === 'wall') {
           const left = Math.random() < 0.5;
-          return { x: left ? 0.012 : 0.988, y: 0.2 + Math.random() * Math.max(0.05, env.floor - 0.3), surface: left ? 'wallL' : 'wallR' };
+          { const top = surfNy() + 0.1; return { x: left ? 0.012 : 0.988, y: Math.min(env.floor - 0.04, top + Math.random() * Math.max(0.05, env.floor - 0.1 - top)), surface: left ? 'wallL' : 'wallR' }; }   // on the glass, always under the water line
         }
         if (kind === 'rock' && env.hard.length) {
           const hd = env.hard[Math.floor(Math.random() * env.hard.length)];
-          return { x: hd.cx + (Math.random() - 0.5) * hd.half, y: hd.top, surface: 'rock' };
+          return { x: hd.cx + (Math.random() - 0.5) * hd.half, y: Math.max(hd.top, surfNy() + 0.06), surface: 'rock' };   // a rock or branch that rises out of the water: no higher than the water line
         }
         if (kind === 'cave' && env.caves.length) {
           const c = env.caves[Math.floor(Math.random() * env.caves.length)];
@@ -7437,6 +7437,11 @@
           ent.phase += 0.09 * dt * rl * (ent.phaseRate ?? 1) * (ent.wiggle ?? 1) * (stl ? stl.beat * ((rl > 1 ? 0.8 : 0.55) + 0.9 * Math.min(1.4, ent._sn || 0)) : 1);
           if (ent.habit) {
             updateBenthic(ent, env, dt);
+            if (sp.cat !== 'turtle' && sp.shape !== 'turtle') {   // only turtles leave the water (to bask): everything else stays under the water line
+              const wTop = surfNy() + 0.015;
+              if (ent.ny < wTop) ent.ny = wTop;
+              if (ent.ty < wTop) ent.ty = wTop;
+            }
             if (terrainOn()) {   // on a mound / terrace: walk over the ground, never through it
               const g = env.floorAt(ent.nx);
               if (ent.ny > g || (ent.surface === 'floor' && ent.ny > g - 0.015)) ent.ny = g;
@@ -18748,8 +18753,8 @@
           const show = (v) => {
             if (shown || !v || v === window.APP_VERSION) return; shown = true;
             const bar = document.createElement('div'); bar.id = 'updateBar'; bar.setAttribute('role', 'status');
-            bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 12px;border-radius:14px;background:#0f172a;color:#f8fafc;font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.35)';
-            const t = document.createElement('span'); t.textContent = L('🔄 새 버전이 나왔어요. 새로고침하면 적용돼요 (지금 수조는 자동 저장돼 있어요).', '🔄 A new version is out. Reload to get it (your tank is auto-saved).', '🔄 新しいバージョンが出ました。再読み込みで反映されます（水槽は自動保存済みです）。');
+            bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;margin:0 auto;width:fit-content;z-index:9000;display:flex;align-items:center;gap:10px;max-width:min(560px, calc(100vw - 24px));box-sizing:border-box;word-break:keep-all;padding:10px 12px;border-radius:14px;background:#0f172a;color:#f8fafc;font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+            const t = document.createElement('span'); t.textContent = L('🔄 새 버전이 나왔어요 (수조는 자동 저장돼 있어요)', '🔄 A new version is out (your tank is auto-saved)', '🔄 新しいバージョンが出ました（水槽は自動保存済み）');
             const go = document.createElement('button'); go.type = 'button'; go.id = 'updateReload'; go.textContent = L('새로고침', 'Reload', '再読み込み');
             go.style.cssText = 'flex:none;border:0;border-radius:10px;padding:8px 12px;background:#22c55e;color:#052e16;font-weight:700;font-size:14px;cursor:pointer';
             go.addEventListener('click', () => { try { autoSaveTick(); } catch (_) {} location.reload(); });
