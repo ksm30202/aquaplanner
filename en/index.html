@@ -2492,7 +2492,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r198</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r199</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2680,7 +2680,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r198';
+    window.APP_VERSION = '2026.12.02-r199';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3265,6 +3265,7 @@
         { id: 'tr_guppy_monkey_banana', cat: 'tropical', shape: 'guppy', name: { ko: '몽키바나나 구피 (골든 글라스벨리 숏바디)', en: 'Monkey Banana Guppy (golden glass-belly short body)', ja: 'モンキーバナナグッピー（ゴールデン・グラスベリー・ショートボディ）' }, sizeCm: 3.8, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fde047', finColor: '#facc15', tail: 'solid', femaleColor: '#fde68a', prof: { depth: 0.33, belly: 1.15, tailLen: 0.4 } },
         { id: 'tr_guppy_pairi', cat: 'tropical', shape: 'guppy', name: { ko: '파이리 구피 (국내 유통명)', en: 'Pairi Guppy (Korean trade name)', ja: 'パイリグッピー（韓国の流通名）' }, sizeCm: 4.5, bioLoad: 1.4, temp: [22, 28], ph: [6.8, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#fb923c', finColor: '#ef4444', tail: 'solid' },
         { id: 'tr_betta', cat: 'tropical', shape: 'betta', name: { ko: '베타 (하프문 수컷)', en: 'Halfmoon Betta Male', ja: 'ハーフムーンベタ（オス）' }, sizeCm: 6.5, bioLoad: 2.0, temp: [24, 29], ph: [6.2, 7.5], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#6366f1', finColor: '#ec4899' },
+        { id: 'tr_betta_plakat', cat: 'tropical', shape: 'betta', name: { ko: '베타 (플라캇 수컷)', en: 'Plakat Betta Male', ja: 'プラカットベタ（オス）' }, sizeCm: 6.5, bioLoad: 2.0, temp: [24, 29], ph: [6.2, 7.5], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#b91c1c', finColor: '#1d4ed8' },
         { id: 'tr_cory_panda', cat: 'tropical', shape: 'cory', name: { ko: '팬더 코리도라스', en: 'Panda Corydoras', ja: 'パンダコリドラス' }, sizeCm: 5.0, bioLoad: 1.6, temp: [22, 26], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#f3e9dc', finColor: '#1e293b' },
         { id: 'tr_cory_sterbai', cat: 'tropical', shape: 'cory', name: { ko: '스터바이 코리도라스', en: 'Sterbai Corydoras', ja: 'ステルバイコリドラス' }, sizeCm: 6.0, bioLoad: 1.8, temp: [23, 28], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#5b5148', finColor: '#f97316' },
         { id: 'tr_otocinclus', cat: 'tropical', shape: 'pleco', name: { ko: '오토싱 (이끼 청소부)', en: 'Otocinclus Catfish', ja: 'オトシンクルス' }, sizeCm: 4.0, bioLoad: 1.1, temp: [22, 27], ph: [6.0, 7.4], flowPref: 'low_med', diet: 'herbivore', schooling: true, color: '#cbd5e1', finColor: '#475569' },
@@ -3299,6 +3300,8 @@
         { id: 'tr_lemon_tetra', cat: 'tropical', shape: 'tetra', name: { ko: '레몬 테트라', en: 'Lemon Tetra', ja: 'レモンテトラ' }, sizeCm: 5.0, bioLoad: 1.2, temp: [23, 28], ph: [5.5, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#fef08a', finColor: '#facc15' },
         { id: 'tr_congo_tetra', cat: 'tropical', shape: 'tetra', name: { ko: '콩고 테트라', en: 'Congo Tetra', ja: 'コンゴテトラ' }, sizeCm: 8.5, bioLoad: 2.3, temp: [23, 27], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#94a3b8', finColor: '#c4b5fd' },
         { id: 'tr_pea_puffer', cat: 'tropical', shape: 'puffer', name: { ko: '피 퍼퍼 (난쟁이 복어)', en: 'Pea Puffer', ja: 'アベニーパファー' }, sizeCm: 2.5, bioLoad: 0.9, temp: [24, 28], ph: [7.0, 8.0], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#facc15', finColor: '#a3a3a3' },
+        { id: 'tr_redeye_puffer', cat: 'tropical', shape: 'puffer', name: { ko: '레드아이 퍼퍼', en: 'Red-eye Puffer', ja: 'レッドアイパファー' }, sizeCm: 5.0, bioLoad: 1.8, temp: [24, 28], ph: [6.0, 7.5], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#8a6a3a', finColor: '#b45309' },
+        { id: 'tr_amazon_puffer', cat: 'tropical', shape: 'puffer', name: { ko: '아마존 퍼퍼 (남미 복어)', en: 'Amazon Puffer', ja: 'アマゾンパファー（南米淡水フグ）' }, sizeCm: 8.0, bioLoad: 2.8, temp: [23, 28], ph: [6.0, 7.5], flowPref: 'med_high', diet: 'carnivore', schooling: false, color: '#b8b24a', finColor: '#d9d38a' },
 
         // Axolotl (4)
         { id: 'ax_leucistic', cat: 'axolotl', shape: 'axolotl', name: { ko: '우파루파 (루시스틱 핑크)', en: 'Axolotl (Pink Leucistic)', ja: 'ウーパールーパー（リューシスティック）' }, sizeCm: 22.0, bioLoad: 6.5, temp: [14, 20], ph: [6.8, 7.8], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#fbcfe8', finColor: '#f43f5e' },
@@ -4244,16 +4247,17 @@
           const bd = others.filter(o => isBottomDwellerSp(o.sp) || o.sp.shape === 'pleco');
           if (bd.length) add('warn', L(`바닥 영역을 지키며 ${joinNames(bd)}를 쫓을 수 있음`, `Guards the bottom and may chase ${joinNames(bd)}`, `底の縄張りを守り${joinNames(bd)}を追い回す恐れ`));
         }
-        if (sp.id === 'tr_betta' && (state.stockCounts.tr_betta || 0) >= 1) {
+        const isMaleBetta = (s) => s.id === 'tr_betta' || s.id === 'tr_betta_plakat';
+        if (isMaleBetta(sp) && ((state.stockCounts[sp.id] || 0) >= 1 || others.some(o => isMaleBetta(o.sp)))) {
           add('bad', L('수컷 베타끼리는 심하게 싸움', 'Male bettas fight each other', 'オスのベタ同士は激しく争います'));
         }
         // a male betta takes other showy, long-finned fish for rivals, and hunts small shrimp
         const isBettaRival = (s) => (s.shape === 'guppy' && s.id !== 'kr_medaka' && s.id !== 'wn_jp_medaka_youkihi') || s.shape === 'gourami' || s.shape === 'angel';
-        if (sp.id === 'tr_betta') {
+        if (isMaleBetta(sp)) {
           const rv = others.filter(o => isBettaRival(o.sp));
           if (rv.length) add('warn', L(`화려한 지느러미를 경쟁자로 여겨 ${joinNames(rv)}을(를) 공격할 수 있음`, `Takes showy fins for a rival — may attack ${joinNames(rv)}`, `派手なヒレをライバルとみなし、${joinNames(rv)}を攻撃する恐れ`));
         }
-        if (isBettaRival(sp) && others.some(o => o.sp.id === 'tr_betta')) {
+        if (isBettaRival(sp) && others.some(o => isMaleBetta(o.sp))) {
           add('warn', L('베타가 경쟁자로 여겨 공격할 수 있음 (서로 지느러미를 뜯기도 함)', 'The betta may take it for a rival and attack (they may nip each other\'s fins)', 'ベタにライバルとみなされ攻撃される恐れ（互いにヒレをかじることも）'));
         }
         // shrimp are food to most fish that can fit one in their mouth: bigger fish and meat-eaters (plant-eaters, corydoras and kuhli loaches leave them alone)
@@ -7676,7 +7680,7 @@
         tr_cory_panda: 'panda', tr_cory_sterbai: 'spots_light', tr_pygmy_cory: 'lateral', tr_ancistrus: 'spots_light',
         tr_otocinclus: 'darkstripe', tr_sae: 'darkstripe', tr_cherry_barb: 'darkstripe', tr_pearl_gourami: 'pearl',
         tr_dwarf_gourami: 'gourami_bars', tr_ramirezi: 'ram', tr_bolivian_ram: 'ram', tr_congo_tetra: 'congo',
-        tr_white_cloud: 'whitecloud', tr_chili_rasbora: 'chili', tr_discus: 'discus', tr_pea_puffer: 'puffer',
+        tr_white_cloud: 'whitecloud', tr_chili_rasbora: 'chili', tr_discus: 'discus', tr_pea_puffer: 'puffer', tr_redeye_puffer: 'puffer_red', tr_amazon_puffer: 'puffer_saddle',
         tr_endlers_guppy: 'endler', tr_ram_electric_blue: 'ram', tr_silver_arowana: 'scales_big', tr_guppy_tuxedo: 'tuxedo', tr_guppy_tuxedo_blue: 'tuxedo', tr_guppy_cobra: 'cobra', tr_guppy_koi: 'koi', tr_guppy_monkey_banana: 'glassbelly',
         tr_guppy_japan_blue: 'metal_blue', tr_guppy_platinum: 'metal_white', tr_guppy_leopard: 'spots_dark', tr_guppy_pairi: 'koi', tr_kribensis: 'krib', tr_apisto_cacatuoides: 'apisto', tr_ember: '', tr_lemon_tetra: '',
         kr_spotline_loach: 'cobitis', kr_jeoni_gudgeon: 'cobitis', kr_abbottina: 'cobitis', kr_longnose_barbel: 'spots_dark', kr_rainbow_gudgeon: 'darkstripe', kr_kumgang_minnow: 'lateral',
@@ -7753,6 +7757,9 @@
         tr_silver_arowana:     { iris: '#fde68a', eyeScale: 1.3 },
         tr_pea_puffer:         { eye: 'gentle', iris: '#5eead4', beak: true },
         tr_betta:              { eye: 'stern' },
+        tr_betta_plakat:       { eye: 'stern', prof: { tail: 'round', tailLen: 0.34, dorsal: 0.6, anal: 0.75, dorsalLong: false } },
+        tr_redeye_puffer:      { eye: 'stern', iris: '#dc2626', beak: true },
+        tr_amazon_puffer:      { eye: 'gentle', iris: '#fde047', beak: true },
         // Korean predators
         kr_ssogari:            { eye: 'fierce', iris: '#fde047', jaw: 'under', pat: 'ssogari', eyeLine: true, spiny: true, prof: { depth: 0.36, fore: 0.24, dorsal: 0.5 } },
         kr_mandarin:           { eye: 'fierce', iris: '#fde68a', jaw: 'under', pat: 'kkeokji', gillSpot: '#22d3ee', spiny: true, prof: { depth: 0.4, fore: 0.34 } },
@@ -9174,6 +9181,14 @@
           case 'chili':
             rect(0.3 * L, pX, -D * 0.2, -D * 0.06, 'rgba(252, 165, 165, 0.9)');   // bright red line over a dark one, from the gill to the tail
             rect(0.3 * L, pX, -D * 0.06, D * 0.12, 'rgba(48, 12, 12, 0.85)');
+            break;
+          case 'puffer_red':      // a cream belly and darker blotches over a brown back
+            rect(nx, pX, D * 0.12, D * 0.7, 'rgba(250, 240, 220, 0.9)');
+            dots(12, 'rgba(50, 25, 8, 0.6)', 0.03, 0.06, -0.5, 0.05);
+            break;
+          case 'puffer_saddle':   // a white belly and five dark saddles over a yellow-green back
+            rect(nx, pX, D * 0.04, D * 0.7, 'rgba(250, 250, 245, 0.95)');
+            [0.3, 0.13, -0.04, -0.21, -0.37].forEach(x => rect((x + 0.04) * L, (x - 0.04) * L, -D, D * 0.04, 'rgba(35, 35, 15, 0.82)'));
             break;
           case 'puffer':
             rect(nx, pX, D * 0.14, D * 0.7, 'rgba(248, 250, 252, 0.85)');
