@@ -28,7 +28,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
     const p = await b.newPage({ viewport: { width: 390, height: 900 } }); p.on('pageerror', e => errs.push('guide ' + lang + ': ' + e.message));
     await p.goto('file://' + R + '/' + file); await p.waitForTimeout(800);
     const r = await p.evaluate((ids) => ({ cards: document.querySelectorAll('article.card.g').length, nat: document.querySelectorAll('article.card.g[data-cat="native"]').length, has: ids.every(i => document.getElementById(i)), tabAll: document.querySelector('[data-cat="all"] small').textContent, tabNat: document.querySelector('[data-cat="native"] small').textContent, tips: ids.every(i => document.querySelectorAll('#' + i + ' .tips li').length >= 3), imgs: ids.map(i => document.querySelector('#' + i + ' img').getAttribute('src')) }), ids);
-    ok(r.cards === 284 && r.tabAll === "284", lang + ' guide 284 cards ' + r.cards + '/' + r.tabAll);
+    ok(r.cards === 303 && r.tabAll === "303", lang + ' guide 303 cards ' + r.cards + '/' + r.tabAll);
     ok(r.nat === 61 && r.tabNat === '61', lang + ' guide 61 natives ' + r.nat + '/' + r.tabNat);
     ok(r.has && r.tips, lang + ' guide cards with tips');
     ok(r.imgs.every(s => fs.existsSync(require('path').resolve(R, lang === 'ko' ? '.' : lang, s))), lang + ' guide images exist');

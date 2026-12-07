@@ -24,6 +24,6 @@ const IDS = ['tr_acei', 'tr_demasoni', 'tr_red_zebra', 'tr_pencilfish'];
   // guide pages and images
   for (const [lang, file] of [['ko', 'guide.html'], ['en', 'en/guide.html'], ['ja', 'ja/guide.html']]) { const g = fs.readFileSync(R + '/' + file, 'utf8');
     for (const id of IDS) { const a = g.indexOf(`<article class="card g" id="${id}"`); const card = a < 0 ? '' : g.slice(a, g.indexOf('</article>', a)); ok(`${lang} guide: ${id} has a card with care notes`, a > 0 && /data-cat="tropical"/.test(card) && (card.match(/<li>/g) || []).length >= 3 && !/undefined|None/.test(card)); }
-    ok(`${lang} guide: 103 tropical, 284 in all, 200 animals stated`, /data-cat="tropical">[^<]*<small>103</.test(g) && /data-cat="all">[^<]*<small>284</.test(g) && /200(종|種| animals)/.test(g) && !/196(종|種| animals)/.test(g) && (g.match(/class="card g"/g) || []).length === 284); }
+    ok(`${lang} guide: 103 tropical, 303 in all, 200 animals stated`, /data-cat="tropical">[^<]*<small>103</.test(g) && /data-cat="all">[^<]*<small>303</.test(g) && /200(종|種| animals)/.test(g) && !/196(종|種| animals)/.test(g) && (g.match(/class="card g"/g) || []).length === 303); }
   for (const id of IDS) { const f = R + '/img/' + id + '.jpg'; ok(`${id}: guide picture exists`, fs.existsSync(f) && fs.statSync(f).size > 4000); }
   console.log(Rs.filter(x => x.startsWith('FAIL')).join('\n')); console.log(`newfishtest pass=${Rs.filter(x => x.startsWith('PASS')).length} fail=${Rs.filter(x => x.startsWith('FAIL')).length}`); await b.close(); })();

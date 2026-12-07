@@ -1,0 +1,12 @@
+R='/home/user/aquaplanner/'; s=open(R+'index.html',encoding='utf-8').read()
+def rep(a,b):
+    global s; assert s.count(a)==1,a[:70]; s=s.replace(a,b)
+rep("lobes: 2, cut: 0.18 });", "lobes: 2, cut: 0.11 });")
+rep("wavy: true, c0: '#1b4d2a', c1: '#5f4a26' }", "wavy: true, c0: '#1b5a2e', c1: '#4a5a26' }")
+rep("{ form: 'pads', n: 9, r: 0.045, root: 0.12,", "{ form: 'pads', n: 7, r: 0.085, root: 0.12,")
+rep("rx * 0.34, rx * 0.2, 0, 0, Math.PI * 2); ctx.fill();\n            }", "rx * 0.34, rx * 0.24, 0, 0, Math.PI * 2); ctx.fill();\n            }")
+rep("ctx.strokeStyle = 'rgba(60, 40, 70, 0.75)'; ctx.lineWidth = Math.max(0.4, w * 0.007);", "ctx.strokeStyle = 'rgba(128, 104, 150, 0.8)'; ctx.lineWidth = Math.max(0.4, w * 0.007);")
+rep("len = h * (0.2 + rnd() * 0.08);", "len = h * (0.13 + rnd() * 0.05);")
+rep("plantLeaf(ctx, tx, ty, w * 0.2 * (0.85 + rnd() * 0.3), w * 0.085,", "plantLeaf(ctx, tx, ty, w * 0.15 * (0.85 + rnd() * 0.3), w * 0.07,")
+rep("stemColor: '#881337', round: true, wavy: true, c0: '#9f1239'", "stemColor: '#881337', round: true, c0: '#9f1239'")
+open(R+'index.html','w',encoding='utf-8').write(s)
