@@ -33,7 +33,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
     ok(r.has && r.tips, lang + ' guide cards with tips');
     ok(r.imgs.every(s => fs.existsSync(require('path').resolve(R, lang === 'ko' ? '.' : lang, s))), lang + ' guide images exist');
     const txt = fs.readFileSync(R + '/' + file, 'utf8');
-    ok(!/196(종|種| animals)/.test(txt) && /200(종|種| animals)/.test(txt), lang + ' guide says 200');
+    ok(!/200(종|種| animals)/.test(txt) && /210(종|種| animals)/.test(txt), lang + ' guide says 210');
     if (lang === 'ko') { await p.evaluate(() => { const t = document.querySelector('[data-cat="native"]'); if (t) t.click(); }); await p.waitForTimeout(300); await p.evaluate(() => { const a = document.getElementById('kr_longfin_gudgeon'); a.querySelector('details').open = true; a.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(500); await p.screenshot({ path: S + '/art3/native6_guide.png' }); }
     await p.close();
   }
