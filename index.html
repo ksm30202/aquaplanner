@@ -7553,8 +7553,8 @@
 
       // how pointed the snout is (0 = round arc, 1 = long and sharp); by body plan, then by species
       const FISH_SNOUT_BY_SHAPE = { danio: 0.5, tetra: 0.25, guppy: 0.45, swordtail: 0.45, platy: 0.3, betta: 0.4, barb: 0.3, bitterling: 0.3, carp: 0.35, cichlid: 0.3, perch: 0.6, gourami: 0.45,
-        loach: 0.45, weatherloach: 0.4, gudgeon: 0.55, snakehead: 0.55, arowana: 0.35, crucian: 0.25 };
-      const FISH_SNOUT = { kr_shiri: 0.8, kr_ssogari: 0.8, kr_mandarin: 0.6, kr_opsariichthys: 0.7, kr_pale_chub: 0.55, kr_barbel_steed: 0.7, kr_longnose_barbel: 0.7, kr_sand_loach: 0.7, kr_koreocobitis: 0.7,
+        loach: 0.45, weatherloach: 0.4, gudgeon: 0.4, snakehead: 0.55, arowana: 0.35, crucian: 0.25 };
+      const FISH_SNOUT = { kr_shiri: 0.8, kr_ssogari: 0.8, kr_mandarin: 0.6, kr_opsariichthys: 0.7, kr_pale_chub: 0.55, kr_barbel_steed: 0.55, kr_longnose_barbel: 0.55, kr_sand_loach: 0.55, kr_koreocobitis: 0.5,
         kr_gudgeon: 0.75, kr_sarcocheilichthys: 0.45, kr_rainbow_gudgeon: 0.45, kr_slender_gudgeon: 0.6, kr_medaka: 0.5, kr_dace: 0.45, kr_amur_minnow: 0.45, kr_false_dace: 0.6, kr_snakehead: 0.6,
         kr_microphysogobio: 0.3, kr_abbottina: 0.3, kr_false_gudgeon: 0.4, kr_longfin_gudgeon: 0.3, kr_paradise_fish: 0.5,
         tr_pencilfish: 0.8, tr_glass_catfish: 0.4, tr_discus: 0, tr_oscar: 0.1, tr_flowerhorn: 0, tr_angelfish: 0.45, tr_kribensis: 0.4, tr_ramirezi: 0.2, tr_bolivian_ram: 0.3, tr_ram_electric_blue: 0.2,
@@ -8649,7 +8649,8 @@
           const span = (x) => [Math.max(edge(T, x - er), edge(T, x), edge(T, x + er)), Math.min(edge(B, x - er), edge(B, x), edge(B, x + er))];
           let [top, bot] = span(ex);
           if (pt > 0) for (let k = 0; k < 4 && bot - top < er * 2.9; k++) { ex -= 0.008 * L; [top, bot] = span(ex); }
-          if (!(prof.eyeTop && pt === 0)) { const lo = top + er * 1.2, hi = bot - er * 1.2; if (pt > 0) { const want = top + (bot - top) * 0.3, k = Math.min(1, pt * 2); ey = ey * (1 - k) + want * k; } ey = hi < lo ? (top + bot) / 2 : Math.min(hi, Math.max(lo, ey)); }
+          if (!(prof.eyeTop && pt === 0)) { const high = prof.flatBelly || prof.snoutDown;   // bottom-dwellers carry the eye at the very top of the head
+          const lo = top + er * (high ? 0.95 : 1.2), hi = bot - er * 1.2; if (pt > 0) { const want = high ? lo : top + (bot - top) * 0.3, k = high ? 1 : Math.min(1, pt * 2); ey = ey * (1 - k) + want * k; } ey = hi < lo ? (top + bot) / 2 : Math.min(hi, Math.max(lo, ey)); }
           if (window.__eyeDbg) window.__eyeDbg[sp.id] = Math.min(ey - er - top, bot - ey - er) / er;   // test hook: clearance between the eye and the head outline, in eye radii
         }
         const ring = tr.iris || (sp.id === 'tr_rummynose' || sp.id === 'tr_cardinal' ? '#ef4444' : (sp.id === 'tr_blueeye' ? '#38bdf8' : mixColor(body, '#e7e5e4', 0.6)));
