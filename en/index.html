@@ -2419,7 +2419,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r185</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r186</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2601,7 +2601,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r185';
+    window.APP_VERSION = '2026.12.02-r186';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7469,8 +7469,27 @@
               if (idx >= 0) { state.pellets.splice(idx, 1); eatFood(ent); }
             }
           } else {
-            if (Math.random() < 0.04 * dt) ent.turnRate = (Math.random() - 0.5) * 0.065;
-            ent.angle += ent.turnRate * dt;
+            // wandering: the heading drifts in slow curves of its own, with a real change of mind now and then; it levels out by itself
+            const gt = swimGait(sp);
+            if (ent.wP == null) { ent.wP = Math.random() * 50; ent.gv = 1; ent.gG = 1; ent.gT = 60 + Math.random() * 200; }
+            ent.wP += 0.016 * dt;
+            if (Math.random() < 0.02 * dt) ent.turnRate = (Math.random() - 0.5) * 0.11 * gt.turn;
+            ent.turnRate *= Math.pow(0.98, dt);
+            ent.angle += (ent.turnRate + (Math.sin(ent.wP * 1.3) * 0.02 + Math.sin(ent.wP * 0.47 + 1.7) * 0.014) * gt.turn) * dt;
+            ent.angle -= Math.sin(2 * ent.angle) * 0.008 * dt;
+            // pace: mostly cruising, sometimes hanging about, sometimes a short dart
+            ent.gT -= dt;
+            if (ent.gT <= 0) { const r = Math.random();
+              if (r < gt.idle) { ent.gG = 0.22 + Math.random() * 0.2; ent.gT = 70 + Math.random() * 170; }
+              else if (r < gt.idle + gt.dart) { ent.gG = 1.7 + Math.random() * 0.5; ent.gT = 18 + Math.random() * 30; }
+              else { ent.gG = 0.8 + Math.random() * 0.45; ent.gT = 120 + Math.random() * 260; } }
+            ent.gv += (ent.gG - ent.gv) * Math.min(1, (ent.gG > ent.gv ? 0.12 : 0.035) * dt);
+            // the glass, the surface and the ground: curve away before reaching them
+            { const k = 0.1 * dt, c = Math.cos(ent.angle), sn = Math.sin(ent.angle), top = surfNy() + 0.08, bot = floorNy - terrainNy(ent.nx) - 0.06;
+              if (ent.nx < 0.2 && c < 0) ent.angle += (sn >= 0 ? -1 : 1) * k * Math.min(1, (0.2 - ent.nx) / 0.11);
+              else if (ent.nx > 0.8 && c > 0) ent.angle += (sn >= 0 ? 1 : -1) * k * Math.min(1, (ent.nx - 0.8) / 0.11);
+              if (ent.ny < top + 0.07 && sn < 0) ent.angle += (c >= 0 ? 1 : -1) * k * Math.min(1, (top + 0.07 - ent.ny) / 0.06);
+              else if (ent.ny > bot - 0.07 && sn > 0) ent.angle += (c >= 0 ? -1 : 1) * k * Math.min(1, (ent.ny - bot + 0.07) / 0.06); }
             if (sp.schooling) {
               let avgSin = 0, avgCos = 0, neighbors = 0;
               state.entities.forEach(other => {
@@ -7500,7 +7519,7 @@
           const susc = sp.flowPref === 'high' ? 0.35 : (sp.flowPref === 'low' ? 1 : 0.6);
           const pulse = 0.78 + 0.28 * Math.sin(ent.phase);
           const sk = state.fishSick?.[ent.key];
-          const spd = ent.speed * (targetPellet ? 1 : nightSlow) * (sk ? 1 - 0.55 * Math.min(1, sk.sev) : 1);   // sick fish hang about and swim slowly
+          const spd = ent.speed * (targetPellet ? 1.15 : nightSlow * (ent.gv ?? 1)) * (sk ? 1 - 0.55 * Math.min(1, sk.sev) : 1);   // sick fish hang about and swim slowly
           const vx = Math.cos(ent.angle) * spd * pulse * dt;
           const vy = Math.sin(ent.angle) * spd * 0.65 * pulse * dt + Math.sin(ent.phase * 0.6) * 0.00035 * dt;
           ent.nx += vx + fw.vx * 0.0011 * susc * dt;
@@ -7938,6 +7957,14 @@
       let SWIM_ON = true;   // body-wave swimming (can be switched off for comparison)
       const SWIM_FRAMES = 12;
       const _swimCache = new Map();
+      // how a species wanders: how sharply it turns, how often it hangs about, how often it darts
+      function swimGait(sp) {
+        const sh = sp.shape;
+        if (sh === 'betta' || sh === 'gourami' || sh === 'angel' || sh === 'discus' || sh === 'goldfish' || sh === 'puffer' || sh === 'axolotl') return { turn: 0.8, idle: 0.4, dart: 0.03 };
+        if (sp.flowPref === 'high') return { turn: 1.1, idle: 0.1, dart: 0.22 };
+        if (sp.schooling) return { turn: 1, idle: 0.12, dart: 0.14 };
+        return { turn: 1, idle: 0.24, dart: 0.1 };
+      }
       function swimStyle(sp) {
         const sh = sp.shape;
         if (['turtle', 'shrimp', 'crayfish', 'snail', 'stingray', 'eel'].includes(sh)) return null;   // these move by their own drawing
