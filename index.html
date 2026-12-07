@@ -1479,6 +1479,9 @@
     .home-stock[hidden] { display: none; }
     .find-photo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
     .find-photo img { max-width: 100%; max-height: 220px; border-radius: 12px; display: block; }
+    .find-crop { position: relative; display: inline-block; max-width: 100%; line-height: 0; border-radius: 12px; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .find-crop img { pointer-events: none; -webkit-user-drag: none; }
+    .find-box { position: absolute; border: 2px solid #2dd4bf; border-radius: 4px; box-shadow: 0 0 0 999px rgba(2, 8, 20, 0.5); pointer-events: none; box-sizing: border-box; }
     .find-photo.has { position: sticky; top: -18px; z-index: 2; background: inherit; padding: 6px 0; justify-content: center; }
     .find-note { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 6px 0; }
     .find-groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
@@ -2484,7 +2487,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r196</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r197</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2672,7 +2675,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r196';
+    window.APP_VERSION = '2026.12.02-r197';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -17789,17 +17792,31 @@
       }
       // ---- photo analysis on the device: finds the fish against the background, measures how long it is for its depth and reads its pattern.
       // Works on a plain background (viewing box, palm, tray). It is an estimate: the visitor can correct or clear it.
-      function findAnalyze(src) {
+      function findAnalyze(src, box) {
         const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height; if (!W0 || !H0) return { ok: false };
-        const sc = 150 / Math.max(W0, H0), W = Math.max(8, Math.round(W0 * sc)), H = Math.max(8, Math.round(H0 * sc));
+        // a range marked by the visitor: only that part is looked at, with a little margin kept around it so the background right next to the fish can be sampled
+        let X0 = 0, Y0 = 0, CW = W0, CH = H0;
+        if (box) { const bw = (box.x1 - box.x0) * W0, bh = (box.y1 - box.y0) * H0, m = 0.08 * Math.max(bw, bh) + 0.1 * Math.min(bw, bh);
+          X0 = Math.max(0, box.x0 * W0 - m); Y0 = Math.max(0, box.y0 * H0 - m); CW = Math.min(W0, box.x1 * W0 + m) - X0; CH = Math.min(H0, box.y1 * H0 + m) - Y0; if (!(CW > 4 && CH > 4)) return { ok: false, why: 'box', box: true }; }
+        const sc = 150 / Math.max(CW, CH), W = Math.max(8, Math.round(CW * sc)), H = Math.max(8, Math.round(CH * sc));
+        const bx = box ? { x0: (box.x0 * W0 - X0) * W / CW, x1: (box.x1 * W0 - X0) * W / CW, y0: (box.y0 * H0 - Y0) * H / CH, y1: (box.y1 * H0 - Y0) * H / CH } : null;
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
-        let d; try { cx.drawImage(src, 0, 0, W, H); d = cx.getImageData(0, 0, W, H).data; } catch (_) { return { ok: false }; }
+        let d; try { cx.drawImage(src, X0, Y0, CW, CH, 0, 0, W, H); d = cx.getImageData(0, 0, W, H).data; } catch (_) { return { ok: false }; }
         const N = W * H, dist = (i, c) => Math.hypot(d[i * 4] - c[0], d[i * 4 + 1] - c[1], d[i * 4 + 2] - c[2]);
         // the background is what the edge of the frame looks like — two colours, since a hand or the rim of a box is often in the shot
         const mg = Math.max(2, Math.round(Math.min(W, H) * 0.06)), edge = [];
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < mg || y < mg || x >= W - mg || y >= H - mg) edge.push(y * W + x);
         let lo = edge[0], hi = edge[0]; const lum = (i) => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
         edge.forEach(i => { if (lum(i) < lum(lo)) lo = i; if (lum(i) > lum(hi)) hi = i; });
+        // when the outline cannot be told apart inside a marked range, the range itself is taken for the fish: its long side over its short side, pattern from the oval inside it
+        const byBox = (r) => { if (!bx) return r;
+          const bw = bx.x1 - bx.x0, bh = bx.y1 - bx.y0, hz = bw >= bh, L2 = hz ? bw : bh, D2 = hz ? bh : bw, ratio = L2 / D2;
+          if (!(ratio >= 1.5 && ratio <= 13) || D2 < 3) return { ok: false, why: 'box', box: true };
+          const xm = (bx.x0 + bx.x1) / 2, ym = (bx.y0 + bx.y1) / 2, us = [], vs = [], ls = [];
+          for (let y = Math.max(0, Math.floor(bx.y0)); y < Math.min(H, Math.ceil(bx.y1)); y++) for (let x = Math.max(0, Math.floor(bx.x0)); x < Math.min(W, Math.ceil(bx.x1)); x++) {
+            const ex = (x + 0.5 - xm) / (bw / 2), ey = (y + 0.5 - ym) / (bh / 2); if (ex * ex + ey * ey > 1) continue;
+            us.push(hz ? x - xm : y - ym); vs.push(hz ? y - ym : x - xm); ls.push(lum(y * W + x)); }
+          return { ok: true, ratio, ...findPattern(us, vs, ls, us.length, -L2 / 2, L2, -D2 / 2, D2), box: true, byBox: true }; };
         let C = [lo, hi].map(i => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]), spread = [0, 0];
         for (let it = 0; it < 6; it++) {
           const sum = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];
@@ -17809,6 +17826,7 @@
         }
         const thr = spread.map(v => Math.max(30, v * 3)), mask = new Uint8Array(N);
         for (let i = 0; i < N; i++) if (dist(i, C[0]) > thr[0] && dist(i, C[1]) > thr[1]) mask[i] = 1;
+        if (bx) for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; if (x < bx.x0 || x >= bx.x1 || y < bx.y0 || y >= bx.y1) mask[i] = 0; }
         // the largest connected patch that is not background is taken for the fish
         const lab = new Int32Array(N), stack = new Int32Array(N); let best = 0, bestN = 0, cur = 0;
         for (let i0 = 0; i0 < N; i0++) { if (!mask[i0] || lab[i0]) continue; cur++; let sp = 0, n = 0; stack[sp++] = i0; lab[i0] = cur;
@@ -17818,7 +17836,7 @@
             if (i >= W && mask[i - W] && !lab[i - W]) { lab[i - W] = cur; stack[sp++] = i - W; }
             if (i < N - W && mask[i + W] && !lab[i + W]) { lab[i + W] = cur; stack[sp++] = i + W; } }
           if (n > bestN) { bestN = n; best = cur; } }
-        if (bestN < N * 0.015 || bestN > N * 0.8) return { ok: false };
+        if (bestN < N * 0.015 || bestN > N * 0.8) return byBox({ ok: false });
         // its long axis, and how long it is for its depth
         let mx = 0, my = 0; for (let i = 0; i < N; i++) if (lab[i] === best) { mx += i % W; my += (i / W) | 0; } mx /= bestN; my /= bestN;
         let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W - mx, y = ((i / W) | 0) - my; sxx += x * x; syy += y * y; sxy += x * y; }
@@ -17826,18 +17844,23 @@
         for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W - mx, y = ((i / W) | 0) - my; us[k] = x * ca + y * sa; vs[k] = -x * sa + y * ca; ls[k] = lum(i); k++; }
         const pct = (a, p) => { const t = Float32Array.from(a).sort(); return t[Math.max(0, Math.min(t.length - 1, Math.round(p * (t.length - 1))))]; };
         const u0 = pct(us, 0.015), u1 = pct(us, 0.985), v0 = pct(vs, 0.03), v1 = pct(vs, 0.97), len = u1 - u0, dep = v1 - v0;
-        if (!(len > 6 && dep > 2)) return { ok: false };
+        if (!(len > 6 && dep > 2)) return byBox({ ok: false });
         const ratio = len / dep;
+        if (bx && len < 0.6 * Math.max(bx.x1 - bx.x0, bx.y1 - bx.y0)) return byBox({ ok: false });
         // is it fish-like? a compact spindle (fills most of its own ellipse), not cut off by the frame, neither round nor a thread
-        let onEdge = 0; for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W, y = (i / W) | 0; if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) onEdge++; }
+        let onEdge = 0; for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W, y = (i / W) | 0; if (bx ? (x < bx.x0 + 2 || y < bx.y0 + 2 || x >= bx.x1 - 2 || y >= bx.y1 - 2) : (x < 2 || y < 2 || x >= W - 2 || y >= H - 2)) onEdge++; }
         const fill = bestN / (Math.PI / 4 * len * dep);
-        if (ratio < 1.5 || ratio > 13 || fill < 0.55 || fill > 1.45 || onEdge > Math.sqrt(bestN) * 0.6) return { ok: false, why: 'shape', ratio, fill: +fill.toFixed(2), onEdge };
+        if (ratio < 1.5 || ratio > 13 || fill < 0.55 || fill > 1.45 || onEdge > Math.sqrt(bestN) * (bx ? 1.5 : 0.6)) return byBox({ ok: false, why: 'shape', ratio, fill: +fill.toFixed(2), onEdge });
+        return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), box: !!bx };
+      }
+      function findPattern(us, vs, ls, bestN, u0, len, v0, dep) {
+        const v1 = v0 + dep;
         // pattern on the middle of the body (head, tail and fin edges left out): variation along the body = bars, across it = a stripe, patchy = dots
         const U = 22, V = 7, g = Array.from({ length: U }, () => new Float32Array(V)), gn = Array.from({ length: U }, () => new Float32Array(V)); let all = 0, alln = 0;
         const vm = (v0 + v1) / 2;
         for (let j = 0; j < bestN; j++) { const a = (us[j] - (u0 + len * 0.14)) / (len * 0.72), b = (vs[j] - (vm - dep * 0.3)) / (dep * 0.6); if (a < 0 || a >= 1 || b < 0 || b >= 1) continue;
           const iu = (a * U) | 0, iv = (b * V) | 0; g[iu][iv] += ls[j]; gn[iu][iv]++; all += ls[j]; alln++; }
-        if (alln < 40) return { ok: true, ratio, pat: null };
+        if (alln < 40) return { pat: null };
         const mean = all / alln; for (let a = 0; a < U; a++) for (let b = 0; b < V; b++) g[a][b] = gn[a][b] ? g[a][b] / gn[a][b] : mean;
         const col = Array.from({ length: U }, (_, a) => g[a].reduce((p, x) => p + x, 0) / V), row = Array.from({ length: V }, (_, b) => g.reduce((p, r) => p + r[b], 0) / U);
         const resid = (arr) => { const n = arr.length, xm = (n - 1) / 2, ym = arr.reduce((p, x) => p + x, 0) / n; let sxy2 = 0, sxx2 = 0; arr.forEach((y, x) => { sxy2 += (x - xm) * (y - ym); sxx2 += (x - xm) * (x - xm); }); const bb = sxy2 / sxx2; return arr.map((y, x) => y - ym - bb * (x - xm)); };
@@ -17851,7 +17874,7 @@
         else if (sB >= 9 && sB >= sS * 1.3 && sB >= sD * 0.9 && flips >= 4) pat = 'b';
         else if (sS >= 9 && sS >= sB * 1.3 && sS >= sD * 0.9) pat = 's';
         else if (sD >= 13 && sD >= Math.max(sB, sS) * 1.25) pat = 'd';
-        return { ok: true, ratio, pat, sB: +sB.toFixed(1), sS: +sS.toFixed(1), sD: +sD.toFixed(1), flips };
+        return { pat, sB: +sB.toFixed(1), sS: +sS.toFixed(1), sD: +sD.toFixed(1), flips };
       }
       // how long each species is for its depth, measured once from its own drawing with the same routine
       const FIND_RATIO = {};
@@ -17862,25 +17885,27 @@
           x.save(); x.translate(150, 95); drawFishIllustration(x, sp, 250, 150, 0); x.restore(); const a = findAnalyze(c); if (a.ok) r = a.ratio; } catch (_) {}
         return (FIND_RATIO[id] = r);
       }
-      const findState = { group: null, url: null, q: {}, an: null };
+      const findState = { group: null, url: null, q: {}, an: null, box: null };
       function renderFind() {
         const body = document.getElementById('findBody'); if (!body) return;
         document.getElementById('findTitle').textContent = L('🎣 채집한 물고기 찾기', '🎣 Which fish did I catch?', '🎣 採集した魚をさがす');
         const g = FIND_GROUPS.find(x => x.k === findState.group);
         const nameOf = (id) => loc((SPECIES.find(x => x.id === id) || {}).name || {});
         const li = state.lang === 'en' ? 1 : state.lang === 'ja' ? 2 : 0;
-        const nAns = Object.keys(findState.q).length, an = findState.an;
+        const nAns = Object.keys(findState.q).length, an = findState.an, bxs = findState.box;
         // candidates: the chosen group, or all 61 when only questions were answered (then the best twelve); in-range first, then by fit, then the usual order
         let ranked = (g ? g.ids : FIND_GROUPS.flatMap(x => x.ids)).map((id, i) => ({ id, i, ...findScore(id, findState.q) }));
         if (nAns) ranked.sort((a, b) => (a.out - b.out) || (b.n - a.n) || (a.i - b.i));
         if (!g) ranked = ranked.slice(0, 12);
         body.innerHTML = `
           <div class="find-note">${L('한국 토종 민물고기 64종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 자동 판별이 아니라 비교 도우미예요. 사진을 올리면 이 기기 안에서 체형과 무늬를 자동으로 읽어 후보를 정렬해요(추정이라 틀릴 수 있어요). 사진은 기기 밖으로 보내지 않아요. 수염·무늬·수계 같은 특징을 고르면 더 정확해져요.', 'Narrow down among 64 Korean native freshwater fishes and compare your photo with the drawings and telling points. This is a comparison aid, not automatic identification. Add a photo and its body shape and pattern are read on this device to sort the candidates (an estimate that can be wrong). Your photo never leaves this device. Picking traits such as barbels, pattern and river system makes it more accurate.', '韓国の在来淡水魚64種から候補をしぼり、自分の写真と絵・見分けポイントを並べて比べます。自動判定ではなく比較の手助けです。写真を選ぶと、この端末の中で体形と模様を自動で読み取り候補を並べます（推定なので外れることがあります）。写真はこの端末の外へ送りません。ひげ・模様・水系などの特徴を選ぶと、より正確になります。')}</div>
-          <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<img id="findImg" src="${findState.url}" alt="">` : ''}
+          <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%"></div>` : ''}</div>` : ''}
             <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올리고 자동 분석', '📷 Add a photo to analyse', '📷 写真を選んで自動分析')}<input id="findFile" type="file" accept="image/*" hidden></label></div>
+          ${findState.url ? `<div class="find-note" id="findCropHint">✂️ ${bxs ? L('지정한 범위만 측정해요. 사진 위를 다시 끌면 범위를 바꿀 수 있어요.', 'Only the marked range is measured. Drag on the photo again to change it.', '指定した範囲だけを測ります。写真の上をもう一度ドラッグすると範囲を変えられます。') : L('사진 위를 손가락(마우스)으로 끌어 물고기만 들어가게 범위를 지정하면 더 정확해요. 머리끝부터 꼬리끝까지 딱 맞게 잡아 주세요.', 'Drag on the photo with a finger (or mouse) to mark just the fish, snout to tail tip, for a more accurate reading.', '写真の上を指（マウス）でドラッグして魚だけが入る範囲を指定すると、より正確になります。頭の先から尾の先までぴったり囲んでください。')} ${bxs ? `<button type="button" class="find-chip" data-find-clear-box="1">${L('범위 지우기', 'Clear range', '範囲を消す')}</button>` : ''}</div>` : ''}
           ${an && an.url === findState.url ? `<div id="findAuto" class="find-auto ${an.ok ? '' : 'fail'}">${an.ok
-            ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS[1].opts.find(o => o[0] === an.pat)[1]()}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
-            : `🔎 ${L('사진에서 물고기를 가려내지 못했어요. 관찰통·손바닥·흰 통처럼 배경이 단순한 곳에서 물고기가 가운데 오게 찍으면 잘 돼요. 아래 질문은 직접 고를 수 있어요.', 'The fish could not be told from the background. A plain background (viewing box, palm, white tray) with the fish in the middle works best. You can still answer the questions below.', '写真から魚を見分けられませんでした。観察ケース・手のひら・白い容器など単純な背景で、魚が中央に来るように撮るとうまくいきます。下の質問は自分で選べます。')}`}</div>` : ''}
+            ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${an.byBox ? L('물고기 윤곽을 가려내지 못해 지정한 범위의 가로세로 비율로 쟀어요: ', 'the outline could not be picked out, so the marked range itself was measured: ', '輪郭を見分けられなかったため、指定した範囲の縦横比で測りました：') : an.box ? L('지정한 범위에서: ', 'within the marked range: ', '指定した範囲で：') : ''}${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS[1].opts.find(o => o[0] === an.pat)[1]()}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
+            : an.box ? `🔎 ${L('지정한 범위가 물고기 모양(옆으로 길쭉한 모양)이 아니에요. 물고기의 머리끝부터 꼬리끝까지, 등에서 배까지 딱 맞게 다시 끌어 주세요. 아래 질문은 직접 고를 수 있어요.', 'The marked range is not fish-shaped (longer than deep). Drag again so it fits the fish from snout to tail tip and from back to belly. You can still answer the questions below.', '指定した範囲が魚の形（横長）ではありません。頭の先から尾の先まで、背から腹までぴったり合うようにもう一度ドラッグしてください。下の質問は自分で選べます。')}`
+            : `🔎 ${L('사진에서 물고기를 가려내지 못했어요. 사진 위를 끌어 물고기 범위를 직접 지정해 보세요.', 'The fish could not be told from the background. Try dragging on the photo to mark the fish yourself.', '写真から魚を見分けられませんでした。写真の上をドラッグして魚の範囲を指定してみてください。')} ${L(' 관찰통·손바닥·흰 통처럼 배경이 단순한 곳에서 물고기가 가운데 오게 찍으면 잘 돼요. 아래 질문은 직접 고를 수 있어요.', 'A plain background (viewing box, palm, white tray) with the fish in the middle works best. You can still answer the questions below.', '観察ケース・手のひら・白い容器など単純な背景で、魚が中央に来るように撮るとうまくいきます。下の質問は自分で選べます。')}`}</div>` : ''}
           <b>${L('1. 어떤 모양에 가까운가요?', '1. Which shape is it closest to?', '1. どの形に近いですか？')}</b>
           <div class="find-groups">${FIND_GROUPS.map(x => `<button type="button" class="find-group ${x.k === findState.group ? 'on' : ''}" data-find-group="${x.k}"><canvas width="204" height="132" data-thumb-kind="fish" data-thumb-id="${x.rep}" aria-hidden="true"></canvas><span>${x.name()}</span><small>${x.hint()}</small></button>`).join('')}</div>
           <b>${L('2. 아는 것만 골라 주세요 (선택)', '2. Pick what you know (optional)', '2. 分かるものだけ選んでください（任意）')}</b>
@@ -17898,10 +17923,11 @@
         const im = document.getElementById('findImg');
         if (im && (!findState.an || findState.an.url !== findState.url)) {
           const url = findState.url, run = () => { if (findState.url !== url || (findState.an && findState.an.url === url)) return;
-            let a = { ok: false }; try { a = findAnalyze(im); } catch (_) {}
+            let a = { ok: false }; try { a = findAnalyze(im, findState.box); } catch (_) {}
             findState.an = { ...a, url };
+            if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; }   // what an earlier reading filled in does not outlive it
             if (a.ok) { findState.q.ratio = a.ratio; if (a.pat && (!findState.q.pat || findState.autoPat)) { findState.q.pat = a.pat; findState.autoPat = true; } } else delete findState.q.ratio;
-            window.sjTrack?.('find_photo', { ok: a.ok ? 1 : 0 }); renderFind(); };
+            window.sjTrack?.('find_photo', { ok: a.ok ? 1 : 0, box: findState.box ? 1 : 0 }); renderFind(); };
           if (im.complete && im.naturalWidth) run(); else im.addEventListener('load', run, { once: true });
         }
       }
@@ -17913,13 +17939,28 @@
           if (gb) { findState.group = gb.dataset.findGroup; window.sjTrack?.('find_group', { group: findState.group }); renderFind(); const h = document.getElementById('findListHead'); if (h) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
           const tb = e.target.closest('[data-find-try]');
           if (tb) { window.sjTrack?.('find_try', { id: tb.dataset.findTry }); m.classList.remove('open'); openDetailModal('fish', tb.dataset.findTry); return; }
+          if (e.target.closest('[data-find-clear-box]')) { findState.box = null; findState.an = null; renderFind(); return; }
           if (e.target.closest('[data-find-clear-photo]')) { delete findState.q.ratio; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } renderFind(); return; }
           const qb = e.target.closest('[data-find-q]');
           if (qb) { const k = qb.dataset.findQ, v = qb.dataset.findV; if (k === 'pat') findState.autoPat = false; if (findState.q[k] === v) delete findState.q[k]; else findState.q[k] = v; window.sjTrack?.('find_q', { q: k }); renderFind(); return; }
           if (e.target.closest('[data-find-close]') || e.target === m) m.classList.remove('open');
         });
+        // dragging on the photo marks the fish; only that range is measured
+        let fd = null; const c01 = (v) => Math.max(0, Math.min(1, v));
+        const at = (e, w) => { const r = w.getBoundingClientRect(); return [c01((e.clientX - r.left) / r.width), c01((e.clientY - r.top) / r.height)]; };
+        m.addEventListener('pointerdown', (e) => { const w = e.target.closest && e.target.closest('#findCrop'); if (!w || e.button > 0 || fd) return; e.preventDefault();
+          const [x, y] = at(e, w); fd = { w, x, y, id: e.pointerId }; try { w.setPointerCapture(e.pointerId); } catch (_) {} });
+        m.addEventListener('pointermove', (e) => { if (!fd || e.pointerId !== fd.id) return; const [x, y] = at(e, fd.w); fd.x1 = x; fd.y1 = y;
+          let b = document.getElementById('findBox'); if (!b) { b = document.createElement('div'); b.id = 'findBox'; b.className = 'find-box'; fd.w.appendChild(b); }
+          b.style.left = Math.min(fd.x, x) * 100 + '%'; b.style.top = Math.min(fd.y, y) * 100 + '%'; b.style.width = Math.abs(x - fd.x) * 100 + '%'; b.style.height = Math.abs(y - fd.y) * 100 + '%'; });
+        const fend = (e) => { if (!fd || e.pointerId !== fd.id) return; const f = fd; fd = null; const r = f.w.getBoundingClientRect();
+          const x0 = Math.min(f.x, f.x1), x1 = Math.max(f.x, f.x1), y0 = Math.min(f.y, f.y1), y1 = Math.max(f.y, f.y1);
+          // a tap or a tiny drag is not a range: the earlier one (if any) stays
+          if (e.type === 'pointercancel' || f.x1 === undefined || (x1 - x0) * r.width < 16 || (y1 - y0) * r.height < 8) { renderFind(); return; }
+          findState.box = { x0, y0, x1, y1 }; findState.an = null; window.sjTrack?.('find_box'); renderFind(); };
+        m.addEventListener('pointerup', fend); m.addEventListener('pointercancel', fend);
         m.addEventListener('change', (e) => { if (e.target.id !== 'findFile') return; const f = e.target.files && e.target.files[0]; if (!f || !/^image\//.test(f.type)) return;
-          if (findState.url) URL.revokeObjectURL(findState.url); findState.url = URL.createObjectURL(f); findState.an = null; delete findState.q.ratio; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } renderFind(); });
+          if (findState.url) URL.revokeObjectURL(findState.url); findState.url = URL.createObjectURL(f); findState.an = null; findState.box = null; delete findState.q.ratio; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } renderFind(); });
       }
       // ---- 📒 care notebook for the visitor's REAL tank: kept on this device under its own key, so applying a setup never touches it
       const CARE_KEY = 'aq_care';
