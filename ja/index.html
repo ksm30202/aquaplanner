@@ -1495,6 +1495,18 @@
     .find-card .fc-key { font-size: 12.5px; line-height: 1.45; margin: 2px 0 4px; }
     .find-card .fc-meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .find-card a { color: var(--teal); font-weight: 700; }
+    .find-qs { display: grid; gap: 8px; margin: 8px 0 12px; }
+    .find-q > span { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+    .find-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .find-chip { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(148, 163, 184, 0.08); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; word-break: keep-all; }
+    .find-chip.on { border-color: #2dd4bf; background: rgba(45, 212, 191, 0.22); font-weight: 700; }
+    .find-score { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .find-score.full { background: rgba(45, 212, 191, 0.28); color: #5eead4; }
+    .find-out { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .find-card.out { opacity: 0.72; }
+    :root[data-theme="light"] .find-score { color: #075985; }
+    :root[data-theme="light"] .find-score.full { color: #115e59; }
+    :root[data-theme="light"] .find-out { color: #92400e; }
     .find-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(34, 197, 94, 0.18); color: #86efac; }
     :root[data-theme="light"] .find-tag { color: #166534; }
     :root[data-theme="light"] .find-card canvas { background: #1d5a86; }
@@ -2471,7 +2483,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r191</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r192</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2659,7 +2671,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r191';
+    window.APP_VERSION = '2026.12.02-r192';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -17691,23 +17703,67 @@
         kr_paradise_fish: ['아가미뚜껑에 청록색 점. 수컷은 등·뒷지느러미가 길게 뻗음, 논 수로와 연못에 삶', 'Blue-green spot on the gill cover. Males have long trailing dorsal and anal fins; lives in ditches and ponds', 'えらぶたに青緑の斑。オスは背・しりびれが長く伸びる、用水路や池にすむ', 0],
         kr_medaka: ['3~4cm, 눈이 크고 위쪽에 붙음. 등지느러미가 몸 뒤쪽에 있고 수면 가까이 헤엄', '3–4 cm, large eyes set high. Dorsal fin far back; swims just under the surface', '3〜4cm、目が大きく上寄り。背びれが体の後方にあり、水面近くを泳ぐ', 0]
       };
-      const findState = { group: null, url: null };
+      // [barbels accepted: 0 none / 1 one pair / 2 two pairs or more, pattern: s stripe head→tail / b bars back→belly / d dots·blotches / n plain,
+      //  where: r riffle / p pool·slow water / w weedy still water·ditch, river systems (h Han·Imjin, g Geum·Mangyeong, n Nakdong, s Seomjin·Yeongsan, e east coast); '' = widespread]
+      const FIND_TRAIT = {
+        kr_bitterling: ['0', 'sn', 'pw', ''], kr_korean_bitterling: ['0', 'sn', 'pw', ''], kr_rosy_bitterling: ['0', 'sn', 'pw', ''], kr_lanceolate_bitterling: ['1', 'n', 'p', ''],
+        kr_striped_shiner: ['1', 's', 'p', ''], kr_sword_bitterling: ['1', 'n', 'p', 'gs'], kr_nakdong_bitterling: ['1', 'n', 'p', 'n'], kr_rhombic_bitterling: ['01', 'sn', 'pw', ''],
+        kr_big_bitterling: ['01', 'sn', 'pw', ''], kr_spiny_bitterling: ['0', 'sn', 'pw', ''], kr_crucian: ['0', 'n', 'pw', ''],
+        kr_pale_chub: ['0', 'b', 'rp', ''], kr_dark_chub: ['0', 's', 'p', ''], kr_korean_chub: ['0', 's', 'rp', ''], kr_opsariichthys: ['0', 'bn', 'p', ''], kr_dace: ['0', 'dn', 'rp', ''],
+        kr_amur_minnow: ['0', 'sn', 'rp', ''], kr_kumgang_minnow: ['0', 's', 'r', 'hg'],
+        kr_gudgeon: ['1', 's', 'rp', ''], kr_false_dace: ['0', 'sn', 'pw', ''], kr_shiri: ['0', 's', 'r', ''], kr_squalidus: ['1', 'ds', 'pw', ''], kr_slender_gudgeon: ['1', 's', 'pw', ''],
+        kr_striped_gudgeon: ['1', 's', 'pw', ''], kr_dwarf_minnow: ['0', 'n', 'w', ''], kr_sarcocheilichthys: ['1', 'd', 'rp', ''], kr_rainbow_gudgeon: ['1', 'dn', 'p', ''],
+        kr_sand_loach: ['1', 'd', 'rp', ''], kr_false_gudgeon: ['1', 'd', 'pw', ''], kr_abbottina: ['1', 'd', 'p', ''], kr_microphysogobio: ['1', 'd', 'r', ''], kr_longfin_gudgeon: ['1', 'd', 'r', 'hg'],
+        kr_jeoni_gudgeon: ['1', 'd', 'rp', ''], kr_longnose_barbel: ['1', 'd', 'rp', ''], kr_barbel_steed: ['1', 'dn', 'p', ''],
+        kr_loach: ['2', 'dn', 'w', ''], kr_muddy_loach: ['2', 'dn', 'w', ''], kr_eight_barbel_loach: ['2', 's', 'w', ''], kr_mud_minnow: ['2', 'd', 'rp', 'eh'], kr_oil_shiner: ['2', 's', 'rp', 'ne'],
+        kr_spotline_loach: ['2', 'd', 'p', 'gs'], kr_spined_loach: ['2', 'b', 'r', 'hg'], kr_longbody_loach: ['2', 'b', 'r', 'ns'], kr_koreocobitis: ['2', 'd', 'r', 'h'], kr_niwaella: ['2', 'b', 'r', 'n'],
+        kr_goby: ['0', 'd', 'rp', ''], kr_goby_rhinogobius: ['0', 'd', 'p', ''], kr_dark_goby: ['0', 'n', 'p', ''], kr_floating_goby: ['0', 'b', 'p', ''], kr_dark_sleeper: ['0', 'b', 'rp', ''],
+        kr_spotted_sleeper: ['0', 'd', 'p', 'hgs'],
+        kr_catfish: ['2', 'dn', 'pw', ''], kr_yellowhead_catfish: ['2', 'd', 'p', ''], kr_korean_bullhead: ['2', 'n', 'rp', ''], kr_torrent_catfish: ['2', 'n', 'r', 'hg'], kr_south_torrent_catfish: ['2', 'n', 'r', 'gns'],
+        kr_mandarin: ['0', 'b', 'r', ''], kr_ssogari: ['0', 'd', 'rp', ''], kr_snakehead: ['0', 'd', 'w', ''], kr_paradise_fish: ['0', 'b', 'w', ''], kr_medaka: ['0', 'n', 'w', '']
+      };
+      const FIND_QS = [
+        { k: 'barb', name: () => L('입수염', 'Barbels (whiskers)', '口ひげ'), opts: [['0', () => L('없음', 'None', 'なし')], ['1', () => L('1쌍', 'One pair', '1対')], ['2', () => L('2쌍 이상', 'Two pairs or more', '2対以上')]] },
+        { k: 'pat', name: () => L('몸 무늬', 'Body pattern', '体の模様'), opts: [['s', () => L('머리→꼬리 줄', 'Stripe, head to tail', '頭→尾の縦線')], ['b', () => L('등→배 띠', 'Bars, back to belly', '背→腹の横帯')], ['d', () => L('점·얼룩', 'Dots or blotches', '点・まだら')], ['n', () => L('무늬 없음', 'Plain', '模様なし')]] },
+        { k: 'size', name: () => L('잡은 크기', 'Size caught', '採れた大きさ'), opts: [['s', () => L('6cm 이하', 'Up to 6 cm', '6cm以下')], ['m', () => '6–12cm'], ['l', () => L('12cm 이상', '12 cm or more', '12cm以上')]] },
+        { k: 'hab', name: () => L('잡은 곳', 'Where caught', '採れた場所'), opts: [['r', () => L('물살 빠른 여울', 'Fast riffle', '流れの速い瀬')], ['p', () => L('소·느린 물', 'Pool or slow water', '淵・ゆるい流れ')], ['w', () => L('수초 많은 고인 물·수로', 'Weedy still water, ditch', '水草の多い止水・水路')]] },
+        { k: 'sys', name: () => L('수계', 'River system', '水系'), opts: [['h', () => L('한강·임진강', 'Han, Imjin', '漢江・臨津江')], ['g', () => L('금강·만경강', 'Geum, Mangyeong', '錦江・万頃江')], ['n', () => L('낙동강', 'Nakdong', '洛東江')], ['s', () => L('섬진강·영산강', 'Seomjin, Yeongsan', '蟾津江・栄山江')], ['e', () => L('동해로 흐르는 하천', 'East-coast streams', '東海へ流れる川')]] }
+      ];
+      // how well a species fits the answers: one point per answered question that fits; "out" = not known from the chosen river system
+      function findScore(id, q) {
+        const t = FIND_TRAIT[id] || ['', '', '', ''], sp = SPECIES.find(x => x.id === id) || {}; let n = 0, m = 0, out = false;
+        if (q.barb) { m++; if (t[0].includes(q.barb)) n++; }
+        if (q.pat) { m++; if (t[1].includes(q.pat)) n++; }
+        if (q.hab) { m++; if (t[2].includes(q.hab)) n++; }
+        if (q.size) { m++; const z = sp.sizeCm || 10, lo = { s: 0, m: 5.4, l: 10.8 }[q.size], hi = { s: 15, m: 30, l: 999 }[q.size]; if (z >= lo && z <= hi) n++; }
+        if (q.sys) { m++; if (!t[3] || t[3].includes(q.sys)) n++; else out = true; }
+        return { n, m, out };
+      }
+      const findState = { group: null, url: null, q: {} };
       function renderFind() {
         const body = document.getElementById('findBody'); if (!body) return;
         document.getElementById('findTitle').textContent = L('🎣 채집한 물고기 찾기', '🎣 Which fish did I catch?', '🎣 採集した魚をさがす');
         const g = FIND_GROUPS.find(x => x.k === findState.group);
         const nameOf = (id) => loc((SPECIES.find(x => x.id === id) || {}).name || {});
         const li = state.lang === 'en' ? 1 : state.lang === 'ja' ? 2 : 0;
+        const nAns = Object.keys(findState.q).length;
+        // candidates: the chosen group, or all 61 when only questions were answered (then the best twelve); in-range first, then by fit, then the usual order
+        let ranked = (g ? g.ids : FIND_GROUPS.flatMap(x => x.ids)).map((id, i) => ({ id, i, ...findScore(id, findState.q) }));
+        if (nAns) ranked.sort((a, b) => (a.out - b.out) || (b.n - a.n) || (a.i - b.i));
+        if (!g) ranked = ranked.slice(0, 12);
         body.innerHTML = `
-          <div class="find-note">${L('한국 토종 민물고기 61종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 자동 판별이 아니라 비교 도우미예요. 사진은 이 기기 밖으로 보내지 않아요.', 'Narrow down among 61 Korean native freshwater fishes and compare your photo with the drawings and telling points. This is a comparison aid, not automatic identification. Your photo never leaves this device.', '韓国の在来淡水魚61種から候補をしぼり、自分の写真と絵・見分けポイントを並べて比べます。自動判定ではなく比較の手助けです。写真はこの端末の外へ送りません。')}</div>
+          <div class="find-note">${L('한국 토종 민물고기 61종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 자동 판별이 아니라 비교 도우미예요. 사진은 이 기기 밖으로 보내지 않아요. 수염·무늬·수계 같은 특징을 고르면 잘 맞는 순서로 보여드려요.', 'Narrow down among 61 Korean native freshwater fishes and compare your photo with the drawings and telling points. This is a comparison aid, not automatic identification. Your photo never leaves this device. Pick traits such as barbels, pattern and river system to sort the candidates by fit.', '韓国の在来淡水魚61種から候補をしぼり、自分の写真と絵・見分けポイントを並べて比べます。自動判定ではなく比較の手助けです。写真はこの端末の外へ送りません。ひげ・模様・水系などの特徴を選ぶと、合う順に並べます。')}</div>
           <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<img id="findImg" src="${findState.url}" alt="">` : ''}
             <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 내 사진 올리기 (선택)', '📷 Add my photo (optional)', '📷 写真を選ぶ（任意）')}<input id="findFile" type="file" accept="image/*" hidden></label></div>
           <b>${L('1. 어떤 모양에 가까운가요?', '1. Which shape is it closest to?', '1. どの形に近いですか？')}</b>
           <div class="find-groups">${FIND_GROUPS.map(x => `<button type="button" class="find-group ${x.k === findState.group ? 'on' : ''}" data-find-group="${x.k}"><canvas width="204" height="132" data-thumb-kind="fish" data-thumb-id="${x.rep}" aria-hidden="true"></canvas><span>${x.name()}</span><small>${x.hint()}</small></button>`).join('')}</div>
-          ${g ? `<b id="findListHead">${L(`2. ${g.name()} 후보 ${g.ids.length}종`, `2. ${g.name()}: ${g.ids.length} candidates`, `2. ${g.name()} の候補 ${g.ids.length}種`)}</b>
-            <div class="find-warn">⚠️ ${g.warn()}</div>
-            <div class="find-list">${g.ids.map(id => { const k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || '';
-              return `<div class="find-card" data-find-id="${id}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''}
+          <b>${L('2. 아는 것만 골라 주세요 (선택)', '2. Pick what you know (optional)', '2. 分かるものだけ選んでください（任意）')}</b>
+          <div class="find-note">${L('고른 답과 맞는 순서로 후보를 정렬해요. 모르는 항목은 비워 두세요. 한 번 더 누르면 지워져요.', 'Candidates are sorted by how well they fit your answers. Leave blank what you do not know; tap again to clear.', '選んだ答えに合う順に候補を並べます。分からない項目は空のままで。もう一度押すと消えます。')}</div>
+          <div class="find-qs">${FIND_QS.map(x => `<div class="find-q"><span>${x.name()}</span><div class="find-chips">${x.opts.map(o => `<button type="button" class="find-chip ${findState.q[x.k] === o[0] ? 'on' : ''}" data-find-q="${x.k}" data-find-v="${o[0]}" aria-pressed="${findState.q[x.k] === o[0]}">${o[1]()}</button>`).join('')}</div></div>`).join('')}</div>
+          ${g || nAns ? `<b id="findListHead">${g ? L(`3. ${g.name()} 후보 ${ranked.length}종`, `3. ${g.name()}: ${ranked.length} candidates`, `3. ${g.name()} の候補 ${ranked.length}種`) : L(`3. 61종 가운데 잘 맞는 ${ranked.length}종`, `3. The ${ranked.length} best fits among all 61`, `3. 61種のうちよく合う${ranked.length}種`)}</b>
+            ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
+            <div class="find-list">${ranked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || '';
+              return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''}
                 <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/search?q=${encodeURIComponent(ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링에서 실제 사진 보기 ↗', 'Real photos on Naturing ↗', 'ネイチャリングで実物写真を見る ↗')}</a></div></div></div>`; }).join('')}</div>
             <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>` : ''}
           <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
@@ -17719,6 +17775,8 @@
         m.addEventListener('click', (e) => {
           const gb = e.target.closest('[data-find-group]');
           if (gb) { findState.group = gb.dataset.findGroup; window.sjTrack?.('find_group', { group: findState.group }); renderFind(); const h = document.getElementById('findListHead'); if (h) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+          const qb = e.target.closest('[data-find-q]');
+          if (qb) { const k = qb.dataset.findQ, v = qb.dataset.findV; if (findState.q[k] === v) delete findState.q[k]; else findState.q[k] = v; window.sjTrack?.('find_q', { q: k }); renderFind(); return; }
           if (e.target.closest('[data-find-close]') || e.target === m) m.classList.remove('open');
         });
         m.addEventListener('change', (e) => { if (e.target.id !== 'findFile') return; const f = e.target.files && e.target.files[0]; if (!f || !/^image\//.test(f.type)) return;
