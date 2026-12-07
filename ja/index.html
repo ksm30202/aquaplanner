@@ -2419,7 +2419,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r183</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r184</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2601,7 +2601,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r183';
+    window.APP_VERSION = '2026.12.02-r184';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -8116,7 +8116,7 @@
       }
       function swimSprite(lookSp, len, S, frame, ent, sick) {
         const rim = realSprite(lookSp);
-        const key = `${lookSp.id}|${lookSp._sex || ''}|${lookSp._plain ? 'p' : ''}|${lookSp._marks ? JSON.stringify(lookSp._marks) : ''}|${lookSp.color}|${Math.round(len * S / 2)}|${frame}|${sick ? ent.key + sick.t + Math.round(sick.sev * 4) : ''}${NATURAL ? '|nv' : ''}${rim ? '|real' : ''}`;
+        const key = `${lookSp.id}|${lookSp._sex || ''}|${lookSp._plain ? 'p' : ''}|${lookSp._marks ? JSON.stringify(lookSp._marks) : ''}|${lookSp.color}|${Math.round(len * S / 2)}|${frame}|${sick ? ent.key + sick.t + Math.round(sick.sev * 4) : ''}${NATURAL ? '|nv' : ''}${rim ? '|real' : ''}${!rim && SWIM.idle > 0.5 ? '|h' : ''}`;
         let c = _swimCache.get(key);
         if (c) { _swimCache.delete(key); _swimCache.set(key, c); return c; }
         const OW = Math.max(8, Math.ceil(len * 2.2 * S)), OH = Math.max(8, Math.ceil(len * 2.4 * S));
@@ -8141,7 +8141,7 @@
           g.restore();
         }
         _swimCache.set(key, c);
-        while (_swimCache.size > 420) _swimCache.delete(_swimCache.keys().next().value);
+        while (_swimCache.size > 640) _swimCache.delete(_swimCache.keys().next().value);
         return c;
       }
       // lay the sprite down in strips displaced by the body wave (in the fish's own facing-right frame)
@@ -8149,7 +8149,7 @@
         const m = ctx.getTransform(); const S = Math.max(0.5, Math.hypot(m.a, m.b));
         const ph = ((ent.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         const frame = Math.round(ph / (Math.PI * 2) * SWIM_FRAMES) % SWIM_FRAMES;
-        SWIM.idle = Math.max(0, 1 - (ent._sn || 0) * 2);
+        SWIM.idle = Math.max(0, 1 - (ent._sn || 0) * 2) > 0.5 ? 1 : 0;   // two looks: hovering (fins up, pectorals rowing) and cruising (fins laid back)
         const spr = swimSprite(lookSp, len, S, frame, ent, sick);
         const OW = spr.width, OH = spr.height, w = OW / S, h = OH / S;
         const act = 0.3 + 0.7 * Math.min(1.4, ent._sn || 0);          // faster = bigger swings
@@ -8457,7 +8457,12 @@
 
         // ---- dorsal / anal / pelvic fins ---- (their tips ripple a little behind the tail beat)
         const rip = Math.sin(phase - 0.9) * 0.05;
-        ctx.save(); ctx.transform(1, 0, rip * 0.6, 1, 0, 0);
+        // while swimming: the fins sway behind the tail beat, stand up while the fish hovers and lie back when it speeds up
+        // (a still picture — guide, thumbnails — keeps them fully raised)
+        const finIdle = SWIM.warp ? (SWIM.idle ? 1 : 0) : 1;
+        const finSh = SWIM.warp ? Math.sin(phase - 0.9) * (0.08 + 0.07 * finIdle) : rip * 0.6;
+        const finUp = SWIM.warp ? 0.8 + 0.2 * finIdle + 0.035 * Math.sin(phase * 2 + 0.5) : 1;
+        ctx.save(); ctx.transform(1, 0, finSh, finUp, finSh * D * 0.47, -(1 - finUp) * D * 0.47);
         ctx.beginPath();
         if (prof.dorsalLong) {
           const ds = prof.finsBack ? -0.14 * L : 0.18 * L;   // arowana: dorsal and anal start far back, near the tail
@@ -8501,7 +8506,8 @@
         }
         ctx.restore();
 
-        ctx.save(); ctx.transform(1, 0, -rip * 0.6, 1, 0, 0);
+        { const aSh = SWIM.warp ? -Math.sin(phase - 1.4) * (0.08 + 0.07 * finIdle) : -rip * 0.6, aUp = SWIM.warp ? 0.82 + 0.18 * finIdle + 0.035 * Math.sin(phase * 2 + 1.6) : 1;
+          ctx.save(); ctx.transform(1, 0, aSh, aUp, -aSh * D * 0.47 * b, (1 - aUp) * D * 0.47 * b); }
         ctx.beginPath();
         if (prof.analLong) {
           const as = prof.finsBack ? -0.1 * L : 0.14 * L;
@@ -8525,12 +8531,15 @@
         }
         ctx.restore();
 
+        ctx.save();
+        if (SWIM.warp) { ctx.translate(0.11 * L, D * 0.45 * b); ctx.rotate((1 - finIdle) * 0.28 + Math.sin(phase * 2 + 1.2) * (0.08 + 0.14 * finIdle)); ctx.translate(-0.11 * L, -D * 0.45 * b); }   // pelvic fins flutter; folded back at speed
         ctx.beginPath();
         ctx.moveTo(0.18 * L, D * 0.44 * b);
         ctx.lineTo(0.06 * L, D * (0.5 * b + 0.32));
         ctx.lineTo(0.03 * L, D * 0.46 * b);
         ctx.closePath();
         fillFin(0.7, finOf('pelvic'));
+        ctx.restore();
         if (sp.threads && sp._sex !== 'f') {   // threadfin rainbow: thread-like rays trailing from dorsal and anal fins
           ctx.strokeStyle = finStyle(0.9); ctx.lineWidth = Math.max(0.6, lw * 0.8);
           [[-0.1, -1], [-0.16, -1], [-0.12, 1], [-0.2, 1]].forEach(([x0, dir], i) => { ctx.beginPath(); ctx.moveTo(x0 * L, dir * D * (0.5 + (dir < 0 ? prof.dorsal : prof.anal) * 0.8)); ctx.quadraticCurveTo((x0 - 0.2) * L, dir * D * (0.9 + 0.15 * i), (x0 - 0.42) * L, dir * D * (0.75 + Math.sin(phase + i) * 0.08)); ctx.stroke(); });
@@ -8647,10 +8656,18 @@
         ctx.moveTo(0.28 * L, -D * 0.32);
         ctx.quadraticCurveTo(0.2 * L, 0, 0.28 * L, D * 0.34 * b);
         ctx.stroke();
+        if (SWIM.warp) {   // breathing: the gill cover lifts and a dark slit opens behind it
+          const g = (0.5 + 0.5 * Math.sin(phase * 2 + 0.6)) * 0.02 * L;
+          if (g > 0.002 * L) {
+            ctx.beginPath(); ctx.moveTo(0.28 * L, -D * 0.3); ctx.quadraticCurveTo(0.2 * L, 0, 0.28 * L, D * 0.32 * b); ctx.quadraticCurveTo(0.2 * L - g, 0, 0.28 * L, -D * 0.3); ctx.closePath();
+            ctx.fillStyle = 'rgba(90, 20, 24, 0.5)'; ctx.fill();
+          }
+        }
         if (detail) {
           ctx.save();
           ctx.translate(0.22 * L, D * 0.12);
-          ctx.rotate(0.5 + Math.sin(phase * 2) * (0.2 + 0.25 * (SWIM.idle || 0)));   // pectorals scull faster-looking while hovering
+          if (SWIM.warp) { ctx.rotate(0.3 + 0.32 * finIdle + Math.sin(phase * 2) * (0.1 + 0.42 * finIdle)); ctx.scale(1 - 0.22 * finIdle * (0.5 + 0.5 * Math.cos(phase * 2)), 1); }   // hovering: wide rowing strokes that fan toward the viewer; cruising: held close, small beats
+          else ctx.rotate(0.5 + Math.sin(phase * 2) * 0.2);
           ctx.beginPath();
           if (sp.dumbo) ctx.ellipse(-0.1 * L, 0.01 * L, 0.14 * L, 0.065 * L, 0, 0, Math.PI * 2);   // dumbo ear: big pectoral fins
           else ctx.ellipse(-0.06 * L, 0, 0.08 * L, 0.035 * L, 0, 0, Math.PI * 2);
