@@ -8650,7 +8650,8 @@
           let [top, bot] = span(ex);
           if (pt > 0) for (let k = 0; k < 4 && bot - top < er * 2.9; k++) { ex -= 0.008 * L; [top, bot] = span(ex); }
           if (!(prof.eyeTop && pt === 0)) { const high = prof.flatBelly || prof.snoutDown;   // bottom-dwellers carry the eye at the very top of the head
-          const lo = top + er * (high ? 0.95 : 1.2), hi = bot - er * 1.2; if (pt > 0) { const want = high ? lo : top + (bot - top) * 0.3, k = high ? 1 : Math.min(1, pt * 2); ey = ey * (1 - k) + want * k; } ey = hi < lo ? (top + bot) / 2 : Math.min(hi, Math.max(lo, ey)); }
+          const lo = top + er * (high ? 0.55 : 1.2),   // …and it may bulge a little above the outline
+          hi = bot - er * 1.2; if (pt > 0) { const want = high ? lo : top + (bot - top) * 0.3, k = high ? 1 : Math.min(1, pt * 2); ey = ey * (1 - k) + want * k; } ey = hi < lo ? (top + bot) / 2 : Math.min(hi, Math.max(lo, ey)); }
           if (window.__eyeDbg) window.__eyeDbg[sp.id] = Math.min(ey - er - top, bot - ey - er) / er;   // test hook: clearance between the eye and the head outline, in eye radii
         }
         const ring = tr.iris || (sp.id === 'tr_rummynose' || sp.id === 'tr_cardinal' ? '#ef4444' : (sp.id === 'tr_blueeye' ? '#38bdf8' : mixColor(body, '#e7e5e4', 0.6)));
