@@ -2418,7 +2418,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r180</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r181</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2600,7 +2600,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r180';
+    window.APP_VERSION = '2026.12.02-r181';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3056,6 +3056,25 @@
         { id: 'pl_pellia', zone: 'fg', name: { ko: '미니 펠리아', en: 'Pellia (Monosolenium)', ja: 'ペリア（ミニペリア）' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '저광', en: 'Low', ja: '弱光' }, w: 0.12, h: 0.06, desc: { ko: '반투명한 잎이 겹겹이 쌓이는 태류, 새우 은신처', en: 'Translucent liverwort that builds up in layers; shrimp cover', ja: '半透明の葉が重なるコケ類、エビの隠れ家に' } },
         { id: 'pl_fissidens', zone: 'fg', name: { ko: '피시덴스 폰타누스', en: 'Fissidens fontanus', ja: 'フィッシデンス・フォンタナス' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '저광', en: 'Low', ja: '弱光' }, w: 0.1, h: 0.05, desc: { ko: '작고 촘촘한 깃털 모양 모스', en: 'Small, dense feather-shaped moss', ja: '小さく密な羽状のモス' } },
         { id: 'pl_flame_moss', zone: 'fg', name: { ko: '플레임 모스', en: 'Flame Moss', ja: 'フレイムモス' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '저광', en: 'Low', ja: '弱光' }, w: 0.1, h: 0.08, desc: { ko: '불꽃처럼 위로 꼬이며 자라는 모스', en: 'Moss that twists upward like flames', ja: '炎のようにねじれながら上へ伸びるモス' } },
+        { id: 'pl_javafern_narrow', zone: 'mg', name: { ko: '자바펀 내로우 (좁은 잎)', en: 'Java Fern Narrow', ja: 'ミクロソリウム・ナローリーフ' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '저광', en: 'Low', ja: '弱光' }, w: 0.13, h: 0.2, desc: { ko: '가늘고 긴 잎이 촘촘히 나는 자바펀 · 유목·돌 활착', en: 'Slender-leaved java fern for wood and stone', ja: '細長い葉が密に茂るミクロソリウム・流木や石に活着' } },
+        { id: 'pl_javafern_trident', zone: 'mg', name: { ko: '자바펀 트라이던트', en: 'Java Fern Trident', ja: 'ミクロソリウム・トライデント' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '저광', en: 'Low', ja: '弱光' }, w: 0.13, h: 0.16, desc: { ko: '잎이 삼지창처럼 갈라지는 자바펀', en: 'Java fern whose leaves fork like a trident', ja: '葉が三つ叉のように分かれるミクロソリウム' } },
+        { id: 'pl_buce_red', zone: 'mg', name: { ko: '부세파란드라 레드 (브라우니)', en: 'Bucephalandra Red', ja: 'ブセファランドラ・レッド' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '저광', en: 'Low', ja: '弱光' }, w: 0.09, h: 0.09, desc: { ko: '새잎이 적갈색으로 돋는 소형 활착 수초', en: 'Small epiphyte whose new leaves come in red-brown', ja: '新芽が赤褐色に色づく小型の活着水草' } },
+        { id: 'pl_anubias_coffeefolia', zone: 'mg', name: { ko: '아누비아스 커피폴리아', en: 'Anubias Coffeefolia', ja: 'アヌビアス・コーヒーフォリア' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '저광', en: 'Low', ja: '弱光' }, w: 0.14, h: 0.14, desc: { ko: '잎이 물결치듯 주름지고 새잎은 적갈색', en: 'Ruffled leaves; new ones start red-brown', ja: '葉が波打ち、新葉は赤褐色' } },
+        { id: 'pl_weeping_moss', zone: 'fg', name: { ko: '위핑 모스', en: 'Weeping Moss', ja: 'ウィーピングモス' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '저광', en: 'Low', ja: '弱光' }, w: 0.12, h: 0.1, desc: { ko: '아래로 늘어지며 자라 유목에 잘 어울리는 모스', en: 'Moss that hangs downward, lovely on driftwood', ja: '下へ垂れるように育ち、流木によく合うモス' } },
+        { id: 'pl_subwassertang', zone: 'fg', name: { ko: '수베르타 (쥐스바서탕)', en: 'Süsswassertang', ja: 'ズスワッサータン' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '저광', en: 'Low', ja: '弱光' }, w: 0.1, h: 0.08, desc: { ko: '반투명한 연녹색 잎이 둥글게 뭉치는 활착 수초', en: 'Translucent light-green lobes forming round cushions', ja: '半透明の明るい緑の葉が丸くまとまる活着水草' } },
+        { id: 'pl_azolla', zone: 'fl', name: { ko: '물개구리밥 (아졸라·토종 부초)', en: 'Azolla (Korean native)', ja: 'アカウキクサ（在来種）' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '중광', en: 'Medium', ja: '中光' }, w: 0.15, h: 0.06, desc: { ko: '비늘 같은 작은 잎이 붉게 물드는 토종 부초', en: 'Native floating fern; tiny scaly fronds turn red', ja: 'うろこ状の小さな葉が赤く染まる在来の浮草' } },
+        { id: 'pl_water_hyacinth', zone: 'fl', name: { ko: '부레옥잠', en: 'Water Hyacinth', ja: 'ホテイアオイ' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '고광', en: 'High', ja: '強光' }, w: 0.2, h: 0.3, desc: { ko: '부푼 잎자루로 떠 있는 대형 부초 · 금붕어·송사리 수조에 인기', en: 'Large floater on swollen stalks; a favourite for goldfish and medaka', ja: 'ふくらんだ葉柄で浮く大型の浮草・金魚やメダカに人気' } },
+        { id: 'pl_mosaic', zone: 'fl', name: { ko: '모자이크 플랜트 (루드위지아 세디오이데스)', en: 'Mosaic Plant', ja: 'ルドウィジア・セディオイデス' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '고광', en: 'High', ja: '強光' }, w: 0.18, h: 0.1, desc: { ko: '마름모 잎이 모자이크처럼 둥글게 펼쳐지는 부엽 수초', en: 'Diamond leaves spread in a mosaic rosette on the surface', ja: 'ひし形の葉がモザイクのように広がる浮葉植物' } },
+        { id: 'pl_rotala_hra', zone: 'bg', name: { ko: '로탈라 하라 (H\'ra)', en: 'Rotala H\'ra', ja: 'ロタラ・ハラ' }, co2Need: { ko: '필수', en: 'Required', ja: '必須' }, lightNeed: { ko: '고광', en: 'High', ja: '強光' }, w: 0.12, h: 0.4, desc: { ko: '가는 잎이 주황~붉은색으로 물드는 유경초', en: 'Fine-leaved stem plant turning orange to red', ja: '細い葉がオレンジ〜赤に染まる有茎草' } },
+        { id: 'pl_rotala_macrandra', zone: 'bg', name: { ko: '로탈라 마크란드라', en: 'Rotala macrandra', ja: 'ロタラ・マクランドラ' }, co2Need: { ko: '필수', en: 'Required', ja: '必須' }, lightNeed: { ko: '고광', en: 'High', ja: '強光' }, w: 0.13, h: 0.38, desc: { ko: '넓고 물결진 진홍색 잎 · 고광량·CO₂ 필요', en: 'Broad, wavy crimson leaves; needs strong light and CO₂', ja: '幅広く波打つ深紅の葉・強光とCO₂が必要' } },
+        { id: 'pl_ludwigia_arcuata', zone: 'bg', name: { ko: '루드위지아 아쿠아타', en: 'Ludwigia arcuata', ja: 'ルドウィジア・アルクアータ' }, co2Need: { ko: '권장', en: 'Recommended', ja: '推奨' }, lightNeed: { ko: '고광', en: 'High', ja: '強光' }, w: 0.12, h: 0.36, desc: { ko: '바늘처럼 가는 잎이 주황빛으로 물드는 유경초', en: 'Needle-fine leaves that colour up orange-red', ja: '針のように細い葉がオレンジ色に染まる有茎草' } },
+        { id: 'pl_alternanthera_mini', zone: 'mg', name: { ko: '알테르난테라 레인키 미니', en: 'Alternanthera reineckii Mini', ja: 'アルテルナンテラ・レインキー・ミニ' }, co2Need: { ko: '권장', en: 'Recommended', ja: '推奨' }, lightNeed: { ko: '중광', en: 'Medium', ja: '中光' }, w: 0.11, h: 0.12, desc: { ko: '낮게 자라는 붉은 수초 · 전경~중경 포인트', en: 'Low-growing red plant for fore- and midground accents', ja: '低く育つ赤い水草・前景〜中景のアクセントに' } },
+        { id: 'pl_proserpinaca', zone: 'mg', name: { ko: '프로세르피나카 팔루스트리스 (머메이드 위드)', en: 'Mermaid Weed', ja: 'プロセルピナカ・パルストリス' }, co2Need: { ko: '권장', en: 'Recommended', ja: '推奨' }, lightNeed: { ko: '고광', en: 'High', ja: '強光' }, w: 0.12, h: 0.24, desc: { ko: '톱니처럼 갈라진 잎이 구릿빛으로 물드는 유경초', en: 'Saw-toothed leaves that turn copper-orange', ja: 'のこぎり状に切れ込んだ葉が銅色に染まる有茎草' } },
+        { id: 'pl_pogostemon_stellatus', zone: 'bg', name: { ko: '포고스테몬 스텔라투스', en: 'Pogostemon stellatus', ja: 'ポゴステモン・ステラータ' }, co2Need: { ko: '필수', en: 'Required', ja: '必須' }, lightNeed: { ko: '고광', en: 'High', ja: '強光' }, w: 0.14, h: 0.42, desc: { ko: '별처럼 돌려나는 가는 잎, 생장점이 보랏빛', en: 'Whorls of narrow leaves like stars; purple tips', ja: '星のように輪生する細い葉、頂芽は紫色' } },
+        { id: 'pl_eriocaulon', zone: 'fg', name: { ko: '에리오카울론 시네레움', en: 'Eriocaulon cinereum', ja: 'ホシクサ（エリオカウロン）' }, co2Need: { ko: '필수', en: 'Required', ja: '必須' }, lightNeed: { ko: '고광', en: 'High', ja: '強光' }, w: 0.09, h: 0.08, desc: { ko: '가는 잎이 공처럼 둥글게 퍼지는 전경 수초', en: 'Fine leaves radiating into a little ball', ja: '細い葉が球状に広がる前景草' } },
+        { id: 'pl_crypto_balansae', zone: 'bg', name: { ko: '크립토코리네 발란세', en: 'Cryptocoryne balansae', ja: 'クリプトコリネ・バランサエ' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '중광', en: 'Medium', ja: '中光' }, w: 0.13, h: 0.45, desc: { ko: '올록볼록 주름진 긴 잎이 수면까지 자라는 크립토', en: 'Long, crinkled leaves reaching the surface', ja: 'でこぼこに波打つ長い葉が水面まで伸びるクリプト' } },
+        { id: 'pl_potamogeton', zone: 'bg', name: { ko: '말즘 (토종)', en: 'Curled Pondweed (Korean native)', ja: 'エビモ（在来種）' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '중광', en: 'Medium', ja: '中光' }, w: 0.12, h: 0.4, desc: { ko: '가장자리가 물결치는 잎 · 찬물에 강한 토종 수초', en: 'Wavy-edged leaves; a native that likes cool water', ja: '葉の縁が波打つ在来種・低水温に強い' } },
+        { id: 'pl_eleocharis_vivipara', zone: 'bg', name: { ko: '롱 헤어글라스 (엘레오카리스 비비파라)', en: 'Tall Hairgrass', ja: 'エレオカリス・ビビパラ' }, co2Need: { ko: '불필요', en: 'Optional', ja: '不要' }, lightNeed: { ko: '중광', en: 'Medium', ja: '中光' }, w: 0.13, h: 0.4, desc: { ko: '실처럼 가늘고 긴 잎이 흐름에 나부끼는 후경초', en: 'Hair-fine tall blades that stream in the current', ja: '糸のように細長い葉が水流になびく後景草' } },
       ];
 
       // =========================================================================
@@ -5110,7 +5129,8 @@
         pl_rotala: [8, 32], pl_ludwigia: [8, 30], pl_vallisneria: [8, 50], pl_sword: [20, 38], pl_hygrophila: [8, 32], pl_hornwort: [8, 40],
         pl_frogbit: [10, 8], pl_salvinia: [10, 3], pl_redroot: [10, 6], pl_waterlettuce: [10, 8],
         pl_dwarf_sag: [10, 8], pl_marsilea: [10, 4], pl_staurogyne: [10, 6], pl_riccia: [10, 3], pl_crypto_parva: [6, 6], pl_pogostemon: [8, 8], pl_christmas_moss: [8, 5], pl_anubias_barteri: [12, 12], pl_javafern_windelov: [9, 12], pl_crypto_green: [10, 12], pl_sagittaria: [8, 18], pl_blyxa: [8, 12], pl_alternanthera: [8, 14], pl_tiger_lotus: [16, 22], pl_echinodorus_ozelot: [16, 24], pl_pearlweed: [8, 16], pl_ludwigia_repens: [8, 30], pl_rotala_rotundifolia: [8, 30], pl_rotala_wallichii: [8, 28], pl_limnophila: [8, 34], pl_cabomba: [8, 36], pl_bacopa: [8, 30], pl_water_wisteria: [12, 30], pl_vallisneria_spiralis: [8, 50], pl_crinum: [10, 60], pl_aponogeton: [18, 40], pl_hydrilla: [8, 40], pl_myriophyllum: [8, 36], pl_duckweed: [10, 3], pl_trapa: [14, 8],
-        pl_egeria: [8, 40], pl_water_sprite: [14, 30], pl_hydrocotyle_trip: [10, 5], pl_pennywort: [10, 32], pl_heteranthera: [8, 28], pl_ammannia: [10, 34], pl_ludwigia_palustris: [8, 28], pl_hygro_pinnatifida: [9, 10], pl_anubias_petite: [5, 4], pl_pellia: [8, 4], pl_fissidens: [6, 3], pl_flame_moss: [6, 8]
+        pl_egeria: [8, 40], pl_water_sprite: [14, 30], pl_hydrocotyle_trip: [10, 5], pl_pennywort: [10, 32], pl_heteranthera: [8, 28], pl_ammannia: [10, 34], pl_ludwigia_palustris: [8, 28], pl_hygro_pinnatifida: [9, 10], pl_anubias_petite: [5, 4], pl_pellia: [8, 4], pl_fissidens: [6, 3], pl_flame_moss: [6, 8],
+        pl_javafern_narrow: [9, 16], pl_javafern_trident: [9, 12], pl_buce_red: [6, 5], pl_anubias_coffeefolia: [10, 10], pl_weeping_moss: [8, 6], pl_subwassertang: [8, 5], pl_azolla: [10, 2], pl_water_hyacinth: [18, 22], pl_mosaic: [14, 4], pl_rotala_hra: [8, 30], pl_rotala_macrandra: [8, 28], pl_ludwigia_arcuata: [8, 28], pl_alternanthera_mini: [8, 8], pl_proserpinaca: [8, 16], pl_pogostemon_stellatus: [10, 32], pl_eriocaulon: [6, 6], pl_crypto_balansae: [10, 40], pl_potamogeton: [8, 35], pl_eleocharis_vivipara: [10, 32]
       };
       const SIZE_VARIANTS = [{ id: 'S', f: 0.65 }, { id: 'M', f: 1 }, { id: 'L', f: 1.45 }];
       const sizeFactor = (size) => (SIZE_VARIANTS.find(v => v.id === size) || SIZE_VARIANTS[1]).f;
@@ -5149,9 +5169,11 @@
       // =========================================================================
       const FAST_GROW = new Set(['pl_ludwigia', 'pl_hygrophila', 'pl_hornwort', 'pl_ludwigia_repens', 'pl_rotala_rotundifolia', 'pl_rotala_wallichii', 'pl_limnophila', 'pl_cabomba',
         'pl_water_wisteria', 'pl_hydrilla', 'pl_myriophyllum', 'pl_egeria', 'pl_water_sprite', 'pl_pennywort', 'pl_heteranthera', 'pl_ammannia', 'pl_ludwigia_palustris', 'pl_pearlweed',
-        'pl_frogbit', 'pl_salvinia', 'pl_redroot', 'pl_waterlettuce', 'pl_duckweed', 'pl_trapa', 'pl_riccia', 'pl_bacopa']);
+        'pl_frogbit', 'pl_salvinia', 'pl_redroot', 'pl_waterlettuce', 'pl_duckweed', 'pl_trapa', 'pl_riccia', 'pl_bacopa',
+        'pl_azolla', 'pl_water_hyacinth', 'pl_mosaic', 'pl_rotala_hra', 'pl_ludwigia_arcuata', 'pl_pogostemon_stellatus', 'pl_potamogeton', 'pl_eleocharis_vivipara']);
       const SLOW_GROW = new Set(['pl_moss', 'pl_anubias', 'pl_buce', 'pl_javafern', 'pl_crypto', 'pl_bolbitis', 'pl_christmas_moss', 'pl_anubias_barteri', 'pl_javafern_windelov',
-        'pl_crypto_green', 'pl_crinum', 'pl_anubias_petite', 'pl_pellia', 'pl_fissidens', 'pl_flame_moss', 'pl_crypto_parva', 'pl_marsilea']);
+        'pl_crypto_green', 'pl_crinum', 'pl_anubias_petite', 'pl_pellia', 'pl_fissidens', 'pl_flame_moss', 'pl_crypto_parva', 'pl_marsilea',
+        'pl_javafern_narrow', 'pl_javafern_trident', 'pl_buce_red', 'pl_anubias_coffeefolia', 'pl_weeping_moss', 'pl_subwassertang', 'pl_eriocaulon', 'pl_crypto_balansae']);
       const GROW_BASE = { fast: 0.045, med: 0.018, slow: 0.006 };   // growth-scale gain per day in ideal conditions
       const GROW_MAX = { fast: 2.4, med: 1.8, slow: 1.4 };
       const growClass = (id) => FAST_GROW.has(id) ? 'fast' : (SLOW_GROW.has(id) ? 'slow' : 'med');
@@ -5159,10 +5181,10 @@
       // plants that spread sideways with runners / daughter plants
       const RUNNER_PLANTS = new Set(['pl_hairgrass', 'pl_cuba', 'pl_monte', 'pl_glosso', 'pl_dwarf_sag', 'pl_marsilea', 'pl_staurogyne', 'pl_pogostemon', 'pl_hydrocotyle_trip',
         'pl_riccia', 'pl_sagittaria', 'pl_vallisneria', 'pl_vallisneria_spiralis', 'pl_crypto', 'pl_crypto_green', 'pl_crypto_parva', 'pl_tiger_lotus',
-        'pl_frogbit', 'pl_salvinia', 'pl_duckweed', 'pl_redroot', 'pl_waterlettuce']);
+        'pl_frogbit', 'pl_salvinia', 'pl_duckweed', 'pl_redroot', 'pl_waterlettuce', 'pl_azolla', 'pl_water_hyacinth', 'pl_crypto_balansae', 'pl_eleocharis_vivipara']);
       const RUN_AT = 1.35;
       // plants that grow attached to wood or stone (they may sit above the substrate when placed on a piece of hardscape)
-      const ATTACHED_PLANTS = new Set(['pl_anubias', 'pl_anubias_barteri', 'pl_buce', 'pl_javafern', 'pl_javafern_windelov', 'pl_moss', 'pl_christmas_moss', 'pl_riccia', 'pl_anubias_petite', 'pl_pellia', 'pl_fissidens', 'pl_flame_moss', 'pl_hygro_pinnatifida', 'pl_bolbitis']);
+      const ATTACHED_PLANTS = new Set(['pl_anubias', 'pl_anubias_barteri', 'pl_buce', 'pl_javafern', 'pl_javafern_windelov', 'pl_moss', 'pl_christmas_moss', 'pl_riccia', 'pl_anubias_petite', 'pl_pellia', 'pl_fissidens', 'pl_flame_moss', 'pl_hygro_pinnatifida', 'pl_bolbitis', 'pl_javafern_narrow', 'pl_javafern_trident', 'pl_buce_red', 'pl_anubias_coffeefolia', 'pl_weeping_moss', 'pl_subwassertang']);
       // y of the base of an item: never above the substrate surface, unless it rests on a piece of hardscape already drawn
       // top (smallest y) of a normalised outline polygon at x, or null when x is outside it
       function polyTopAt(poly, x) {
@@ -9810,7 +9832,7 @@
               ctx.stroke();
             }
           } else {
-            const fore = i % 2 === 1, opts = { rib: cfg.rib, round: cfg.round, lobes: cfg.lobes, cut: cfg.cut };
+            const fore = i % 2 === 1, opts = { rib: cfg.rib, round: cfg.round, lobes: cfg.lobes, cut: cfg.cut, wavy: cfg.wavy };
             const L = fore ? ll * 0.58 : ll, W = cfg.leafWid * wl * (fore ? 1.1 : 1), sp = cfg.spread * (fore ? 0.55 : 1);
             plantLeaf(ctx, x, y, L, W, ang - sp + (rnd() - 0.5) * 0.3, col, opts);
             plantLeaf(ctx, x, y, L * (0.9 + rnd() * 0.2), W, ang + sp + (rnd() - 0.5) * 0.3, col, opts);
@@ -9960,9 +9982,9 @@
         pl_crypto_green: { form: 'rosette', n: 9, len: 0.85, lw: 0.09, c0: '#15803d', c1: '#65a30d' },
         pl_sagittaria: { form: 'grass', n: 12, bw: 0.034, hmin: 0.6, spread: 0.7, tilt: 0.35, c0: '#166534', c1: '#4ade80' },
         pl_blyxa: { form: 'grass', n: 18, bw: 0.02, hmin: 0.5, spread: 0.5, tilt: 0.9, c0: '#4d7c0f', c1: '#bef264' },
-        pl_alternanthera: { form: 'stem', stems: 4, leafLen: 0.16, leafWid: 0.045, spread: 1.0, stemColor: '#7f1d1d', c0: '#9d174d', c1: '#f43f5e' },
+        pl_alternanthera: { form: 'stem', stems: 4, leafLen: 0.2, leafWid: 0.038, spread: 1.0, stemColor: '#7f1d1d', rib: 'rgba(254, 205, 211, 0.3)', c0: '#5b1a36', c1: '#a8234a' },
         pl_tiger_lotus: { form: 'lily', n: 7, c0: '#9f1239', c1: '#e11d48' },
-        pl_echinodorus_ozelot: { form: 'rosette', n: 10, len: 0.9, lw: 0.08, spots: true, c0: '#15803d', c1: '#4ade80' },
+        pl_echinodorus_ozelot: { form: 'rosette', n: 9, len: 0.82, lw: 0.125, spots: 10, c0: '#2f7a2a', c1: '#86c95a' },
         pl_pearlweed: { form: 'stem', stems: 5, leafLen: 0.12, leafWid: 0.05, spread: 1.3, stemColor: '#4d7c0f', round: true, c0: '#4d7c0f', c1: '#bef264' },
         pl_ludwigia_repens: { form: 'stem', stems: 4, leafLen: 0.14, leafWid: 0.05, spread: 0.95, stemColor: '#7c2d12', round: true, c0: '#4d7c0f', c1: '#84cc16', tip: '#dc2626', tipStart: 0.55 },
         pl_rotala_rotundifolia: { form: 'stem', stems: 5, leafLen: 0.12, leafWid: 0.03, spread: 1.05, stemColor: '#be185d', c0: '#65a30d', c1: '#a3e635', tip: '#f472b6', tipStart: 0.6 },
@@ -9977,19 +9999,33 @@
         pl_hydrilla: { form: 'stem', stems: 4, leafLen: 0.1, leafWid: 0.02, spread: 1, stemColor: '#14532d', whorl: true, c0: '#14532d', c1: '#4ade80' },
         pl_myriophyllum: { form: 'stem', stems: 4, leafLen: 0.15, leafWid: 0.012, spread: 1.15, stemColor: '#365314', whorl: true, c0: '#3f6212', c1: '#a3e635' },
         pl_duckweed: { alias: 'pl_salvinia' },
-        pl_trapa: { form: 'trapa', c0: '#15803d', c1: '#65a30d' },
+        pl_trapa: { form: 'trapa', n: 9, toothed: true, c0: '#2f7a2a', c1: '#6aa72f' },
         pl_egeria: { form: 'stem', stems: 4, leafLen: 0.09, leafWid: 0.03, spread: 1, stemColor: '#3f6212', whorl: true, c0: '#166534', c1: '#4ade80' },
         pl_water_sprite: { form: 'rosette', n: 9, len: 0.9, lw: 0.12, lobes: 5, cut: 0.14, c0: '#4d7c0f', c1: '#a3e635' },
         pl_hydrocotyle_trip: { form: 'carpet', leaf: 0.05, clover: true, c0: '#15803d', c1: '#86efac' },
         pl_pennywort: { form: 'stem', stems: 3, leafLen: 0.16, leafWid: 0.08, spread: 1.3, stemColor: '#4d7c0f', round: true, c0: '#16a34a', c1: '#86efac' },
         pl_heteranthera: { form: 'stem', stems: 5, leafLen: 0.14, leafWid: 0.018, spread: 1.1, stemColor: '#3f6212', c0: '#15803d', c1: '#86efac' },
         pl_ammannia: { form: 'stem', stems: 4, leafLen: 0.25, leafWid: 0.022, spread: 1.15, stemColor: '#7c2d12', c0: '#a3541e', c1: '#e08a4a', tip: '#d9482b', tipStart: 0.5 },
-        pl_ludwigia_palustris: { form: 'stem', stems: 4, leafLen: 0.13, leafWid: 0.05, spread: 0.95, stemColor: '#7f1d1d', round: true, c0: '#7f1d1d', c1: '#be123c', tip: '#e11d48', tipStart: 0.4 },
+        pl_ludwigia_palustris: { form: 'stem', stems: 4, leafLen: 0.13, leafWid: 0.05, spread: 0.95, stemColor: '#7f1d1d', round: true, c0: '#6b4a1e', c1: '#b3243f', tip: '#d92b4b', tipStart: 0.4 },
         pl_hygro_pinnatifida: { form: 'rosette', n: 8, len: 0.72, lw: 0.085, lobes: 5, cut: 0.3, rib: 'rgba(254, 215, 170, 0.45)', c0: '#6b3a1e', c1: '#7a8a2a' },
         pl_anubias_petite: { form: 'epiphyte', n: 8, leafLen: 0.27, leafWid: 0.12, c0: '#14532d', c1: '#16a34a' },
         pl_pellia: { form: 'carpet', leaf: 0.04, c0: '#15803d', c1: '#bbf7d0' },
         pl_fissidens: { alias: 'pl_moss' },
         pl_flame_moss: { form: 'grass', n: 12, bw: 0.02, hmin: 0.6, spread: 0.5, tilt: 0.3, twist: true, c0: '#14532d', c1: '#4ade80' },
+        pl_anubias_coffeefolia: { form: 'epiphyte', n: 6, leafLen: 0.42, leafWid: 0.13, wavy: true, c0: '#1b5a2e', c1: '#4a5a26' },
+        pl_azolla: { form: 'pads', n: 7, r: 0.085, root: 0.12, cols: ['#5f9a2f', '#7aa83a', '#a5543a', '#8a3a30'] },
+        pl_water_hyacinth: { form: 'hyacinth' },
+        pl_mosaic: { form: 'trapa', n: 14, c0: '#4a8a2a', c1: '#b0452f' },
+        pl_rotala_hra: { form: 'stem', stems: 5, leafLen: 0.13, leafWid: 0.014, spread: 1.05, stemColor: '#9a3412', c0: '#b45309', c1: '#f97316', tip: '#dc2626', tipStart: 0.5 },
+        pl_rotala_macrandra: { form: 'stem', stems: 4, leafLen: 0.13, leafWid: 0.055, spread: 1.0, stemColor: '#881337', round: true, c0: '#9f1239', c1: '#e11d48', tip: '#fb7185', tipStart: 0.6 },
+        pl_ludwigia_arcuata: { form: 'stem', stems: 5, leafLen: 0.15, leafWid: 0.01, spread: 1.1, stemColor: '#9a3412', c0: '#a16207', c1: '#ea580c', tip: '#dc2626', tipStart: 0.45 },
+        pl_alternanthera_mini: { form: 'stem', stems: 5, leafLen: 0.2, leafWid: 0.05, spread: 1.15, stemColor: '#7f1d1d', rib: 'rgba(254, 205, 211, 0.3)', c0: '#6b1d3a', c1: '#b0264f' },
+        pl_proserpinaca: { form: 'stem', stems: 4, leafLen: 0.17, leafWid: 0.042, spread: 1.15, stemColor: '#7c4a12', lobes: 5, cut: 0.4, c0: '#65a30d', c1: '#c98a1e', tip: '#ea580c', tipStart: 0.5 },
+        pl_pogostemon_stellatus: { form: 'stem', stems: 3, leafLen: 0.19, leafWid: 0.014, spread: 1.2, stemColor: '#4d5a1e', whorl: true, c0: '#5f7a1e', c1: '#b0b83a', tip: '#b77ad8', tipStart: 0.6 },
+        pl_eriocaulon: { form: 'rosette', n: 26, len: 0.85, lw: 0.012, fan: 3.0, c0: '#65a30d', c1: '#d9f99d' },
+        pl_crypto_balansae: { form: 'grass', n: 9, bw: 0.04, hmin: 0.6, spread: 0.45, tilt: 0.5, wavy: true, twist: true, c0: '#3f5a1a', c1: '#8a9a3e' },
+        pl_potamogeton: { form: 'stem', stems: 4, leafLen: 0.19, leafWid: 0.03, spread: 1.0, stemColor: '#6b5a2a', wavy: true, rib: 'rgba(60, 50, 20, 0.5)', c0: '#4d6b1e', c1: '#9aa843' },
+        pl_eleocharis_vivipara: { form: 'grass', n: 24, bw: 0.008, hmin: 0.55, spread: 0.7, tilt: 0.7, c0: '#3f8a1e', c1: '#a3e635' },
       };
 
       function drawPlantForm(ctx, id, p, rnd, w, h, base, H, time, sway, fan) {
@@ -9998,7 +10034,7 @@
           const ts = p.tipStart ?? 2;
           stemPlant(ctx, rnd, w, base, H, time, {
             stems: p.stems, spacing: 0.07, leafLen: p.leafLen, leafWid: p.leafWid, spread: p.spread, stemColor: p.stemColor,
-            round: !!p.round, whorl: !!p.whorl, lobes: p.lobes, cut: p.cut, rib: p.rib || (p.round ? 'rgba(236, 252, 203, 0.45)' : undefined),
+            round: !!p.round, whorl: !!p.whorl, lobes: p.lobes, cut: p.cut, wavy: !!p.wavy, rib: p.rib || (p.round ? 'rgba(236, 252, 203, 0.45)' : undefined),
             colorAt: (f, r) => (p.tip && f >= ts ? mixColor(p.c1, p.tip, Math.min(1, (f - ts) / Math.max(0.05, 1 - ts)) * 0.9 + r * 0.1) : mixColor(p.c0, p.c1, f * 0.6 + r * 0.3))
           });
         } else if (p.form === 'grass') {
@@ -10050,8 +10086,8 @@
           }
         } else if (p.form === 'rosette') {
           for (let i = 0; i < p.n; i++) {
-            const ang = fan(p.n, i, 2.2) + (rnd() - 0.5) * 0.2 + sway(i, 0.5);
-            const len = H * p.len * (0.7 + rnd() * 0.3) * (1 - Math.abs(ang + Math.PI / 2) * 0.22);
+            const ang = fan(p.n, i, p.fan || 2.2) + (rnd() - 0.5) * 0.2 + sway(i, 0.5);
+            const len = H * p.len * (0.7 + rnd() * 0.3) * (1 - Math.abs(ang + Math.PI / 2) * (p.fan ? 0.08 : 0.22));
             if (p.wavy) {
               ctx.save();
               ctx.translate(0, base); ctx.rotate(ang);
@@ -10064,10 +10100,11 @@
             } else {
               plantLeaf(ctx, 0, base, len, w * p.lw, ang, pick(), p.lobes ? { lobes: p.lobes, cut: p.cut, rib: p.rib || 'rgba(220, 252, 231, 0.4)' } : { rib: 'rgba(220, 252, 231, 0.5)', veins: 3, gloss: true });
               if (p.spots) {
-                ctx.fillStyle = 'rgba(127, 29, 29, 0.55)';
-                for (let k = 0; k < 4; k++) {
-                  const f = 0.3 + rnd() * 0.55;
-                  ctx.beginPath(); ctx.arc(Math.cos(ang) * len * f, base + Math.sin(ang) * len * f, Math.max(0.6, w * 0.012), 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(110, 30, 24, 0.6)';
+                const ns = p.spots === true ? 4 : p.spots;
+                for (let k = 0; k < ns; k++) {
+                  const f = 0.2 + rnd() * 0.65, off = ns > 4 ? (rnd() - 0.5) * w * p.lw * 1.1 * Math.sin(f * Math.PI) : 0;   // blotches all over the blade
+                  ctx.beginPath(); ctx.ellipse(Math.cos(ang) * len * f - Math.sin(ang) * off, base + Math.sin(ang) * len * f + Math.cos(ang) * off, Math.max(0.6, w * (ns > 4 ? 0.016 : 0.012)), Math.max(0.5, w * (ns > 4 ? 0.009 : 0.012)), ang, 0, Math.PI * 2); ctx.fill();
                 }
               }
             }
@@ -10082,7 +10119,7 @@
             const px = sx + Math.cos(ang) * pet, py = base + Math.sin(ang) * pet;
             ctx.strokeStyle = '#14532d'; ctx.lineWidth = Math.max(0.6, w * 0.012);
             ctx.beginPath(); ctx.moveTo(sx, base); ctx.lineTo(px, py); ctx.stroke();
-            plantLeaf(ctx, px, py, H * p.leafLen * (0.75 + rnd() * 0.3), w * p.leafWid, ang, pick(), { rib: 'rgba(187, 247, 208, 0.28)', veins: 4, gloss: true, round: true });
+            plantLeaf(ctx, px, py, H * p.leafLen * (0.75 + rnd() * 0.3), w * p.leafWid, ang, pick(), p.wavy ? { rib: 'rgba(187, 247, 208, 0.3)', wavy: true, gloss: true } : { rib: 'rgba(187, 247, 208, 0.28)', veins: 4, gloss: true, round: true });
           }
           if (PLANT_ATTACH) rootKnot(ctx, w, base, '#14532d', true);   // the stems all meet in one point
         } else if (p.form === 'carpet') {
@@ -10114,18 +10151,56 @@
             ctx.fillStyle = 'rgba(69, 10, 10, 0.5)';
             for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(px + (rnd() - 0.5) * rx, py + (rnd() - 0.5) * ry, Math.max(0.5, rx * 0.12), 0, Math.PI * 2); ctx.fill(); }
           }
+        } else if (p.form === 'pads') {
+          const padY = -h * 0.2;
+          ctx.strokeStyle = 'rgba(120, 90, 60, 0.6)'; ctx.lineWidth = Math.max(0.3, w * 0.005);
+          for (let i = 0; i < p.n; i++) {
+            const x = (i / (p.n - 1) - 0.5) * w * 0.8 + (rnd() - 0.5) * w * 0.05, rx = w * p.r * (0.75 + rnd() * 0.5), y = padY + (rnd() - 0.5) * rx * 0.3;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(time + i) * w * 0.01, y + h * p.root * (0.5 + rnd() * 0.5)); ctx.stroke();
+            const col = p.cols[Math.floor(rnd() * p.cols.length)];
+            for (let k = 0; k < 5; k++) {   // a frond is a cluster of tiny scale leaves
+              ctx.fillStyle = shade(col, (rnd() - 0.5) * 0.3);
+              ctx.beginPath(); ctx.ellipse(x + (k - 2) * rx * 0.38 + (rnd() - 0.5) * rx * 0.2, y + (rnd() - 0.5) * rx * 0.22, rx * 0.34, rx * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        } else if (p.form === 'hyacinth') {
+          const padY = -h * 0.2;
+          ctx.strokeStyle = 'rgba(128, 104, 150, 0.8)'; ctx.lineWidth = Math.max(0.4, w * 0.007);
+          for (let r = 0; r < 12; r++) {   // dark feathery roots
+            const x = (r / 11 - 0.5) * w * 0.34, len = h * 0.5 * (0.5 + rnd() * 0.5);
+            ctx.beginPath(); ctx.moveTo(x, padY); ctx.quadraticCurveTo(x + Math.sin(time + r) * w * 0.03, padY + len * 0.5, x + Math.sin(time * 0.8 + r) * w * 0.05 + (r - 5.5) * w * 0.012, padY + len); ctx.stroke();
+          }
+          const nL = 6;
+          for (let i = 0; i < nL; i++) {
+            const ang = fan(nL, i, 1.9) + (rnd() - 0.5) * 0.15, len = h * (0.13 + rnd() * 0.05);
+            const bx = (i / (nL - 1) - 0.5) * w * 0.2, mx = bx + Math.cos(ang) * len * 0.55, my = padY + Math.sin(ang) * len * 0.55, tx = bx + Math.cos(ang) * len, ty = padY + Math.sin(ang) * len;
+            const g = ctx.createLinearGradient(mx - w * 0.04, 0, mx + w * 0.04, 0); g.addColorStop(0, '#3f8a2a'); g.addColorStop(0.5, '#9ad85a'); g.addColorStop(1, '#3f8a2a');
+            ctx.fillStyle = g;   // the swollen, air-filled stalk
+            ctx.save(); ctx.translate((bx + mx) / 2, (padY + my) / 2); ctx.rotate(ang); ctx.beginPath(); ctx.ellipse(0, 0, len * 0.36, w * 0.045, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            ctx.strokeStyle = '#4d9a2f'; ctx.lineWidth = Math.max(0.6, w * 0.014); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(tx, ty); ctx.stroke();
+            plantLeaf(ctx, tx, ty, w * 0.15 * (0.85 + rnd() * 0.3), w * 0.07, ang, mixColor('#2f8a2a', '#6fc04a', rnd()), { round: true, gloss: true, rib: 'rgba(220, 252, 231, 0.35)', veins: 3 });
+          }
         } else if (p.form === 'trapa') {
           const padY = -h * 0.2;
           ctx.strokeStyle = 'rgba(241, 245, 249, 0.5)'; ctx.lineWidth = Math.max(0.4, w * 0.008);
           for (let r = 0; r < 6; r++) { const x = (r / 5 - 0.5) * w * 0.4; ctx.beginPath(); ctx.moveTo(x, padY); ctx.lineTo(x + Math.sin(time + r) * w * 0.04, padY + h * 0.5 * (0.6 + rnd() * 0.4)); ctx.stroke(); }
-          for (let i = 0; i < 10; i++) {
-            const a = (i / 10) * Math.PI * 2;
-            const cx2 = Math.cos(a) * w * 0.24, cy2 = padY + Math.sin(a) * w * 0.06;
-            ctx.save(); ctx.translate(cx2, cy2); ctx.rotate(a);
-            ctx.beginPath(); ctx.moveTo(-w * 0.12, 0); ctx.lineTo(0, -w * 0.05); ctx.lineTo(w * 0.12, 0); ctx.lineTo(0, w * 0.05); ctx.closePath();
-            ctx.fillStyle = pick(); ctx.fill();
-            ctx.restore();
-          }
+          const ring = (n, rad, sz, off) => {
+            const L = [];
+            for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + off; L.push({ a, y: Math.sin(a) }); }
+            L.sort((u, v) => u.y - v.y).forEach(({ a }) => {   // far leaves first
+              const cx2 = Math.cos(a) * w * rad, cy2 = padY + Math.sin(a) * w * rad * 0.28, l = w * sz, wd = l * 0.72;
+              ctx.save(); ctx.translate(cx2, cy2); ctx.scale(1, 0.5); ctx.rotate(a);
+              ctx.beginPath(); ctx.moveTo(-l * 0.9, 0); ctx.lineTo(-l * 0.1, -wd);
+              if (p.toothed) { for (let k = 0; k < 4; k++) { ctx.lineTo(l * (0.05 + k * 0.24), -wd * (1 - (k + 0.5) / 4) - wd * 0.12); ctx.lineTo(l * (0.17 + k * 0.24), -wd * (1 - (k + 1) / 4)); } for (let k = 3; k >= 0; k--) { ctx.lineTo(l * (0.17 + k * 0.24), wd * (1 - (k + 1) / 4)); ctx.lineTo(l * (0.05 + k * 0.24), wd * (1 - (k + 0.5) / 4) + wd * 0.12); } }
+              else ctx.lineTo(l, 0);
+              ctx.lineTo(-l * 0.1, wd); ctx.closePath();
+              ctx.fillStyle = pick(); ctx.fill();
+              ctx.strokeStyle = 'rgba(20, 50, 20, 0.35)'; ctx.lineWidth = Math.max(0.3, w * 0.004); ctx.stroke();
+              ctx.restore();
+            });
+          };
+          const n = p.n || 10;
+          ring(n, 0.27, 0.11, 0); ring(Math.max(5, Math.round(n * 0.7)), 0.15, 0.085, 0.4); ring(5, 0.05, 0.055, 0.9);
         }
       }
 
@@ -10151,10 +10226,11 @@
         }
         return parts.sort((a, b) => b.h - a.h);                           // tallest first, the shorter ones in front of it
       }
-      const EPI_CROWNS = new Set(['pl_anubias', 'pl_anubias_barteri', 'pl_anubias_petite', 'pl_javafern', 'pl_javafern_windelov', 'pl_buce', 'pl_bolbitis']);
+      const EPI_CROWNS = new Set(['pl_anubias', 'pl_anubias_barteri', 'pl_anubias_petite', 'pl_javafern', 'pl_javafern_windelov', 'pl_buce', 'pl_bolbitis', 'pl_javafern_narrow', 'pl_javafern_trident', 'pl_buce_red', 'pl_anubias_coffeefolia']);
       const EPI_LOOK = {   // rhizome colour, root colour
         pl_anubias: ['#4b3b26', 'rgba(196, 170, 120, 0.8)'], pl_anubias_barteri: ['#4b3b26', 'rgba(196, 170, 120, 0.8)'], pl_anubias_petite: ['#4b3b26', 'rgba(196, 170, 120, 0.8)'],
-        pl_javafern: ['#4a3826', 'rgba(40, 28, 18, 0.85)'], pl_javafern_windelov: ['#4a3826', 'rgba(40, 28, 18, 0.85)'], pl_buce: ['#3f3a2a', 'rgba(150, 130, 95, 0.8)'], pl_bolbitis: ['#3f3a2a', 'rgba(40, 30, 20, 0.85)']
+        pl_javafern: ['#4a3826', 'rgba(40, 28, 18, 0.85)'], pl_javafern_windelov: ['#4a3826', 'rgba(40, 28, 18, 0.85)'], pl_buce: ['#3f3a2a', 'rgba(150, 130, 95, 0.8)'], pl_bolbitis: ['#3f3a2a', 'rgba(40, 30, 20, 0.85)'],
+        pl_javafern_narrow: ['#4a3826', 'rgba(40, 28, 18, 0.85)'], pl_javafern_trident: ['#4a3826', 'rgba(40, 28, 18, 0.85)'], pl_buce_red: ['#3f3a2a', 'rgba(150, 130, 95, 0.8)'], pl_anubias_coffeefolia: ['#4b3b26', 'rgba(196, 170, 120, 0.8)']
       };
       function drawEpiphyteOnSurface(ctx, def, item, itemW, itemH, time) {
         const A = PLANT_ATTACH, base = itemH * 0.46;
@@ -10224,10 +10300,13 @@
         pl_fissidens: { c0: '#0c3618', c1: '#5fae3c', tall: 0.8 },
         pl_riccia: { c0: '#3a7414', c1: '#dcf7a4', tall: 0.66 },
         pl_pellia: { c0: '#0e4420', c1: '#6cbf5e', tall: 0.66 },
-        pl_flame_moss: { c0: '#0f3d22', c1: '#5fd38a', tall: 1 }
+        pl_flame_moss: { c0: '#0f3d22', c1: '#5fd38a', tall: 1 },
+        pl_weeping_moss: { as: 'pl_moss', c0: '#0f3a1a', c1: '#6fbf4a', tall: 0.9 },
+        pl_subwassertang: { as: 'pl_pellia', c0: '#1a5a22', c1: '#9be07a', tall: 0.8 }
       };
       function drawMossArt(ctx, id, rnd, w, h, base, H, time) {
         const look = MOSS_LOOK[id];
+        if (look.as) id = look.as;   // drawn like another moss, in its own colours
         const A = PLANT_ATTACH, Pp = A && A.prof && A.prof.length > 1 ? A.prof : null;
         const sl = A && !Pp ? 0 : (A ? A.slope || 0 : 0);
         const gAt = (x) => {   // the surface it is tied to; past its ends the surface just carries on at its own slope a little way
@@ -10468,14 +10547,15 @@
             plantLeaf(ctx, px, py, H * (0.34 + rnd() * 0.14), w * 0.14, ang, mixColor('#14532d', '#1b6b38', rnd()), { rib: 'rgba(134, 239, 172, 0.3)', veins: 4, gloss: true, round: true });   // broad, rounded, dark and glossy
           }
           if (PLANT_ATTACH) rootKnot(ctx, w, base, '#14532d', true);
-        } else if (id === 'pl_buce') {
+        } else if (id === 'pl_buce' || id === 'pl_buce_red') {
+          const rb = id === 'pl_buce_red';   // red-brown young leaves over dark green old ones
           rhizome(ctx, w, base, '#3f3a2a');
           const n = 8;
           for (let i = 0; i < n; i++) {
             const ang = fan(n, i, 1.8) + (rnd() - 0.5) * 0.25 + sway(i, 0.3);
             const bx = (i - n / 2) * w * 0.05 * (PLANT_ATTACH ? ATTACH_GATHER : 1);
             const len = H * (0.4 + rnd() * 0.3);
-            plantLeaf(ctx, bx, base, len, w * 0.07, ang, mixColor('#1a6156', '#1d4f3a', rnd()), { wavy: true, rib: 'rgba(94, 190, 170, 0.3)' });   // dark blue-green; the pale dots are small
+            plantLeaf(ctx, bx, base, len, w * 0.07, ang, rb ? (i % 3 === 1 ? mixColor('#7a2f2a', '#9a4a32', rnd()) : mixColor('#3a3f26', '#5a3326', rnd())) : mixColor('#1a6156', '#1d4f3a', rnd()), { wavy: true, rib: rb ? 'rgba(254, 205, 190, 0.3)' : 'rgba(94, 190, 170, 0.3)' });   // dark blue-green; the pale dots are small
             ctx.fillStyle = 'rgba(204, 240, 240, 0.5)';
             for (let k = 0; k < 3; k++) {
               const f = 0.3 + rnd() * 0.5;
@@ -10485,14 +10565,16 @@
             }
           }
           if (PLANT_ATTACH) rootKnot(ctx, w, base, '#134e4a', true);
-        } else if (id === 'pl_javafern' || id === 'pl_javafern_windelov') {
+        } else if (id === 'pl_javafern' || id === 'pl_javafern_windelov' || id === 'pl_javafern_narrow' || id === 'pl_javafern_trident') {
+          const slim = id === 'pl_javafern_narrow', tri = id === 'pl_javafern_trident';
           const lace = id === 'pl_javafern_windelov';   // Windeløv: every leaf tip splits into a small tassel
           rhizome(ctx, w, base, '#5b4630');
-          const n = 7;
+          const n = slim ? 10 : 7;
           for (let i = 0; i < n; i++) {
-            const ang = fan(n, i, 1.3) + (rnd() - 0.5) * 0.15 + sway(i, 0.7);
+            const ang = fan(n, i, slim ? 1.5 : 1.3) + (rnd() - 0.5) * 0.15 + sway(i, 0.7);
             const lx = (i - n / 2) * w * 0.04 * (PLANT_ATTACH ? ATTACH_GATHER : 1), ll = H * (0.6 + rnd() * 0.38) * (lace ? 0.82 : 1), lc = mixColor('#15803d', '#22c55e', rnd() * 0.5);
-            plantLeaf(ctx, lx, base, ll, w * (lace ? 0.05 : 0.065), ang, lc, { rib: 'rgba(20, 83, 45, 0.85)', veins: 6 });
+            if (tri) plantLeaf(ctx, lx, base, ll * 0.85, w * 0.085, ang, lc, { rib: 'rgba(20, 83, 45, 0.7)', lobes: 2, cut: 0.11 });   // each leaf forks into a few narrow prongs
+            else plantLeaf(ctx, lx, base, ll, w * (slim ? 0.03 : lace ? 0.05 : 0.065), ang, lc, { rib: 'rgba(20, 83, 45, 0.85)', veins: slim ? 0 : 6 });
             if (lace) {
               const tx = lx + Math.cos(ang) * ll * 0.86, ty = base + Math.sin(ang) * ll * 0.86;
               for (let k = -2; k <= 2; k++) plantLeaf(ctx, tx, ty, ll * 0.2 * (1 - Math.abs(k) * 0.12), w * 0.016, ang + k * 0.36, lc, {});
