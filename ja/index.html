@@ -8141,7 +8141,7 @@
           g.restore();
         }
         _swimCache.set(key, c);
-        while (_swimCache.size > 640) _swimCache.delete(_swimCache.keys().next().value);
+        while (_swimCache.size > 420) _swimCache.delete(_swimCache.keys().next().value);
         return c;
       }
       // lay the sprite down in strips displaced by the body wave (in the fish's own facing-right frame)
