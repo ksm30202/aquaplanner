@@ -10141,7 +10141,7 @@
         pl_trapa: { form: 'trapa', n: 9, toothed: true, c0: '#2f7a2a', c1: '#6aa72f' },
         pl_egeria: { form: 'stem', stems: 4, leafLen: 0.09, leafWid: 0.03, spread: 1, stemColor: '#3f6212', whorl: true, c0: '#166534', c1: '#4ade80' },
         pl_water_sprite: { form: 'rosette', n: 9, len: 0.9, lw: 0.12, lobes: 5, cut: 0.14, c0: '#4d7c0f', c1: '#a3e635' },
-        pl_hydrocotyle_trip: { form: 'carpet', leaf: 0.05, clover: true, c0: '#15803d', c1: '#86efac' },
+        pl_hydrocotyle_trip: { form: 'carpet', leaf: 0.062, tri: true, c0: '#15803d', c1: '#86efac' },
         pl_pennywort: { form: 'stem', stems: 3, leafLen: 0.16, leafWid: 0.08, spread: 1.3, stemColor: '#4d7c0f', round: true, c0: '#16a34a', c1: '#86efac' },
         pl_heteranthera: { form: 'stem', stems: 5, leafLen: 0.14, leafWid: 0.018, spread: 1.1, stemColor: '#3f6212', c0: '#15803d', c1: '#86efac' },
         pl_ammannia: { form: 'stem', stems: 4, leafLen: 0.25, leafWid: 0.022, spread: 1.15, stemColor: '#7c2d12', c0: '#a3541e', c1: '#e08a4a', tip: '#d9482b', tipStart: 0.5 },
@@ -10264,14 +10264,23 @@
         } else if (p.form === 'carpet') {
           ctx.fillStyle = 'rgba(20, 83, 45, 0.45)';
           ctx.beginPath(); ctx.ellipse(0, base - H * 0.12, w * 0.46, H * 0.25, 0, Math.PI, 0); ctx.fill();
-          const n = Math.min(110, Math.round(40 + w * 0.7));
+          const n = Math.round(Math.min(110, Math.round(40 + w * 0.7)) * (p.tri ? 0.6 : 1));
+          let lastX = null, lastY = 0;
           for (let i = 0; i < n; i++) {
             const x = (rnd() - 0.5) * w * 0.92;
             const mound = 1 - Math.pow(Math.abs(x) / (w * 0.46), 2);
             const y = base - rnd() * H * 0.8 * Math.max(0.2, mound);
             const r = Math.max(0.7, w * p.leaf * (0.7 + rnd() * 0.5));
             ctx.fillStyle = pick();
-            if (p.clover) {
+            if (p.tri) {
+              // three fan lobes, each notched at its tip, on a thin trailing stem
+              if (lastX !== null && Math.abs(x - lastX) < w * 0.13 && Math.abs(y - lastY) < H * 0.22) { ctx.strokeStyle = 'rgba(134, 239, 172, 0.32)'; ctx.lineWidth = Math.max(0.4, w * 0.006); ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.quadraticCurveTo((x + lastX) / 2, Math.max(y, lastY) + r * 0.8, x, y); ctx.stroke(); }
+              lastX = x; lastY = y;
+              const tilt = (rnd() - 0.5) * 0.7;
+              for (let k = -1; k <= 1; k++) { const a = -Math.PI / 2 + tilt + k * 1.05, lx = x + Math.cos(a) * r * 0.62, ly = y + Math.sin(a) * r * 0.62;
+                for (const s2 of [-1, 1]) { ctx.beginPath(); ctx.ellipse(lx + Math.cos(a + Math.PI / 2) * r * 0.2 * s2, ly + Math.sin(a + Math.PI / 2) * r * 0.2 * s2, r * 0.46, r * 0.3, a + s2 * 0.3, 0, Math.PI * 2); ctx.fill(); } }
+              ctx.fillStyle = 'rgba(187, 247, 208, 0.6)'; ctx.beginPath(); ctx.arc(x, y, Math.max(0.3, r * 0.08), 0, Math.PI * 2); ctx.fill();
+            } else if (p.clover) {
               for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(x + Math.cos(k * Math.PI / 2) * r * 0.55, y + Math.sin(k * Math.PI / 2) * r * 0.4, r * 0.5, r * 0.36, k * Math.PI / 2, 0, Math.PI * 2); ctx.fill(); }
             } else {
               ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.7, rnd() * 3, 0, Math.PI * 2); ctx.fill();
@@ -10523,18 +10532,17 @@
           lobes.sort((a, b) => a.v - b.v);
           lobes.forEach(o => {
             ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a + Math.PI / 2 + sw * o.v);
-            const L = o.len, W = o.wd;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.quadraticCurveTo(-W * 1.1, -L * 0.45, -W * 0.7, -L);
-            ctx.quadraticCurveTo(-W * 0.25, -L * 1.06, 0, -L * 0.84);
-            ctx.quadraticCurveTo(W * 0.25, -L * 1.06, W * 0.7, -L);
-            ctx.quadraticCurveTo(W * 1.1, -L * 0.45, 0, 0);
-            ctx.fillStyle = mixColor(look.c0, look.c1, 0.25 + o.v * 0.7, 0.88);
-            ctx.fill();
-            ctx.strokeStyle = mixColor(look.c0, '#000000', 0.2, 0.5); ctx.lineWidth = Math.max(0.4, w * 0.004); ctx.stroke();
-            ctx.strokeStyle = 'rgba(236, 253, 245, 0.35)';
-            ctx.beginPath(); ctx.moveTo(0, -L * 0.05); ctx.lineTo(0, -L * 0.78); ctx.stroke();
+            // a flat ribbon that forks in two (and one arm once more), with rounded tips
+            const L = o.len * 0.82, W = o.wd * 1.5, f = 0.42 + o.v * 0.1, sp = 0.5 + (o.len / w - 0.09) * 6;
+            const ax = Math.sin(sp) * L * 0.55, ay = -L * f - Math.cos(sp) * L * 0.55;
+            const rib = new Path2D();
+            rib.moveTo(0, 0); rib.lineTo(0, -L * f); rib.lineTo(-ax, ay);
+            rib.moveTo(0, -L * f); rib.lineTo(ax, ay);
+            rib.lineTo(ax + L * 0.3, ay - L * 0.12); rib.moveTo(ax, ay); rib.lineTo(ax - L * 0.05, ay - L * 0.3);
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.strokeStyle = mixColor(look.c0, '#000000', 0.25, 0.55); ctx.lineWidth = W * 1.25; ctx.stroke(rib);
+            ctx.strokeStyle = mixColor(look.c0, look.c1, 0.2 + o.v * 0.7, 0.9); ctx.lineWidth = W; ctx.stroke(rib);
+            ctx.strokeStyle = 'rgba(236, 253, 245, 0.28)'; ctx.lineWidth = Math.max(0.4, W * 0.16); ctx.stroke(rib);
             ctx.restore();
           });
           return;
