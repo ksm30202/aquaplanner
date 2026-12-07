@@ -2,7 +2,7 @@
 // Nothing is sent until an ID is filled in below, and never from a local copy, a preview host or a crawler.
 (function () {
   var GTM_ID = '';                  // Google Tag Manager container, if tags are managed there instead (was GTM-PPPNTGG6; one or the other, never both, or visits count twice)
-  var GA_ID = 'G-CHGEPRF3G1';       // Google Analytics 4 measurement ID, used directly
+  var GA_ID = 'G-JL4KKCS6N0';       // Google Analytics 4 measurement ID, used directly
   var NAVER_ID = '8aa2ae0c12f7d0';  // Naver Analytics site ID
   window.sjTrack = function () {};
   try {
