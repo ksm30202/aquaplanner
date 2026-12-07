@@ -7967,7 +7967,7 @@
       function swimStyle(sp) {
         const sh = sp.shape;
         if (['turtle', 'shrimp', 'crayfish', 'snail', 'stingray', 'eel'].includes(sh)) return null;   // these move by their own drawing
-        if (sh === 'weatherloach' || sh === 'loach') return { amp: 0.075, k: 1.25, pow: 1.0, start: 0.12, beat: 1.1 };   // snake-like loaches
+        if (sh === 'weatherloach' || sh === 'loach') return { amp: 0.075, k: 1.25, pow: 1.0, start: 0.12, beat: 1.1, vert: 0.7 };   // snake-like loaches
         if (sh === 'axolotl') return { amp: 0.05, k: 0.7, pow: 1.2, start: 0.35, beat: 0.6 };
         if (sh === 'angel' || sh === 'discus') return { amp: 0.018, k: 0.6, pow: 2.2, start: 0.35, beat: 0.6 };      // tall bodies glide on their fins
         if (sh === 'pleco' || sh === 'cory' || sh === 'puffer') return { amp: 0.035, k: 0.8, pow: 2.0, start: 0.3, beat: 0.9 };
@@ -8191,23 +8191,23 @@
         // a fish beats its tail sideways — towards and away from the viewer. From the side that shows as the back of the body
         // shortening and lengthening (each strip is drawn narrower the more it is turned), with only a slight rise and fall.
         // The stiff front (not turned at all) goes down as one piece.
-        const LAT = 3.0, VERT = 0.28, kk = Math.PI * 2 * st.k, den = 1 - st.start;
-        let xr = w / 2, run1 = -1, runW = 0;
+        const LAT = 7.0, VERT = st.vert ?? 0.3, kk = Math.PI * 2 * st.k, den = 1 - st.start;
+        // neighbouring strips that are turned about as much and sit at the same height go down as one piece
+        let xr = w / 2, r1 = -1, r0 = 0, rW = 0, rQ = 0, rC = 0;
+        const put = () => { if (r1 >= 0) { ctx.drawImage(spr, r0, 0, r1 - r0, OH, xr - rW - 0.35 / S, -h / 2 + rQ, rW + 0.35 / S, h); xr -= rW; r1 = -1; } };
         for (let i = N - 1; i >= 0; i--) {
           const sx0 = Math.floor(i * OW / N), sx1 = Math.floor((i + 1) * OW / N);
           const xl = -w / 2 + (sx0 + sx1) / 2 / S;                       // strip centre, fish frame
           const t = Math.max(0, Math.min(1, (head - xl) / span));        // 0 at the nose → 1 at the tail tip
           const u = Math.max(0, (t - st.start) / den), e = Math.pow(u, st.pow), a = kk * t - ent.phase;
-          const slope = u > 0 ? LAT * amp / span * (st.pow * Math.pow(u, st.pow - 1) / den * Math.sin(a) + e * kk * Math.cos(a)) + bend * 0.5 * t : bend * 0.5 * t;
-          const sc = 1 / Math.sqrt(1 + slope * slope);
-          const dy = VERT * amp * e * Math.sin(a) + bend * len * 0.16 * t * t;
-          const sw = (sx1 - sx0) / S;
-          if (sc > 0.995 && Math.abs(dy) < 0.25 / S) { if (run1 < 0) run1 = sx1; runW += sw; if (i > 0) continue; }
-          if (run1 >= 0) { const s0 = (sc > 0.995 && Math.abs(dy) < 0.25 / S) ? sx0 : sx1; ctx.drawImage(spr, s0, 0, run1 - s0, OH, xr - runW, -h / 2, runW, h); xr -= runW; run1 = -1; runW = 0; if (s0 === sx0) continue; }
-          const dw = sw * sc;
-          ctx.drawImage(spr, sx0, 0, sx1 - sx0, OH, xr - dw - 0.35 / S, -h / 2 + Math.round(dy * S * 2) / (S * 2), dw + 0.35 / S, h);
-          xr -= dw;
+          const slope = (u > 0 ? LAT * amp / span * (st.pow * Math.pow(u, st.pow - 1) / den * Math.sin(a) + e * kk * Math.cos(a)) : 0) + bend * 0.5 * t;
+          const sc = 1 / Math.sqrt(1 + slope * slope), cq = Math.round(sc * 20);
+          const q = Math.round((VERT * amp * e * Math.sin(a) + bend * len * 0.16 * t * t) * S * 2) / (S * 2);
+          if (r1 >= 0 && (cq !== rC || q !== rQ)) put();
+          if (r1 < 0) { r1 = sx1; rW = 0; rQ = q; rC = cq; }
+          r0 = sx0; rW += (sx1 - sx0) / S * sc;
         }
+        put();
       }
 
       function drawFishIllustration(ctx, sp, w, h, phase = 0) {
