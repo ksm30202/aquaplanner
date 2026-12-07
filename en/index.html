@@ -2419,7 +2419,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r187</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r188</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2601,7 +2601,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r187';
+    window.APP_VERSION = '2026.12.02-r188';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -5869,6 +5869,7 @@
         recalcAndRenderAll(true);
         renderSelectionBar();
         historyCheckpoint();
+        state._presetSig = tankSig();
         addLog(L(`${t.icon} ${t.name()} 템플릿 적용`, `${t.icon} ${t.name()} template applied`, `${t.icon} ${t.name()}テンプレートを適用`));
         showToast(L(`${t.icon} ${t.name()} 배치로 바꿨어요 · 물고기·장비는 그대로 · ↶ 로 되돌리기`, `${t.icon} Switched to the ${t.name()} layout · fish & gear unchanged · ↶ to undo`, `${t.icon} ${t.name()}の配置に変更 · 魚・機材はそのまま · ↶ で元に戻す`), 'ok');
       }
@@ -9244,7 +9245,8 @@
         ctx.stroke();
 
         // pectoral & pelvic fans spread at belly level (with a stout leading spine)
-        [[0.3, 0.02, 0.17], [-0.02, -0.15, 0.13]].forEach(([x0, x1, sz]) => {
+        [[0.3, 0.02, 0.17], [-0.02, -0.15, 0.13]].forEach(([x0, x1, sz], fi) => {
+          ctx.save(); ctx.translate(x0 * L, belly); ctx.rotate(Math.sin(phase + fi * 1.4) * 0.09); ctx.translate(-x0 * L, -belly);
           ctx.beginPath();
           ctx.moveTo(x0 * L, belly - 0.01 * L);
           ctx.lineTo(x1 * L, belly + sz * 0.55 * L * fl);
@@ -9257,7 +9259,7 @@
           ctx.beginPath();
           ctx.moveTo(x0 * L, belly - 0.01 * L);
           ctx.lineTo(x1 * L, belly + sz * 0.55 * L * fl);
-          ctx.stroke();
+          ctx.stroke(); ctx.restore();
         });
 
         // ventral sucker mouth
@@ -9315,18 +9317,21 @@
         ctx.fill();
         ctx.restore();
         ctx.fillStyle = finFill(0.72);
+        const sailD = Math.sin(phase - 0.9) * 0.07, sailA = Math.sin(phase - 1.5) * 0.07;   // the sails lean a little behind the body's beat
+        ctx.save(); ctx.transform(1, 0, sailD, 1, sailD * D * 0.42, 0);
         ctx.beginPath();
         ctx.moveTo(0.12 * L, -D * 0.42);
         ctx.quadraticCurveTo(-0.1 * L, -L * 0.75, -0.4 * L, -L * 0.98);
         ctx.quadraticCurveTo(-0.3 * L, -L * 0.45, -0.42 * L, -D * 0.12);
         ctx.closePath();
-        ctx.fill();
+        ctx.fill(); ctx.restore();
+        ctx.save(); ctx.transform(1, 0, -sailA, 1, sailA * D * 0.42, 0);
         ctx.beginPath();
         ctx.moveTo(0.08 * L, D * 0.42);
         ctx.quadraticCurveTo(-0.1 * L, L * 0.75, -0.4 * L, L * 0.98);
         ctx.quadraticCurveTo(-0.3 * L, L * 0.45, -0.42 * L, D * 0.12);
         ctx.closePath();
-        ctx.fill();
+        ctx.fill(); ctx.restore();
         ctx.strokeStyle = finFill(0.85);
         ctx.lineWidth = lw * 1.2;
         ctx.beginPath();
@@ -9361,6 +9366,12 @@
         ctx.strokeStyle = shade(body, -0.5, 0.45);
         ctx.lineWidth = lw;
         ctx.stroke();
+        // gill cover and a clear pectoral fin that rows (angelfish steer and hover with it)
+        ctx.strokeStyle = shade(body, -0.5, 0.35); ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.arc(0.2 * L, -D * 0.02, D * 0.2, -0.9, 0.9); ctx.stroke();
+        ctx.save(); ctx.translate(0.2 * L, D * 0.1); ctx.rotate(0.5 + Math.sin(phase * 2) * 0.35); ctx.scale(1, 0.75 + 0.25 * Math.cos(phase * 2));
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-0.1 * L, -0.07 * L, -0.2 * L, -0.01 * L); ctx.quadraticCurveTo(-0.12 * L, 0.06 * L, 0, 0); ctx.closePath();
+        ctx.fillStyle = finFill(0.4); ctx.fill(); ctx.strokeStyle = finFill(0.7); ctx.lineWidth = lw * 0.7; ctx.stroke(); ctx.restore();
         drawFishEye(ctx, 0.33 * L, -D * 0.12, Math.max(0.9, L * 0.05), '#dc2626');
       }
 
@@ -14924,6 +14935,38 @@
         });
         return out;
       }
+      // what the tank holds, in short: used to tell whether the visitor changed anything since a setup or template was applied
+      function tankSig() {
+        const it = (a) => (a || []).map(x => [x.id, x.size, Math.round((x.nx || 0) * 100)].join(':')).sort().join(',');
+        return [state.tankPresetId, state.substrateId, (state.selectedFilterIds || []).join('+'), Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([k, n]) => k + n).sort().join(','), it(state.plantItems), it(state.hardscapeItems)].join('|');
+      }
+      // a recommended setup / layout template replaces the tank (and so the auto-saved one): ask first when it holds the visitor's own work
+      function confirmReplace(kind, go) {
+        const own = kind === 'layout' ? (state.plantItems.length || state.hardscapeItems.length) : !isTankEmpty();
+        if (!own || state._presetSig === tankSig()) { go(); return; }
+        const old = document.getElementById('replaceConfirm'); if (old) old.remove();
+        const bd = document.createElement('div'); bd.id = 'replaceConfirm'; bd.setAttribute('role', 'alertdialog'); bd.setAttribute('aria-modal', 'true');
+        bd.style.cssText = 'position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.55)';
+        const card = document.createElement('div');
+        card.style.cssText = 'max-width:420px;width:100%;box-sizing:border-box;padding:18px 16px 14px;border-radius:16px;background:#0f172a;color:#f8fafc;font-size:15px;line-height:1.5;box-shadow:0 12px 36px rgba(0,0,0,.45);word-break:keep-all';
+        const h = document.createElement('div'); h.style.cssText = 'font-weight:800;font-size:16px;margin-bottom:6px';
+        h.textContent = kind === 'layout' ? L('⚠️ 지금 레이아웃이 바뀌어요', '⚠️ This replaces your layout', '⚠️ 今のレイアウトが置き換わります') : L('⚠️ 지금 어항이 바뀌어요', '⚠️ This replaces your tank', '⚠️ 今の水槽が置き換わります');
+        const t = document.createElement('div'); t.id = 'replaceConfirmText';
+        t.textContent = kind === 'layout'
+          ? L('지금 심어 둔 수초와 돌·유목 배치가 이 구도로 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 물고기와 장비는 그대로예요. 적용한 뒤 ↶ 로 되돌릴 수 있어요.', 'The plants, rocks and wood you placed are replaced by this layout, and so is the auto-saved tank. Fish and equipment stay. You can undo with ↶ afterwards.', '植えた水草と石・流木の配置がこの構図に置き換わり、自動保存された水槽も一緒に変わります。魚と機材はそのままです。適用後は ↶ で元に戻せます。')
+          : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
+        const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap';
+        const no = document.createElement('button'); no.type = 'button'; no.dataset.rc = 'no'; no.textContent = L('취소', 'Cancel', 'キャンセル');
+        no.style.cssText = 'border:1px solid #475569;border-radius:10px;padding:9px 14px;background:transparent;color:#e2e8f0;font-size:14px;font-weight:700;cursor:pointer';
+        const yes = document.createElement('button'); yes.type = 'button'; yes.dataset.rc = 'yes'; yes.textContent = L('바꾸기', 'Replace', '置き換える');
+        yes.style.cssText = 'border:0;border-radius:10px;padding:9px 14px;background:#f59e0b;color:#1c1917;font-size:14px;font-weight:800;cursor:pointer';
+        const close = () => { bd.remove(); document.removeEventListener('keydown', onKey, true); };
+        const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+        no.addEventListener('click', close); yes.addEventListener('click', () => { close(); go(); });
+        bd.addEventListener('click', (e) => { if (e.target === bd) close(); });
+        document.addEventListener('keydown', onKey, true);
+        row.append(no, yes); card.append(h, t, row); bd.appendChild(card); document.body.appendChild(bd); no.focus();
+      }
       function applySetupPreset(id, quiet) {
         if (!quiet) window.sjTrack?.('preset_apply', { preset: String(id) });
         const p = SETUP_PRESETS.find(x => x.id === id);
@@ -14952,6 +14995,7 @@
         recalcAndRenderAll(true);
         renderSelectionBar();
         historyCheckpoint();
+        state._presetSig = tankSig();
         document.getElementById('presetModal').classList.remove('open');
         if (quiet) return;   // the example tank of a first visit: shown without a word
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -17750,7 +17794,7 @@
         const pickPhoto = () => { const inp = document.getElementById('inpPhoto'); inp.value = ''; inp.click(); };
         document.getElementById('presetModal').addEventListener('click', (e) => {
           const a = e.target.closest('[data-preset-apply]');
-          if (a) { applySetupPreset(a.dataset.presetApply); return; }
+          if (a) { const pid = a.dataset.presetApply; confirmReplace('tank', () => applySetupPreset(pid)); return; }
           const gb = e.target.closest('[data-preset-group]');
           if (gb) { presetGroup = gb.dataset.presetGroup; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
           const lvb = e.target.closest('[data-preset-level]');
@@ -17772,7 +17816,7 @@
             adv.it.nx = adv.line;
             state.selectedUid = adv.it.uid;
             recalcAndRenderAll(true); renderSelectionBar(); historyCheckpoint();
-          } else if (tp) applyScapeTemplate(tp.dataset.scapeTpl);
+          } else if (tp) { const tid = tp.dataset.scapeTpl; confirmReplace('layout', () => applyScapeTemplate(tid)); }
         });
         document.getElementById('btnPhoto').addEventListener('click', () => {
           let skip = false;
