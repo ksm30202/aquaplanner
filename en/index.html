@@ -2483,7 +2483,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r194</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r195</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2671,7 +2671,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r194';
+    window.APP_VERSION = '2026.12.02-r195';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3787,6 +3787,7 @@
         let totalAnimals = 0;
         let totalBioLoad = 0;
         let totalBioLoadAdult = 0;
+        let stockNow = 0, stockAdult = 0;   // the same animals on the stocking-advice scale
         let hasPredator = false;
         let hasSmallPrey = false;
         let hasAxolotl = false;
@@ -3798,8 +3799,8 @@
           const sp = SPECIES.find(s => s.id === sid);
           if (!sp) return;
           totalAnimals += count;
-          for (let i = 0; i < count; i++) { const f = fishSizeFrac(sp, state.fishAge?.[`${sid}_${i}`]); totalBioLoad += sp.bioLoad * Math.max(0.03, f * f); }
-          totalBioLoadAdult += sp.bioLoad * count;
+          for (let i = 0; i < count; i++) { const f = fishSizeFrac(sp, state.fishAge?.[`${sid}_${i}`]); totalBioLoad += sp.bioLoad * Math.max(0.03, f * f); stockNow += stockLoad(sp) * Math.max(0.03, f * f); }
+          totalBioLoadAdult += sp.bioLoad * count; stockAdult += stockLoad(sp) * count;
           if (sp.diet === 'carnivore' && sp.sizeCm >= 10) hasPredator = true;
           if (sp.sizeCm <= 4.5 && (sp.cat === 'tropical' || sp.cat === 'shrimp' || sp.id === 'kr_medaka')) hasSmallPrey = true;
           if (sp.cat === 'axolotl') hasAxolotl = true;
@@ -3810,8 +3811,8 @@
         const effectiveCapacity = Math.max(3, stockRoomWater(netL) + Math.min(bioCapacity * 0.45, stockRoomFilterMax(netL)));
         // the water-quality model keeps its own scale (mulm, filter clogging): tightening the stocking advice must not make a well-kept tank dirtier
         const simCapacity = Math.max(8, netL * 0.48 + bioCapacity * 0.55);
-        const stockingPct = Math.round((totalBioLoad / effectiveCapacity) * 100);
-        const stockingPctAdult = Math.round((totalBioLoadAdult / effectiveCapacity) * 100);
+        const stockingPct = Math.round((stockNow / effectiveCapacity) * 100);
+        const stockingPctAdult = Math.round((stockAdult / effectiveCapacity) * 100);
 
         // in real time the light follows its timer (on 09:00–17:00), so a night visit shows the tank after lights-out
         const lh = lightHourAt(tankHours());
@@ -4094,6 +4095,7 @@
           monthlyKwh: Number(monthlyKwh.toFixed(1)),
           totalAnimals,
           totalBioLoad: Number(totalBioLoad.toFixed(2)),
+          stockLoad: Number(stockNow.toFixed(2)),
           stockingPct,
           stockingPctAdult,
           waveLph,
@@ -4274,7 +4276,7 @@
         }
 
         const cap = c.effectiveCapacity || 1;
-        const after = Math.round(((c.totalBioLoad + sp.bioLoad) / cap) * 100);
+        const after = Math.round((((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp)) / cap) * 100);
         if (after > 110) add('bad', L(`1마리 추가 시 수용률 ${after}% (과밀)`, `Stocking ${after}% after adding one`, `1匹追加で収容率 ${after}%（過密）`));
         else if (after > 100) add('warn', L(`1마리 추가 시 수용률 ${after}%`, `Stocking ${after}% after adding one`, `1匹追加で収容率 ${after}%`));
 
@@ -4323,6 +4325,8 @@
       }
 
       // room for animals: water volume (counted less below 40 L, where water swings fast) plus filtration (up to 0.3 per litre)
+      // room an animal takes in the stocking advice: a 14 cm goldfish dirties the water far more than four 3.5 cm tetras, so load grows faster than length (up to x7.5)
+      function stockLoad(sp) { return sp.bioLoad * Math.max(1, Math.min(7.5, Math.pow((sp.sizeCm || 0) / 8, 1.9))) * (sp.shape === 'goldfish' ? 1.6 : 1); }   // goldfish and crucians are especially messy
       function stockRoomWater(netL) { return netL * 0.38 * Math.max(0.55, Math.min(1, 0.55 + netL / 90)); }
       function stockRoomFilterMax(netL) { return netL * 0.3; }
       function bioNeed(totalLoad, level) {
@@ -4349,7 +4353,7 @@
           const n = flowNeed(sp.flowPref === 'high' ? 6 : 5);
           if (n) needs.push(n);
         }
-        if ((c.totalBioLoad + sp.bioLoad) / (c.effectiveCapacity || 1) > 1.0) needs.push(bioNeed(c.totalBioLoad + sp.bioLoad, 'warn'));
+        if (((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp)) / (c.effectiveCapacity || 1) > 1.0) needs.push(bioNeed((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp), 'warn'));
         if ((sp.cat === 'axolotl' || isBottomDwellerSp(sp)) && sub.id === 'gravel') {
           needs.push({ level: sp.cat === 'axolotl' ? 'bad' : 'warn', text: L('바닥재 교체 → 강모래/슈가샌드', 'Switch substrate → River/Sugar Sand', '底床変更 → 川砂・シュガーサンド'), action: { kind: 'substrate', id: 'river_sand' } });
         }
@@ -4378,7 +4382,7 @@
           const n = flowNeed(5);
           if (n) gaps.push({ ...n, text: L(`순환 ${c.turnover}회/h로 부족 (권장 4~10회) · `, `Turnover ${c.turnover}x/h is low (4–10x) · `, `循環 ${c.turnover}回/hで不足（4〜10回推奨）· `) + n.text });
         }
-        if (c.stockingPct > 100) gaps.push(bioNeed(c.totalBioLoad, 'bad'));
+        if (c.stockingPct > 100) gaps.push(bioNeed(c.stockLoad ?? c.totalBioLoad, 'bad'));
 
         const outTemp = stock.filter(o => c.temp < o.sp.temp[0] || c.temp > o.sp.temp[1]);
         if (outTemp.length) {
@@ -5463,7 +5467,7 @@
           if (!sp || count <= 0) return;
           for (let i = 0; i < count; i++) {
             const f = adult ? 1 : fishSizeFrac(sp, fishAgeOf(`${sid}_${i}`, days));
-            load += sp.bioLoad * Math.max(0.25, f * f);
+            load += stockLoad(sp) * Math.max(0.25, f * f);
           }
         });
         return Math.round((load / Math.max(3, state.computed.effectiveCapacity || 8)) * 100);
