@@ -1531,6 +1531,7 @@
     .care-note { color: var(--muted); font-size: 12px; line-height: 1.45; }
     .care-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(148, 163, 184, 0.08); }
     .care-row .care-last { grid-column: 1 / -1; color: var(--muted); font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .care-sug { grid-column: 1 / -1; font-size: 12px; line-height: 1.5; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .care-row .care-last label { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; }
     .care-row .care-last select { width: auto; }
     .care-row select, .care-add input { font: inherit; font-size: 12px; padding: 4px 6px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.4); background: transparent; color: inherit; }
@@ -2491,7 +2492,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r197</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r198</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2679,7 +2680,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r197';
+    window.APP_VERSION = '2026.12.02-r198';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -8530,6 +8531,10 @@
           ctx.beginPath(); ctx.arc(-TL * 0.5, -H * 0.24, TL * 0.13, 0, Math.PI * 2); ctx.fillStyle = '#fbbf24'; ctx.fill();
           ctx.beginPath(); ctx.arc(-TL * 0.5, -H * 0.24, TL * 0.075, 0, Math.PI * 2); ctx.fillStyle = '#0c0a09'; ctx.fill();
         }
+        if (pattern === 'hockey') {   // penguin tetra: the body line carries on down the lower lobe, widening toward its tip
+          ctx.fillStyle = 'rgba(10, 10, 15, 0.92)';
+          ctx.beginPath(); ctx.moveTo(TL * 0.1, -D * 0.02); ctx.lineTo(TL * 0.1, D * 0.14); ctx.lineTo(-TL * 1.02, H * 0.56); ctx.lineTo(-TL * 1.02, H * 0.2); ctx.closePath(); ctx.fill();
+        }
         if (pattern === 'rummy') {
           ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
           [-1, 0, 1].forEach(k => {
@@ -9099,7 +9104,7 @@
             break;
           case 'hockey':
             ctx.save(); ctx.strokeStyle = 'rgba(10, 10, 15, 0.92)'; ctx.lineWidth = D * 0.16; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(0.1 * L, 0); ctx.lineTo(pX, 0); ctx.lineTo(pX - 0.2 * L, D * 0.45); ctx.stroke(); ctx.restore();
+            ctx.beginPath(); ctx.moveTo(0.1 * L, -D * 0.02); ctx.lineTo(pX - 0.04 * L, pd * 0.06); ctx.stroke(); ctx.restore();
             break;
           case 'headtail':
             [[0.3 * L, -D * 0.3, 0.06], [pX + 0.06 * L, -D * 0.12, 0.07]].forEach(([x, y, r]) => { const rg = ctx.createRadialGradient(x, y, 0, x, y, L * r); rg.addColorStop(0, 'rgba(251, 146, 60, 0.95)'); rg.addColorStop(1, 'rgba(251, 146, 60, 0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, L * r, 0, Math.PI * 2); ctx.fill(); });
@@ -17993,6 +17998,12 @@
         return { every, last: last.d, ago, left, tone: left < 0 ? 'late' : left <= 1 ? 'due' : 'ok',
           chip: left < 0 ? L(`${-left}일 지남`, `${-left} d overdue`, `${-left}日超過`) : left === 0 ? L('오늘 할 날', 'due today', '今日が予定日') : L(`${left}일 남음`, `${left} d left`, `あと${left}日`) };
       }
+      // a suggested interval from the tank laid out on screen: the fuller it is once the animals are grown, the shorter the interval
+      function careSuggest(k) {
+        const p = isTankEmpty() ? 0 : Number((state.computed || {}).stockingPctAdult);
+        if (!(p > 0)) return null;
+        return { pct: Math.round(p), every: k === 'wc' ? (p > 100 ? 3 : p > 80 ? 5 : p > 40 ? 7 : 10) : (p > 100 ? 21 : p > 50 ? 30 : 45) };
+      }
       function renderCare() {
         const el = document.getElementById('careCard'); if (!el) return;
         const c = careLoad(), esc = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -18006,7 +18017,8 @@
             <div class="care-note">${L('실제 어항에서 한 일을 기록하면 다음 할 날을 알려드려요. 이 기기에만 저장되고, 추천 세팅이나 레이아웃을 바꿔도 지워지지 않아요.', 'Log what you did on your real tank and see when it is due next. Kept on this device only; applying a setup or changing the layout does not erase it.', '実際の水槽でしたことを記録すると、次の予定日が分かります。この端末だけに保存され、おすすめセットやレイアウトを変えても消えません。')}</div>
             ${st.map(([t, x]) => `<div class="care-row" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn" data-care-done="${t.k}">${L('오늘 했어요', 'Done today', '今日やりました')}</button>
               <div class="care-last">${x.last ? `<span>${L('마지막', 'Last', '前回')}: ${ago(x.ago)} (${x.last.slice(5).replace('-', '/')})</span><span class="care-chip ${x.tone}">${x.chip}</span>` : `<span>${L('아직 기록이 없어요', 'No record yet', 'まだ記録がありません')}</span>`}
-                <label>${L('주기', 'Every', '間隔')} <select data-care-every="${t.k}">${t.opts.map(n => `<option value="${n}" ${n === x.every ? 'selected' : ''}>${L(`${n}일`, `${n} d`, `${n}日`)}</option>`).join('')}</select></label></div></div>`).join('')}
+                <label>${L('주기', 'Every', '間隔')} <select data-care-every="${t.k}">${t.opts.map(n => `<option value="${n}" ${n === x.every ? 'selected' : ''}>${L(`${n}일`, `${n} d`, `${n}日`)}</option>`).join('')}</select></label></div>
+              ${(() => { const g = careSuggest(t.k); return g && g.every !== x.every ? `<div class="care-sug" data-care-sug-row="${t.k}">💡 ${L(`화면의 어항과 같다면(다 자랐을 때 수용률 ${g.pct}%) ${g.every}일마다를 추천해요`, `If your tank is like the one on screen (${g.pct}% stocked when grown), every ${g.every} d is suggested`, `画面の水槽と同じなら（成長時の収容率${g.pct}%）${g.every}日ごとがおすすめです`)} <button type="button" class="care-btn" data-care-sug="${t.k}" data-v="${g.every}">${L('적용', 'Use', '適用')}</button></div>` : ''; })()}</div>`).join('')}
             <form class="care-add" data-care-form="1"><input id="careNote" type="text" maxlength="80" placeholder="${L('수질 측정·메모 (예: pH 6.8, NO₃ 10)', 'Test result or note (e.g. pH 6.8, NO₃ 10)', '水質測定・メモ（例: pH 6.8、NO₃ 10）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${L('기록', 'Add', '記録')}</button></form>
             ${c.log.length ? `<div class="care-log">${shown.map((e) => `<div><time>${esc(e.d.slice(5).replace('-', '/'))}</time><span>${e.k === 'note' ? '📝 ' + esc(e.v || '') : kindName[e.k] || esc(e.k)}</span><button type="button" data-care-del="${c.log.indexOf(e)}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>`).join('')}</div>` : ''}
             ${c.log.length > 5 && el.dataset.all !== '1' ? `<button type="button" class="care-btn" data-care-all="1" style="justify-self:start">${L(`기록 ${c.log.length}개 모두 보기`, `Show all ${c.log.length} entries`, `記録${c.log.length}件をすべて表示`)}</button>` : ''}
@@ -18020,8 +18032,10 @@
           if (done) { const k = done.dataset.careDone, c = careLoad(); if (c.log.some(x => x.k === k && x.d === careToday())) { showToast(L('오늘은 이미 기록했어요', 'Already logged today', '今日はすでに記録済みです')); return; } add(k); window.sjTrack?.('care_log', { kind: k }); showToast(L('✅ 기록했어요', '✅ Logged', '✅ 記録しました'), 'ok'); }
           else if (del) { const c = careLoad(); c.log.splice(Number(del.dataset.careDel), 1); careSave(c); renderCare(); }
           else if (e.target.closest('[data-care-all]')) { el.dataset.all = '1'; renderCare(); }
+          else if (e.target.closest('[data-care-sug]')) { const b = e.target.closest('[data-care-sug]'), c = careLoad(); c.every[b.dataset.careSug] = Number(b.dataset.v); careSave(c); window.sjTrack?.('care_suggest', { kind: b.dataset.careSug }); renderCare(); }
         });
         el.addEventListener('change', (e) => { const k = e.target.dataset && e.target.dataset.careEvery; if (!k) return; const c = careLoad(); c.every[k] = Number(e.target.value); careSave(c); renderCare(); });
+        el.addEventListener('toggle', () => { if (el.open) renderCare(); });   // the tank on screen may have changed since the notebook was last drawn
         el.addEventListener('submit', (e) => { e.preventDefault(); const inp = document.getElementById('careNote'), v = (inp.value || '').trim().slice(0, 80); if (!v) return; add('note', v); window.sjTrack?.('care_log', { kind: 'note' }); });
         renderCare();
       }
