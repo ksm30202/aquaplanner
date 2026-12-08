@@ -2504,7 +2504,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r212</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r213</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2692,7 +2692,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r212';
+    window.APP_VERSION = '2026.12.02-r213';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7726,6 +7726,7 @@
         tr_harlequin: ['#e0a184', '#e2674a'], tr_rosy_barb: ['#e0564f', '#e8776f'], tr_neon_rainbow: ['#4fa8f0', '#f1b3ae'], tr_sparkling_gourami: ['#b89a78', '#a9c9c4'],
         tr_ramirezi: ['#b7cfe0', '#efc08f'], tr_bolivian_ram: ['#cdb574', '#e7a9a0'], tr_apisto_cacatuoides: ['#b9ad96', '#f0752a'], tr_apisto_agassizii: ['#d6b760', '#f08a3c'],
         tr_kribensis: ['#d9c68c', '#c9486a'], tr_demasoni: ['#3f7be8', '#16204a'], tr_red_zebra: ['#f0782a', '#f0782a'],
+        tr_dwarf_gourami: ['#6fa8e8', '#86b9ea'], tr_chocolate_gourami: ['#6b3a22', '#80502f'], tr_pearl_gourami: ['#b9a88c', '#cdbf9f'],
         tr_hillstream: ['#c9a85a', '#d9c38a'], tr_yoyo: ['#d9d2b4', '#d8d2bc'], tr_odessa_barb: ['#6a6f68', '#c9c94a']
       };
       SPECIES.forEach(sp => { const c = FISH_RECOLOR[sp.id]; if (c) { sp.color = c[0]; sp.finColor = c[1]; } });
@@ -7771,7 +7772,7 @@
         guppy:      { depth: 0.27, belly: 1.08, tail: 'delta', tailLen: 0.45, dorsal: 0.42, anal: 0.25, dorsalDx: -0.12 },
         platy:      { depth: 0.40, belly: 1.05, tail: 'round', tailLen: 0.22, dorsal: 0.36, anal: 0.28 },
         swordtail:  { depth: 0.32, belly: 1.0, tail: 'sword', tailLen: 0.24, dorsal: 0.45, anal: 0.3 },
-        betta:      { depth: 0.30, belly: 1.0, tail: 'halfmoon', tailLen: 0.55, dorsal: 1.1, anal: 1.25, dorsalLong: true, analLong: true },
+        betta:      { depth: 0.30, belly: 1.0, tail: 'halfmoon', tailLen: 0.55, dorsal: 1.1, anal: 1.25, dorsalLong: true, analLong: true, dorsalStart: -0.04, longPelvic: true },
         gourami:    { depth: 0.46, belly: 1.0, tail: 'round', tailLen: 0.24, dorsal: 0.45, anal: 0.55, analLong: true, feelers: true },
         cichlid:    { depth: 0.38, belly: 1.0, tail: 'round', tailLen: 0.24, dorsal: 0.6, anal: 0.55, dorsalLong: true },
         perch:      { depth: 0.34, belly: 1.0, tail: 'round', tailLen: 0.22, dorsal: 0.6, anal: 0.45, dorsalLong: true, bigMouth: true },
@@ -7948,6 +7949,12 @@
         tr_yoyo: { pat: 'yoyo', tailBands: 2 },
         tr_dwarf_chain_loach: { pat: 'chain' },
         tr_pygmy_cory: { pat: 'pygmy', clearFins: true, prof: { dorsal: 0.4 } },
+        // gouramis (r213): Trichogaster has long-based dorsal and anal fins; Trichopodus a small dorsal set well back and a very long anal fin
+        tr_dwarf_gourami: { pat: 'gourami_faint', dorsalEdge: '#e0603a', analEdge: '#e0603a', prof: { dorsalLong: true, dorsalStart: 0.12, dorsal: 0.26, anal: 0.36 } },
+        tr_honey_gourami: { prof: { dorsalLong: true, dorsalStart: 0.12, dorsal: 0.26, anal: 0.36 } },
+        tr_pearl_gourami: { pat: 'pearlg', tailSpots: '#f5f5f0', finPearls: true, prof: { dorsal: 0.3, dorsalDx: -0.1, dorsalW: 0.9, anal: 0.62 } },
+        tr_blue_gourami: { prof: { dorsal: 0.26, dorsalDx: -0.14, dorsalW: 0.8, anal: 0.56 } },
+        tr_chocolate_gourami: { pat: 'choco2', prof: { dorsalLong: true, dorsalStart: -0.02, dorsal: 0.2, anal: 0.4 } },
         // dwarf cichlids and mbuna, checked against reference photos (r211)
         tr_ramirezi: { pat: 'ram2', crestLen: 0.58, dorsalEdge: '#ef4444', fins: { pelvic: '#e2574c' } },
         tr_bolivian_ram: { pat: 'bolivian2', fins: { dorsal: '#d9c9a0', tail: '#e2d6b4', anal: '#e7a9a0', pelvic: '#e2574c' } },
@@ -8801,6 +8808,9 @@
           if (tr.dorsalTip) { ctx.fillStyle = tr.dorsalTip; ctx.fillRect(-L, -D * 0.5 - hh * 2, L * 2, hh * 2 - hh * 0.74); }
           ctx.restore();
         }
+        if (tr.finPearls) { const hh = D * prof.dorsal; ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+          for (let r = 0; r < 3; r++) for (let k = 0; k < 8; k++) { ctx.beginPath(); ctx.arc(0.1 * L - k * 0.04 * L - r * 0.015 * L, -D * 0.5 - hh * (0.18 + 0.27 * r), Math.max(0.5, L * 0.006), 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore(); }
         if (tr.finBlotch && sp._sex !== 'f') {
           const hh = D * prof.dorsal; ctx.save(); ctx.clip(); ctx.fillStyle = tr.finBlotch;
           for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.ellipse(0.02 * L - k * 0.068 * L, -D * 0.5 - hh * (0.3 + (k % 2) * 0.22), 0.016 * L, hh * 0.13, -0.5, 0, Math.PI * 2); ctx.fill(); }
@@ -8873,9 +8883,14 @@
         if (SWIM.warp) { ctx.translate(0.11 * L, D * 0.45 * b); ctx.rotate((1 - finIdle) * 0.28 + Math.sin(phase * 2 + 1.2) * (0.08 + 0.14 * finIdle)); ctx.translate(-0.11 * L, -D * 0.45 * b); }   // pelvic fins flutter; folded back at speed
         if (!prof.noPelvic) {
         ctx.beginPath();
+        if (prof.longPelvic) {   // bettas: long narrow ventral fins hanging under the chest
+          ctx.moveTo(0.22 * L, D * 0.44 * b);
+          ctx.quadraticCurveTo(0.12 * L, D * (0.5 * b + 0.5), 0.0 * L, D * (0.5 * b + 1.0));
+          ctx.quadraticCurveTo(0.1 * L, D * (0.5 * b + 0.3), 0.15 * L, D * 0.46 * b);
+        } else {
         ctx.moveTo(0.18 * L, D * 0.44 * b);
         ctx.lineTo(0.06 * L, D * (0.5 * b + 0.32));
-        ctx.lineTo(0.03 * L, D * 0.46 * b);
+        ctx.lineTo(0.03 * L, D * 0.46 * b); }
         ctx.closePath();
         fillFin(0.7, finOf('pelvic')); }
         ctx.restore();
@@ -9564,6 +9579,21 @@
             break; }
           case 'bands6':   // demasoni: six broad near-black bars as wide as the blue between them
             bars([0.31, 0.19, 0.07, -0.05, -0.17, -0.29, -0.41], 0.062, 'rgba(14, 19, 52, 0.92)');
+            break;
+          case 'gourami_faint':   // powder-blue dwarf gourami: the red slanting lines are only just visible
+            ctx.fillStyle = 'rgba(224, 96, 58, 0.2)';
+            for (let i = 0; i < 9; i++) { const x = 0.32 * L - i * 0.09 * L; ctx.beginPath(); ctx.moveTo(x, -D * 0.6); ctx.lineTo(x + 0.018 * L, -D * 0.6); ctx.lineTo(x - 0.077 * L, D * 0.6); ctx.lineTo(x - 0.095 * L, D * 0.6); ctx.fill(); }
+            break;
+          case 'pearlg': {   // pearl gourami: small pearl spots all over, a black zig-zag line from the mouth through the eye to a spot at the tail base
+            const og = ctx.createRadialGradient(0.26 * L, D * 0.34, 0, 0.26 * L, D * 0.34, 0.2 * L); og.addColorStop(0, 'rgba(232, 116, 42, 0.6)'); og.addColorStop(1, 'rgba(232, 116, 42, 0)');
+            rect(nx, pX, -D, D, og);
+            dots(130, 'rgba(248, 250, 252, 0.85)', 0.005, 0.009);
+            ctx.strokeStyle = 'rgba(24, 24, 27, 0.8)'; ctx.lineWidth = Math.max(0.8, D * 0.05); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(nx - 0.01 * L, D * 0.04);
+            for (let i = 1; i <= 16; i++) ctx.lineTo(nx - i * (0.9 * L / 16), D * (i % 2 ? -0.035 : 0.035));
+            ctx.stroke(); blob(pX + 0.05 * L, 0, 0.022 * L, D * 0.07, 0, 'rgba(24, 24, 27, 0.85)');
+            break; }
+          case 'choco2':   // chocolate gourami: a few cream bars of uneven width, some of them broken off
+            [[0.25, 0.022, -0.5, 0.5], [0.07, 0.045, -0.5, 0.5], [-0.1, 0.03, -0.5, 0.12], [-0.24, 0.04, -0.2, 0.5], [-0.4, 0.05, -0.3, 0.3]].forEach(([x, w, y0, y1]) => rect((x - w / 2) * L, (x + w / 2) * L, D * y0, D * y1, 'rgba(236, 220, 168, 0.85)'));
             break;
           case 'flag':
             for (let row = -2; row <= 2; row++) for (let x = 0.28 * L; x > pX; x -= 0.06 * L) {
