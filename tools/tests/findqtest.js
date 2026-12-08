@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const S = process.argv[2];
     const tap = async (q, v) => { await p.evaluate(([q, v]) => document.querySelector(`#findModal [data-find-q="${q}"][data-find-v="${v}"]`).click(), [q, v]); await p.waitForTimeout(120); };
     const grp = async (k) => { await p.evaluate((k) => document.querySelector(`#findModal [data-find-group="${k}"]`).click(), k); await p.waitForTimeout(200); };
     let a = await st();
-    ok(`${lang}: five optional questions with 18 answers, nothing chosen, no candidates yet`, a.qs === 5 && a.chips === 18 && a.on.length === 0 && a.ids.length === 0 && !/undefined/.test(a.txt) && a.fit && a.sw, JSON.stringify([a.qs, a.chips, a.fit, a.sw]));
+    ok(`${lang}: six optional questions with 21 answers, nothing chosen, no candidates yet`, a.qs === 6 && a.chips === 21 && a.on.length === 0 && a.ids.length === 0 && !/undefined/.test(a.txt) && a.fit && a.sw, JSON.stringify([a.qs, a.chips, a.fit, a.sw]));
     // questions alone: best twelve of all 61
     await tap('barb', '2'); await tap('pat', 'b'); await tap('hab', 'r'); await tap('sys', 'n'); a = await st();
     ok(`${lang}: questions alone show the twelve best of all 64, best first`, a.ids.length === 12 && a.n.every((x, i) => i === 0 || a.out[i - 1] !== a.out[i] || x <= a.n[i - 1]) && a.on.length === 4 && !a.warn, JSON.stringify([a.ids, a.n]));
