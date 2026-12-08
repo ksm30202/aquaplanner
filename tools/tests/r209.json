@@ -1,0 +1,3 @@
+{"ko": ["👁️ 물고기 눈 크기 조정 — 눈이 몸길이에 고정 비율로 그려져 미꾸리·종개·모래무지·메기처럼 몸이 낮은 종은 눈이 머리보다 커 보이고 뒤로 밀리던 문제 수정. 이제 머리 높이에 맞춰 크기를 정하고, 기본 크기도 조금 줄임", "🐟 지느러미 테두리 색 띠를 더 가늘게 — 꼬리·등·뒷지느러미의 색 테두리가 지느러미에서 떨어진 선처럼 보이던 종(볼리비안 램 등) 정리"],
+ "en": ["👁️ Fish eye size — eyes were a fixed share of body length, so low-bodied fish (loaches, gudgeons, catfish) had eyes too big for the head, pushed backward. Eye size now follows head height, and the default is a little smaller", "🐟 Thinner coloured fin margins — tail, dorsal and anal margins no longer read as lines detached from the fin (Bolivian ram and others)"],
+ "ja": ["👁️ 魚の目の大きさを調整 — 目が体長に対する固定比だったため、ドジョウ・カマツカ・ナマズなど体高の低い種で目が頭より大きく見え、後ろにずれていた問題を修正。頭の高さに合わせて大きさを決め、基本サイズも少し小さく", "🐟 ひれの縁の色帯をさらに細く — 尾・背・しりびれの色の縁がひれから離れた線に見えていた種（ボリビアンラムなど）を整理"]}

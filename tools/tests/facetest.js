@@ -18,8 +18,9 @@ const { chromium } = require('playwright'); const S = process.argv[2];
   ok('each of them now looks different from before', same.length === 0, same.join());
   const sameSmall = tr.filter(id => O[id] && N[id].small === O[id].small);
   ok('nearly all are told apart at tank size too', sameSmall.length <= 6, sameSmall.join());
+  // r210: bodies follow measured depth, so a slender fish (pencilfish 0.34 → 0.20) covers fewer pixels on purpose
   // since r178/r179 colours and head outlines changed for many plain species too: they must still fill a sensible part of the frame
-  const odd = plain.filter(id => O[id] && (N[id].bign < O[id].bign * 0.6 || N[id].bign > O[id].bign * 1.5));
+  const odd = plain.filter(id => O[id] && (N[id].bign < O[id].bign * 0.5 || N[id].bign > O[id].bign * 1.5));
   ok('species without traits keep about the same drawn size as before', odd.length === 0, odd.slice(0, 12).join());
   const cut = tr.filter(id => N[id].bigedge > (O[id] ? O[id].bigedge : 0) + 6);
   ok('no drawing runs off its frame', cut.length === 0, cut.map(id => id + ':' + N[id].bigedge).join());
