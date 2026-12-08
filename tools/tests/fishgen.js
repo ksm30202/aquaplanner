@@ -65,7 +65,8 @@ const CSS = '.ft{width:100%;border-collapse:collapse;font-size:.92rem}.ft th,.ft
       const res = {};
       for (const id of ids) { const A = sp(id); const tanks = [];
         for (const tk of ['tank30', 'tank45', 'tank60', 'tank90', 'tank120']) { const K = __TP.find(x => x.id === tk); __S.tankPresetId = tk; let best = 0;
-          const fits = K.w >= A.sizeCm * 4.5 && (A.shape !== 'angel' || K.h >= 45);   // room to swim; angelfish need height
+          __S.stockCounts = { [id]: 1 }; __R(); const small = __compat(A).reasons.some(x => x.level === 'bad' && /수조가 작음|Tank too small|水槽が小さい/.test(x.text));   // the simulator's own tank-length check (recommended minimum per species)
+          const fits = !small && K.w >= A.sizeCm * 4.5 && (A.shape !== 'angel' || K.h >= 45);   // room to swim; angelfish need height
           if (fits) for (let n = 1; n <= 300; n++) { __S.stockCounts = { [id]: n }; __R(); if ((__S.computed.stockingPctAdult ?? __S.computed.stockingPct) > 60) break; best = n; }
           tanks.push({ w: K.w, d: K.d, h: K.h, liters: Math.round(K.w * K.d * K.h / 1000 * 0.9), n: best }); }
         __S.tankPresetId = 'tank120'; const good = [], bad = [];
