@@ -2504,7 +2504,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r219</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r220</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2692,7 +2692,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r219';
+    window.APP_VERSION = '2026.12.02-r220';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7922,7 +7922,7 @@
         kr_spiny_bitterling: { analEdge: '#f8fafc' },
         kr_opsariichthys: { pat: '', fins: { dorsal: '#8d99a3' } },
         kr_catfish: { prof: { dorsal: 0.16, dorsalDx: 0.22, dorsalW: 0.4 } },
-        kr_paradise_fish: { iris: '#c9a04a', upperIris: null, dorsalEdge: '#bfe0e6', analEdge: '#bfe0e6', tailSpots: '#9fd3e0', prof: { dorsalLong: true, dorsal: 0.32, anal: 0.4, depth: 0.4 } },
+        kr_paradise_fish: { iris: '#c9a04a', upperIris: null, pat: 'paradise', dorsalEdge: '#bfe0e6', analEdge: '#bfe0e6', tailSpots: '#9fd3e0', prof: { dorsalLong: true, trail: 0.12, dorsal: 0.34, anal: 0.4, depth: 0.4 } },
         kr_ssogari: { finDots: true, fins: { dorsal: '#c9a544', tail: '#c9a544', anal: '#c9a544', pelvic: '#c9a544', pec: '#c9a544' }, prof: { depth: 0.3 } },
         kr_torrent_catfish: { pat: '', tailEdge: '#e6c36a', dorsalEdge: '#e6c36a' },
         kr_south_torrent_catfish: { pat: '', tailEdge: '#e8d48a', dorsalEdge: '#e8d48a' },
@@ -7940,15 +7940,15 @@
         wn_jp_tanago: { dorsalEdge: '#e03a2e', analEdge: '#e03a2e', prof: { depth: 0.34 } },
         wn_jp_medaka_youkihi: { prof: { dorsalBack: true, dorsal: 0.3 } },
         wn_eu_minnow: { pat: 'vbars:10:-0.13:0.13:0.045' },
-        tr_odessa_barb: { dorsalSpot: null, finDots: true, fins: { dorsal: '#c9c94a', anal: '#c9c94a', tail: '#d98a70' } },
+        tr_odessa_barb: { dorsalSpot: null, finDots: true, prof: { dorsal: 0.34, anal: 0.3 }, fins: { dorsal: '#c9c94a', anal: '#c9c94a', tail: '#d98a70' } },
         tr_rosy_barb: { pat: 'onespot', prof: { dorsal: 0.32, anal: 0.28 } },
-        tr_neon_rainbow: { pat: '', prof: { twoDorsal: true, depth: 0.38, dorsal: 0.3, anal: 0.3, analLong: true } },
+        tr_neon_rainbow: { pat: 'rainbow_belly', dorsalEdgeW: 0.45, analEdge: '#e0443a', fins: { dorsal: '#dfe8f2', anal: '#dfe8f2', tail: '#dfe8f2', pelvic: '#dfe8f2' }, prof: { twoDorsal: true, dorsal2Long: true, depth: 0.38, dorsal: 0.24, anal: 0.26, analLong: true } },
         tr_boesemani: { prof: { twoDorsal: true, dorsal: 0.3, analLong: true, anal: 0.3 } },
         tr_threadfin: { prof: { twoDorsal: true } }, tr_blueeye: { prof: { twoDorsal: true } },
-        tr_sparkling_gourami: { pat: 'sparkle', finDots: true },
+        tr_sparkling_gourami: { pat: 'sparkle', finDots: true, tailEdge: '#c8402e', tailEdgeW: 0.5, prof: { tail: 'spade', tailLen: 0.3, dorsal: 0.26, dorsalDx: -0.12, dorsalW: 0.7 } },
         tr_hillstream: { pat: 'leopard' },
-        tr_yoyo: { pat: 'yoyo', tailBands: 2 },
-        tr_dwarf_chain_loach: { pat: 'chain' },
+        tr_yoyo: { pat: 'yoyo', tailBands: 2, finBands: 2 },
+        tr_dwarf_chain_loach: { pat: 'chain', lobeStreaks: 'rgba(43, 38, 34, 0.55)', fins: { tail: '#eef0ec', dorsal: '#eef0ec' } },
         tr_pygmy_cory: { pat: 'pygmy', clearFins: true, prof: { dorsal: 0.24 } },
         // gouramis (r213): Trichogaster has long-based dorsal and anal fins; Trichopodus a small dorsal set well back and a very long anal fin
         tr_dwarf_gourami: { pat: 'gourami_faint', dorsalEdge: '#e0603a', analEdge: '#e0603a', prof: { dorsalLong: true, dorsalStart: 0.12, dorsal: 0.26, anal: 0.36 } },
@@ -8828,13 +8828,15 @@
             ctx.bezierCurveTo(de + 0.06 * L, top * 0.99, de - 0.02 * L, top * 0.9, de - 0.035 * L, -D * (0.5 + prof.dorsal * 0.5));
             ctx.lineTo(de + 0.05 * L, 0); ctx.lineTo(ds - 0.04 * L, 0);
           } else if (prof.finsBack) ctx.bezierCurveTo(ds - 0.12 * L, -D * (0.5 + prof.dorsal * 0.3), pX + 0.14 * L, -D * (0.5 + prof.dorsal * 1.05), pX + 0.01 * L, -pd * 0.5 - D * prof.dorsal * 0.8);   // arowana: a low ribbon, tallest at its rear end next to the tail
+          else if (prof.trail) { ctx.bezierCurveTo(ds - 0.12 * L, -D * (0.5 + prof.dorsal * 0.6), Math.min(-0.3 * L, ds - 0.2 * L), -D * (0.5 + prof.dorsal * 1.0), pX - prof.trail * L, -pd * 0.5 - D * prof.dorsal * 1.05); ctx.quadraticCurveTo(pX - prof.trail * 0.3 * L, -pd * 0.55, pX, -pd * 0.5); }   // paradise fish: rising to a long pointed rear tip that trails over the tail
           else ctx.bezierCurveTo(ds - 0.12 * L, -D * (0.5 + prof.dorsal), Math.min(-0.3 * L, ds - 0.2 * L), -D * (0.5 + prof.dorsal * 1.05), pX - (sp.shape === 'betta' ? 0.14 * L : 0), -pd * 0.5 - D * prof.dorsal * 0.35);
           if (prof.dorsalEnd == null) ctx.lineTo(pX + 0.06 * L, -pd * 0.55);
         } else if (prof.twoDorsal) {
           ctx.moveTo(0.12 * L, -D * 0.48);
           ctx.quadraticCurveTo(0.04 * L, -D * (0.5 + prof.dorsal), -0.04 * L, -D * 0.47);
-          ctx.moveTo(-0.08 * L, -D * 0.45);
-          ctx.quadraticCurveTo(-0.2 * L, -D * (0.5 + prof.dorsal * 0.9), -0.3 * L, -D * 0.36);
+          if (prof.dorsal2Long) { ctx.moveTo(-0.06 * L, -D * 0.46); ctx.bezierCurveTo(-0.1 * L, -D * (0.5 + prof.dorsal * 0.85), pX + 0.12 * L, -D * (0.5 + prof.dorsal * 0.95), pX + 0.03 * L, -pd * 0.5 - D * prof.dorsal * 0.5); ctx.lineTo(pX + 0.06 * L, -pd * 0.5); }   // rainbowfish: long-based, low, reaching toward the tail
+          else { ctx.moveTo(-0.08 * L, -D * 0.45);
+          ctx.quadraticCurveTo(-0.2 * L, -D * (0.5 + prof.dorsal * 0.9), -0.3 * L, -D * 0.36); }
         } else if (prof.dorsal > 0) {
           const dx = prof.dorsalDx != null ? prof.dorsalDx * L : prof.dorsalBack ? -0.24 * L : 0, dw = prof.dorsalW ?? 1;   // medaka: a small dorsal fin far back on a flat back
           ctx.moveTo(0.14 * dw * L + dx, -D * 0.48);
@@ -8904,6 +8906,7 @@
             ctx.bezierCurveTo(ae + 0.06 * L, bot * 0.99, ae - 0.02 * L, bot * 0.9, ae - 0.035 * L, D * (0.5 * b + prof.anal * 0.5));
             ctx.lineTo(ae + 0.05 * L, 0); ctx.lineTo(as - 0.04 * L, 0);
           } else if (prof.finsBack) ctx.bezierCurveTo(as - 0.16 * L, D * (0.5 + prof.anal * 0.3), pX + 0.16 * L, D * (0.5 + prof.anal * 1.05), pX + 0.01 * L, pd * 0.5 + D * prof.anal * 0.8);
+          else if (prof.trail) { ctx.bezierCurveTo(as - 0.14 * L, D * (0.5 + prof.anal * 0.6), Math.min(-0.3 * L, as - 0.2 * L), D * (0.5 + prof.anal * 1.0), pX - prof.trail * L, pd * 0.5 + D * prof.anal * 1.05); ctx.quadraticCurveTo(pX - prof.trail * 0.3 * L, pd * 0.55, pX, pd * 0.5); }
           else ctx.bezierCurveTo(as - 0.14 * L, D * (0.5 + prof.anal), Math.min(-0.3 * L, as - 0.2 * L), D * (0.5 + prof.anal * 1.05), pX - (sp.shape === 'betta' ? 0.14 * L : 0), pd * 0.5 + D * prof.anal * 0.4);
           if (prof.analEnd == null) ctx.lineTo(pX + 0.05 * L, pd * 0.55);
         } else if (prof.anal > 0 && !sp._marks?.gono) {
@@ -9220,7 +9223,8 @@
             for (let i = 0; i < 9; i++) blob(0.3 * L - i * 0.085 * L, D * 0.02, L * 0.028, D * 0.06, 0, 'rgba(90, 46, 36, 0.8)');
             dots(26, 'rgba(79, 208, 216, 0.9)', 0.006, 0.012, -0.4, 0.4);
             break;
-          case 'yoyo': {   // dark Y and O shapes side by side
+          case 'yoyo': {   // dark Y and O shapes side by side, joined along the ridge of the back
+            rect(0.36 * L, pX, -D, -D * 0.33, 'rgba(60, 58, 54, 0.85)');
             ctx.strokeStyle = 'rgba(60, 58, 54, 0.88)'; ctx.lineWidth = Math.max(0.8, L * 0.026); ctx.lineCap = 'round';
             for (let i = 0; i < 6; i++) { const x = 0.3 * L - i * 0.145 * L; ctx.beginPath();
               if (i % 2) ctx.ellipse(x, -D * 0.04, L * 0.035, D * 0.26, 0, 0, Math.PI * 2);
@@ -9310,6 +9314,12 @@
           case 'lateral':
             rect(0.35 * L, pX, -D * 0.05, D * 0.03, shade(body, -0.5, 0.55));
             break;
+          case 'paradise':   // paradise fish: faint dark bars down an olive-brown side
+            bars([0.2, 0.08, -0.04, -0.16, -0.28, -0.4], 0.045, 'rgba(40, 30, 18, 0.22)');
+            break;
+          case 'rainbow_belly': {   // neon dwarf rainbow: silvery lower flank under the blue
+            const sg = ctx.createLinearGradient(0, -D * 0.05, 0, D * 0.5); sg.addColorStop(0, 'rgba(226, 236, 245, 0)'); sg.addColorStop(1, 'rgba(226, 236, 245, 0.75)');
+            rect(nx, pX, -D * 0.05, D * 0.5, sg); break; }
           case 'nigripin':   // 중고기: a soft dusky side band and scattered dark flecks
             rect(0.3 * L, pX, -D * 0.07, D * 0.06, 'rgba(45, 38, 26, 0.32)');
             dots(34, 'rgba(38, 32, 22, 0.72)', 0.005, 0.012, -0.42, 0.22);
