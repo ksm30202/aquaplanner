@@ -45,6 +45,9 @@ const { chromium } = require('playwright'); const S = process.argv[2];
     ok(`${lang}: tanks with the changed fish run and the shop thumbnails draw, no page errors`, p.errs.length === 0 && th.length >= 6 && th.filter(n => n > 50).length >= 6, p.errs.join('|').slice(0, 200) + ' ' + th.join()); }
   // cost: drawing every species 20 times must not be noticeably slower than before
   const cost = async (p) => p.evaluate(() => { const c = document.createElement('canvas'); c.width = 120; c.height = 70; const x = c.getContext('2d'); const run = () => { const t0 = performance.now(); for (let k = 0; k < 20; k++) for (const sp of __SP) { x.save(); x.translate(60, 35); __dfi(x, sp, 90, 50, k); x.restore(); } return performance.now() - t0; }; run(); return Math.min(run(), run(), run()); });
-  const cn = await cost(pn), co = await cost(po);
+  // r222: both builds on fresh idle pages (the new one above has a tank running), measured in turn three times; the best of each is compared
+  for (const c of b.contexts()) await c.close();   // the pages above keep their tanks animating and would steal time from the measurement
+  const qo = await open(S + '/site_old', 'ko'), qn = await open(S + '/sitec/site3', 'ko'); let cn = 1e9, co = 1e9;
+  for (let i = 0; i < 3; i++) { co = Math.min(co, await cost(qo)); cn = Math.min(cn, await cost(qn)); }
   ok('drawing cost stays close to before (≤ +25%)', cn <= co * 1.25 + 5, `${co.toFixed(0)}ms → ${cn.toFixed(0)}ms`);
   console.log(R.filter(x => x.startsWith('FAIL')).join('\n')); console.log(`facetest pass=${R.filter(x => x.startsWith('PASS')).length} fail=${R.filter(x => x.startsWith('FAIL')).length}`); await b.close(); })();
