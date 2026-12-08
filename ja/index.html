@@ -7739,7 +7739,7 @@
         tr_guppy_japan_blue: 'metal_blue', tr_guppy_platinum: 'metal_white', tr_guppy_leopard: 'spots_dark', tr_guppy_pairi: 'koi', tr_kribensis: 'krib', tr_apisto_cacatuoides: 'apisto', tr_ember: '', tr_lemon_tetra: '',
         kr_spotline_loach: 'cobitis', kr_jeoni_gudgeon: 'cobitis', kr_abbottina: 'cobitis', kr_longnose_barbel: 'spots_dark', kr_rainbow_gudgeon: 'darkstripe', kr_kumgang_minnow: 'lateral',
         wn_us_flagfish: 'flag', wn_mm_cpd: 'spots_light', wn_us_rainbow_shiner: 'rainbow', wn_eu_minnow: 'lateral',
-        kr_shiri: 'shiri', kr_pale_chub: 'chub', kr_dark_chub: 'darkstripe', kr_dace: 'lateral', kr_gudgeon: 'darkstripe', kr_sarcocheilichthys: 'darkstripe', kr_catfish: 'mottled', kr_goby: 'mottled', kr_dark_goby: 'mottled',
+        kr_shiri: 'shiri', kr_pale_chub: 'chub', kr_dark_chub: 'darkstripe', kr_dace: 'lateral', kr_gudgeon: 'darkstripe', kr_sarcocheilichthys: 'blotchy', kr_catfish: 'mottled', kr_goby: 'mottled', kr_dark_goby: 'mottled',
         kr_false_dace: 'lateral', kr_opsariichthys: 'chub', kr_slender_gudgeon: 'lateral', kr_striped_gudgeon: 'darkstripe', kr_dwarf_minnow: 'lateral', kr_spined_loach: 'cobitis', kr_longbody_loach: 'bands', kr_oil_shiner: 'cobitis', kr_koreocobitis: 'cobitis_big', kr_niwaella: 'bands', kr_sand_loach: 'cobitis', kr_microphysogobio: 'cobitis', kr_eight_barbel_loach: 'darkstripe', kr_spotted_sleeper: 'mottled',
         tr_cory_hastatus: 'hastatus', tr_cory_habrosus: 'darkstripe', tr_cory_albino: '', tr_cory_peppered: 'spots_dark', tr_penguin: 'hockey', tr_diamond_tetra: 'pearl', tr_headtail: 'headtail', tr_black_skirt: 'skirt', tr_threadfin: '', tr_blueeye: '', tr_apisto_agassizii: 'apisto', tr_redtail_shark: '', tr_yoyo: 'bands', tr_dwarf_chain_loach: 'bands', tr_zebra_loach: 'bands', tr_clown_pleco: '', tr_discus_blue: '', tr_blue_gourami: 'threespot', tr_chocolate_gourami: 'choco', kr_true_shiri: 'shiri', kr_south_loach: 'cobitis', kr_true_squalidus: 'lateral', kr_false_gudgeon: 'mottled', kr_dark_sleeper: 'saddle', kr_medaka: '', wn_jp_medaka_youkihi: '',
         tr_glowlight: 'glowline', tr_black_phantom: 'phantom', tr_serpae: 'phantom', tr_bleeding_heart: 'heart', tr_xray: 'lateral',
@@ -8793,12 +8793,23 @@
         if (tr.spiny || tr.crest) {
           const ds = 0.18 * L, top = -D * (0.5 + prof.dorsal);
           ctx.strokeStyle = shade(finOf('dorsal'), -0.4, 0.7); ctx.lineWidth = Math.max(0.5, lw * 0.8); ctx.lineCap = 'round';
-          if (tr.spiny) for (let k = 0; k < 7; k++) {   // hard spines stand a little proud of the membrane
-            const x0 = ds - 0.035 * L - k * 0.045 * L, up = [0.34, 0.52, 0.66, 0.76, 0.84, 0.88, 0.9][k];
-            ctx.beginPath(); ctx.moveTo(x0, -D * 0.46); ctx.lineTo(x0 - 0.035 * L, -D * 0.5 + (top + D * 0.5) * up); ctx.stroke();
+          // hard spines: each one ends just under the fin's own edge (they used to follow a fixed list of heights and poked out of the membrane)
+          const edgeY = (x) => {   // height of the long dorsal fin's upper edge at x
+            if (!prof.dorsalLong || prof.dorsalEnd != null) return null;
+            const s0 = prof.dorsalStart != null ? prof.dorsalStart * L : prof.finsBack ? -0.14 * L : 0.18 * L;
+            const X = [s0, s0 - 0.12 * L, Math.min(-0.3 * L, s0 - 0.2 * L), pX - (sp.shape === 'betta' ? 0.14 * L : 0)], Y = [-D * 0.47, top, -D * (0.5 + prof.dorsal * 1.05), -pd * 0.5 - D * prof.dorsal * 0.35];
+            const bz = (P, t) => { const u = 1 - t; return u * u * u * P[0] + 3 * u * u * t * P[1] + 3 * u * t * t * P[2] + t * t * t * P[3]; };
+            let lo = 0, hi = 1; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (bz(X, m) > x) lo = m; else hi = m; }
+            return bz(Y, (lo + hi) / 2);
+          };
+          if (tr.spiny) for (let k = 0; k < 7; k++) {
+            const x0 = ds - 0.035 * L - k * 0.045 * L, x1 = x0 - 0.035 * L, up = [0.34, 0.52, 0.66, 0.76, 0.84, 0.88, 0.9][k], base = -D * 0.46;
+            const ey = edgeY(x1), y1 = ey == null ? -D * 0.5 + (top + D * 0.5) * up : base + (ey - base) * 0.9;
+            if (y1 > base - D * 0.03) continue;   // no room yet at the very front of the fin
+            ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x1, y1); ctx.stroke();
           }
           for (let k = 0; k < (sp._sex === 'f' ? 0 : (tr.crest || 0)); k++) {   // long front rays held up like a crest
-            const x0 = ds - 0.02 * L - k * 0.04 * L, len = 1.12 + (tr.crest >= 3 ? 0.22 : 0) - k * 0.1;
+            const x0 = ds - 0.02 * L - k * 0.04 * L, len = 0.92 + (tr.crest >= 3 ? 0.22 : 0) - k * 0.1;
             ctx.beginPath(); ctx.moveTo(x0, -D * 0.47); ctx.lineTo(x0 - 0.035 * L, -D * 0.47); ctx.lineTo(x0 - 0.06 * L, -D * 0.5 + (top + D * 0.5) * len); ctx.closePath();
             ctx.fillStyle = finStyle(0.9, k === 0 ? shade(finOf('dorsal'), -0.5) : finOf('dorsal')); ctx.fill(); ctx.stroke();
           }
@@ -9244,6 +9255,12 @@
           case 'marble':   // fine cloudy marbling over the back and side
             for (let i = 0; i < 80; i++) blob(pX + rnd() * L * 0.88, D * (-0.48 + rnd() * 0.7), L * (0.008 + rnd() * 0.016), D * (0.03 + rnd() * 0.06), rnd() * 3, shade(body, -0.6, 0.68));
             break;
+          case 'blotchy': {   // oily gudgeon (adult): the side stripe breaks up into uneven black blotches, smaller flecks on the back
+            rect(0.3 * L, pX, -D * 0.05, D * 0.05, shade(body, -0.4, 0.3));   // what is left of the juvenile stripe
+            for (let i = 0; i < 9; i++) blob(0.27 * L - i * 0.088 * L + (rnd() - 0.5) * 0.04 * L, D * (-0.06 + (rnd() - 0.5) * 0.2), L * (0.018 + rnd() * 0.03), D * (0.07 + rnd() * 0.11), (rnd() - 0.5) * 1.2, 'rgba(24, 22, 20, 0.8)');
+            for (let i = 0; i < 16; i++) blob(pX + 0.04 * L + rnd() * L * 0.8, D * (-0.44 + rnd() * 0.32), L * (0.008 + rnd() * 0.014), D * (0.03 + rnd() * 0.05), rnd() * 3, 'rgba(30, 27, 24, 0.6)');
+            for (let i = 0; i < 6; i++) blob(pX + 0.06 * L + rnd() * L * 0.7, D * (0.08 + rnd() * 0.16), L * (0.007 + rnd() * 0.01), D * (0.025 + rnd() * 0.035), rnd() * 3, 'rgba(30, 27, 24, 0.45)');
+            break; }
           case 'dashline':   // a row of short dark dashes along the lateral line
             for (let x = 0.3 * L; x > pX + 0.02 * L; x -= 0.052 * L) rect(x, x - 0.03 * L, -D * 0.035, D * 0.035, shade(body, -0.62, 0.72));
             break;
