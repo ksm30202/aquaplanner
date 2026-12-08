@@ -1486,6 +1486,8 @@
     .find-box i { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 0 2px rgba(2, 8, 20, 0.5); }
     .find-box i:nth-child(1) { left: -8px; top: -8px; } .find-box i:nth-child(2) { right: -8px; top: -8px; }
     .find-box i:nth-child(3) { left: -8px; bottom: -8px; } .find-box i:nth-child(4) { right: -8px; bottom: -8px; }
+    .find-box i.rot { right: -30px; top: 50%; margin-top: -9px; width: 18px; height: 18px; background: #fff; border: 2px solid #fbbf24; box-sizing: border-box; }
+    .find-box i.rot::before { content: ''; position: absolute; right: 100%; top: 50%; width: 14px; border-top: 2px dashed #fbbf24; }
     .find-photo.has { justify-content: center; }
     .find-more { margin: 12px 0; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 9px 10px; }
     .find-more > summary { cursor: pointer; font-weight: 700; font-size: 13.5px; line-height: 1.45; }
@@ -2496,7 +2498,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r204</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r205</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2684,7 +2686,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r204';
+    window.APP_VERSION = '2026.12.02-r205';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -17845,8 +17847,12 @@
       }
       // ---- photo analysis on the device: finds the fish against the background, measures how long it is for its depth and reads its pattern.
       // Works on a plain background (viewing box, palm, tray). It is an estimate: the visitor can correct or clear it.
-      function findAnalyze(src, box) {
+      function findAnalyze(src, box, loose) {
         const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height; if (!W0 || !H0) return { ok: false };
+        // a turned frame (fish photographed at a slant): the picture is turned back about the frame's centre, then measured as usual
+        if (box && box.a) { try { const s = Math.min(1, 1200 / Math.max(W0, H0)), w = Math.max(8, Math.round(W0 * s)), h = Math.max(8, Math.round(H0 * s)), tc = document.createElement('canvas'); tc.width = w; tc.height = h;
+          const t = tc.getContext('2d'), px = (box.x0 + box.x1) / 2 * w, py = (box.y0 + box.y1) / 2 * h; t.translate(px, py); t.rotate(-box.a); t.translate(-px, -py); t.drawImage(src, 0, 0, w, h);
+          return { ...findAnalyze(tc, { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 }, false), bb: null, fit: null }; } catch (_) { return { ok: false, box: true }; } }
         // a range marked by the visitor: only that part is looked at, with a little margin kept around it so the background right next to the fish can be sampled
         let X0 = 0, Y0 = 0, CW = W0, CH = H0;
         if (box) { const bw = (box.x1 - box.x0) * W0, bh = (box.y1 - box.y0) * H0, m = 0.08 * Math.max(bw, bh) + 0.1 * Math.min(bw, bh);
@@ -17899,14 +17905,20 @@
         const u0 = pct(us, 0.015), u1 = pct(us, 0.985), v0 = pct(vs, 0.03), v1 = pct(vs, 0.97), len = u1 - u0, dep = v1 - v0;
         if (!(len > 6 && dep > 2)) return byBox({ ok: false });
         const ratio = len / dep;
-        if (bx && len < 0.6 * Math.max(bx.x1 - bx.x0, bx.y1 - bx.y0)) return byBox({ ok: false });
+        // a frame the visitor fitted must be mostly filled by the fish; one just dropped on the photo by a touch may be loose
+        if (bx && len < (loose ? 0.25 : 0.6) * Math.max(bx.x1 - bx.x0, bx.y1 - bx.y0)) return byBox({ ok: false });
         // is it fish-like? a compact spindle (fills most of its own ellipse), not cut off by the frame, neither round nor a thread
         let onEdge = 0; for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W, y = (i / W) | 0; if (bx ? (x < bx.x0 + 2 || y < bx.y0 + 2 || x >= bx.x1 - 2 || y >= bx.y1 - 2) : (x < 2 || y < 2 || x >= W - 2 || y >= H - 2)) onEdge++; }
         const fill = bestN / (Math.PI / 4 * len * dep);
         if (ratio < 1.5 || ratio > 13 || fill < 0.55 || fill > 1.45 || onEdge > Math.sqrt(bestN) * (bx ? 1.5 : 0.6)) return byBox({ ok: false, why: 'shape', ratio, fill: +fill.toFixed(2), onEdge });
         let bb = null; if (!bx) { let a0 = W, a1 = 0, b0 = H, b1 = 0; for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W, y = (i / W) | 0; if (x < a0) a0 = x; if (x > a1) a1 = x; if (y < b0) b0 = y; if (y > b1) b1 = y; }
           bb = { x0: Math.max(0, (a0 - 1) / W), y0: Math.max(0, (b0 - 1) / H), x1: Math.min(1, (a1 + 2) / W), y1: Math.min(1, (b1 + 2) / H) }; }
-        return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), box: !!bx, bb };
+        // the frame that fits the fish found, turned along its long axis (used to place or tighten the yellow frame)
+        const ta = Math.abs(th) < 0.07 ? 0 : th, fc = Math.cos(ta), fs = Math.sin(ta); let f0 = 1e9, f1 = -1e9, g0 = 1e9, g1 = -1e9;
+        for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W - mx, y = ((i / W) | 0) - my, u = x * fc + y * fs, v = -x * fs + y * fc; if (u < f0) f0 = u; if (u > f1) f1 = u; if (v < g0) g0 = v; if (v > g1) g1 = v; }
+        const kx = CW / W, ky = CH / H, uc = (f0 + f1) / 2, vc = (g0 + g1) / 2, fx = X0 + (mx + 0.5 + uc * fc - vc * fs) * kx, fy = Y0 + (my + 0.5 + uc * fs + vc * fc) * ky, fw = ((f1 - f0) / 2 + 1.5) * kx, fh = ((g1 - g0) / 2 + 1.5) * ky;
+        const fit = { x0: (fx - fw) / W0, y0: (fy - fh) / H0, x1: (fx + fw) / W0, y1: (fy + fh) / H0, ...(ta ? { a: ta } : {}) };
+        return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), box: !!bx, bb, fit };
       }
       function findPattern(us, vs, ls, bestN, u0, len, v0, dep) {
         const v1 = v0 + dep;
@@ -17954,7 +17966,7 @@
         if (!g) ranked = ranked.slice(0, 12);
         // with a photo the result comes straight under it; the shape and trait choices fold away, and open by themselves when the photo gave nothing
         const photo = !!findState.url, byPhoto = !!(an && an.url === findState.url && an.ok && findState.q.ratio), no = photo ? '' : '3. ';
-        const moreOpen = findState.more !== undefined ? findState.more : (!!an && an.url === findState.url && !byPhoto);
+        const moreOpen = findState.more !== undefined ? findState.more : photo ? (!!an && an.url === findState.url && !byPhoto) : !!(g || nAns);
         const pick = `
           <b>${L('1. 어떤 모양에 가까운가요?', '1. Which shape is it closest to?', '1. どの形に近いですか？')}</b>
           <div class="find-groups">${FIND_GROUPS.map(x => `<button type="button" class="find-group ${x.k === findState.group ? 'on' : ''}" data-find-group="${x.k}"><canvas width="204" height="132" data-thumb-kind="fish" data-thumb-id="${x.rep}" aria-hidden="true"></canvas><span>${x.name()}</span><small>${x.hint()}</small></button>`).join('')}</div>
@@ -17969,22 +17981,23 @@
                 <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링에서 실제 사진 보기 ↗', 'Real photos on Naturing ↗', 'ネイチャリングで実物写真を見る ↗')}</a><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '自分の水槽に入れると？ ›')}</button></div></div></div>`; }).join('')}</div>
             <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>` : ''}`;
         body.innerHTML = `
-          <div class="find-note">${L('한국 토종 민물고기 64종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 자동 판별이 아니라 비교 도우미예요. 사진을 올리면 이 기기 안에서 체형과 무늬를 자동으로 읽어 후보를 정렬해요(추정이라 틀릴 수 있어요). 사진은 기기 밖으로 보내지 않아요. 수염·무늬·수계 같은 특징을 고르면 더 정확해져요.', 'Narrow down among 64 Korean native freshwater fishes and compare your photo with the drawings and telling points. This is a comparison aid, not automatic identification. Add a photo and its body shape and pattern are read on this device to sort the candidates (an estimate that can be wrong). Your photo never leaves this device. Picking traits such as barbels, pattern and river system makes it more accurate.', '韓国の在来淡水魚64種から候補をしぼり、自分の写真と絵・見分けポイントを並べて比べます。自動判定ではなく比較の手助けです。写真を選ぶと、この端末の中で体形と模様を自動で読み取り候補を並べます（推定なので外れることがあります）。写真はこの端末の外へ送りません。ひげ・模様・水系などの特徴を選ぶと、より正確になります。')}</div>
-          <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%"><i></i><i></i><i></i><i></i></div>` : ''}</div>` : ''}
-            <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올리고 자동 분석', '📷 Add a photo to analyse', '📷 写真を選んで自動分析')}<input id="findFile" type="file" accept="image/*" hidden></label></div>
-          ${findState.url ? `<div class="find-note" id="findCropHint">✂️ ${bxs ? L('노란 틀 안만 측정해요. 모서리를 끌어 물고기의 머리끝부터 꼬리끝까지 딱 맞추고, 틀 안쪽을 끌면 옮길 수 있어요.', 'Only the inside of the yellow frame is measured. Drag its corners to fit the fish from snout to tail tip; drag inside it to move it.', '黄色い枠の中だけを測ります。角をドラッグして頭の先から尾の先までぴったり合わせ、枠の中をドラッグすると動かせます。') : L('사진에서 물고기를 터치하면 노란 틀이 생겨요. 틀의 모서리를 끌어 물고기에 딱 맞추면 더 정확해요.', 'Touch the fish in the photo and a yellow frame appears. Drag its corners to fit the fish for a more accurate reading.', '写真の魚をタッチすると黄色い枠が出ます。枠の角をドラッグして魚にぴったり合わせると、より正確になります。')} ${bxs ? `<button type="button" class="find-chip" data-find-clear-box="1">${L('틀 지우기', 'Remove frame', '枠を消す')}</button>` : ''}</div>` : ''}
+          <div class="find-note">${L('한국 토종 민물고기 64종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 자동 판별이 아니라 비교 도우미예요. 먼저 사진을 올리면 이 기기 안에서 체형과 무늬를 자동으로 읽어 후보를 정렬해요(추정이라 틀릴 수 있어요). 사진은 기기 밖으로 보내지 않아요. 찾는 물고기가 안 나오면 그때 수염·무늬·수계 같은 특징을 골라 좁혀 보세요.', 'Narrow down among 64 Korean native freshwater fishes and compare your photo with the drawings and telling points. This is a comparison aid, not automatic identification. Add a photo and its body shape and pattern are read on this device to sort the candidates (an estimate that can be wrong). Your photo never leaves this device. If your fish does not come up, narrow it down then with traits such as barbels, pattern and river system.', '韓国の在来淡水魚64種から候補をしぼり、自分の写真と絵・見分けポイントを並べて比べます。自動判定ではなく比較の手助けです。写真を選ぶと、この端末の中で体形と模様を自動で読み取り候補を並べます（推定なので外れることがあります）。写真はこの端末の外へ送りません。目当ての魚が出てこないときは、ひげ・模様・水系などの特徴を選んでしぼり込んでください。')}</div>
+          <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)"><i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}</div>` : ''}
+            <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올려서 찾기', '📷 Find with a photo', '📷 写真でさがす')}<input id="findFile" type="file" accept="image/*" hidden></label></div>
+          ${findState.url ? `<div class="find-note" id="findCropHint">✂️ ${bxs ? L('노란 틀 안만 측정해요. 틀이 물고기와 어긋나면 모서리를 끌어 맞추고, 비스듬히 찍힌 물고기는 오른쪽 둥근 손잡이를 끌어 틀을 돌리세요. 틀 안쪽을 끌면 옮길 수 있어요.', 'Only the inside of the yellow frame is measured. If it is off, drag its corners to fit; for a fish photographed at a slant, drag the round handle on the right to turn the frame. Drag inside it to move it.', '黄色い枠の中だけを測ります。ずれていたら角をドラッグして合わせ、斜めに写った魚は右の丸いつまみをドラッグして枠を回してください。枠の中をドラッグすると動かせます。') : L('사진에서 물고기를 터치하면 노란 틀이 물고기에 맞춰 생겨요(비스듬한 물고기는 틀도 기울어져요). 어긋나면 모서리와 둥근 손잡이로 고칠 수 있어요.', 'Touch the fish in the photo and a yellow frame is fitted to it (turned to match a slanted fish). If it is off, adjust it with the corners and the round handle.', '写真の魚をタッチすると、黄色い枠が魚に合わせて出ます（斜めの魚には枠も傾きます）。ずれていたら角と丸いつまみで直せます。')} ${bxs ? `<button type="button" class="find-chip" data-find-clear-box="1">${L('틀 지우기', 'Remove frame', '枠を消す')}</button>` : ''}</div>` : ''}
           ${an && an.url === findState.url ? `<div id="findAuto" class="find-auto ${an.ok ? '' : 'fail'}">${an.ok
-            ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${an.byBox ? L('물고기 윤곽을 가려내지 못해 노란 틀의 가로세로 비율로 쟀어요: ', 'the outline could not be picked out, so the yellow frame itself was measured: ', '輪郭を見分けられなかったため、黄色い枠の縦横比で測りました：') : an.box ? L('노란 틀 안에서: ', 'inside the yellow frame: ', '黄色い枠の中で：') : ''}${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS[1].opts.find(o => o[0] === an.pat)[1]()}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
-            : an.box ? `🔎 ${L('노란 틀이 물고기 모양(길쭉한 모양)이 아니에요. 모서리를 끌어 물고기의 머리끝부터 꼬리끝까지, 등에서 배까지 딱 맞춰 주세요. 아래 질문은 직접 고를 수 있어요.', 'The yellow frame is not fish-shaped (longer than deep). Drag its corners so it fits the fish from snout to tail tip and from back to belly. You can still answer the questions below.', '黄色い枠が魚の形（細長い形）ではありません。角をドラッグして、頭の先から尾の先まで、背から腹までぴったり合わせてください。下の質問は自分で選べます。')}`
+            ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${an.byBox ? L('물고기 윤곽을 가려내지 못해 노란 틀의 가로세로 비율로 쟀어요(틀을 물고기에 맞추면 정확해져요): ', 'the outline could not be picked out, so the yellow frame itself was measured (fit the frame to the fish for a better reading): ', '輪郭を見分けられなかったため、黄色い枠の縦横比で測りました（枠を魚に合わせると正確になります）：') : an.box ? L('노란 틀 안에서: ', 'inside the yellow frame: ', '黄色い枠の中で：') : ''}${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS[1].opts.find(o => o[0] === an.pat)[1]()}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
+            : an.box ? `🔎 ${L('노란 틀이 물고기 모양(길쭉한 모양)이 아니에요. 모서리를 끌어 물고기의 머리끝부터 꼬리끝까지, 등에서 배까지 맞추고, 비스듬한 물고기는 둥근 손잡이로 틀을 돌려 주세요. 아래 질문은 직접 고를 수 있어요.', 'The yellow frame is not fish-shaped (longer than deep). Drag its corners so it fits the fish from snout to tail tip and from back to belly, and turn it with the round handle for a slanted fish. You can still answer the questions below.', '黄色い枠が魚の形（細長い形）ではありません。角をドラッグして、頭の先から尾の先まで、背から腹まで合わせ、斜めの魚は丸いつまみで枠を回してください。下の質問は自分で選べます。')}`
             : `🔎 ${L('사진에서 물고기를 가려내지 못했어요. 사진에서 물고기를 터치해 노란 틀로 직접 지정해 보세요.', 'The fish could not be told from the background. Try touching the fish in the photo and fitting the yellow frame to it yourself.', '写真から魚を見分けられませんでした。写真の魚をタッチして、黄色い枠で範囲を指定してみてください。')} ${L(' 관찰통·손바닥·흰 통처럼 배경이 단순한 곳에서 물고기가 가운데 오게 찍으면 잘 돼요. 아래 질문은 직접 고를 수 있어요.', 'A plain background (viewing box, palm, white tray) with the fish in the middle works best. You can still answer the questions below.', '観察ケース・手のひら・白い容器など単純な背景で、魚が中央に来るように撮るとうまくいきます。下の質問は自分で選べます。')}`}</div>` : ''}
-          ${photo ? list + `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${byPhoto ? L('찾는 물고기가 없나요? 모양과 특징을 골라 비슷한 종을 찾아보세요', 'Not there? Pick a shape and traits to look for similar fishes', '見つかりませんか？形と特徴を選んで似た種をさがしましょう') : L('모양과 특징을 골라 비슷한 종을 직접 찾아보세요', 'Pick a shape and traits to look for similar fishes yourself', '形と特徴を選んで、似た種を自分でさがしましょう')}</summary>${pick}</details>` : pick + list}
+          ${photo ? list + `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${byPhoto ? L('찾는 물고기가 없나요? 모양과 특징을 골라 비슷한 종을 찾아보세요', 'Not there? Pick a shape and traits to look for similar fishes', '見つかりませんか？形と特徴を選んで似た種をさがしましょう') : L('모양과 특징을 골라 비슷한 종을 직접 찾아보세요', 'Pick a shape and traits to look for similar fishes yourself', '形と特徴を選んで、似た種を自分でさがしましょう')}</summary>${pick}</details>` : `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('사진이 없나요? 모양·무늬·수계를 골라 찾아보세요', 'No photo? Pick a shape, pattern and river system instead', '写真がありませんか？形・模様・水系を選んでさがしましょう')}</summary>${pick}</details>` + list}
           <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
         drawAllThumbnails(body);
         // a new photo: analyse it once it has loaded, fill in what the visitor has not answered, and sort again
         const im = document.getElementById('findImg');
         if (im && (!findState.an || findState.an.url !== findState.url)) {
           const url = findState.url, run = () => { if (findState.url !== url || (findState.an && findState.an.url === url)) return;
-            let a = { ok: false }; try { a = findAnalyze(im, findState.box); } catch (_) {}
+            let a = { ok: false }; try { a = findAnalyze(im, findState.box, !!findState.loose); } catch (_) {}
+            if (findState.loose && a.ok && !a.byBox && a.fit) findState.box = a.fit; findState.loose = false;
             findState.an = { ...a, url };
             if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; }   // what an earlier reading filled in does not outlive it
             if (a.ok) { findState.q.ratio = a.ratio; if (a.pat && (!findState.q.pat || findState.autoPat)) { findState.q.pat = a.pat; findState.autoPat = true; } } else delete findState.q.ratio;
@@ -18009,26 +18022,36 @@
         // touching the photo puts a frame on it (around the fish already found, if the touch is on it); corners resize, the inside moves; only the frame is measured
         let fd = null; const c01 = (v) => Math.max(0, Math.min(1, v));
         const at = (e, w) => { const r = w.getBoundingClientRect(); return [c01((e.clientX - r.left) / r.width), c01((e.clientY - r.top) / r.height)]; };
-        const showBox = (w, b) => { let el = document.getElementById('findBox'); if (!el) { el = document.createElement('div'); el.id = 'findBox'; el.className = 'find-box'; el.innerHTML = '<i></i><i></i><i></i><i></i>'; w.appendChild(el); }
-          el.style.left = b.x0 * 100 + '%'; el.style.top = b.y0 * 100 + '%'; el.style.width = (b.x1 - b.x0) * 100 + '%'; el.style.height = (b.y1 - b.y0) * 100 + '%'; };
+        const showBox = (w, b) => { let el = document.getElementById('findBox'); if (!el) { el = document.createElement('div'); el.id = 'findBox'; el.className = 'find-box'; el.innerHTML = '<i></i><i></i><i></i><i></i><i class="rot"></i>'; w.appendChild(el); }
+          el.style.left = b.x0 * 100 + '%'; el.style.top = b.y0 * 100 + '%'; el.style.width = (b.x1 - b.x0) * 100 + '%'; el.style.height = (b.y1 - b.y0) * 100 + '%'; el.style.transform = 'rotate(' + (b.a || 0) + 'rad)'; };
+        // the frame in screen pixels, and a point seen from the (possibly turned) frame
+        const geo = (b, r) => ({ cx: (b.x0 + b.x1) / 2 * r.width, cy: (b.y0 + b.y1) / 2 * r.height, hw: (b.x1 - b.x0) / 2 * r.width, hh: (b.y1 - b.y0) / 2 * r.height, a: b.a || 0 });
+        const loc2 = (G, px, py) => { const dx = px - G.cx, dy = py - G.cy, c = Math.cos(G.a), s2 = Math.sin(G.a); return [dx * c + dy * s2, -dx * s2 + dy * c]; };
         m.addEventListener('pointerdown', (e) => { const w = e.target.closest && e.target.closest('#findCrop'); if (!w || e.button > 0 || fd) return; e.preventDefault();
           const [x, y] = at(e, w), r = w.getBoundingClientRect(); let b = findState.box, mode = 'move', made = false;
+          let loose = false;
           if (!b) { made = true; const a = findState.an, bb = a && a.url === findState.url && a.ok && a.bb;
-            if (bb && x >= bb.x0 && x <= bb.x1 && y >= bb.y0 && y <= bb.y1) b = { ...bb };
-            else { const hw = 0.3, hh = Math.min(0.45, 0.6 * r.width / 3.5 / r.height / 2), cx = Math.max(hw, Math.min(1 - hw, x)), cy = Math.max(hh, Math.min(1 - hh, y)); b = { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh }; } }
-          else { const cs = { nw: [b.x0, b.y0], ne: [b.x1, b.y0], sw: [b.x0, b.y1], se: [b.x1, b.y1] }, d = (k) => Math.hypot((x - cs[k][0]) * r.width, (y - cs[k][1]) * r.height), near = Object.keys(cs).sort((p, q) => d(p) - d(q))[0];
-            const inside = x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1; mode = d(near) < 26 || !inside ? near : 'move'; }
-          fd = { w, id: e.pointerId, x, y, mode, made, b0: { ...b }, b: { ...b }, moved: false }; showBox(w, b); try { w.setPointerCapture(e.pointerId); } catch (_) {} });
+            if (bb && x >= bb.x0 && x <= bb.x1 && y >= bb.y0 && y <= bb.y1) b = a.fit && a.fit.a ? { ...a.fit } : { ...bb };
+            else { loose = true; const hw = 0.3, hh = Math.min(0.45, 0.6 * r.width / 3.5 / r.height / 2), cx = Math.max(hw, Math.min(1 - hw, x)), cy = Math.max(hh, Math.min(1 - hh, y)); b = { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh }; } }
+          else { const G = geo(b, r), [lx, ly] = loc2(G, x * r.width, y * r.height), cs = { nw: [-G.hw, -G.hh], ne: [G.hw, -G.hh], sw: [-G.hw, G.hh], se: [G.hw, G.hh] }, d = (k) => Math.hypot(lx - cs[k][0], ly - cs[k][1]), near = Object.keys(cs).sort((p, q) => d(p) - d(q))[0];
+            const inside = Math.abs(lx) < G.hw && Math.abs(ly) < G.hh; mode = Math.hypot(lx - (G.hw + 21), ly) < 22 ? 'rot' : d(near) < 26 || !inside ? near : 'move'; }
+          fd = { w, id: e.pointerId, x, y, mode, made, loose, b0: { ...b }, b: { ...b }, moved: false }; showBox(w, b); try { w.setPointerCapture(e.pointerId); } catch (_) {} });
         m.addEventListener('pointermove', (e) => { if (!fd || e.pointerId !== fd.id) return; const [x, y] = at(e, fd.w), r = fd.w.getBoundingClientRect(), dx = x - fd.x, dy = y - fd.y, o = fd.b0, mw = Math.max(0.06, 24 / r.width), mh = Math.max(0.04, 14 / r.height);
-          let { x0, y0, x1, y1 } = o;
-          if (fd.mode === 'move') { const ax = Math.max(-o.x0, Math.min(1 - o.x1, dx)), ay = Math.max(-o.y0, Math.min(1 - o.y1, dy)); x0 += ax; x1 += ax; y0 += ay; y1 += ay; }
+          let { x0, y0, x1, y1 } = o, a = o.a || 0;
+          if (fd.mode === 'rot') { const G = geo(o, r); a = Math.atan2(y * r.height - G.cy, x * r.width - G.cx); if (Math.abs(a) < 0.06) a = 0; }
+          else if (fd.mode === 'move') { const mx0 = a ? -(o.x0 + o.x1) / 2 : -o.x0, mx1 = a ? 1 - (o.x0 + o.x1) / 2 : 1 - o.x1, my0 = a ? -(o.y0 + o.y1) / 2 : -o.y0, my1 = a ? 1 - (o.y0 + o.y1) / 2 : 1 - o.y1;
+            const ax = Math.max(mx0, Math.min(mx1, dx)), ay = Math.max(my0, Math.min(my1, dy)); x0 += ax; x1 += ax; y0 += ay; y1 += ay; }
+          else if (a) { // a corner of a turned frame: the opposite corner stays where it is
+            const G = geo(o, r), c = Math.cos(a), s2 = Math.sin(a), sx = fd.mode[1] === 'w' ? -1 : 1, sy = fd.mode[0] === 'n' ? -1 : 1, ox = G.cx + (-sx * G.hw) * c - (-sy * G.hh) * s2, oy = G.cy + (-sx * G.hw) * s2 + (-sy * G.hh) * c;
+            const qx = x * r.width - ox, qy = y * r.height - oy, w2 = Math.max(mw * r.width, sx * (qx * c + qy * s2)), h2 = Math.max(mh * r.height, sy * (-qx * s2 + qy * c)), ncx = ox + (sx * w2 / 2) * c - (sy * h2 / 2) * s2, ncy = oy + (sx * w2 / 2) * s2 + (sy * h2 / 2) * c;
+            x0 = (ncx - w2 / 2) / r.width; x1 = (ncx + w2 / 2) / r.width; y0 = (ncy - h2 / 2) / r.height; y1 = (ncy + h2 / 2) / r.height; }
           else { if (fd.mode[1] === 'w') x0 = Math.max(0, Math.min(o.x1 - mw, o.x0 + dx)); else x1 = Math.min(1, Math.max(o.x0 + mw, o.x1 + dx));
             if (fd.mode[0] === 'n') y0 = Math.max(0, Math.min(o.y1 - mh, o.y0 + dy)); else y1 = Math.min(1, Math.max(o.y0 + mh, o.y1 + dy)); }
-          fd.b = { x0, y0, x1, y1 }; if (Math.hypot(dx * r.width, dy * r.height) > 3) fd.moved = true; showBox(fd.w, fd.b); });
+          fd.b = a ? { x0, y0, x1, y1, a } : { x0, y0, x1, y1 }; if (Math.hypot(dx * r.width, dy * r.height) > 3) fd.moved = true; showBox(fd.w, fd.b); });
         const fend = (e) => { if (!fd || e.pointerId !== fd.id) return; const f = fd; fd = null;
           // a touch that neither made the frame nor moved anything changes nothing
           if (e.type === 'pointercancel' || (!f.made && !f.moved)) { renderFind(); return; }
-          findState.box = f.b; findState.an = null; window.sjTrack?.('find_box'); renderFind(); };
+          findState.box = f.b; findState.loose = !!(f.loose && !f.moved); findState.an = null; window.sjTrack?.('find_box'); renderFind(); };
         m.addEventListener('toggle', (e) => { if (e.target.id === 'findMore') findState.more = e.target.open; }, true);
         m.addEventListener('pointerup', fend); m.addEventListener('pointercancel', fend);
         m.addEventListener('change', (e) => { if (e.target.id !== 'findFile') return; const f = e.target.files && e.target.files[0]; if (!f || !/^image\//.test(f.type)) return;
