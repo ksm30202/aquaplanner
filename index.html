@@ -2503,7 +2503,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r222</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r223</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2691,7 +2691,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r222';
+    window.APP_VERSION = '2026.12.02-r223';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -18305,12 +18305,12 @@
       //  where: r riffle / p pool·slow water / w weedy still water·ditch, river systems (h Han·Imjin, g Geum·Mangyeong, n Nakdong, s Seomjin·Yeongsan, e east coast); '' = widespread]
       const FIND_TRAIT = {
         kr_bitterling: ['0', 'sn', 'pw', 'hgns'], kr_korean_bitterling: ['0', 'sn', 'pw', 'hgns'], kr_rosy_bitterling: ['0', 'sn', 'pw', 'hgns'], kr_lanceolate_bitterling: ['1', 'sn', 'rp', 'hgns'],
-        kr_striped_shiner: ['1', 's', 'p', 'hgns'], kr_sword_bitterling: ['1', 'n', 'p', 'gs'], kr_nakdong_bitterling: ['1', 'n', 'rp', 'n'], kr_rhombic_bitterling: ['01', 'sn', 'pw', 'hgns'],
-        kr_big_bitterling: ['01', 'sn', 'pw', ''], kr_spiny_bitterling: ['0', 'sn', 'pw', 'hgns'], kr_crucian: ['0', 'n', 'pw', ''],
+        kr_striped_shiner: ['1', 's', 'pw', 'hgns'], kr_sword_bitterling: ['1', 'n', 'pw', 'gs'], kr_nakdong_bitterling: ['1', 'n', 'rp', 'n'], kr_rhombic_bitterling: ['01', 'sn', 'pw', 'hgns'],
+        kr_big_bitterling: ['01', 'sn', 'pw', ''], kr_spiny_bitterling: ['01', 'sn', 'pw', 'hgns'], kr_crucian: ['0', 'n', 'pw', ''],
         kr_pale_chub: ['0', 'bn', 'rp', ''], kr_dark_chub: ['0', 's', 'p', 'gns'], kr_korean_chub: ['0', 's', 'rp', ''], kr_opsariichthys: ['0', 'bn', 'p', ''], kr_dace: ['0', 'sdn', 'rp', ''],
         kr_amur_minnow: ['0', 'sn', 'rp', ''], kr_kumgang_minnow: ['0', 'sn', 'r', 'hg'],
         kr_gudgeon: ['1', 's', 'rp', ''], kr_false_dace: ['0', 'sn', 'pw', ''], kr_shiri: ['0', 's', 'r', 'hge'], kr_true_shiri: ['0', 's', 'r', 'ns'], kr_true_squalidus: ['1', 'ds', 'pw', 'hgns'], kr_squalidus: ['1', 'sn', 'pw', ''], kr_slender_gudgeon: ['1', 'sd', 'pw', ''],
-        kr_striped_gudgeon: ['1', 's', 'pw', 'hgs'], kr_dwarf_minnow: ['0', 'sn', 'w', ''], kr_sarcocheilichthys: ['01', 'sd', 'rp', 'hgns'], kr_rainbow_gudgeon: ['01', 'dn', 'p', ''],
+        kr_striped_gudgeon: ['1', 's', 'pw', 'hgs'], kr_dwarf_minnow: ['0', 'sn', 'w', ''], kr_sarcocheilichthys: ['01', 'sd', 'rp', 'hgns'], kr_rainbow_gudgeon: ['01', 'dn', 'pw', ''],
         kr_sand_loach: ['1', 'd', 'rp', ''], kr_false_gudgeon: ['1', 'd', 'pw', ''], kr_abbottina: ['1', 'd', 'rp', 'hgns'], kr_microphysogobio: ['1', 'd', 'rp', 'hgns'], kr_longfin_gudgeon: ['1', 'ds', 'r', 'hg'],
         kr_jeoni_gudgeon: ['1', 'd', 'rp', 'hgn'], kr_longnose_barbel: ['1', 'd', 'rp', 'hgns'], kr_barbel_steed: ['1', 'dn', 'p', 'hgns'],
         kr_loach: ['2', 'dn', 'w', ''], kr_muddy_loach: ['2', 'dn', 'pw', ''], kr_eight_barbel_loach: ['2', 'sd', 'w', ''], kr_mud_minnow: ['2', 'd', 'rp', ''], kr_oil_shiner: ['2', 'ds', 'rp', 'ne'],
