@@ -2503,7 +2503,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r207</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r208</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2691,7 +2691,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r207';
+    window.APP_VERSION = '2026.12.02-r208';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7720,7 +7720,10 @@
         kr_south_torrent_catfish: ['#a8703a', '#8a5a2c'], kr_spined_loach: ['#ead9a0', '#d9c488'], kr_slender_gudgeon: ['#d2d0c0', '#d9d4c0'], kr_yellowhead_catfish: ['#d9b53a', '#c9a544'],
         kr_longnose_barbel: ['#c7cbbb', '#c9c7b0'], kr_jeoni_gudgeon: ['#d8cfae', '#d0c8a8'], kr_true_squalidus: ['#b9bba6', '#cfcdbc'], kr_dark_goby: ['#4a3338', '#3a2a30'],
         kr_spotted_sleeper: ['#a68a5b', '#b79c6c'], kr_koreocobitis: ['#b58f4a', '#d9a860'], kr_kumgang_minnow: ['#b3a784', '#e3dcc4'], kr_sarcocheilichthys: ['#8f7a55', '#b9a04a'],
-        kr_rainbow_gudgeon: ['#8c8062', '#a39c80'], kr_amur_minnow: ['#b09a6a', '#cdbf98'], kr_korean_chub: ['#a9ad90', '#e6c64a']
+        kr_rainbow_gudgeon: ['#8c8062', '#a39c80'], kr_amur_minnow: ['#b09a6a', '#cdbf98'], kr_korean_chub: ['#a9ad90', '#e6c64a'],
+        wn_jp_tanago: ['#c9ccd0', '#e9d8d2'], wn_jp_medaka_youkihi: ['#f0892b', '#f6c79a'], wn_eu_minnow: ['#bfae66', '#ddd6b8'], tr_angelfish: ['#dfe4ea', '#aab3bf'],
+        tr_harlequin: ['#e0a184', '#e2674a'], tr_rosy_barb: ['#e0564f', '#e8776f'], tr_neon_rainbow: ['#4fa8f0', '#f1b3ae'], tr_sparkling_gourami: ['#b89a78', '#a9c9c4'],
+        tr_hillstream: ['#c9a85a', '#d9c38a'], tr_yoyo: ['#d9d2b4', '#d8d2bc'], tr_odessa_barb: ['#6a6f68', '#c9c94a']
       };
       SPECIES.forEach(sp => { const c = FISH_RECOLOR[sp.id]; if (c) { sp.color = c[0]; sp.finColor = c[1]; } });
 
@@ -7762,7 +7765,7 @@
         barb:       { depth: 0.46, belly: 1.0, tail: 'fork', tailLen: 0.22, dorsal: 0.45, anal: 0.36 },
         carp:       { depth: 0.40, belly: 1.0, tail: 'fork', tailLen: 0.24, dorsal: 0.4, anal: 0.35, dorsalLong: true, barbels: true },
         goldfish:   { depth: 0.62, belly: 1.1, tail: 'twin', tailLen: 0.5, dorsal: 0.65, anal: 0.35, wen: true },
-        guppy:      { depth: 0.27, belly: 1.08, tail: 'delta', tailLen: 0.45, dorsal: 0.42, anal: 0.25 },
+        guppy:      { depth: 0.27, belly: 1.08, tail: 'delta', tailLen: 0.45, dorsal: 0.42, anal: 0.25, dorsalDx: -0.12 },
         platy:      { depth: 0.40, belly: 1.05, tail: 'round', tailLen: 0.22, dorsal: 0.36, anal: 0.28 },
         swordtail:  { depth: 0.32, belly: 1.0, tail: 'sword', tailLen: 0.24, dorsal: 0.45, anal: 0.3 },
         betta:      { depth: 0.30, belly: 1.0, tail: 'halfmoon', tailLen: 0.55, dorsal: 1.1, anal: 1.25, dorsalLong: true, analLong: true },
@@ -7770,7 +7773,7 @@
         cichlid:    { depth: 0.38, belly: 1.0, tail: 'round', tailLen: 0.24, dorsal: 0.6, anal: 0.55, dorsalLong: true },
         perch:      { depth: 0.34, belly: 1.0, tail: 'round', tailLen: 0.22, dorsal: 0.6, anal: 0.45, dorsalLong: true, bigMouth: true },
         discus:     { depth: 0.92, belly: 1.0, tail: 'round', tailLen: 0.18, dorsal: 0, anal: 0, skirt: true },
-        puffer:     { depth: 0.56, belly: 1.15, tail: 'round', tailLen: 0.2, dorsal: 0.25, anal: 0.25, bigEye: true },
+        puffer:     { depth: 0.56, belly: 1.15, tail: 'round', tailLen: 0.2, dorsal: 0.22, anal: 0.2, bigEye: true, noPelvic: true, dorsalDx: -0.22, dorsalW: 0.6 },
         cory:       { depth: 0.44, belly: 0.75, tail: 'fork', tailLen: 0.22, dorsal: 0.55, anal: 0.3, adipose: true, barbels: true, armored: true, flatBelly: true, snoutDown: true, peakFwd: true },
         pleco:      { depth: 0.30, belly: 0.6, tail: 'fork', tailLen: 0.24, dorsal: 0.85, anal: 0.2, dorsalLong: true, flatBelly: true },
         loach:      { depth: 0.27, belly: 0.85, tail: 'fork', tailLen: 0.2, dorsal: 0.45, anal: 0.3, barbels: true, snoutDown: true },
@@ -7928,7 +7931,21 @@
         kr_yellowhead_catfish: { pat: 'hbands', prof: { tail: 'fork', tailLen: 0.2, adipose: true } },
         kr_longnose_barbel: { pat: 'dotrows', finDots: true }, kr_barbel_steed: { pat: 'spotrow' },
         kr_microphysogobio: { finDots: true }, kr_abbottina: { finDots: true }, kr_longfin_gudgeon: { pat: 'cobitis', finDots: true },
-        kr_sarcocheilichthys: { shoulderBar: true }, kr_rainbow_gudgeon: { shoulderBar: true }
+        kr_sarcocheilichthys: { shoulderBar: true }, kr_rainbow_gudgeon: { shoulderBar: true },
+        wn_jp_tanago: { dorsalEdge: '#e03a2e', analEdge: '#e03a2e', prof: { depth: 0.34 } },
+        wn_jp_medaka_youkihi: { prof: { dorsalBack: true, dorsal: 0.3 } },
+        wn_eu_minnow: { pat: 'vbars:10:-0.13:0.13:0.045' },
+        tr_odessa_barb: { dorsalSpot: null, finDots: true, fins: { dorsal: '#c9c94a', anal: '#c9c94a', tail: '#d98a70' } },
+        tr_rosy_barb: { pat: 'onespot' },
+        tr_neon_rainbow: { pat: '', prof: { twoDorsal: true, depth: 0.38, dorsal: 0.3, anal: 0.3, analLong: true } },
+        tr_boesemani: { prof: { twoDorsal: true, dorsal: 0.3, analLong: true, anal: 0.3 } },
+        tr_threadfin: { prof: { twoDorsal: true } }, tr_blueeye: { prof: { twoDorsal: true } },
+        tr_sparkling_gourami: { pat: 'sparkle', finDots: true },
+        tr_hillstream: { pat: 'leopard' },
+        tr_yoyo: { pat: 'yoyo', tailBands: 2 },
+        tr_dwarf_chain_loach: { pat: 'chain' },
+        tr_pygmy_cory: { pat: 'pygmy', clearFins: true, prof: { dorsal: 0.4 } },
+        tr_endlers_guppy: { tailEdge: '#ff7a1a', fins: { tail: '#e5e7eb' }, prof: { tail: 'round', tailLen: 0.2, dorsal: 0.3 } }
       };
       Object.keys(FISH_TRAITS_FIX).forEach(id => { const f = FISH_TRAITS_FIX[id], t = FISH_TRAITS[id] || (FISH_TRAITS[id] = {}), pr = f.prof ? Object.assign({}, t.prof || {}, f.prof) : t.prof, fn = f.fins ? Object.assign({}, t.fins || {}, f.fins) : t.fins;
         Object.assign(t, f); if (pr) t.prof = pr; if (fn) t.fins = fn; });
@@ -8785,12 +8802,13 @@
 
         ctx.save();
         if (SWIM.warp) { ctx.translate(0.11 * L, D * 0.45 * b); ctx.rotate((1 - finIdle) * 0.28 + Math.sin(phase * 2 + 1.2) * (0.08 + 0.14 * finIdle)); ctx.translate(-0.11 * L, -D * 0.45 * b); }   // pelvic fins flutter; folded back at speed
+        if (!prof.noPelvic) {
         ctx.beginPath();
         ctx.moveTo(0.18 * L, D * 0.44 * b);
         ctx.lineTo(0.06 * L, D * (0.5 * b + 0.32));
         ctx.lineTo(0.03 * L, D * 0.46 * b);
         ctx.closePath();
-        fillFin(0.7, finOf('pelvic'));
+        fillFin(0.7, finOf('pelvic')); }
         ctx.restore();
         if (sp.threads && sp._sex !== 'f') {   // threadfin rainbow: thread-like rays trailing from dorsal and anal fins
           ctx.strokeStyle = finStyle(0.9); ctx.lineWidth = Math.max(0.6, lw * 0.8);
@@ -9055,15 +9073,38 @@
             rect(nx, 0.1 * L, -D, D, rg);
             break;
           }
-          case 'harlequin':
+          case 'harlequin':   // the black wedge: upright front edge under the dorsal fin, tapering to a point at the tail base
             ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
             ctx.beginPath();
-            ctx.moveTo(0.14 * L, -D * 0.05);
-            ctx.lineTo(pX, -pd * 0.5);
-            ctx.lineTo(pX, pd * 0.5);
-            ctx.lineTo(0.06 * L, D * 0.32);
+            ctx.moveTo(0.0, -D * 0.24);
+            ctx.quadraticCurveTo(-0.25 * L, -D * 0.12, pX + 0.01 * L, -D * 0.01);
+            ctx.lineTo(pX + 0.01 * L, D * 0.03);
+            ctx.quadraticCurveTo(-0.22 * L, D * 0.2, -0.02 * L, D * 0.2);
             ctx.closePath();
             ctx.fill();
+            break;
+          case 'onespot':   // a single black spot on the rear of the side
+            blob(pX + 0.2 * L, D * 0.02, L * 0.035, L * 0.035, 0, 'rgba(10, 10, 15, 0.88)');
+            break;
+          case 'sparkle':   // sparkling gourami: a broken dark line and turquoise spangles
+            for (let i = 0; i < 9; i++) blob(0.3 * L - i * 0.085 * L, D * 0.02, L * 0.028, D * 0.06, 0, 'rgba(90, 46, 36, 0.8)');
+            dots(26, 'rgba(79, 208, 216, 0.9)', 0.006, 0.012, -0.4, 0.4);
+            break;
+          case 'yoyo': {   // dark Y and O shapes side by side
+            ctx.strokeStyle = 'rgba(60, 58, 54, 0.88)'; ctx.lineWidth = Math.max(0.8, L * 0.026); ctx.lineCap = 'round';
+            for (let i = 0; i < 6; i++) { const x = 0.3 * L - i * 0.145 * L; ctx.beginPath();
+              if (i % 2) ctx.ellipse(x, -D * 0.04, L * 0.035, D * 0.26, 0, 0, Math.PI * 2);
+              else { ctx.moveTo(x + 0.04 * L, -D * 0.5); ctx.lineTo(x, -D * 0.1); ctx.lineTo(x - 0.04 * L, -D * 0.5); ctx.moveTo(x, -D * 0.1); ctx.lineTo(x, D * 0.3); }
+              ctx.stroke(); }
+            break; }
+          case 'chain':   // dwarf chain loach: dark back and mid-side line joined by short links, pale windows between; plain belly
+            rect(nx, pX, -D, -D * 0.3, 'rgba(43, 38, 34, 0.9)');
+            rect(nx, pX, -D * 0.02, D * 0.1, 'rgba(43, 38, 34, 0.9)');
+            for (let i = 0; i < 9; i++) rect(0.36 * L - i * 0.1 * L, 0.36 * L - i * 0.1 * L - 0.03 * L, -D * 0.32, 0, 'rgba(43, 38, 34, 0.9)');
+            break;
+          case 'pygmy':   // pygmy cory: a bold black line from snout to tail, a thin one lower down
+            rect(nx, pX, -D * 0.06, D * 0.04, 'rgba(10, 10, 15, 0.88)');
+            rect(0.1 * L, pX + 0.1 * L, D * 0.24, D * 0.27, 'rgba(10, 10, 15, 0.6)');
             break;
           case 'zebra':
             for (let k = 0; k < 4; k++) rect(nx, pX, -D * 0.27 + k * D * 0.15, -D * 0.2 + k * D * 0.15, 'rgba(29, 78, 216, 0.85)');
@@ -9107,10 +9148,10 @@
             ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
             ctx.beginPath(); ctx.arc(0.18 * L, -D * 0.02, 0.06 * L, 0, Math.PI * 2); ctx.fill();
             break;
-          case 'odessa':
-            rect(0.32 * L, pX + 0.05 * L, -D * 0.12, D * 0.16, 'rgba(220, 38, 38, 0.85)');
-            ctx.fillStyle = 'rgba(10, 10, 15, 0.85)';
-            ctx.beginPath(); ctx.arc(pX + 0.12 * L, 0, 0.05 * L, 0, Math.PI * 2); ctx.fill();
+          case 'odessa':   // a red band tapering at both ends, dark spots behind the gill cover and at the tail base
+            blob(-0.04 * L, D * 0.02, 0.38 * L, D * 0.14, 0, 'rgba(217, 58, 43, 0.9)');
+            blob(0.2 * L, -D * 0.06, 0.022 * L, D * 0.09, 0, 'rgba(10, 10, 15, 0.8)');
+            blob(pX + 0.09 * L, 0, 0.03 * L, 0.03 * L, 0, 'rgba(10, 10, 15, 0.85)');
             break;
           case 'spots_dark':
             dots(10, 'rgba(15, 23, 42, 0.7)', 0.012, 0.03, -0.35, 0.3);
@@ -9598,10 +9639,10 @@
         ctx.quadraticCurveTo(-0.25 * L, 0, -0.36 * L, D * 0.55);
         ctx.lineTo(0, D * 0.1);
         ctx.closePath();
-        ctx.fillStyle = finFill(0.55);
-        ctx.fill();
+        ctx.fillStyle = finFill(0.7);
+        ctx.fill(); ctx.strokeStyle = shade(fin, -0.4, 0.55); ctx.lineWidth = lw * 0.7; ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = finFill(0.72);
+        ctx.fillStyle = finFill(0.85);
         const sailD = Math.sin(phase - 0.9) * 0.07, sailA = Math.sin(phase - 1.5) * 0.07;   // the sails lean a little behind the body's beat
         ctx.save(); ctx.transform(1, 0, sailD, 1, sailD * D * 0.42, 0);
         ctx.beginPath();
@@ -9609,14 +9650,14 @@
         ctx.quadraticCurveTo(-0.1 * L, -L * 0.75, -0.4 * L, -L * 0.98);
         ctx.quadraticCurveTo(-0.3 * L, -L * 0.45, -0.42 * L, -D * 0.12);
         ctx.closePath();
-        ctx.fill(); ctx.restore();
+        ctx.fill(); ctx.strokeStyle = shade(fin, -0.4, 0.55); ctx.lineWidth = lw * 0.7; ctx.stroke(); ctx.restore();
         ctx.save(); ctx.transform(1, 0, -sailA, 1, sailA * D * 0.42, 0);
         ctx.beginPath();
         ctx.moveTo(0.08 * L, D * 0.42);
         ctx.quadraticCurveTo(-0.1 * L, L * 0.75, -0.4 * L, L * 0.98);
         ctx.quadraticCurveTo(-0.3 * L, L * 0.45, -0.42 * L, D * 0.12);
         ctx.closePath();
-        ctx.fill(); ctx.restore();
+        ctx.fill(); ctx.strokeStyle = shade(fin, -0.4, 0.55); ctx.lineWidth = lw * 0.7; ctx.stroke(); ctx.restore();
         ctx.strokeStyle = finFill(0.85);
         ctx.lineWidth = lw * 1.2;
         ctx.beginPath();
