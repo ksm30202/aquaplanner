@@ -2503,7 +2503,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r210</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r211</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2691,7 +2691,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r210';
+    window.APP_VERSION = '2026.12.02-r211';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7723,6 +7723,8 @@
         kr_rainbow_gudgeon: ['#8c8062', '#a39c80'], kr_amur_minnow: ['#b09a6a', '#cdbf98'], kr_korean_chub: ['#a9ad90', '#e6c64a'],
         wn_jp_tanago: ['#c9ccd0', '#e9d8d2'], wn_jp_medaka_youkihi: ['#f0892b', '#f6c79a'], wn_eu_minnow: ['#bfae66', '#ddd6b8'], tr_angelfish: ['#dfe4ea', '#aab3bf'],
         tr_harlequin: ['#e0a184', '#e2674a'], tr_rosy_barb: ['#e0564f', '#e8776f'], tr_neon_rainbow: ['#4fa8f0', '#f1b3ae'], tr_sparkling_gourami: ['#b89a78', '#a9c9c4'],
+        tr_ramirezi: ['#b7cfe0', '#efc08f'], tr_bolivian_ram: ['#cdb574', '#e7a9a0'], tr_apisto_cacatuoides: ['#b9ad96', '#f0752a'], tr_apisto_agassizii: ['#d6b760', '#f08a3c'],
+        tr_kribensis: ['#d9c68c', '#c9486a'], tr_demasoni: ['#3f7be8', '#16204a'], tr_red_zebra: ['#f0782a', '#f0782a'],
         tr_hillstream: ['#c9a85a', '#d9c38a'], tr_yoyo: ['#d9d2b4', '#d8d2bc'], tr_odessa_barb: ['#6a6f68', '#c9c94a']
       };
       SPECIES.forEach(sp => { const c = FISH_RECOLOR[sp.id]; if (c) { sp.color = c[0]; sp.finColor = c[1]; } });
@@ -7945,6 +7947,16 @@
         tr_yoyo: { pat: 'yoyo', tailBands: 2 },
         tr_dwarf_chain_loach: { pat: 'chain' },
         tr_pygmy_cory: { pat: 'pygmy', clearFins: true, prof: { dorsal: 0.4 } },
+        // dwarf cichlids and mbuna, checked against reference photos (r211)
+        tr_ramirezi: { pat: 'ram2', crestLen: 0.58, dorsalEdge: '#ef4444', fins: { pelvic: '#e2574c' } },
+        tr_bolivian_ram: { pat: 'bolivian2', fins: { dorsal: '#d9c9a0', tail: '#e2d6b4', anal: '#e7a9a0', pelvic: '#e2574c' } },
+        tr_apisto_cacatuoides: { pat: 'cacatu', tailSpots: '#1f2937', finBlotch: '#1f2937', fins: { dorsal: '#f0752a', tail: '#f0752a', anal: '#d9c46a', pelvic: '#d9c46a' }, prof: { tail: 'lyre', tailLen: 0.26 } },
+        tr_apisto_agassizii: { pat: 'agassizii' },
+        tr_kribensis: { pat: 'krib2', fins: { dorsal: '#b9a57a', tail: '#ead9a0', pelvic: '#b0306a', anal: '#c9a9b8' } },
+        tr_electric_yellow: { spiny: false, dorsalEdgeW: 3.2, prof: { dorsal: 0.34, anal: 0.36 } },
+        tr_demasoni: { pat: 'bands6', dorsalEdgeW: 1.4, prof: { dorsal: 0.34, anal: 0.36 } },
+        tr_acei: { prof: { dorsal: 0.34, anal: 0.36 } },
+        tr_red_zebra: { dorsalEdge: null, prof: { dorsal: 0.34, anal: 0.36 } },
         tr_endlers_guppy: { tailEdge: '#ff7a1a', fins: { tail: '#e5e7eb' }, prof: { tail: 'round', tailLen: 0.2, dorsal: 0.3 } }
       };
       Object.keys(FISH_TRAITS_FIX).forEach(id => { const f = FISH_TRAITS_FIX[id], t = FISH_TRAITS[id] || (FISH_TRAITS[id] = {}), pr = f.prof ? Object.assign({}, t.prof || {}, f.prof) : t.prof, fn = f.fins ? Object.assign({}, t.fins || {}, f.fins) : t.fins;
@@ -8573,7 +8585,7 @@
         const tailH = { halfmoon: 2.6, delta: 1.9, twin: 1.7, sword: 1.2 }[prof.tail] || 1.0;
         const finExt = 1 + (prof.dorsal || 0) * 0.95 + (prof.anal || 0) * 0.85;
         const yExt = prof.depth * Math.max(finExt, tailH + 0.1) * (prof.skirt ? 1.15 : 1) + (prof.feelers ? 0.25 : 0);
-        const xExt = 1 + prof.tailLen * (prof.tail === 'sword' ? 2.0 : 1.08) + (prof.barbels === 'long' ? 0.12 : 0);
+        const xExt = 1 + prof.tailLen * (prof.tail === 'sword' ? 2.0 : prof.tail === 'lyre' ? 1.3 : 1.08) + (prof.barbels === 'long' ? 0.12 : 0);
         const L = Math.max(4, Math.min(w / xExt, h / yExt));
         const D = prof.depth * L;
         const pd = D * (prof.depth > 0.7 ? 0.2 : 0.34);
@@ -8652,6 +8664,12 @@
           ctx.moveTo(0, -pd * 0.45);
           ctx.bezierCurveTo(-TL * 0.4, -H * 0.6, -TL * 0.8, -H * 0.3, -TL * 1.12, 0);
           ctx.bezierCurveTo(-TL * 0.8, H * 0.3, -TL * 0.4, H * 0.6, 0, pd * 0.45);
+        } else if (prof.tail === 'lyre') {   // squared tail whose top and bottom rays run out into points
+          ctx.moveTo(0, -pd * 0.45);
+          ctx.bezierCurveTo(-TL * 0.4, -H * 0.5, -TL * 0.9, -H * 0.48, -TL * 1.25, -H * 0.55);
+          ctx.quadraticCurveTo(-TL * 0.9, -H * 0.28, -TL * 0.9, 0);
+          ctx.quadraticCurveTo(-TL * 0.9, H * 0.28, -TL * 1.25, H * 0.55);
+          ctx.bezierCurveTo(-TL * 0.9, H * 0.48, -TL * 0.4, H * 0.5, 0, pd * 0.45);
         } else if (prof.tail === 'twin') {
           ctx.moveTo(0, -pd * 0.4);
           ctx.bezierCurveTo(-TL * 0.4, -H * 0.6, -TL * 1.1, -H * 0.55, -TL, -H * 0.12);
@@ -8774,12 +8792,17 @@
         }
         ctx.closePath();
         fillFin(tr.fins ? 0.8 : 0.62, finOf('dorsal'));
-        if (tr.dorsalEdge) finEdge(tr.dorsalEdge, D * 0.045, prof.dorsalLong && prof.dorsalEnd != null ? (p) => p.rect(-L, -D * 4, L * 2, D * 4 - D * 0.56) : (p) => { const m = D * 0.2; p.moveTo(0.4 * L, -D * 0.47 - m); p.lineTo(pX - 0.4 * L, -pd * 0.55 - m); p.lineTo(pX - 0.4 * L, -D * 4); p.lineTo(0.4 * L, -D * 4); p.closePath(); });   // not along the base
+        if (tr.dorsalEdge) finEdge(tr.dorsalEdge, D * 0.045 * (tr.dorsalEdgeW || 1), prof.dorsalLong && prof.dorsalEnd != null ? (p) => p.rect(-L, -D * 4, L * 2, D * 4 - D * 0.56) : (p) => { const m = D * 0.2; p.moveTo(0.4 * L, -D * 0.47 - m); p.lineTo(pX - 0.4 * L, -pd * 0.55 - m); p.lineTo(pX - 0.4 * L, -D * 4); p.lineTo(0.4 * L, -D * 4); p.closePath(); });   // not along the base
         if (tr.dorsalSpot || tr.dorsalTip) {
           const dxx = prof.dorsalLong ? -0.1 * L : (prof.dorsalBack ? -0.24 * L : 0), hh = D * prof.dorsal;
           ctx.save(); ctx.clip();
           if (tr.dorsalSpot) { ctx.beginPath(); ctx.ellipse(-0.02 * L + dxx, -D * 0.5 - hh * 0.5, 0.075 * L, hh * 0.3, -0.5, 0, Math.PI * 2); ctx.fillStyle = tr.dorsalSpot === true ? 'rgba(10, 10, 15, 0.88)' : tr.dorsalSpot; ctx.fill(); }
           if (tr.dorsalTip) { ctx.fillStyle = tr.dorsalTip; ctx.fillRect(-L, -D * 0.5 - hh * 2, L * 2, hh * 2 - hh * 0.74); }
+          ctx.restore();
+        }
+        if (tr.finBlotch && sp._sex !== 'f') {
+          const hh = D * prof.dorsal; ctx.save(); ctx.clip(); ctx.fillStyle = tr.finBlotch;
+          for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.ellipse(0.02 * L - k * 0.068 * L, -D * 0.5 - hh * (0.3 + (k % 2) * 0.22), 0.016 * L, hh * 0.13, -0.5, 0, Math.PI * 2); ctx.fill(); }
           ctx.restore();
         }
         if (tr.finBands || tr.finDots) {
@@ -8808,9 +8831,9 @@
             ctx.beginPath(); ctx.moveTo(x0, base); ctx.lineTo(x1, y1); ctx.stroke();
           }
           for (let k = 0; k < (sp._sex === 'f' ? 0 : (tr.crest || 0)); k++) {   // long front rays held up like a crest
-            const x0 = ds - 0.02 * L - k * 0.04 * L, len = 0.92 + (tr.crest >= 3 ? 0.22 : 0) - k * 0.1;
+            const x0 = ds - 0.02 * L - k * 0.04 * L, len = (tr.crestLen || 0.92) + (tr.crest >= 3 ? 0.22 : 0) - k * 0.1;
             ctx.beginPath(); ctx.moveTo(x0, -D * 0.47); ctx.lineTo(x0 - 0.035 * L, -D * 0.47); ctx.lineTo(x0 - 0.06 * L, -D * 0.5 + (top + D * 0.5) * len); ctx.closePath();
-            ctx.fillStyle = finStyle(0.9, k === 0 ? shade(finOf('dorsal'), -0.5) : finOf('dorsal')); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = finStyle(0.9, k === 0 && tr.crest < 3 ? '#1f2937' : finOf('dorsal')); ctx.fill(); ctx.save(); ctx.lineWidth = Math.max(0.4, lw * 0.4); ctx.globalAlpha = 0.6; ctx.stroke(); ctx.restore();
           }
         }
         ctx.restore();
@@ -9497,6 +9520,49 @@
           case 'apisto':
             bars([0.2, 0.02, -0.16, -0.34], 0.05, 'rgba(31, 41, 55, 0.28)');
             rect(0.32 * L, pX, -D * 0.04, D * 0.04, 'rgba(31, 41, 55, 0.7)');
+            break;
+          case 'ram2': {   // German blue ram: yellow head and breast, pale blue-spangled rear, pink belly, eye bar, flank blotch
+            const yg = ctx.createLinearGradient(nx, 0, -0.02 * L, 0); yg.addColorStop(0, 'rgba(233, 201, 78, 0.95)'); yg.addColorStop(0.6, 'rgba(233, 201, 78, 0.7)'); yg.addColorStop(1, 'rgba(233, 201, 78, 0)');
+            rect(nx, -0.02 * L, -D, D, yg);
+            const pg = ctx.createRadialGradient(0.1 * L, D * 0.32, 0, 0.1 * L, D * 0.32, 0.17 * L); pg.addColorStop(0, 'rgba(232, 121, 154, 0.7)'); pg.addColorStop(1, 'rgba(232, 121, 154, 0)');
+            rect(nx, pX, -D, D, pg);
+            for (let i = 0; i < 46; i++) blob(pX + rnd() * L * 0.62, D * (-0.42 + rnd() * 0.82), L * 0.008, L * 0.008, 0, 'rgba(57, 169, 240, 0.9)');
+            rect(0.385 * L, 0.34 * L, -D, D * 0.3, 'rgba(10, 10, 15, 0.85)');
+            blob(0.04 * L, -D * 0.1, 0.04 * L, D * 0.13, 0, 'rgba(10, 10, 15, 0.82)');
+            break; }
+          case 'bolivian2': {   // Bolivian ram: tan-gold, yellow head and breast, eye bar, one flank spot, bars barely there
+            const bg = ctx.createRadialGradient(0.3 * L, D * 0.12, 0, 0.3 * L, D * 0.12, 0.3 * L); bg.addColorStop(0, 'rgba(230, 195, 74, 0.8)'); bg.addColorStop(1, 'rgba(230, 195, 74, 0)');
+            rect(nx, pX, -D, D, bg);
+            bars([0.16, 0.04, -0.08, -0.2, -0.32], 0.05, 'rgba(60, 48, 30, 0.1)');
+            rect(0.39 * L, 0.35 * L, -D, D * 0.25, 'rgba(10, 10, 15, 0.8)');
+            blob(0.02 * L, -D * 0.04, 0.04 * L, D * 0.11, 0, 'rgba(10, 10, 15, 0.85)');
+            break; }
+          case 'cacatu': {   // cockatoo dwarf cichlid: grey-beige, one black side stripe, yellowish belly, a row of dashes below
+            const yg = ctx.createLinearGradient(0, D * 0.05, 0, D * 0.5); yg.addColorStop(0, 'rgba(230, 207, 90, 0)'); yg.addColorStop(1, 'rgba(230, 207, 90, 0.75)');
+            rect(nx, pX, D * 0.05, D * 0.5, yg);
+            rect(0.3 * L, pX, -D * 0.065, D * 0.045, 'rgba(24, 22, 20, 0.8)');
+            for (let x = 0.2 * L; x > pX + 0.04 * L; x -= 0.05 * L) rect(x, x - 0.028 * L, D * 0.17, D * 0.2, 'rgba(24, 22, 20, 0.45)');
+            break; }
+          case 'agassizii': {   // Agassiz's dwarf cichlid: one side stripe, no bars; orange back and breast, blue-green sheen below the stripe
+            const og = ctx.createLinearGradient(0, -D * 0.5, 0, -D * 0.05); og.addColorStop(0, 'rgba(236, 142, 48, 0.75)'); og.addColorStop(1, 'rgba(236, 142, 48, 0)');
+            rect(nx, pX, -D * 0.5, -D * 0.05, og);
+            const bg = ctx.createLinearGradient(0, D * 0.04, 0, D * 0.5); bg.addColorStop(0, 'rgba(160, 205, 214, 0.75)'); bg.addColorStop(1, 'rgba(160, 205, 214, 0.25)');
+            rect(0.25 * L, pX, D * 0.04, D * 0.5, bg);
+            for (let r = 0; r < 3; r++) for (let x = 0.2 * L; x > pX + 0.03 * L; x -= 0.045 * L) blob(x - r * 0.02 * L, D * (0.12 + r * 0.1), L * 0.007, L * 0.007, 0, 'rgba(60, 190, 196, 0.85)');
+            rect(0.32 * L, pX, -D * 0.06, D * 0.05, 'rgba(24, 22, 20, 0.82)');
+            break; }
+          case 'krib2': {   // kribensis: brown back, dark stripes along the ridge and the mid-side, cream flank, cherry belly, yellow cheek
+            const tg = ctx.createLinearGradient(0, -D * 0.5, 0, -D * 0.08); tg.addColorStop(0, 'rgba(107, 90, 60, 0.9)'); tg.addColorStop(1, 'rgba(107, 90, 60, 0)');
+            rect(nx, pX, -D * 0.5, -D * 0.08, tg);
+            const kg = ctx.createRadialGradient(0.02 * L, D * 0.3, 0, 0.02 * L, D * 0.3, 0.19 * L); kg.addColorStop(0, 'rgba(214, 40, 110, 0.92)'); kg.addColorStop(0.55, 'rgba(214, 40, 110, 0.6)'); kg.addColorStop(1, 'rgba(214, 40, 110, 0)');
+            rect(nx, pX, -D, D, kg);
+            const cg = ctx.createRadialGradient(0.36 * L, D * 0.16, 0, 0.36 * L, D * 0.16, 0.1 * L); cg.addColorStop(0, 'rgba(240, 200, 70, 0.8)'); cg.addColorStop(1, 'rgba(240, 200, 70, 0)');
+            rect(nx, 0.2 * L, -D, D, cg);
+            rect(0.44 * L, pX, -D * 0.075, D * 0.045, 'rgba(43, 33, 24, 0.85)');
+            rect(0.3 * L, pX, -D * 0.44, -D * 0.36, 'rgba(43, 33, 24, 0.6)');
+            break; }
+          case 'bands6':   // demasoni: six broad near-black bars as wide as the blue between them
+            bars([0.31, 0.19, 0.07, -0.05, -0.17, -0.29, -0.41], 0.062, 'rgba(14, 19, 52, 0.92)');
             break;
           case 'flag':
             for (let row = -2; row <= 2; row++) for (let x = 0.28 * L; x > pX; x -= 0.06 * L) {
