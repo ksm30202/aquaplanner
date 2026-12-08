@@ -2503,7 +2503,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r215</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r216</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2691,7 +2691,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r215';
+    window.APP_VERSION = '2026.12.02-r216';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3391,12 +3391,12 @@
         { id: 'tr_altum_angel', cat: 'tropical', shape: 'angel', name: { ko: '알툼 엔젤', en: 'Altum Angelfish', ja: 'アルタムエンゼル' }, sizeCm: 18.0, bioLoad: 5.5, temp: [27, 31], ph: [4.8, 6.5], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#d9d2c0', finColor: '#b8ae98' },
         { id: 'tr_discus_blue', cat: 'tropical', shape: 'discus', name: { ko: '디스커스 (블루 다이아몬드)', en: 'Discus (Blue Diamond)', ja: 'ディスカス（ブルーダイヤモンド）' }, sizeCm: 15.0, bioLoad: 5.0, temp: [28, 31], ph: [5.5, 7.0], flowPref: 'low', diet: 'omnivore', schooling: true, color: '#3b9fe0', finColor: '#6fbdf2' },
         // ---- pet turtles (aquatic) ----
-        { id: 'tt_common_musk', cat: 'turtle', shape: 'turtle', name: { ko: '커먼 머스크 터틀 (사향거북)', en: 'Common Musk Turtle', ja: 'ニオイガメ' }, sizeCm: 12.0, bioLoad: 5.0, temp: [22, 28], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#3f3a32', finColor: '#57534e', stripe: '#e7e5e4', bask: 0.15, uvb: true, dome: 0.32 },
-        { id: 'tt_razorback', cat: 'turtle', shape: 'turtle', name: { ko: '레이저백 머스크 터틀', en: 'Razorback Musk Turtle', ja: 'カブトニオイガメ' }, sizeCm: 15.0, bioLoad: 6.0, temp: [24, 28], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#8a6a43', finColor: '#a8a29e', stripe: '#3f3a32', bask: 0.2, uvb: true, dome: 0.4, keel: true },
-        { id: 'tt_terrapin', cat: 'turtle', shape: 'turtle', name: { ko: '다이아몬드백 테라핀', en: 'Diamondback Terrapin', ja: 'キスイガメ' }, sizeCm: 20.0, bioLoad: 8.0, temp: [22, 28], ph: [7.5, 8.5], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#6b7280', finColor: '#cbd5e1', stripe: '#111827', bask: 0.55, uvb: true, dome: 0.24, rings: true, brackish: true },
-        { id: 'tt_map_turtle', cat: 'turtle', shape: 'turtle', name: { ko: '미시시피 지도거북', en: 'Mississippi Map Turtle', ja: 'ミシシッピチズガメ' }, sizeCm: 20.0, bioLoad: 7.5, temp: [23, 28], ph: [6.5, 8.0], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#57534e', finColor: '#a3a3a3', stripe: '#facc15', bask: 0.5, uvb: true, dome: 0.3, keel: true },
-        { id: 'tt_pink_belly', cat: 'turtle', shape: 'turtle', name: { ko: '핑크벨리 사이드넥', en: 'Pink-bellied Side-necked Turtle', ja: 'ニシキマゲクビガメ' }, sizeCm: 20.0, bioLoad: 7.5, temp: [24, 29], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#4b5563', finColor: '#9ca3af', stripe: '#fde68a', bask: 0.45, uvb: true, dome: 0.22 },
-        { id: 'tt_softshell', cat: 'turtle', shape: 'turtle', name: { ko: '자라', en: 'Chinese Softshell Turtle', ja: 'スッポン' }, sizeCm: 25.0, bioLoad: 9.0, temp: [22, 30], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#6b6f4e', finColor: '#a3a37a', stripe: '#3f3f2e', bask: 0.2, uvb: true, dome: 0.12 },
+        { id: 'tt_common_musk', cat: 'turtle', shape: 'turtle', name: { ko: '커먼 머스크 터틀 (사향거북)', en: 'Common Musk Turtle', ja: 'ニオイガメ' }, sizeCm: 12.0, bioLoad: 5.0, temp: [22, 28], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#3f3a32', finColor: '#57534e', stripe: '#e7e5e4', bask: 0.15, uvb: true, dome: 0.32, stripe: '#efe08a', snout: true },
+        { id: 'tt_razorback', cat: 'turtle', shape: 'turtle', name: { ko: '레이저백 머스크 터틀', en: 'Razorback Musk Turtle', ja: 'カブトニオイガメ' }, sizeCm: 15.0, bioLoad: 6.0, temp: [24, 28], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: false, color: '#9a7650', finColor: '#c9bda6', stripe: '#3f3a32', bask: 0.2, uvb: true, dome: 0.36, tent: true, skinDots: true, noStripes: true, streaks: true },
+        { id: 'tt_terrapin', cat: 'turtle', shape: 'turtle', name: { ko: '다이아몬드백 테라핀', en: 'Diamondback Terrapin', ja: 'キスイガメ' }, sizeCm: 20.0, bioLoad: 8.0, temp: [22, 28], ph: [7.5, 8.5], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#6b6a62', finColor: '#d4d4cf', stripe: '#111827', bask: 0.55, uvb: true, dome: 0.28, rings: true, brackish: true, skinDots: true, noStripes: true, lip: true },
+        { id: 'tt_map_turtle', cat: 'turtle', shape: 'turtle', name: { ko: '미시시피 지도거북', en: 'Mississippi Map Turtle', ja: 'ミシシッピチズガメ' }, sizeCm: 20.0, bioLoad: 7.5, temp: [23, 28], ph: [6.5, 8.0], flowPref: 'med_high', diet: 'omnivore', schooling: false, color: '#7a6a3e', finColor: '#2f3327', stripe: '#facc15', bask: 0.5, uvb: true, dome: 0.27, knobs: 'high', serrated: true, map: true, lines: '#e8d04a', crescent: true },
+        { id: 'tt_pink_belly', cat: 'turtle', shape: 'turtle', name: { ko: '핑크벨리 사이드넥', en: 'Pink-bellied Side-necked Turtle', ja: 'ニシキマゲクビガメ' }, sizeCm: 20.0, bioLoad: 7.5, temp: [24, 29], ph: [6.5, 7.8], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#5a4a3a', finColor: '#7d7f7a', stripe: '#fde68a', bask: 0.45, uvb: true, dome: 0.22, belly: '#e8686a', pinkRim: true, longNeck: true, oneStripe: '#efe08a', jaw: '#e8686a', noStripes: true },
+        { id: 'tt_softshell', cat: 'turtle', shape: 'turtle', name: { ko: '자라', en: 'Chinese Softshell Turtle', ja: 'スッポン' }, sizeCm: 25.0, bioLoad: 9.0, temp: [22, 30], ph: [6.5, 8.0], flowPref: 'low_med', diet: 'carnivore', schooling: false, color: '#6f6f4a', finColor: '#8a8a62', stripe: '#3f3f2e', bask: 0.2, uvb: true, dome: 0.12, soft: true, snorkel: true, longNeck: true, flippers: true, belly: '#e9dfb8', noStripes: true, eyeLines: true },
       ];
 
       // =========================================================================
@@ -8131,10 +8131,11 @@
 
       // side-view turtle facing right; sp.dome = shell height ratio
       function drawTurtle(ctx, sp, w, h, phase) {
-        const L = Math.max(6, Math.min(w / 1.02, h / 0.55));
+        const vt = sp.dome || 0.26, L = Math.max(6, Math.min(w / (sp.longNeck ? 1.28 : 1.02), h / Math.max(0.55, vt * 1.05 + 0.26)));
+        ctx.translate(0, Math.max(0, vt * 1.05 - 0.26) / 2 * L);   // a tall shell (razorback) keeps its ridge inside the frame
         const S = L * 0.64;              // shell length
         const dome = (sp.dome || 0.26) * L;
-        const cx = -L * 0.06;
+        const cx = -L * (sp.longNeck ? 0.18 : 0.06);
         const skin = sp.finColor || '#6b7280';
         const shell = sp.color || '#4b5563';
         const stripe = sp.stripe || '#fde047';
@@ -8147,6 +8148,11 @@
           if (wide) { ctx.ellipse(len * 0.5, 0, len * 0.6, L * 0.05, 0, 0, Math.PI * 2); }
           else { ctx.ellipse(len * 0.45, 0, len * 0.5, L * 0.04, 0, 0, Math.PI * 2); }
           ctx.fill();
+          if (sp.skinDots || sp.lines || sp.jaw) { ctx.save(); ctx.clip();   // spotted or yellow-lined skin
+            if (sp.skinDots) { ctx.fillStyle = 'rgba(24, 22, 20, 0.7)'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(len * (0.05 + i * 0.11), (i % 3 - 1) * L * 0.018, Math.max(0.4, L * 0.007), 0, Math.PI * 2); ctx.fill(); } }
+            if (sp.lines) { ctx.strokeStyle = sp.lines; ctx.lineWidth = Math.max(0.4, L * 0.006); [-0.02, 0, 0.02].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y * L); ctx.lineTo(len, y * L); ctx.stroke(); }); }
+            if (sp.jaw) { ctx.fillStyle = sp.jaw; ctx.globalAlpha = 0.55; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(len * (0.2 + i * 0.16), L * 0.01, Math.max(0.5, L * 0.012), 0, Math.PI * 2); ctx.fill(); } }
+            ctx.restore(); }
           ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = lw; ctx.stroke();
           ctx.restore();
         };
@@ -8163,12 +8169,23 @@
         ctx.fillStyle = skin;
         ctx.beginPath();
         if (sp.flatHead) { ctx.moveTo(hx - L * 0.06, hy - L * 0.04); ctx.lineTo(hx + L * 0.14, hy - L * 0.01); ctx.lineTo(hx + L * 0.14, hy + L * 0.02); ctx.lineTo(hx - L * 0.06, hy + L * 0.05); ctx.closePath(); }
+        else if (sp.snorkel) { ctx.ellipse(hx, hy, L * 0.08, L * 0.045, 0, 0, Math.PI * 2); ctx.moveTo(hx + L * 0.06, hy - L * 0.012); ctx.lineTo(hx + L * 0.15, hy - L * 0.008); ctx.lineTo(hx + L * 0.15, hy + L * 0.008); ctx.lineTo(hx + L * 0.06, hy + L * 0.016); }   // softshell: long tube-like snout
+        else if (sp.snout) { ctx.ellipse(hx, hy, L * 0.085, L * 0.06, 0, 0, Math.PI * 2); ctx.moveTo(hx + L * 0.06, hy - L * 0.035); ctx.lineTo(hx + L * 0.115, hy + L * 0.005); ctx.lineTo(hx + L * 0.06, hy + L * 0.04); }
         else ctx.ellipse(hx, hy, L * 0.085, L * 0.06, 0, 0, Math.PI * 2);
         ctx.fill();
+        { ctx.save(); ctx.beginPath(); ctx.ellipse(hx, hy, L * 0.085, L * 0.06, 0, 0, Math.PI * 2); ctx.clip();
+          if (sp.skinDots) { ctx.fillStyle = 'rgba(24, 22, 20, 0.72)'; for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.arc(hx + L * (-0.07 + (i * 37 % 13) / 13 * 0.13), hy + L * (-0.05 + (i * 23 % 11) / 11 * 0.09), Math.max(0.4, L * 0.006), 0, Math.PI * 2); ctx.fill(); } }
+          if (sp.lines) { ctx.strokeStyle = sp.lines; ctx.lineWidth = Math.max(0.4, L * 0.006); for (let i = -2; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(hx - L * 0.09, hy + i * L * 0.016); ctx.lineTo(hx + L * 0.07, hy + i * L * 0.016 - L * 0.005); ctx.stroke(); } }
+          if (sp.lip) { ctx.strokeStyle = 'rgba(24, 22, 20, 0.85)'; ctx.lineWidth = Math.max(0.6, L * 0.01); ctx.beginPath(); ctx.moveTo(hx + L * 0.01, hy + L * 0.018); ctx.lineTo(hx + L * 0.08, hy + L * 0.012); ctx.stroke(); }
+          if (sp.oneStripe) { ctx.strokeStyle = sp.oneStripe; ctx.lineWidth = Math.max(0.7, L * 0.014); ctx.beginPath(); ctx.moveTo(hx + L * 0.085, hy - L * 0.008); ctx.lineTo(hx - L * 0.09, hy - L * 0.02); ctx.stroke(); }
+          if (sp.jaw) { ctx.strokeStyle = sp.jaw; ctx.lineWidth = Math.max(0.7, L * 0.014); ctx.beginPath(); ctx.moveTo(hx + L * 0.07, hy + L * 0.03); ctx.lineTo(hx - L * 0.09, hy + L * 0.035); ctx.stroke(); }
+          if (sp.eyeLines) { ctx.strokeStyle = 'rgba(30, 30, 20, 0.6)'; ctx.lineWidth = Math.max(0.4, L * 0.005); [-0.01, 0.006, 0.02].forEach(d => { ctx.beginPath(); ctx.moveTo(hx + L * 0.02, hy - L * 0.012 + d * L * 0.5); ctx.lineTo(hx - L * 0.09, hy + d * L * 1.6); ctx.stroke(); }); }
+          if (sp.crescent) { ctx.strokeStyle = '#f2d64a'; ctx.lineWidth = Math.max(0.7, L * 0.013); ctx.beginPath(); ctx.arc(hx + L * 0.025, hy - L * 0.012, L * 0.032, Math.PI * 0.55, Math.PI * 1.25); ctx.stroke(); }
+          ctx.restore(); }
         if (sp.pigNose) { ctx.beginPath(); ctx.ellipse(hx + L * 0.085, hy + L * 0.005, L * 0.03, L * 0.028, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.arc(hx + L * 0.105, hy, L * 0.007, 0, Math.PI * 2); ctx.fill(); }
         // head stripes / ear spot
         ctx.strokeStyle = stripe; ctx.lineWidth = Math.max(0.6, L * 0.012);
-        if (!sp.flatHead) {
+        if (!sp.flatHead && !sp.noStripes && !sp.lines) {
           ctx.beginPath(); ctx.moveTo(hx - L * 0.09, hy + L * 0.01); ctx.lineTo(hx + L * 0.03, hy + L * 0.02); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(hx - L * 0.1, hy - L * 0.025); ctx.lineTo(hx + L * 0.01, hy - L * 0.03); ctx.stroke();
         }
@@ -8190,20 +8207,35 @@
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.moveTo(cx - S * 0.5, dome * 0.06);
-        if (sp.keel) { ctx.quadraticCurveTo(cx - S * 0.4, -dome * 0.9, cx, -dome); ctx.quadraticCurveTo(cx + S * 0.4, -dome * 0.9, cx + S * 0.5, dome * 0.06); }
+        if (sp.tent) { ctx.lineTo(cx - S * 0.36, -dome * 0.55); ctx.lineTo(cx - S * 0.02, -dome * 1.02); ctx.lineTo(cx + S * 0.34, -dome * 0.55); ctx.lineTo(cx + S * 0.5, dome * 0.06); }   // razorback: straight sloping sides to a sharp ridge
+        else if (sp.keel) { ctx.quadraticCurveTo(cx - S * 0.4, -dome * 0.9, cx, -dome); ctx.quadraticCurveTo(cx + S * 0.4, -dome * 0.9, cx + S * 0.5, dome * 0.06); }
+        else if (sp.soft) { ctx.bezierCurveTo(cx - S * 0.56, -dome * 1.1, cx + S * 0.5, -dome * 1.3, cx + S * 0.52, dome * 0.06); }
         else ctx.bezierCurveTo(cx - S * 0.46, -dome * 1.25, cx + S * 0.46, -dome * 1.25, cx + S * 0.5, dome * 0.06);
+        if (sp.serrated) { ctx.lineTo(cx - S * 0.5, dome * 0.06); for (let k = 0; k < 4; k++) ctx.lineTo(cx - S * (0.5 + (k % 2 ? 0 : 0.035)), dome * (0.06 - k * 0.12)); }   // saw-edged rear rim
         ctx.closePath(); ctx.fill();
         ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = lw; ctx.stroke();
         // scutes
         ctx.save(); ctx.clip();
-        ctx.strokeStyle = shade(shell, -0.45, 0.8); ctx.lineWidth = Math.max(0.5, L * 0.01);
+        ctx.strokeStyle = sp.streaks ? 'rgba(59, 42, 28, 0.85)' : shade(shell, -0.45, 0.8); ctx.lineWidth = Math.max(0.5, L * 0.01);
+        if (sp.soft) {   // no scutes: a smooth leathery disc, a soft rim and a few dark freckles
+          ctx.fillStyle = shade(shell, 0.12, 0.6); ctx.fillRect(cx - S, dome * -0.05, S * 2, dome * 0.2);
+          ctx.fillStyle = 'rgba(40, 40, 28, 0.45)'; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(cx + S * (-0.38 + (i * 37 % 19) / 19 * 0.76), -dome * (0.2 + (i * 13 % 7) / 7 * 0.6), Math.max(0.5, L * 0.008), 0, Math.PI * 2); ctx.fill(); }
+        } else {
         ctx.beginPath(); ctx.ellipse(cx, dome * 0.06, S * 0.42, dome * 0.85, 0, Math.PI, 0); ctx.stroke();
         [-0.18, 0.02, 0.22].forEach(k => { ctx.beginPath(); ctx.moveTo(cx + S * k, -dome * 1.1); ctx.lineTo(cx + S * (k - 0.04), dome * 0.05); ctx.stroke(); });
-        if (sp.map) { ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(cx + S * (-0.35 + i * 0.13), -dome * 0.45, L * 0.04, 0, Math.PI * 1.4); ctx.stroke(); } }
+        }
+        if (sp.streaks) { ctx.strokeStyle = 'rgba(59, 42, 28, 0.5)'; ctx.lineWidth = Math.max(0.4, L * 0.006); for (let i = 0; i < 14; i++) { const x = cx + S * (-0.4 + i * 0.06); ctx.beginPath(); ctx.moveTo(x, -dome * 0.95); ctx.lineTo(x + S * 0.03 * Math.sin(i), dome * 0.02); ctx.stroke(); } }   // dark radiating streaks on the scutes
+        if (sp.map) { ctx.strokeStyle = 'rgba(217, 169, 74, 0.7)'; ctx.lineWidth = Math.max(0.4, L * 0.006); for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) { ctx.beginPath(); ctx.arc(cx + S * (-0.38 + i * 0.125 + j * 0.06), -dome * (0.3 + j * 0.35), L * (0.03 + j * 0.008), j * 1.3, Math.PI * (1.2 + j * 0.5) + j * 1.3); ctx.stroke(); } }   // fine yellow map lines
         if (sp.rings) { ctx.strokeStyle = 'rgba(17, 24, 39, 0.55)'; for (let i = 0; i < 4; i++) { const x = cx + S * (-0.3 + i * 0.2); for (let r = 1; r <= 3; r++) { ctx.beginPath(); ctx.ellipse(x, -dome * 0.55, L * 0.018 * r, dome * 0.07 * r, 0, 0, Math.PI * 2); ctx.stroke(); } } }
         if (sp.spots) { ctx.fillStyle = 'rgba(30, 22, 14, 0.6)'; for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(cx + S * (-0.42 + Math.abs(Math.sin(i * 7.1)) * 0.84), -dome * (0.15 + Math.abs(Math.sin(i * 3.3)) * 0.7), L * 0.012, 0, Math.PI * 2); ctx.fill(); } }
         if (sp.rough) { ctx.fillStyle = shade(shell, -0.4, 0.6); for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(cx + S * (-0.25 + i * 0.25), -dome * 0.8, L * 0.035, 0, Math.PI * 2); ctx.fill(); } }
         ctx.restore();
+        if (sp.knobs) {   // dark knobs along the keel: tall points on the map turtle, low bumps on the terrapin
+          const hi = sp.knobs === 'high'; ctx.fillStyle = hi ? '#1f1d16' : shade(shell, -0.35);
+          [-0.24, -0.08, 0.08, 0.24].forEach(k => { const x = cx + S * k, y = -dome * (1 - Math.pow(k / 0.52, 2)) * 0.98 - (hi ? 0 : dome * 0.02);
+            ctx.beginPath(); if (hi) { ctx.moveTo(x - S * 0.032, y + dome * 0.06); ctx.lineTo(x + S * 0.008, y - dome * 0.15); ctx.lineTo(x + S * 0.032, y + dome * 0.06); } else ctx.ellipse(x, y + dome * 0.02, S * 0.04, dome * 0.07, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); });
+        }
+        if (sp.pinkRim) { ctx.strokeStyle = 'rgba(232, 104, 106, 0.95)'; ctx.lineWidth = Math.max(0.9, L * 0.02); ctx.beginPath(); ctx.moveTo(cx - S * 0.48, dome * 0.07); ctx.lineTo(cx + S * 0.48, dome * 0.07); ctx.stroke(); }   // the pink underside shows along the shell edge
         if (sp.redRim) { ctx.strokeStyle = 'rgba(220, 38, 38, 0.85)'; ctx.lineWidth = Math.max(0.8, L * 0.016); ctx.beginPath(); ctx.moveTo(cx - S * 0.5, dome * 0.04); ctx.lineTo(cx + S * 0.5, dome * 0.04); ctx.stroke(); }
         // shine
         ctx.fillStyle = 'rgba(255,255,255,0.12)';
