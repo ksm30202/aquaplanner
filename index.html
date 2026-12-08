@@ -9910,7 +9910,7 @@
 
       function drawCrustacean(ctx, sp, w, h, phase) {
         const cray = sp.shape === 'crayfish';
-        const L = Math.max(4, Math.min(w / (sp.id === 'sh_kr_river_prawn' ? 1.8 : cray ? 1.4 : sp.id === 'sh_pinocchio' ? 1.4 : 1.25), h / (cray ? 0.72 : 0.62)));
+        const L = Math.max(4, Math.min(w / (sp.id === 'sh_kr_river_prawn' ? 1.55 : cray ? 1.4 : sp.id === 'sh_pinocchio' ? 1.4 : 1.25), h / (cray ? 0.72 : 0.62)));
         const col = sp.color, acc = sp.finColor;
         const lw = Math.max(0.5, L * 0.014);
         const banded = sp.id === 'sh_crs';
@@ -9919,8 +9919,8 @@
         const tA = { sh_amano: 0.6, sh_pinocchio: 0.52, sh_kr_palaemon: 0.58, sh_kr_shrimp: 0.72, sh_kr_river_prawn: 0.72, sh_blue_velvet: 0.86 }[id] || 1;
         const translucent = tA < 0.8;
         const P = (s) => ({ x: 0.36 * L - s * 0.72 * L, y: -0.02 * L + Math.pow(Math.max(0, s - 0.35), 2) * 0.55 * L * (cray ? 0.35 : 1) });
-        const TH = (s) => L * (prawn ? 0.115 : cray ? 0.15 : pino ? 0.092 : 0.11) * (s < 0.4 ? 1 : 1 - (s - 0.4) * 0.95);
-        if (prawn) ctx.translate(-0.3 * L, 0); else if (cray) ctx.translate(-0.08 * L, 0); else if (pino) ctx.translate(-0.08 * L, 0);
+        const TH = (s) => L * (prawn ? 0.125 : cray ? 0.15 : pino ? 0.092 : 0.11) * (s < 0.4 ? 1 : 1 - (s - 0.4) * 0.95);
+        if (prawn) ctx.translate(-0.2 * L, 0); else if (cray) ctx.translate(-0.08 * L, 0); else if (pino) ctx.translate(-0.08 * L, 0);
 
         ctx.strokeStyle = mixColor(col, '#ffffff', 0.2, 0.75);
         ctx.lineWidth = lw;
@@ -9943,7 +9943,7 @@
         }
         if (prawn) {
           [0, 1].forEach(k => {   // long, thin second legs reaching forward, small slim pincers
-            const p = P(0.06), ex = 0.98 * L + k * 0.05 * L, ey = 0.08 * L + k * 0.06 * L;
+            const p = P(0.06), ex = 0.84 * L + k * 0.04 * L, ey = 0.12 * L + k * 0.06 * L;
             ctx.strokeStyle = shade(acc, -0.1 * k, 0.9); ctx.lineWidth = Math.max(0.7, L * 0.014); ctx.lineCap = 'round';
             ctx.beginPath(); ctx.moveTo(p.x, p.y + 0.07 * L); ctx.quadraticCurveTo(0.55 * L, 0.2 * L + k * 0.03 * L, ex, ey); ctx.stroke();
             ctx.lineWidth = Math.max(0.6, L * 0.011);
