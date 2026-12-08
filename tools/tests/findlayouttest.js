@@ -14,7 +14,7 @@ const { chromium } = require('playwright'); const S = process.argv[2];
         on: [...m.querySelectorAll('.find-chip.on')].map(x => x.dataset.findQ + '=' + x.dataset.findV), sw: document.documentElement.scrollWidth <= innerWidth }; });
   const up = async (f) => { await p.evaluate(() => { const a = document.getElementById('findAuto'); if (a) a.id = 'old'; }); await p.setInputFiles('#findFile', f); await p.waitForFunction(() => !!document.getElementById('findAuto'), null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(250); return st(); };
   let a = await st();
-  ok('without a photo the shape groups and questions are shown as before, not folded', !a.more && a.groupsVis && a.chipsVis && a.cards === 0, JSON.stringify(a));
+  ok('without a photo the photo button leads and the shape groups and questions are folded under "no photo?"', a.more && a.open === false && /사진이 없나요/.test(a.sum) && a.cards === 0, JSON.stringify(a));
   a = await up(S + '/photos196/long_bars.png');
   ok('with a readable photo: the candidates come straight under the photo and the analysis line, with no numbered step', a.fail === false && a.cards === 12 && a.order[0] < a.order[1] && a.order[1] < a.order[2] && a.order[2] < a.order[3] && !/^3\./.test(a.head) && /64종 가운데/.test(a.head), JSON.stringify([a.order, a.head]));
   ok('…the shape and trait choices are folded away under "not there? look for similar ones"', a.more && a.open === false && !a.groupsVis && !a.chipsVis && /찾는 물고기가 없나요/.test(a.sum), JSON.stringify([a.open, a.sum]));

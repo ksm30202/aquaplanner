@@ -50,7 +50,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const fs 
   ok('the photo does not scroll the page under the finger (touch-action none)', a.ta === 'none' && a.imgW > 100, JSON.stringify([a.ta, a.imgW]));
   // touching the photo makes a frame there, with four corner handles
   a = await gest(0.5, 0.52, 0.5, 0.52);
-  ok('a touch on the photo puts a dashed frame with four corner handles around that point, wholly inside the photo', a.box && a.handles === 4 && a.dashed === 'dashed' && Math.abs((a.box[0] + a.box[2]) / 2 - 0.5) < 0.02 && Math.abs((a.box[1] + a.box[3]) / 2 - 0.52) < 0.02 && a.box[0] >= 0 && a.box[2] <= 1.001 && a.box[2] - a.box[0] > 0.5 && a.clearBox && /모서리를 끌어/.test(a.hint), JSON.stringify([a.box, a.handles, a.dashed, a.hint]));
+  ok('a touch on the photo puts a dashed frame with four corner handles and a turn handle around that point, wholly inside the photo', a.box && a.handles === 5 && a.dashed === 'dashed' && Math.abs((a.box[0] + a.box[2]) / 2 - 0.5) < 0.02 && Math.abs((a.box[1] + a.box[3]) / 2 - 0.52) < 0.02 && a.box[0] >= 0 && a.box[2] <= 1.001 && a.box[2] - a.box[0] > 0.5 && a.clearBox && /모서리를 끌어/.test(a.hint), JSON.stringify([a.box, a.handles, a.dashed, a.hint]));
   const b1 = a.box;
   // a corner resizes, the opposite corner stays
   a = await gest(b1[2], b1[3], b1[2] - 0.1, b1[3] - 0.03);
@@ -87,12 +87,13 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const fs 
   ok('touching the other fish and fitting the frame reads that one: long, with a stripe', a.fail === false && Math.abs(a.ratio - 8) < 1.2 && a.on.includes('pat=s'), JSON.stringify([a.auto, a.on]));
   // a tilted fish inside a roomy frame: the outline is measured, not the frame
   const tl = { cx: 320, cy: 240, L: 360, ratio: 6, pat: 'n', rot: 30 };
-  a = await up(await make('tilt', { fish: [tl], bg: '#dfe6e2' })); a = await fit(0.2, 0.22, 0.8, 0.78);
-  ok('a tilted fish inside a roomy frame: the fish outline is measured (about 6), not the frame (about 1.4)', a.fail === false && Math.abs(a.ratio - 6) < 0.9 && !/가로세로 비율로/.test(a.auto), JSON.stringify(a.auto));
+  a = await up(await make('tilt', { fish: [tl], bg: '#dfe6e2' })); a = await gest(0.5, 0.5, 0.5, 0.5);
+  ok('a tilted fish: the touch puts a turned frame on it and the fish outline is measured (about 6), not the frame', a.fail === false && Math.abs(a.ratio - 6) < 0.9 && !/가로세로 비율로/.test(a.auto), JSON.stringify(a.auto));
   await p.evaluate(() => document.querySelector('#findModal [data-find-q="pat"][data-find-v="d"]').click()); await p.waitForTimeout(150);
-  a = await fit(0.18, 0.2, 0.82, 0.8);
+  a = await gest(0.5, 0.5, 0.52, 0.51);
   ok('an answer the visitor chose is kept when the frame changes', a.on.includes('pat=d') && a.fail === false, JSON.stringify(a.on));
   // finger: touch pointer events on a corner
+  a = await up(await make('clutter', { clutter: true, fish: [fa] })); a = await gest(0.5, 0.52, 0.5, 0.52);
   const bf = a.box; await p.evaluate(() => { document.getElementById('findImg').scrollIntoView({ block: 'center' }); const a = document.getElementById('findAuto'); if (a) a.id = 'findAutoOld'; }); await p.waitForTimeout(150);
   await p.evaluate((bf) => { const w = document.getElementById('findCrop'), r = w.getBoundingClientRect(); const ev = (t, fx, fy) => w.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 5, pointerType: 'touch', isPrimary: true, clientX: r.left + fx * r.width, clientY: r.top + fy * r.height, button: t === 'pointermove' ? -1 : 0 }));
     ev('pointerdown', bf[2] - 0.01, bf[3] - 0.01); ev('pointermove', bf[2] - 0.06, bf[3] - 0.06); ev('pointermove', bf[2] - 0.11, bf[3] - 0.11); ev('pointerup', bf[2] - 0.11, bf[3] - 0.11); }, bf);
