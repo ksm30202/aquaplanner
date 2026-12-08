@@ -3,8 +3,8 @@
 // node fishgen.js <scratch (holds sitev/site3 built from the current index.html)> <repo> <outdir>
 const fs = require('fs'), path = require('path'); const { chromium } = require('playwright');
 const [root, repo, out] = process.argv.slice(2);
-const DATE = '2026-12-06';
-const SLUG = { tr_neon: 'neon-tetra', tr_cardinal: 'cardinal-tetra', tr_guppy: 'guppy', tr_cory_panda: 'panda-corydoras', tr_cory_sterbai: 'sterbai-corydoras', tr_otocinclus: 'otocinclus', tr_betta: 'betta', tr_platy: 'platy', tr_zebra_danio: 'zebra-danio', tr_angelfish: 'angelfish', tr_honey_gourami: 'honey-gourami', sh_cherry: 'cherry-shrimp' };
+const DATE = '2026-12-08';
+const SLUG = { tr_neon: 'neon-tetra', tr_cardinal: 'cardinal-tetra', tr_guppy: 'guppy', tr_cory_panda: 'panda-corydoras', tr_cory_sterbai: 'sterbai-corydoras', tr_otocinclus: 'otocinclus', tr_betta: 'betta', tr_platy: 'platy', tr_zebra_danio: 'zebra-danio', tr_angelfish: 'angelfish', tr_honey_gourami: 'honey-gourami', sh_cherry: 'cherry-shrimp', tr_harlequin: 'harlequin-rasbora', tr_ember: 'ember-tetra', tr_rummynose: 'rummynose-tetra', tr_kuhli: 'kuhli-loach', tr_ancistrus: 'bristlenose-pleco', tr_cherry_barb: 'cherry-barb', tr_pygmy_cory: 'pygmy-corydoras', tr_dwarf_gourami: 'dwarf-gourami', tr_white_cloud: 'white-cloud-minnow', tr_ramirezi: 'german-blue-ram', sh_amano: 'amano-shrimp', tr_goldfish: 'oranda-goldfish' };
 const IDS = Object.keys(SLUG);
 const CAP = { tr_betta: 1 };   // males fight: one per tank whatever the stocking figure says
 // Korean particles written as 을(를) / 와(과) in the app's messages: pick the right one from the last Hangul syllable before it
@@ -130,7 +130,7 @@ ${bad.length ? `<p>${t.badLead}</p>\n<ul>${bad.map(x => `<li><b>${link(x)}</b> �
       let h = tpl.replace(/<main>[\s\S]*<\/main>/, () => main).replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>`)
         .replace(/(<meta name="description" content=")[^"]*/, (m, a) => a + esc(desc)).replace(/(<meta property="og:title" content=")[^"]*/, (m, a) => a + esc(t.h1(name))).replace(/(<meta property="og:description" content=")[^"]*/, (m, a) => a + esc(desc))
         .replace(/article-compat\.html/g, file).replace('</style>', CSS + '</style>');
-      const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: t.h1(name), description: desc, inLanguage: lang, image: `https://sujoda.kr/img/${id}.jpg`, datePublished: DATE, dateModified: DATE, author: { '@type': 'Person', name: 'Seongmin Kim' }, publisher: { '@type': 'Organization', name: t.pub, url: 'https://sujoda.kr/' }, mainEntityOfPage: url };
+      const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: t.h1(name), description: desc, inLanguage: lang, image: `https://sujoda.kr/img/${id}.jpg`, datePublished: IDS.indexOf(id) < 12 ? '2026-12-06' : DATE, dateModified: DATE, author: { '@type': 'Person', name: 'Seongmin Kim' }, publisher: { '@type': 'Organization', name: t.pub, url: 'https://sujoda.kr/' }, mainEntityOfPage: url };
       h = h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, '').replace('</head>', `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n</head>`);
       fs.writeFileSync(path.join(out, t.dir, file), h); made.push([lang, id, good.length, bad.map(x => x.id + ':' + x.why).join(' | '), d.tanks.map(k => k.n).join('/')]);
     }

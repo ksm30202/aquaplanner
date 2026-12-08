@@ -165,5 +165,173 @@
    "Feed very little. Algae and biofilm in the tank are their main diet; shrimp food every two or three days, only as much as they finish in two to three hours, is enough."
   ],
   "goodNote": "Only small species that are generally safe with adult shrimp are listed. Even these may eat newly hatched shrimp."
+ },
+ "tr_harlequin": {
+  "name": "Harlequin Rasbora",
+  "sci": "Trigonostigma heteromorpha",
+  "lead": "A small rasbora with a bold black triangle on the rear half of its body. Hardy and peaceful, it is often suggested as a first shoaling fish for planted tanks.",
+  "about": [
+   "It comes from forest streams with leaf litter in Malaysia and Indonesia. It prefers soft, slightly acidic water but adapts well to ordinary tap water.",
+   "It shoals loosely in mid-water; in a larger group the coppery colour deepens and the fish are less shy."
+  ],
+  "care": [
+   "Keep at least six, ideally eight to ten. In small numbers they hide in corners.",
+   "Their mouths are small, so feed crushed flake or fine pellets.",
+   "They can jump when startled, so keep a lid on the tank."
+  ]
+ },
+ "tr_ember": {
+  "name": "Ember Tetra",
+  "sci": "Hyphessobrycon amandae",
+  "lead": "An orange tetra that stays around 2 cm even when fully grown. It can form a shoal in a small tank, which makes it a good fit for nano planted aquariums.",
+  "about": [
+   "It lives in slow, plant-rich water in the Araguaia basin of Brazil. Dark substrate and plants bring out a much deeper orange.",
+   "It is very small, so larger fish can out-compete it for food or eat it."
+  ],
+  "care": [
+   "In a group of eight or more you will see them move together.",
+   "Feed fine food that fits their mouths, little and often.",
+   "They dislike strong current, so point the filter outlet at the glass or the surface."
+  ]
+ },
+ "tr_rummynose": {
+  "name": "Rummy-nose Tetra",
+  "sci": "Hemigrammus rhodostomus",
+  "lead": "A tetra with a red head and a black-and-white striped tail. Even among tetras it is known for swimming in a very tight shoal.",
+  "about": [
+   "It lives in soft, slightly acidic water in the Amazon and Orinoco basins. The red on the head fades quickly when water quality drops or the fish are stressed, which makes it a useful signal of the tank’s condition.",
+   "It is an active swimmer and needs length to swim back and forth."
+  ],
+  "care": [
+   "Keep eight to ten or more in a tank of 60 cm or longer.",
+   "Add them to a well-established tank and change water little and often; they do not tolerate sudden changes.",
+   "New arrivals catch white spot easily, so acclimatise them slowly."
+  ]
+ },
+ "tr_kuhli": {
+  "name": "Kuhli Loach",
+  "sci": "Pangio kuhlii",
+  "lead": "An eel-shaped loach banded in yellow and brown. It searches the bottom for fallen food and spends much of the day hidden.",
+  "about": [
+   "It comes from slow streams over sand and leaf litter in Southeast Asia. Its scales are tiny, so rough substrate scrapes and injures it easily.",
+   "Kept alone it is rarely seen, but a group will come out together around dusk."
+  ],
+  "care": [
+   "Use fine sand and provide plenty of hiding places among wood and stones.",
+   "Keep six or more and feed sinking food around lights-out.",
+   "They squeeze through small gaps: fit a sponge over the filter intake and close gaps in the lid."
+  ]
+ },
+ "tr_ancistrus": {
+  "name": "Bristlenose Pleco",
+  "sci": "Ancistrus",
+  "lead": "A small pleco that grows to around 10 cm. It rasps algae from glass, stones and wood and, unlike the large plecos, can live in a 60 cm tank.",
+  "about": [
+   "It comes from South American rivers; males grow fleshy bristles on the snout as they mature. The longfin is a selectively bred form with extended fins.",
+   "It eats a lot and produces a lot of waste. An algae eater does not make a tank clean by itself."
+  ],
+  "care": [
+   "Always include driftwood: it rasps the surface for fibre.",
+   "Algae alone is not enough, so feed vegetable tablets and blanched courgette.",
+   "Males quarrel over caves, so one is best in a small tank."
+  ]
+ },
+ "tr_cherry_barb": {
+  "name": "Cherry Barb",
+  "sci": "Puntius titteya",
+  "lead": "A small barb whose males turn cherry red all over when in colour. It is among the most peaceful barbs and suits a community tank.",
+  "about": [
+   "It comes from shaded forest streams in Sri Lanka. Females are pale brown with a side stripe; only males turn red.",
+   "Males display to each other with spread fins but do not fight to the point of injury."
+  ],
+  "care": [
+   "Keep six or more, with about two females to each male.",
+   "Plenty of plants make them less shy and improve their colour.",
+   "Feed flake as the staple, with frozen food now and then for better colour."
+  ]
+ },
+ "tr_pygmy_cory": {
+  "name": "Pygmy Corydoras",
+  "sci": "Corydoras pygmaeus",
+  "lead": "A tiny corydoras of about 2 cm. Unlike other corydoras it shoals in mid-water as well as on the bottom.",
+  "about": [
+   "It lives in the Madeira basin of Brazil. The body is silver with a single black side stripe, and it often rests on plant leaves.",
+   "Because it is so small, one or two kept alone become timid and hide."
+  ],
+  "care": [
+   "Keep eight or more; the bigger the group, the more active they are.",
+   "Use fine sand so the mouth and barbels are not damaged.",
+   "Their mouths are small, so feed crushed sinking food or brine shrimp."
+  ]
+ },
+ "tr_dwarf_gourami": {
+  "name": "Dwarf Gourami",
+  "sci": "Trichogaster lalius",
+  "lead": "A small gourami in bright blue with red stripes. It can breathe air at the surface and feels its way around with thread-like pelvic fins.",
+  "about": [
+   "It lives in slow, densely planted water in India and Bangladesh. Powder blue is a bred form with more blue and fewer red stripes.",
+   "Males are territorial and quarrel in a small tank. Some fish in the trade are prone to disease, so choose active ones with even colour."
+  ],
+  "care": [
+   "Keep a single male, or a male with females in a roomy tank. The numbers in the table below reflect water-quality load, not how many males can share a tank.",
+   "Use floating plants and broad leaves to give cover near the surface.",
+   "It prefers gentle flow. Keep a lid on so the air above the water is not cold."
+  ]
+ },
+ "tr_white_cloud": {
+  "name": "White Cloud Mountain Minnow",
+  "sci": "Tanichthys albonubes",
+  "lead": "A small, hardy fish that can be kept without a heater. The fin tips are red and a golden line runs along the side.",
+  "about": [
+   "It comes from cool streams around White Cloud Mountain in southern China. It prefers lower temperatures than tropical fish and suffers in summer heat.",
+   "Peaceful and disease-resistant, it suits beginners, and in a well-planted tank fry sometimes grow up unaided."
+  ],
+  "care": [
+   "Keep six or more at 16–24°C.",
+   "In summer use a cooling fan or open the lid so the water stays below 28°C.",
+   "Keep it with species of a similar temperature range, not with fish that need warm water."
+  ]
+ },
+ "tr_ramirezi": {
+  "name": "German Blue Ram",
+  "sci": "Mikrogeophagus ramirezi",
+  "lead": "A small cichlid with blue spangles, a yellow body and red eyes. It is fairly peaceful, but it needs warm, clean water and is demanding for a beginner.",
+  "about": [
+   "It lives in warm, shallow water on the plains of Venezuela and Colombia, which is why it prefers 26–30°C, warmer than most tropical fish.",
+   "A pair spawns on a flat stone and guards the eggs together, chasing other fish away while they do."
+  ],
+  "care": [
+   "Add it to a tank that has been stable for some months. It falls ill easily when nitrate builds up.",
+   "In tanks of 60 cm or less keep a single pair and divide the space with flat stones and plants. The numbers in the table below reflect water-quality load; several pairs need a large tank where territories can be separated.",
+   "Choose tank mates that tolerate warm water, such as cardinal tetras and Sterba’s corydoras."
+  ]
+ },
+ "sh_amano": {
+  "name": "Amano Shrimp",
+  "sci": "Caridina multidentata",
+  "lead": "A clear shrimp that grows to 4–5 cm and steadily eats hair algae and leftover food. It is the most widely used algae eater in planted tanks.",
+  "about": [
+   "It lives in rivers in Japan and Taiwan. The larvae grow up in the sea, so it will carry eggs in a freshwater tank but does not breed there.",
+   "It is larger and stronger than cherry shrimp and may take all the food. When hungry it can pick at soft new plant shoots."
+  ],
+  "care": [
+   "For algae control, about one shrimp per 10 litres is enough.",
+   "It is very sensitive to copper-based medication: always move it before treating a tank.",
+   "It can climb out at night, so keep a lid on and provide cover for after moulting."
+  ]
+ },
+ "tr_goldfish": {
+  "name": "Oranda Goldfish",
+  "sci": "Carassius auratus",
+  "lead": "A round-bodied goldfish with a fleshy cap on the head and a broad, spreading tail. Sold small, it grows past 15 cm, eats a lot and produces a lot of waste, so it needs a large tank and strong filtration.",
+  "about": [
+   "Goldfish were bred over a long time from a carp relative and do well at lower temperatures than tropical fish. Round-bodied forms such as the oranda are slow swimmers.",
+   "The compressed body shape makes swim-bladder trouble likely when floating food is gulped quickly."
+  ],
+  "care": [
+   "Size the tank generously for the adult fish (see the table below) and choose a filter one size up.",
+   "Feed sinking food in small portions and change about a third of the water each week.",
+   "Do not keep it with fast fish or fin-nippers; keep it with other round-bodied goldfish."
+  ]
  }
 }
