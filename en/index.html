@@ -2504,7 +2504,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r208</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r209</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2692,7 +2692,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r208';
+    window.APP_VERSION = '2026.12.02-r209';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -8633,7 +8633,7 @@
         ctx.closePath();
         ctx.fill(); finOutline();
         ctx.save();
-        if (tr.tailEdge) finEdge(tr.tailEdge, TL * 0.13, (p) => p.rect(-TL * 3, -H * 2, TL * 2.45, H * 4));   // only the trailing edge
+        if (tr.tailEdge) finEdge(tr.tailEdge, TL * 0.07, (p) => p.rect(-TL * 3, -H * 2, TL * 2.45, H * 4));   // only the trailing edge
         ctx.clip();   // spots and fin rays stay inside the tail outline (females and young have a shorter, rounder tail)
         if (tr.tailSpots && sp._sex !== 'f') {
           ctx.fillStyle = tr.tailSpots;
@@ -8741,7 +8741,7 @@
         }
         ctx.closePath();
         fillFin(tr.fins ? 0.8 : 0.62, finOf('dorsal'));
-        if (tr.dorsalEdge) finEdge(tr.dorsalEdge, D * 0.055, prof.dorsalLong && prof.dorsalEnd != null ? (p) => p.rect(-L, -D * 4, L * 2, D * 4 - D * 0.56) : (p) => { const m = D * 0.2; p.moveTo(0.4 * L, -D * 0.47 - m); p.lineTo(pX - 0.4 * L, -pd * 0.55 - m); p.lineTo(pX - 0.4 * L, -D * 4); p.lineTo(0.4 * L, -D * 4); p.closePath(); });   // not along the base
+        if (tr.dorsalEdge) finEdge(tr.dorsalEdge, D * 0.045, prof.dorsalLong && prof.dorsalEnd != null ? (p) => p.rect(-L, -D * 4, L * 2, D * 4 - D * 0.56) : (p) => { const m = D * 0.2; p.moveTo(0.4 * L, -D * 0.47 - m); p.lineTo(pX - 0.4 * L, -pd * 0.55 - m); p.lineTo(pX - 0.4 * L, -D * 4); p.lineTo(0.4 * L, -D * 4); p.closePath(); });   // not along the base
         if (tr.dorsalSpot || tr.dorsalTip) {
           const dxx = prof.dorsalLong ? -0.1 * L : (prof.dorsalBack ? -0.24 * L : 0), hh = D * prof.dorsal;
           ctx.save(); ctx.clip();
@@ -8791,7 +8791,7 @@
         }
         ctx.closePath();
         fillFin(tr.fins ? 0.78 : 0.6, finOf('anal'));
-        if (tr.analEdge) finEdge(tr.analEdge, D * 0.05, (p) => p.rect(-L, D * (0.5 * b + (prof.analEnd != null ? 0.06 : 0.1)), L * 2, D * 4));
+        if (tr.analEdge) finEdge(tr.analEdge, D * 0.042, (p) => p.rect(-L, D * (0.5 * b + (prof.analEnd != null ? 0.06 : 0.1)), L * 2, D * 4));
         if (detail) finRays(1);
         if (tr.eggSpots && sp._sex !== 'f' && !prof.analLong) {   // mbuna males: yellow egg spots on the anal fin
           for (let k = 0; k < 3; k++) {
@@ -8948,7 +8948,8 @@
           ctx.fill();
           ctx.restore();
         }
-        const er = Math.max(0.9, L * 0.042 * (prof.bigEye ? 1.7 : 1) * (tr.eyeScale || 1));
+        // eye size follows the height of the head, not the length of the body: a low-bodied fish (loach, gudgeon, catfish) has a small eye
+        const er = Math.max(0.9, L * Math.min(0.037, prof.depth * 0.15 + 0.004) * (prof.bigEye ? 1.5 : 1) * (tr.eyeScale || 1));
         // the eye stays inside the head: measure the forehead line above it and the throat line below it, slide the eye back
         // along a long snout until the head is tall enough to hold it, then keep it clear of both lines
         let ex = (tr.eyeX || (prof.bigHead ? 0.34 : 0.37)) * L - pt * 0.012 * L;
