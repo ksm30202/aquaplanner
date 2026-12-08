@@ -2503,7 +2503,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r221</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r222</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2691,7 +2691,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r221';
+    window.APP_VERSION = '2026.12.02-r222';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7909,8 +7909,8 @@
       };
       // corrections after comparing every drawing with reference photos and descriptions
       const FISH_TRAITS_FIX = {
-        kr_shiri: { tailSpots: null, tailBands: 3, finBands: 2, fins: { tail: '#f3efe0', dorsal: '#efe9d2' }, pat: 'shiri' },
-        kr_true_shiri: { tailSpots: null, tailBands: 3, finBands: 2, fins: { tail: '#f3efe0', dorsal: '#efe9d2' }, pat: 'shiri' },
+        kr_shiri: { tailSpots: null, tailBands: 4, tailBandW: 0.6, finBands: 2, finBandW: 1.2, fins: { tail: '#f3efe0', dorsal: '#efe9d2' }, pat: 'shiri' },
+        kr_true_shiri: { tailSpots: null, tailBands: 2, tailBandW: 1.5, finBands: 2, finBandW: 0.55, fins: { tail: '#f3efe0', dorsal: '#efe9d2' }, pat: 'shiri' },
         kr_bitterling: { dorsalEdge: '#1f2937', analEdge: '#1f2937', tailStreak: '#f08a2a', fins: { tail: '#eadfc8' } },
         kr_lanceolate_bitterling: { dorsalEdge: '#ef4444', fins: { tail: '#e6ddd0' }, prof: { depth: 0.35 } },
         kr_striped_shiner: { prof: { depth: 0.33 } },
@@ -8736,8 +8736,9 @@
         if (tr.tailStreak) { ctx.fillStyle = tr.tailStreak; ctx.beginPath(); ctx.moveTo(TL * 0.05, -pd * 0.13); ctx.lineTo(-TL * 0.62, 0); ctx.lineTo(TL * 0.05, pd * 0.13); ctx.closePath(); ctx.fill(); }   // bitterlings: a coloured streak through the middle of a pale tail
         if (tr.lobeStreaks) { ctx.strokeStyle = tr.lobeStreaks; ctx.lineWidth = Math.max(0.7, H * 0.07); ctx.lineCap = 'round';
           [-1, 1].forEach(sg => { ctx.beginPath(); ctx.moveTo(-TL * 0.08, sg * pd * 0.2); ctx.lineTo(-TL * 0.9, sg * H * 0.36); ctx.stroke(); }); }
-        if (tr.tailBands) { ctx.strokeStyle = 'rgba(28, 25, 23, 0.88)'; ctx.lineWidth = TL * 0.085; ctx.lineJoin = 'round';
-          for (let c = 0; c < tr.tailBands; c++) { const x = -TL * (0.3 + c * 0.25); ctx.beginPath(); ctx.moveTo(x - TL * 0.14, -H * 0.55); ctx.lineTo(x, 0); ctx.lineTo(x - TL * 0.14, H * 0.55); ctx.stroke(); } }
+        if (tr.tailBands) { ctx.strokeStyle = 'rgba(28, 25, 23, 0.88)'; ctx.lineWidth = TL * 0.085 * (tr.tailBandW || 1); ctx.lineJoin = 'round';
+          const gap = tr.tailBands > 3 ? 0.18 : tr.tailBands < 3 ? 0.36 : 0.25;
+          for (let c = 0; c < tr.tailBands; c++) { const x = -TL * (0.3 + c * gap); ctx.beginPath(); ctx.moveTo(x - TL * 0.14, -H * 0.55); ctx.lineTo(x, 0); ctx.lineTo(x - TL * 0.14, H * 0.55); ctx.stroke(); } }
         if (tr.finDots) { ctx.fillStyle = 'rgba(28, 25, 23, 0.75)'; for (let c = 0; c < 4; c++) for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.arc(-TL * (0.2 + c * 0.2), k * H * 0.15 * (0.7 + c * 0.12), Math.max(0.5, L * 0.008), 0, Math.PI * 2); ctx.fill(); } }
         if (tr.finEye) {   // kribensis: a gold-ringed eyespot in the upper tail
           ctx.beginPath(); ctx.arc(-TL * 0.5, -H * 0.24, TL * 0.13, 0, Math.PI * 2); ctx.fillStyle = '#fbbf24'; ctx.fill();
@@ -8862,7 +8863,7 @@
         }
         if (tr.finBands || tr.finDots) {
           const hh = D * prof.dorsal; ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(28, 25, 23, 0.8)';
-          for (let r = 0; r < (tr.finBands || 0); r++) ctx.fillRect(-L, -D * 0.5 - hh * (0.38 + 0.36 * r) - hh * 0.07, L * 2, hh * 0.14);
+          for (let r = 0; r < (tr.finBands || 0); r++) { const bw = hh * 0.14 * (tr.finBandW || 1); ctx.fillRect(-L, -D * 0.5 - hh * (0.38 + 0.36 * r) - bw / 2, L * 2, bw); }
           if (tr.finDots) for (let r = 0; r < 3; r++) for (let k = 0; k < 9; k++) { ctx.beginPath(); ctx.arc(0.16 * L - k * 0.05 * L - r * 0.02 * L, -D * 0.5 - hh * (0.2 + 0.28 * r), Math.max(0.5, L * 0.007), 0, Math.PI * 2); ctx.fill(); }
           ctx.restore();
         }
@@ -18241,7 +18242,7 @@
         kr_lanceolate_bitterling: ['입수염 1쌍이 뚜렷하고 몸이 길쭉한 편. 수컷은 등·뒷지느러미 가장자리가 붉음. 물살이 있는 얕은 자갈 바닥에 삶', 'One clear pair of barbels and a rather long body. Male dorsal and anal fins edged red. Lives over shallow gravel with some current', '口ひげ1対が明瞭で体はやや細長い。オスは背・しりびれの縁が赤い。流れのある浅い砂利底にすむ', 0],
         kr_striped_shiner: ['몸 옆에 청록색 세로줄이 여러 줄. 뒷지느러미에 흰색·검은색 줄무늬', 'Several blue-green lines along the side. White and dark bands on the anal fin', '体側に青緑の縦線が数本。しりびれに白と黒の帯', 1],
         kr_sword_bitterling: ['체고가 낮고 길쭉하며 전체가 어두운 갈색. 등·뒷지느러미 가장자리에 넓은 노란(주황) 띠', 'Low, long body, dark brown overall. Broad yellow-orange margin on the dorsal and anal fins', '体高が低く細長い、全体に暗褐色。背・しりびれの縁に幅広い黄橙色の帯', 1],
-        kr_nakdong_bitterling: ['칼납자루와 비슷하나 낙동강 수계에 살고 지느러미 띠가 더 좁음', 'Like the sword bitterling but of the Nakdong river system, with narrower fin margins', 'カルナプチャルに似るが洛東江水系に分布し、ひれの帯が狭い', 1],
+        kr_nakdong_bitterling: ['낙동강 수계에만 삶. 몸이 갈색빛이고, 수컷 뒷지느러미 끝의 검은 테두리가 칼납자루보다 넓어 지느러미 중간까지 이어짐', 'Found only in the Nakdong river system. Brownish body; the black edge of the male\'s anal fin is wider than in the sword bitterling, running back to the middle of the fin', '洛東江水系だけにすむ。体は褐色がかり、雄のしりびれ先端の黒い縁がカルナプチャルより広く、ひれの中ほどまで続く', 1],
         kr_rhombic_bitterling: ['체고가 매우 높은 마름모꼴. 어깨에 청록색 점, 입수염이 아주 짧음', 'Very deep, diamond-shaped. Blue-green shoulder spot, very short barbels', '体高がとても高いひし形。肩に青緑の斑、口ひげはごく短い', 0],
         kr_big_bitterling: ['납자루류 중 가장 큼(10cm 이상). 등지느러미가 길고 어깨에 푸른 점', 'The largest bitterling (over 10 cm). Long dorsal fin, bluish shoulder spot', 'タナゴ類で最大（10cm以上）。背びれが長く、肩に青い斑', 0],
         kr_spiny_bitterling: ['등·뒷지느러미 앞쪽 가시가 단단함. 은백색 몸에 꼬리자루의 푸른 줄', 'Stiff spines at the front of the dorsal and anal fins. Silvery body, blue line on the tail stalk', '背・しりびれ前部のとげが硬い。銀白色の体、尾柄に青い線', 1],
@@ -18256,7 +18257,7 @@
         kr_gudgeon: ['주둥이 끝에서 꼬리까지 굵은 검은 세로띠. 입이 작고 주둥이가 돼지코처럼 뾰족', 'A broad black stripe from snout to tail. Small mouth on a pointed, pig-like snout', '吻端から尾まで太い黒い縦帯。口が小さく、吻がとがる', 0],
         kr_false_dace: ['입이 작고 위를 향함. 비늘마다 가장자리가 어두워 그물무늬처럼 보임', 'Small upturned mouth. Each scale dark-edged, giving a net-like look', '口が小さく上向き。うろこの縁が暗く、網目模様に見える', 0],
         kr_shiri: ['몸 옆에 주황·보라·검정 띠가 나란히. 꼬리·등지느러미에 검은 줄무늬, 여울에 삶', 'Orange, violet and black bands side by side. Black bars on the tail and dorsal fins; lives in riffles', '体側に橙・紫・黒の帯が並ぶ。尾・背びれに黒い縞、瀬にすむ', 1],
-        kr_true_shiri: ['쉬리와 매우 비슷하나 낙동강·섬진강 등 남부 수계에 삶. 등·꼬리지느러미의 검은 줄무늬가 더 굵고 뚜렷함', 'Very like the shiri, but of southern rivers (Nakdong, Seomjin). The black bars on the dorsal and tail fins are broader and clearer', 'シュリによく似るが洛東江・蟾津江など南部の水系にすむ。背・尾びれの黒い縞がより太く明瞭', 1],
+        kr_true_shiri: ['쉬리와 매우 비슷하나 낙동강·섬진강 수계에 삶. 꼬리지느러미의 검은 띠가 굵고 적으며(쉬리는 가는 띠가 여러 줄), 등·뒷지느러미 띠는 더 가늘다', 'Very like the shiri, but of the Nakdong and Seomjin rivers. The black bands on the tail are few and thick (the shiri has many thin ones); the bands on the dorsal and anal fins are thinner', 'シュリによく似るが洛東江・蟾津江水系にすむ。尾びれの黒い帯は太く本数が少なく（シュリは細い帯が多い）、背・しりびれの帯はより細い', 1],
         kr_true_squalidus: ['몰개보다 눈이 크고 입수염이 더 김(눈동자 지름 정도). 옆줄 위쪽의 검은 점줄이 뚜렷', 'Larger eye and longer barbels (about the pupil width) than the shiner gudgeon. A clear row of dark dots above the lateral line', 'モルゲより目が大きく口ひげが長い（瞳の直径ほど）。側線の上の黒点列が明瞭', 1],
         kr_squalidus: ['은빛 몸 가운데에 어두운 세로줄(검은 점 없음). 몸이 짧고 높으며 입수염 1쌍이 눈동자보다 짧음', 'Silvery, with a dark stripe along the middle (no black dots). Short, fairly deep body; one pair of barbels shorter than the pupil', '銀色の体の中央に暗い縦線（黒点なし）。体は短く高め、口ひげ1対は瞳より短い', 0],
         kr_slender_gudgeon: ['몰개보다 몸이 가늘고 길며 입수염이 더 김(눈 지름 정도)', 'Slimmer and longer than the shiner gudgeon, with longer barbels (about the eye width)', 'モルゲより細長く、口ひげが長い（目の直径ほど）', 1],
@@ -18304,7 +18305,7 @@
       //  where: r riffle / p pool·slow water / w weedy still water·ditch, river systems (h Han·Imjin, g Geum·Mangyeong, n Nakdong, s Seomjin·Yeongsan, e east coast); '' = widespread]
       const FIND_TRAIT = {
         kr_bitterling: ['0', 'sn', 'pw', 'hgns'], kr_korean_bitterling: ['0', 'sn', 'pw', 'hgns'], kr_rosy_bitterling: ['0', 'sn', 'pw', 'hgns'], kr_lanceolate_bitterling: ['1', 'sn', 'rp', 'hgns'],
-        kr_striped_shiner: ['1', 's', 'p', 'hgns'], kr_sword_bitterling: ['1', 'n', 'p', 'gs'], kr_nakdong_bitterling: ['1', 'n', 'p', 'n'], kr_rhombic_bitterling: ['01', 'sn', 'pw', 'hgns'],
+        kr_striped_shiner: ['1', 's', 'p', 'hgns'], kr_sword_bitterling: ['1', 'n', 'p', 'gs'], kr_nakdong_bitterling: ['1', 'n', 'rp', 'n'], kr_rhombic_bitterling: ['01', 'sn', 'pw', 'hgns'],
         kr_big_bitterling: ['01', 'sn', 'pw', ''], kr_spiny_bitterling: ['0', 'sn', 'pw', 'hgns'], kr_crucian: ['0', 'n', 'pw', ''],
         kr_pale_chub: ['0', 'bn', 'rp', ''], kr_dark_chub: ['0', 's', 'p', 'gns'], kr_korean_chub: ['0', 's', 'rp', ''], kr_opsariichthys: ['0', 'bn', 'p', ''], kr_dace: ['0', 'sdn', 'rp', ''],
         kr_amur_minnow: ['0', 'sn', 'rp', ''], kr_kumgang_minnow: ['0', 'sn', 'r', 'hg'],
