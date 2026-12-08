@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'); const [S, bg] = process.argv.slice(2);
+(async () => { const b = await chromium.launch(); const p = await b.newPage();
+  await p.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_test_firstlook', '1'); });
+  await p.goto('file://' + S + '/sitec/site3/index.html'); await p.waitForTimeout(1500);
+  const r = await p.evaluate((bg) => { const ids = __FG.flatMap(g => g.ids); return ids.map(id => { const sp = __SP.find(x => x.id === id);
+    const c = document.createElement('canvas'); c.width = 300; c.height = 190; const x = c.getContext('2d'); x.fillStyle = bg || '#f4f4f2'; x.fillRect(0, 0, 300, 190);
+    x.save(); x.translate(150, 95); __dfi(x, sp, 250, 150, 0); x.restore(); const a = __fa(c); return [id, a.ok, a.fin, __fsc(id, { fin: 'w' }).n]; }); }, bg);
+  const bad = r.filter(x => x[2] === true && !x[3]), miss = r.filter(x => x[2] !== true && x[3]);
+  console.log('fin true:', r.filter(x => x[2] === true).map(x => x[0]).join(' '));
+  console.log('null:', r.filter(x => x[2] === null || x[2] === undefined).map(x => x[0]).join(' '));
+  console.log('true but not in set:', bad.map(x => x[0]).join(' ')); console.log('in set, drawing not read warm:', miss.map(x => x[0] + ':' + x[2]).join(' ')); await b.close(); })();
