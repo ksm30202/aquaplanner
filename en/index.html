@@ -2504,7 +2504,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r224</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r225</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2692,7 +2692,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r224';
+    window.APP_VERSION = '2026.12.02-r225';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -11537,7 +11537,7 @@
         return { hull: sc(sh.hull), edges: sc(sh.edges), tp: sh.tp ? sc(sh.tp) : null };
       }
       function getHardscapeCanvas(id, w, h, seed) {
-        const scale = Math.min(3, window.devicePixelRatio || 1) * state.zoom;
+        const scale = Math.min(4, Math.min(3, window.devicePixelRatio || 1) * Math.ceil((state.zoom || 1) * 4) / 4);
         const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}`;
         let c = HARDSCAPE_CACHE.get(key);
         if (!c) {
@@ -11557,7 +11557,7 @@
         return c;
       }
       function drawHardscapeCached(ctx, id, w, h, seed) {
-        const scale = Math.min(3, window.devicePixelRatio || 1) * state.zoom;
+        const scale = Math.min(4, Math.min(3, window.devicePixelRatio || 1) * Math.ceil((state.zoom || 1) * 4) / 4);
         const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}${NATURAL ? '|nv' : ''}${REAL_FX && REAL_HARD[id] && realImg(REAL_HARD[id]) ? '|real' : ''}${WOOD_ART[id] && realImg(WOOD_ART[id].url) ? '|img' : ''}`;
         let c = HARDSCAPE_CACHE.get(key);
         if (!c) {
@@ -12961,7 +12961,8 @@
         ctx.save();
         const cx = W / 2;
         const cy = H / 2;
-        ctx.translate(cx, cy);
+        const pn = stagePan(W, H);
+        ctx.translate(cx + pn.x, cy + pn.y);
         ctx.scale(state.zoom, state.zoom);
         ctx.translate(-cx, -cy);
 
@@ -15658,7 +15659,7 @@
         state.pellets = []; state._poops = [];
         state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0;
         state.cycleMaturity = 100;
-        state.selectedUid = null; state.selectedFishId = null; state.draggingUid = null; state.zoom = 1.0; state.previewDays = 0;
+        state.selectedUid = null; state.selectedFishId = null; state.draggingUid = null; state.zoom = 1.0; state.panX = state.panY = 0; state.previewDays = 0;
         if (photo.proposal) { photo.proposal = null; renderProposalSheet(); }
         if (typeof syncWiringAuto === 'function') syncWiringAuto();
         recalcAndRenderAll(true);
@@ -18202,7 +18203,7 @@
         state.wiringUserOff = false;
         state.selectedUid = null; state.selectedFishId = null;
         state.draggingUid = null;
-        state.zoom = 1.0;
+        state.zoom = 1.0; state.panX = state.panY = 0;
       }
 
       // start guide over an empty tank: recommended setup / photo / build it yourself
@@ -18865,16 +18866,28 @@
         drawAllThumbnails();
       }
 
+      // the view moved with two fingers while zoomed in, held so the tank never leaves the screen (no move at 100% or less)
+      function stagePan(W, H) {
+        const z = state.zoom || 1, mx = Math.max(0, (z - 1) * W / 2), my = Math.max(0, (z - 1) * H / 2);
+        state.panX = Math.max(-mx, Math.min(mx, state.panX || 0)); state.panY = Math.max(-my, Math.min(my, state.panY || 0));
+        return { x: state.panX, y: state.panY };
+      }
+      // a touch or click on the tank canvas, in the canvas's own (unturned, unzoomed-screen) pixels
+      function stageLocal(src) {
+        const canvas = document.getElementById('aquariumCanvas'), r = canvas.getBoundingClientRect();
+        if (document.body.classList.contains('tank-rot-ccw')) return { x: r.bottom - src.clientY, y: src.clientX - r.left };   // tank turned −90° on a sideways phone
+        if (document.body.classList.contains('tank-rot')) return { x: src.clientY - r.top, y: r.right - src.clientX };         // tank turned +90° on an upright phone
+        return { x: src.clientX - r.left, y: src.clientY - r.top };
+      }
+      // … and the same point in the drawing (zoom and view move taken off)
+      function stageXY(e) {
+        const canvas = document.getElementById('aquariumCanvas'), w = canvas.offsetWidth, h = canvas.offsetHeight, q = stageLocal(e.touches ? e.touches[0] : e), pn = stagePan(w, h), z = state.zoom || 1;
+        return { x: (q.x - w / 2 - pn.x) / z + w / 2, y: (q.y - h / 2 - pn.y) / z + h / 2 };
+      }
       function getNormalizedPointFromEvent(e) {
         const canvas = document.getElementById('aquariumCanvas');
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        const cx = rect.width / 2;
-        const cy = rect.height / 2;
-        const unzoomedX = (clientX - rect.left - cx) / state.zoom + cx;
-        const unzoomedY = (clientY - rect.top - cy) / state.zoom + cy;
-        const tank = get2DTankBounds({ width: rect.width, height: rect.height });
+        const { x: unzoomedX, y: unzoomedY } = stageXY(e);
+        const tank = get2DTankBounds({ width: canvas.offsetWidth, height: canvas.offsetHeight });
 
         return {
           nx: Math.max(0.06, Math.min(0.94, (unzoomedX - tank.x) / tank.w)),
@@ -19687,28 +19700,12 @@
           updateAllDisplays();
         });
 
-        document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(1.8, Number((state.zoom + 0.15).toFixed(2))); updateAllDisplays(); });
+        document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(2.5, Number((state.zoom + 0.15).toFixed(2))); updateAllDisplays(); });
         document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoom = Math.max(0.75, Number((state.zoom - 0.15).toFixed(2))); updateAllDisplays(); });
-        document.getElementById('btnZoomReset').addEventListener('click', () => { state.zoom = 1.0; updateAllDisplays(); });
+        document.getElementById('btnZoomReset').addEventListener('click', () => { state.zoom = 1.0; state.panX = state.panY = 0; updateAllDisplays(); });
 
         const canvas = document.getElementById('aquariumCanvas');
-        const getCanvasXY = (e) => {
-          const src = e.touches ? e.touches[0] : e;
-          if (document.body.classList.contains('tank-rot-ccw')) {   // tank turned −90° on a sideways phone (portrait tank)
-            const r = canvas.getBoundingClientRect(), w = canvas.offsetWidth, h = canvas.offsetHeight;
-            const lx = r.bottom - src.clientY, ly = src.clientX - r.left;
-            return { x: (lx - w / 2) / state.zoom + w / 2, y: (ly - h / 2) / state.zoom + h / 2 };
-          }
-          if (document.body.classList.contains('tank-rot')) {   // tank turned +90° on an upright phone
-            const r = canvas.getBoundingClientRect(), w = canvas.offsetWidth, h = canvas.offsetHeight;
-            const lx = src.clientY - r.top, ly = r.right - src.clientX;
-            return { x: (lx - w / 2) / state.zoom + w / 2, y: (ly - h / 2) / state.zoom + h / 2 };
-          }
-          const rect = canvas.getBoundingClientRect();
-          const cx = rect.width / 2;
-          const cy = rect.height / 2;
-          return { x: (src.clientX - rect.left - cx) / state.zoom + cx, y: (src.clientY - rect.top - cy) / state.zoom + cy };
-        };
+        const getCanvasXY = stageXY;
         // everything under a point, smallest first (the smallest is what a first tap picks)
         const itemsAt = (x, y) => {
           const hits = [];
@@ -19941,13 +19938,53 @@
         }
         window.addEventListener('mousemove', moveDrag);
         window.addEventListener('mouseup', endDrag);
+        // two fingers: pinch to zoom (75–250%) about the point between them and move the view; whatever the first finger had begun (a drag, a turn) is put back
+        let pinch = null;
+        const pinchOff = () => document.body.classList.contains('tank-full') && !state._fsEdit && !fsTab;   // (the filled watching view looks around on its own)
+        // (listened for on the whole page: the first finger may already have picked something, and the card that opens above the tank moves it from under the fingers)
+        const overTank = (e) => [...e.touches].some(q => q.target === canvas);
+        document.addEventListener('touchstart', (e) => {
+          if (e.touches.length < 2 || state.tankCollapsed || pinchOff() || (!pinch && !overTank(e))) return;
+          if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation();
+          if (pinch) return;   // a third finger
+          const s0 = state._dragStart; state._dragStart = null;
+          if (s0 && s0.it) { s0.it.nx = s0.nx; s0.it.ny = s0.ny; s0.it.rot = s0.rot; if (s0.fall === undefined) delete s0.it.fall; else s0.it.fall = s0.fall; }
+          if (state._grpDrag) state._grpDrag.base.forEach(b => { b.it.nx = b.nx; b.it.ny = b.ny; });
+          const sb0 = state._selBefore; state._selBefore = null;   // what the first finger picked is let go again (it was the start of a pinch, not a tap)
+          if (sb0 && (sb0.u !== state.selectedUid || sb0.f !== state.selectedFishId || sb0.g !== (state.groupUids || []).length)) {
+            state.selectedUid = sb0.u; state.selectedFishId = sb0.f; state.selectedFishKey = sb0.k; if (state.groupUids) state.groupUids.length = Math.min(state.groupUids.length, sb0.g);
+            renderSelectionBar(); renderHomeStock(true);
+          }
+          state.draggingUid = null; state.rotatingUid = null; state._rotPivot = null; state._grpDrag = null; state._tapCycle = null; state._fsPanDrag = null;
+          const a = stageLocal(e.touches[0]), b = stageLocal(e.touches[1]), W = canvas.offsetWidth, H = canvas.offsetHeight, z = state.zoom || 1, pn = stagePan(W, H), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z0: z, wx: (mx - W / 2 - pn.x) / z + W / 2, wy: (my - H / 2 - pn.y) / z + H / 2 };
+        }, { passive: false, capture: true });
+        document.addEventListener('touchmove', (e) => {
+          if (!pinch) return;
+          if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation();
+          if (e.touches.length < 2) return;
+          const a = stageLocal(e.touches[0]), b = stageLocal(e.touches[1]), W = canvas.offsetWidth, H = canvas.offsetHeight, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          state.zoom = Math.round(Math.max(0.75, Math.min(2.5, pinch.z0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0)) * 100) / 100;
+          state.panX = mx - W / 2 - (pinch.wx - W / 2) * state.zoom; state.panY = my - H / 2 - (pinch.wy - H / 2) * state.zoom; stagePan(W, H);
+          const zb = document.getElementById('stageZoomBadge'); if (zb) zb.textContent = t('zoomLabel')(state.zoom);
+        }, { passive: false, capture: true });
+        document.addEventListener('touchend', (e) => { if (pinch && e.touches.length < 2) { pinch = null; updateAllDisplays(); } }, true);
+        document.addEventListener('touchcancel', () => { if (pinch) { pinch = null; updateAllDisplays(); } }, true);
+        canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 1) state._selBefore = { u: state.selectedUid, f: state.selectedFishId, k: state.selectedFishKey, g: (state.groupUids || []).length }; }, { passive: true });
         canvas.addEventListener('touchstart', startDrag, { passive: false });
+        canvas.addEventListener('touchstart', (e) => {   // where a one-finger drag or turn began, for a second finger to put it back
+          const u = e.touches.length === 1 && (state.draggingUid || state.rotatingUid), it = u && findPlacedItem(u);
+          state._dragStart = it ? { it, nx: it.nx, ny: it.ny, rot: it.rot, fall: it.fall } : null;
+        }, { passive: true });
         canvas.addEventListener('touchmove', moveDrag, { passive: false });
         canvas.addEventListener('touchend', endDrag);
         canvas.addEventListener('touchend', () => { state._touchTs = Date.now(); });
         canvas.addEventListener('wheel', (e) => {
           e.preventDefault();
-          state.zoom = Math.max(0.75, Math.min(1.8, Number((state.zoom + (e.deltaY < 0 ? 0.1 : -0.1)).toFixed(2))));
+          // about the pointer: the spot under it stays put
+          const W = canvas.offsetWidth, H = canvas.offsetHeight, q = stageLocal(e), z0 = state.zoom || 1, pn = stagePan(W, H), wx = (q.x - W / 2 - pn.x) / z0 + W / 2, wy = (q.y - H / 2 - pn.y) / z0 + H / 2;
+          state.zoom = Math.max(0.75, Math.min(2.5, Number((z0 + (e.deltaY < 0 ? 0.1 : -0.1)).toFixed(2))));
+          state.panX = q.x - W / 2 - (wx - W / 2) * state.zoom; state.panY = q.y - H / 2 - (wy - H / 2) * state.zoom; stagePan(W, H);
           updateAllDisplays();
         }, { passive: false });
 
