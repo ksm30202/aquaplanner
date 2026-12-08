@@ -2504,7 +2504,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r220</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r221</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2692,7 +2692,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r220';
+    window.APP_VERSION = '2026.12.02-r221';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -7828,7 +7828,7 @@
         // --- small schooling fish: wide, soft eyes; the colour of the upper iris and of single fins tells them apart ---
         tr_cardinal: { clearFins: true },
         tr_rummynose: { clearFins: true },
-        tr_betta_albimarginata: { tailEdge: '#f8fafc', dorsalEdge: '#f8fafc', analEdge: '#f8fafc' },
+        tr_betta_albimarginata: { tailEdge: '#f8fafc', tailEdgeW: 0.55, dorsalEdge: '#f8fafc', analEdge: '#f8fafc' },
         tr_neon:               { clearFins: true, eye: 'gentle', upperIris: '#7dd3fc' },
         tr_green_neon:         { clearFins: true, eye: 'gentle', upperIris: '#5eead4' },
         tr_ember:              { eye: 'gentle', iris: '#fdba74' },
@@ -7938,7 +7938,7 @@
         kr_microphysogobio: { finDots: true }, kr_abbottina: { finDots: true }, kr_longfin_gudgeon: { pat: 'cobitis', finDots: true },
         kr_sarcocheilichthys: { shoulderBar: true },
         wn_jp_tanago: { dorsalEdge: '#e03a2e', analEdge: '#e03a2e', prof: { depth: 0.34 } },
-        wn_jp_medaka_youkihi: { prof: { dorsalBack: true, dorsal: 0.3 } },
+        wn_jp_medaka_youkihi: { prof: { dorsalBack: true, dorsalDx: -0.3, dorsalW: 0.55, dorsal: 0.26, analLong: true, analStart: 0.04, analEnd: -0.34, anal: 0.2, tail: 'round', tailLen: 0.2 } },
         wn_eu_minnow: { pat: 'vbars:10:-0.13:0.13:0.045' },
         tr_odessa_barb: { dorsalSpot: null, finDots: true, prof: { dorsal: 0.34, anal: 0.3 }, fins: { dorsal: '#c9c94a', anal: '#c9c94a', tail: '#d98a70' } },
         tr_rosy_barb: { pat: 'onespot', prof: { dorsal: 0.32, anal: 0.28 } },
@@ -7960,7 +7960,7 @@
         tr_ramirezi: { pat: 'ram2', crestLen: 0.58, dorsalEdge: '#ef4444', fins: { pelvic: '#e2574c' } },
         tr_bolivian_ram: { pat: 'bolivian2', tailEdgeW: 0.4, dorsalEdgeW: 0.6, fins: { dorsal: '#d9c9a0', tail: '#e2d6b4', anal: '#e7a9a0', pelvic: '#e2574c' } },
         tr_apisto_cacatuoides: { pat: 'cacatu', tailSpots: '#1f2937', finBlotch: '#1f2937', fins: { dorsal: '#f0752a', tail: '#f0752a', anal: '#d9c46a', pelvic: '#d9c46a' }, prof: { tail: 'lyre', tailLen: 0.26 } },
-        tr_apisto_agassizii: { pat: 'agassizii' },
+        tr_apisto_agassizii: { pat: 'agassizii', tailEdgeW: 0.45, dorsalEdgeW: 0.6 },
         tr_kribensis: { pat: 'krib2', fins: { dorsal: '#b9a57a', tail: '#ead9a0', pelvic: '#b0306a', anal: '#c9a9b8' } },
         tr_electric_yellow: { spiny: false, dorsalEdgeW: 3.2, prof: { dorsal: 0.34, anal: 0.36 } },
         tr_demasoni: { pat: 'bands6', dorsalEdgeW: 1.4, prof: { dorsal: 0.34, anal: 0.36 } },
@@ -8687,7 +8687,7 @@
         const H = D * tailH;
         const tg = ctx.createLinearGradient(0, 0, -TL * 1.1, 0);
         tg.addColorStop(0, finStyle(0.92, finOf('tail')));
-        tg.addColorStop(1, finStyle(0.5, finOf('tail')));
+        tg.addColorStop(1, finStyle(tr.tailEdge ? 0.82 : 0.5, finOf('tail')));
         ctx.fillStyle = tg;
         ctx.beginPath();
         if (prof.tail === 'round') {
