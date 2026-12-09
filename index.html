@@ -1851,10 +1851,10 @@
         align-items: stretch;
         gap: 7px;
       }
-      /* one tidy row: language · save · load · reset */
+      /* even rows of three: save · load · backup · restore · reset · auto-save (where save and load are folded away: backup · restore · reset) */
       .header-actions {
         display: grid;
-        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 5px;
         width: 100%;
         align-items: stretch;
@@ -2360,6 +2360,9 @@
         <div class="header-actions">
           <button id="btnSaveLocal" class="btn btn-teal btn-sm" type="button">💾 저장</button>
           <button id="btnLoadLocal" class="btn btn-sm" type="button">📂 불러오기</button>
+          <button id="btnBackupOut" class="btn btn-sm" type="button" title="백업 파일 저장">📤 백업 저장</button>
+          <button id="btnBackupIn" class="btn btn-sm" type="button">📥 백업 열기</button>
+          <input id="backupFile" type="file" accept=".json,application/json" hidden>
           <button id="btnResetTank" class="btn btn-danger btn-sm" type="button">🔄 초기화</button>
           <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동저장 끔</button>
         </div>
@@ -2503,7 +2506,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r231</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r232</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2693,7 +2696,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r231';
+    window.APP_VERSION = '2026.12.02-r232';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -17413,6 +17416,10 @@
         document.getElementById('txtBrandSub').textContent = t('brandSub');
         document.getElementById('btnSaveLocal').textContent = t('save');
         document.getElementById('btnLoadLocal').textContent = t('load');
+        document.getElementById('btnBackupOut').textContent = L('📤 백업 저장', '📤 Backup', '📤 バックアップ');
+        document.getElementById('btnBackupIn').textContent = L('📥 백업 열기', '📥 Restore', '📥 復元');
+        document.getElementById('btnBackupOut').title = L('백업 파일로 저장', 'Save a backup file', 'バックアップファイルを保存');
+        document.getElementById('btnBackupIn').title = L('백업 파일 열기', 'Open a backup file', 'バックアップファイルを開く');
         document.getElementById('btnResetTank').textContent = t('reset');
         document.getElementById('txtStageTitle').textContent = t('stageTitle');
         document.getElementById('btnCollapseTank').textContent = state.tankCollapsed ? t('collapseOff') : t('collapseOn');
@@ -20173,6 +20180,15 @@
           updateAllDisplays();
         }, { passive: false });
 
+        document.getElementById('btnBackupOut').addEventListener('click', () => { try { exportBackup(); } catch (_) {} });
+        document.getElementById('btnBackupIn').addEventListener('click', () => { const f = document.getElementById('backupFile'); f.value = ''; f.click(); });
+        document.getElementById('backupFile').addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          if (f.size > 2 * 1024 * 1024) { importBackupText(''); return; }
+          f.text().then(importBackupText).catch(() => importBackupText(''));
+          document.body.classList.remove('hdr-open'); window.__syncCompact?.();
+        });
         document.getElementById('btnSaveLocal').addEventListener('click', () => {
           if (saveSetupNow()) { showToast(t('toastSaved')); window.sjTrack?.('tank_save'); }
         });
@@ -20203,7 +20219,7 @@
         const syncCompact = () => {
           const h = document.body.classList.contains('hdr-open'), o = document.body.classList.contains('tools-open');
           const bh = document.getElementById('btnHdrMenu'), bt = document.getElementById('btnMoreTools');
-          bh.textContent = h ? '✕' : '☰'; bh.setAttribute('aria-expanded', h); bh.title = FIRST_LOOK ? L('초기화', 'Reset', 'リセット') : L('저장 · 불러오기 · 초기화', 'Save · Load · Reset', '保存・読み込み・リセット'); bh.setAttribute('aria-label', bh.title);
+          bh.textContent = h ? '✕' : '☰'; bh.setAttribute('aria-expanded', h); bh.title = FIRST_LOOK ? L('백업 · 초기화', 'Backup · Reset', 'バックアップ・リセット') : L('저장 · 불러오기 · 백업 · 초기화', 'Save · Load · Backup · Reset', '保存・読み込み・バックアップ・リセット'); bh.setAttribute('aria-label', bh.title);
           bt.innerHTML = `🧪 <span class="mt-txt">${L('시뮬레이션', 'Simulate', 'シミュ')} </span>${o ? '▴' : '▾'}`; bt.setAttribute('aria-label', L('시뮬레이션', 'Simulate', 'シミュレーション')); bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
         };
         window.__syncCompact = syncCompact;
@@ -20392,10 +20408,8 @@
       // open with the last saved setup (a ?lang= in the address still wins for the language)
       const SAVE_KEY = 'aquarium_sim_save_v2';
       let lastSavedJson = null;
-      function saveSetupNow() {
-        exampleSig = null;   // saved by hand: it is theirs now
-        try {
-          const json = JSON.stringify({
+      function setupData() {
+        return {
                 lang: state.lang, tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, substrateShape: state.substrateShape, substrateShapeCm: state.substrateShapeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
@@ -20403,13 +20417,72 @@
                 plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightChosen: state.lightChosen, lightForceOn: state.lightForceOn, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
-              });
+              };
+      }
+      function saveSetupNow() {
+        exampleSig = null;   // saved by hand: it is theirs now
+        try {
+          const json = JSON.stringify(setupData());
           if (json === lastSavedJson) return true;
           localStorage.setItem(SAVE_KEY, json);
           lastSavedJson = json;
           return true;
         } catch (_) { return false; }
       }
+      // ---- backup file: the saved setup written to (and read back from) a file, so a tank survives cleared browser data or a new device
+      function exportBackup() {
+        const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+        const body = JSON.stringify({ app: 'sujoda', kind: 'tank-backup', format: 1, appVersion: window.APP_VERSION, savedAt: d.toISOString(), data: setupData() });
+        const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+        const a = document.createElement('a'); a.href = url; a.download = `sujoda-tank-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast(L('📤 백업 파일을 저장했어요 — 다운로드 폴더에 있어요', '📤 Backup file saved — look in your downloads', '📤 バックアップファイルを保存しました — ダウンロードフォルダにあります'), 'ok');
+        window.sjTrack?.('tank_backup');
+      }
+      // a file from anywhere is checked strictly before it touches the tank: only the fields Save writes, plain short values, nothing that could carry markup or reach an object's prototype
+      function backupDataOk(data) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+        const keys = Object.keys(data), allowed = new Set(Object.keys(setupData()));
+        if (!keys.length || !keys.every(k => allowed.has(k)) || typeof data.tankPresetId !== 'string') return false;
+        if (data.tankPresetId !== 'custom' && !TANK_PRESETS.some(t => t.id === data.tankPresetId)) return false;
+        const KEY = /^[A-Za-z0-9_.-]{1,64}$/, STR = /^[A-Za-z0-9_ .:+#%,()\/-]{0,80}$/, BAD = new Set(['__proto__', 'constructor', 'prototype']);
+        let count = 0;
+        const ok = (v, depth) => {
+          if (++count > 20000 || depth > 6) return false;
+          if (v === null || typeof v === 'boolean') return true;
+          if (typeof v === 'number') return Number.isFinite(v);
+          if (typeof v === 'string') return STR.test(v);
+          if (Array.isArray(v)) return v.length <= 1000 && v.every(x => ok(x, depth + 1));
+          if (typeof v === 'object') { const ks = Object.keys(v); return ks.length <= 1000 && ks.every(k => KEY.test(k) && !BAD.has(k) && ok(v[k], depth + 1)); }
+          return false;
+        };
+        return keys.every(k => !BAD.has(k) && ok(data[k], 0));
+      }
+      function importBackupText(text) {
+        let o = null; try { o = JSON.parse(text); } catch (_) {}
+        const data = o && typeof o === 'object' && o.app === 'sujoda' && o.kind === 'tank-backup' ? o.data : null;
+        if (!backupDataOk(data)) { showToast(L('⚠️ 수조다 백업 파일이 아니거나 손상된 파일이에요', '⚠️ This is not a Sujoda backup file, or it is damaged', '⚠️ スジョダのバックアップファイルではないか、破損しています'), 'bad'); return false; }
+        const snap = JSON.parse(JSON.stringify(setupData()));
+        delete data.lang;   // the language stays as the visitor has it now
+        applySavedData(data);
+        evSnap(); state._wasEmpty = false;   // an existing tank with its own day and record, not a new set-up
+        state.pellets = []; state._poops = [];
+        recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
+        try { historyCheckpoint(); } catch (_) {}
+        if (autoSaveOn()) saveSetupNow();
+        showToast(L('📥 백업 파일의 수조를 불러왔어요', '📥 Tank loaded from the backup file', '📥 バックアップファイルの水槽を読み込みました'), 'ok', {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => {
+            delete snap.lang; applySavedData(snap); evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
+            recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
+            if (autoSaveOn()) saveSetupNow();
+            showToast(L('↩ 불러오기 전 수조로 되돌렸어요', '↩ Back to the tank you had', '↩ 読み込む前の水槽に戻しました'), 'ok');
+          }
+        });
+        window.sjTrack?.('tank_restore');
+        return true;
+      }
+      window.__importBackup = importBackupText; window.__bk = setupData;   // (test hooks)
       function currentTheme() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
       function updateThemeButton() {
         const b = document.getElementById('btnTheme');
