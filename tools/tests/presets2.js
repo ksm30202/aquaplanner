@@ -6,8 +6,8 @@ const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('consol
 await p.goto('file://'+out+'/site3/index.html?lang=ko');await p.waitForTimeout(800);
 await p.locator('[data-start="fish"]').click();await p.waitForTimeout(300);
 const counts=await p.evaluate(()=>[...document.querySelectorAll('[data-preset-level]')].map(b=>b.textContent.trim()));
-ok('P1 level filter: 전체 11 · 입문 2 · 초보 2 · 중수 3 · 고수 4',/전체 11/.test(counts[0])&&/입문 2/.test(counts[1])&&/초보 2/.test(counts[2])&&/중수 3/.test(counts[3])&&/고수 4/.test(counts[4]),JSON.stringify(counts));
-for(const [lv,n] of [[1,2],[2,2],[3,3],[4,4],[0,11]]){await p.locator(`[data-preset-level="${lv}"]`).click();await p.waitForTimeout(120);
+ok('P1 level filter: 전체 12 · 입문 2 · 초보 3 · 중수 3 · 고수 4',/전체 12/.test(counts[0])&&/입문 2/.test(counts[1])&&/초보 3/.test(counts[2])&&/중수 3/.test(counts[3])&&/고수 4/.test(counts[4]),JSON.stringify(counts));
+for(const [lv,n] of [[1,2],[2,3],[3,3],[4,4],[0,12]]){await p.locator(`[data-preset-level="${lv}"]`).click();await p.waitForTimeout(120);
  const r=await p.evaluate(()=>({cards:document.querySelectorAll('#presetModal .ps-card').length,levels:[...new Set([...document.querySelectorAll('#presetModal .ps-level')].map(e=>e.textContent.trim().split(' ').pop()))],note:document.querySelector('.ps-level-note')?.textContent||''}));
  ok(`P2 level ${lv}: ${n} cards, one level, description`,r.cards===n&&(lv===0||r.levels.length===1)&&r.note.length>10,JSON.stringify(r));}
 // turtle group unaffected

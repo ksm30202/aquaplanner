@@ -1,6 +1,6 @@
 // r167: eight style templates — each one lays out floor, hardscape and plants in every tank size without errors, keeps fish and gear, and can be undone
 const { chromium } = require('playwright'); const S = process.argv[2]; const shot = process.argv[3] === 'shot';
-const IDS = ['iwagumi', 'nature', 'dutch', 'triangle', 'concave', 'bonsai', 'jungle', 'stream', 'pond', 'riffle'];
+const IDS = ['iwagumi', 'nature', 'dutch', 'triangle', 'concave', 'bonsai', 'forest', 'jungle', 'stream', 'pond', 'riffle'];
 (async () => { const b = await chromium.launch(); const R = []; const ok = (n, c, i = '') => R.push(`${c ? 'PASS' : 'FAIL'} ${n} ${i}`);
   for (const lang of ['ko', 'en', 'ja']) { const c = await b.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: shot ? 1.5 : 1 });
     await c.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_test_firstlook', '1'); localStorage.setItem('aq_theme', 'dark'); });
@@ -8,7 +8,7 @@ const IDS = ['iwagumi', 'nature', 'dutch', 'triangle', 'concave', 'bonsai', 'jun
     await p.evaluate(() => { __apply('beginner', true); __S.mainTab = 'layout'; __R(); __rct(); }); await p.waitForTimeout(300);
     await p.evaluate(() => { const f = document.querySelector('.comp-fold'); if (f && !f.open) f.querySelector('summary').click(); }); await p.waitForTimeout(200);
     const cards = await p.evaluate(() => [...document.querySelectorAll('[data-scape-tpl]')].map(x => ({ id: x.dataset.scapeTpl, t: x.querySelector('.choice-title').textContent.trim(), d: x.querySelector('.choice-meta').textContent.trim(), vis: x.offsetParent !== null })));
-    ok(`${lang}: the ten templates are offered, each with a name and a description`, cards.length === 10 && IDS.every((id, i) => cards[i] && cards[i].id === id) && cards.every(x => x.t.length > 3 && x.d.length > 30 && !/undefined/.test(x.t + x.d)), JSON.stringify(cards.map(x => x.id)));
+    ok(`${lang}: the eleven templates are offered, each with a name and a description`, cards.length === 11 && IDS.every((id, i) => cards[i] && cards[i].id === id) && cards.every(x => x.t.length > 3 && x.d.length > 30 && !/undefined/.test(x.t + x.d)), JSON.stringify(cards.map(x => x.id)));
     for (const tank of (lang === 'ko' ? ['nano30', 'tank45', 'tank60', 'tank60w', 'tank90', 'tank120'] : ['tank60'])) for (const id of IDS) {
       const r = await p.evaluate(([tank, id]) => { __S.tankPresetId = tank; __S.stockCounts = { tr_neon: 8 }; __R(); window.__lay0 = JSON.stringify([__S.plantItems.map(i => [i.id, i.nx]), __S.hardscapeItems.map(i => [i.id, i.nx]), __S.substrateShape]); const before = { fish: JSON.stringify(__S.stockCounts), filt: JSON.stringify(__S.selectedFilterIds), heat: __S.heaterId };
         const bt = document.querySelector(`[data-scape-tpl="${id}"]`); if (!bt) { __S.mainTab = 'layout'; __rct(); const f = document.querySelector('.comp-fold'); if (f && !f.open) f.querySelector('summary').click(); }
