@@ -2503,7 +2503,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r227</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r228</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2691,7 +2691,7 @@
 
   <script>
     // show any runtime error on screen so problems on phones can be reported
-    window.APP_VERSION = '2026.12.02-r227';
+    window.APP_VERSION = '2026.12.02-r228';
     window.addEventListener('error', (e) => {
       try {
         const el = document.getElementById('toast');
@@ -3048,6 +3048,9 @@
         { id: 'dw_bonsai', cat: 'wood', name: { ko: '본사이 트리 유목', en: 'Bonsai Tree Wood', ja: '盆栽ツリー流木' }, volL: 1.8, phDelta: -0.15, w: 0.24, h: 0.32, desc: { ko: '3단 초록 모스 수관의 분재형 나무', en: '3-tier moss canopy bonsai tree', ja: '3段モス樹冠の盆栽スタイル' } },
         { id: 'dw_root', cat: 'wood', name: { ko: '뿌리 유목 (스파이더 루트)', en: 'Spider Root Driftwood', ja: 'スパイダーウッド' }, volL: 2.1, phDelta: -0.2, w: 0.28, h: 0.28, desc: { ko: '사방으로 뻗어 바닥을 짚는 뿌리형', en: 'Spreading roots anchoring to substrate', ja: '底床へ広がる根系流木' } },
         { id: 'dw_arch', cat: 'wood', name: { ko: '아치형 브릿지 유목', en: 'Arch Bridge Driftwood', ja: 'アーチ流木' }, volL: 2.3, phDelta: -0.15, w: 0.32, h: 0.24, desc: { ko: '어류가 아래로 통과하는 반원 아치', en: 'Semi-arch bridge for fish passage', ja: '魚がくぐる半円アーチ構造' } },
+        { id: 'dw_redmoor', cat: 'wood', name: { ko: '레드무어 우드 (잔가지 덤불)', en: 'Red Moor Wood', ja: 'レッドムーアウッド' }, volL: 1.0, phDelta: -0.1, w: 0.26, h: 0.32, desc: { ko: '붉은갈색 가는 가지가 덤불처럼 뒤엉켜 뻗음 · 처음엔 갈색 물이 우러남', en: 'Fine red-brown twigs in a tangled bush · leaches tannins at first', ja: '赤褐色の細枝が茂みのように絡む・初めはアク抜きが必要' } },
+        { id: 'dw_manzanita', cat: 'wood', name: { ko: '만자니타 브랜치 (나무형)', en: 'Manzanita Branch', ja: 'マンザニータ' }, volL: 1.2, phDelta: -0.05, w: 0.26, h: 0.36, desc: { ko: '매끈한 적갈색 줄기가 갈라져 나무 모양 수관을 이룸 · 단단하고 물이 덜 우러남', en: 'Smooth red-brown limbs forking into a tree crown · hard, little tannin', ja: '滑らかな赤褐色の枝が樹形をつくる・硬くアクが少ない' } },
+        { id: 'dw_cholla', cat: 'wood', name: { ko: '콜라 우드 (선인장 목질)', en: 'Cholla Wood', ja: 'チョーヤウッド' }, volL: 0.3, phDelta: -0.05, w: 0.2, h: 0.07, desc: { ko: '구멍 뚫린 속 빈 막대 · 새우·플레코가 갉고 숨는 자리', en: 'Hollow holey tube · shrimp and plecos graze and hide in it', ja: '穴の開いた中空の枝・エビやプレコの隠れ家とエサ場' } },
 
         { id: 'st_seiryu', cat: 'stone', name: { ko: '청룡석 (주름 암석)', en: 'Seiryu Stone', ja: '青龍石' }, volL: 2.0, phDelta: 0.25, w: 0.17, h: 0.22, desc: { ko: '날카로운 능선과 흰 석영 맥무늬', en: 'Sharp ridges with white quartz veins', ja: '鋭い稜線と白い石英の筋模様' } },
         { id: 'st_ohko', cat: 'stone', name: { ko: '황호석 (드래곤 스톤)', en: 'Ohko / Dragon Stone', ja: '黄虎石（ドラゴンストーン）' }, volL: 1.7, phDelta: 0.0, w: 0.16, h: 0.23, desc: { ko: '황토색 벌집 다공질 · pH 변화 없음', en: 'Ochre textured stone · Neutral pH', ja: '黄土色の凹凸石・pH影響なし' } },
@@ -3057,6 +3060,7 @@
         { id: 'st_river', cat: 'stone', name: { ko: '계류 몽돌 (강돌 세트)', en: 'Stream River Pebbles', ja: '渓流の川石セット' }, volL: 1.6, phDelta: 0.05, w: 0.18, h: 0.13, desc: { ko: '둥글고 매끈한 한국 계곡 강돌', en: 'Smooth rounded stream stones', ja: '丸みを帯びた滑らかな川石' } },
         { id: 'st_white', cat: 'stone', name: { ko: '백자갈 / 설산석', en: 'White Snow Stone', ja: '白砂利・雪山石' }, volL: 1.5, phDelta: 0.3, w: 0.16, h: 0.17, desc: { ko: '눈 덮인 설산 느낌의 밝은 흰색 암석', en: 'Bright white peak stone', ja: '雪山のような明るい白色石' } },
         { id: 'st_slate', cat: 'stone', name: { ko: '현무암 판석 (계단석)', en: 'Basalt Terrace Slate', ja: '玄武岩プレート石' }, volL: 1.8, phDelta: 0.0, w: 0.22, h: 0.14, desc: { ko: '납작한 층상 구조 · 소일 단차 고정', en: 'Flat slab for soil terracing', ja: '平らな層状石・ソイル段差保持' } },
+        { id: 'st_petrified', cat: 'stone', name: { ko: '규화목 (목화석)', en: 'Petrified Wood Stone', ja: '珪化木' }, volL: 1.8, phDelta: 0.05, w: 0.15, h: 0.22, desc: { ko: '나무결이 그대로 굳은 붉은갈색 돌 · 유목과 잘 어울림', en: 'Red-brown stone with fossil wood grain · pairs well with driftwood', ja: '木目が残る赤褐色の石・流木とよく合う' } },
 
         { id: 'dc_shrimp_tube', cat: 'decor', name: { ko: '새우 3단 토관 은신처', en: '3-Tier Shrimp Tube', ja: 'エビ用3連土管シェルター' }, volL: 0.5, phDelta: 0.0, w: 0.12, h: 0.10, desc: { ko: '치비·체리새우·비쉬림프 탈피 보호', en: 'Molting & fry shelter for shrimp', ja: '脱皮や稚エビを保護する土管' } },
         { id: 'dc_pleco_cave', cat: 'decor', name: { ko: '안시 산란 토관', en: 'Pleco Breeding Cave', ja: 'プレコ産卵シェルター' }, volL: 0.6, phDelta: 0.0, w: 0.14, h: 0.09, desc: { ko: '반원형 테라코타 번식·휴식 동굴', en: 'Terracotta cave for plecos', ja: 'テラコッタ製の産卵・休息洞窟' } },
@@ -5232,8 +5236,8 @@
       // =========================================================================
       // Hardscape: [width, height, depth] cm for size M · Plants: [clump width, grown height] cm
       const ITEM_CM = {
-        dw_branch: [18, 22.5, 14], dw_mangrove: [21, 23, 14], dw_log: [19, 12.8, 10], dw_bonsai: [17.5, 21.5, 14], dw_root: [23, 22.6, 16], dw_arch: [23, 21, 12],   // (w × h follow each picture's proportions)
-        st_seiryu: [11, 15, 10], st_ohko: [10, 13.6, 9], st_lava: [10, 9.7, 8], st_unam: [12, 9.3, 9], st_mountain: [13, 13.9, 10], st_river: [12, 6, 9], st_white: [10, 8.7, 8], st_slate: [14, 6, 10],
+        dw_branch: [18, 22.5, 14], dw_mangrove: [21, 23, 14], dw_log: [19, 12.8, 10], dw_bonsai: [17.5, 21.5, 14], dw_root: [23, 22.6, 16], dw_arch: [23, 21, 12], dw_redmoor: [20, 24.6, 14], dw_manzanita: [20, 27.7, 14], dw_cholla: [16, 5.6, 5],   // (w × h follow each picture's proportions)
+        st_seiryu: [11, 15, 10], st_ohko: [10, 13.6, 9], st_lava: [10, 9.7, 8], st_unam: [12, 9.3, 9], st_mountain: [13, 13.9, 10], st_river: [12, 6, 9], st_white: [10, 8.7, 8], st_slate: [14, 6, 10], st_petrified: [10, 14.7, 8],
         dc_shrimp_tube: [8, 5, 5], dc_pleco_cave: [10, 6, 8], dc_ruin_arch: [12, 12, 6], dc_moss_ball: [7, 7, 7],
         bio_catappa: [10, 3, 7], bio_leaf_litter: [16, 4, 10], bio_twigs: [18, 8, 8], bio_roots: [16, 18, 9], bio_alder_cones: [6, 2.2, 5], bio_seed_pods: [9, 3.6, 5], bio_gravel_pile: [16, 4, 10], bio_cobble: [14, 9.5, 11], bio_pebbles: [20, 2.4, 10], bio_coconut: [10, 6.5, 9], bio_reed: [8, 28, 5], bio_rock_pile: [22, 15, 14], bio_bamboo: [9, 32, 6],
         tt_float_dock: [24, 10, 14], tt_cork: [20, 8, 12], tt_topper: [36, 22, 25], tt_hide: [18, 9, 12],
@@ -6911,8 +6915,8 @@
         crayfish: 'crawler', snail: 'snail', axolotl: 'walker', turtle: 'turtle', stingray: 'sifter'
       };
       const NOCTURNAL_HABITS = new Set(['sucker', 'burrower', 'lurker', 'crawler', 'loach']);
-      const WOOD_ANCHOR = { tt_topper: [-0.14, -0.23], tt_float_dock: [-0.14, -0.42], dw_branch: [-0.08, 0.12], dw_root: [-0.02, -0.32], dw_bonsai: [-0.03, 0.1], dw_arch: [0.0, -0.38], dw_mangrove: [-0.03, 0.0] };
-      const CAVE_IDS = new Set(['bio_coconut', 'bio_rock_pile', 'tt_hide', 'dw_log', 'dc_pleco_cave', 'dc_shrimp_tube', 'dw_arch', 'dc_ruin_arch', 'dw_root', 'dw_mangrove']);
+      const WOOD_ANCHOR = { tt_topper: [-0.14, -0.23], tt_float_dock: [-0.14, -0.42], dw_branch: [-0.08, 0.12], dw_root: [-0.02, -0.32], dw_bonsai: [-0.03, 0.1], dw_arch: [0.0, -0.38], dw_mangrove: [-0.03, 0.0], dw_redmoor: [0.02, -0.05], dw_manzanita: [0.0, -0.08] };
+      const CAVE_IDS = new Set(['bio_coconut', 'bio_rock_pile', 'tt_hide', 'dw_log', 'dc_pleco_cave', 'dc_shrimp_tube', 'dw_arch', 'dc_ruin_arch', 'dw_root', 'dw_mangrove', 'dw_cholla']);
       const BELLY_LIFT = {
         cory: 0.15, pleco: 0.09, loach: 0.12, weatherloach: 0.06, eel: 0.06, goby: 0.1, sleeper: 0.1, gudgeon: 0.07, catfish: 0.1,
         snakehead: 0.1, stingray: 0.16, shrimp: 0.15, crayfish: 0.13, snail: 0.33, axolotl: 0.16, turtle: 0.2
@@ -12207,6 +12211,23 @@
               }
             }
           });
+        } else if (id === 'st_petrified') {
+          drawRock(ctx, rnd, w, h, {
+            base: '#7c3d26', light: '#c27a52', dark: '#33140a', sharp: 0.8, n: 11, jitter: 0.26, flat: 0.86, cracks: 2,
+            texture: (c, r, ww, hh) => {
+              // the grain of the wood it once was: long wavy lines running up the stone, with bands of ochre and dark red between
+              for (let i = 0; i < 11; i++) {
+                const x = -ww * 0.48 + i * ww * 0.096 + (r() - 0.5) * ww * 0.03, ph = r() * 6;
+                c.strokeStyle = i % 3 === 0 ? 'rgba(244, 196, 140, 0.4)' : (i % 3 === 1 ? 'rgba(40, 12, 4, 0.42)' : 'rgba(150, 60, 30, 0.45)');
+                c.lineWidth = Math.max(0.6, ww * (i % 3 === 2 ? 0.03 : 0.012));
+                c.beginPath();
+                for (let k = 0; k <= 10; k++) { const y = hh * 0.5 - k * hh * 0.1, xx = x + Math.sin(k * 0.8 + ph) * ww * 0.018; k ? c.lineTo(xx, y) : c.moveTo(xx, y); }
+                c.stroke();
+              }
+              c.fillStyle = 'rgba(30, 10, 4, 0.5)';
+              for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse((r() - 0.5) * ww * 0.5, (r() - 0.6) * hh * 0.6, ww * 0.03, hh * 0.05, 0, 0, Math.PI * 2); c.fill(); }   // knots
+            }
+          });
         } else if (id === 'st_white') {
           drawRock(ctx, rnd, w, h, { base: '#d9dce1', light: '#ffffff', dark: '#7d858f', sharp: 0.62, n: 10, smooth: true, flat: 0.92, cracks: 2, texture: veins('rgba(100, 116, 139, 0.35)', 3) });
         } else if (id === 'st_river') {
@@ -12353,6 +12374,55 @@
           const TP = curvePts(0, -0.24 * h, 0.03 * w, -0.36 * h, 0.1 * w, -0.44 * h, 5);
           woodLimb(ctx, TP, w * 0.085, w * 0.03, RT, detail);
           grow(0.1 * w, -0.44 * h, endAng(TP) - 0.5, w * 0.1, w * 0.014, 1, RT, { kids: 1, n: 6 });
+        } else if (id === 'dw_redmoor') {
+          contactShadow(ctx, w, h);
+          // a low knot of root that bursts into many fine, wiry twigs: a tangled red-brown bush, wider than it is solid
+          const RM = { base: '#76301e', light: 'rgba(190, 96, 62, 0.55)', dark: 'rgba(56, 14, 6, 0.7)' };
+          roots(0, w * 0.13, [[-0.16, 0.5], [0.15, 0.45]], RM);
+          [[-0.03, -2.55, 0.5], [0.0, -1.95, 0.56], [0.03, -1.35, 0.5], [-0.02, -2.95, 0.36], [0.02, -0.95, 0.38], [0.0, -1.6, 0.42]].forEach(([x, a, l]) => {
+            grow(x * w, base - h * 0.06, a + (rnd() - 0.5) * 0.2, h * l, w * 0.024, 2, RM, { kids: 3, n: 9, kink: 0.6, end: 0.22 });
+          });
+          woodLimb(ctx, curvePts(0, base, -0.02 * w, base - h * 0.06, 0.01 * w, base - h * 0.12, 4), w * 0.1, w * 0.05, RM, detail, 1, { end: 'open', flare: 2 });
+        } else if (id === 'dw_manzanita') {
+          contactShadow(ctx, w, h);
+          // a little tree: one smooth trunk that forks twice into a rounded crown of sinuous, polished limbs
+          const MZ = { base: '#9c4a2a', light: 'rgba(236, 150, 104, 0.66)', dark: 'rgba(78, 24, 10, 0.6)' };
+          roots(0, w * 0.15, [[-0.22, 0.5], [0.2, 0.45], [0.08, 0.35]], MZ);
+          const TK = curvePts(0, base, -0.06 * w, 0.24 * h, 0.02 * w, 0.06 * h, 9);
+          const top = TK[9];
+          [[-2.55, 0.34, 0.04], [-2.05, 0.44, 0.05], [-1.6, 0.46, 0.055], [-1.15, 0.42, 0.048], [-0.7, 0.32, 0.036]].forEach(([a, l, wd]) => {
+            grow(top[0], top[1], a + (rnd() - 0.5) * 0.15, h * l, w * wd, 2, MZ, { kids: 2, n: 9, kink: 0.45, end: 0.28 });
+          });
+          grow(TK[4][0], TK[4][1], -2.7, h * 0.24, w * 0.035, 1, MZ, { kids: 2, n: 7, kink: 0.3, turn: 0.5 });
+          woodLimb(ctx, TK, w * 0.09, w * 0.065, MZ, detail, 0.4, { end: 'open', flare: 2.5 });
+        } else if (id === 'dw_cholla') {
+          contactShadow(ctx, w, h);
+          // a hollow cactus skeleton lying on the sand: a pale woody tube netted with lozenge-shaped holes, open at both ends
+          const L = curvePts(-0.46 * w, base - h * 0.42, 0.0, base - h * 0.62, 0.46 * w, base - h * 0.44, 12), R = h * 0.4;
+          const side = (sg) => L.map((p, i) => { const q = L[Math.min(L.length - 1, i + 1)], o = L[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1; return [p[0] - dy / l * R * sg, p[1] + dx / l * R * sg]; });
+          const A = side(1), B = side(-1);
+          const tube = () => { ctx.beginPath(); A.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); for (let i = B.length - 1; i >= 0; i--) ctx.lineTo(B[i][0], B[i][1]); ctx.closePath(); };
+          const g = ctx.createLinearGradient(0, base - h * 0.95, 0, base);
+          g.addColorStop(0, '#e2c08c'); g.addColorStop(0.45, '#b98a52'); g.addColorStop(1, '#6e4a24');
+          tube(); ctx.fillStyle = g; ctx.fill();
+          ctx.save(); tube(); ctx.clip();
+          const n = L.length - 1;
+          for (let row = 0; row < 3; row++) for (let k = 0; k < 9; k++) {
+            const t = (k + 0.5 + (row % 2) * 0.5) / 9.5, f = t * n, i0 = Math.min(n - 1, Math.floor(f)), u = f - i0;
+            const cx = L[i0][0] + (L[i0 + 1][0] - L[i0][0]) * u, cy = L[i0][1] + (L[i0 + 1][1] - L[i0][1]) * u + (row - 1) * R * 0.62;
+            const hw = w * (0.018 + rnd() * 0.01), hh = R * (0.2 + rnd() * 0.08) * (row === 1 ? 1 : 0.75);
+            ctx.beginPath(); ctx.moveTo(cx - hw, cy); ctx.quadraticCurveTo(cx, cy - hh * 1.2, cx + hw, cy); ctx.quadraticCurveTo(cx, cy + hh * 1.2, cx - hw, cy); ctx.closePath();
+            ctx.fillStyle = 'rgba(38, 20, 6, 0.85)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 230, 186, 0.35)'; ctx.lineWidth = Math.max(0.4, w * 0.004); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(90, 58, 24, 0.4)'; ctx.lineWidth = Math.max(0.4, w * 0.004);
+          for (let k = 0; k < 5; k++) { const sg = (k - 2) * 0.3; ctx.beginPath(); L.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + sg * R) : ctx.moveTo(x, y + sg * R))); ctx.stroke(); }
+          ctx.restore();
+          [[L[0], A[0], B[0]], [L[n], A[n], B[n]]].forEach(([c, a, b]) => {
+            const ry = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2;
+            ctx.beginPath(); ctx.ellipse(c[0], c[1], ry * 0.38, ry, 0, 0, Math.PI * 2); ctx.fillStyle = '#c9a26c'; ctx.fill();
+            ctx.beginPath(); ctx.ellipse(c[0], c[1], ry * 0.26, ry * 0.72, 0, 0, Math.PI * 2); ctx.fillStyle = '#1e1005'; ctx.fill();
+          });
         } else if (id === 'dw_arch') {
           contactShadow(ctx, w, h);
           const pts = [];
