@@ -2538,7 +2538,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r234</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r235</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2732,7 +2732,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r234';
+    window.APP_VERSION = '2026.12.02-r235';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -6064,6 +6064,11 @@
           shape: ['island', 5],
           hard: [['dw_bonsai', 'L', 0.6], ['st_mountain', 'S', 0.44], ['st_mountain', 'S', 0.74]],
           plants: [['pl_christmas_moss', 'S', 0.56, 0.64], ['pl_anubias_petite', 'S', 0.46, 0.48], ['pl_cuba', 'S', 0.04, 0.96], ['pl_dwarf_sag', 'S', 0.04, 0.14], ['pl_dwarf_sag', 'S', 0.86, 0.96]] },
+        { id: 'forest', icon: '🍃', name: () => L('숲 (가지 유목)', 'Forest (branch wood)', '森（枝流木）'),
+          desc: () => L('레드무어·만자니타처럼 가는 가지 유목 몇 그루를 세워 숲처럼. 밑동은 규화목으로 받치고 모스와 음성 수초를 붙이면, 가지 사이로 작은 물고기 무리가 지나가요.', 'A few thin branch woods such as red moor and manzanita stood up like a forest, their feet held by petrified wood and dressed with moss and epiphytes — small schools weave between the branches.', 'レッドモーアやマンザニタのような細い枝流木を数本立てて森のように。根元を珪化木で支え、モスや陰性水草を付けると、枝の間を小型魚の群れが抜けていきます。'),
+          shape: ['left', 6],
+          hard: [['dw_redmoor', 'L', 0.3], ['dw_manzanita', 'M', 0.5], ['dw_redmoor', 'M', 0.14], ['st_petrified', 'M', 0.38], ['st_petrified', 'S', 0.58], ['st_petrified', 'S', 0.22]],
+          plants: [['pl_rotala', 'M', 0.02, 0.1], ['pl_ludwigia_repens', 'M', 0.9, 0.98], ['pl_christmas_moss', 'S', 0.3, 0.34], ['pl_buce', 'S', 0.42, 0.42], ['pl_anubias_petite', 'S', 0.56, 0.58], ['pl_crypto_parva', 'S', 0.64, 0.74], ['pl_monte', 'S', 0.6, 0.96]] },
         { id: 'jungle', icon: '🌴', name: () => L('정글', 'Jungle', 'ジャングル'),
           desc: () => L('큰 잎 수초와 긴 발리스네리아가 수면까지 우거진 숲. 손질을 덜 해도 자연스럽고, 숨을 곳이 많아 겁 많은 물고기에게 좋아요.', 'A thicket of broad leaves and long vallisneria up to the surface. Looks natural with little trimming, and its cover suits shy fish.', '大きな葉の水草と長いバリスネリアが水面まで茂る森。手入れが少なくても自然に見え、隠れ場所が多いので臆病な魚に向きます。'),
           shape: ['flat', 6],
@@ -15538,6 +15543,17 @@
           hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'M', 0.15]],
           plants: [['pl_anubias', 'M', 0.7], ['pl_javafern', 'M', 0.5], ['pl_crypto', 'M', 0.82, 0.9], ['pl_water_sprite', 'M', 0.95], ['pl_frogbit', 'S', 0.4], ['pl_salvinia', 'S', 0.62]],
           fish: { tr_betta: 1, tr_ancistrus: 2 }
+        },
+        {
+          id: 'beginner_shrimp', icon: '🦐', color: '#38bdf8', stars: 2,
+          level: { ko: '초보', en: 'Beginner', ja: '初心者' },
+          title: { ko: '체리새우 수초항 — 촐라 유목·모스', en: 'Cherry shrimp planted tank — cholla wood & moss', ja: 'チェリーシュリンプの水草水槽 — チョーヤ流木・モス' },
+          desc: { ko: '번식이 쉬운 체리새우를 기르는 작은 수초항이에요. 구멍이 숭숭 난 촐라 유목과 모스가 새끼 새우의 숨을 곳이자 먹이터가 되고, 스펀지 여과기라 새끼가 빨려 들어가지 않아요. 바닥은 약산성 적옥토, 수초는 CO₂ 없이 자라는 것만 썼어요.', en: 'A small planted tank for easy-breeding cherry shrimp. Holey cholla wood and moss give the young shrimp cover and grazing, and a sponge filter cannot suck them in. Slightly acidic akadama soil, and only plants that grow without CO₂.', ja: '繁殖が簡単なチェリーシュリンプの小さな水草水槽です。穴の多いチョーヤ流木とモスが稚エビの隠れ家と餌場になり、スポンジフィルターなので稚エビが吸い込まれません。底床は弱酸性の赤玉土、CO₂なしで育つ水草だけです。' },
+          tips: { ko: ['물잡이가 끝난 뒤(4주 이상) 넣어요 — 새우는 암모니아·아질산에 약해요', '구리가 든 약이나 비료는 새우에게 해로워요', '환수는 조금씩(주 1회 1/5), 새 물은 온도를 맞춰서', '먹이는 조금만 — 남은 먹이는 바로 건져요'], en: ['Add them once the tank has cycled (4+ weeks) — shrimp are sensitive to ammonia and nitrite', 'Medicines or fertilisers with copper are harmful to shrimp', 'Change a little water at a time (1/5 weekly), temperature-matched', 'Feed sparingly and remove leftovers'], ja: ['立ち上げが済んでから(4週間以上)入れる — エビはアンモニア・亜硝酸に弱い', '銅を含む薬や肥料はエビに有害', '換水は少しずつ(週1回1/5)、水温を合わせて', '餌は少なめに、残りはすぐ取り出す'] },
+          cfg: { tankPresetId: 'tank45', substrateId: 'akadama', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 65, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['dw_cholla', 'M', 0.62], ['dw_cholla', 'S', 0.8], ['st_river', 'S', 0.3]],
+          plants: [['pl_christmas_moss', 'S', 0.62], ['pl_subwassertang', 'S', 0.8], ['pl_anubias_petite', 'S', 0.44], ['pl_javafern_narrow', 'M', 0.2], ['pl_hornwort', 'M', 0.03, 0.1], ['pl_frogbit', 'S', 0.5]],
+          fish: { sh_cherry: 20 }
         },
         // ---- 3 중수: specific water parameters, picky eaters, territory
         {
