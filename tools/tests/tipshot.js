@@ -1,0 +1,12 @@
+const { chromium, devices } = require('playwright'); const S = process.argv[2];
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ ...devices['Pixel 5'], deviceScaleFactor: 2 }); const p = await c.newPage();
+  await p.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); });
+  await p.goto('file://' + S + '/site3/index.html?lang=ko'); await p.waitForTimeout(1500);
+  await p.evaluate(() => { __apply('advanced_wildbetta'); __tpl('nature'); const mk = (pre, id, size, nx) => ({ uid: pre + '_t' + Math.random().toString(36).slice(2, 8), id, size, nx, ny: 0.85 });
+    const mg = __PL.filter(d => d.zone === 'mg').sort((a, b) => b.h - a.h).map(d => d.id);
+    __S.hardscapeItems = [mk('hs', 'dw_root', 'M', 0.25), mk('hs', 'dw_root', 'M', 0.75), mk('hs', 'st_seiryu', 'M', 0.42), mk('hs', 'st_seiryu', 'M', 0.48), mk('hs', 'st_seiryu', 'M', 0.54)];
+    __S.plantItems = [mk('pl', mg[0], 'L', 0.25), mk('pl', mg[0], 'L', 0.27), mk('pl', mg[1], 'L', 0.23)]; __R(); __scene(); });
+  await p.evaluate(() => document.getElementById('btnOpenLayoutShop').click()); await p.waitForTimeout(600);
+  await p.evaluate(() => { __S.mainTab = 'layout'; __S._compOpen = true; __R(); }); await p.waitForTimeout(600);
+  console.log(await p.evaluate(() => { const v = document.querySelector('.comp-fold'); if (!v) return 'no fold'; v.open = true; (v.querySelector('[data-comp-tip]') || v).scrollIntoView({ block: 'center' }); return 'shop hidden ' + document.getElementById('shopView').hidden + ' view ' + __S.view + ' vis ' + !!v.offsetParent; }));
+  await p.waitForTimeout(300); await p.screenshot({ path: S + '/tips.png' }); await b.close(); })();
