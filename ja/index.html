@@ -11899,7 +11899,7 @@
         }
       }
 
-      // driftwood pictures: the trimmed image, its width / height, and its outline (0..1 of the image) — the outline stands in for the picture
+      // picture pieces (driftwood, stones, and any other hardscape given a picture — tools/art_import.py writes these entries; soft: 0 = a newer picture without the old heavy outline): the trimmed image, its width / height, and its outline (0..1 of the image) — the outline stands in for the picture
       // wherever the piece's shape is measured, so that never waits for the image or reads pixels back from it
       const WOOD_ART = {
         dw_branch: { url: 'img/wood/dw_branch.webp', ar: 0.789, poly: [[0.337,0.003],[0.361,0.034],[0.377,0.084],[0.409,0.128],[0.409,0.147],[0.44,0.216],[0.48,0.272],[0.496,0.259],[0.544,0.153],[0.56,0.047],[0.567,0.041],[0.567,0.128],[0.575,0.134],[0.726,0.034],[0.726,0.047],[0.567,0.172],[0.52,0.297],[0.52,0.334],[0.536,0.353],[0.766,0.147],[0.853,0.034],[0.877,0.022],[0.829,0.097],[0.837,0.103],[0.869,0.091],[0.885,0.091],[0.885,0.097],[0.829,0.122],[0.782,0.159],[0.71,0.247],[0.615,0.334],[0.544,0.434],[0.528,0.478],[0.536,0.491],[0.56,0.491],[0.655,0.466],[0.758,0.422],[0.813,0.391],[0.893,0.328],[0.917,0.278],[0.925,0.278],[0.917,0.291],[0.925,0.309],[0.988,0.259],[0.996,0.266],[0.933,0.322],[0.94,0.328],[0.988,0.322],[0.909,0.347],[0.813,0.416],[0.821,0.428],[0.853,0.428],[0.861,0.434],[0.901,0.434],[0.956,0.422],[0.964,0.428],[0.893,0.447],[0.917,0.472],[0.869,0.447],[0.79,0.441],[0.75,0.453],[0.687,0.491],[0.552,0.534],[0.504,0.572],[0.44,0.672],[0.369,0.828],[0.361,0.909],[0.369,0.916],[0.369,0.959],[0.385,0.991],[0.361,0.997],[0.345,0.991],[0.321,0.997],[0.234,0.997],[0.218,0.984],[0.194,0.984],[0.187,0.959],[0.218,0.916],[0.258,0.816],[0.313,0.722],[0.329,0.684],[0.329,0.653],[0.298,0.578],[0.218,0.478],[0.147,0.434],[0.075,0.428],[0.044,0.409],[0.044,0.403],[0.075,0.416],[0.099,0.409],[0.02,0.347],[0.028,0.341],[0.139,0.416],[0.179,0.428],[0.187,0.416],[0.107,0.266],[0.004,0.197],[0.012,0.191],[0.067,0.222],[0.083,0.216],[0.06,0.159],[0.004,0.116],[0.044,0.134],[0.052,0.128],[0.044,0.084],[0.06,0.091],[0.075,0.134],[0.091,0.116],[0.083,0.166],[0.123,0.247],[0.163,0.297],[0.179,0.284],[0.187,0.253],[0.202,0.222],[0.21,0.222],[0.179,0.322],[0.187,0.347],[0.25,0.441],[0.385,0.597],[0.433,0.528],[0.464,0.453],[0.464,0.334],[0.401,0.209],[0.369,0.103],[0.298,0.028],[0.313,0.028],[0.337,0.053],[0.345,0.047]] },
@@ -12169,7 +12169,7 @@
         ctx.save();
         const rnd = seededRandom(`${id}|${seed}`);
         LIMB_UNIT = w;
-        if (id.startsWith('tt_')) { drawTurtleHardscape(ctx, id, w, h, rnd); ctx.restore(); return; }
+        if (id.startsWith('tt_') && !WOOD_ART[id]) { drawTurtleHardscape(ctx, id, w, h, rnd); ctx.restore(); return; }   // (a turtle piece with a picture uses the picture)
         const base = h * 0.45;
         const detail = w >= 30;
         const WA = WOOD_ART[id];
@@ -12181,7 +12181,7 @@
             ctx.fillStyle = '#000'; outline(); ctx.fill(); ctx.restore(); return;
           }
           const im = realImg(WA.url);
-          if (im) { contactShadow(ctx, w, h); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(softArt(WA.url, im), x0, y0, dw, dh); ctx.restore(); return; }
+          if (im) { contactShadow(ctx, w, h); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(WA.soft === 0 ? im : softArt(WA.url, im), x0, y0, dw, dh); ctx.restore(); return; }
           // in the tank, while the picture is still on its way: its plain silhouette, not the old drawing (which would visibly swap); the old drawing only if the picture fails
           if (INK_PASS && !_realImg[WA.url].complete) { contactShadow(ctx, w, h); ctx.fillStyle = id.startsWith('dw_') ? '#7a5230' : '#737b86'; outline(); ctx.fill(); ctx.restore(); return; }
         }
