@@ -36,6 +36,17 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
     await p.goto('file://' + path.join(S, 'sitec/site3/index.html') + '?lang=ko'); await p.waitForTimeout(1500);
     const vis = () => p.evaluate(() => { const e = document.getElementById('exampleBar'), h = document.getElementById('btnHomePreset'); return { ex: !!e && !e.hidden, hp: !!h && getComputedStyle(h).display !== 'none' }; });
     const v1 = await vis(); ok(v1.ex && !v1.hp, 'example tank: one 🎯 entry (bar), the home banner is hidden ' + JSON.stringify(v1));
+    await p.click('#btnOpenLayoutShop'); await p.waitForTimeout(600);
+    ok(await p.evaluate(() => getComputedStyle(document.getElementById('btnShopPreset')).display === 'none'), 'example tank: the layout list has no second 🎯 banner either');
+    // a tapped icon-only button shows its meaning (touch has no hover)
+    await p.locator('#btnShopBack').click(); await p.waitForTimeout(400);
+    await p.evaluate(() => { __S.selectedUid = __S.hardscapeItems[0].uid; __rsb(); }); await p.waitForTimeout(400);
+    await p.locator('[data-sel-act="rotr"]').tap(); await p.waitForTimeout(250);
+    const tip = await p.evaluate(() => { const t = document.querySelector('.touch-tip'); if (!t) return null; const r = t.getBoundingClientRect(), b = document.querySelector('[data-sel-act="rotr"]').getBoundingClientRect(); return { txt: t.textContent, on: t.classList.contains('on'), above: r.bottom <= b.top + 1, inView: r.left >= 0 && r.right <= innerWidth }; });
+    ok(tip && tip.on && /15°/.test(tip.txt) && tip.above && tip.inView, 'tap ⟳: its meaning shows above it ' + JSON.stringify(tip));
+    await p.waitForTimeout(1700); ok(await p.evaluate(() => !document.querySelector('.touch-tip.on')), 'the tap label goes away by itself');
+    await p.locator('#btnZoomIn, [data-sel-act="close"]').first().tap().catch(() => {});
+    await p.evaluate(() => { __S.selectedUid = null; __rsb(); });
     await p.click('#exampleBar [data-ex="diy"]'); await p.waitForTimeout(600);
     await p.evaluate(() => { if (typeof closeShop === 'function') closeShop(); }); await p.waitForTimeout(300);
     const v2 = await vis(); ok(!v2.ex && await p.evaluate(() => document.getElementById('btnHomePreset').classList.contains('ex-dup')) === false, 'own tank: the example bar goes and the banner is no longer suppressed ' + JSON.stringify(v2));
