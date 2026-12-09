@@ -1789,9 +1789,9 @@
     #stageZoomBadge { flex-shrink: 0; white-space: nowrap; }
     .sel-bar { min-height: 46px; box-sizing: border-box; }
     .pinned-tank-head .head-tools { order: 2; }
-    .pinned-tank-head .sel-bar { order: 3; flex: 1 1 100%; flex-wrap: wrap; row-gap: 4px; height: auto; padding: 5px 6px; }
-    .pinned-tank-head .sel-bar .sel-name { flex: 1 1 100%; }
-    .pinned-tank-head .sel-bar .sel-btn { flex: 1 1 0; min-width: 0; }
+    .sel-dock .sel-bar { order: 3; flex: 1 1 100%; flex-wrap: wrap; row-gap: 4px; height: auto; padding: 5px 6px; }
+    .sel-dock .sel-bar .sel-name { flex: 1 1 100%; }
+    .sel-dock .sel-bar .sel-btn { flex: 1 1 0; min-width: 0; }
     .sel-thumb { flex: 0 0 auto; width: 40px; height: 30px; border-radius: 7px; background: rgba(148, 163, 184, 0.12); }
     .sel-txt { display: grid; min-width: 0; line-height: 1.25; }
     .sel-txt .sel-l1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1803,14 +1803,21 @@
     .sel-layer .sel-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 12px; }
     .sel-bar:has(.sel-layer), .sel-bar:has(.sel-swap), .sel-bar:has(.sel-nudge) { flex-wrap: wrap; row-gap: 4px; height: auto; }
     .sel-nudge { flex: 1 1 100%; display: flex; gap: 4px; align-items: center; min-width: 0; }
-    .sel-nudge .sel-btn, .pinned-tank-head .sel-bar .sel-nudge .sel-btn { flex: 0 0 48px; min-height: 34px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .sel-nudge .sel-btn, .sel-dock .sel-bar .sel-nudge .sel-btn { flex: 0 0 48px; min-height: 34px; touch-action: none; user-select: none; -webkit-user-select: none; }
     .sel-nudge-pos { flex: 1 1 auto; min-width: 0; padding-left: 4px; font-weight: 600; font-size: 11px; color: #fcd34d; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    @media (max-width: 480px) { .pinned-tank-head .sel-bar .sel-btn { flex: 1 1 13%; min-height: 32px; order: 2; } .pinned-tank-head .sel-bar .sel-name:not(.sel-multi) { flex: 1 1 calc(100% - 48px); order: 0; } .pinned-tank-head .sel-bar .sel-btn[data-sel-act="close"] { flex: 0 0 40px; order: 1; } .pinned-tank-head .sel-bar .sel-layer, .pinned-tank-head .sel-bar .sel-nudge, .pinned-tank-head .sel-bar .sel-swap { order: 3; } .pinned-tank-head .sel-bar .sel-layer .sel-btn { flex: 1 1 0; } .pinned-tank-head .sel-bar .sel-nudge .sel-btn { flex: 1 1 0; max-width: 56px; } }
-    .pinned-tank-head .sel-bar .sel-multi, .sel-bar .sel-multi { flex: 1 1 0; min-width: 0; }
-    .pinned-tank-head .sel-bar:has(.sel-multi) { flex-wrap: wrap; }
+    @media (max-width: 480px) { .sel-dock .sel-bar .sel-btn { flex: 1 1 13%; min-height: 32px; order: 2; } .sel-dock .sel-bar .sel-name:not(.sel-multi) { flex: 1 1 calc(100% - 48px); order: 0; } .sel-dock .sel-bar .sel-btn[data-sel-act="close"] { flex: 0 0 40px; order: 1; } .sel-dock .sel-bar .sel-layer, .sel-dock .sel-bar .sel-nudge, .sel-dock .sel-bar .sel-swap { order: 3; } .sel-dock .sel-bar .sel-layer .sel-btn { flex: 1 1 0; } .sel-dock .sel-bar .sel-nudge .sel-btn { flex: 1 1 0; max-width: 56px; } }
+    .sel-dock .sel-bar .sel-multi, .sel-bar .sel-multi { flex: 1 1 0; min-width: 0; }
+    .sel-dock .sel-bar:has(.sel-multi) { flex-wrap: wrap; }
     .sel-bar .sel-multi { flex-basis: 120px !important; }
     .sel-bar .sel-done { flex: 0 0 auto !important; padding: 0 12px; white-space: nowrap; font-weight: 800; border-color: #2dd4bf; color: #99f6e4; }
     .sel-bar:has(.sel-multi) { border-color: rgba(94, 234, 212, 0.7); }
+    .sel-dock { position: fixed; z-index: 50; left: var(--sel-l, 8px); width: var(--sel-w, calc(100vw - 16px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: none; }
+    .sel-dock.top { bottom: auto; top: calc(8px + env(safe-area-inset-top, 0px)); }
+    body.sel-docked .sel-dock { display: block; }
+    .sel-dock .sel-bar { width: 100%; box-shadow: 0 10px 28px rgba(2, 6, 23, 0.38); }
+    :root[data-theme="light"] .sel-dock .sel-bar { background: rgba(249, 250, 253, 0.97); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18); }
+    body.sel-docked { padding-bottom: calc(var(--sel-h, 90px) + 18px); }
+    body.sel-docked .sel-dock:not(.top) ~ .toast { bottom: calc(var(--sel-h, 90px) + 24px + env(safe-area-inset-bottom, 0px)); }
     .sel-bar:has(.sel-multi) .sel-btn.danger { flex: 0 0 44px !important; }
     :root[data-theme="light"] .sel-bar .sel-done { color: #0f766e; }
     .sel-swap { flex: 1 1 100%; min-width: 0; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 3px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
@@ -2403,7 +2410,6 @@
   <div class="top-pinned-shell">
     <section id="pinnedTankBand" class="pinned-tank-band">
       <div class="pinned-tank-head">
-        <div id="selBar" class="sel-bar" hidden></div>
         <div class="pinned-tank-title">
           <span id="txtStageTitle">🖼️ 2D 정면 수조 레이아웃 & 실시간 생태 시뮬레이션</span>
           <span id="stageZoomBadge" style="font-size:11px; color:var(--teal);">확대 100%</span>
@@ -2533,7 +2539,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r233</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r234</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2720,12 +2726,14 @@
         </div>
   </div>
 
+  <!-- selection card: floats over the page (bottom, or top when it would cover the picked thing), so picking never moves the tank -->
+  <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast"></div>
 
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r233';
+    window.APP_VERSION = '2026.12.02-r234';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -5256,6 +5264,7 @@
         const hud = document.getElementById('fsHud');
         hud.hidden = false;
         fsMove(document.getElementById('selBar'), hud, fsMovedHud);
+        placeSelDock();
         fsLayout(); renderFsHud(); fsLayout();
       }
       function fsExit() {
@@ -5263,6 +5272,7 @@
         fsRestore(fsMovedHud);
         document.getElementById('fsHud').hidden = true;
         state._fsPad = null;
+        requestAnimationFrame(placeSelDock);   // back in the floating card, placed for the normal layout
       }
 
       function openShop(mode, tab) {
@@ -17135,7 +17145,42 @@
         drawSubstrateSwatches();
       }
 
-      function renderSelectionBar() {
+      function renderSelectionBar() { renderSelectionBarBody(); placeSelDock(); }
+      // the card floats over the page: across the tank's column, at the bottom of the screen — or at the top when the tank
+      // reaches down that far and the picked thing would sit under the card
+      function placeSelDock() {
+        const dock = document.getElementById('selDock'), bar = document.getElementById('selBar');
+        if (!dock || !bar) return;
+        const on = !bar.hidden && bar.parentElement === dock;
+        document.body.classList.toggle('sel-docked', on);
+        if (!on) { dock.classList.remove('top'); return; }
+        const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+        const br = document.getElementById('pinnedTankBand')?.getBoundingClientRect();
+        const w = Math.max(200, Math.min(br && br.width > 0 ? br.width : vw - 16, 720, vw - 16));
+        let l = br && br.width > 0 ? br.left + (br.width - w) / 2 : (vw - w) / 2;
+        l = Math.max(8, Math.min(l, vw - 8 - w));
+        dock.style.setProperty('--sel-l', Math.round(l) + 'px'); dock.style.setProperty('--sel-w', Math.round(w) + 'px');
+        const h = bar.offsetHeight || 90; document.body.style.setProperty('--sel-h', h + 'px');
+        let top = false;
+        const cv = document.getElementById('aquariumCanvas'), r = cv?.getBoundingClientRect();
+        const cardTop = vh - h - 10;
+        if (r && r.height > 0 && r.bottom > cardTop) {
+          const W = cv.offsetWidth, H = cv.offsetHeight, z = state.zoom || 1, pn = stagePan(W, H), k = r.height / (H || 1);
+          const sy = (y) => r.top + (H / 2 + pn.y + (y - H / 2) * z) * k;
+          let y0 = null, y1 = null;
+          if (state.selectedUid) {
+            const b = (state._itemBounds || []).find(x => x.uid === state.selectedUid);
+            if (b) { y0 = sy(b.y); y1 = sy(b.y + b.h); }
+          }
+          if (y1 == null) { y0 = r.top; y1 = r.bottom; }   // a fish swims about: keep the whole tank in view where that helps
+          if (y1 > cardTop - 6 && y0 > h + 24) top = true;
+        }
+        dock.classList.toggle('top', top);
+      }
+      let _selDockRaf = 0;
+      const selDockLater = () => { if (!document.body.classList.contains('sel-docked') || _selDockRaf) return; _selDockRaf = requestAnimationFrame(() => { _selDockRaf = 0; placeSelDock(); }); };
+      window.addEventListener('resize', selDockLater); window.addEventListener('scroll', selDockLater, { passive: true });
+      function renderSelectionBarBody() {
         const bar = document.getElementById('selBar');
         if (!bar) return;
         const it = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
