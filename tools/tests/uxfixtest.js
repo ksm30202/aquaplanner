@@ -30,6 +30,22 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
     ok(listIds.length >= 10 && sorted && seq[0] === 0, lang + ': livestock list goes in the tank → good → caution → not recommended ' + seq.join(''));
     ok(errs.length === 0, lang + ': no page errors ' + errs.join('|')); await c.close();
   }
+  // r239: the home "🎯 추천 세팅" banner hides while the example bar (which has its own 🎯 button) shows
+  { const c = await b.newContext({ ...devices['iPhone 13'] }); const p = await c.newPage(); await c.route(u => !u.href.startsWith('file:'), r => r.abort());
+    await p.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_test_firstlook', '1'); });
+    await p.goto('file://' + path.join(S, 'sitec/site3/index.html') + '?lang=ko'); await p.waitForTimeout(1500);
+    const vis = () => p.evaluate(() => { const e = document.getElementById('exampleBar'), h = document.getElementById('btnHomePreset'); return { ex: !!e && !e.hidden, hp: !!h && getComputedStyle(h).display !== 'none' }; });
+    const v1 = await vis(); ok(v1.ex && !v1.hp, 'example tank: one 🎯 entry (bar), the home banner is hidden ' + JSON.stringify(v1));
+    await p.click('#exampleBar [data-ex="diy"]'); await p.waitForTimeout(600);
+    await p.evaluate(() => { if (typeof closeShop === 'function') closeShop(); }); await p.waitForTimeout(300);
+    const v2 = await vis(); ok(!v2.ex && await p.evaluate(() => document.getElementById('btnHomePreset').classList.contains('ex-dup')) === false, 'own tank: the example bar goes and the banner is no longer suppressed ' + JSON.stringify(v2));
+    await c.close(); }
+  // r239: the first-visit intro is about 2.6 s, not 4 s+
+  // a real-browser name, since bots and headless browsers skip the intro
+  { const c = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36' });   const p = await c.newPage(); await c.route(u => !u.href.startsWith('file:'), r => r.abort());
+    const t0 = Date.now(); await p.goto('file://' + path.join(S, 'sitec/site3/index.html') + '?lang=ko');
+    await p.waitForFunction(() => { const sp = document.getElementById('introSplash'); return !sp || sp.classList.contains('out'); }, null, { timeout: 9000 });
+    const dt = Date.now() - t0; ok(dt >= 2400 && dt < 3900, 'intro ends after about 2.6 s (' + dt + ' ms)'); await c.close(); }
   // wide screen: the header stays as it was (no shortcuts there)
   { const c = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p = await c.newPage(); await p.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); });
     await p.goto('file://' + path.join(S, 'sitec/site3/index.html') + '?lang=ko'); await p.waitForTimeout(1200);

@@ -79,16 +79,28 @@ const sig = () => JSON.stringify({ hs: __S.hardscapeItems.map(i => i.id + i.nx).
   ok((await q.textContent('#btnBackupOut')).includes('バックアップ'), 'ja label');
   ok(e2.length === 0, 'desktop: no page errors ' + e2.join(';'));
   // 4. tablet: the header has no room, so the footer carries the buttons; wide screens show icons in the header
-  for (const [w, inHdr] of [[768, false], [1280, true]]) {
+  for (const [w, inHdr] of [[768, false], [1280, true], [390, 'menu']]) {
     const c3 = await b.newContext({ viewport: { width: w, height: 900 }, acceptDownloads: true }); const r3 = await c3.newPage();
     await c3.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_test_firstlook', '1'); });
     await r3.goto('file://' + S + '/sitec/site3/index.html?lang=ko'); await r3.waitForTimeout(1300);
-    ok((await r3.locator('#btnBackupOut').isVisible()) === inHdr, w + ': header icon ' + (inHdr ? 'shown' : 'hidden'));
-    if (inHdr) ok((await r3.locator('#btnBackupOut .bk-txt').isVisible()) === false && (await r3.getAttribute('#btnBackupOut', 'title')) === '백업 파일로 저장', w + ': icon only, the name on hover');
-    await r3.locator('#lnkBackupOut').scrollIntoViewIfNeeded();
-    ok(await r3.locator('#lnkBackupOut').isVisible() && (await r3.textContent('#lnkBackupIn')).includes('백업 열기'), w + ': footer links');
-    const [d3] = await Promise.all([r3.waitForEvent('download'), r3.click('#lnkBackupOut')]);
-    ok(/^sujoda-tank-/.test(d3.suggestedFilename()), w + ': the footer link saves a file');
+    ok((await r3.locator('#btnBackupOut').isVisible()) === (inHdr === true), w + ': header icon ' + (inHdr ? 'shown' : 'hidden'));
+    if (inHdr === true) ok((await r3.locator('#btnBackupOut .bk-txt').isVisible()) === false && (await r3.getAttribute('#btnBackupOut', 'title')) === '백업 파일로 저장', w + ': icon only, the name on hover');
+    if (inHdr === 'menu') {   // r239: phones — backup lives in ☰, not the footer
+      ok(!(await r3.locator('#lnkBackupOut').isVisible()) && !(await r3.locator('#lnkBackupIn').isVisible()), w + ': no footer backup links on a phone');
+      await r3.click('#btnHdrMenu'); await r3.waitForTimeout(250);
+      ok(await r3.locator('#btnBackupOut').isVisible() && await r3.locator('#btnBackupIn').isVisible(), w + ': ☰ shows both backup buttons');
+      const [d3] = await Promise.all([r3.waitForEvent('download'), r3.click('#btnBackupOut')]);
+      ok(/^sujoda-tank-/.test(d3.suggestedFilename()), w + ': ☰ backup saves a file');
+    } else if (inHdr) {   // r239: wide screens have the header icons, so the footer copy is gone
+      ok(!(await r3.locator('#lnkBackupOut').isVisible()) && !(await r3.locator('#lnkBackupIn').isVisible()), w + ': no footer backup links (header has them)');
+      const [d3] = await Promise.all([r3.waitForEvent('download'), r3.click('#btnBackupOut')]);
+      ok(/^sujoda-tank-/.test(d3.suggestedFilename()), w + ': the header icon saves a file');
+    } else {
+      await r3.locator('#lnkBackupOut').scrollIntoViewIfNeeded();
+      ok(await r3.locator('#lnkBackupOut').isVisible() && (await r3.textContent('#lnkBackupIn')).includes('백업 열기'), w + ': footer links');
+      const [d3] = await Promise.all([r3.waitForEvent('download'), r3.click('#lnkBackupOut')]);
+      ok(/^sujoda-tank-/.test(d3.suggestedFilename()), w + ': the footer link saves a file');
+    }
     await c3.close();
   }
   console.log(`backuptest: ${pass} passed, ${fail} failed`); await b.close(); })();

@@ -73,11 +73,11 @@ const shown = (p) => p.evaluate(() => {
   ok(errs.length === 0, 'returning: no errors ' + errs.join(';'));
   await c.close();
 
-  // 4. intro with a fast connection still ends on its own time (~4.2s), not later
+  // 4. intro with a fast connection still ends on its own time (~2.6s since r239), not later
   ({ c, p, errs } = await ctxFor());
   const t2 = Date.now(); await p.goto(base + '/index.html?lang=en'); let gone = 0;
   while (Date.now() - t2 < 9000) { await p.waitForTimeout(100); const x = await shown(p); if (!x.splash) { gone = Date.now() - t2; break; } }
-  ok(gone > 3800 && gone < 5200, 'fast first visit: intro ends at its usual time (' + gone + 'ms)');
+  ok(gone > 2400 && gone < 3900, 'fast first visit: intro ends at its usual time (' + gone + 'ms)');
   await c.close();
 
   // 5. a start-up that fails part way never leaves the page hidden
