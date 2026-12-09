@@ -15796,7 +15796,8 @@
       let presetGroup = 'fish', presetLevel = 0;   // 0 = all levels
       function renderPresetModalHTML() {
         const all = SETUP_PRESETS.filter(p => (p.group || 'fish') === presetGroup);
-        const list = presetLevel ? all.filter(p => p.stars === presetLevel) : all;
+        // the level tabs exist only on the fish tab, so the level filter applies only there (it is kept for when you come back)
+        const list = presetGroup === 'fish' && presetLevel ? all.filter(p => p.stars === presetLevel) : all;
         const ids = (p) => [...new Set([...p.hard.map(h => 'hardscape:' + h[0]), ...p.plants.map(x => 'plant:' + x[0]), ...Object.keys(p.fish).map(id => 'fish:' + id)])];
         return `<p class="ps-intro">${L('물생활 경험에 맞는 세팅을 고르면 수조·장비·바닥재·수초·물고기가 한 번에 배치돼요. 적용 후 마음대로 바꿀 수 있고 ↶ 로 되돌릴 수 있어요.', 'Pick a level and the tank, gear, substrate, plants and fish are set up in one go. Change anything afterwards, or ↶ to undo.', '経験に合わせて選ぶと、水槽・機材・底床・水草・魚が一度に配置されます。適用後も自由に変更でき、↶ で元に戻せます。')}</p>
           <div class="ps-groups">
