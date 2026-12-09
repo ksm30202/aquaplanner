@@ -1230,6 +1230,9 @@
     .site-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 8px; font-size: 12px; }
     .site-links a { color: #7dd3fc; text-decoration: none; }
     .site-links a:hover { text-decoration: underline; }
+    .site-links .bk-link { font: inherit; color: #7dd3fc; background: none; border: 0; padding: 0; cursor: pointer; }
+    .site-links .bk-link:hover { text-decoration: underline; }
+    :root[data-theme="light"] .site-links .bk-link { color: #03608c; }
     .head-tools { display: flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; }
     .tool-btn { min-width: 34px; padding-left: 8px; padding-right: 8px; font-size: 15px; }
     .tool-btn:disabled { opacity: 0.35; cursor: default; }
@@ -1262,6 +1265,8 @@
     .view-tools { display: flex; align-items: center; gap: 5px; margin-top: 6px; min-width: 0; }
     /* phones: the first screen shows the tank and the two main buttons; save / load and the care and view tools open on request */
     .hdr-menu-btn, .more-tools-btn { display: none; }
+    @media (min-width: 641px) { .bk-btn .bk-txt { display: none; } .bk-btn { padding-left: 9px; padding-right: 9px; } }
+    @media (min-width: 641px) and (max-width: 1023px) { .header-actions .bk-btn { display: none; } }   /* tablets: the header has no room to spare — the footer carries them */
     body.autosave-only #btnSaveLocal, body.autosave-only #btnLoadLocal, body.autosave-only #btnAutoSave { display: none !important; }
     /* the simulation tools (care buttons, clock, water values) stay folded behind "시뮬레이션" on every screen; the health badge stays in sight */
     body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
@@ -2361,8 +2366,8 @@
         <div class="header-actions">
           <button id="btnSaveLocal" class="btn btn-teal btn-sm" type="button">💾 저장</button>
           <button id="btnLoadLocal" class="btn btn-sm" type="button">📂 불러오기</button>
-          <button id="btnBackupOut" class="btn btn-sm" type="button" title="백업 파일 저장">📤 백업 저장</button>
-          <button id="btnBackupIn" class="btn btn-sm" type="button">📥 백업 열기</button>
+          <button id="btnBackupOut" class="btn btn-sm bk-btn" type="button" title="백업 파일로 저장" aria-label="백업 파일로 저장">📤<span class="bk-txt"> 백업 저장</span></button>
+          <button id="btnBackupIn" class="btn btn-sm bk-btn" type="button" title="백업 파일 열기" aria-label="백업 파일 열기">📥<span class="bk-txt"> 백업 열기</span></button>
           <input id="backupFile" type="file" accept=".json,application/json" hidden>
           <button id="btnResetTank" class="btn btn-danger btn-sm" type="button">🔄 초기화</button>
           <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동저장 끔</button>
@@ -2515,6 +2520,8 @@
       <a id="lnkAbout" href="about.html">소개·문의</a>
       <a id="lnkPrivacy" href="privacy.html">개인정보처리방침</a>
       <a id="lnkTerms" href="terms.html">이용약관</a>
+      <button type="button" class="bk-link" id="lnkBackupOut">📤 백업 저장</button>
+      <button type="button" class="bk-link" id="lnkBackupIn">📥 백업 열기</button>
     </nav>
   </footer>
 
@@ -17417,10 +17424,12 @@
         document.getElementById('txtBrandSub').textContent = t('brandSub');
         document.getElementById('btnSaveLocal').textContent = t('save');
         document.getElementById('btnLoadLocal').textContent = t('load');
-        document.getElementById('btnBackupOut').textContent = L('📤 백업 저장', '📤 Backup', '📤 バックアップ');
-        document.getElementById('btnBackupIn').textContent = L('📥 백업 열기', '📥 Restore', '📥 復元');
-        document.getElementById('btnBackupOut').title = L('백업 파일로 저장', 'Save a backup file', 'バックアップファイルを保存');
-        document.getElementById('btnBackupIn').title = L('백업 파일 열기', 'Open a backup file', 'バックアップファイルを開く');
+        // wider screens: just the icon (the name shows on hover); the phone ☰ menu shows the words too
+        document.getElementById('btnBackupOut').innerHTML = `📤<span class="bk-txt"> ${L('백업 저장', 'Backup', 'バックアップ')}</span>`;
+        document.getElementById('btnBackupIn').innerHTML = `📥<span class="bk-txt"> ${L('백업 열기', 'Restore', '復元')}</span>`;
+        document.getElementById('lnkBackupOut').textContent = L('📤 백업 저장', '📤 Backup', '📤 バックアップ');
+        document.getElementById('lnkBackupIn').textContent = L('📥 백업 열기', '📥 Restore', '📥 復元');
+        ['btnBackupOut', 'btnBackupIn'].forEach((id, i) => { const t = i ? L('백업 파일 열기', 'Open a backup file', 'バックアップファイルを開く') : L('백업 파일로 저장', 'Save a backup file', 'バックアップファイルを保存'); const e = document.getElementById(id); e.title = t; e.setAttribute('aria-label', t); });
         document.getElementById('btnResetTank').textContent = t('reset');
         document.getElementById('txtStageTitle').textContent = t('stageTitle');
         document.getElementById('btnCollapseTank').textContent = state.tankCollapsed ? t('collapseOff') : t('collapseOn');
@@ -20183,6 +20192,8 @@
 
         document.getElementById('btnBackupOut').addEventListener('click', () => { try { exportBackup(); } catch (_) {} });
         document.getElementById('btnBackupIn').addEventListener('click', () => { const f = document.getElementById('backupFile'); f.value = ''; f.click(); });
+        document.getElementById('lnkBackupOut').addEventListener('click', () => document.getElementById('btnBackupOut').click());
+        document.getElementById('lnkBackupIn').addEventListener('click', () => document.getElementById('btnBackupIn').click());
         document.getElementById('backupFile').addEventListener('change', (e) => {
           const f = e.target.files && e.target.files[0];
           if (!f) return;
