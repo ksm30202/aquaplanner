@@ -20599,7 +20599,8 @@
         if (isTankEmpty() && !has) return;   // nothing worth keeping yet
         if (!saveSetupNow()) return;
         try {
-          if (!isTankEmpty() && (FIRST_LOOK || localStorage.getItem('aq_autosave_auto') === '1') && !localStorage.getItem('aq_autosave_told')) {
+          const busy = !!document.querySelector('#toast.show .toast-action');   // never push away a message that has a button (Undo …): say it on a later tick
+          if (!busy && !isTankEmpty() && (FIRST_LOOK || localStorage.getItem('aq_autosave_auto') === '1') && !localStorage.getItem('aq_autosave_told')) {
             localStorage.setItem('aq_autosave_told', '1');
             if (FIRST_LOOK) showToast(L('⟳ 바꾼 내용은 이 브라우저에 자동으로 저장돼요 · 다음에 열면 그대로 이어져요', '⟳ Your changes are saved in this browser by themselves · next time it opens as you left it', '⟳ 変更はこのブラウザに自動保存されます · 次に開くとそのまま続きます'), 'ok');
             else showToast(L('⟳ 자동 저장 중이에요 · 이 브라우저에만 저장되고, "자동저장" 버튼으로 끌 수 있어요', '⟳ Auto-saving in this browser only · the "Auto" button turns it off', '⟳ 自動保存中 · このブラウザにだけ保存され、「自動」ボタンでオフにできます'));
