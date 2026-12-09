@@ -2216,6 +2216,22 @@
   <script defer src="units.js"></script>
 </head>
 <body>
+  <!-- Boot cover: until the app has drawn its first frame, keep the page hidden (layout kept, so nothing moves when it shows) -->
+  <style>
+    html.sj-boot .top-header-shell, html.sj-boot .app-split, html.sj-boot .app-footer { visibility: hidden; }
+    html.sj-boot body::before { content: ''; position: fixed; left: 50%; top: 42%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(56, 189, 248, 0.22); border-top-color: #38bdf8; animation: sjBootSpin 0.9s linear infinite; z-index: 5; }
+    @keyframes sjBootSpin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { html.sj-boot body::before { animation-duration: 2.4s; } }
+  </style>
+  <script>
+    (function () {
+      var d = document.documentElement; d.classList.add('sj-boot');
+      var show = function () { if (!d.classList.contains('sj-boot')) return; d.classList.remove('sj-boot'); try { window.dispatchEvent(new Event('sj-ready')); } catch (e) {} };
+      window.__sjReveal = show;
+      window.addEventListener('load', function () { setTimeout(show, 4000); });   // if start-up fails, never leave the page hidden
+      setTimeout(show, 20000);
+    })();
+  </script>
   <!-- Intro: 수조다 logo + meaning, once per browser session (skipped for crawlers, short with reduced motion) -->
   <style id="introCss">
     .intro { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(ellipse 70% 55% at 50% 40%, #0b2a46 0%, #050d1c 70%); color: #e8f3fb; transition: opacity 0.5s ease, visibility 0.5s; }
@@ -2338,7 +2354,12 @@
       var onKey = function (e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') end(); };
       el.addEventListener('click', end);
       document.addEventListener('keydown', onKey);
-      setTimeout(end, reduce ? 1400 : 4200);
+      // end after the animation AND once the app is ready underneath, so a slow connection never shows a half-built page
+      var minDone = false, ready = !document.documentElement.classList.contains('sj-boot');
+      var check = function () { if (minDone && ready) end(); };
+      setTimeout(function () { minDone = true; check(); }, reduce ? 1400 : 4200);
+      window.addEventListener('sj-ready', function () { ready = true; check(); });
+      setTimeout(end, 15000);
     })();
   </script>
   <!-- Header (scrolls away so the pinned tank leaves more room on mobile) -->
@@ -2511,7 +2532,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r232</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r233</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2703,7 +2724,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r232';
+    window.APP_VERSION = '2026.12.02-r233';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -20860,6 +20881,7 @@
         else setTimeout(handleFishLinkOnLoad, 0);
         if (restored && !shared) setTimeout(() => showToast(L('📂 저장해 둔 세팅으로 열었어요', '📂 Opened your saved setup', '📂 保存した設定で開きました'), 'ok'), 400);
         requestAnimationFrame(mainLoop);
+        requestAnimationFrame(() => window.__sjReveal?.());   // after the first tank frame is drawn
       });
     })();
   </script>
