@@ -1,0 +1,12 @@
+const { chromium, devices } = require('playwright'); const S = process.argv[2], lang = process.argv[3] || 'ko';
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ ...devices['Pixel 5'], deviceScaleFactor: 1 }); const p = await c.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); });
+  await p.goto('file://' + S + '/site3/index.html?lang=' + lang); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.getElementById('btnOpenLayoutShop').click()); await p.waitForTimeout(600);
+  await p.evaluate(() => { __S.mainTab = 'layout'; __R(); }); await p.waitForTimeout(600);
+  const r = await p.evaluate(() => { const ids = ['dw_redmoor', 'dw_manzanita', 'dw_cholla', 'st_petrified'];
+    const out = ids.map(id => { const el = document.querySelector(`[data-id="${id}"],[data-hs="${id}"],[data-add="${id}"]`); return id + ':' + (el ? el.tagName + '|' + el.textContent.trim().slice(0, 40) : 'none'); });
+    const el = [...document.querySelectorAll('*')].find(e => e.children.length < 3 && /레드무어|Red Moor|レッドムーア/.test(e.textContent)); if (el) el.scrollIntoView({ block: 'center' });
+    return out.join('\n') + '\nfound text ' + !!el; });
+  console.log(r); await p.waitForTimeout(800); await p.screenshot({ path: S + '/cat_' + lang + '.png' }); console.log('errs', errs.join(';')); await b.close(); })();
