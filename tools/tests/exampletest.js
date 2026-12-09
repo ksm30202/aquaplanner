@@ -4,6 +4,7 @@ const { chromium } = require('playwright'); const root = process.argv[2];
   const st = (p) => p.evaluate(() => ({ stock: Object.values(__S.stockCounts || {}).reduce((a, n) => a + n, 0), plants: __S.plantItems.length, hard: __S.hardscapeItems.length, bar: !document.getElementById('exampleBar').hidden, card: !document.getElementById('startOverlay').hidden,
     saved: localStorage.getItem('aquarium_sim_save_v2'), lit: !!__S.computed.isLightActuallyOn, force: !!__S.lightForceOn, text: document.getElementById('exampleBar').innerText, toast: document.querySelector('.toast.show, .toast.open, #toast.show')?.textContent || '',
     clip: [...document.querySelectorAll('#exampleBar button')].filter(x => x.scrollWidth > x.clientWidth + 1).length, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
+  const booted = async (p) => { for (let i = 0; i < 16; i++) { if (await p.evaluate(() => !document.documentElement.classList.contains('sj-boot') && !!window.__S)) return; await p.clock.runFor(500); } };
   const open = async (lang, w, h, hour, init) => { const c = await b.newContext({ viewport: { width: w, height: h } });
     await c.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_test_firstlook', '1'); }); if (init) await c.addInitScript(init);
     const p = await c.newPage(); p._errs = []; p.on('pageerror', e => p._errs.push(e.message)); if (hour != null) await p.clock.install({ time: new Date(2026, 11, 6, hour, 0, 0) });
@@ -51,7 +52,8 @@ const { chromium } = require('playwright'); const root = process.argv[2];
   }
   // a returning visitor with a saved tank gets that tank
   { let [c, p] = await open('ko', 390, 844, 14); await p.evaluate(() => { __S.stockCounts = { tr_guppy: 4 }; __R(); document.getElementById('btnSaveLocal').click(); }); await p.clock.runFor(500);
-    const saved = await p.evaluate(() => localStorage.getItem('aquarium_sim_save_v2')); await p.reload(); await p.clock.runFor(1500); const s = await st(p);
+    for (let i = 0; i < 16 && !(await p.evaluate(() => (localStorage.getItem('aquarium_sim_save_v2') || '').includes('tr_guppy'))); i++) await p.clock.runFor(500);
+    const saved = await p.evaluate(() => (localStorage.getItem('aquarium_sim_save_v2') || '').includes('tr_guppy')); await p.reload(); await p.clock.runFor(1500); await booted(p); const s = await st(p);
     ok('a visitor with a saved tank gets their own tank back, with no example line', !!saved && !s.bar && (await p.evaluate(() => __S.stockCounts.tr_guppy)) === 4, JSON.stringify([!!saved, s.bar])); await c.close();
     // a saved EMPTY tank (reset with auto-save on) stays empty with the start card
     [c, p] = await open('ko', 390, 844, 14, () => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); } });

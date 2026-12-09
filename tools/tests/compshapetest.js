@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const S = process.argv[2];
     ok(`${lang}: "convex" is high near the middle and low at both sides`, s4.btns.includes('convex*') && Math.min(p4[1][1], p4[2][1]) < Math.min(p4[0][1], p4[4][1]) && s4.tip.length > 40, JSON.stringify(p4));
     if (lang === 'ko') { await p.evaluate(() => document.getElementById('aquariumCanvas').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: S + '/plants/compshape.png' }); }
     // reload keeps it; the line guide still works; off clears
-    await p.waitForTimeout(1500); await p.reload(); await p.waitForTimeout(1500); const keep = await p.evaluate(() => localStorage.getItem('aq_comp'));
+    await p.waitForTimeout(1500); await p.reload(); await p.waitForFunction(() => !document.documentElement.classList.contains('sj-boot') && !!window.__S, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500); const keep = await p.evaluate(() => localStorage.getItem('aq_comp'));
     await p.evaluate(() => { __S.mainTab = 'layout'; __R(); if (window.__rct) __rct(); const f = document.querySelector('.comp-fold'); if (f) f.open = true; }); await p.waitForTimeout(400);
     let [s5] = await pick('golden'); let [s6, p6] = await pick('off');
     ok(`${lang}: the choice survives a reload, the golden-ratio guide still switches on, and "off" removes the outline`, keep === 'convex' && s5.btns.includes('golden*') && s5.tip === '' && s6.btns.includes('off*') && p6.reduce((q, v) => q + v[0], 0) <= base.reduce((q, v) => q + v[0], 0) + 5, JSON.stringify([keep, s5.btns, p6, base]));

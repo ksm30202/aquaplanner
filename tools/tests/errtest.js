@@ -62,7 +62,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // 5. a drawing frame that fails is reported once, without a notice
   ({ c, p } = await open(base + '/index.html?lang=ko'));
   await p.evaluate(() => { const C = CanvasRenderingContext2D.prototype, o = C.fillRect; let n = 0; C.fillRect = function (...a) { if (n++ === 50) { C.fillRect = o; throw new Error('frame-boom'); } return o.apply(this, a); }; });
-  await p.waitForTimeout(1500); t = await toast(p); calls = await p.evaluate(() => window.__calls.filter(x => x[0] === 'app_error').map(x => x[1]));
+  await p.waitForFunction(() => window.__calls.some(x => x[0] === 'app_error'), null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(600);
+  t = await toast(p); calls = await p.evaluate(() => window.__calls.filter(x => x[0] === 'app_error').map(x => x[1]));
   ok(!t.show || !t.txt.includes('frame-boom'), 'failed frame: no raw message on screen');
   ok(calls.length === 1 && calls[0].err_kind === 'frame' && calls[0].err_msg === 'frame-boom', 'failed frame reported once ' + JSON.stringify(calls));
   await c.close();

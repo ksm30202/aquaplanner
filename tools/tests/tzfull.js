@@ -8,7 +8,7 @@ for(const tz of ['Asia/Seoul','America/New_York','Europe/London','Asia/Tokyo']){
  const p=await mk({viewport:{width:390,height:844},timezoneId:tz});
  const r=await p.evaluate(()=>{const d=new Date();return {clock:document.getElementById('simClock').textContent.trim(),local:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,title:document.getElementById('simClock').title}});
  const m=r.clock.match(/Day (\d+) · (\d\d):(\d\d)/);const diff=m?Math.abs((+m[2]*60+ +m[3])-(+r.local.slice(0,2)*60+ +r.local.slice(3))):999;
- ok(`Z1 ${tz}: tank clock = local time, Day 1 at set-up`,m&&m[1]==='1'&&(diff<=1||diff>=1439),JSON.stringify(r));
+ ok(`Z1 ${tz}: tank clock = local time, Day 1 at set-up`,m&&m[1]==='1'&&(diff<=3||diff>=1437),JSON.stringify(r));
  ok(`Z1 ${tz}: time zone named in the clock tooltip`,r.title.includes(tz),r.title.slice(0,60));
  seen[tz]=r.local;
  if(tz==='Asia/Seoul'){

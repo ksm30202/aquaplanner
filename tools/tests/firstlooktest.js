@@ -5,6 +5,7 @@ const { chromium } = require('playwright'); const root = process.argv[2];
     await c.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_test_firstlook', '1'); }); if (init) await c.addInitScript(init);
     const p = await c.newPage(); p._errs = []; p.on('pageerror', e => p._errs.push(e.message)); await p.clock.install({ time: new Date(2026, 11, 6, hour, 0, 0) });
     await p.goto('file://' + root + '/sitec/site3/index.html?lang=' + lang); await p.clock.runFor(1500); return [c, p]; };
+  const booted = async (p) => { for (let i = 0; i < 16; i++) { if (await p.evaluate(() => !document.documentElement.classList.contains('sj-boot') && !!window.__S)) return; await p.clock.runFor(500); } };
   const vis = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }, sel);
   for (const [lang, w, h] of [['ko', 390, 844], ['en', 360, 740], ['ja', 320, 640], ['ko', 1280, 800], ['en', 820, 1180]]) { const T = `${lang} ${w}:`;
     let [c, p] = await open(lang, w, h, 23);
@@ -17,7 +18,7 @@ const { chromium } = require('playwright'); const root = process.argv[2];
     await p.locator('#btnMoreTools').click(); await p.clock.runFor(400);
     ok(`${T} "simulation" opens them`, await vis(p, '#btnFeed') && await vis(p, '#simClock') && await vis(p, '#btnReport') && await vis(p, '#btnWaterChange'));
     ok(`${T} opened, nothing runs off the side`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('.tank-actions .ta-btn, .view-tools > *')].every(e => { const r = e.getBoundingClientRect(); return r.width === 0 || (r.left >= -1 && r.right <= innerWidth + 1); })));
-    await p.reload(); await p.clock.runFor(1500);
+    await p.reload(); await p.clock.runFor(1500); await booted(p);
     ok(`${T} the opened state is remembered on the next visit`, await vis(p, '#btnFeed'));
     await p.locator('#btnMoreTools').click(); await p.clock.runFor(300);
     // auto-save only
