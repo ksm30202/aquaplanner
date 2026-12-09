@@ -5911,6 +5911,53 @@
         if (Math.abs(nx - 0.5) < 0.08) return { it, line, lv: 'warn', txt: L(`주인공(${name})이 한가운데에 있어 화면이 둘로 나뉘어 보여요. 왼쪽이나 오른쪽 선으로 옮겨 보세요.`, `The main subject (${name}) is dead centre, which splits the view in two. Try moving it onto the left or right line.`, `主役（${name}）が真ん中にあり、画面が二分されて見えます。左右どちらかの線へ動かしてみましょう。`) };
         return { it, line, lv: 'info', txt: L(`주인공(${name})을 ${side} 선에 맞추면 더 안정돼 보여요 (지금 ${Math.round(d * 100)}% 떨어짐).`, `Line the main subject (${name}) up with the ${side} line for a steadier look (now ${Math.round(d * 100)}% off).`, `主役（${name}）を${side}の線に合わせるとより安定して見えます（今は${Math.round(d * 100)}%ずれ）。`) };
       }
+      // a few more things a layout is usually judged by, read from what is placed (nothing to fill in): at most three, the most telling first
+      // how much of the tank's width the floor's plants and pieces take up (0 … 1), from where they were last drawn
+      function floorCover() {
+        const cv = document.getElementById('aquariumCanvas'); if (!cv) return 1;
+        const tk = get2DTankBounds({ width: cv.offsetWidth, height: cv.offsetHeight }), B = state._itemBounds || [];
+        const iv = B.filter(b => { const p = state.plantItems.find(x => x.uid === b.uid); return p ? (PLANTS.find(d => d.id === p.id) || {}).zone !== 'fl' : state.hardscapeItems.some(x => x.uid === b.uid && !FLOAT_IDS.has(x.id) && !TOP_IDS.has(x.id)); })
+          .map(b => [Math.max(tk.x, b.x + b.w * 0.1), Math.min(tk.x + tk.w, b.x + b.w * 0.9)]).filter(([a, c]) => c > a).sort((p, q) => p[0] - q[0]);
+        let cov = 0, end = tk.x; iv.forEach(([a, c]) => { if (c > end) { cov += c - Math.max(a, end); end = c; } });
+        return tk.w > 0 ? cov / tk.w : 1;
+      }
+      function compTips() {
+        const T = [], hname = (it) => loc(HARDSCAPES.find(x => x.id === it.id)?.name || '').split(' (')[0], pname = (it) => loc(PLANTS.find(x => x.id === it.id)?.name || '').split(' (')[0];
+        const floor = state.hardscapeItems.filter(it => /^(st_|dw_|dc_)/.test(it.id) && !FLOAT_IDS.has(it.id) && !TOP_IDS.has(it.id) && !SIDE_IDS.has(it.id));
+        const area = (it) => { const c = getItemCm(it.id, it.size); return c.w * c.h; };
+        // 1. the main subject hidden behind plants drawn in front of it
+        const sub = compSubject(), B = state._itemBounds || [], seq = state._drawSeq || [], bOf = (u) => B.find(b => b.uid === u);
+        const sb = sub && bOf(sub.uid), si = sub ? seq.findIndex(e => e.uid === sub.uid) : -1;
+        if (sb && si >= 0 && sb.w > 4 && sb.h > 4) {
+          const front = seq.slice(si + 1).map(e => state.plantItems.find(p => p.uid === e.uid)).filter(p => p && (PLANTS.find(d => d.id === p.id) || {}).zone !== 'fg').map(p => ({ p, b: bOf(p.uid) })).filter(o => o.b);
+          let cov = 0; const by = new Map(), N = 12;
+          for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+            const x = sb.x + sb.w * (i + 0.5) / N, y = sb.y + sb.h * (j + 0.5) / N;
+            const o = front.find(o => x >= o.b.x + o.b.w * 0.15 && x <= o.b.x + o.b.w * 0.85 && y >= o.b.y && y <= o.b.y + o.b.h);   // (a plant's box is wider than its leaves)
+            if (o) { cov++; by.set(o.p.id, (by.get(o.p.id) || 0) + 1); }
+          }
+          if (cov > N * N * 0.5) { const top = [...by.entries()].sort((a, b) => b[1] - a[1])[0][0], nm = pname({ id: top });
+            T.push({ lv: 'warn', k: 'hidden', txt: L(`주인공(${hname(sub)})의 절반 넘게가 앞쪽 수초(${nm})에 가려요. 수초를 골라 ⧉ 로 뒤로 보내거나 옆으로 옮기면 주인공이 살아나요.`, `More than half of the main subject (${hname(sub)}) is hidden by a plant in front (${nm}). Pick the plant and send it back with ⧉, or move it aside.`, `主役（${hname(sub)}）の半分以上が手前の水草（${nm}）に隠れています。水草を選んで ⧉ で後ろへ送るか、横へ動かすと主役が引き立ちます。`) }); }
+        }
+        // 2. a stone group all of one size: one stone should lead (the group: stones of the biggest one's kind gathered round it; scattered stones are not a group)
+        const all = floor.filter(it => it.id.startsWith('st_')).sort((a, b) => area(b) - area(a));
+        const stones = all.length ? all.filter(it => it.id === all[0].id && Math.abs(it.nx - all[0].nx) <= 0.25) : [];
+        if (stones.length >= 3 && area(stones[1]) >= area(stones[0]) * 0.85)
+          T.push({ lv: 'info', k: 'sizes', txt: L(`돌 ${stones.length}개의 크기가 비슷해요. 가장 중요한 돌 하나를 확실히 크게(주석), 나머지는 점점 작게 하면 돌 무리에 중심이 생겨요.`, `The ${stones.length} stones are much the same size. Make one clearly the biggest (the main stone) and the rest step down, so the group has a centre.`, `石${stones.length}個の大きさが似ています。一番大事な石を一つはっきり大きく（親石）、残りを段々小さくすると石組に中心ができます。`) });
+        // 3. a mirror image: the two biggest pieces the same size, one each side of the centre at the same distance
+        const big = floor.slice().sort((a, b) => area(b) - area(a));
+        if (big.length >= 2) { const [a, b] = big, r = area(b) / area(a);
+          if (r >= 0.8 && Math.abs(a.nx + b.nx - 1) < 0.06 && Math.abs(a.nx - 0.5) > 0.12)
+            { const nm = a.id === b.id ? L(`${hname(a)} 2개`, `two ${hname(a)} pieces`, `${hname(a)}2つ`) : `${hname(a)} · ${hname(b)}`;
+              T.push({ lv: 'info', k: 'mirror', txt: L(`가운데를 사이에 두고 양쪽 구조물(${nm})이 거울처럼 같아 보여요. 한쪽을 더 크게 하거나 위치를 조금 비틀면 자연스러워요.`, `The pieces either side of the centre (${nm}) mirror each other. Make one bigger or shift one a little for a more natural look.`, `中央をはさんで両側の構造物（${nm}）が鏡のように見えます。片方を大きくするか位置を少しずらすと自然です。`) }); } }
+        // 4. plants but nothing low at the front
+        const pls = state.plantItems.filter(p => (PLANTS.find(d => d.id === p.id) || {}).zone !== 'fl');   // (floating plants do not count)
+        const zn = (p) => (PLANTS.find(d => d.id === p.id) || {}).zone;
+        // (only for a planted layout on plant soil: a jungle, a native brook or pond leaves its floor open on purpose)
+        if (getSubstrate().softSoil && pls.length >= 5 && !pls.some(p => zn(p) === 'fg') && pls.filter(p => zn(p) === 'bg').length < pls.length * 0.6 && !state.hardscapeItems.some(it => it.id.startsWith('bio_')) && floorCover() < 0.6)
+          T.push({ lv: 'info', k: 'front', txt: L('수초는 있는데 낮은 전경초가 없어 바닥 앞쪽이 비어 보여요. 앞쪽에 전경초를 조금 깔면 높낮이가 이어져 깊이감이 생겨요.', 'There are plants but no low foreground ones, so the front of the floor looks bare. A little carpet at the front links the heights and adds depth.', '水草はありますが低い前景草がなく、底の手前が空いて見えます。手前に前景草を少し敷くと高さがつながり奥行きが出ます。') });
+        return T.slice(0, 3);
+      }
       // style templates: floor shape + hardscape + plants. A plant row [id, size, from, to] fills that span with plants side by side
       const SCAPE_TPL = [
         { id: 'iwagumi', icon: '🪨', name: () => L('이와구미', 'Iwagumi', '石組み'),
@@ -6007,6 +6054,7 @@
           <div class="comp-row">${b('tri_l', L('◣ 삼각(좌)', '◣ Triangle L', '◣ 三角(左)'))}${b('tri_r', L('◢ 삼각(우)', '◢ Triangle R', '◢ 三角(右)'))}${b('concave', L('⌣ 오목', '⌣ Concave', '⌣ 凹型'))}${b('convex', L('⌢ 볼록', '⌢ Convex', '⌢ 凸型'))}</div>
           ${COMP_SHAPES[COMP_GUIDE] ? `<div class="compat-reason info" id="compShapeTip">• <b>${COMP_SHAPES[COMP_GUIDE].name()}</b> — ${COMP_SHAPES[COMP_GUIDE].tip()}</div>` : ''}
           <div class="compat-reason ${adv.lv}">• ${adv.txt}</div>
+          ${compTips().map(t => `<div class="compat-reason ${t.lv}" data-comp-tip="${t.k}">• ${t.txt}</div>`).join('')}
           ${adv.it && !adv.ok ? `<button type="button" class="btn btn-sm btn-teal" data-comp-snap="1" style="margin-top:6px;">🎯 ${L('주인공을 가까운 선으로 옮기기', 'Move the main subject onto the nearest line', '主役を近い線へ動かす')}</button>` : ''}
           <div class="section-label" style="font-size:11.5px; margin-top:10px;"><span>${L('스타일 템플릿', 'Style templates', 'スタイルテンプレート')}</span></div>
           <div class="comp-tpls">${SCAPE_TPL.map(t => `<button type="button" class="choice-card comp-tpl" data-scape-tpl="${t.id}"><canvas class="tpl-thumb" width="300" height="150" data-thumb-kind="scape" data-thumb-id="${t.id}" aria-hidden="true"></canvas><span class="choice-title">${t.icon} ${t.name()}</span><span class="choice-meta">${t.desc()}</span></button>`).join('')}</div>
