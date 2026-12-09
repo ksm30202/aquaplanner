@@ -3,12 +3,12 @@ const out=process.argv[2];
 (async()=>{const b=await chromium.launch();const errs=[];const R=[];const ok=(name,cond,info='')=>{R.push(`${cond?'PASS':'FAIL'} ${name} ${info}`);};
 const mk=async(w,h=844,lang='ko')=>{const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,userAgent:'Mozilla/5.0 Chrome/131 Mobile'});await c.addInitScript(()=>{sessionStorage.setItem('aq_intro_seen','1');localStorage.setItem('aq_theme','dark');localStorage.setItem('aq_autosave','1')});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+out+'/site3/index.html?lang='+lang);await p.waitForTimeout(800);await p.locator('[data-start="fish"]').click();await p.locator('#presetModal button:visible').filter({hasText:/적용|Apply|適用/}).nth(2).click();await p.waitForTimeout(600);await p.evaluate(()=>scrollTo(0,0));return p;};
 let p=await mk(390);
-// S1 tap a fish in the tank → bar sits under the tool row
+// S1 tap a fish in the tank → the selection card floats below the tank (r234: it no longer sits above the tank)
 await p.evaluate(()=>{__S.entities.forEach(e=>e.speed=0)});await p.waitForTimeout(200);
 const hit=await p.evaluate(()=>__S._fishHits.find(h=>h.id==='tr_cardinal'||h.id)) ;const bx=await p.locator('#aquariumCanvas').boundingBox();
 await p.mouse.click(bx.x+hit.x,bx.y+hit.y);await p.waitForTimeout(300);
-const pos=await p.evaluate(()=>{const s=document.getElementById('selBar').getBoundingClientRect(),t=document.querySelector('.head-tools').getBoundingClientRect(),c=document.getElementById('aquariumCanvas').getBoundingClientRect();return {sel:s.top,selB:s.bottom,tools:t.bottom,canvas:c.top,key:__S.selectedFishKey}});
-ok('S1 selection bar sits under 추천/사진 row, above the tank',pos.key&&pos.sel>=pos.tools&&pos.selB<=pos.canvas,JSON.stringify(pos));
+const pos=await p.evaluate(()=>{const s=document.getElementById('selBar').getBoundingClientRect(),t=document.querySelector('.head-tools').getBoundingClientRect(),c=document.getElementById('aquariumCanvas').getBoundingClientRect();return {sel:s.top,selB:s.bottom,tools:t.bottom,canvas:c.top,canvasB:c.bottom,key:__S.selectedFishKey}});
+ok('S1 (r234) tapping a fish opens the floating card below the tank, on screen',pos.key&&pos.sel>=pos.canvasB&&pos.selB<=844+1,JSON.stringify(pos));
 // S2 thumbnail of that animal, drawn
 const th=await p.evaluate(()=>{const c=document.querySelector('#selBar canvas.sel-thumb');if(!c)return null;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return {kind:c.dataset.thumbKind,id:c.dataset.thumbId,key:c.dataset.thumbKey,px:n}});
 ok('S2 bar shows a picture of that individual (not a generic emoji)',th&&th.kind==='fish'&&th.key===pos.key&&th.px>100,JSON.stringify(th));

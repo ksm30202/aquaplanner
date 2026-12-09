@@ -63,7 +63,7 @@ await p.evaluate(()=>document.querySelectorAll('.modal-backdrop.open').forEach(m
 await p.keyboard.press('Escape');await p.waitForTimeout(150);I=await info(p);ok(!I.sheet&&await p.evaluate(()=>document.body.classList.contains('tank-full')),'G esc closes sheet');
 ok(await p.evaluate(()=>!document.getElementById('fsSheetBody').children.length),'G sheet emptied');
 await p.keyboard.press('Escape');await p.waitForTimeout(250);
-ok(await p.evaluate(()=>!document.body.classList.contains('tank-full')&&document.getElementById('fsHud').hidden&&__S._fsPad===null&&document.querySelector('.pinned-tank-head').contains(document.getElementById('selBar'))&&document.querySelector('.pinned-tank-band').contains(document.querySelector('.tank-actions'))&&document.querySelector('main.container').contains(document.getElementById('shopView'))),'G exit restores');
+ok(await p.evaluate(()=>!document.body.classList.contains('tank-full')&&document.getElementById('fsHud').hidden&&__S._fsPad===null&&document.getElementById('selDock').contains(document.getElementById('selBar'))&&document.querySelector('.pinned-tank-band').contains(document.querySelector('.tank-actions'))&&document.querySelector('main.container').contains(document.getElementById('shopView'))),'G exit restores');
 const tb1=await p.evaluate(()=>__tb());ok(JSON.stringify(tb1)===JSON.stringify(await p.evaluate(()=>__tb())),'G stable');
 // K selection in full
 await tap(p,'#btnFullTank');await p.waitForTimeout(300);
