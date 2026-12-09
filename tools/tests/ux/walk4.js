@@ -1,0 +1,11 @@
+const { chromium, devices } = require('playwright'); const O = process.argv[2];
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2, locale: 'ko-KR' }); await c.route(u => /googlesyndication|googletagmanager|naver/.test(u.href), r => r.abort()); const p = await c.newPage();
+  const shot = async (n, full) => { await p.waitForTimeout(700); await p.screenshot({ path: `${O}/${n}.png`, scale: 'css', fullPage: !!full }); };
+  await p.goto('http://localhost:8766/'); await p.waitForTimeout(6500);
+  await p.click('#btnMoreTools'); await shot('k08-sim');
+  await p.evaluate(() => scrollTo(0, 400)); await shot('k09-sim-scroll');
+  await p.evaluate(() => scrollTo(0, 0)); await p.click('.top-header-shell button:has-text("☰"), button[aria-label*="메뉴"]').catch(e => console.log('menu?', e.message.slice(0, 80))); await shot('k10-menu');
+  await p.goto('http://localhost:8766/guide.html'); await p.waitForTimeout(800); await shot('k11-guide');
+  await p.goto('http://localhost:8766/fish-neon-tetra.html'); await p.waitForTimeout(800); await shot('k12-fish');
+  await p.goto('http://localhost:8766/articles.html'); await p.waitForTimeout(800); await shot('k13-articles');
+  await b.close(); })();

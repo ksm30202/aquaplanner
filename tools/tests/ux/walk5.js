@@ -1,0 +1,11 @@
+const { chromium, devices } = require('playwright'); const O = process.argv[2];
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2, locale: 'ko-KR' }); await c.route(u => /googlesyndication|googletagmanager|naver/.test(u.href), r => r.abort()); const p = await c.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const shot = async (n) => { await p.waitForTimeout(700); await p.screenshot({ path: `${O}/${n}.png`, scale: 'css' }); };
+  await p.goto('http://localhost:8766/'); await p.waitForTimeout(6500);
+  await p.mouse.click(250, 200); await p.waitForTimeout(500);
+  console.log('selected before', await p.evaluate(() => !!document.querySelector('#selDock .sel-bar:not([hidden])') && getComputedStyle(document.getElementById('selDock')).display));
+  await p.locator('text=생물 추가').first().click(); await p.waitForTimeout(800); await p.evaluate(() => scrollTo(0, 330)); await shot('m01-list');
+  await p.goto('http://localhost:8766/'); await p.waitForTimeout(2500); await p.click('#btnHdrMenu'); await shot('m02-menu');
+  await p.goto('http://localhost:8766/guide.html'); await p.waitForTimeout(600); await p.screenshot({ path: `${O}/m03-nav.png`, clip: { x: 0, y: 0, width: 390, height: 90 } });
+  console.log(errs); await b.close(); })();
