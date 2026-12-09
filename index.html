@@ -1282,6 +1282,8 @@
       body.compact .hdr-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
       body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
       body.compact:not(.hdr-open) .header-actions { display: none; }
+      .header-actions .hdr-link { display: none; text-decoration: none; }   /* the content pages, in the phone ☰ menu only */
+      body.compact.hdr-open .header-actions .hdr-link { display: inline-flex; align-items: center; }
       body.compact:not(.tools-open) .tank-actions { display: none; }
       body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnMoreTools):not(.vt-keep) { display: none; }
       body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
@@ -2400,6 +2402,8 @@
           <input id="backupFile" type="file" accept=".json,application/json" hidden>
           <button id="btnResetTank" class="btn btn-danger btn-sm" type="button">🔄 초기화</button>
           <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동저장 끔</button>
+          <a id="lnkHdrGuide" class="btn btn-sm hdr-link" href="guide.html">📖 생물·수초 도감</a>
+          <a id="lnkHdrArticles" class="btn btn-sm hdr-link" href="articles.html">📚 어항 가이드</a>
         </div>
       </div>
     </header>
@@ -2540,7 +2544,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r237</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r238</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2734,7 +2738,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r237';
+    window.APP_VERSION = '2026.12.02-r238';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -5282,6 +5286,7 @@
         if (tab) state.mainTab = tab;
         else if (mode === 'fish') state.mainTab = 'fish';
         else { state.mainTab = 'tank'; state.tankGroup = 'cube'; }   // layout always opens on the tank tab, cube type first
+        if (state.mainTab === 'fish' && state.selectedUid) { state.selectedUid = null; renderSelectionBar(); }   // choosing livestock lets go of a picked stone or plant (its card would cover the list)
         document.getElementById('homeView').hidden = true;
         document.getElementById('shopView').hidden = false;
         document.body.classList.add('in-shop');   // care buttons (feed, algae…) come back once set-up is done
@@ -17523,7 +17528,9 @@
          ['lnkArticles', 'articles.html', '어항 가이드', 'Aquarium Guides', '水槽ガイド'],
          ['lnkAbout', 'about.html', '소개·문의', 'About & Contact', '紹介・お問い合わせ'],
          ['lnkPrivacy', 'privacy.html', '개인정보처리방침', 'Privacy Policy', 'プライバシーポリシー'],
-         ['lnkTerms', 'terms.html', '이용약관', 'Terms of Use', '利用規約']].forEach(([id, file, k, e, j]) => {
+         ['lnkTerms', 'terms.html', '이용약관', 'Terms of Use', '利用規約'],
+         ['lnkHdrGuide', 'guide.html', '📖 생물·수초 도감', '📖 Species & Plant Guide', '📖 生体・水草図鑑'],
+         ['lnkHdrArticles', 'articles.html', '📚 어항 가이드', '📚 Aquarium Guides', '📚 水槽ガイド']].forEach(([id, file, k, e, j]) => {
           const a = document.getElementById(id);
           a.textContent = L(k, e, j);
           a.href = pageDir + file;
@@ -18347,6 +18354,9 @@
           })
             .map(sp => ({ sp, compat: checkSpeciesCompat(sp) }))
             .filter(r => !state.fishCompatOnly || r.compat.level === 'ok' || (state.stockCounts[r.sp.id] || 0) > 0);
+          // already in the tank first, then good matches, then the ones to be careful with, the not-recommended last (each keeps the usual order)
+          const rank = (r) => (state.stockCounts[r.sp.id] || 0) > 0 ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2);
+          rows.sort((a, b) => rank(a) - rank(b));
 
           listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly).map(({ sp, compat }) => {
             const count = state.stockCounts[sp.id] || 0;
@@ -19390,6 +19400,7 @@
           const b = e.target.closest('[data-shop-tab]');
           if (!b) return;
           state.mainTab = b.dataset.shopTab;
+          if (state.mainTab === 'fish' && state.selectedUid) { state.selectedUid = null; renderSelectionBar(); }
           renderControlTab();
         });
 
