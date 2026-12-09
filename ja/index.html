@@ -1234,6 +1234,7 @@
     .site-links .bk-link { font: inherit; color: #7dd3fc; background: none; border: 0; padding: 0; cursor: pointer; }
     .site-links a, .site-links .bk-link { display: inline-flex; align-items: center; min-height: 28px; }   /* a finger-sized row (24 px+ touch targets) */
     .site-links .bk-link:hover { text-decoration: underline; }
+    @media (max-width: 640px), (min-width: 1024px) { .site-links .bk-link { display: none; } }   /* phones have them in ☰, wide screens in the header — only tablets need the footer copy */
     :root[data-theme="light"] .site-links .bk-link { color: #03608c; }
     .head-tools { display: flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; }
     .tool-btn { min-width: 34px; padding-left: 8px; padding-right: 8px; font-size: 15px; }
@@ -1480,6 +1481,7 @@
     .ps-count { font-size: 11.5px; color: var(--muted); margin: 3px 0; }
     .ps-tips { margin: 4px 0 8px; padding-left: 18px; font-size: 11.5px; color: #cbd5e1; line-height: 1.55; }
     .ps-apply { width: 100%; }
+    .ps-banner.ex-dup { display: none; }
     .ps-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 12px; margin-bottom: 8px; border-radius: 12px; border: 1px dashed rgba(45,212,191,0.55); background: rgba(45,212,191,0.08); color: #e2e8f0; font-size: 12.5px; cursor: pointer; text-align: left; }
     .ps-banner b { color: var(--teal); white-space: nowrap; }
     .ps-banner.ps-slim { padding: 5px 12px; font-size: 12px; border-style: solid; border-color: rgba(45,212,191,0.28); background: transparent; }
@@ -2267,18 +2269,18 @@
     .intro .sj-plant { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 100%; }
     .intro .sj-fish { opacity: 0; transform: translate(-40px, 74px); }
     .intro .sj-bub { opacity: 0; }
-    .intro.run .sj-rim { animation: sjDraw 0.9s ease-out 0.1s forwards; }
-    .intro.run .sj-lid { animation: sjDraw 0.5s ease-out 0.75s forwards; }
-    .intro.run .sj-water { animation: sjFill 0.8s cubic-bezier(.2,.8,.2,1) 0.7s forwards; }
-    .intro.run .sj-plant { animation: sjGrow 0.6s ease-out 1.05s forwards, sjSway 2.6s ease-in-out 1.65s infinite; }
-    .intro.run .sj-plant.p2 { animation-delay: 1.15s, 1.75s; }
-    .intro.run .sj-plant.p3 { animation-delay: 1.25s, 1.85s; }
-    .intro.run .sj-fish { animation: sjSwim 0.9s cubic-bezier(.2,.8,.2,1) 1.2s forwards, sjBob 1.6s ease-in-out 2.1s infinite; }
-    .intro.run .sj-bub { animation: sjBubble 1.6s ease-in 1.5s infinite; }
-    .intro.run .sj-bub.b2 { animation-delay: 1.9s; }
-    .intro.run .intro-word { animation: sjUp 0.6s ease-out 1.55s forwards; }
-    .intro.run .intro-sub { animation: sjFade 0.6s ease-out 1.8s forwards; }
-    .intro.run .intro-mean { animation: sjUp 0.7s ease-out 2.0s forwards; }
+    .intro.run .sj-rim { animation: sjDraw 0.54s ease-out 0.06s forwards; }
+    .intro.run .sj-lid { animation: sjDraw 0.3s ease-out 0.45s forwards; }
+    .intro.run .sj-water { animation: sjFill 0.48s cubic-bezier(.2,.8,.2,1) 0.42s forwards; }
+    .intro.run .sj-plant { animation: sjGrow 0.36s ease-out 0.63s forwards, sjSway 2.6s ease-in-out 0.99s infinite; }
+    .intro.run .sj-plant.p2 { animation-delay: 0.69s, 1.05s; }
+    .intro.run .sj-plant.p3 { animation-delay: 0.75s, 1.11s; }
+    .intro.run .sj-fish { animation: sjSwim 0.54s cubic-bezier(.2,.8,.2,1) 0.72s forwards, sjBob 1.6s ease-in-out 1.26s infinite; }
+    .intro.run .sj-bub { animation: sjBubble 1.6s ease-in 0.9s infinite; }
+    .intro.run .sj-bub.b2 { animation-delay: 1.14s; }
+    .intro.run .intro-word { animation: sjUp 0.36s ease-out 0.93s forwards; }
+    .intro.run .intro-sub { animation: sjFade 0.36s ease-out 1.08s forwards; }
+    .intro.run .intro-mean { animation: sjUp 0.42s ease-out 1.2s forwards; }
     @keyframes sjDraw { to { stroke-dashoffset: 0; } }
     @keyframes sjFill { to { transform: translateY(0); } }
     @keyframes sjWave { from { transform: translateX(0); } to { transform: translateX(-24px); } }
@@ -2369,7 +2371,7 @@
       // end after the animation AND once the app is ready underneath, so a slow connection never shows a half-built page
       var minDone = false, ready = !document.documentElement.classList.contains('sj-boot');
       var check = function () { if (minDone && ready) end(); };
-      setTimeout(function () { minDone = true; check(); }, reduce ? 1400 : 4200);
+      setTimeout(function () { minDone = true; check(); }, reduce ? 1200 : 2600);   // the drawing is done by 1.6 s, then a moment to read the name
       window.addEventListener('sj-ready', function () { ready = true; check(); });
       setTimeout(end, 15000);
     })();
@@ -19076,6 +19078,8 @@
         const el = document.getElementById('exampleBar');
         if (!el) return;
         const show = isExampleTank();
+        const hp = document.getElementById('btnHomePreset');   // the example bar already offers 🎯 setups — no second banner under it
+        if (hp) hp.classList.toggle('ex-dup', show);
         if (!show) { if (!el.hidden) el.hidden = true; return; }
         if (el.dataset.lang !== state.lang || el.hidden) {
           el.dataset.lang = state.lang;
