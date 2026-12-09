@@ -1481,6 +1481,9 @@
     .ps-tips { margin: 4px 0 8px; padding-left: 18px; font-size: 11.5px; color: #cbd5e1; line-height: 1.55; }
     .ps-apply { width: 100%; }
     .ps-banner.ex-dup { display: none; }
+    /* touch screens have no hover: a tapped icon-only button says what it did, briefly, above itself */
+    .touch-tip { position: fixed; z-index: 10050; pointer-events: none; background: rgba(15,23,42,0.94); color: #f8fafc; font-size: 12px; line-height: 1.35; padding: 5px 9px; border-radius: 8px; max-width: min(260px, 90vw); box-shadow: 0 4px 14px rgba(0,0,0,0.25); opacity: 0; transition: opacity .15s; }
+    .touch-tip.on { opacity: 1; }
     .ps-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 12px; margin-bottom: 8px; border-radius: 12px; border: 1px dashed rgba(45,212,191,0.55); background: rgba(45,212,191,0.08); color: #e2e8f0; font-size: 12.5px; cursor: pointer; text-align: left; }
     .ps-banner b { color: var(--teal); white-space: nowrap; }
     .ps-banner.ps-slim { padding: 5px 12px; font-size: 12px; border-style: solid; border-color: rgba(45,212,191,0.28); background: transparent; }
@@ -2546,7 +2549,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r239</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r240</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2740,7 +2743,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r239';
+    window.APP_VERSION = '2026.12.02-r240';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -19077,8 +19080,9 @@
         const el = document.getElementById('exampleBar');
         if (!el) return;
         const show = isExampleTank();
-        const hp = document.getElementById('btnHomePreset');   // the example bar already offers 🎯 setups — no second banner under it
-        if (hp) hp.classList.toggle('ex-dup', show);
+        for (const id of ['btnHomePreset', 'btnShopPreset']) {   // the example bar already offers 🎯 setups — no second banner under it (home or layout list)
+          const hp = document.getElementById(id); if (hp) hp.classList.toggle('ex-dup', show);
+        }
         if (!show) { if (!el.hidden) el.hidden = true; return; }
         if (el.dataset.lang !== state.lang || el.hidden) {
           el.dataset.lang = state.lang;
@@ -19089,6 +19093,23 @@
         }
         el.hidden = false;
       }
+      // touch: icon-only buttons (⟲ ⟳ ⇋ ☑ ✥ ⧉ ↶ ↷ …) carry their meaning in title=, which a finger never sees — show it for a moment on tap
+      (function () {
+        let tip = null, tmr = 0;
+        document.addEventListener('pointerup', (e) => {
+          if (e.pointerType !== 'touch') return;
+          const b = e.target.closest && e.target.closest('button[title]');
+          if (!b || b.disabled || !b.title) return;
+          if ([...(b.textContent || '').replace(/\s+/g, '')].length > 2) return;   // a button with words explains itself
+          if (!tip) { tip = document.createElement('div'); tip.className = 'touch-tip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip); }
+          tip.textContent = b.title;
+          const r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+          let top = r.top - h - 6; if (top < 4) top = r.bottom + 6;
+          tip.style.top = top + 'px';
+          tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+          tip.classList.add('on'); clearTimeout(tmr); tmr = setTimeout(() => tip.classList.remove('on'), 1500);
+        }, { passive: true });
+      })();
       function handleExampleBarClick(e) {
         const b = e.target.closest('[data-ex]');
         if (!b) return;
