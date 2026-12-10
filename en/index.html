@@ -2550,7 +2550,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r241</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r242</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2744,7 +2744,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r241';
+    window.APP_VERSION = '2026.12.02-r242';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -20493,6 +20493,23 @@
       // 13. MAIN ANIMATION LOOP & BOOTSTRAP
       // =========================================================================
       let lastTime = 0;
+      // battery / slow phones: no drawing while the tank is out of sight (folded, scrolled away), and 30 frames a second
+      // on a phone that can't draw a frame in time — fish move by elapsed time, so they swim at the same speed either way
+      const FC = { seen: true, cap: false, flips: 0, ema: 0, n: 0, last: 0, held: false, off: 0, drawn: 0 };
+      window.__FC = FC;
+      try {
+        const cv0 = document.getElementById('aquariumCanvas');
+        if (cv0 && 'IntersectionObserver' in window) new IntersectionObserver((es) => { FC.seen = es[es.length - 1].isIntersecting; }, { rootMargin: '60px' }).observe(cv0);
+      } catch (_) {}
+      document.addEventListener('pointerdown', () => { FC.held = true; }, { passive: true, capture: true });   // dragging something: every frame, so it follows the finger
+      const fcUp = () => { FC.held = false; };
+      document.addEventListener('pointerup', fcUp, { passive: true, capture: true }); document.addEventListener('pointercancel', fcUp, { passive: true, capture: true });
+      function fcTick(ms) {
+        FC.ema = FC.n++ ? FC.ema * 0.95 + ms * 0.05 : ms;
+        if (FC.n < 90 || FC.flips >= 2) return;   // decide on a steady average, and never flip back and forth
+        if (!FC.cap && FC.ema > 13) { FC.cap = true; FC.n = 0; FC.flips++; }
+        else if (FC.cap && FC.ema < 5) { FC.cap = false; FC.n = 0; FC.flips++; }
+      }
       let autoSimAccum = 0;
 
       function mainLoop(now) {
@@ -20511,12 +20528,19 @@
 
         // schedule first so a single bad frame can never stop the animation
         requestAnimationFrame(mainLoop);
+        if (!FC.seen || state.tankCollapsed) { FC.off++; return; }   // folded: the canvas shrinks to nothing, which still counts as 'in view'   // nothing to see: the simulation above still runs, the drawing waits
+        if (FC.cap && !FC.held && FC.last && now - FC.last < 28) return;
+        const edt = FC.last ? Math.min(3, (now - FC.last) / 16.67) : dt;
+        FC.last = now; FC.drawn++;
         try {
-          updateEntities(dt);
+          const e0 = performance.now();
+          updateEntities(edt);
           syncHeldPoops();
           const f0 = performance.now();
           drawAquarium2DScene();
-          if (NATURAL) nvQualityTick(performance.now() - f0);
+          const f1 = performance.now();
+          if (NATURAL) nvQualityTick(f1 - f0);
+          fcTick(f1 - e0);
         } catch (err) {
           if (!mainLoop._warned) { mainLoop._warned = true; console.warn('frame skipped:', err); const m = String(err && err.stack || '').match(/:(\d+):(\d+)/); window.__sjErr && window.__sjErr('frame', err && err.message, '', m ? +m[1] : 0, m ? +m[2] : 0); }
         }
