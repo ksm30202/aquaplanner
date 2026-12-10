@@ -2550,7 +2550,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r246</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r247</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2744,7 +2744,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r246';
+    window.APP_VERSION = '2026.12.02-r247';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -10922,7 +10922,7 @@
         pl_rotala_hra: { form: 'stem', stems: 5, leafLen: 0.13, leafWid: 0.014, spread: 0.95, gap: 0.55, stemColor: '#9a3412', c0: '#b45309', c1: '#f97316', tip: '#dc2626', tipStart: 0.5 },
         pl_rotala_macrandra: { form: 'stem', stems: 4, leafLen: 0.13, leafWid: 0.055, spread: 1.0, stemColor: '#881337', round: true, c0: '#9f1239', c1: '#e11d48', tip: '#fb7185', tipStart: 0.6 },
         pl_ludwigia_arcuata: { form: 'stem', stems: 5, leafLen: 0.18, leafWid: 0.009, spread: 0.5, gap: 0.5, stemColor: '#9a3412', c0: '#a16207', c1: '#ea580c', tip: '#dc2626', tipStart: 0.45 },
-        pl_alternanthera_mini: { form: 'stem', stems: 5, leafLen: 0.2, leafWid: 0.05, spread: 1.15, stemColor: '#7f1d1d', rib: 'rgba(254, 205, 211, 0.3)', c0: '#6b1d3a', c1: '#b0264f' },
+        pl_alternanthera_mini: { form: 'stem', stems: 6, leafLen: 0.13, leafWid: 0.04, gap: 0.75, spread: 1.15, stemColor: '#7f1d1d', rib: 'rgba(254, 205, 211, 0.3)', c0: '#6b1d3a', c1: '#b0264f' },
         pl_proserpinaca: { form: 'stem', stems: 4, leafLen: 0.17, leafWid: 0.042, spread: 1.15, stemColor: '#7c4a12', lobes: 5, cut: 0.4, c0: '#65a30d', c1: '#c98a1e', tip: '#ea580c', tipStart: 0.5 },
         pl_pogostemon_stellatus: { form: 'stem', stems: 3, leafLen: 0.19, leafWid: 0.014, spread: 1.2, stemColor: '#4d5a1e', whorl: true, c0: '#5f7a1e', c1: '#b0b83a', tip: '#b77ad8', tipStart: 0.6 },
         pl_eriocaulon: { form: 'rosette', n: 26, len: 0.85, lw: 0.012, fan: 3.0, c0: '#65a30d', c1: '#d9f99d' },
@@ -11051,18 +11051,47 @@
             }
           }
         } else if (p.form === 'lily') {
+          // tiger lotus: a bulb in the sand, long thin red stalks, and arrow-heart leaves notched where the stalk meets them,
+          // with a finely toothed wavy edge, veins fanning out from the notch and darker tiger mottling
+          const L = [];
           for (let i = 0; i < p.n; i++) {
             const ang = fan(p.n, i, 2.0) + (rnd() - 0.5) * 0.25 + sway(i, 0.4);
             const len = H * (0.45 + rnd() * 0.45);
-            const px = Math.cos(ang) * len * 0.7, py = base + Math.sin(ang) * len;
-            ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = Math.max(0.6, w * 0.012);
-            ctx.beginPath(); ctx.moveTo(0, base); ctx.quadraticCurveTo(px * 0.3, (base + py) / 2, px, py); ctx.stroke();
-            const rx = w * 0.13 * (0.8 + rnd() * 0.4), ry = rx * 0.75;
-            ctx.fillStyle = pick();
-            ctx.beginPath(); ctx.ellipse(px, py, rx, ry, ang + Math.PI / 2, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = 'rgba(69, 10, 10, 0.5)';
-            for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(px + (rnd() - 0.5) * rx, py + (rnd() - 0.5) * ry, Math.max(0.5, rx * 0.12), 0, Math.PI * 2); ctx.fill(); }
+            L.push({ ang, len, px: Math.cos(ang) * len * 0.7, py: base + Math.sin(ang) * len, rx: w * 0.14 * (0.8 + rnd() * 0.4), flat: 0.45 + rnd() * 0.4,
+              rot: (rnd() - 0.5) * 0.7 + Math.cos(ang) * 0.5, col: pick(), sd: rnd() * 6, k: rnd() });
           }
+          ctx.lineCap = 'round';
+          L.forEach(o => {
+            ctx.strokeStyle = '#6b1420'; ctx.lineWidth = Math.max(0.6, w * 0.011);
+            ctx.beginPath(); ctx.moveTo(0, base); ctx.quadraticCurveTo(o.px * 0.15, (base + o.py) / 2 + o.len * 0.1, o.px, o.py); ctx.stroke();
+          });
+          ctx.fillStyle = '#4a2e18'; ctx.beginPath(); ctx.ellipse(0, base - w * 0.015, w * 0.05, w * 0.03, 0, 0, Math.PI * 2); ctx.fill();
+          L.sort((a, b) => a.k - b.k).forEach(o => {
+            const R = o.rx, N = 56, pts = [];
+            for (let k = 0; k < N; k++) {
+              const t = k / N * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(t - Math.PI / 2), Math.cos(t - Math.PI / 2)));
+              const notch = d < 0.42 ? 0.2 + 0.8 * Math.pow(d / 0.42, 0.8) : 1;
+              const r = R * notch * (1 + 0.035 * Math.sin(t * 18 + o.sd) + 0.05 * Math.sin(t * 3 + o.sd)) * (1 - 0.08 * Math.sin(t));
+              pts.push([Math.cos(t) * r, Math.sin(t) * r]);
+            }
+            ctx.save(); ctx.translate(o.px, o.py); ctx.rotate(o.rot); ctx.scale(1, o.flat);
+            const path = new Path2D(); pts.forEach(([x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath();
+            const g = ctx.createRadialGradient(0, R * 0.25, R * 0.05, 0, 0, R * 1.05);
+            g.addColorStop(0, mixColor(p.c1, '#fecdd3', 0.25)); g.addColorStop(0.55, o.col); g.addColorStop(1, mixColor(p.c0, '#000000', 0.25));
+            ctx.fillStyle = g; ctx.fill(path);
+            ctx.save(); ctx.clip(path);
+            ctx.fillStyle = 'rgba(55, 6, 18, 0.42)';
+            for (let k = 0; k < 9; k++) { const a = rnd() * 6.3, rr = R * (0.2 + rnd() * 0.7); ctx.beginPath(); ctx.ellipse(Math.cos(a) * rr, Math.sin(a) * rr, R * (0.08 + rnd() * 0.1), R * (0.05 + rnd() * 0.07), a, 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = 'rgba(96, 74, 24, 0.28)';
+            for (let k = 0; k < 4; k++) { const a = rnd() * 6.3, rr = R * (0.3 + rnd() * 0.5); ctx.beginPath(); ctx.ellipse(Math.cos(a) * rr, Math.sin(a) * rr, R * 0.14, R * 0.09, a, 0, Math.PI * 2); ctx.fill(); }
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(255, 214, 222, 0.32)'; ctx.lineWidth = Math.max(0.35, w * 0.006);
+            ctx.beginPath();
+            for (let k = 0; k < 9; k++) { const t = Math.PI / 2 + 0.55 + k / 8 * (Math.PI * 2 - 1.1); ctx.moveTo(0, R * 0.18); ctx.lineTo(Math.cos(t) * R * 0.85, Math.sin(t) * R * 0.85); }
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(40, 4, 12, 0.5)'; ctx.lineWidth = Math.max(0.4, w * 0.005); ctx.stroke(path);
+            ctx.restore();
+          });
         } else if (p.form === 'pads') {
           const padY = -h * 0.2;
           ctx.strokeStyle = 'rgba(120, 90, 60, 0.6)'; ctx.lineWidth = Math.max(0.3, w * 0.005);
