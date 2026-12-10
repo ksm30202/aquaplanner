@@ -13754,7 +13754,7 @@
           if (ent._px != null) { const v = Math.hypot((ent.nx - ent._px) * tank.w, (ent.ny - ent._py) * tank.h) / Math.max(1, fishLen); ent._sn = (ent._sn || 0) * 0.88 + Math.min(0.12, v) * 8.3 * 0.12; }
           ent._px = ent.nx; ent._py = ent.ny;
           // turning: the fish swings round through a narrow, C-bent profile instead of flipping in one frame
-          ent._fv = ent._fv == null ? face : ent._fv + (face - ent._fv) * 0.2;
+          ent._fv = ent._fv == null ? face : ent._fv + (face - ent._fv) * (1 - Math.pow(0.8, FRAME_DT));   // per elapsed time: at 30 fps a turn takes as long as at 60
           if (Math.abs(face - ent._fv) < 0.01) ent._fv = face;
           ent._bend = (1 - Math.abs(ent._fv)) * (face > 0 ? -1 : 1);
           const st = swimStyle(ent.sp);
@@ -20494,6 +20494,7 @@
       let lastTime = 0;
       // battery / slow phones: no drawing while the tank is out of sight (folded, scrolled away), and 30 frames a second
       // on a phone that can't draw a frame in time — fish move by elapsed time, so they swim at the same speed either way
+      var FRAME_DT = 1;   // elapsed time of the frame being drawn, in 60 fps frames (drawing-side smoothing uses it)
       const FC = { seen: true, cap: false, flips: 0, ema: 0, n: 0, last: 0, held: false, off: 0, drawn: 0 };
       window.__FC = FC;
       try {
@@ -20530,7 +20531,7 @@
         if (!FC.seen || state.tankCollapsed) { FC.off++; return; }   // folded: the canvas shrinks to nothing, which still counts as 'in view'   // nothing to see: the simulation above still runs, the drawing waits
         if (FC.cap && !FC.held && FC.last && now - FC.last < 28) return;
         const edt = FC.last ? Math.min(3, (now - FC.last) / 16.67) : dt;
-        FC.last = now; FC.drawn++;
+        FC.last = now; FC.drawn++; FRAME_DT = edt;
         try {
           const e0 = performance.now();
           updateEntities(edt);
