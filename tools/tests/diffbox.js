@@ -1,0 +1,8 @@
+const { chromium } = require('playwright'); const [S, id] = process.argv.slice(2);
+(async () => { const b = await chromium.launch(); const grab = async (site) => { const c = await b.newContext({ viewport: { width: 1000, height: 600 } }); await c.addInitScript(() => { sessionStorage.setItem('aq_intro_seen', '1'); localStorage.setItem('aq_theme', 'dark'); });
+  const p = await c.newPage(); await p.goto('file://' + S + '/' + site + '/index.html?lang=ko'); await p.waitForTimeout(700); await p.evaluate(id => { __apply(id); __R(); }, id); await p.waitForTimeout(1800);
+  const r = await p.evaluate(id => { __apply(id); __S.plantItems = __S.plantItems.filter(x => !/^pl_(frogbit|salvinia|redroot|waterlettuce|duckweed|trapa|azolla|water_hyacinth|mosaic)$/.test(x.id)); __S.stockCounts = {}; __S.fish = []; __S.pellets = []; __S._poops = []; __S.particles = []; performance.now = () => 5000; Date.now = () => 1.7e12; Math.random = () => 0.5; __R(); __scene();
+    const cv = document.getElementById('aquariumCanvas'); return { w: cv.width, h: cv.height, d: Array.from(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data), hs: __S.hardscapeItems.map(h => h.id + '@' + Math.round(h.x ?? 0)) }; }, id); await c.close(); return r; };
+  const a = await grab('siteold'), n = await grab('site3'); let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, cnt = 0;
+  for (let i = 0; i < a.d.length; i += 4) if (Math.abs(a.d[i] - n.d[i]) + Math.abs(a.d[i + 1] - n.d[i + 1]) + Math.abs(a.d[i + 2] - n.d[i + 2]) > 12) { const px = (i / 4) % a.w, py = Math.floor(i / 4 / a.w); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); cnt++; }
+  console.log('canvas', a.w, a.h, 'diff px', cnt, 'box', x0, y0, x1, y1, n.hs.join(' ')); await b.close(); })();
