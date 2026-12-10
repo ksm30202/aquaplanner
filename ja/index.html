@@ -2550,7 +2550,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r240</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r241</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2744,7 +2744,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r240';
+    window.APP_VERSION = '2026.12.02-r241';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -3817,7 +3817,15 @@
         }
       }
 
+      // visit statistics: an action counted once per visit (names and catalogue ids only, never what anyone typed)
+      const trackedOnce = new Set();
+      function trackOnce(name, params, key) {
+        const k = name + '|' + (key ?? JSON.stringify(params || {}));
+        if (trackedOnce.has(k)) return; trackedOnce.add(k);
+        window.sjTrack?.(name, params);
+      }
       function notifyFishChange(id, delta) {
+        if (delta > 0 && id) trackOnce('stock_add', { id: String(id) });   // which species people put in, once each per visit
         const sp = SPECIES.find(x => x.id === id);
         if (!sp) return;
         const name = loc(sp.name);
@@ -5287,6 +5295,7 @@
       }
 
       function openShop(mode, tab) {
+        trackOnce('shop_open', { mode: String(mode) });
         state.view = 'shop';
         state.shopMode = mode;
         if (tab) state.mainTab = tab;
@@ -15843,6 +15852,7 @@
       }
 
       function openPresetModal() {
+        trackOnce('preset_open', { group: String(presetGroup || 'fish') });
         document.getElementById('presetTitle').textContent = L('🎯 경험별 추천 세팅', '🎯 Recommended setups', '🎯 経験別おすすめセット');
         document.getElementById('presetBody').innerHTML = renderPresetModalHTML();
         document.getElementById('presetModal').classList.add('open');
@@ -17105,6 +17115,7 @@
         document.getElementById('btnCropFull').addEventListener('click', () => { crop.rect = { x: 0, y: 0, w: photo.img.width, h: photo.img.height, src: 'full' }; crop.touched = false; drawCropCanvas(); });
         document.getElementById('btnCropCancel').addEventListener('click', closeCropModal);
         document.getElementById('btnCropOk').addEventListener('click', () => {
+          trackOnce('photo_tank', {});
           photo.crop = { ...crop.rect };
           photo.zoom = 1; photo.ox = 0; photo.oy = 0;
           photo.proposal = null;
@@ -19115,6 +19126,7 @@
         const b = e.target.closest('[data-ex]');
         if (!b) return;
         const act = b.dataset.ex;
+        window.sjTrack?.('start_choice', { how: act, from: 'example' });   // what people do with the example tank
         if (act === 'presets') { presetGroup = 'fish'; openPresetModal(); return; }
         historyCheckpoint();
         setEmptyTank(); state.cycleMaturity = 100;
@@ -19129,6 +19141,7 @@
         const b = e.target.closest('[data-start]');
         if (!b) return;
         const act = b.dataset.start;
+        if (act !== 'close') window.sjTrack?.('start_choice', { how: act, from: 'card' });   // how people begin from an empty tank
         if (act === 'fish' || act === 'turtle') { presetGroup = act; openPresetModal(); return; }
         startDismissed = true;
         updateStartOverlay();
@@ -19828,6 +19841,7 @@
 
         document.getElementById('btnAutoSim').addEventListener('click', () => {
           state.autoSim = !state.autoSim;
+          if (state.autoSim) trackOnce('sim_run', {});
           updateAllDisplays();
         });
 
