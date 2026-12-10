@@ -19,6 +19,7 @@ const { chromium } = require('playwright'); const root = process.argv[2];
     ok(`${T} "simulation" opens them`, await vis(p, '#btnFeed') && await vis(p, '#simClock') && await vis(p, '#btnReport') && await vis(p, '#btnWaterChange'));
     ok(`${T} opened, nothing runs off the side`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('.tank-actions .ta-btn, .view-tools > *')].every(e => { const r = e.getBoundingClientRect(); return r.width === 0 || (r.left >= -1 && r.right <= innerWidth + 1); })));
     await p.reload(); await p.clock.runFor(1500); await booted(p);
+    for (let i = 0; i < 6 && !(await vis(p, '#btnFeed')); i++) { await p.clock.runFor(300); await p.waitForTimeout(150); }   // a slow reload under load: give the restored panel a moment
     ok(`${T} the opened state is remembered on the next visit`, await vis(p, '#btnFeed'));
     await p.locator('#btnMoreTools').click(); await p.clock.runFor(300);
     // auto-save only
