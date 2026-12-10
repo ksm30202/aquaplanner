@@ -2550,7 +2550,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r247</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r248</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2744,7 +2744,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r247';
+    window.APP_VERSION = '2026.12.02-r248';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -10887,7 +10887,7 @@
         pl_sagittaria: { form: 'grass', n: 12, bw: 0.034, hmin: 0.6, spread: 0.7, tilt: 0.35, c0: '#166534', c1: '#4ade80' },
         pl_blyxa: { form: 'grass', n: 18, bw: 0.02, hmin: 0.5, spread: 0.5, tilt: 0.9, c0: '#4d7c0f', c1: '#bef264' },
         pl_alternanthera: { form: 'stem', stems: 4, leafLen: 0.2, leafWid: 0.038, spread: 1.0, stemColor: '#7f1d1d', rib: 'rgba(254, 205, 211, 0.3)', c0: '#5b1a36', c1: '#a8234a' },
-        pl_tiger_lotus: { form: 'lily', n: 7, c0: '#9f1239', c1: '#e11d48' },
+        pl_tiger_lotus: { form: 'lily', n: 5, c0: '#9f1239', c1: '#e11d48' },
         pl_echinodorus_ozelot: { form: 'rosette', n: 9, len: 0.82, lw: 0.125, spots: 10, c0: '#2f7a2a', c1: '#86c95a' },
         pl_pearlweed: { form: 'stem', stems: 5, leafLen: 0.12, leafWid: 0.05, spread: 1.3, stemColor: '#4d7c0f', round: true, c0: '#4d7c0f', c1: '#bef264' },
         pl_ludwigia_repens: { form: 'stem', stems: 4, leafLen: 0.14, leafWid: 0.05, spread: 0.95, stemColor: '#7c2d12', round: true, c0: '#4d7c0f', c1: '#84cc16', tip: '#dc2626', tipStart: 0.55 },
@@ -11056,8 +11056,8 @@
           const L = [];
           for (let i = 0; i < p.n; i++) {
             const ang = fan(p.n, i, 2.0) + (rnd() - 0.5) * 0.25 + sway(i, 0.4);
-            const len = H * (0.45 + rnd() * 0.45);
-            L.push({ ang, len, px: Math.cos(ang) * len * 0.7, py: base + Math.sin(ang) * len, rx: w * 0.14 * (0.8 + rnd() * 0.4), flat: 0.45 + rnd() * 0.4,
+            const len = H * (0.22 + rnd() * 0.7);   // most leaves stay low on short stalks, one or two reach up
+            L.push({ ang, len, px: Math.cos(ang) * len * 0.75, py: base + Math.sin(ang) * len, rx: w * 0.19 * (0.8 + rnd() * 0.4), flat: 0.32 + rnd() * 0.38,
               rot: (rnd() - 0.5) * 0.7 + Math.cos(ang) * 0.5, col: pick(), sd: rnd() * 6, k: rnd() });
           }
           ctx.lineCap = 'round';
@@ -11077,7 +11077,7 @@
             ctx.save(); ctx.translate(o.px, o.py); ctx.rotate(o.rot); ctx.scale(1, o.flat);
             const path = new Path2D(); pts.forEach(([x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath();
             const g = ctx.createRadialGradient(0, R * 0.25, R * 0.05, 0, 0, R * 1.05);
-            g.addColorStop(0, mixColor(p.c1, '#fecdd3', 0.25)); g.addColorStop(0.55, o.col); g.addColorStop(1, mixColor(p.c0, '#000000', 0.25));
+            g.addColorStop(0, mixColor(p.c1, '#fda4af', 0.1)); g.addColorStop(0.5, o.col); g.addColorStop(1, mixColor(p.c0, '#000000', 0.25));
             ctx.fillStyle = g; ctx.fill(path);
             ctx.save(); ctx.clip(path);
             ctx.fillStyle = 'rgba(55, 6, 18, 0.42)';
@@ -11085,7 +11085,7 @@
             ctx.fillStyle = 'rgba(96, 74, 24, 0.28)';
             for (let k = 0; k < 4; k++) { const a = rnd() * 6.3, rr = R * (0.3 + rnd() * 0.5); ctx.beginPath(); ctx.ellipse(Math.cos(a) * rr, Math.sin(a) * rr, R * 0.14, R * 0.09, a, 0, Math.PI * 2); ctx.fill(); }
             ctx.restore();
-            ctx.strokeStyle = 'rgba(255, 214, 222, 0.32)'; ctx.lineWidth = Math.max(0.35, w * 0.006);
+            ctx.strokeStyle = 'rgba(255, 200, 210, 0.2)'; ctx.lineWidth = Math.max(0.3, w * 0.004);
             ctx.beginPath();
             for (let k = 0; k < 9; k++) { const t = Math.PI / 2 + 0.55 + k / 8 * (Math.PI * 2 - 1.1); ctx.moveTo(0, R * 0.18); ctx.lineTo(Math.cos(t) * R * 0.85, Math.sin(t) * R * 0.85); }
             ctx.stroke();
@@ -12678,17 +12678,35 @@
           ctx.drawImage(im, -r, base - dh + r * 0.04, 2 * r, dh);
         } else {
           contactShadow(ctx, w, h);
-          const r = Math.min(w, h) * 0.36;
-          const cy = base - r;
-          const g = ctx.createRadialGradient(-r * 0.35, cy - r * 0.35, r * 0.1, 0, cy, r);
-          g.addColorStop(0, '#65a30d'); g.addColorStop(0.7, '#166534'); g.addColorStop(1, '#0b2a12');
-          ctx.beginPath(); ctx.arc(0, cy, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
-          ctx.lineWidth = Math.max(0.5, r * 0.04);
-          for (let i = 0; i < 90; i++) {
-            const a = rnd() * Math.PI * 2;
-            ctx.strokeStyle = mixColor('#14532d', '#84cc16', rnd() * 0.8);
-            ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.92, cy + Math.sin(a) * r * 0.92); ctx.lineTo(Math.cos(a) * r * 1.08, cy + Math.sin(a) * r * 1.08); ctx.stroke();
+          // marimo: a soft, velvety ball of fine algae filaments — deep green, a little squashed where it rests,
+          // lit softly from above; the surface is a dense nap of tiny threads (no spikes), fuzzier at the silhouette
+          const r = Math.min(w, h) * 0.36, cy = base - r * 0.94, sq = 0.94;
+          ctx.save(); ctx.translate(0, cy); ctx.scale(1, sq);
+          const g = ctx.createRadialGradient(-r * 0.3, -r * 0.42, r * 0.05, 0, 0, r * 1.02);
+          g.addColorStop(0, '#5f9a2c'); g.addColorStop(0.45, '#2f6b1f'); g.addColorStop(0.85, '#174a16'); g.addColorStop(1, '#0d3110');
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+          ctx.save(); ctx.clip();
+          const nap = Math.round(Math.max(90, Math.min(1400, r * r * 0.2))), tl = Math.max(0.6, r * 0.05);
+          ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.35, Math.min(1.1, r * 0.022));
+          for (let i = 0; i < nap; i++) {   // the nap: short threads all over, pointing out from the centre, lighter where the light falls
+            const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r, x = Math.cos(a) * d, y = Math.sin(a) * d;
+            const lit = Math.max(0, Math.min(1, 0.55 - (x * 0.4 + y * 0.8) / r * 0.5 + (rnd() - 0.5) * 0.3));
+            const ta = a + (rnd() - 0.5) * 1.2, l = tl * (0.5 + rnd() * 0.6);
+            ctx.strokeStyle = mixColor('#0f3a12', '#7cb83a', lit, 0.4);
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ta) * l, y + Math.sin(ta) * l); ctx.stroke();
           }
+          const sh = ctx.createRadialGradient(0, -r * 0.2, r * 0.55, 0, 0, r);   // the shaded underside and edge
+          sh.addColorStop(0, 'rgba(5, 25, 8, 0)'); sh.addColorStop(1, 'rgba(5, 25, 8, 0.45)');
+          ctx.fillStyle = sh; ctx.fillRect(-r, -r, 2 * r, 2 * r);
+          ctx.restore();
+          ctx.lineWidth = Math.max(0.3, Math.min(0.9, r * 0.018));
+          for (let i = 0; i < Math.round(Math.max(50, Math.min(600, r * 5))); i++) {   // fuzz at the silhouette: fine short hairs, not spikes
+            const a = rnd() * Math.PI * 2, l = r * (0.03 + rnd() * 0.05), up = Math.sin(a) < 0;
+            ctx.strokeStyle = mixColor('#123d14', '#6fae35', up ? 0.3 + rnd() * 0.5 : rnd() * 0.25, 0.6);
+            const ta = a + (rnd() - 0.5) * 0.9;
+            ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.97, Math.sin(a) * r * 0.97); ctx.lineTo(Math.cos(a) * r * 0.97 + Math.cos(ta) * l, Math.sin(a) * r * 0.97 + Math.sin(ta) * l); ctx.stroke();
+          }
+          ctx.restore();
         }
         ctx.restore();
       }
