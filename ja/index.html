@@ -1456,8 +1456,17 @@
     .ov-chip small { color: var(--teal); font-weight: 700; }
     .ov-none { font-size: 11.5px; color: var(--muted); }
     .ov-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 11px; }
-    .ps-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
-    .ps-groups .btn { padding-left: 4px; padding-right: 4px; white-space: normal; line-height: 1.25; word-break: keep-all; }
+    /* category picker: one button showing the current category, opening a list of all of them */
+    .ps-groups { position: relative; margin-bottom: 10px; }
+    .ps-combo-btn { width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border-strong); background: var(--panel-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-align: left; }
+    .ps-combo-btn small, .ps-combo-opt small { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 12px; }
+    .ps-combo-btn .ps-caret { color: var(--muted); transition: transform 0.15s; }
+    .ps-groups.open .ps-caret { transform: rotate(180deg); }
+    .ps-combo-list { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; padding: 4px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-elevated); box-shadow: var(--shadow-card); }
+    .ps-groups.open .ps-combo-list { display: block; }
+    .ps-combo-opt { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+    .ps-combo-opt:hover, .ps-combo-opt:focus-visible { background: var(--panel-2); }
+    .ps-combo-opt.active { color: var(--teal); font-weight: 700; }
     .ps-levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
     .ps-levels .btn { padding-left: 2px; padding-right: 2px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ps-level-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; line-height: 1.5; }
@@ -2524,7 +2533,7 @@
       <details id="careCard" class="care-card"></details>
       <button id="btnHomeList" type="button" class="ps-banner list-banner" data-list-open="1"><span id="txtHomeList">🛒 이 수조 준비물 목록</span><b id="txtHomeListGo">보기 ›</b></button>
       <button id="btnHomeFind" type="button" class="ps-banner" data-find-open="1"><span id="txtHomeFind">🎣 탐어에서 잡은 물고기, 무슨 종일까?</span><b id="txtHomeFindGo">찾기 ›</b></button>
-      <button id="btnHomePreset" type="button" class="ps-banner" data-preset-open="1"><span id="txtHomePreset">🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요</span><b id="txtHomePresetGo">보기 ›</b></button>
+      <button id="btnHomePreset" type="button" class="ps-banner" data-preset-open="1"><span id="txtHomePreset">🎯 처음이라 막막하다면? 열대어·토종어·비오톱·거북이항 추천 세팅으로 시작해 보세요</span><b id="txtHomePresetGo">보기 ›</b></button>
 
       <div class="ad-slot" data-ad-key="home" hidden></div>
     </section>
@@ -2550,7 +2559,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r250</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r251</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2744,7 +2753,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r250';
+    window.APP_VERSION = '2026.12.02-r251';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -3336,6 +3345,12 @@
         { id: 'wn_eu_bitterling', cat: 'world_native', shape: 'bitterling', name: { ko: '유럽 납줄개 (로데우스 아마루스)', en: 'European Bitterling', ja: 'ヨーロッパタナゴ（欧州在来）' }, sizeCm: 7.0, bioLoad: 2.0, temp: [8, 24], ph: [7.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#c9d3dc', finColor: '#ef4444' },
         { id: 'wn_eu_stone_loach', cat: 'world_native', shape: 'cory', name: { ko: '스톤 로치 (유럽 종개)', en: 'Stone Loach', ja: 'ストーンローチ（欧州在来）' }, sizeCm: 10.0, bioLoad: 2.6, temp: [6, 20], ph: [7.0, 8.0], flowPref: 'high', diet: 'omnivore', schooling: false, color: '#a58a5c', finColor: '#d6c39a' },
         { id: 'wn_au_blue_eye', cat: 'world_native', shape: 'danio', name: { ko: '퍼시픽 블루아이', en: 'Pacific Blue-eye', ja: 'パシフィック・ブルーアイ（豪州在来）' }, sizeCm: 4.0, bioLoad: 1.1, temp: [20, 28], ph: [7.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#dfe6e9', finColor: '#fde047' },
+        { id: 'wn_us_rainbow_darter', cat: 'world_native', shape: 'cory', name: { ko: '레인보우 다터', en: 'Rainbow Darter', ja: 'レインボーダーター（北米在来）' }, sizeCm: 6.0, bioLoad: 1.8, temp: [10, 22], ph: [7.0, 8.0], flowPref: 'high', diet: 'carnivore', schooling: false, color: '#5f8a7a', finColor: '#e85d3a' },
+        { id: 'wn_us_bluenose_shiner', cat: 'world_native', shape: 'danio', name: { ko: '블루노즈 샤이너', en: 'Bluenose Shiner', ja: 'ブルーノーズシャイナー（北米在来）' }, sizeCm: 5.0, bioLoad: 1.4, temp: [16, 26], ph: [6.0, 7.5], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#d9c7a0', finColor: '#60a5fa' },
+        { id: 'wn_us_golden_topminnow', cat: 'world_native', shape: 'danio', name: { ko: '골든 탑미노우', en: 'Golden Topminnow', ja: 'ゴールデントップミノー（北米在来）' }, sizeCm: 7.0, bioLoad: 2.0, temp: [15, 28], ph: [6.5, 7.8], flowPref: 'low', diet: 'omnivore', schooling: false, color: '#c9b46a', finColor: '#d97706', prof: { upMouth: true, dorsalBack: true } },
+        { id: 'wn_us_okefenokee_pygmy', cat: 'world_native', shape: 'cichlid', name: { ko: '오키페노키 피그미 선피시', en: 'Okefenokee Pygmy Sunfish', ja: 'オケフェノーキー・ピグミーサンフィッシュ（北米在来）' }, sizeCm: 3.0, bioLoad: 0.8, temp: [12, 28], ph: [5.5, 7.0], flowPref: 'low', diet: 'carnivore', schooling: false, color: '#1f2733', finColor: '#60a5fa' },
+        { id: 'wn_au_murray_rainbow', cat: 'world_native', shape: 'barb', name: { ko: '머레이 리버 레인보우피시', en: 'Murray River Rainbowfish', ja: 'マレーリバー・レインボーフィッシュ（豪州在来）' }, sizeCm: 9.0, bioLoad: 2.5, temp: [18, 26], ph: [7.0, 8.0], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#a9c4d6', finColor: '#f59e0b', prof: { twoDorsal: true, dorsal: 0.3, analLong: true, anal: 0.3 } },
+        { id: 'wn_eu_gudgeon', cat: 'world_native', shape: 'cory', name: { ko: '고비오 (유럽 모래무지)', en: 'Gudgeon', ja: 'ゴビオ（欧州在来）' }, sizeCm: 12.0, bioLoad: 3.0, temp: [6, 22], ph: [7.0, 8.0], flowPref: 'med_high', diet: 'omnivore', schooling: true, color: '#b8a98a', finColor: '#c8b89a' },
 
         // Tropical Fish
         { id: 'tr_neon', cat: 'tropical', shape: 'tetra', name: { ko: '네온 테트라', en: 'Neon Tetra', ja: 'ネオンテトラ' }, sizeCm: 3.0, bioLoad: 0.8, temp: [22, 27], ph: [5.8, 7.2], flowPref: 'low_med', diet: 'omnivore', schooling: true, color: '#8fb7c9', finColor: '#ef4444' },
@@ -5006,7 +5021,7 @@
         // once something is in the tank the invitation shrinks to one quiet line
         const started = (state.plantItems || []).length + (state.hardscapeItems || []).length > 0;
         b.classList.toggle('ps-slim', started);
-        document.getElementById('txtShopPreset').textContent = started ? L('🎯 추천 세팅으로 바꾸기', '🎯 Switch to a recommended setup', '🎯 おすすめセットに変える') : L('🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
+        document.getElementById('txtShopPreset').textContent = started ? L('🎯 추천 세팅으로 바꾸기', '🎯 Switch to a recommended setup', '🎯 おすすめセットに変える') : L('🎯 처음이라 막막하다면? 열대어·토종어·비오톱·거북이항 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
         document.getElementById('txtShopPresetGo').textContent = L('보기 ›', 'Open ›', '見る ›');
       }
       function renderShopChrome() {
@@ -7864,6 +7879,7 @@
         kr_loach: 'weatherloach', kr_mud_minnow: 'weatherloach', kr_oil_shiner: 'weatherloach', kr_sand_loach: 'gudgeon',
         kr_goby: 'goby', kr_goby_rhinogobius: 'goby', kr_snakehead: 'snakehead',
         wn_us_orangethroat_darter: 'goby', wn_eu_stone_loach: 'weatherloach',
+        wn_us_rainbow_darter: 'goby', wn_eu_gudgeon: 'gudgeon',
         kr_false_gudgeon: 'gudgeon', kr_spined_loach: 'weatherloach', kr_eight_barbel_loach: 'weatherloach', kr_muddy_loach: 'weatherloach', kr_dark_sleeper: 'sleeper',
         kr_microphysogobio: 'gudgeon', kr_koreocobitis: 'weatherloach', kr_longbody_loach: 'weatherloach', kr_niwaella: 'weatherloach', kr_south_loach: 'weatherloach', kr_spotted_sleeper: 'sleeper', kr_dark_goby: 'goby',
         kr_longnose_barbel: 'gudgeon', kr_barbel_steed: 'gudgeon', kr_jeoni_gudgeon: 'gudgeon', kr_abbottina: 'gudgeon', kr_floating_goby: 'goby', kr_longfin_gudgeon: 'gudgeon', kr_spotline_loach: 'weatherloach',
@@ -7899,6 +7915,7 @@
         tr_guppy_japan_blue: 'metal_blue', tr_guppy_platinum: 'metal_white', tr_guppy_leopard: 'spots_dark', tr_guppy_pairi: 'koi', tr_kribensis: 'krib', tr_apisto_cacatuoides: 'apisto', tr_ember: '', tr_lemon_tetra: '',
         kr_spotline_loach: 'cobitis', kr_jeoni_gudgeon: 'cobitis', kr_abbottina: 'cobitis', kr_longnose_barbel: 'spots_dark', kr_rainbow_gudgeon: 'darkstripe', kr_kumgang_minnow: 'lateral',
         wn_us_redbelly_dace: 'darkstripe', wn_us_orangethroat_darter: 'gourami_bars', wn_us_pygmy_sunfish: 'spots_light', wn_us_least_killifish: 'darkstripe', wn_eu_stone_loach: 'spots_dark',
+        wn_us_rainbow_darter: 'gourami_bars', wn_us_bluenose_shiner: 'darkstripe', wn_us_golden_topminnow: 'spots_light', wn_us_okefenokee_pygmy: 'spots_light', wn_au_murray_rainbow: 'lateral', wn_eu_gudgeon: 'spots_dark',
         wn_us_flagfish: 'flag', wn_mm_cpd: 'spots_light', wn_us_rainbow_shiner: 'rainbow', wn_eu_minnow: 'lateral',
         kr_shiri: 'shiri', kr_pale_chub: 'chub', kr_dark_chub: 'darkstripe', kr_dace: 'lateral', kr_gudgeon: 'darkstripe', kr_sarcocheilichthys: 'blotchy', kr_catfish: 'mottled', kr_goby: 'mottled', kr_dark_goby: 'mottled',
         kr_false_dace: 'lateral', kr_opsariichthys: 'chub', kr_slender_gudgeon: 'lateral', kr_striped_gudgeon: 'darkstripe', kr_dwarf_minnow: 'lateral', kr_spined_loach: 'cobitis', kr_longbody_loach: 'bands', kr_oil_shiner: 'cobitis', kr_koreocobitis: 'cobitis_big', kr_niwaella: 'bands', kr_sand_loach: 'cobitis', kr_microphysogobio: 'cobitis', kr_eight_barbel_loach: 'darkstripe', kr_spotted_sleeper: 'mottled',
@@ -15832,6 +15849,62 @@
           plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.08], ['pl_hydrilla', 'M', 0.9, 0.97], ['pl_javafern', 'M', 0.74]],
           fish: { kr_mandarin: 1 }
         },
+        // ---- world natives: native fish of other countries, each tank from one region
+        {
+          id: 'w_japan', group: 'world', icon: '🎎', color: '#4ade80', stars: 1,
+          level: { ko: '입문', en: 'First', ja: '入門' },
+          title: { ko: '일본 메다카·타나고 — 히터 없는 수초 어항', en: 'Japanese medaka & tanago — an unheated planted tank', ja: 'メダカとタナゴの無加温水草水槽' },
+          desc: { ko: '일본의 논두렁 수로를 옮긴 어항입니다. 수면 가까이에서 요우키히 메다카가 무리 짓고, 중층에서 야리타나고가 헤엄쳐요. 둘 다 실내 온도에서 잘 지내 히터 없이 스펀지 여과기로만 기릅니다.', en: 'A Japanese paddy-side channel. Youkihi medaka school near the surface while yaritanago swim midwater. Both are fine at room temperature, so it runs on a sponge filter with no heater.', ja: '日本の田んぼの水路を写した水槽。水面近くで楊貴妃メダカが群れ、中層をヤリタナゴが泳ぎます。どちらも室温でよく育つので、ヒーターなしでスポンジフィルターだけで飼います。' },
+          tips: { ko: ['타나고는 민물조개에 알을 낳아요 — 번식을 보려면 살아 있는 조개가 필요해요', '메다카는 수면의 먹이를 잘 먹으니 뜨는 먹이를 줘요', '여름에 28°C를 넘지 않도록 직사광선을 피해요'], en: ['Tanago lay their eggs in freshwater mussels — you need live mussels to see them breed', 'Medaka feed at the surface, so give floating food', 'Keep it out of direct sun so it stays under 28°C in summer'], ja: ['タナゴは二枚貝に産卵します。繁殖させるには生きた貝が必要です', 'メダカは水面の餌をよく食べるので浮く餌を', '夏に28°Cを超えないよう直射日光を避けます'] },
+          cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['dw_log', 'S', 0.3], ['st_river', 'S', 0.66], ['st_river', 'S', 0.74], ['bio_reed', 'M', 0.92], ['bio_leaf_litter', 'S', 0.5]],
+          plants: [['pl_hornwort', 'M', 0.04, 0.12], ['pl_vallisneria_spiralis', 'M', 0.8, 0.88], ['pl_sagittaria', 'S', 0.4, 0.5], ['pl_salvinia', 'S', 0.3]],
+          fish: { wn_jp_medaka_youkihi: 10, wn_jp_tanago: 5 }
+        },
+        {
+          id: 'w_pygmy', group: 'world', icon: '🌿', color: '#38bdf8', stars: 2,
+          level: { ko: '초보', en: 'Beginner', ja: '初心者' },
+          title: { ko: '피그미 선피시 한 종 — 플로리다 늪 수초 어항', en: 'Pygmy sunfish only — a Florida swamp in a planted tank', ja: 'ピグミーサンフィッシュだけ — フロリダの湿地の水草水槽' },
+          desc: { ko: '3cm 남짓한 에버글레이즈 피그미 선피시만 기르는 작은 수초 어항입니다. 물살을 거의 없애고 수초를 빽빽하게 심어, 수컷이 검은 몸의 푸른 반점을 뽐내며 영역을 지켜요.', en: 'A small planted tank for Everglades pygmy sunfish alone, about 3 cm each. Current is kept to almost nothing and the plants are dense, so males show off their blue-flecked black bodies and hold little territories.', ja: '3cmほどのエバーグレーズ・ピグミーサンフィッシュだけを飼う小さな水草水槽。流れをほとんどなくして水草を密に植え、オスが黒い体の青い斑点を見せながら縄張りを守ります。' },
+          tips: { ko: ['살아 있는 브라인쉬림프·물벼룩을 주로 먹어요 — 건사료는 잘 안 먹어요', '수컷 1마리에 암컷 2~3마리 비율이 좋아요', '다른 물고기와 섞지 않아요 — 먹이 경쟁에서 밀려요'], en: ['They eat mainly live brine shrimp and daphnia — dry food is rarely taken', 'One male to two or three females works well', 'No other fish — they lose out at feeding time'], ja: ['生きたブラインシュリンプやミジンコが主食で、人工飼料はあまり食べません', 'オス1匹にメス2〜3匹の割合が良いです', 'ほかの魚とは混ぜません。餌の競争で負けます'] },
+          cfg: { tankPresetId: 'tank45', substrateId: 'aqua_soil', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: true },
+          hard: [['dw_branch', 'S', 0.62], ['bio_leaf_litter', 'S', 0.4], ['bio_twigs', 'S', 0.8]],
+          plants: [['pl_ludwigia_repens', 'M', 0.04, 0.12], ['pl_bacopa', 'M', 0.86, 0.95], ['pl_heteranthera', 'M', 0.22], ['pl_sagittaria', 'S', 0.45, 0.56], ['pl_hornwort', 'M', 0.72], ['pl_salvinia', 'S', 0.5]],
+          fish: { wn_us_pygmy_sunfish: 6 }
+        },
+        {
+          id: 'w_creek', group: 'world', icon: '🏞️', color: '#fbbf24', stars: 3,
+          level: { ko: '중수', en: 'Intermediate', ja: '中級' },
+          title: { ko: '북미 개울 — 샤이너·데이스·다터 3자 어항', en: 'A North American creek — shiners, dace & darters in 90cm', ja: '北米の小川 — シャイナー・デイス・ダーターの90cm水槽' },
+          desc: { ko: '북미 동부의 자갈 여울을 옮긴 어항입니다. 레인보우 샤이너와 레드벨리 데이스가 물살 속을 무리 지어 헤엄치고, 바닥에서는 레인보우 다터가 돌 위를 옮겨 다녀요. 찬물 종이라 냉각기와 강한 수류를 갖췄어요.', en: 'A gravel riffle from eastern North America. Rainbow shiners and redbelly dace school in the current while rainbow darters hop from stone to stone on the bottom. These are coolwater fish, so it has a chiller and strong flow.', ja: '北米東部の砂利の瀬を写した水槽。レインボーシャイナーとレッドベリーデイスが流れの中を群れで泳ぎ、底ではレインボーダーターが石の上を移動します。冷水の魚なのでクーラーと強い水流を備えました。' },
+          tips: { ko: ['샤이너와 데이스는 잘 뛰어올라요 — 틈 없는 뚜껑이 필요해요', '다터는 바닥에서 냉동 장구벌레를 먹어요 — 가라앉는 먹이를 같이 줘요', '여름에도 22°C 아래로 지켜요'], en: ['Shiners and dace jump — a tight lid is needed', 'Darters feed on the bottom on frozen bloodworms — add sinking food', 'Keep it under 22°C even in summer'], ja: ['シャイナーとデイスはよく跳ねます。すき間のないフタを', 'ダーターは底で冷凍アカムシを食べます。沈む餌も一緒に', '夏も22°C以下を保ちます'] },
+          cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['st_river', 'L', 0.66], ['st_river', 'M', 0.8], ['st_river', 'M', 0.5], ['dw_log', 'M', 0.2], ['st_river', 'S', 0.36], ['bio_cobble', 'M', 0.9], ['bio_gravel_pile', 'M', 0.42], ['bio_pebbles', 'M', 0.28]],
+          plants: [['pl_vallisneria', 'M', 0.03, 0.1], ['pl_heteranthera', 'M', 0.92, 0.98], ['pl_sagittaria', 'S', 0.58, 0.64]],
+          fish: { wn_us_rainbow_shiner: 6, wn_us_redbelly_dace: 6, wn_us_rainbow_darter: 2 }
+        },
+        {
+          id: 'w_europe', group: 'world', icon: '🏰', color: '#fbbf24', stars: 3,
+          level: { ko: '중수', en: 'Intermediate', ja: '中級' },
+          title: { ko: '유럽 하천 — 납줄개·미노우·고비오 어항', en: 'A European river — bitterling, minnows & gudgeon', ja: 'ヨーロッパの川 — タナゴ・ミノー・ゴビオの水槽' },
+          desc: { ko: '유럽의 맑고 느린 하천을 옮긴 어항입니다. 미노우가 중층을 무리 지어 헤엄치고, 유럽 납줄개가 수초 사이를 오가며, 바닥에서는 고비오가 수염으로 모래를 더듬고 스톤 로치가 돌 밑에 숨어요.', en: 'A clear, slow European river. Minnows school in midwater, European bitterling move among the plants, and on the bottom gudgeon feel through the sand with their barbels while stone loaches hide under stones.', ja: 'ヨーロッパの澄んだ緩やかな川を写した水槽。ミノーが中層を群れで泳ぎ、ヨーロッパタナゴが水草の間を行き来し、底ではゴビオがヒゲで砂を探り、ストーンローチが石の下に隠れます。' },
+          tips: { ko: ['모두 찬물을 좋아해요 — 냉각기로 여름에도 22°C 아래로', '고비오가 모래를 뒤지니 바닥은 고운 모래로', '스톤 로치는 밤에 나와요 — 소등 전에 가라앉는 먹이를 조금 줘요'], en: ['All like cool water — a chiller keeps it under 22°C in summer', 'Gudgeon sift the floor, so use fine sand', 'Stone loaches come out at night — drop a little sinking food before lights out'], ja: ['どれも冷たい水を好みます。クーラーで夏も22°C以下に', 'ゴビオが砂を探るので底は細かい砂に', 'ストーンローチは夜に出てきます。消灯前に沈む餌を少し'] },
+          cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 75, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
+          hard: [['dw_log', 'M', 0.7], ['st_river', 'M', 0.3], ['st_river', 'S', 0.4], ['st_river', 'S', 0.86], ['bio_pebbles', 'M', 0.55], ['bio_leaf_litter', 'S', 0.16]],
+          plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.12], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_potamogeton', 'M', 0.6], ['pl_hornwort', 'M', 0.2]],
+          fish: { wn_eu_minnow: 6, wn_eu_bitterling: 5, wn_eu_gudgeon: 3, wn_eu_stone_loach: 2 }
+        },
+        {
+          id: 'w_australia', group: 'world', icon: '🦘', color: '#f472b6', stars: 2,
+          level: { ko: '초보', en: 'Beginner', ja: '初心者' },
+          title: { ko: '호주 레인보우피시·블루아이 수초 어항', en: 'Australian rainbowfish & blue-eyes in a planted tank', ja: 'オーストラリアのレインボーフィッシュとブルーアイの水草水槽' },
+          desc: { ko: '호주 동부의 맑은 개울을 옮긴 어항입니다. 머레이 리버 레인보우피시가 넓은 가운데를 무리 지어 헤엄치고, 작은 퍼시픽 블루아이가 수면 가까이에서 지느러미를 펼쳐요. 경수를 좋아해 강모래 바닥을 썼어요.', en: 'A clear creek from eastern Australia. Murray River rainbowfish school through the open middle and small Pacific blue-eyes flare their fins near the surface. Both like hard water, so the floor is river sand.', ja: 'オーストラリア東部の澄んだ小川を写した水槽。マレーリバー・レインボーフィッシュが広い中央を群れで泳ぎ、小さなパシフィック・ブルーアイが水面近くでヒレを広げます。硬水を好むので川砂を敷きました。' },
+          tips: { ko: ['레인보우피시는 넓게 헤엄치니 가운데를 비워 두세요', '수컷끼리 지느러미를 펼쳐 과시하는 건 정상이에요', '20°C 아래로 내려가지 않게 겨울에는 히터를 켜요'], en: ['Rainbowfish need swimming room — keep the middle open', 'Males flaring at each other is normal display', 'Run the heater in winter so it stays above 20°C'], ja: ['レインボーフィッシュは広く泳ぐので中央を空けます', 'オス同士がヒレを広げて誇示するのは正常です', '冬は20°Cを下回らないようヒーターを'] },
+          cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 85, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: true },
+          hard: [['dw_root', 'M', 0.76], ['st_river', 'M', 0.2], ['st_river', 'S', 0.3], ['bio_leaf_litter', 'S', 0.62]],
+          plants: [['pl_vallisneria', 'M', 0.03, 0.14], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_blyxa', 'S', 0.4, 0.5], ['pl_hornwort', 'M', 0.64]],
+          fish: { wn_au_murray_rainbow: 6, wn_au_blue_eye: 8 }
+        },
         // ---- biotope: one natural habitat each
         {
           id: 'b_amazon', group: 'biotope', icon: '🌴', color: '#f59e0b', stars: 3,
@@ -15947,21 +16020,29 @@
       }
 
       let presetGroup = 'fish', presetLevel = 0;   // 0 = all levels
+      // the categories of recommended setups, in the order the picker lists them
+      const PRESET_GROUPS = [
+        { id: 'fish', icon: '🐠', name: { ko: '열대어항', en: 'Tropical tank', ja: '熱帯魚水槽' } },
+        { id: 'native', icon: '🏞️', name: { ko: '한국 토종어항', en: 'Korean natives', ja: '韓国の在来魚水槽' } },
+        { id: 'world', icon: '🌏', name: { ko: '해외 토종어항', en: 'World natives', ja: '海外の在来魚水槽' } },
+        { id: 'biotope', icon: '🌍', name: { ko: '비오톱', en: 'Biotope', ja: 'ビオトープ' } },
+        { id: 'turtle', icon: '🐢', name: { ko: '거북이항', en: 'Turtle tank', ja: 'カメ水槽' } }
+      ];
       function renderPresetModalHTML() {
         const all = SETUP_PRESETS.filter(p => (p.group || 'fish') === presetGroup);
         // the level tabs exist only on the fish tab, so the level filter applies only there (it is kept for when you come back)
         const list = presetGroup === 'fish' && presetLevel ? all.filter(p => p.stars === presetLevel) : all;
         const ids = (p) => [...new Set([...p.hard.map(h => 'hardscape:' + h[0]), ...p.plants.map(x => 'plant:' + x[0]), ...Object.keys(p.fish).map(id => 'fish:' + id)])];
         return `<p class="ps-intro">${L('물생활 경험에 맞는 세팅을 고르면 수조·장비·바닥재·수초·물고기가 한 번에 배치돼요. 적용 후 마음대로 바꿀 수 있고 ↶ 로 되돌릴 수 있어요.', 'Pick a level and the tank, gear, substrate, plants and fish are set up in one go. Change anything afterwards, or ↶ to undo.', '経験に合わせて選ぶと、水槽・機材・底床・水草・魚が一度に配置されます。適用後も自由に変更でき、↶ で元に戻せます。')}</p>
-          <div class="ps-groups">
-            <button type="button" class="btn btn-sm ${presetGroup === 'fish' ? 'btn-teal active' : ''}" data-preset-group="fish">🐟 ${L('물고기·수초항', 'Fish & plants', '魚・水草水槽')}</button>
-            <button type="button" class="btn btn-sm ${presetGroup === 'native' ? 'btn-teal active' : ''}" data-preset-group="native">🏞️ ${L('토종어항', 'Native fish', '在来魚水槽')}</button>
-            <button type="button" class="btn btn-sm ${presetGroup === 'biotope' ? 'btn-teal active' : ''}" data-preset-group="biotope">🌍 ${L('비오톱', 'Biotope', 'ビオトープ')}</button>
-            <button type="button" class="btn btn-sm ${presetGroup === 'turtle' ? 'btn-teal active' : ''}" data-preset-group="turtle">🐢 ${L('거북이항', 'Turtle tank', 'カメ水槽')}</button>
-          </div>
+          ${(() => { const cur = PRESET_GROUPS.find(g => g.id === presetGroup) || PRESET_GROUPS[0], n = (id) => SETUP_PRESETS.filter(p => (p.group || 'fish') === id).length, unit = L('개', '', '件');
+            return `<div class="ps-groups">
+            <button type="button" class="ps-combo-btn" data-ps-combo aria-haspopup="listbox" aria-expanded="false">${cur.icon} ${loc(cur.name)}<small>${n(cur.id)}${unit}</small><span class="ps-caret">▾</span></button>
+            <div class="ps-combo-list" role="listbox">${PRESET_GROUPS.map(g => `<button type="button" role="option" aria-selected="${g.id === cur.id}" class="ps-combo-opt ${g.id === cur.id ? 'active' : ''}" data-preset-group="${g.id}">${g.icon} ${loc(g.name)}<small>${n(g.id)}${unit}</small></button>`).join('')}</div>
+          </div>`; })()}
           ${presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
           <p class="ps-level-note">${[L('입문 → 고수로 갈수록 수질 적응력·먹이 반응·합사·번식·장비 요구가 까다로워져요.', 'From First to Advanced, water tolerance, feeding, tankmates, breeding and gear get more demanding.', '入門→上級になるほど水質適応・餌・混泳・繁殖・機材の要求が厳しくなります。'), L('물잡이 직후에도 잘 버티고 기본 사료에 빨리 적응하는 강한 어종', 'Tough fish that cope with a just-cycled tank and take ordinary food', '立ち上げ直後でも丈夫で、普通の餌にすぐ慣れる魚'), L('24~26°C 유지와 주기적인 부분 환수만 지키면 건강한 대중 어종', 'Popular fish that thrive with 24–26°C and regular partial water changes', '24〜26°Cと定期的な部分換水で元気に育つ定番魚'), L('약산성 연수 등 수질 조건, 까다로운 식성·영역 다툼을 다뤄야 하는 어종', 'Fish that need specific water, picky feeding or territory management', '弱酸性の軟水など水質条件、難しい食性や縄張りを扱う魚'), L('대형 수조·정교한 여과·RO수·생먹이·자연 번식 유도 등 깊은 노하우가 필요한 어종', 'Big tanks, precise filtration, RO water, live food and breeding know-how', '大型水槽・精密なろ過・RO水・生餌・繁殖誘導など深いノウハウが必要')][presetLevel]}</p>` : ''}
           ${presetGroup === 'native' ? `<div class="ps-legal">⚠️ ${L('멸종위기 야생생물과 포획 금지 기간·구역의 물고기는 잡거나 기를 수 없어요. 기르던 물고기는 하천에 풀어 주지 마세요.', 'Protected species, and fish from closed seasons or protected waters, may not be caught or kept. Never release kept fish into a river.', '絶滅危惧種や、禁漁期・保護区域の魚は捕ったり飼ったりできません。飼っていた魚を川に放さないでください。')} <a href="${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}article-native.html" target="_blank" rel="noopener" style="color: inherit; font-weight: 700;">${L('토종 민물고기 가이드', 'Native fish guide', '在来魚ガイド')} →</a></div>` : ''}
+          ${presetGroup === 'world' ? `<div class="ps-legal">🌏 ${L('다른 나라의 토종어로 꾸민 세팅이에요. 국내에서 정식으로 분양되는 개체만 들이고, 어떤 물고기도 하천이나 저수지에 풀어 주지 마세요.', 'Setups built from the native fish of other countries. Only buy fish legally sold where you live, and never release any fish into rivers or ponds.', '他の国の在来魚でつくったセットです。国内で正式に販売されている個体だけを迎え、どの魚も川や池に放さないでください。')}</div>` : ''}
           ${presetGroup === 'biotope' ? `<div class="ps-legal">🌍 ${L('한 지역의 자연 서식지를 본뜬 세팅이에요. 그 지역의 물고기·수초·바닥 재료만 골라 물색과 물살까지 맞췄어요.', 'Each setup copies one natural habitat: only fish, plants and floor materials from that region, with matching water colour and current.', '一つの地域の自然の生息地を再現したセットです。その地域の魚・水草・底の素材だけを選び、水の色や流れも合わせました。')}</div>` : ''}
           ${presetGroup === 'turtle' ? `<div class="ps-legal">⚠️ ${L('붉은귀거북·노랑배거북 등 붉은귀거북속 전종, 리버쿠터, 중국줄무늬목거북, 플로리다붉은배거북, 늑대거북·악어거북은 생태계교란 생물이라 새로 사거나 팔 수 없어요. 어떤 거북도 자연에 풀어 주면 안 돼요.', 'Rules differ by country. In the EU, pond sliders (Trachemys scripta, including red-eared sliders) are a listed invasive species, with restrictions on sale, keeping, breeding and release, and other places restrict sliders or snapping turtles too. Check your local rules before getting a turtle, and never release any turtle.', '日本ではアカミミガメは条件付特定外来生物です。今飼っている個体は飼い続けられますが、販売・購入・輸入・野外への放出は禁止されています。カミツキガメは特定外来生物で、飼育は原則として禁止です。どのカメも野外に放さないでください。')}</div>` : ''}
           ${list.map(p => {
@@ -17685,7 +17766,7 @@
           a.hreflang = state.lang;
         });
         document.documentElement.lang = state.lang;
-        document.getElementById('txtHomePreset').textContent = L('🎯 처음이라 막막하다면? 물고기·거북이항 입문~고수 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
+        document.getElementById('txtHomePreset').textContent = L('🎯 처음이라 막막하다면? 열대어·토종어·비오톱·거북이항 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
         document.getElementById('txtHomePresetGo').textContent = L('보기 ›', 'Open ›', '見る ›');
         document.getElementById('txtHomeList').textContent = L('🛒 이 수조에 필요한 준비물 목록 · 구매처 검색', '🛒 What this tank needs · find where to buy', '🛒 この水槽に必要なもの一覧・購入先を探す');
         document.getElementById('txtHomeListGo').textContent = L('보기 ›', 'Open ›', '見る ›');
@@ -19470,7 +19551,10 @@
           const a = e.target.closest('[data-preset-apply]');
           if (a) { const pid = a.dataset.presetApply; confirmReplace('tank', () => applySetupPreset(pid)); return; }
           const gb = e.target.closest('[data-preset-group]');
+          const cb = e.target.closest('[data-ps-combo]');
+          if (cb) { const w = cb.parentElement, o = !w.classList.contains('open'); w.classList.toggle('open', o); cb.setAttribute('aria-expanded', String(o)); return; }
           if (gb) { presetGroup = gb.dataset.presetGroup; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
+          { const w = document.querySelector('#presetBody .ps-groups.open'); if (w) { w.classList.remove('open'); w.querySelector('[data-ps-combo]')?.setAttribute('aria-expanded', 'false'); } }
           const lvb = e.target.closest('[data-preset-level]');
           if (lvb) { presetLevel = Number(lvb.dataset.presetLevel); document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
           if (e.target.closest('[data-preset-close]')) document.getElementById('presetModal').classList.remove('open');
