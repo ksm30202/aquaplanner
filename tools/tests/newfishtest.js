@@ -24,6 +24,6 @@ const IDS = ['tr_acei', 'tr_demasoni', 'tr_red_zebra', 'tr_pencilfish'];
   // guide pages and images
   for (const [lang, file] of [['ko', 'guide.html'], ['en', 'en/guide.html'], ['ja', 'ja/guide.html']]) { const g = fs.readFileSync(R + '/' + file, 'utf8');
     for (const id of IDS) { const a = g.indexOf(`<article class="card g" id="${id}"`); const card = a < 0 ? '' : g.slice(a, g.indexOf('</article>', a)); ok(`${lang} guide: ${id} has a card with care notes`, a > 0 && /data-cat="tropical"/.test(card) && (card.match(/<li>/g) || []).length >= 3 && !/undefined|None/.test(card)); }
-    ok(`${lang} guide: 113 tropical, 316 in all, 213 animals stated`, /data-cat="tropical">[^<]*<small>113</.test(g) && /data-cat="all">[^<]*<small>316</.test(g) && /213(종|種| animals)/.test(g) && !/210(종|種| animals)/.test(g) && (g.match(/class="card g"/g) || []).length === 316); }
+    { const G = require('./guidecount.js')(g); ok(`${lang} guide: tab counts and the stated number of animals match the cards (${G.all} cards, ${G.an} animals)`, G.ok && G.cnt('tropical') >= 113 && G.all >= 316); } }
   for (const id of IDS) { const f = R + '/img/' + id + '.jpg'; ok(`${id}: guide picture exists`, fs.existsSync(f) && fs.statSync(f).size > 4000); }
   console.log(Rs.filter(x => x.startsWith('FAIL')).join('\n')); console.log(`newfishtest pass=${Rs.filter(x => x.startsWith('PASS')).length} fail=${Rs.filter(x => x.startsWith('FAIL')).length}`); await b.close(); })();
