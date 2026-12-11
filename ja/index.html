@@ -1552,6 +1552,18 @@
     .find-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(34, 197, 94, 0.18); color: #86efac; }
     :root[data-theme="light"] .find-tag { color: #166534; }
     :root[data-theme="light"] .find-card canvas { background: #1d5a86; }
+    /* home intro: plain text about the tool, in the page itself so it reads without scripts */
+    .home-intro { margin: 18px 0 10px; padding: 14px 16px 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--text); font-size: 14.5px; line-height: 1.7; }
+    .home-intro h2 { font-size: 16.5px; margin: 16px 0 6px; color: var(--text); }
+    .home-intro h2:first-child { margin-top: 2px; }
+    .home-intro p, .home-intro li { color: var(--text); opacity: .9; }
+    .home-intro p { margin: 6px 0 10px; }
+    .home-intro ol, .home-intro ul { margin: 6px 0 10px; padding-left: 20px; }
+    .home-intro li { margin: 4px 0; }
+    .home-intro a { color: var(--accent); }
+    .home-intro details { border-top: 1px solid var(--border); padding: 8px 0; }
+    .home-intro summary { cursor: pointer; font-weight: 700; }
+    .home-intro details p { margin: 6px 0 2px; }
     .care-card { border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; background: rgba(13, 22, 40, 0.7); margin-bottom: 8px; font-size: 13px; color: #e2e8f0; }
     .care-card > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .care-card > summary::-webkit-details-marker { display: none; }
@@ -2397,7 +2409,7 @@
           <div class="brand-text">
             <h1 class="brand-title"><span id="txtBrandName">수조다</span><span id="txtBrandTitle" class="sr-only">어항·수조 시뮬레이터 – 레이아웃과 물고기 궁합 미리보기</span></h1>
             <div class="brand-meaning"><span id="txtBrandMeaning">어항 시뮬레이터</span><span id="txtBrandMeaning2" class="bm-more"> · 수조를 다 담다</span></div>
-            <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · {N}종 생물 · 질소 사이클 & 이끼 관리</div>
+            <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · 226종 생물 · 질소 사이클 & 이끼 관리</div>
           </div>
           <span class="app-topbar">
             <select id="selLang" class="lang-select lang-compact" aria-label="Language">
@@ -2535,6 +2547,48 @@
       <button id="btnHomeFind" type="button" class="ps-banner" data-find-open="1"><span id="txtHomeFind">🎣 탐어에서 잡은 물고기, 무슨 종일까?</span><b id="txtHomeFindGo">찾기 ›</b></button>
       <button id="btnHomePreset" type="button" class="ps-banner" data-preset-open="1"><span id="txtHomePreset">🎯 처음이라 막막하다면? 열대어·토종어·비오톱·거북이항 추천 세팅으로 시작해 보세요</span><b id="txtHomePresetGo">보기 ›</b></button>
 
+      <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
+        <h2 id="homeIntroTitle">スジョダはどんなツール？</h2>
+        <p>スジョダは、水槽を実際に立ち上げる前に画面の上で設計してみる無料の水槽シミュレーターです。水槽サイズと底床を選び、水草・流木・石を正面から見たとおりに配置して、飼いたい魚・エビ・カメを入れてみると、一緒に暮らせるか、水槽が受け止められる数か、機材が足りているかをすぐに教えてくれます。熱帯魚113種、韓国の在来淡水魚64種、海外の在来魚19種、エビ・ザリガニ・貝20種など生き物226種と水草81種を収録し、会員登録なしでブラウザからすぐに使えます。</p>
+        <p>子どもと小川で捕まえてきた魚からアクアリウムを始め、水槽が4本に増えた運営者が、立ち上げのたびに悩んでいたことを水を入れる前に解決しようと作りました。数値と案内は、自分で水槽を運営しながら調べて経験したことを、FishBase・GBIF・韓国国立生物資源館などの公開資料と照らし合わせてまとめています。</p>
+
+        <h2>使い方</h2>
+        <ol>
+          <li><b>水槽と底床を選ぶ</b> — 30cmキューブから90cm・120cm水槽まで選ぶと、実際に入る水量（実水量）を計算します。底床の厚みや傾斜も決められます。</li>
+          <li><b>レイアウトを作る</b> — 水草・流木・石をドラッグで置き、回転や大きさの変更ができます。自分の水槽の写真を下絵にしてなぞることもできます。</li>
+          <li><b>機材を選ぶ</b> — ろ過器、ヒーターや冷却ファン、照明、エアポンプ、CO₂を順に選ぶと、循環回数や水温、台の中の電源タップの配線まで描いて見せます。</li>
+          <li><b>生き物を入れる</b> — 魚を入れるたびに水温・pHが合うか、食べたりいじめたりしないか、収容率を超えていないかを確認します。</li>
+          <li><b>時間を進める</b> — シミュレーションをオンにして時間を早送りすると、立ち上げの過程やコケ、餌や換水による水質の変化を前もって見られます。</li>
+        </ol>
+
+        <h2>何をもとに計算していますか</h2>
+        <ul>
+          <li><b>混泳の相性</b>：種ごとの飼育水温・pHの範囲が重なるか、口と体の大きさの差で食べられるおそれがあるか、ひれをかじる習性があるかを見ます。</li>
+          <li><b>収容率</b>：成魚の体の大きさと排泄量をもとに、水槽の実水量とろ過能力に対してどれだけ埋まっているかを計算します。幼魚が育つと収容率がどう上がるかも示します。</li>
+          <li><b>ろ過と酸素</b>：ろ過器の流量から1時間あたりの循環回数（一般に4～10回が目安）を求め、水温・水面の動き・エアレーションから溶存酸素を推定します。</li>
+          <li><b>立ち上げ</b>：アンモニアが亜硝酸を経て硝酸塩に変わる窒素サイクルを、バクテリアの成熟度に応じてシミュレーションします。</li>
+          <li><b>電気代</b>：機材ごとの消費電力と1日の使用時間、室温によるヒーターの稼働率から、1か月の電力量と料金を推定します。</li>
+        </ul>
+        <p>結果はすべて、一般に知られている飼育情報にもとづく参考用の推定値です。実際の水槽は水道水の性質や個体の状態、管理の習慣によって変わるため、水質測定と合わせて判断してください。</p>
+
+        <h2>はじめての方はこの記事から</h2>
+        <ul class="intro-links">
+          <li><a href="ja/article-start.html">はじめての水槽：準備するものと立ち上げの順番</a></li>
+          <li><a href="ja/article-cycle.html">水づくりと窒素サイクル：最初の魚を入れる前に</a></li>
+          <li><a href="ja/article-tank-size.html">水槽サイズ別の魚の数</a></li>
+          <li><a href="ja/article-compat.html">混泳の相性チェック：見るべき5つのポイント</a></li>
+          <li><a href="ja/article-filter.html">ろ過器とエアポンプの選び方：循環回数で計算する</a></li>
+          <li><a href="ja/article-native.html">在来淡水魚の採集と飼育：小川から水槽まで</a></li>
+        </ul>
+        <p>生き物ごとの適温・pH・成魚の大きさと飼育のポイントは<a href="ja/guide.html">生き物・水草図鑑</a>に、水槽の管理方法は<a href="ja/articles.html">水槽ガイド</a>にまとめています。</p>
+
+        <h2>よくある質問</h2>
+        <details><summary>作った水槽はどこに保存されますか？</summary><p>このブラウザの中だけに保存され、サーバーには送りません。別の端末に移すには、メニューのバックアップ保存でファイルをダウンロードするか、共有リンクを作って開いてください。</p></details>
+        <details><summary>本当に無料ですか？</summary><p>はい。すべての機能を会員登録なしで無料で使えます。サイト運営のため、一部のページに広告が表示されることがあります。</p></details>
+        <details><summary>計算結果が実際の水槽と違う場合は？</summary><p>シミュレーターの値は出発点として使い、実際の水槽では水質検査の結果を優先してください。誤りを見つけたら<a href="ja/about.html">紹介・お問い合わせ</a>のメールで教えていただければ、確認して直します。</p></details>
+        <details><summary>自分で捕まえた在来魚も入れられますか？</summary><p>はい。韓国の在来淡水魚64種を収録しており、「採集した魚をさがす」で形・模様・水系を選んで種を絞り込めます。絶滅危惧種は許可なく捕獲・飼育できないので、似た保護種の注意を必ず確認してください。</p></details>
+      </section>
+
       <div class="ad-slot" data-ad-key="home" hidden></div>
     </section>
 
@@ -2559,7 +2613,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r252</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r253</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2718,7 +2772,7 @@
           <span id="kpiDoSub" class="kpi-sub">산소 양호 · 이끼 8%</span>
         </div>
         <div class="kpi-card">
-          <span id="lblKpiStock" class="kpi-label">생물 수용률 ({N}종 도감)</span>
+          <span id="lblKpiStock" class="kpi-label">생물 수용률 (226종 도감)</span>
           <span id="kpiStock" class="kpi-val">22% (10마리)</span>
           <span id="kpiStockSub" class="kpi-sub">여유로운 생태 밀도</span>
         </div>
@@ -2753,7 +2807,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r252';
+    window.APP_VERSION = '2026.12.02-r253';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}

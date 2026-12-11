@@ -1552,6 +1552,18 @@
     .find-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(34, 197, 94, 0.18); color: #86efac; }
     :root[data-theme="light"] .find-tag { color: #166534; }
     :root[data-theme="light"] .find-card canvas { background: #1d5a86; }
+    /* home intro: plain text about the tool, in the page itself so it reads without scripts */
+    .home-intro { margin: 18px 0 10px; padding: 14px 16px 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--text); font-size: 14.5px; line-height: 1.7; }
+    .home-intro h2 { font-size: 16.5px; margin: 16px 0 6px; color: var(--text); }
+    .home-intro h2:first-child { margin-top: 2px; }
+    .home-intro p, .home-intro li { color: var(--text); opacity: .9; }
+    .home-intro p { margin: 6px 0 10px; }
+    .home-intro ol, .home-intro ul { margin: 6px 0 10px; padding-left: 20px; }
+    .home-intro li { margin: 4px 0; }
+    .home-intro a { color: var(--accent); }
+    .home-intro details { border-top: 1px solid var(--border); padding: 8px 0; }
+    .home-intro summary { cursor: pointer; font-weight: 700; }
+    .home-intro details p { margin: 6px 0 2px; }
     .care-card { border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; background: rgba(13, 22, 40, 0.7); margin-bottom: 8px; font-size: 13px; color: #e2e8f0; }
     .care-card > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .care-card > summary::-webkit-details-marker { display: none; }
@@ -2397,7 +2409,7 @@
           <div class="brand-text">
             <h1 class="brand-title"><span id="txtBrandName">수조다</span><span id="txtBrandTitle" class="sr-only">어항·수조 시뮬레이터 – 레이아웃과 물고기 궁합 미리보기</span></h1>
             <div class="brand-meaning"><span id="txtBrandMeaning">어항 시뮬레이터</span><span id="txtBrandMeaning2" class="bm-more"> · 수조를 다 담다</span></div>
-            <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · {N}종 생물 · 질소 사이클 & 이끼 관리</div>
+            <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · 226종 생물 · 질소 사이클 & 이끼 관리</div>
           </div>
           <span class="app-topbar">
             <select id="selLang" class="lang-select lang-compact" aria-label="Language">
@@ -2535,6 +2547,48 @@
       <button id="btnHomeFind" type="button" class="ps-banner" data-find-open="1"><span id="txtHomeFind">🎣 탐어에서 잡은 물고기, 무슨 종일까?</span><b id="txtHomeFindGo">찾기 ›</b></button>
       <button id="btnHomePreset" type="button" class="ps-banner" data-preset-open="1"><span id="txtHomePreset">🎯 처음이라 막막하다면? 열대어·토종어·비오톱·거북이항 추천 세팅으로 시작해 보세요</span><b id="txtHomePresetGo">보기 ›</b></button>
 
+      <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
+        <h2 id="homeIntroTitle">What is Sujoda?</h2>
+        <p>Sujoda is a free aquarium simulator for planning a tank on screen before you set it up for real. Pick a tank size and substrate, place plants, driftwood and stones as seen from the front, then add the fish, shrimp or turtles you want to keep. It tells you right away whether they can live together, whether the tank can hold that many, and whether your equipment is enough. It covers 226 animals — 113 tropical fish, 64 Korean native freshwater fish, 19 native fish from other countries, 20 shrimp, crayfish and snails and more — plus 81 aquarium plants, and it runs in your browser with no sign-up.</p>
+        <p>It was made by a hobbyist whose fishkeeping began with fish caught in a creek with their child and has since grown to four tanks, to work out the questions that come up with every new setup before any water goes in. The numbers and advice come from that hands-on experience, checked against public sources such as FishBase, GBIF and Korea's National Institute of Biological Resources.</p>
+
+        <h2>How to use it</h2>
+        <ol>
+          <li><b>Choose the tank and substrate</b> — from a 30 cm cube to 90 and 120 cm tanks; it works out how much water the tank actually holds, and you can set substrate depth and slope.</li>
+          <li><b>Build the layout</b> — drag plants, driftwood and stones into place, rotate and resize them. You can also trace over a photo of your own tank.</li>
+          <li><b>Pick the equipment</b> — choose the filter, heater or cooling fan, light, air pump and CO₂ step by step; it shows turnover, temperature and even the power strip wiring inside the stand.</li>
+          <li><b>Add livestock</b> — each time you add a fish it checks temperature and pH, whether anything will eat or harass it, and whether the tank is overstocked.</li>
+          <li><b>Run time forward</b> — turn on the simulation and speed up time to watch the tank cycle, algae appear and water quality change with feeding and water changes.</li>
+        </ol>
+
+        <h2>What the numbers are based on</h2>
+        <ul>
+          <li><b>Compatibility</b>: whether each species' aquarium temperature and pH ranges overlap, whether mouth and body size mean one could eat another, and whether any are fin-nippers.</li>
+          <li><b>Stocking level</b>: adult body size and waste output against the tank's real water volume and filter capacity, including how the level rises as young fish grow.</li>
+          <li><b>Filtration and oxygen</b>: turnover per hour from filter flow (4–10 times is the usual advice), and dissolved oxygen estimated from temperature, surface movement and air pumps.</li>
+          <li><b>Cycling</b>: the nitrogen cycle from ammonia through nitrite to nitrate, driven by how mature the bacteria are.</li>
+          <li><b>Electricity</b>: each device's wattage and daily hours, with heater duty depending on room temperature, give a monthly estimate.</li>
+        </ul>
+        <p>All results are estimates based on commonly known care information. Real tanks vary with tap water, the animals' condition and your routine, so use them alongside water tests.</p>
+
+        <h2>New to fishkeeping? Start here</h2>
+        <ul class="intro-links">
+          <li><a href="en/article-start.html">Starting your first aquarium: what to buy and in what order</a></li>
+          <li><a href="en/article-cycle.html">Cycling and the nitrogen cycle: before your first fish</a></li>
+          <li><a href="en/article-tank-size.html">How many fish for each tank size</a></li>
+          <li><a href="en/article-compat.html">Checking compatibility: five things to look at</a></li>
+          <li><a href="en/article-filter.html">Choosing filters and air pumps by turnover</a></li>
+          <li><a href="en/article-native.html">Catching and keeping native freshwater fish</a></li>
+        </ul>
+        <p>Temperature, pH, adult size and care notes for every species are in the <a href="en/guide.html">species &amp; plant guide</a>, and tank care is covered in the <a href="en/articles.html">aquarium guides</a>.</p>
+
+        <h2>Frequently asked questions</h2>
+        <details><summary>Where is my tank saved?</summary><p>Only in this browser; nothing is sent to a server. To move it to another device, download a backup file from the menu or open a share link.</p></details>
+        <details><summary>Is it really free?</summary><p>Yes. Every feature is free with no sign-up. Some pages may show ads to keep the site running.</p></details>
+        <details><summary>What if the results differ from my real tank?</summary><p>Treat the simulator as a starting point and trust your water tests first. If you spot a mistake, let us know by email from the <a href="en/about.html">About</a> page and we will check and fix it.</p></details>
+        <details><summary>Can I add fish I caught myself?</summary><p>Yes. It includes 64 Korean native freshwater fish, and "Which fish did I catch?" narrows them down by shape, markings and river. Endangered species may not be caught or kept without a permit, so always check the look-alike protected species warning.</p></details>
+      </section>
+
       <div class="ad-slot" data-ad-key="home" hidden></div>
     </section>
 
@@ -2559,7 +2613,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r252</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r253</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2718,7 +2772,7 @@
           <span id="kpiDoSub" class="kpi-sub">산소 양호 · 이끼 8%</span>
         </div>
         <div class="kpi-card">
-          <span id="lblKpiStock" class="kpi-label">생물 수용률 ({N}종 도감)</span>
+          <span id="lblKpiStock" class="kpi-label">생물 수용률 (226종 도감)</span>
           <span id="kpiStock" class="kpi-val">22% (10마리)</span>
           <span id="kpiStockSub" class="kpi-sub">여유로운 생태 밀도</span>
         </div>
@@ -2753,7 +2807,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r252';
+    window.APP_VERSION = '2026.12.02-r253';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}

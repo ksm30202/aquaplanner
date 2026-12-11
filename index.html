@@ -1551,6 +1551,18 @@
     .find-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(34, 197, 94, 0.18); color: #86efac; }
     :root[data-theme="light"] .find-tag { color: #166534; }
     :root[data-theme="light"] .find-card canvas { background: #1d5a86; }
+    /* home intro: plain text about the tool, in the page itself so it reads without scripts */
+    .home-intro { margin: 18px 0 10px; padding: 14px 16px 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--text); font-size: 14.5px; line-height: 1.7; }
+    .home-intro h2 { font-size: 16.5px; margin: 16px 0 6px; color: var(--text); }
+    .home-intro h2:first-child { margin-top: 2px; }
+    .home-intro p, .home-intro li { color: var(--text); opacity: .9; }
+    .home-intro p { margin: 6px 0 10px; }
+    .home-intro ol, .home-intro ul { margin: 6px 0 10px; padding-left: 20px; }
+    .home-intro li { margin: 4px 0; }
+    .home-intro a { color: var(--accent); }
+    .home-intro details { border-top: 1px solid var(--border); padding: 8px 0; }
+    .home-intro summary { cursor: pointer; font-weight: 700; }
+    .home-intro details p { margin: 6px 0 2px; }
     .care-card { border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; background: rgba(13, 22, 40, 0.7); margin-bottom: 8px; font-size: 13px; color: #e2e8f0; }
     .care-card > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .care-card > summary::-webkit-details-marker { display: none; }
@@ -2396,7 +2408,7 @@
           <div class="brand-text">
             <h1 class="brand-title"><span id="txtBrandName">수조다</span><span id="txtBrandTitle" class="sr-only">어항·수조 시뮬레이터 – 레이아웃과 물고기 궁합 미리보기</span></h1>
             <div class="brand-meaning"><span id="txtBrandMeaning">어항 시뮬레이터</span><span id="txtBrandMeaning2" class="bm-more"> · 수조를 다 담다</span></div>
-            <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · {N}종 생물 · 질소 사이클 & 이끼 관리</div>
+            <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · 226종 생물 · 질소 사이클 & 이끼 관리</div>
           </div>
           <span class="app-topbar">
             <select id="selLang" class="lang-select lang-compact" aria-label="Language">
@@ -2534,6 +2546,48 @@
       <button id="btnHomeFind" type="button" class="ps-banner" data-find-open="1"><span id="txtHomeFind">🎣 탐어에서 잡은 물고기, 무슨 종일까?</span><b id="txtHomeFindGo">찾기 ›</b></button>
       <button id="btnHomePreset" type="button" class="ps-banner" data-preset-open="1"><span id="txtHomePreset">🎯 처음이라 막막하다면? 열대어·토종어·비오톱·거북이항 추천 세팅으로 시작해 보세요</span><b id="txtHomePresetGo">보기 ›</b></button>
 
+      <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
+        <h2 id="homeIntroTitle">수조다는 어떤 도구인가요</h2>
+        <p>수조다는 어항을 실제로 꾸미기 전에 화면에서 먼저 설계해 보는 무료 어항 시뮬레이터입니다. 수조 크기와 바닥재를 고르고, 수초·유목·돌을 정면에서 본 모습 그대로 배치한 뒤, 기르고 싶은 물고기·새우·거북이를 넣어 보면 함께 살 수 있는지, 수조가 감당할 수 있는 마릿수인지, 장비가 충분한지를 바로 알려 줍니다. 열대어 113종, 한국 토종 민물고기 64종, 해외 토종어 19종, 새우·가재·달팽이 20종 등 생물 226종과 수초 81종이 들어 있고, 회원가입 없이 브라우저에서 바로 쓸 수 있습니다.</p>
+        <p>아이와 냇가에서 잡아 온 물고기로 물생활을 시작해 어항이 네 개로 늘어난 운영자가, 세팅할 때마다 하던 고민을 물을 붓기 전에 풀어 보려고 만들었습니다. 사이트의 수치와 안내는 직접 어항을 꾸려 오며 찾아보고 겪은 것과 FishBase·GBIF·국립생물자원관 같은 공개 자료를 대조해 정리하고 있습니다.</p>
+
+        <h2>이렇게 쓰면 돼요</h2>
+        <ol>
+          <li><b>수조와 바닥재 고르기</b> — 30큐브부터 3자·4자 어항까지 크기를 고르면 실제로 물이 들어가는 양(실수량)을 계산합니다. 바닥재 두께와 경사도 정할 수 있어요.</li>
+          <li><b>레이아웃 꾸미기</b> — 수초와 유목, 돌을 끌어다 놓고 돌리거나 크기를 바꿉니다. 내 어항 사진을 밑그림으로 깔고 그 위에 따라 그릴 수도 있어요.</li>
+          <li><b>장비 고르기</b> — 여과기, 히터나 냉각팬, 조명, 기포기, CO₂를 단계별로 고르면 순환 횟수와 수온, 받침대 안 멀티탭 배선까지 그려서 보여 줍니다.</li>
+          <li><b>생물 넣기</b> — 물고기를 넣을 때마다 수온·pH가 맞는지, 서로 잡아먹거나 괴롭히지 않는지, 수용률이 넘치지 않는지 확인합니다.</li>
+          <li><b>시간 돌려 보기</b> — 시뮬레이션을 켜고 시간을 빠르게 돌리면 물잡이 과정과 이끼, 먹이와 환수에 따른 수질 변화를 미리 볼 수 있어요.</li>
+        </ol>
+
+        <h2>무엇을 기준으로 계산하나요</h2>
+        <ul>
+          <li><b>합사 궁합</b>: 종마다 수조에서 기르는 기준의 수온·pH 범위가 서로 겹치는지, 입 크기와 몸 크기 차이로 잡아먹힐 수 있는지, 지느러미를 뜯는 습성이 있는지를 봅니다.</li>
+          <li><b>수용률</b>: 다 자란 몸 크기와 배설량을 바탕으로 수조의 실수량과 여과 능력에 비해 얼마나 찼는지 계산합니다. 어린 개체가 자라면 수용률이 어떻게 오르는지도 알려 줘요.</li>
+          <li><b>여과와 산소</b>: 여과기 유량으로 시간당 순환 횟수(일반적으로 4~10회 권장)를 구하고, 수온·수면 움직임·기포기로 용존산소를 추정합니다.</li>
+          <li><b>물잡이</b>: 암모니아가 아질산을 거쳐 질산염으로 바뀌는 질소 사이클을 박테리아 성숙도에 따라 시뮬레이션합니다.</li>
+          <li><b>전기세</b>: 장비별 소비 전력과 하루 사용 시간, 실내 온도에 따른 히터 가동률로 한 달 전력량과 요금을 추정합니다.</li>
+        </ul>
+        <p>모든 결과는 일반적으로 알려진 사육 정보를 바탕으로 한 참고용 추정치입니다. 실제 어항은 수돗물 성질과 개체 상태, 관리 습관에 따라 달라지므로 수질 측정과 함께 판단해 주세요.</p>
+
+        <h2>처음이라면 이 글부터</h2>
+        <ul class="intro-links">
+          <li><a href="article-start.html">어항 처음 시작하기: 준비물과 세팅 순서</a></li>
+          <li><a href="article-cycle.html">물잡이와 질소 사이클: 첫 물고기를 넣기 전에</a></li>
+          <li><a href="article-tank-size.html">어항 크기별 물고기 마릿수</a></li>
+          <li><a href="article-compat.html">합사 궁합 체크: 함께 기를 수 있는지 보는 다섯 가지</a></li>
+          <li><a href="article-filter.html">여과기와 기포기 고르기: 순환 횟수로 계산하는 법</a></li>
+          <li><a href="article-native.html">토종 민물고기 채집과 기르기: 탐어에서 어항까지</a></li>
+        </ul>
+        <p>생물마다의 적정 수온·pH·다 자란 크기와 사육 포인트는 <a href="guide.html">생물·수초 도감</a>에, 어항 관리 방법은 <a href="articles.html">어항 가이드</a>에 정리해 두었습니다.</p>
+
+        <h2>자주 묻는 질문</h2>
+        <details><summary>꾸민 어항은 어디에 저장되나요?</summary><p>이 브라우저 안에만 저장되고 서버로 보내지 않습니다. 다른 기기로 옮기려면 메뉴의 백업 저장으로 파일을 내려받거나, 세팅 공유 링크를 만들어 열면 됩니다.</p></details>
+        <details><summary>정말 무료인가요?</summary><p>네. 모든 기능을 회원가입 없이 무료로 쓸 수 있습니다. 사이트 운영을 위해 일부 페이지에 광고가 표시될 수 있습니다.</p></details>
+        <details><summary>계산 결과가 실제 어항과 다르면 어떻게 하나요?</summary><p>시뮬레이터의 값은 출발점으로 쓰고, 실제 어항에서는 수질 검사 결과를 우선해 주세요. 틀린 정보를 발견하면 <a href="about.html">소개·문의</a>의 이메일로 알려 주시면 확인해서 고칩니다.</p></details>
+        <details><summary>잡아 온 토종어도 넣어 볼 수 있나요?</summary><p>네. 한국 토종 민물고기 64종이 들어 있고, '채집한 물고기 찾기'로 모양·무늬·수계를 골라 종을 좁혀 볼 수 있습니다. 멸종위기종은 허가 없이 잡거나 기를 수 없으니 닮은 보호종 경고를 꼭 확인해 주세요.</p></details>
+      </section>
+
       <div class="ad-slot" data-ad-key="home" hidden></div>
     </section>
 
@@ -2558,7 +2612,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r252</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r253</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2717,7 +2771,7 @@
           <span id="kpiDoSub" class="kpi-sub">산소 양호 · 이끼 8%</span>
         </div>
         <div class="kpi-card">
-          <span id="lblKpiStock" class="kpi-label">생물 수용률 ({N}종 도감)</span>
+          <span id="lblKpiStock" class="kpi-label">생물 수용률 (226종 도감)</span>
           <span id="kpiStock" class="kpi-val">22% (10마리)</span>
           <span id="kpiStockSub" class="kpi-sub">여유로운 생태 밀도</span>
         </div>
@@ -2752,7 +2806,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r252';
+    window.APP_VERSION = '2026.12.02-r253';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
