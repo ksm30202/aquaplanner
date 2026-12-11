@@ -11,9 +11,9 @@ for(const [lv,n] of [[1,2],[2,3],[3,3],[4,4],[0,12]]){await p.locator(`[data-pre
  const r=await p.evaluate(()=>({cards:document.querySelectorAll('#presetModal .ps-card').length,levels:[...new Set([...document.querySelectorAll('#presetModal .ps-level')].map(e=>e.textContent.trim().split(' ').pop()))],note:document.querySelector('.ps-level-note')?.textContent||''}));
  ok(`P2 level ${lv}: ${n} cards, one level, description`,r.cards===n&&(lv===0||r.levels.length===1)&&r.note.length>10,JSON.stringify(r));}
 // turtle group unaffected
-await p.locator('[data-preset-group="turtle"]').click();await p.waitForTimeout(120);
+await p.locator('[data-ps-combo]').click();await p.waitForTimeout(120);await p.locator('.ps-combo-opt[data-preset-group="turtle"]').click();await p.waitForTimeout(120);
 ok('P3 turtle tab: 4 turtle setups, no level filter',await p.evaluate(()=>document.querySelectorAll('#presetModal .ps-card').length===4&&!document.querySelector('[data-preset-level]')));
-await p.locator('[data-preset-group="fish"]').click();await p.waitForTimeout(120);
+await p.locator('[data-ps-combo]').click();await p.waitForTimeout(120);await p.locator('.ps-combo-opt[data-preset-group="fish"]').click();await p.waitForTimeout(120);
 const ids=await p.evaluate(()=>[...document.querySelectorAll('[data-preset-apply]')].map(b=>b.dataset.presetApply));
 for(const id of ids){
  await p.evaluate(()=>{if(!document.getElementById('presetModal').classList.contains('open')){document.querySelector('[data-start="fish"]')?.click()||document.querySelector('[data-preset-open]').click();}});await p.waitForTimeout(200);

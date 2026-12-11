@@ -8,6 +8,10 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
     const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto('file://' + path.join(ROOT, 'index.html') + '?lang=' + lang); await p.waitForTimeout(1300);
     await p.click('[data-ex="presets"]'); await p.waitForTimeout(500);
+    // categories are picked the way a person does: open the dropdown, then tap an option; the list closes and the button shows the pick
+    const pick = async (g) => { await p.click('[data-ps-combo]'); await p.waitForTimeout(150); await p.click(`.ps-combo-opt[data-preset-group="${g}"]`); await p.waitForTimeout(250);
+      const st = await p.evaluate((g) => ({ open: document.querySelector('.ps-groups').classList.contains('open'), label: document.querySelector('[data-ps-combo]').textContent, act: document.querySelector('.ps-combo-opt.active')?.dataset.presetGroup }), g);
+      ok(!st.open && st.act === g, `${lang}: picking ${g} in the dropdown closes it and marks ${g} (${JSON.stringify(st)})`); };
     const totals = await p.evaluate(() => { const o = {}; window.__PRE.forEach(x => { const g = x.group || 'fish'; o[g] = (o[g] || 0) + 1; }); return o; });
     const cards = () => p.evaluate(() => [...document.querySelectorAll('#presetBody [data-preset-apply]')].map(b => b.dataset.presetApply));
     const stars = () => p.evaluate(() => [...document.querySelectorAll('#presetBody [data-preset-apply]')].map(b => window.__PRE.find(x => x.id === b.dataset.presetApply).stars));
@@ -15,13 +19,13 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
     for (const lv of [1, 2, 3, 4, 0]) {
       await p.click(`[data-preset-level="${lv}"]`); await p.waitForTimeout(250);
       const st = await stars(); ok(st.length > 0 && st.every(s => !lv || s === lv), `${lang}: level ${lv} shows only that level (${st.join('')})`);
-      for (const g of ['native', 'biotope', 'turtle']) {
-        await p.click(`[data-preset-group="${g}"]`); await p.waitForTimeout(250);
+      for (const g of ['native', 'world', 'biotope', 'turtle']) {
+        await pick(g);
         const n = (await cards()).length;
         ok(n === totals[g] && n > 0, `${lang}: after level ${lv}, the ${g} tab lists all its ${totals[g]} setups (got ${n})`);
         ok(await p.evaluate(() => !document.querySelector('#presetBody .ps-levels')), `${lang}: the ${g} tab has no level buttons`);
       }
-      await p.click('[data-preset-group="fish"]'); await p.waitForTimeout(250);
+      await pick('fish');
       const back = await stars(); const active = await p.evaluate(() => document.querySelector('#presetBody [data-preset-level].active, #presetBody [data-preset-level].btn-teal')?.dataset.presetLevel);
       ok(back.every(s => !lv || s === lv) && String(active) === String(lv), `${lang}: back on the fish tab the level ${lv} is still picked (${active})`);
     }

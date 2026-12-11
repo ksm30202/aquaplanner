@@ -19,5 +19,5 @@ timeout 600 node sweep.js $S/nvroot > out/nvroot_sweep.txt 2>&1
 run $S swim nvtest
 run $S/nvroot swim
 tp=0; tf=0
-for f in out/*.txt; do p=$(grep -c "^PASS" $f); x=$(grep -c "^FAIL\|^ERR\|Error:" $f); tp=$((tp+p)); tf=$((tf+x)); if [ "$x" != "0" ] || [ "$p" = "0" ]; then echo "== $(basename $f .txt) pass=$p fail=$x"; grep "^FAIL\|^ERR\|Error:" $f | cut -c1-260; fi; done
+for f in out/*.txt; do p=$(grep -c "^PASS" $f); x=$(grep -c "^FAIL\|^ERR\|Error:\|^Node.js v" $f); tp=$((tp+p)); tf=$((tf+x)); if [ "$x" != "0" ] || [ "$p" = "0" ]; then echo "== $(basename $f .txt) pass=$p fail=$x"; grep "^FAIL\|^ERR\|Error:\|^Node.js v" $f | cut -c1-260; fi; done
 echo "TOTAL pass=$tp fail=$tf"
