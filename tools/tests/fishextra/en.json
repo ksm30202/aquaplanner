@@ -1,0 +1,290 @@
+{
+ "tr_neon": {
+  "life": "In a tank they usually live 3–5 years, and some live longer in a tank with stable water. Most fish on sale are bred on farms in Southeast Asia and Europe. They scatter their eggs among plants, but the eggs and newly hatched fry are sensitive to light and need very soft, acidic water, so fry almost never grow up in a community tank.",
+  "mistakes": [
+   "They are often bought together with coin-sized young angelfish, and as the angelfish grow they pick off the neons one by one. Choose tank mates by their adult size.",
+   "Rather than buying a few at a time on several trips, bring the whole group home at once from the same shop tank. They will shoal better, and there are fewer chances of bringing in new diseases.",
+   "Keeping the water at 28°C or above for long periods makes them more active but tends to shorten their lives. If it suits the other animals in the tank, around 23–25°C is comfortable."
+  ]
+ },
+ "tr_cardinal": {
+  "life": "With good care they live around 3–5 years. Farmed fish are becoming more common, but many are still collected in the wild, so their condition just after import varies a lot. Breeding them in a tank is difficult: they need very soft water and dim surroundings, and the parents eat the eggs, so you will rarely see fry in an ordinary tank.",
+  "mistakes": [
+   "Some keepers treat them exactly like neon tetras and keep the water cool. Cardinals like warm water, so it is best to keep it at 24°C or above even in winter.",
+   "Limestone, coral sand and other rocks and substrates that harden the water push up pH and hardness, and the fish lose colour. For decorative stones, choose ones that do not fizz when you put a drop of vinegar on them.",
+   "Strong light on their first day can startle them into bumping into things or hiding. Leave the light off on day one and switch it on from the next day."
+  ]
+ },
+ "tr_guppy": {
+  "life": "They usually live 2–3 years. They are livebearers that give birth to young instead of laying eggs. Pregnancy lasts about four weeks, and the number of young in one brood ranges from a few to nearly 50, depending on the size of the mother. In a pregnant female, the dark spot at the rear of the belly (the gravid spot) grows larger and the belly looks boxy.",
+  "mistakes": [
+   "Shutting a female close to giving birth in a cramped breeding box for days can stress her so much that she fails to deliver properly. Use a breeding box only briefly, right before birth, or better, give the fry dense plants to hide in.",
+   "In a planted tank where aquasoil has made the water slightly acidic, they tend to clamp their tails and look listless. They are healthiest in water at around pH 7.",
+   "New guppies put straight into your existing tank often bring disease with them. If you can, watch them separately for 1–2 weeks before adding them."
+  ]
+ },
+ "tr_cory_panda": {
+  "life": "A long-lived fish for its size: with good care some live more than 10 years. When breeding, the male forms a T shape in front of the female's head, and the female holds a few eggs at a time between her pelvic fins before sticking them to the glass or a leaf. They often spawn after a generous water change with cooler water.",
+  "mistakes": [
+   "Kept with fish that need 28°C or more, such as discus or German blue rams, panda corydoras are too warm. For a warm tank, Sterbai corydoras are a better fit.",
+   "Their bodies are covered in hard bony plates instead of scales, which makes them sensitive to medication and salt. When using white spot treatments and similar, follow the label's dose for 'sensitive species' or treat them in a separate tank.",
+   "When stressed, they release a mildly toxic substance from their bodies. Leaving several in a small bag or container for a long time can harm them and any fish in with them."
+  ]
+ },
+ "tr_cory_sterbai": {
+  "life": "A long-lived corydoras; it is common for them to live more than 10 years. They breed the same way as other corydoras: the female holds eggs between her pelvic fins and sticks them one by one to the glass and leaves. When fully grown, the front spines of the pectoral fins turn orange, which sets them apart from other spotted corydoras.",
+  "mistakes": [
+   "If you make up a group of six by mixing them with other corydoras, they tend to keep to their own kind. Keeping six or more Sterbai alone gives you a more natural group.",
+   "In tanks where fish eat a lot of food higher up, such as a discus tank, food may never reach the bottom and they can go hungry. Add sinking food separately just after lights-out.",
+   "In warm water there is less dissolved oxygen, and they dash up to the surface more often. Ripple the surface with the filter outlet or add aeration."
+  ]
+ },
+ "tr_otocinclus": {
+  "life": "They live around 3–5 years in a tank. Most are still collected in the wild, so the first few weeks of settling in decide how long they live. Breeding in a tank is rare, but when conditions are right they may stick small eggs one at a time to the glass or leaves.",
+  "mistakes": [
+   "They like clean, well-oxygenated water. When summer water goes above 28°C, or the surface is covered and oxygen runs low, they are the first to struggle.",
+   "Kept with large algae eaters such as bristlenose plecos, they lose the algae and tablets to the bigger fish and go hungry. Put food in several places.",
+   "They are sensitive to medications containing copper and to salt treatments. If a tank needs treatment, move the otocinclus out first."
+  ]
+ },
+ "tr_betta": {
+  "life": "They usually live 2–4 years. Many have already grown for several months to nearly a year by the time they reach the shop, so the time they spend with you may feel shorter. When breeding, the male builds a bubble nest, carries the eggs the female lays into it with his mouth, and guards them alone. After spawning the male is likely to attack the female, so separate them straight away.",
+  "mistakes": [
+   "Leaving a mirror, or another male in a neighbouring tank, in view for a long time keeps him flaring and on edge until he is worn out. A short look is fine, but keep the view blocked the rest of the time.",
+   "Sharp artificial plants and rough decorations tear the long fins. Rub a stocking over the decorations and take out anything it snags on.",
+   "It is easy to assume several females will get along, but females also fight hard over rank. This is not advised unless you have a large tank with plenty of hiding places."
+  ]
+ },
+ "tr_platy": {
+  "life": "They usually live 3–4 years. In a pregnant female, the dark gravid spot at the rear of the belly darkens and the belly swells into a square shape. The fry swim as soon as they are born and can eat ordinary food crushed to powder, but adults eat them easily.",
+  "mistakes": [
+   "Kept with swordtails, which belong to the same genus, they interbreed. If you want to keep a variety's colour and shape, keep them apart.",
+   "If you want fry to survive, give them dense cover such as moss or floating plants. In a bare tank most fry will not survive.",
+   "Raising the temperature to 28°C or more because it is a tropical tank speeds up growth and breeding but shortens their lives. Platies stay healthy longest at around 22–25°C."
+  ]
+ },
+ "tr_zebra_danio": {
+  "life": "They live around 3–5 years. They scatter their eggs on the bottom and the parents eat them right away, so laying marbles or coarse gravel for the eggs to fall between makes them fairly easy to breed. Because they go through a stage when the body is transparent, they are also widely used in biology research under the name 'zebrafish'.",
+  "mistakes": [
+   "Kept in a group of only about three, they chase and pester other fish instead of each other. With six or more, they are busy chasing each other and pay less attention to other fish.",
+   "They like current and swim near the filter outlet, but that flow is hard on fish that like calm water, such as bettas and gouramis. Choose tank mates with flow in mind as well.",
+   "Long-finned varieties swim more slowly than the wild form and are more likely to have their fins nipped by other fish."
+  ]
+ },
+ "tr_angelfish": {
+  "life": "A long-lived fish; some live more than 10 years. A bonded pair cleans a broad leaf, stone or the glass, lays eggs in rows on it and guards them together. It is hard to tell males from females by their looks, so pairs usually form on their own when several are kept together.",
+  "mistakes": [
+   "It is common for parents to eat the eggs in the first few spawns. Do not give up straight away: keep watching, and after a few tries they often start guarding the eggs.",
+   "In a bare tank with nowhere to hide, they get scared and stand in a corner. Give them cover with tall plants or upright driftwood.",
+   "For the first few days after you bring them home, they often eat little. Adding lots of food out of worry only leaves leftovers to rot and spoil the water, so feed a little at a time and be patient."
+  ]
+ },
+ "tr_honey_gourami": {
+  "life": "They usually live 4–5 years. A breeding male builds a small bubble nest at the surface and guards the eggs and fry. Females are a pale silvery brown, so they are easy to tell from males. They are among the gentlest of the gouramis, which makes them good companions for small fish.",
+  "mistakes": [
+   "Gentle as they are, males chase each other. In a tank smaller than 60 cm, it is safer to keep one male with females.",
+   "If floating plants cover the surface completely, they struggle to come up for air. Always leave part of the surface open.",
+   "In shop tanks their colour is pale and easily disappointing, but once they settle in your tank and a few weeks pass, the male's honey colour deepens."
+  ]
+ },
+ "sh_cherry": {
+  "life": "They live only about 1–2 years, but when conditions are right they breed on their own and keep the colony going generation after generation. In a grown female, a yellow patch of developing eggs (the saddle) shows through on the back, and once these eggs move down under the abdomen she is carrying eggs.",
+  "mistakes": [
+   "Mixing red cherry with other colour forms of the same species, such as blue or yellow, makes the offspring revert to the original brown or clear colour within a few generations. Keep only one colour form.",
+   "Heavy feeding lets animals that harm baby shrimp, such as planaria and hydra, multiply. Feed sparingly and remove any leftovers.",
+   "A newly set-up tank has no biofilm and its water is still unsettled. They settle in well only in a tank that has been stable for at least a few weeks."
+  ]
+ },
+ "tr_harlequin": {
+  "life": "They live around 5–6 years in a tank. Unlike other rasboras, they breed in an unusual way: they turn upside down and stick their eggs to the underside of broad leaves such as cryptocoryne or anubias. In males, the lower corner of the black triangle is sharper and more clearly defined.",
+  "mistakes": [
+   "In a bright, bare tank their colour is pale and they hide. Dark substrate and floating plants for shade bring out the coppery colour.",
+   "If you want to see them breed, broad-leaved plants are a must. With only fine-leaved plants they have nowhere to lay eggs.",
+   "Kept with big-mouthed cichlids or large barbs, they get nervous and withdrawn. Keep them with peaceful fish of a similar size."
+  ]
+ },
+ "tr_ember": {
+  "life": "They live around 2–4 years. They scatter their eggs among plants, and in a densely planted, long-running tank a few fry sometimes grow up and join the group with no help from you.",
+  "mistakes": [
+   "Their small size makes them sensitive to changes in water quality. Add them to a tank that has been stable for at least a few weeks rather than one that was just set up.",
+   "They get along fairly well with cherry shrimp but can eat newly hatched shrimp. If you want the shrimp to breed, provide plenty of cover such as moss.",
+   "If they seem to eat little and you keep adding more, leftover food piles up on the bottom. An amount they finish within 1–2 minutes is enough."
+  ]
+ },
+ "tr_rummynose": {
+  "life": "They live around 5–6 years in a tank. Breeding them in a tank is fairly difficult and needs very soft water. Three similar-looking species are all sold as 'rummy-nose', but they are kept in almost the same way.",
+  "mistakes": [
+   "Put into a newly set-up tank or one where nitrate has built up, they lose the red on their heads and fall ill easily. Keep them in a stable tank with regular water changes.",
+   "When the water drops below 24°C, they slow down and become more prone to white spot. Check the heater setting in winter.",
+   "They are a common choice to keep with discus, but there is a limit to how long they can take temperatures of 30°C or more. If you keep them together, aim for around 28°C."
+  ]
+ },
+ "tr_kuhli": {
+  "life": "Small as they are, some live more than 10 years. Breeding in a tank is rare, but when it succeeds they are known to lay green eggs among the roots of floating plants.",
+  "mistakes": [
+   "Their scales are very small, which makes them sensitive to medication. Reduce white spot treatments and similar to the label's dose for 'sensitive species'.",
+   "They are almost never seen in the daytime, so it is easy to think they have vanished and turn the substrate and plants upside down. Look with a dim light after lights-out and you will find most of them in the sand or between stones.",
+   "Pushing the siphon deep into the substrate during a water change can suck up fish hiding in the sand. Clean only the surface of the substrate, lightly."
+  ]
+ },
+ "tr_ancistrus": {
+  "life": "They live 5–10 years, and some even longer. To breed, the male claims a cave or a gap in driftwood, the female lays her eggs inside, and the male guards them, fanning water over them with his fins until the young emerge.",
+  "mistakes": [
+   "The common pleco, also sold under the name 'pleco', grows to more than 40 cm. When buying, check that it really is an Ancistrus (bristlenose).",
+   "They like oxygen-rich water. When oxygen runs low because of high summer temperatures or a stopped filter, they come up near the surface and breathe hard.",
+   "The long fins of longfin varieties tear easily on rough stones and decorations. Decorate with driftwood and stones that have rounded edges."
+  ]
+ },
+ "tr_cherry_barb": {
+  "life": "They live around 4–6 years. The male turns red and leads the female in among the plants, where she scatters her eggs. The parents eat the eggs, so to breed them you need to take the adults out after spawning.",
+  "mistakes": [
+   "They come from shaded forest streams, so in a bare tank under bright light the male's red does not show well. Use floating plants to create shade.",
+   "They are small but very active, so a 30 cm tank is cramped. For a group, 45 cm or more is advised.",
+   "It is easy to confuse them with cherry shrimp because of the similar name, but the cherry barb is a fish and can eat newly hatched shrimp."
+  ]
+ },
+ "tr_pygmy_cory": {
+  "life": "They live around 3 years. Like other corydoras they stick their eggs to the glass and leaves, and they spawn fairly readily even in a small tank. Unlike other corydoras, which stay on the bottom, they spend a lot of time hovering and shoaling in mid-water.",
+  "mistakes": [
+   "If you treat them as bottom fish and feed only sinking food, pygmies, which spend much of their time in mid-water, can easily miss out. Give food that crumbles finely, split between mid-water and the bottom.",
+   "They are small enough to be sucked into the filter intake. Fit a sponge over the intake.",
+   "Their small bodies are strongly affected by changes in water quality. Add them to a stable tank, not a newly set-up one."
+  ]
+ },
+ "tr_dwarf_gourami": {
+  "life": "They live around 3–4 years. The male builds a bubble nest at the surface, mixed with floating plants, and becomes aggressive toward nearby fish while guarding the eggs and fry.",
+  "mistakes": [
+   "Kept with honey gouramis in a small tank, the dwarf gourami male may chase the honey gouramis around. To keep the two together you need a roomy tank and plants.",
+   "Kept with cherry shrimp, they hunt the baby shrimp. They are not suited to a tank meant for breeding shrimp.",
+   "There are many reports of farmed fish carrying a viral disease. It is safer to watch new fish separately for 2–3 weeks before adding them."
+  ]
+ },
+ "tr_white_cloud": {
+  "life": "They live around 3–5 years. The parents tend not to eat eggs and fry, so in a well-planted tank fry often grow up with no help from you. In their native China, wild fish are very rare and protected; every fish in the trade is farm-bred.",
+  "mistakes": [
+   "Because they like cool water, some people keep them with goldfish, but a goldfish that grows large can swallow a white cloud.",
+   "Not needing a heater does not mean they can live on a balcony where the water drops below 10°C in winter; that is dangerous. Keep them indoors where it stays at 16°C or above.",
+   "When startled they leap out of the water. Keep a lid on."
+  ]
+ },
+ "tr_ramirezi": {
+  "life": "They are fairly short-lived, at 2–3 years. A pair cleans a flat stone, lays eggs on it and guards them together, and once the fry start swimming the parents lead them around as a group.",
+  "mistakes": [
+   "They are the first fish to suffer when nitrate builds up. Change about a quarter of the water once a week, every week.",
+   "The 'Bolivian ram', with its similar name, is a different species that copes better with lower temperatures. Check which one you have brought home and set the temperature to match.",
+   "Avoid fish in the shop tank that have lost their colour and are hiding in a corner. Fish that come to the front and react to food settle in faster."
+  ]
+ },
+ "sh_amano": {
+  "life": "They live 2–3 years in a tank, sometimes longer. They do not breed in fresh water, so their numbers never grow: you have only as many as you add. The dashed markings along the sides are closer to long streaks in females and small dots in males.",
+  "mistakes": [
+   "It is easy to expect them to clear every kind of algae, but while they readily eat hair algae and soft brown algae, they do little against green spot algae and tough beard algae.",
+   "Some liquid plant fertilisers contain copper. In a tank with shrimp, check the ingredients list for copper.",
+   "A shrimp whose body has turned cloudy white right after shipping is badly exhausted. Acclimate it especially slowly and keep the light low for the first few days."
+  ]
+ },
+ "tr_goldfish": {
+  "life": "A long-lived fish; living 10–15 years is common. When the water warms in spring, males develop small white bumps (breeding tubercles) on their gill covers, chase the females, and the eggs end up stuck to plants. An oranda's head growth develops slowly over several years.",
+  "mistakes": [
+   "Keeping them with tropical fish is not advised. The cool water goldfish are comfortable in and the warm water tropical fish need barely overlap, and goldfish may also swallow small fish.",
+   "They quickly tear up soft plants. Choose tough-leaved plants such as anubias or Java fern.",
+   "They produce a lot of waste, so a small hang-on filter is not enough. Choose a filter that moves at least 4–5 times the tank's water volume per hour."
+  ]
+ },
+ "tr_black_neon": {
+  "life": "They live around 5 years. They breed by scattering eggs among plants, and the parents eat the eggs, so fry are rarely seen in an ordinary tank.",
+  "mistakes": [
+   "Some people try to make one group by mixing them with neon tetras, but they are different species and each forms its own group. Keep six or more black neons on their own.",
+   "Fully grown angelfish may eat them. If you keep angelfish, choose tank mates too big to fit in an angelfish's mouth.",
+   "They are hardier than neon tetras, but as the first fish in a tank that has not finished cycling, they often do not survive."
+  ]
+ },
+ "tr_endlers_guppy": {
+  "life": "They live around 2–3 years. Like guppies they give birth to live young, and a female can store sperm from a single mating and give birth several times.",
+  "mistakes": [
+   "They are small, so larger fish easily eat them. Keep them with peaceful fish of a similar size.",
+   "Warmer water speeds up growth and breeding but tends to shorten their lives. Around 24°C is enough.",
+   "Many keepers are surprised when fry appear even though they bought only females. Females that already lived with males in the shop can give birth using stored sperm."
+  ]
+ },
+ "tr_black_molly": {
+  "life": "They live around 3–5 years. They are bigger than platies and guppies and have more young per brood, so with places to hide, the family grows quickly.",
+  "mistakes": [
+   "Fully grown they reach nearly 8 cm, so a 30 cm tank is cramped. A tank of 60 cm or more is advised.",
+   "Mollies are widely said to need salt, but in hard water they do fine without it. Avoid adding salt out of habit to a tank shared with other fish.",
+   "They breed so fast that a tank can fill up within a few months. Decide in advance what you will do with the young."
+  ]
+ },
+ "tr_tiger_barb": {
+  "life": "They live around 5–7 years. They scatter their eggs, and the parents tend to eat them right away. Besides the wild form, there are varieties such as the green tiger, with a greenish body, and the albino, with paler bands.",
+  "mistakes": [
+   "A bigger group spreads out the aggression, but the tank has to be bigger too. For six or more, a tank of 60 cm or more is best.",
+   "They eat very fast, so slower tank mates can easily go hungry. At feeding time, check that the other fish are eating too.",
+   "In a tank with nowhere to hide, the weaker fish get pushed to one side. Breaking up lines of sight with plants and stones gives the fish being chased a place to rest."
+  ]
+ },
+ "tr_pea_puffer": {
+  "life": "They live around 4–5 years. Males have an orange tint on the belly and a dark stripe behind the eye, which sets them apart from females. They lay eggs among plants, and breeding in tanks has been reported.",
+  "mistakes": [
+   "Many are wild-caught and some carry internal parasites. If one gets thinner even though it eats well, suspect parasites and ask a specialist shop for advice.",
+   "If you add plenty of frozen food and leave it, the leftovers rot and the water quality drops fast. Feed a little at a time with tweezers and remove any leftovers.",
+   "In an open tank they keep running into each other and squabble more often. Break up lines of sight with plants and driftwood."
+  ]
+ },
+ "tr_swordtail": {
+  "life": "They live around 3–5 years. They are livebearers and give birth to dozens of young at a time. They are named for the male's lower tail fin, which extends in a long point like a sword.",
+  "mistakes": [
+   "Fully grown they reach about 10 cm not counting the tail, and they swim fast. A roomy tank of around 90 cm suits them.",
+   "They crossbreed readily with platies, which belong to the same genus. Keep them apart if you want to keep the variety pure.",
+   "You often hear of a female 'turning into' a male, but in most cases it is a late-maturing male whose sword grew late. A fish that looked female when young may later turn out to be male, so allow some leeway in your male-to-female ratio."
+  ]
+ },
+ "tr_serpae": {
+  "life": "They live around 5–7 years. They scatter their eggs among plants, and are known for their red body and the black spot on the shoulder.",
+  "mistakes": [
+   "Kept with long-finned fish such as bettas, angelfish or guppies, they nip their fins.",
+   "They are fast and move as a group, so small tanks of 45 cm or less are cramped. 60 cm or more is advised.",
+   "If you add them a few at a time, the later arrivals are likely to be picked on. It is best to bring the whole group home at once."
+  ]
+ },
+ "sh_cpo": {
+  "life": "They are short-lived, at around one and a half to two years. The female carries her eggs under her tail, and after 3–4 weeks releases young that look like tiny crayfish. The young find food on their own from the start.",
+  "mistakes": [
+   "Many keepers remove a moulted shell straight away, but the crayfish eats it again to recover calcium, so leave it for a few days.",
+   "If the water is too soft or short of calcium, moults are more likely to fail. Neutral or higher water suits them better than an aquasoil tank that has turned strongly acidic.",
+   "Fish medications containing copper are deadly to crayfish. When you need to medicate, move the crayfish somewhere else first."
+  ]
+ },
+ "tr_discus": {
+  "life": "A large cichlid that lives more than 10 years with good care. Because of their unusual way of breeding, in which the young feed on a secretion from their parents' skin, breeding is usually attempted by keeping a bonded pair on its own.",
+  "mistakes": [
+   "Young discus need to eat several times a day to grow properly. If they do not get enough food, they can stop growing, with small bodies that make the eyes look oversized.",
+   "Few plants suit high temperatures. If you want a planted tank, choose species that grow well in warm water.",
+   "They are timid, and even frequent movement in front of the tank or the vibration of doors opening and closing makes their colour darken. Put the tank in a quiet spot."
+  ]
+ },
+ "tr_chili_rasbora": {
+  "life": "Tiny as they are, they usually live 4–5 years. In a densely planted tank, fry from eggs laid on the undersides of leaves sometimes grow up with no help from you.",
+  "mistakes": [
+   "Put into a newly set-up small tank, they often cannot cope with the changes in water quality. Add them to a tank that has been stable for at least a few weeks.",
+   "They are small enough to be sucked into the filter intake. Fit a sponge over the intake.",
+   "Small tanks of 30 cm or less hold little water, so the temperature rises and falls easily. Even though their comfortable range is wide, it is safer to use a small heater too."
+  ]
+ },
+ "tr_lemon_tetra": {
+  "life": "They live around 5–8 years. In fully grown fish the top of the eye turns red, and the yellow and black edging on the anal fin becomes sharper.",
+  "mistakes": [
+   "It is easy to be disappointed by their pale colour in the shop tank, but once they settle into your tank and a few weeks pass, the yellow and the red eye deepen.",
+   "In small numbers, males' displays can easily turn into fights. Keep six or more.",
+   "They swim comfortably in mid-water in a tank with tall plants rather than an open one."
+  ]
+ },
+ "tr_glowlight": {
+  "life": "They live around 4–5 years. When breeding, the male and female press side by side and roll over in a full turn, an unusual move, as they lay their eggs.",
+  "mistakes": [
+   "Kept at around 22°C like other tetras, they become less active and their colour fades. Keep the water at 24°C or above.",
+   "Kept with larger tetras or barbs that eat fast, they can easily miss out on food. Keep them with fish of a similar size and speed.",
+   "Leaving the light on all day means they cannot rest and get stressed. Set the light to about 8–10 hours a day."
+  ]
+ }
+}

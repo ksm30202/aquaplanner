@@ -13,11 +13,11 @@ const SOLO = new Set(['tr_pea_puffer', 'tr_discus']);   // r243: no popular spec
       if (!fs.existsSync(fp)) { bad.render.push(file + ' missing'); continue; }
       await p.goto('file://' + fp); await p.waitForTimeout(250);
       const d = await p.evaluate(() => ({ lang: document.documentElement.lang, h1: document.querySelector('h1')?.textContent || '', wide: document.documentElement.scrollWidth > innerWidth + 1, h2: document.querySelectorAll('main h2').length, refs: !!document.querySelector('#refs') && !!document.querySelector('a[href="about.html#sources"]'),
-        img: (() => { const i = document.querySelector('figure.ph img'); return i && i.complete && i.naturalWidth > 0; })(), rows: document.querySelectorAll('.ft tbody tr').length, good: document.querySelectorAll('main h2')[4]?.nextElementSibling?.nextElementSibling?.querySelectorAll('li').length || 0,
+        img: (() => { const i = document.querySelector('figure.ph img'); return i && i.complete && i.naturalWidth > 0; })(), rows: document.querySelectorAll('.ft tbody tr').length, good: document.querySelectorAll('main h2')[6]?.nextElementSibling?.nextElementSibling?.querySelectorAll('li').length || 0,
         hrefs: [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')), canon: document.querySelector('link[rel=canonical]')?.href, alts: [...document.querySelectorAll('link[rel=alternate][hreflang]')].map(a => a.hreflang + '=' + a.href),
         ld: (() => { try { return JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent).headline; } catch (e) { return null; } })(), title: document.title, desc: document.querySelector('meta[name=description]')?.content || '', cta: document.querySelector('a.cta')?.getAttribute('href') || '',
         text: document.querySelector('main').innerText }));
-      if (d.lang !== lang || !d.h1 || d.wide || d.h2 !== 7 || !d.refs || d.rows !== 5 || (SOLO.has(id) ? d.good !== 0 : d.good < 4)) bad.render.push(file + JSON.stringify([d.lang, d.wide, d.h2, d.rows, d.good]));
+      if (d.lang !== lang || !d.h1 || d.wide || d.h2 !== 9 || !d.refs || d.rows !== 5 || (SOLO.has(id) ? d.good !== 0 : d.good < 4)) bad.render.push(file + JSON.stringify([d.lang, d.wide, d.h2, d.rows, d.good]));
       if (!d.img) bad.img.push(file);
       if (/undefined|NaN|\[object|\$\{/.test(d.text) || d.text.length < 900) bad.text.push(file + ' ' + d.text.length);
       for (const h of d.hrefs) { if (/^(https?:|mailto:|#)/.test(h)) continue; const [f, hash] = h.split('?')[0].split('#'); const target = path.resolve(path.dirname(fp), f || file);
@@ -26,7 +26,7 @@ const SOLO = new Set(['tr_pea_puffer', 'tr_discus']);   // r243: no popular spec
       if (d.canon !== url || d.alts.length < 3 || !['ko', 'en', 'ja'].every(l => d.alts.includes(`${l}=https://sujoda.kr/${l === 'ko' ? '' : l + '/'}${file}`)) || d.ld !== d.h1 || !d.title.includes(d.h1.split(/ 키우기| care guide|の飼い方/)[0]) || d.desc.length < 60 || !sm.includes(`<loc>${url}</loc>`)) bad.head.push(file + JSON.stringify([d.canon, d.alts.length, d.ld]));
       if (!d.cta.includes('fish=' + id)) bad.cta.push(file + ' ' + d.cta);
     }
-    ok(`${lang}: all 36 pages render in their language with seven sections (references last), a five-row tank table and tank mates, no sideways scroll`, !bad.render.length, bad.render.join(' | '));
+    ok(`${lang}: all 36 pages render in their language with nine sections (lifespan and mistakes after care, references last), a five-row tank table and tank mates, no sideways scroll`, !bad.render.length, bad.render.join(' | '));
     ok(`${lang}: every picture loads`, !bad.img.length, bad.img.join(' '));
     ok(`${lang}: the text is filled in (no placeholders, not thin)`, !bad.text.length, bad.text.join(' '));
     ok(`${lang}: every link on every page leads to a file (and guide anchors exist)`, !bad.links.length, bad.links.slice(0, 5).join(' | '));
