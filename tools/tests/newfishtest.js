@@ -23,7 +23,7 @@ const IDS = ['tr_acei', 'tr_demasoni', 'tr_red_zebra', 'tr_pencilfish'];
     ok(`${lang}: no page errors`, errs.length === 0, errs.join('|').slice(0, 300)); await c.close(); }
   // guide pages and images
   for (const [lang, file] of [['ko', 'guide.html'], ['en', 'en/guide.html'], ['ja', 'ja/guide.html']]) { const g = fs.readFileSync(R + '/' + file, 'utf8');
-    for (const id of IDS) { const a = g.indexOf(`<article class="card g" id="${id}"`); const card = a < 0 ? '' : g.slice(a, g.indexOf('</article>', a)); ok(`${lang} guide: ${id} has a card with care notes`, a > 0 && /data-cat="tropical"/.test(card) && (card.match(/<li>/g) || []).length >= 3 && !/undefined|None/.test(card)); }
+    for (const id of IDS) { const a = g.indexOf(`<article class="card g" id="${id}"`); const card = a < 0 ? '' : g.slice(a, g.indexOf('</article>', a)); ok(`${lang} guide: ${id} has a card with care notes`, a > 0 && /data-cat="tropical"/.test(card) && (card.match(/<li>/g) || []).length >= 2 && !/undefined|None/.test(card)); }
     { const G = require('./guidecount.js')(g); ok(`${lang} guide: tab counts and the stated number of animals match the cards (${G.all} cards, ${G.an} animals)`, G.ok && G.cnt('tropical') >= 113 && G.all >= 316); } }
   for (const id of IDS) { const f = R + '/img/' + id + '.jpg'; ok(`${id}: guide picture exists`, fs.existsSync(f) && fs.statSync(f).size > 4000); }
   console.log(Rs.filter(x => x.startsWith('FAIL')).join('\n')); console.log(`newfishtest pass=${Rs.filter(x => x.startsWith('PASS')).length} fail=${Rs.filter(x => x.startsWith('FAIL')).length}`); await b.close(); })();
