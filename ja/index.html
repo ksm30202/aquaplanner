@@ -1564,6 +1564,12 @@
     .home-intro details { border-top: 1px solid var(--border); padding: 8px 0; }
     .home-intro summary { cursor: pointer; font-weight: 700; }
     .home-intro details p { margin: 6px 0 2px; }
+    .home-intro details.intro-more { border-top: 0; padding: 0; }
+    .home-intro .intro-more > summary { display: inline-block; margin: 0 0 8px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 12px; line-height: 1.5; font-size: 13.5px; color: var(--accent); list-style: none; }
+    .home-intro .intro-more > summary::-webkit-details-marker { display: none; }
+    .home-intro .intro-more > summary::after { content: ' ▾'; }
+    .home-intro .intro-more[open] > summary::after { content: ' ▴'; }
+    .home-intro .intro-more[open] > summary { margin-bottom: 2px; }
     .care-card { border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; background: rgba(13, 22, 40, 0.7); margin-bottom: 8px; font-size: 13px; color: #e2e8f0; }
     .care-card > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .care-card > summary::-webkit-details-marker { display: none; }
@@ -2550,6 +2556,7 @@
       <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
         <h2 id="homeIntroTitle">スジョダはどんなツール？</h2>
         <p>スジョダは、水槽を実際に立ち上げる前に画面の上で設計してみる無料の水槽シミュレーターです。水槽サイズと底床を選び、水草・流木・石を正面から見たとおりに配置して、飼いたい魚・エビ・カメを入れてみると、一緒に暮らせるか、水槽が受け止められる数か、機材が足りているかをすぐに教えてくれます。熱帯魚113種、韓国の在来淡水魚64種、海外の在来魚19種、エビ・ザリガニ・貝20種など生き物226種と水草81種を収録し、会員登録なしでブラウザからすぐに使えます。</p>
+        <details class="intro-more"><summary>使い方・計算の基準・FAQをもっと見る</summary>
         <p>子どもと小川で捕まえてきた魚からアクアリウムを始め、水槽が4本に増えた運営者が、立ち上げのたびに悩んでいたことを水を入れる前に解決しようと作りました。数値と案内は、自分で水槽を運営しながら調べて経験したことを、FishBase・GBIF・韓国国立生物資源館などの公開資料と照らし合わせてまとめています。</p>
 
         <h2>使い方</h2>
@@ -2587,6 +2594,7 @@
         <details><summary>本当に無料ですか？</summary><p>はい。すべての機能を会員登録なしで無料で使えます。サイト運営のため、一部のページに広告が表示されることがあります。</p></details>
         <details><summary>計算結果が実際の水槽と違う場合は？</summary><p>シミュレーターの値は出発点として使い、実際の水槽では水質検査の結果を優先してください。誤りを見つけたら<a href="ja/about.html">紹介・お問い合わせ</a>のメールで教えていただければ、確認して直します。</p></details>
         <details><summary>自分で捕まえた在来魚も入れられますか？</summary><p>はい。韓国の在来淡水魚64種を収録しており、「採集した魚をさがす」で形・模様・水系を選んで種を絞り込めます。絶滅危惧種は許可なく捕獲・飼育できないので、似た保護種の注意を必ず確認してください。</p></details>
+        </details>
       </section>
 
       <div class="ad-slot" data-ad-key="home" hidden></div>
@@ -2613,7 +2621,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r254</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r255</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2807,7 +2815,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r254';
+    window.APP_VERSION = '2026.12.02-r255';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}

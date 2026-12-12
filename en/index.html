@@ -1564,6 +1564,12 @@
     .home-intro details { border-top: 1px solid var(--border); padding: 8px 0; }
     .home-intro summary { cursor: pointer; font-weight: 700; }
     .home-intro details p { margin: 6px 0 2px; }
+    .home-intro details.intro-more { border-top: 0; padding: 0; }
+    .home-intro .intro-more > summary { display: inline-block; margin: 0 0 8px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 12px; line-height: 1.5; font-size: 13.5px; color: var(--accent); list-style: none; }
+    .home-intro .intro-more > summary::-webkit-details-marker { display: none; }
+    .home-intro .intro-more > summary::after { content: ' ▾'; }
+    .home-intro .intro-more[open] > summary::after { content: ' ▴'; }
+    .home-intro .intro-more[open] > summary { margin-bottom: 2px; }
     .care-card { border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; background: rgba(13, 22, 40, 0.7); margin-bottom: 8px; font-size: 13px; color: #e2e8f0; }
     .care-card > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .care-card > summary::-webkit-details-marker { display: none; }
@@ -2550,6 +2556,7 @@
       <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
         <h2 id="homeIntroTitle">What is Sujoda?</h2>
         <p>Sujoda is a free aquarium simulator for planning a tank on screen before you set it up for real. Pick a tank size and substrate, place plants, driftwood and stones as seen from the front, then add the fish, shrimp or turtles you want to keep. It tells you right away whether they can live together, whether the tank can hold that many, and whether your equipment is enough. It covers 226 animals — 113 tropical fish, 64 Korean native freshwater fish, 19 native fish from other countries, 20 shrimp, crayfish and snails and more — plus 81 aquarium plants, and it runs in your browser with no sign-up.</p>
+        <details class="intro-more"><summary>How to use it, how it calculates, FAQ</summary>
         <p>It was made by a hobbyist whose fishkeeping began with fish caught in a creek with their child and has since grown to four tanks, to work out the questions that come up with every new setup before any water goes in. The numbers and advice come from that hands-on experience, checked against public sources such as FishBase, GBIF and Korea's National Institute of Biological Resources.</p>
 
         <h2>How to use it</h2>
@@ -2587,6 +2594,7 @@
         <details><summary>Is it really free?</summary><p>Yes. Every feature is free with no sign-up. Some pages may show ads to keep the site running.</p></details>
         <details><summary>What if the results differ from my real tank?</summary><p>Treat the simulator as a starting point and trust your water tests first. If you spot a mistake, let us know by email from the <a href="en/about.html">About</a> page and we will check and fix it.</p></details>
         <details><summary>Can I add fish I caught myself?</summary><p>Yes. It includes 64 Korean native freshwater fish, and "Which fish did I catch?" narrows them down by shape, markings and river. Endangered species may not be caught or kept without a permit, so always check the look-alike protected species warning.</p></details>
+        </details>
       </section>
 
       <div class="ad-slot" data-ad-key="home" hidden></div>
@@ -2613,7 +2621,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r254</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r255</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2807,7 +2815,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r254';
+    window.APP_VERSION = '2026.12.02-r255';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}

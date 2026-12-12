@@ -1563,6 +1563,12 @@
     .home-intro details { border-top: 1px solid var(--border); padding: 8px 0; }
     .home-intro summary { cursor: pointer; font-weight: 700; }
     .home-intro details p { margin: 6px 0 2px; }
+    .home-intro details.intro-more { border-top: 0; padding: 0; }
+    .home-intro .intro-more > summary { display: inline-block; margin: 0 0 8px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 12px; line-height: 1.5; font-size: 13.5px; color: var(--accent); list-style: none; }
+    .home-intro .intro-more > summary::-webkit-details-marker { display: none; }
+    .home-intro .intro-more > summary::after { content: ' ▾'; }
+    .home-intro .intro-more[open] > summary::after { content: ' ▴'; }
+    .home-intro .intro-more[open] > summary { margin-bottom: 2px; }
     .care-card { border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; background: rgba(13, 22, 40, 0.7); margin-bottom: 8px; font-size: 13px; color: #e2e8f0; }
     .care-card > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .care-card > summary::-webkit-details-marker { display: none; }
@@ -2549,6 +2555,7 @@
       <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
         <h2 id="homeIntroTitle">수조다는 어떤 도구인가요</h2>
         <p>수조다는 어항을 실제로 꾸미기 전에 화면에서 먼저 설계해 보는 무료 어항 시뮬레이터입니다. 수조 크기와 바닥재를 고르고, 수초·유목·돌을 정면에서 본 모습 그대로 배치한 뒤, 기르고 싶은 물고기·새우·거북이를 넣어 보면 함께 살 수 있는지, 수조가 감당할 수 있는 마릿수인지, 장비가 충분한지를 바로 알려 줍니다. 열대어 113종, 한국 토종 민물고기 64종, 해외 토종어 19종, 새우·가재·달팽이 20종 등 생물 226종과 수초 81종이 들어 있고, 회원가입 없이 브라우저에서 바로 쓸 수 있습니다.</p>
+        <details class="intro-more"><summary>사용법·계산 기준·FAQ 더 보기</summary>
         <p>아이와 냇가에서 잡아 온 물고기로 물생활을 시작해 어항이 네 개로 늘어난 운영자가, 세팅할 때마다 하던 고민을 물을 붓기 전에 풀어 보려고 만들었습니다. 사이트의 수치와 안내는 직접 어항을 꾸려 오며 찾아보고 겪은 것과 FishBase·GBIF·국립생물자원관 같은 공개 자료를 대조해 정리하고 있습니다.</p>
 
         <h2>이렇게 쓰면 돼요</h2>
@@ -2586,6 +2593,7 @@
         <details><summary>정말 무료인가요?</summary><p>네. 모든 기능을 회원가입 없이 무료로 쓸 수 있습니다. 사이트 운영을 위해 일부 페이지에 광고가 표시될 수 있습니다.</p></details>
         <details><summary>계산 결과가 실제 어항과 다르면 어떻게 하나요?</summary><p>시뮬레이터의 값은 출발점으로 쓰고, 실제 어항에서는 수질 검사 결과를 우선해 주세요. 틀린 정보를 발견하면 <a href="about.html">소개·문의</a>의 이메일로 알려 주시면 확인해서 고칩니다.</p></details>
         <details><summary>잡아 온 토종어도 넣어 볼 수 있나요?</summary><p>네. 한국 토종 민물고기 64종이 들어 있고, '채집한 물고기 찾기'로 모양·무늬·수계를 골라 종을 좁혀 볼 수 있습니다. 멸종위기종은 허가 없이 잡거나 기를 수 없으니 닮은 보호종 경고를 꼭 확인해 주세요.</p></details>
+        </details>
       </section>
 
       <div class="ad-slot" data-ad-key="home" hidden></div>
@@ -2612,7 +2620,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r254</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r255</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2806,7 +2814,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r254';
+    window.APP_VERSION = '2026.12.02-r255';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
