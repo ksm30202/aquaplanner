@@ -2620,7 +2620,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r256</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r257</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2814,7 +2814,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r256';
+    window.APP_VERSION = '2026.12.02-r257';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -7949,12 +7949,12 @@
       SPECIES.forEach(sp => { if (FISH_SHAPE_FIX[sp.id]) sp.shape = FISH_SHAPE_FIX[sp.id]; });
       // body / fin colours corrected against reference descriptions (National Institute of Biological Resources, FishBase)
       const FISH_RECOLOR = {
-        kr_opsariichthys: ['#cfd8de', '#e8704a'], kr_crucian: ['#a39c66', '#7f7a5e'], kr_gudgeon: ['#9c8455', '#cfc3a4'], kr_false_dace: ['#c9c7b8', '#a9a593'],
+        kr_opsariichthys: ['#cfd8de', '#e8704a'], kr_crucian: ['#a39c66', '#7f7a5e'], kr_gudgeon: ['#ab8c54', '#d6c69c'], kr_false_dace: ['#c9c7b8', '#a9a593'],
         kr_sand_loach: ['#d8d0b8', '#cfc6a8'], kr_paradise_fish: ['#7a6a3e', '#8a4a34'], kr_sword_bitterling: ['#6e5f3c', '#b8983e'], kr_torrent_catfish: ['#a8622a', '#8a4f20'],
         kr_south_torrent_catfish: ['#a8703a', '#8a5a2c'], kr_spined_loach: ['#ead9a0', '#d9c488'], kr_slender_gudgeon: ['#d2d0c0', '#d9d4c0'], kr_yellowhead_catfish: ['#d9b53a', '#c9a544'],
         kr_longnose_barbel: ['#c7cbbb', '#c9c7b0'], kr_jeoni_gudgeon: ['#d8cfae', '#d0c8a8'], kr_true_squalidus: ['#b9bba6', '#cfcdbc'], kr_dark_goby: ['#4a3338', '#3a2a30'],
         kr_spotted_sleeper: ['#a68a5b', '#b79c6c'], kr_koreocobitis: ['#b58f4a', '#d9a860'], kr_kumgang_minnow: ['#b3a784', '#e3dcc4'], kr_sarcocheilichthys: ['#8f7a55', '#b9a04a'],
-        kr_rainbow_gudgeon: ['#8c8062', '#a39c80'], kr_amur_minnow: ['#b09a6a', '#cdbf98'], kr_korean_chub: ['#a9ad90', '#e6c64a'],
+        kr_rainbow_gudgeon: ['#8c8062', '#a39c80'], kr_amur_minnow: ['#b09a6a', '#cdbf98'], kr_korean_chub: ['#9a9c84', '#e6c64a'], kr_dark_chub: ['#b0a070', '#e3c45a'], kr_striped_gudgeon: ['#bba968', '#e2cf7a'],
         wn_jp_tanago: ['#c9ccd0', '#e9d8d2'], wn_jp_medaka_youkihi: ['#f0892b', '#f6c79a'], wn_eu_minnow: ['#bfae66', '#ddd6b8'], tr_angelfish: ['#dfe4ea', '#aab3bf'],
         tr_harlequin: ['#e0a184', '#e2674a'], tr_rosy_barb: ['#e0564f', '#e8776f'], tr_neon_rainbow: ['#4fa8f0', '#f1b3ae'], tr_sparkling_gourami: ['#b89a78', '#a9c9c4'],
         tr_ramirezi: ['#b7cfe0', '#efc08f'], tr_bolivian_ram: ['#cdb574', '#e7a9a0'], tr_apisto_cacatuoides: ['#b9ad96', '#f0752a'], tr_apisto_agassizii: ['#d6b760', '#f08a3c'],
@@ -8167,7 +8167,10 @@
         kr_spotline_loach: { caudalSpot: true }, kr_koreocobitis: { pat: 'marble', barbelColor: '#e0662a' },
         kr_sand_loach: { pat: 'saddles:7:0.05', finDots: true }, kr_dark_sleeper: { pat: 'saddles:3:0.28:0.1', finDots: true }, kr_spotted_sleeper: { pat: 'saddles:3:0.22:0.1', finDots: true },
         kr_floating_goby: { pat: 'saddles:7:0.3', finDots: true }, kr_slender_gudgeon: { pat: 'dashline' }, kr_true_squalidus: { pat: 'dashline', eyeScale: 1.2 }, kr_jeoni_gudgeon: { pat: 'dashline' },
-        kr_korean_chub: { pat: 'kchub' }, kr_kumgang_minnow: { pat: 'twostripe' }, kr_amur_minnow: { pat: 'brownstripe' },
+        kr_korean_chub: { pat: 'kchub', fins: { dorsal: '#8f8f74', tail: '#e6c13a', anal: '#f0b429', pelvic: '#f0b429', pec: '#e9cf7a' }, prof: { depth: 0.28, fore: 0.33 } },
+        kr_dark_chub: { pat: 'dchub', dorsalEdge: '#e2683c', fins: { dorsal: '#b8ac84', tail: '#d9ca8c', anal: '#e8c25a', pelvic: '#e8c25a', pec: '#e6d6a0' }, prof: { depth: 0.27 } },
+        kr_gudgeon: { pat: 'pungtungia', fins: { dorsal: '#d6c69c', tail: '#d6c69c', anal: '#dccfa8', pelvic: '#dccfa8', pec: '#dccfa8' }, prof: { depth: 0.21, fore: 0.24, dorsal: 0.27, anal: 0.2, tailLen: 0.21 } },
+        kr_striped_gudgeon: { pat: 'strigatus', eyeScale: 1.25, fins: { dorsal: '#dccb7c', tail: '#dccb7c', anal: '#e2cf7a', pelvic: '#e2cf7a', pec: '#e6dca8' }, prof: { depth: 0.3, fore: 0.36, dorsal: 0.36, anal: 0.28, tailLen: 0.22 } }, kr_kumgang_minnow: { pat: 'twostripe' }, kr_amur_minnow: { pat: 'brownstripe' },
         kr_yellowhead_catfish: { pat: 'hbands', prof: { tail: 'fork', tailLen: 0.2, adipose: true } },
         kr_longnose_barbel: { pat: 'dotrows', finDots: true }, kr_barbel_steed: { pat: 'spotrow' },
         kr_microphysogobio: { finDots: true }, kr_abbottina: { finDots: true }, kr_longfin_gudgeon: { pat: 'cobitis', finDots: true },
@@ -9633,10 +9636,31 @@
           case 'dashline':   // a row of short dark dashes along the lateral line
             for (let x = 0.3 * L; x > pX + 0.02 * L; x -= 0.052 * L) rect(x, x - 0.03 * L, -D * 0.035, D * 0.035, shade(body, -0.62, 0.72));
             break;
-          case 'kchub': {   // Korean chub: blue-grey band, yellow lower side
-            const bg = ctx.createLinearGradient(0, D * 0.05, 0, D * 0.5); bg.addColorStop(0, 'rgba(230, 198, 74, 0)'); bg.addColorStop(1, 'rgba(230, 198, 74, 0.6)');
+          case 'kchub': {   // Korean chub: dark olive back, a broad near-black band, yellow lower side (no red in the eye)
+            const tg = ctx.createLinearGradient(0, -D * 0.5, 0, -D * 0.06); tg.addColorStop(0, shade(body, -0.55, 0.85)); tg.addColorStop(1, shade(body, -0.55, 0)); rect(nx, pX, -D * 0.5, -D * 0.06, tg);
+            const bg = ctx.createLinearGradient(0, D * 0.05, 0, D * 0.5); bg.addColorStop(0, 'rgba(230, 198, 74, 0)'); bg.addColorStop(1, 'rgba(236, 196, 52, 0.7)');
             ctx.fillStyle = bg; ctx.fillRect(pX, D * 0.05, 0.85 * L, D * 0.5);
-            rect(0.32 * L, pX - 0.05 * L, -D * 0.075, D * 0.075, 'rgba(58, 70, 84, 0.82)');
+            rect(0.31 * L, pX - 0.05 * L, -D * 0.13, D * 0.11, 'rgba(30, 36, 44, 0.3)');
+            rect(0.29 * L, pX - 0.05 * L, -D * 0.1, D * 0.085, 'rgba(26, 32, 40, 0.88)');
+            break; }
+          case 'dchub': {   // dark chub: olive-brown back, a soft blue-black band from behind the gill cover to the tail
+            const tg = ctx.createLinearGradient(0, -D * 0.5, 0, -D * 0.08); tg.addColorStop(0, shade(body, -0.38, 0.75)); tg.addColorStop(1, shade(body, -0.38, 0)); rect(nx, pX, -D * 0.5, -D * 0.08, tg);
+            const bg = ctx.createLinearGradient(0.3 * L, 0, pX, 0); bg.addColorStop(0, 'rgba(36, 48, 74, 0.25)'); bg.addColorStop(0.3, 'rgba(36, 48, 74, 0.7)'); bg.addColorStop(1, 'rgba(30, 40, 64, 0.82)');
+            rect(0.3 * L, pX - 0.05 * L, -D * 0.115, D * 0.075, 'rgba(36, 48, 74, 0.18)');
+            rect(0.3 * L, pX - 0.05 * L, -D * 0.085, D * 0.05, bg);
+            break; }
+          case 'pungtungia': {   // Pungtungia gudgeon: brown back flecked with dark scale edges, one crisp black stripe from the snout tip through the eye to the tail base
+            const tg = ctx.createLinearGradient(0, -D * 0.5, 0, -D * 0.1); tg.addColorStop(0, shade(body, -0.4, 0.7)); tg.addColorStop(1, shade(body, -0.4, 0)); rect(nx, pX, -D * 0.5, -D * 0.1, tg);
+            dots(46, shade(body, -0.6, 0.5), 0.004, 0.008, -0.46, -0.16);
+            ctx.beginPath(); ctx.moveTo(nx + 0.02 * L, -D * 0.11); ctx.quadraticCurveTo(0.3 * L, -D * 0.17, 0.12 * L, -D * 0.12); ctx.lineTo(pX - 0.06 * L, -D * 0.075);
+            ctx.lineTo(pX - 0.06 * L, D * 0.07); ctx.lineTo(0.12 * L, D * 0.05); ctx.quadraticCurveTo(0.3 * L, -D * 0.02, nx + 0.02 * L, -D * 0.02); ctx.closePath();
+            ctx.fillStyle = 'rgba(16, 14, 12, 0.9)'; ctx.fill();
+            break; }
+          case 'strigatus': {   // striped gudgeon: several thin dotted lines along the side, the middle one darker and almost unbroken
+            const tg = ctx.createLinearGradient(0, -D * 0.5, 0, -D * 0.12); tg.addColorStop(0, shade(body, -0.3, 0.6)); tg.addColorStop(1, shade(body, -0.3, 0)); rect(nx, pX, -D * 0.5, -D * 0.12, tg);
+            const dc = shade(body, -0.62, 0.7);
+            [-0.36, -0.25, -0.14, 0.06, 0.17].forEach((y, r) => { for (let x = 0.3 * L - (r % 2) * 0.016 * L; x > pX + 0.01 * L; x -= 0.032 * L) blob(x, D * y, L * 0.009, D * 0.022, 0, dc); });
+            rect(0.31 * L, pX - 0.04 * L, -D * 0.06, -D * 0.015, 'rgba(24, 22, 18, 0.82)');
             break; }
           case 'twostripe':   // two orange lines along the side
             rect(0.3 * L, pX, -D * 0.07, D * 0.01, 'rgba(217, 119, 43, 0.85)');
