@@ -24,7 +24,7 @@ const LG = { ko: ['', '이용약관', '개인정보처리방침'], en: ['en/', '
       canon: document.querySelector('link[rel=canonical]')?.href, alts: [...document.querySelectorAll('link[rel=alternate][hreflang]')].map(l => l.href),
       sw: [...document.querySelectorAll('.langsw a[hreflang]')].map(a => a.getAttribute('href')), on: [...document.querySelectorAll('a.on')].map(a => a.getAttribute('href')),
       mail: !!document.querySelector('main a[href^="mailto:"]'), priv: !!document.querySelector('main a[href="privacy.html"]'), wide: document.documentElement.scrollWidth <= innerWidth + 1 }));
-    ok(r.h1 === title && r.lang.startsWith(lg) && r.h2 === 8, lg + ' heading, language and 8 sections ' + JSON.stringify([r.h1, r.lang, r.h2]));
+    ok(r.h1 === title && r.lang.startsWith(lg) && r.h2 === 9, lg + ' heading, language and 9 sections (governing law added in r260) ' + JSON.stringify([r.h1, r.lang, r.h2]));
     ok(r.canon === `https://sujoda.kr/${dir}terms.html` && r.alts.length === 4 && r.alts.every(u => /\/terms\.html$/.test(u)), lg + ' canonical and alternates');
     ok(r.sw.length === 3 && r.sw.every(h => h.endsWith('terms.html') && fs.existsSync(path.resolve(path.join(R, dir), h.split('?')[0]))), lg + ' language switch points to existing terms pages ' + r.sw);
     ok(r.on.includes('terms.html') && !r.on.includes('privacy.html'), lg + ' menu marks terms as current ' + r.on);

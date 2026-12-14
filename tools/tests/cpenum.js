@@ -1,0 +1,23 @@
+// list every Korean shopping-list search phrase the site can produce (except livestock), with its section
+const { chromium } = require('playwright'); const S = process.argv[2], out = process.argv[3]; const fs = require('fs');
+(async () => { const b = await chromium.launch(); const p = await b.newPage();
+  await p.addInitScript(() => sessionStorage.setItem('aq_intro_seen', '1'));
+  const src = fs.readFileSync(S + '/sitec/site3/index.html', 'utf8').replace('      function buyListGroups() {', '      window.__CAT = { TANK_PRESETS, SUBSTRATES, FILTERS, HEATERS, LIGHTS, AIR_PUMPS, BASK_LAMPS, WAVE_PUMPS, HARDSCAPES, PLANTS };\n      function buyListGroups() {'); fs.writeFileSync(S + '/sitec/site3/__enum.html', src);
+  await p.goto('file://' + S + '/sitec/site3/__enum.html?lang=ko'); await p.waitForTimeout(1200);
+  const r = await p.evaluate(() => { const { TANK_PRESETS, SUBSTRATES, FILTERS, HEATERS, LIGHTS, AIR_PUMPS, BASK_LAMPS, WAVE_PUMPS, HARDSCAPES, PLANTS } = window.__CAT; const short = (n) => String(n).split(' (')[0].split('（')[0].trim(); const ko = (n) => typeof n === 'string' ? n : (n && n.ko) || ''; const rows = [];
+    const add = (k, q, from) => rows.push({ k, q, from });
+    [...new Set(TANK_PRESETS.map(t => t.w))].sort((a, b) => a - b).forEach(w => add('tank', `어항 ${w}cm`, 'tank preset'));
+    SUBSTRATES.filter(s => s.id !== 'bare').forEach(s => add('substrate', `어항 ${short(ko(s.name))}`, s.id));
+    FILTERS.forEach(f => add('gear', `어항 ${short(ko(f.name))}`, f.id));
+    HEATERS.filter(h => h.watts > 0).forEach(h => add('gear', `어항 ${short(ko(h.name))}`, h.id));
+    LIGHTS.filter(l => l.id !== 'off').forEach(l => add('gear', `어항 ${short(ko(l.name))}`, l.id));
+    add('gear', '어항 CO₂ 솔레노이드 밸브', 'co2');
+    AIR_PUMPS.filter(a => a.id !== 'none').forEach(a => add('gear', `어항 ${short(ko(a.name))}`, a.id));
+    BASK_LAMPS.filter(a => a.watts > 0).forEach(a => add('gear', `어항 ${short(ko(a.name))}`, a.id));
+    WAVE_PUMPS.filter(a => a.id !== 'none').forEach(a => add('gear', `어항 ${short(ko(a.name))}`, a.id));
+    HARDSCAPES.forEach(h => add('hardscape', `어항 ${short(ko(h.name))}`, h.id));
+    PLANTS.forEach(h => add('plant', `수초 ${short(ko(h.name))}`, h.id));
+    return rows; });
+  const seen = new Set(), uniq = r.filter(x => !seen.has(x.q) && seen.add(x.q));
+  fs.writeFileSync(out, JSON.stringify(uniq, null, 1)); const c = {}; uniq.forEach(x => c[x.k] = (c[x.k] || 0) + 1); console.log(uniq.length, JSON.stringify(c));
+  fs.unlinkSync(S + '/sitec/site3/__enum.html'); await b.close(); })();
