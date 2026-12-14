@@ -3,8 +3,9 @@
 const { chromium } = require('playwright'); const S = process.argv[2], R = process.argv[3] || '/home/user/aquaplanner'; const fs = require('fs');
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + ' ' + (x || '')); } };
 const base = S + '/sitec/site3/index.html', aff = S + '/sitec/site3/__aff.html';
-fs.writeFileSync(aff, fs.readFileSync(base, 'utf8').replace("const AFFILIATE = { amazonCom: 'aquarium04e-20', amazonJp: '', koTemplate: '', koNote: '' };",
-  "const AFFILIATE = { amazonCom: 'sjtest-20', amazonJp: 'sjtest-22', koTemplate: 'https://partner.example/search?q={q}&k={k}&id=sj', koNote: '이 목록은 테스트 제휴 링크예요.' };"));
+const SRC = fs.readFileSync(base, 'utf8'); if (!SRC.includes("const AFFILIATE = { amazonCom: 'aquarium04e-20', amazonJp: '', koTemplate: '', koNote: '',")) throw new Error('AFFILIATE line not found: update afftest');
+fs.writeFileSync(aff, SRC.replace("const AFFILIATE = { amazonCom: 'aquarium04e-20', amazonJp: '', koTemplate: '', koNote: '',",
+  "const AFFILIATE = { amazonCom: 'sjtest-20', amazonJp: 'sjtest-22', koTemplate: 'https://partner.example/search?q={q}&k={k}&id=sj', koNote: '이 목록은 테스트 제휴 링크예요.',"));
 async function list(b, file, lang) {
   const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => sessionStorage.setItem('aq_intro_seen', '1'));

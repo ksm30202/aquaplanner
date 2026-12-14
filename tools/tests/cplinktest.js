@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const fs 
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + ' ' + (x || '')); } };
 const base = S + '/sitec/site3/index.html', f = S + '/sitec/site3/__cp.html';
 const src = fs.readFileSync(base, 'utf8');
-const LINKS = "koLinks: { item: { pl_anubias: 'https://link.coupang.com/a/item01' }, cat: { heater: 'https://link.coupang.com/a/heat01', filter_canister: 'https://link.coupang.com/a/filt01', plant: 'https://link.coupang.com/a/plnt01', hs_wood: 'https://evil.example/a/x' } } };";
+const LINKS = "koLinks: { item: { pl_buce: 'https://link.coupang.com/a/item01' }, cat: { heater: 'https://link.coupang.com/a/heat01', filter_canister: 'https://link.coupang.com/a/filt01', plant: 'https://link.coupang.com/a/plnt01', hs_wood: 'https://evil.example/a/x' } } };";
 fs.writeFileSync(f, src.replace("koLinks: { item: {}, cat: {} } };", LINKS));
 async function rows(file, lang, preset) {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -25,7 +25,8 @@ async function rows(file, lang, preset) {
   const check = (ck, url) => by(ck).length ? by(ck).every(l => l.href === url && /\bsponsored\b/.test(l.rel)) : null;
   ['heater', 'filter_canister'].forEach(ck => { const c = check(ck, `https://link.coupang.com/a/${ck === 'heater' ? 'heat01' : 'filt01'}`); ok(`section link used for ${ck}`, c !== false, JSON.stringify(by(ck))); });
   const pl = by('plant');
-  ok('plant rows: item link wins for Anubias nana, section link for the rest', pl.length > 0 && pl.every(l => /sponsored/.test(l.rel) && (l.name.includes('아누비아스 나나') && !l.name.includes('쁘띠') ? l.href === 'https://link.coupang.com/a/item01' : l.href === 'https://link.coupang.com/a/plnt01')), JSON.stringify(pl.map(l => l.name + ' ' + l.href)));
+  ok('preset has Bucephalandra and other plants', pl.some(l => l.href === 'https://link.coupang.com/a/item01') && pl.some(l => l.href === 'https://link.coupang.com/a/plnt01'), JSON.stringify(pl.map(l => l.name)));
+  ok('plant rows: item link wins for Bucephalandra, section link for the rest', pl.length > 0 && pl.every(l => /sponsored/.test(l.rel) && (l.name === '부세파란드라' ? l.href === 'https://link.coupang.com/a/item01' : l.href === 'https://link.coupang.com/a/plnt01')), JSON.stringify(pl.map(l => l.name + ' ' + l.href)));
   ok('a link that is not link.coupang.com is ignored (plain search)', by('hs_wood').every(l => l.href.startsWith('https://search.shopping.naver.com/') && !/sponsored/.test(l.rel)));
   const unmapped = r.links.filter(l => l.k !== 'stock' && !['heater', 'filter_canister', 'plant'].includes(l.ck));
   ok('sections without a link stay plain and unsponsored', unmapped.every(l => l.href.startsWith('https://search.shopping.naver.com/') && !/sponsored/.test(l.rel)), JSON.stringify(unmapped.filter(l => !l.href.startsWith('https://search.shopping'))));
