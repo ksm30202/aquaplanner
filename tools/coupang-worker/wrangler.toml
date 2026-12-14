@@ -1,0 +1,15 @@
+# Cloudflare Worker for go.sujoda.kr — no secrets here. Set the keys with:
+#   npx wrangler secret put COUPANG_ACCESS_KEY
+#   npx wrangler secret put COUPANG_SECRET_KEY
+name = "sujoda-go"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+routes = [{ pattern = "go.sujoda.kr", custom_domain = true }]
+
+[vars]
+SUB_ID = "sujoda"
+
+# link cache (create once: npx wrangler kv namespace create LINKS, then paste the id)
+[[kv_namespaces]]
+binding = "LINKS"
+id = "PUT-KV-NAMESPACE-ID-HERE"
