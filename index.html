@@ -2620,7 +2620,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r258</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r259</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2814,7 +2814,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r258';
+    window.APP_VERSION = '2026.12.02-r259';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -7963,6 +7963,7 @@
         tr_otocinclus: ['#8c7d55', '#d8d3c0'], tr_clown_pleco: ['#3b2a1a', '#4a3524'],
         kr_squalidus: ['#d8dad2', '#e0ddc8'], kr_dwarf_minnow: ['#cfae6e', '#e2b88a'], kr_goby: ['#8c8270', '#9c9282'], kr_goby_rhinogobius: ['#d2bc8e', '#d8c49c'],
         kr_loach: ['#7f7258', '#8a7e64'], kr_muddy_loach: ['#a99c62', '#b4a878'], kr_dace: ['#b8955c', '#cdb88e'],
+        kr_spotline_loach: ['#d2a245', '#e2c47e'], wn_us_orangethroat_darter: ['#8e8a62', '#e8742a'],
         tr_hillstream: ['#c9a85a', '#d9c38a'], tr_yoyo: ['#d9d2b4', '#d8d2bc'], tr_odessa_barb: ['#6a6f68', '#c9c94a']
       };
       SPECIES.forEach(sp => { const c = FISH_RECOLOR[sp.id]; if (c) { sp.color = c[0]; sp.finColor = c[1]; } });
@@ -8166,7 +8167,8 @@
         kr_loach: { pat: 'speckle:95', caudalSpot: true }, kr_muddy_loach: { pat: 'mizo', prof: { depth: 0.16 } }, kr_mud_minnow: { pat: 'cobitis' },
         kr_spined_loach: { pat: 'vbars:14:-0.2:0.25' }, kr_south_loach: { pat: 'vbars:10:-0.02:0.26:0.03', caudalSpot: true },
         kr_longbody_loach: { pat: 'vbars:11:-0.5:0.2:0.042', caudalSpot: true }, kr_niwaella: { pat: 'vbars:15:-0.5:0.42:0.03' },
-        kr_spotline_loach: { caudalSpot: true }, kr_koreocobitis: { pat: 'marble', barbelColor: '#e0662a' },
+        kr_spotline_loach: { pat: 'spotline', caudalSpot: true },
+        wn_us_orangethroat_darter: { pat: 'othroat', dorsalEdge: '#3b82c4', fins: { dorsal: '#e8742a', tail: '#9a9468', anal: '#a8a07a', pelvic: '#a8a07a' } }, wn_us_rainbow_darter: { tailEdge: '#3b82c4', analEdge: '#3b82c4', fins: { tail: '#e8662e', anal: '#e04a3a', pelvic: '#e04a3a' } }, kr_koreocobitis: { pat: 'marble', barbelColor: '#e0662a' },
         kr_sand_loach: { pat: 'saddles:7:0.05', finDots: true }, kr_dark_sleeper: { pat: 'saddles:3:0.28:0.1', finDots: true }, kr_spotted_sleeper: { pat: 'saddles:3:0.22:0.1', finDots: true },
         kr_floating_goby: { pat: 'saddles:7:0.3', finDots: true }, kr_slender_gudgeon: { pat: 'sgnet', prof: { depth: 0.21 } }, kr_true_squalidus: { pat: 'tsq', eyeScale: 1.25, prof: { depth: 0.26 } },
         kr_squalidus: { pat: 'sqband', fins: { tail: '#e8dca0' }, prof: { depth: 0.3, fore: 0.36 } }, kr_false_dace: { pat: 'pseudo', prof: { upMouth: true, depth: 0.27 } },
@@ -9725,6 +9727,17 @@
             rect(0.3 * L, pX - 0.03 * L, -D * 0.13, D * 0.09, 'rgba(40, 36, 26, 0.25)');
             rect(0.3 * L, pX - 0.03 * L, -D * 0.09, D * 0.05, 'rgba(36, 32, 24, 0.62)');
             dots(24, shade(body, -0.6, 0.55), 0.004, 0.008, -0.45, 0.2);
+            break; }
+          case 'spotline': {   // 점줄종개: golden, several fine brown dotted lines along the side and one row of small round spots on the middle
+            const dc = shade(body, -0.6, 0.7);
+            [-0.36, -0.24, -0.12, 0.2].forEach((y, r) => { for (let x = 0.32 * L - (r % 2) * 0.012 * L; x > pX + 0.01 * L; x -= 0.024 * L) blob(x, D * y, L * 0.008, D * 0.03, 0, dc); });
+            for (let i = 0; i < 14; i++) blob(0.34 * L - i * (0.76 * L / 13), D * 0.04, L * 0.014, L * 0.014, 0, shade(body, -0.65, 0.85));
+            break; }
+          case 'othroat': {   // orangethroat darter: olive-brown mottled back, faint blue-green bars on the rear half, an orange throat
+            for (let i = 0; i < 6; i++) blob(0.24 * L - i * 0.12 * L, -D * 0.32, L * 0.04, D * 0.16, 0, shade(body, -0.5, 0.65));
+            dots(30, shade(body, -0.55, 0.55), 0.005, 0.01, -0.4, 0.2);
+            for (let i = 0; i < 5; i++) rect(-0.04 * L - i * 0.08 * L, -0.07 * L - i * 0.08 * L, -D * 0.05, D * 0.45, 'rgba(58, 130, 140, 0.45)');
+            blob(0.4 * L, D * 0.3, L * 0.09, D * 0.22, 0, 'rgba(240, 120, 40, 0.85)');
             break; }
           case 'twostripe':   // two orange lines along the side
             rect(0.3 * L, pX, -D * 0.07, D * 0.01, 'rgba(217, 119, 43, 0.85)');
