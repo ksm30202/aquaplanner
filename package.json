@@ -10,6 +10,9 @@
     "check:shells": "node tools/sync_app_shells.mjs --check",
     "sync:shells": "node tools/sync_app_shells.mjs --sync",
     "fish:noindex": "node tools/toggle_fish_index.mjs --noindex",
-    "fish:index": "node tools/toggle_fish_index.mjs --index"
+    "fish:index": "node tools/toggle_fish_index.mjs --index",
+    "export:coupang": "node tools/sync_coupang_links.mjs --export-csv",
+    "sync:coupang": "node tools/sync_coupang_links.mjs --sync",
+    "check:coupang": "node tools/sync_coupang_links.mjs --check"
   }
 }

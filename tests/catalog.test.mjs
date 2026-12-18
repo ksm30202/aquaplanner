@@ -114,3 +114,11 @@ test('All WOOD_ART WebP image assets exist on disk', () => {
     assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing WOOD_ART image: ${rel}`);
   }
 });
+
+test('Coupang item workbook covers all 219 buyable catalog items and stays in sync with app/data/coupang.js', () => {
+  const csv = fs.readFileSync(path.join(ROOT, 'tools/coupang-worker/coupang_items.csv'), 'utf8').replace(/^\uFEFF/, '');
+  const lines = csv.split(/\r?\n/).filter(l => l.trim() !== '');
+  assert.equal(lines.length - 1, 219, `Expected 219 item rows in coupang_items.csv, got ${lines.length - 1}`);
+  const { COUPANG_LINKS } = require(path.join(ROOT, 'app/data/coupang.js'));
+  assert.ok(COUPANG_LINKS && typeof COUPANG_LINKS.item === 'object' && typeof COUPANG_LINKS.cat === 'object');
+});

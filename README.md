@@ -28,4 +28,6 @@ npm run check:shells  # index.html / en/index.html / ja/index.html 및 버전·�
 npm run sync:shells   # index.html 변경사항을 en/index.html, ja/index.html에 반영
 npm run fish:noindex  # fish-*.html(108개)을 일시 noindex + sitemap.xml 제외 (애드센스 심사 대비)
 npm run fish:index    # fish-*.html(108개)을 다시 색인 허용 + sitemap.xml 복구 (승인 후 실행)
+npm run sync:coupang  # coupang_items.csv / coupang_links.csv → app/data/coupang.js 반영 및 검증
+npm run export:coupang # 전체 219개 품목 CSV(tools/coupang-worker/coupang_items.csv) 갱신 (기존 링크 유지)
 ```

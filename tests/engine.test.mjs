@@ -145,3 +145,44 @@ test('Share link encode/decode round-trip and backup validation', async () => {
   assert.equal(SJ.backupDataOk({}), false);
   assert.equal(SJ.backupDataOk({ tankPresetId: 'nonexistent_tank_xyz' }), false);
 });
+
+test('Korean shopping list routes individual Coupang item links, category fallbacks, and keeps livestock on plain Naver search', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('starter', true);
+
+  // Tank row must carry actual tankPresetId (not generic "tank") for individual Coupang product links
+  const groups = SJ.buyListGroups();
+  const tankRow = groups.find(g => g.k === 'tank').rows[0];
+  assert.equal(tankRow.id, 'tank45');
+  assert.equal(tankRow.ck, 'tank');
+
+  // Inject test item & category Coupang links to verify precedence & labels
+  SJ.AFFILIATE.koLinks.cat.tank = 'https://link.coupang.com/a/CatTank123';
+  SJ.AFFILIATE.koLinks.item.tank45 = 'https://link.coupang.com/a/ItemTank45';
+  SJ.AFFILIATE.koLinks.cat.substrate = 'https://link.coupang.com/a/CatSub456';
+
+  // Item link overrides category link
+  assert.equal(SJ.buyIsAffiliate('tank', tankRow), true);
+  assert.equal(SJ.buySearchUrl(tankRow.q, 'tank', tankRow), 'https://link.coupang.com/a/ItemTank45');
+  assert.equal(SJ.buyLinkLabel('tank', tankRow), '쿠팡 상품 ›');
+
+  // Category link used when item link is absent
+  const subRow = groups.find(g => g.k === 'substrate').rows[0];
+  assert.equal(SJ.buyIsAffiliate('substrate', subRow), true);
+  assert.equal(SJ.buySearchUrl(subRow.q, 'substrate', subRow), 'https://link.coupang.com/a/CatSub456');
+  assert.equal(SJ.buyLinkLabel('substrate', subRow), '쿠팡 ›');
+
+  // Unlinked item stays plain Naver search
+  const plantRow = groups.find(g => g.k === 'plant').rows[0];
+  assert.equal(SJ.buyIsAffiliate('plant', plantRow), false);
+  assert.match(SJ.buySearchUrl(plantRow.q, 'plant', plantRow), /^https:\/\/search\.shopping\.naver\.com\//);
+  assert.equal(SJ.buyLinkLabel('plant', plantRow), '검색 ›');
+
+  // Livestock NEVER becomes a Coupang affiliate link
+  const stockRow = groups.find(g => g.k === 'stock').rows[0];
+  assert.equal(SJ.buyIsAffiliate('stock', stockRow), false);
+  assert.match(SJ.buySearchUrl(stockRow.q, 'stock', stockRow), /^https:\/\/search\.shopping\.naver\.com\//);
+
+  // Disclosure includes official Coupang Partners notice when links are configured
+  assert.match(SJ.buyDisclosure(), /쿠팡 파트너스/);
+});

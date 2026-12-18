@@ -3408,7 +3408,7 @@
   function buyListGroups() {
     const short = (n) => String(n).split(' (')[0].split('（')[0].trim();
     const dims = getTankDims(), sub = getSubstrate(), G = [];
-    G.push({ k: 'tank', title: L('수조', 'Tank', '水槽'), rows: [{ name: `${L('수조', 'Aquarium', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm`, q: `${L('어항', 'aquarium tank', '水槽')} ${dims.w}cm`, qty: '', id: 'tank', ck: 'tank' }] });
+    G.push({ k: 'tank', title: L('수조', 'Tank', '水槽'), rows: [{ name: `${L('수조', 'Aquarium', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm`, q: `${L('어항', 'aquarium tank', '水槽')} ${dims.w}cm`, qty: '', id: state.tankPresetId || 'tank', ck: 'tank' }] });
     if (sub.id !== 'bare') {
       const l = Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
       G.push({ k: 'substrate', title: L('바닥재', 'Substrate', '底床'), rows: [{ name: short(loc(sub.name)), q: `${L('어항', 'aquarium', '水槽')} ${short(loc(sub.name))}`, qty: L(`약 ${l}L`, `about ${l} L`, `約${l}L`), id: sub.id, ck: 'substrate' }] });
@@ -3441,13 +3441,24 @@
   //            Section keys: tank, substrate, filter_canister, filter_hob, filter_internal, filter_overhead, filter_sponge,
   //            filter_sump, heater, chiller, light, co2, air, bask, wave, hs_wood, hs_stone, hs_bio, hs_decor, hs_turtle, plant.
   //            An item with no link of its own or of its section stays a plain Naver search (no tag, no disclosure for it).
-  const AFFILIATE = { amazonCom: 'aquarium04e-20', amazonJp: '', koTemplate: '', koNote: '',
-    koLinks: { item: {}, cat: {} } };
-  const CP_LINK = /^https:\/\/link\.coupang\.com\/a\/[A-Za-z0-9]+$/;
+  const _cpData = SJ.COUPANG_LINKS || { cat: {}, item: {} };
+  const AFFILIATE = { amazonCom: 'aquarium04e-20', amazonJp: '', koTemplate: '', koNote: _cpData.note || '',
+    koLinks: { item: _cpData.item || {}, cat: _cpData.cat || {} } };
+  const CP_LINK = /^https:\/\/(?:link\.coupang\.com\/a\/[A-Za-z0-9_-]+|coupa\.ng\/[A-Za-z0-9_-]+)$/;
   const CP_NOTE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
+  function koItemLinkFor(row) {
+    const u = (AFFILIATE.koLinks?.item || {})[row.id];
+    return CP_LINK.test(u || '') ? u : '';
+  }
   function koLinkFor(row) {
     const m = AFFILIATE.koLinks || {}, u = (m.item || {})[row.id] || (m.cat || {})[row.ck];
     return CP_LINK.test(u || '') ? u : '';
+  }
+  function buyLinkLabel(kind, row = {}) {
+    if (state.lang === 'ko' && buyIsAffiliate(kind, row)) {
+      return koItemLinkFor(row) ? '쿠팡 상품 ›' : '쿠팡 ›';
+    }
+    return L('검색 ›', 'Search ›', '探す ›');
   }
   const AFF_ID = /^[A-Za-z0-9._-]{2,40}$/;
   function buyAffiliate() {
@@ -3475,10 +3486,14 @@
   }
   function openListModal() {
     const m = document.getElementById('listModal'), G = buyListGroups(), esc = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const hasAff = G.some(g => g.rows.some(r => buyIsAffiliate(g.k, r)));
     document.getElementById('txtListTitle').textContent = L('🛒 이 수조 준비물 목록', '🛒 What this tank needs', '🛒 この水槽に必要なもの');
-    document.getElementById('listBody').innerHTML = `<div class="buy-list">${G.map(g => `<h4>${g.title}</h4>${g.rows.map(r =>
-      `<div class="buy-row"><span class="nm">${esc(r.name)}</span><span class="qty">${esc(r.qty)}</span><a href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${buyIsAffiliate(g.k, r) ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}>${L('검색 ›', 'Search ›', '探す ›')}</a></div>`).join('')}`).join('')}</div>
-      <p class="share-note">${L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>${G.some(g => g.rows.some(r => buyIsAffiliate(g.k, r))) && buyDisclosure() ? `<p class="share-note buy-aff">${esc(buyDisclosure())}</p>` : ''}`;
+    document.getElementById('listBody').innerHTML = `<div class="buy-list">${G.map(g => `<h4>${g.title}</h4>${g.rows.map(r => {
+      const aff = buyIsAffiliate(g.k, r);
+      const cpCls = state.lang === 'ko' && aff ? ' class="buy-cp"' : '';
+      return `<div class="buy-row"><span class="nm">${esc(r.name)}</span><span class="qty">${esc(r.qty)}</span><a${cpCls} href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a></div>`;
+    }).join('')}`).join('')}</div>
+      <p class="share-note">${state.lang === 'ko' && hasAff ? '"쿠팡 상품"을 누르면 쿠팡 상품 페이지가, "검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.' : L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>${hasAff && buyDisclosure() ? `<p class="share-note buy-aff">${esc(buyDisclosure())}</p>` : ''}`;
     document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
       <button type="button" class="btn btn-teal btn-sm" data-list-act="copy">📋 ${L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
     m._text = G.map(g => `[${g.title}]\n${g.rows.map(r => `- ${r.name}${r.qty ? ' ' + r.qty : ''}`).join('\n')}`).join('\n\n');
@@ -3610,6 +3625,6 @@
   });
 
   Object.assign(SJ, {
-    updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList, renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll, renderHomeStock, stagePan, renderPowerHTML, backupDataOk, buildSharePayload, applySharePayload, encodeShare, decodeShare, renderPreviewBar, applySavedData
+    updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList, renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll, renderHomeStock, stagePan, renderPowerHTML, backupDataOk, buildSharePayload, applySharePayload, encodeShare, decodeShare, buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure, AFFILIATE, renderPreviewBar, applySavedData
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));
