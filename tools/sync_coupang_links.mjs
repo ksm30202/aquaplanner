@@ -83,6 +83,14 @@ function buildCatalogRows() {
     const label = shortKo(pl.name.ko);
     rows.push({ group: '수초', ck: 'plant', id: pl.id, name: label, q: `수초 ${label}` });
   }
+  rows.push(
+    { group: 'CO₂', ck: 'co2', id: 'co2_diy', name: '자작 CO₂ 세트 (이스트·구연산)', q: '어항 자작 CO2 세트' },
+    { group: '관리 용품', ck: 'plant', id: 'liquid_fert', name: '수초 액체 비료', q: '어항 수초 액체비료' },
+    { group: '관리 용품', ck: 'supplies', id: 'sup_dechlor', name: '물갈이제 (염소제거제)', q: '어항 물갈이제 염소제거제' },
+    { group: '관리 용품', ck: 'supplies', id: 'sup_thermometer', name: '수조 온도계', q: '어항 온도계' },
+    { group: '관리 용품', ck: 'supplies', id: 'sup_testkit', name: '수질 테스트킷 (암모니아·아질산·질산염)', q: '어항 수질 테스트킷' },
+    { group: '관리 용품', ck: 'supplies', id: 'sup_siphon', name: '환수용 사이펀 (바닥 청소기)', q: '어항 환수 사이펀' },
+  );
   return rows;
 }
 
@@ -198,12 +206,12 @@ if (errors.length) {
 const expectedJs = renderJs(cats.map, items.map);
 if (mode === 'sync') {
   fs.writeFileSync(OUT_JS, expectedJs, 'utf8');
-  console.log(`SYNCED app/data/coupang.js — 개별 상품 링크: ${items.map.size}/${catalogRows.length}, 카테고리 폴백: ${cats.map.size}/21`);
+  console.log(`SYNCED app/data/coupang.js — 개별 상품 링크: ${items.map.size}/${catalogRows.length}, 카테고리 폴백: ${cats.map.size}/22`);
 } else {
   const curJs = fs.existsSync(OUT_JS) ? fs.readFileSync(OUT_JS, 'utf8').replace(/\r\n/g, '\n') : '';
   if (curJs !== expectedJs) {
     console.error('app/data/coupang.js is out of sync with CSV files (run: npm run sync:coupang)');
     process.exit(1);
   }
-  console.log(`OK app/data/coupang.js (in sync — 개별 상품: ${items.map.size}/${catalogRows.length}, 카테고리: ${cats.map.size}/21)`);
+  console.log(`OK app/data/coupang.js (in sync — 개별 상품: ${items.map.size}/${catalogRows.length}, 카테고리: ${cats.map.size}/22)`);
 }

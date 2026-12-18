@@ -3131,15 +3131,46 @@
       return true;
     } catch (_) { return false; }
   }
-  // ---- backup file: the saved setup written to (and read back from) a file, so a tank survives cleared browser data or a new device
+  // ---- backup file: the saved setup (+ real-tank care notebook) written to (and read back from) a file, so a tank survives cleared browser data or a new device
+  function buildBackupPayload() {
+    const d = new Date();
+    const care = careLoad();
+    const payload = { app: 'sujoda', kind: 'tank-backup', format: 1, appVersion: window.APP_VERSION, savedAt: d.toISOString(), data: setupData() };
+    if (care.log.length || Object.keys(care.every).length) payload.care = care;
+    return payload;
+  }
   function exportBackup() {
     const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-    const body = JSON.stringify({ app: 'sujoda', kind: 'tank-backup', format: 1, appVersion: window.APP_VERSION, savedAt: d.toISOString(), data: setupData() });
+    const body = JSON.stringify(buildBackupPayload());
     const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = `sujoda-tank-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
     showToast(L('📤 백업 파일을 저장했어요 — 다운로드 폴더에 있어요', '📤 Backup file saved — look in your downloads', '📤 バックアップファイルを保存しました — ダウンロードフォルダにあります'), 'ok');
     window.sjTrack?.('tank_backup');
+  }
+  function careDataOk(care) {
+    if (!care || typeof care !== 'object' || Array.isArray(care)) return false;
+    const BAD = new Set(['__proto__', 'constructor', 'prototype']);
+    const keys = Object.keys(care);
+    if (!keys.every(k => (k === 'log' || k === 'every') && !BAD.has(k))) return false;
+    if (!Array.isArray(care.log) || care.log.length > 200) return false;
+    const DATE = /^\d{4}-\d{2}-\d{2}$/, KIND = /^(?:wc|filter|note)$/;
+    for (const e of care.log) {
+      if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
+      const ek = Object.keys(e);
+      if (!ek.every(k => (k === 'd' || k === 'k' || k === 'v') && !BAD.has(k))) return false;
+      if (typeof e.d !== 'string' || !DATE.test(e.d)) return false;
+      if (typeof e.k !== 'string' || !KIND.test(e.k)) return false;
+      if (e.v !== undefined && (typeof e.v !== 'string' || e.v.length > 120 || /[<>]/.test(e.v))) return false;
+    }
+    if (care.every !== undefined) {
+      if (!care.every || typeof care.every !== 'object' || Array.isArray(care.every)) return false;
+      for (const [k, v] of Object.entries(care.every)) {
+        if ((k !== 'wc' && k !== 'filter') || BAD.has(k)) return false;
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 1 || v > 365) return false;
+      }
+    }
+    return true;
   }
   // a file from anywhere is checked strictly before it touches the tank: only the fields Save writes, plain short values, nothing that could carry markup or reach an object's prototype
   function backupDataOk(data) {
@@ -3164,18 +3195,23 @@
     let o = null; try { o = JSON.parse(text); } catch (_) {}
     const data = o && typeof o === 'object' && o.app === 'sujoda' && o.kind === 'tank-backup' ? o.data : null;
     if (!backupDataOk(data)) { showToast(L('⚠️ 수조다 백업 파일이 아니거나 손상된 파일이에요', '⚠️ This is not a Sujoda backup file, or it is damaged', '⚠️ スジョダのバックアップファイルではないか、破損しています'), 'bad'); return false; }
+    const hasCare = o.care !== undefined && careDataOk(o.care);
     const snap = JSON.parse(JSON.stringify(setupData()));
+    const prevCare = hasCare ? careLoad() : null;
     delete data.lang;   // the language stays as the visitor has it now
     applySavedData(data);
+    if (hasCare) { careSave({ log: o.care.log, every: o.care.every || {} }); renderCare(); }
     evSnap(); state._wasEmpty = false;   // an existing tank with its own day and record, not a new set-up
     state.pellets = []; state._poops = [];
     recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
     try { historyCheckpoint(); } catch (_) {}
     if (autoSaveOn()) saveSetupNow();
-    showToast(L('📥 백업 파일의 수조를 불러왔어요', '📥 Tank loaded from the backup file', '📥 バックアップファイルの水槽を読み込みました'), 'ok', {
+    showToast(L(hasCare ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', hasCare ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', hasCare ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), 'ok', {
       label: L('되돌리기', 'Undo', '元に戻す'),
       fn: () => {
-        delete snap.lang; applySavedData(snap); evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
+        delete snap.lang; applySavedData(snap);
+        if (prevCare) { careSave(prevCare); renderCare(); }
+        evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
         recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
         if (autoSaveOn()) saveSetupNow();
         showToast(L('↩ 불러오기 전 수조로 되돌렸어요', '↩ Back to the tank you had', '↩ 読み込む前の水槽に戻しました'), 'ok');
@@ -3415,6 +3451,7 @@
     }
     const gearId = (d) => d.type === 'filter' ? d.key : d.key === 'heater' ? getHeater().id : d.key === 'light' ? getLight().id : d.key === 'air' ? getAirPump().id : d.key === 'wave' ? getWavePump().id : d.key === 'bask' ? getBaskLamp().id : d.key;
     const gear = getPowerDevices().map(d => ({ name: short(d.name), q: `${L('어항', 'aquarium', '水槽')} ${short(d.name)}`, qty: d.watts ? `${d.watts}W` : '', id: gearId(d), ck: d.type === 'filter' ? 'filter_' + d.ftype : d.type }));
+    if (state.co2Mode === 'diy') gear.push({ name: L('자작 CO₂ 세트', 'DIY CO₂ kit', '発酵式CO₂キット'), q: L('어항 자작 CO2 세트', 'aquarium DIY CO2 kit', '水槽 発酵式 CO2 キット'), qty: '', id: 'co2_diy', ck: 'co2' });
     if (gear.length) G.push({ k: 'gear', title: L('장비', 'Equipment', '機材'), rows: gear });
     const count = (items, defs, k, title, word, ckOf = () => k) => {
       const m = new Map(); items.forEach(it => m.set(it.id, (m.get(it.id) || 0) + 1));
@@ -3425,6 +3462,14 @@
     count(state.hardscapeItems, HARDSCAPES, 'hardscape', L('돌·유목·장식', 'Hardscape', '石・流木・飾り'), L('어항', 'aquarium', '水槽'),
       (d) => 'hs_' + (HS_STONE.includes(d.id) ? 'stone' : d.id === 'bio_coconut' ? 'decor' : d.cat));
     count(state.plantItems, PLANTS, 'plant', L('수초', 'Plants', '水草'), L('수초', 'aquarium plant', '水草'), () => 'plant');
+    const supplies = [
+      { name: L('물갈이제 (염소제거제)', 'Water conditioner (dechlorinator)', 'カルキ抜き（水質調整剤）'), q: L('어항 물갈이제 염소제거제', 'aquarium water conditioner dechlorinator', '水槽 カルキ抜き 水質調整剤'), qty: '', id: 'sup_dechlor', ck: 'supplies' },
+      { name: L('수조 온도계', 'Aquarium thermometer', '水槽用温度計'), q: L('어항 온도계', 'aquarium thermometer', '水槽 温度計'), qty: '', id: 'sup_thermometer', ck: 'supplies' },
+      { name: L('수질 테스트킷', 'Water test kit (NH₃·NO₂·NO₃)', '水質検査キット'), q: L('어항 수질 테스트킷', 'aquarium master water test kit', '水槽 水質検査キット'), qty: '', id: 'sup_testkit', ck: 'supplies' },
+      { name: L('환수용 사이펀', 'Gravel siphon (water changer)', '水換えサイフォン'), q: L('어항 환수 사이펀', 'aquarium gravel vacuum siphon', '水槽 水換え サイフォン'), qty: '', id: 'sup_siphon', ck: 'supplies' },
+    ];
+    if (state.liquidFert) supplies.unshift({ name: L('수초 액체 비료', 'Liquid plant fertiliser', '水草用液体肥料'), q: L('어항 수초 액체비료', 'aquarium liquid plant fertilizer', '水槽 水草 液体肥料'), qty: '', id: 'liquid_fert', ck: 'plant' });
+    G.push({ k: 'supplies', title: L('필수 관리 용품', 'Care essentials', '必須メンテナンス用品'), rows: supplies });
     const stock = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id, n]) => { const d = SPECIES.find(x => x.id === id); return d ? { name: short(loc(d.name)), q: short(loc(d.name)), qty: L(`${n}마리`, `×${n}`, `${n}匹`) } : null; }).filter(Boolean);
     if (stock.length) G.push({ k: 'stock', title: L('생물', 'Livestock', '生体'), rows: stock });
     return G;
@@ -3625,6 +3670,6 @@
   });
 
   Object.assign(SJ, {
-    updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList, renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll, renderHomeStock, stagePan, renderPowerHTML, backupDataOk, buildSharePayload, applySharePayload, encodeShare, decodeShare, buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure, AFFILIATE, renderPreviewBar, applySavedData
+    updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList, renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll, renderHomeStock, stagePan, renderPowerHTML, careLoad, careSave, buildBackupPayload, backupDataOk, careDataOk, importBackupText, buildSharePayload, applySharePayload, encodeShare, decodeShare, buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure, AFFILIATE, renderPreviewBar, applySavedData
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

@@ -146,9 +146,11 @@ test('Share link encode/decode round-trip and backup validation', async () => {
   assert.equal(SJ.backupDataOk({ tankPresetId: 'nonexistent_tank_xyz' }), false);
 });
 
-test('Korean shopping list routes individual Coupang item links, category fallbacks, and keeps livestock on plain Naver search', () => {
+test('Korean shopping list routes individual Coupang item links, category fallbacks, includes DIY CO2/fert/supplies, and keeps livestock on plain Naver search', () => {
   const { SJ } = bootAppInVm({ lang: 'ko' });
   SJ.applySetupPreset('starter', true);
+  SJ.state.co2Mode = 'diy';
+  SJ.state.liquidFert = true;
 
   // Tank row must carry actual tankPresetId (not generic "tank") for individual Coupang product links
   const groups = SJ.buyListGroups();
@@ -156,10 +158,17 @@ test('Korean shopping list routes individual Coupang item links, category fallba
   assert.equal(tankRow.id, 'tank45');
   assert.equal(tankRow.ck, 'tank');
 
-  // Inject test item & category Coupang links to verify precedence & labels
-  SJ.AFFILIATE.koLinks.cat.tank = 'https://link.coupang.com/a/CatTank123';
-  SJ.AFFILIATE.koLinks.item.tank45 = 'https://link.coupang.com/a/ItemTank45';
-  SJ.AFFILIATE.koLinks.cat.substrate = 'https://link.coupang.com/a/CatSub456';
+  // DIY CO2 appears in gear; liquidFert + 4 care essentials appear in supplies
+  const gearRows = groups.find(g => g.k === 'gear').rows;
+  assert.ok(gearRows.some(r => r.id === 'co2_diy'), 'Expected DIY CO2 in gear list');
+  const supRows = groups.find(g => g.k === 'supplies').rows;
+  for (const reqId of ['liquid_fert', 'sup_dechlor', 'sup_thermometer', 'sup_testkit', 'sup_siphon']) {
+    assert.ok(supRows.some(r => r.id === reqId), `Expected ${reqId} in supplies list`);
+  }
+
+  // Use isolated koLinks to verify exact precedence & labels
+  SJ.AFFILIATE.koLinks.cat = { tank: 'https://link.coupang.com/a/CatTank123', substrate: 'https://link.coupang.com/a/CatSub456' };
+  SJ.AFFILIATE.koLinks.item = { tank45: 'https://link.coupang.com/a/ItemTank45' };
 
   // Item link overrides category link
   assert.equal(SJ.buyIsAffiliate('tank', tankRow), true);
@@ -185,4 +194,24 @@ test('Korean shopping list routes individual Coupang item links, category fallba
 
   // Disclosure includes official Coupang Partners notice when links are configured
   assert.match(SJ.buyDisclosure(), /쿠팡 파트너스/);
+});
+
+test('JSON backup export and restore preserves real-tank care notebook (aq_care) and validates malformed care data', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('starter', true);
+  const sampleCare = { log: [{ d: '2026-12-18', k: 'wc' }, { d: '2026-12-17', k: 'note', v: 'pH 6.8, NO3 10' }], every: { wc: 7, filter: 30 } };
+  SJ.careSave(sampleCare);
+
+  const payload = SJ.buildBackupPayload();
+  assert.deepEqual(JSON.parse(JSON.stringify(payload.care)), sampleCare);
+  assert.equal(SJ.careDataOk(sampleCare), true);
+  assert.equal(SJ.careDataOk({ log: [{ d: '2026-12-18', k: 'note', v: '<script>x</script>' }], every: {} }), false);
+  assert.equal(SJ.careDataOk({ log: [], every: { wc: 9999 } }), false);
+
+  // Clear local care & tank, then restore from backup JSON
+  SJ.careSave({ log: [], every: {} });
+  SJ.setEmptyTank();
+  assert.equal(SJ.importBackupText(JSON.stringify(payload)), true);
+  assert.equal(SJ.state.tankPresetId, 'tank45');
+  assert.deepEqual(JSON.parse(JSON.stringify(SJ.careLoad())), sampleCare);
 });

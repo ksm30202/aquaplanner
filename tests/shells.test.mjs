@@ -102,6 +102,7 @@ test('AdSense & SEO readiness: bot-safe boot cover, open intro, localized links,
       if (dir) {
         const bad = main.match(/href="\.\.\/(?:article|fish)-[^"]+"/g);
         assert.equal(bad, null, `${rel} has broken cross-language links: ${JSON.stringify(bad)}`);
+        assert.ok(!html.includes(`href="../index.html?lang=${dir}`), `${rel} should link to canonical index.html, not ../index.html?lang=${dir}`);
       }
     }
   }
