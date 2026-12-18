@@ -1,0 +1,147 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bootAppInVm } from './helpers/runtime-harness.mjs';
+
+test('Tank dimensions & real water volume calculation', () => {
+  const { SJ } = bootAppInVm();
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.substrateDepthCm = 5;
+  SJ.state.waterLevel = 1;
+  SJ.calculateEcosystem();
+
+  const dims = SJ.getTankDims();
+  assert.equal(dims.w, 60);
+  assert.equal(dims.d, 30);
+  assert.equal(dims.h, 36);
+  // Gross volume is 64.8 L; after rim margin + 5 cm substrate netL must be smaller and positive
+  assert.ok(SJ.state.computed.grossL > 60 && SJ.state.computed.grossL <= 65, `Unexpected grossL: ${SJ.state.computed.grossL}`);
+  assert.ok(SJ.state.computed.netL > 40 && SJ.state.computed.netL < SJ.state.computed.grossL, `Unexpected netL: ${SJ.state.computed.netL}`);
+
+  // Custom dimensions clamp properly
+  SJ.state.tankPresetId = 'custom';
+  SJ.state.customW = 500;
+  SJ.state.customD = 5;
+  SJ.state.customH = 200;
+  const clamped = SJ.getTankDims();
+  assert.equal(clamped.w, 200);
+  assert.equal(clamped.d, 15);
+  assert.equal(clamped.h, 100);
+});
+
+test('Heat balance calculation reflects heater wattage and room temperature', () => {
+  const { SJ } = bootAppInVm();
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.roomTemp = 18;
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.heaterWatts = 100;
+  const warm = SJ.heatCalc();
+  assert.equal(warm.room, 18);
+  assert.ok(warm.temp >= 24 && warm.temp <= 26, `100W heater in 60cm tank at 18C room should reach ~25C, got ${warm.temp}`);
+  assert.ok(warm.duty > 0 && warm.duty <= 1, `Expected positive duty cycle, got ${warm.duty}`);
+
+  // Turning off heater leaves tank at room temperature
+  SJ.state.heaterId = 'none';
+  const unheated = SJ.heatCalc();
+  assert.ok(unheated.temp <= 19, `Unheated tank at 18C room should stay near 18C, got ${unheated.temp}`);
+  assert.equal(unheated.duty, 0);
+});
+
+test('Species compatibility detects compatible pairs vs temperature/predation/size conflicts', () => {
+  const { SJ } = bootAppInVm();
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.heaterWatts = 100;
+  SJ.state.selectedFilterIds = ['canister_2213'];
+  SJ.state.substrateId = 'aquasoil';
+  SJ.state.stockCounts = { tr_neon: 8 };
+  SJ.calculateEcosystem();
+
+  const pandaCory = SJ.SPECIES.find(s => s.id === 'tr_cory_panda');
+  const okCompat = SJ.checkSpeciesCompat(pandaCory);
+  assert.equal(okCompat.level, 'ok', `Neon + Panda Cory in 60cm/25C tank should be ok, got ${okCompat.level}: ${JSON.stringify(okCompat.issues)}`);
+
+  // Cold-water Korean native (kr_shiri, max 21C) in a 25C tropical tank should trigger warning/danger
+  const shiri = SJ.SPECIES.find(s => s.id === 'kr_shiri');
+  const coldCompat = SJ.checkSpeciesCompat(shiri);
+  assert.notEqual(coldCompat.level, 'ok', 'Cold-water shiri in 25C heated tank should warn or be bad');
+
+  // Large predator (Oscar) in a 60cm tank with Neon Tetras must be bad
+  const oscar = SJ.SPECIES.find(s => s.id === 'tr_oscar');
+  const predCompat = SJ.checkSpeciesCompat(oscar);
+  assert.equal(predCompat.level, 'bad', 'Oscar with Neon Tetras in 60cm tank must be bad');
+});
+
+test('Stocking calculation grows with fish count and distinguishes current vs adult size', () => {
+  const { SJ } = bootAppInVm();
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank45';
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.state.stockCounts = { tr_neon: 5 };
+  SJ.calculateEcosystem();
+  const smallStock = SJ.state.computed.stockingPct;
+
+  SJ.state.stockCounts = { tr_neon: 25 };
+  SJ.calculateEcosystem();
+  const largeStock = SJ.state.computed.stockingPct;
+  assert.ok(largeStock > smallStock * 3, `Expected stocking to scale with fish count (${smallStock}% -> ${largeStock}%)`);
+  assert.ok(SJ.state.computed.stockingPctAdult >= SJ.state.computed.stockingPct);
+});
+
+test('Nitrogen cycle progresses from fresh tank through ammonia/nitrite to cycled state and responds to 50% water change', () => {
+  const { SJ } = bootAppInVm();
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['canister_2213'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.heaterWatts = 100;
+  SJ.state.stockCounts = { tr_neon: 8 };
+  SJ.state.cycleMaturity = 0;
+  SJ.state.cycleNo2 = 0;
+  SJ.state.ammonia = 0;
+  SJ.state.nitrite = 0;
+  SJ.state.nitrate = 0;
+  SJ.calculateEcosystem();
+
+  // Simulate 3 days with feeding → ammonia accumulates
+  for (let d = 0; d < 3; d++) {
+    SJ.feedFish();
+    SJ.advanceSimulationHours(24);
+  }
+  const earlyNh3 = SJ.state.ammonia;
+  assert.ok(earlyNh3 > 0, `Expected ammonia buildup in uncycled tank, got ${earlyNh3}`);
+
+  // 50% water change should roughly halve nitrogen compounds
+  const beforeWcNh3 = SJ.state.ammonia;
+  SJ.doWaterChange50();
+  assert.ok(SJ.state.ammonia < beforeWcNh3 * 0.65, `Expected 50% water change to cut NH3 (${beforeWcNh3} -> ${SJ.state.ammonia})`);
+
+  // Simulate 30 more days with periodic feeding & weekly water changes → maturity increases significantly
+  for (let d = 0; d < 30; d++) {
+    if (d % 2 === 0) SJ.feedFish();
+    SJ.advanceSimulationHours(24);
+    if (d % 7 === 6) SJ.doWaterChange50();
+  }
+  assert.ok(SJ.state.cycleMaturity > 50, `Expected cycle maturity > 50% after 33 days, got ${SJ.state.cycleMaturity}`);
+});
+
+test('Share link encode/decode round-trip and backup validation', async () => {
+  const { SJ } = bootAppInVm();
+  SJ.applySetupPreset('starter', true);
+
+  const payload = SJ.buildSharePayload();
+  const encoded = await SJ.encodeShare(payload);
+  assert.ok(typeof encoded === 'string' && encoded.length > 20);
+  const decoded = await SJ.decodeShare(encoded);
+  assert.equal(decoded.tankPresetId, 'tank45');
+  assert.equal(decoded.substrateId, 'black_sand');
+  assert.deepEqual(decoded.stockCounts, { wn_jp_medaka_youkihi: 6, tr_white_cloud: 8 });
+
+  // Backup validation accepts valid state snapshot and rejects corrupted/foreign inputs
+  assert.equal(SJ.backupDataOk({ tankPresetId: 'tank60', substrateId: 'aquasoil', stockCounts: { tr_neon: 6 }, hardscapeItems: [], plantItems: [] }), true);
+  assert.equal(SJ.backupDataOk(null), false);
+  assert.equal(SJ.backupDataOk({}), false);
+  assert.equal(SJ.backupDataOk({ tankPresetId: 'nonexistent_tank_xyz' }), false);
+});

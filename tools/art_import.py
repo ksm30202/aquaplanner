@@ -9,7 +9,7 @@ save as WebP (img/wood, img/stone or img/art), and measure its width/height (ar)
 (poly, plus poly2 for a second detached part). The outline is what the layout uses to stack,
 tie plants and tap — it never waits for the image.
 Without --apply it only reports; with --apply it writes the WebP files and the WOOD_ART entries
-in index.html (replacing an existing entry of the same id).
+in app/render/artwork.js (replacing an existing entry of the same id).
 Plants are checked and saved under img/plant/ but not wired in yet (they sway; see the plant step).
 """
 import sys, os, re, json
@@ -21,12 +21,13 @@ src, root = sys.argv[1], sys.argv[2]
 APPLY = '--apply' in sys.argv
 
 def load_items(root):
-    t = open(os.path.join(root, 'index.html'), encoding='utf-8').read()
+    eco = open(os.path.join(root, 'app', 'engine', 'ecosystem.js'), encoding='utf-8').read()
+    art = open(os.path.join(root, 'app', 'render', 'artwork.js'), encoding='utf-8').read()
     cm = {}
-    i = t.index('const ITEM_CM'); j = t.index('};', i)
-    for m in re.finditer(r"(\w+): \[([\d.]+), ([\d.]+)(?:, ([\d.]+))?\]", t[i:j]):
+    i = eco.index('const ITEM_CM'); j = eco.index('};', i)
+    for m in re.finditer(r"(\w+): \[([\d.]+), ([\d.]+)(?:, ([\d.]+))?\]", eco[i:j]):
         cm[m.group(1)] = (float(m.group(2)), float(m.group(3)))
-    return t, cm
+    return eco, art, cm
 
 def key_out(im, plant):
     a = np.asarray(im.convert('RGBA')).astype(np.float32)
@@ -112,12 +113,12 @@ def outline(a):
     return polys
 
 def main():
-    t, cm = load_items(root)
+    eco, art, cm = load_items(root)
     rep = []; entries = {}
     for f in sorted(os.listdir(src)):
         if not f.lower().endswith('.png'): continue
         id_ = f[:-4]; plant = id_.startswith('pl_')
-        if not plant and not re.search(r"\b%s: \[" % re.escape(id_), t):
+        if not plant and not re.search(r"\b%s: \[" % re.escape(id_), eco):
             rep.append(f'?? {f}: no such object id'); continue
         a = trim(key_out(Image.open(os.path.join(src, f)), plant))
         if a is None: rep.append(f'!! {f}: empty after removing the background'); continue
@@ -147,16 +148,16 @@ def main():
             if len(polys) > 1: e['poly2'] = polys[1]
             entries[id_] = e
     if APPLY and entries:
-        i = t.index('const WOOD_ART = {'); j = t.index('\n      };', i)
-        body = t[i:j]
+        i = art.index('const WOOD_ART = {'); j = art.index('\n  };', i)
+        body = art[i:j]
         for id_, e in entries.items():
             js = '{ ' + ', '.join(f"{k}: {json.dumps(v, separators=(',', ':')) if k.startswith('poly') else repr(v) if isinstance(v, str) else v}" for k, v in e.items()) + ' }'
-            line = f"        {id_}: {js}"
-            m = re.search(r"\n        %s: \{[^\n]*\}(,?)" % re.escape(id_), body)
+            line = f"    {id_}: {js}"
+            m = re.search(r"\n    %s: \{[^\n]*\}(,?)" % re.escape(id_), body)
             if m: body = body[:m.start()] + '\n' + line + m.group(1) + body[m.end():]
             else: body = body.rstrip() + ',\n' + line
-        t = t[:i] + body + t[j:]
-        open(os.path.join(root, 'index.html'), 'w', encoding='utf-8').write(t)
+        art = art[:i] + body + art[j:]
+        open(os.path.join(root, 'app', 'render', 'artwork.js'), 'w', encoding='utf-8').write(art)
     print('\n'.join(rep))
     print(f'{len(entries)} picture entries' + (' written' if APPLY else ' (dry run; add --apply)'))
 

@@ -1,0 +1,150 @@
+// app/features/presets.js — Sujoda runtime module
+(function (SJ) {
+  'use strict';
+  const {
+    TANK_PRESETS, FILTERS, LIGHTS, SUBSTRATES, L, loc, BASK_LAMPS, HEATERS, SETUP_PRESETS, PRESET_GROUPS, t, state, trackOnce, getItemCm, historyCheckpoint, nextUid, FLOAT_IDS, PLANTS, addEvent, photo, syncWiringAuto, addLog, showToast
+  } = SJ;
+
+  // =========================================================================
+  // 10-G. RECOMMENDED SETUPS — MODAL & APPLIER
+  // =========================================================================
+  function presetSummary(p) {
+    const tk = TANK_PRESETS.find(x => x.id === p.cfg.tankPresetId);
+    const f = FILTERS.find(x => x.id === p.cfg.selectedFilterIds[0]);
+    const lt = LIGHTS.find(x => x.id === p.cfg.lightId);
+    const sub = SUBSTRATES.find(x => x.id === p.cfg.substrateId);
+    const co2 = { none: L('CO₂ 없음', 'No CO₂', 'CO₂なし'), diy: L('자작 CO₂', 'DIY CO₂', '発酵式CO₂'), pressurized: L('고압 CO₂', 'Pressurised CO₂', '添加式CO₂') }[p.cfg.co2Mode];
+    const fishN = Object.values(p.fish).reduce((a, b) => a + b, 0);
+    const bask = loc(BASK_LAMPS.find(b => b.id === (p.cfg.baskLampId || 'none'))?.name);
+    const heater = loc(HEATERS.find(h => h.id === p.cfg.heaterId)?.name);
+    return { bask, heater, tank: p.cfg.tankPresetId === 'custom' ? `${p.cfg.customW}×${p.cfg.customD}×${p.cfg.customH}cm` : loc(tk?.name), filter: loc(f?.name), light: loc(lt?.name), sub: loc(sub?.name).split(' (')[0].split('（')[0], co2, fishN, plantN: presetPlantRows(p).length, hardN: p.hard.length };
+  }
+
+  SJ.presetGroup = 'fish';
+  SJ.presetLevel = 0;   // 0 = all levels
+  function renderPresetModalHTML() {
+    const all = SETUP_PRESETS.filter(p => (p.group || 'fish') === SJ.presetGroup);
+    // the level tabs exist only on the fish tab, so the level filter applies only there (it is kept for when you come back)
+    const list = SJ.presetGroup === 'fish' && SJ.presetLevel ? all.filter(p => p.stars === SJ.presetLevel) : all;
+    const ids = (p) => [...new Set([...p.hard.map(h => 'hardscape:' + h[0]), ...p.plants.map(x => 'plant:' + x[0]), ...Object.keys(p.fish).map(id => 'fish:' + id)])];
+    return `<p class="ps-intro">${L('물생활 경험에 맞는 세팅을 고르면 수조·장비·바닥재·수초·물고기가 한 번에 배치돼요. 적용 후 마음대로 바꿀 수 있고 ↶ 로 되돌릴 수 있어요.', 'Pick a level and the tank, gear, substrate, plants and fish are set up in one go. Change anything afterwards, or ↶ to undo.', '経験に合わせて選ぶと、水槽・機材・底床・水草・魚が一度に配置されます。適用後も自由に変更でき、↶ で元に戻せます。')}</p>
+      ${(() => { const cur = PRESET_GROUPS.find(g => g.id === SJ.presetGroup) || PRESET_GROUPS[0], n = (id) => SETUP_PRESETS.filter(p => (p.group || 'fish') === id).length, unit = L('개', '', '件');
+        return `<div class="ps-groups">
+        <button type="button" class="ps-combo-btn" data-ps-combo aria-haspopup="listbox" aria-expanded="false">${cur.icon} ${loc(cur.name)}<small>${n(cur.id)}${unit}</small><span class="ps-caret">▾</span></button>
+        <div class="ps-combo-list" role="listbox">${PRESET_GROUPS.map(g => `<button type="button" role="option" aria-selected="${g.id === cur.id}" class="ps-combo-opt ${g.id === cur.id ? 'active' : ''}" data-preset-group="${g.id}">${g.icon} ${loc(g.name)}<small>${n(g.id)}${unit}</small></button>`).join('')}</div>
+      </div>`; })()}
+      ${SJ.presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${SJ.presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
+      <p class="ps-level-note">${[L('입문 → 고수로 갈수록 수질 적응력·먹이 반응·합사·번식·장비 요구가 까다로워져요.', 'From First to Advanced, water tolerance, feeding, tankmates, breeding and gear get more demanding.', '入門→上級になるほど水質適応・餌・混泳・繁殖・機材の要求が厳しくなります。'), L('물잡이 직후에도 잘 버티고 기본 사료에 빨리 적응하는 강한 어종', 'Tough fish that cope with a just-cycled tank and take ordinary food', '立ち上げ直後でも丈夫で、普通の餌にすぐ慣れる魚'), L('24~26°C 유지와 주기적인 부분 환수만 지키면 건강한 대중 어종', 'Popular fish that thrive with 24–26°C and regular partial water changes', '24〜26°Cと定期的な部分換水で元気に育つ定番魚'), L('약산성 연수 등 수질 조건, 까다로운 식성·영역 다툼을 다뤄야 하는 어종', 'Fish that need specific water, picky feeding or territory management', '弱酸性の軟水など水質条件、難しい食性や縄張りを扱う魚'), L('대형 수조·정교한 여과·RO수·생먹이·자연 번식 유도 등 깊은 노하우가 필요한 어종', 'Big tanks, precise filtration, RO water, live food and breeding know-how', '大型水槽・精密なろ過・RO水・生餌・繁殖誘導など深いノウハウが必要')][SJ.presetLevel]}</p>` : ''}
+      ${SJ.presetGroup === 'native' ? `<div class="ps-legal">⚠️ ${L('멸종위기 야생생물과 포획 금지 기간·구역의 물고기는 잡거나 기를 수 없어요. 기르던 물고기는 하천에 풀어 주지 마세요.', 'Protected species, and fish from closed seasons or protected waters, may not be caught or kept. Never release kept fish into a river.', '絶滅危惧種や、禁漁期・保護区域の魚は捕ったり飼ったりできません。飼っていた魚を川に放さないでください。')} <a href="${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}article-native.html" target="_blank" rel="noopener" style="color: inherit; font-weight: 700;">${L('토종 민물고기 가이드', 'Native fish guide', '在来魚ガイド')} →</a></div>` : ''}
+      ${SJ.presetGroup === 'world' ? `<div class="ps-legal">🌏 ${L('다른 나라의 토종어로 꾸민 세팅이에요. 국내에서 정식으로 분양되는 개체만 들이고, 어떤 물고기도 하천이나 저수지에 풀어 주지 마세요.', 'Setups built from the native fish of other countries. Only buy fish legally sold where you live, and never release any fish into rivers or ponds.', '他の国の在来魚でつくったセットです。国内で正式に販売されている個体だけを迎え、どの魚も川や池に放さないでください。')}</div>` : ''}
+      ${SJ.presetGroup === 'biotope' ? `<div class="ps-legal">🌍 ${L('한 지역의 자연 서식지를 본뜬 세팅이에요. 그 지역의 물고기·수초·바닥 재료만 골라 물색과 물살까지 맞췄어요.', 'Each setup copies one natural habitat: only fish, plants and floor materials from that region, with matching water colour and current.', '一つの地域の自然の生息地を再現したセットです。その地域の魚・水草・底の素材だけを選び、水の色や流れも合わせました。')}</div>` : ''}
+      ${SJ.presetGroup === 'turtle' ? `<div class="ps-legal">⚠️ ${L('붉은귀거북·노랑배거북 등 붉은귀거북속 전종, 리버쿠터, 중국줄무늬목거북, 플로리다붉은배거북, 늑대거북·악어거북은 생태계교란 생물이라 새로 사거나 팔 수 없어요. 어떤 거북도 자연에 풀어 주면 안 돼요.', 'Rules differ by country. In the EU, pond sliders (Trachemys scripta, including red-eared sliders) are a listed invasive species, with restrictions on sale, keeping, breeding and release, and other places restrict sliders or snapping turtles too. Check your local rules before getting a turtle, and never release any turtle.', '日本ではアカミミガメは条件付特定外来生物です。今飼っている個体は飼い続けられますが、販売・購入・輸入・野外への放出は禁止されています。カミツキガメは特定外来生物で、飼育は原則として禁止です。どのカメも野外に放さないでください。')}</div>` : ''}
+      ${list.map(p => {
+        const s = presetSummary(p);
+        return `<div class="ps-card" style="--ps:${p.color}">
+          <div class="ps-top"><span class="ps-level">${p.icon} ${loc(p.level)}</span><span class="ps-stars">${'★'.repeat(p.stars)}${'☆'.repeat(4 - p.stars)}</span></div>
+          <div class="ps-title">${loc(p.title)}</div>
+          <div class="ps-desc">${loc(p.desc)}</div>
+          <div class="ps-spec">
+            <span>📏 ${s.tank}</span><span>🧽 ${s.filter}</span>${p.group === 'turtle' ? `<span>☀️ ${s.bask}</span>` : `<span>💡 ${s.light}</span>`}<span>🟫 ${s.sub} ${p.cfg.substrateDepthCm}cm</span>${p.group === 'turtle' ? `<span>🌡️ ${s.heater}</span>` : `<span>🫧 ${s.co2}</span>`}
+          </div>
+          <div class="ps-thumbs">${ids(p).map(k => { const [kind, id] = k.split(':'); return `<canvas class="pa-thumb" width="102" height="81" data-thumb-kind="${kind}" data-thumb-id="${id}"></canvas>`; }).join('')}</div>
+          <div class="ps-count">${L(`구조물 ${s.hardN} · 수초 ${s.plantN} · 생물 ${s.fishN}마리`, `${s.hardN} hardscape · ${s.plantN} plants · ${s.fishN} animals`, `レイアウト素材 ${s.hardN}・水草 ${s.plantN}・生体 ${s.fishN}匹`)}</div>
+          <ul class="ps-tips">${loc(p.tips).map(x => `<li>${x}</li>`).join('')}</ul>
+          <button type="button" class="btn btn-teal btn-sm ps-apply" data-preset-apply="${p.id}">${L('이 세팅 적용', 'Apply this setup', 'このセットを適用')}</button>
+        </div>`;
+      }).join('')}
+      <div class="photo-actions"><button type="button" class="btn btn-sm" data-preset-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
+  }
+
+  function openPresetModal() {
+    trackOnce('preset_open', { group: String(SJ.presetGroup || 'fish') });
+    document.getElementById('presetTitle').textContent = L('🎯 경험별 추천 세팅', '🎯 Recommended setups', '🎯 経験別おすすめセット');
+    document.getElementById('presetBody').innerHTML = renderPresetModalHTML();
+    document.getElementById('presetModal').classList.add('open');
+    SJ.drawAllThumbnails();
+  }
+
+  // a preset's plant rows: [id, size, nx], or a span [id, size, from, to] filled side by side for the preset's tank width
+  function presetPlantRows(p) {
+    const tk = TANK_PRESETS.find(x => x.id === p.cfg.tankPresetId);
+    const Wcm = p.cfg.tankPresetId === 'custom' ? (Number(p.cfg.customW) || 60) : (tk?.w || 60);
+    const out = [];
+    p.plants.forEach(([pid, size, a, b]) => {
+      const n = b == null ? 1 : Math.max(1, Math.round((b - a) / Math.max(0.04, getItemCm(pid, size).w * 0.9 / Wcm)) + 1);
+      for (let i = 0; i < n; i++) out.push([pid, size, n === 1 ? (b == null ? a : (a + b) / 2) : a + (b - a) * i / (n - 1)]);
+    });
+    return out;
+  }
+  // what the tank holds, in short: used to tell whether the visitor changed anything since a setup or template was applied
+  function tankSig() {
+    const it = (a) => (a || []).map(x => [x.id, x.size, Math.round((x.nx || 0) * 100)].join(':')).sort().join(',');
+    return [state.tankPresetId, state.substrateId, (state.selectedFilterIds || []).join('+'), Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([k, n]) => k + n).sort().join(','), it(state.plantItems), it(state.hardscapeItems)].join('|');
+  }
+  // a recommended setup / layout template replaces the tank (and so the auto-saved one): ask first when it holds the visitor's own work
+  function confirmReplace(kind, go) {
+    const own = kind === 'layout' ? (state.plantItems.length || state.hardscapeItems.length) : !SJ.isTankEmpty();
+    if (!own || state._presetSig === tankSig()) { go(); return; }
+    const old = document.getElementById('replaceConfirm'); if (old) old.remove();
+    const bd = document.createElement('div'); bd.id = 'replaceConfirm'; bd.setAttribute('role', 'alertdialog'); bd.setAttribute('aria-modal', 'true');
+    bd.style.cssText = 'position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.55)';
+    const card = document.createElement('div');
+    card.style.cssText = 'max-width:420px;width:100%;box-sizing:border-box;padding:18px 16px 14px;border-radius:16px;background:#0f172a;color:#f8fafc;font-size:15px;line-height:1.5;box-shadow:0 12px 36px rgba(0,0,0,.45);word-break:keep-all';
+    const h = document.createElement('div'); h.style.cssText = 'font-weight:800;font-size:16px;margin-bottom:6px';
+    h.textContent = kind === 'layout' ? L('⚠️ 지금 레이아웃이 바뀌어요', '⚠️ This replaces your layout', '⚠️ 今のレイアウトが置き換わります') : L('⚠️ 지금 어항이 바뀌어요', '⚠️ This replaces your tank', '⚠️ 今の水槽が置き換わります');
+    const t = document.createElement('div'); t.id = 'replaceConfirmText';
+    t.textContent = kind === 'layout'
+      ? L('지금 심어 둔 수초와 돌·유목 배치가 이 구도로 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 물고기와 장비는 그대로예요. 적용한 뒤 ↶ 로 되돌릴 수 있어요.', 'The plants, rocks and wood you placed are replaced by this layout, and so is the auto-saved tank. Fish and equipment stay. You can undo with ↶ afterwards.', '植えた水草と石・流木の配置がこの構図に置き換わり、自動保存された水槽も一緒に変わります。魚と機材はそのままです。適用後は ↶ で元に戻せます。')
+      : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap';
+    const no = document.createElement('button'); no.type = 'button'; no.dataset.rc = 'no'; no.textContent = L('취소', 'Cancel', 'キャンセル');
+    no.style.cssText = 'border:1px solid #475569;border-radius:10px;padding:9px 14px;background:transparent;color:#e2e8f0;font-size:14px;font-weight:700;cursor:pointer';
+    const yes = document.createElement('button'); yes.type = 'button'; yes.dataset.rc = 'yes'; yes.textContent = L('바꾸기', 'Replace', '置き換える');
+    yes.style.cssText = 'border:0;border-radius:10px;padding:9px 14px;background:#f59e0b;color:#1c1917;font-size:14px;font-weight:800;cursor:pointer';
+    const close = () => { bd.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    no.addEventListener('click', close); yes.addEventListener('click', () => { close(); go(); });
+    bd.addEventListener('click', (e) => { if (e.target === bd) close(); });
+    document.addEventListener('keydown', onKey, true);
+    row.append(no, yes); card.append(h, t, row); bd.appendChild(card); document.body.appendChild(bd); no.focus();
+  }
+  function applySetupPreset(id, quiet) {
+    if (!quiet) window.sjTrack?.('preset_apply', { preset: String(id) });
+    const p = SETUP_PRESETS.find(x => x.id === id);
+    if (!p) return;
+    historyCheckpoint();
+    state.baskLampId = 'none';
+    state.waterLevel = 1;
+    state.wavePumpId = 'none';
+    state.lightSpots = null; state.airStone = 'round';
+    state.substrateShape = 'flat'; state.substrateShapeCm = 0;
+    Object.assign(state, JSON.parse(JSON.stringify(p.cfg)));
+    state.prevSubstrateId = null;
+    state.hardscapeItems = p.hard.map(([hid, size, nx, ny]) => ({ uid: nextUid('hs'), id: hid, size, nx, ny: ny ?? (FLOAT_IDS.has(hid) ? 0.15 : 0.85) }));
+    state.plantItems = presetPlantRows(p).map(([pid, size, nx]) => ({ uid: nextUid('pl'), id: pid, size, nx, ny: PLANTS.find(x => x.id === pid)?.zone === 'fl' ? 0.12 : 0.88 }));
+    state.plantCounts = {};
+    state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
+    state.stockCounts = { ...p.fish };
+    state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
+    state.events = []; state._evCounts = {}; addEvent('setup');
+    state.pellets = []; state._poops = [];
+    state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0;
+    state.cycleMaturity = 100;
+    state.selectedUid = null; state.selectedFishId = null; state.draggingUid = null; state.zoom = 1.0; state.panX = state.panY = 0; state.previewDays = 0;
+    if (photo.proposal) { photo.proposal = null; SJ.renderProposalSheet(); }
+    if (typeof syncWiringAuto === 'function') syncWiringAuto();
+    SJ.recalcAndRenderAll(true);
+    SJ.renderSelectionBar();
+    historyCheckpoint();
+    state._presetSig = tankSig();
+    document.getElementById('presetModal').classList.remove('open');
+    if (quiet) return;   // the example tank of a first visit: shown without a word
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    addLog(L(`${p.icon} ${loc(p.level)} 추천 세팅 적용`, `${p.icon} ${loc(p.level)} setup applied`, `${p.icon} ${loc(p.level)}セットを適用`));
+    showToast(L(`${p.icon} ${loc(p.level)} 세팅을 적용했어요 · ↶ 로 되돌리기`, `${p.icon} ${loc(p.level)} setup applied · ↶ to undo`, `${p.icon} ${loc(p.level)}セットを適用しました · ↶ で戻す`), 'ok');
+  }
+
+  Object.assign(SJ, {
+    renderPresetModalHTML, openPresetModal, tankSig, confirmReplace, applySetupPreset
+  });
+})(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

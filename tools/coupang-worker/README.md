@@ -54,7 +54,7 @@ Referer가 아예 없는 클릭(개인정보 보호 브라우저)은 허용합�
    npx wrangler deploy
    ```
 4. 시험: 브라우저에서 `https://go.sujoda.kr/c?q=어항%20히터` → 쿠팡으로 가는지, 응답 헤더 `X-Sj-Link: partner` 확인
-5. 사이트 `index.html`의 `AFFILIATE`에 다음 두 값 넣기
+5. 사이트 `app/features/ui.js`의 `AFFILIATE`에 다음 두 값 넣기
    - `koTemplate: 'https://go.sujoda.kr/c?q={q}&k={k}'`
    - `koNote: '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'` (쿠팡이 요구하는 고지 문구)
 
@@ -69,7 +69,7 @@ Referer가 아예 없는 클릭(개인정보 보호 브라우저)은 허용합�
 쿠팡 파트너스 Open API는 판매 실적 조건을 채워야 키가 나옵니다. 그 전에는 파트너스 화면의 링크 생성으로 만든 링크를 사이트에 직접 넣습니다. 이 서버 함수는 필요 없습니다.
 
 1. `coupang_links.csv`의 "쿠팡 검색 주소"를 파트너스 → 링크 생성에 붙여 넣어 `https://link.coupang.com/a/…` 링크를 만듭니다(종류별 21개).
-2. 만든 링크를 `index.html`의 `AFFILIATE.koLinks.cat`에 키 이름 그대로 넣습니다. 특정 상품만 따로 연결하려면 `koLinks.item`에 카탈로그 id(예: `pl_buce`)로 넣습니다. 품목 링크가 종류 링크보다 먼저 쓰입니다.
+2. 만든 링크를 `app/features/ui.js`의 `AFFILIATE.koLinks.cat`에 키 이름 그대로 넣습니다. 특정 상품만 따로 연결하려면 `koLinks.item`에 카탈로그 id(예: `pl_buce`)로 넣습니다. 품목 링크가 종류 링크보다 먼저 쓰입니다.
 3. 링크가 하나라도 있으면 준비물 목록에 쿠팡 고지 문구가 자동으로 붙습니다. 링크가 없는 종류와 생물은 네이버쇼핑 일반 검색으로 남습니다.
 
 나중에 API 키가 나오면 위의 서버 함수로 옮길 수 있습니다(`koTemplate` 설정). 둘 다 있으면 직접 넣은 링크가 먼저 쓰입니다.

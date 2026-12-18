@@ -2,8 +2,8 @@
 
 The light theme is generated from the dark CSS, so it has to be regenerated when colours change.
 
-- `python3 tools/theme/regen_app.py` – rewrites the LIGHT THEME block at the end of `index.html`'s `<style>`
-  (generated rules + `manual_app.css` hand-written rules).
+- `python3 tools/theme/regen_app.py` – rewrites the LIGHT THEME block at the end of `app/styles.css`
+  (shared by `index.html`, `en/index.html`, and `ja/index.html`; generated rules + `manual_app.css`).
 - `python3 tools/theme/regen_pages.py` – the same for every content page (guide, articles, about, devlog…),
   and adds the ☀️/🌙 button and early theme script where missing.
 - `node tools/theme/contrast.js light|dark` – opens the app and the content pages with Playwright and lists

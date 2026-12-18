@@ -1,0 +1,13 @@
+{
+  "name": "aquaplanner",
+  "version": "2026.12.02-r264",
+  "private": true,
+  "description": "Sujoda (sujoda.kr) — Static multilingual aquarium simulator & planner",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs && node tools/coupang-worker/worker.test.mjs",
+    "test:unit": "node --test tests/*.test.mjs",
+    "test:worker": "node tools/coupang-worker/worker.test.mjs",
+    "check:shells": "node tools/sync_app_shells.mjs --check",
+    "sync:shells": "node tools/sync_app_shells.mjs --sync"
+  }
+}
