@@ -2519,6 +2519,7 @@
         <button id="btnRealMode" class="rt-toggle" type="button"></button>
         <button id="btnAutoCare" class="rt-toggle" type="button"></button>
         <button id="btnNewCycle" class="rt-toggle off" type="button"></button>
+        <button id="btnDoseNH3" class="rt-toggle off" type="button" hidden></button>
         <div id="txtTimeNote" class="pv-note"></div>
       </div>
       <div id="lightBar" class="photo-bar light-bar" hidden>
@@ -2623,7 +2624,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r263</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r264</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2817,7 +2818,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r263';
+    window.APP_VERSION = '2026.12.02-r264';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -4085,6 +4086,16 @@
           });
         }
 
+        if (state.cycleMaturity < 100) {
+          const m = state.cycleMaturity, noFish = !Object.values(state.stockCounts).some(n => n > 0);
+          const stage = m < 30 ? L('1단계 · 암모니아가 쌓이는 시기', 'stage 1 · ammonia builds up', '第1段階 · アンモニアがたまる時期')
+            : m < 70 ? L('2단계 · 아질산이 치솟는 시기', 'stage 2 · nitrite spikes', '第2段階 · 亜硝酸が急上昇する時期')
+            : L('3단계 · 거의 다 잡혔어요', 'stage 3 · almost cycled', '第3段階 · ほぼ立ち上がりました');
+          const todo = noFish
+            ? L('물고기 없는 물잡이: 암모니아를 2ppm쯤 넣어 두고 기다려요(🤖 자동 관리를 켜면 매일 채워요). 넣고 하루 뒤 NH₃·NO₂가 모두 0이면 물잡이 끝, 그때 물을 갈고 물고기를 넣어요.', 'Fishless cycle: keep ammonia at about 2 ppm (🤖 auto care tops it up daily). When NH₃ and NO₂ both read 0 a day after dosing, it is cycled: change the water, then add fish.', '魚なし立ち上げ：アンモニアを2ppmほど入れて待ちます（🤖 自動管理で毎日補充）。入れて1日後にNH₃・NO₂が両方0なら完了。換水してから魚を入れます。')
+            : L('물고기가 있는 물잡이: 먹이는 이틀에 한 번 조금만, NH₃나 NO₂가 0.5ppm을 넘으면 바로 30~50% 환수, 물고기는 물잡이가 끝난 뒤에 더 넣어요.', 'Fish-in cycle: feed lightly every other day, change 30–50% of the water as soon as NH₃ or NO₂ passes 0.5 ppm, and add more fish only once it is cycled.', '魚ありの立ち上げ：餌は2日に1回少しだけ、NH₃かNO₂が0.5ppmを超えたらすぐ30〜50%換水、魚の追加は立ち上げ後に。');
+          diagnostics.push({ level: 'info', text: `🧫 ${L('물잡이 중', 'Cycling', '立ち上げ中')} ${Math.round(m)}% · ${stage}. ${todo}` });
+        }
         if (state.ammonia >= 0.25 || state.nitrite >= 0.25) {
           diagnostics.push({
             level: 'bad',
@@ -4122,13 +4133,17 @@
           if (!sp) return;
           const spName = loc(sp.name);
           if (temp < sp.temp[0] || temp > sp.temp[1]) {
+            const hot = temp > sp.temp[1], hh = getHeater(), heating = hh.watts > 0 && !hh.cooling && hh.target > roomTempC();
+            const coolTip = !hot || hh.cooling ? ''
+              : ' ' + (heating ? L('🔥 히터 때문에 따뜻해요. 히터 온도를 낮추거나 빼 주세요.', '🔥 The heater is warming it: lower the setting or remove it.', '🔥 ヒーターで温まっています。設定温度を下げるか外してください。')
+                : L('❄️ 냉각팬·칠러를 달거나 시원한 방으로 옮겨 주세요.', '❄️ Add a fan or chiller, or move the tank to a cooler room.', '❄️ 冷却ファン・クーラーを付けるか、涼しい部屋に移してください。'));
             diagnostics.push({
-              level: 'warn',
-              text: state.lang === 'en'
+              level: hot && temp >= sp.temp[1] + 3 ? 'bad' : 'warn',
+              text: (state.lang === 'en'
                 ? `${spName}: Outside ideal temp (${sp.temp[0]}~${sp.temp[1]}°C, now ${temp}°C).`
                 : (state.lang === 'ja'
                   ? `${spName}：適正水温（${sp.temp[0]}〜${sp.temp[1]}°C）外です（現在 ${temp}°C）。`
-                  : `${spName}: 적정 수온(${sp.temp[0]}~${sp.temp[1]}°C) 범위를 벗어났습니다 (현재 ${temp}°C).`)
+                  : `${spName}: 적정 수온(${sp.temp[0]}~${sp.temp[1]}°C) 범위를 벗어났습니다 (현재 ${temp}°C).`)) + coolTip
             });
           }
           if (ph < sp.ph[0] || ph > sp.ph[1]) {
@@ -4152,6 +4167,14 @@
             });
           }
         });
+        // summer: without a chiller the water follows the room; Korean rooms reach ~29°C without air conditioning
+        if (!getHeater().cooling && roomTempC() < 27) {
+          const cold = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)).filter(sp => sp && sp.temp[1] <= 25 && sp.cat !== 'turtle');
+          if (cold.length && temp <= Math.min(...cold.map(sp => sp.temp[1]))) {   // already too warm: the per-species line says so
+            const top = Math.min(...cold.map(sp => sp.temp[1])), names = cold.sort((a, b) => a.temp[1] - b.temp[1]).slice(0, 3).map(sp => loc(sp.name).split(' (')[0]).join('·');
+            diagnostics.push({ level: 'warn', text: L(`☀️ 여름 대비: 에어컨 없는 방은 한여름에 29°C 안팎까지 올라 수온도 따라가요. ${names}(최고 ${top}°C)에게는 위험하니 ❄️ 냉각팬·칠러를 준비하거나 시원한 곳에 두세요. (실내 온도는 🌡️ 히터 설정에서 바꿔 볼 수 있어요)`, `☀️ Summer check: a room without air conditioning can reach about 29°C in midsummer, and the water follows. That is dangerous for ${names} (max ${top}°C): plan a ❄️ fan or chiller, or a cooler spot. (Try a different room temperature in the 🌡️ heater settings)`, `☀️ 夏の備え：エアコンのない部屋は真夏に29°C前後になり、水温もそれに近づきます。${names}（最高${top}°C）には危険なので、❄️ 冷却ファン・クーラーを用意するか涼しい場所に置いてください。（室温は🌡️ヒーター設定で変えられます）`) });
+          }
+        }
 
         if (hasPredator && hasSmallPrey) {
           diagnostics.push({
@@ -6567,6 +6590,7 @@
       function autoCareDay() {
         if (!state.autoCare) return;
         if (Object.values(state.stockCounts).some(n => n > 0)) addPellets();
+        else if (state.cycleMaturity < 100) state.ammonia = Math.max(state.ammonia, 2);   // fishless cycle: keep the bacteria fed
         if (state.simDay % 7 === 0) { waterChangeCore(); state._autoWc = (state._autoWc || 0) + 1; }
       }
       function doWaterChange50() {
@@ -18033,6 +18057,11 @@
           ? L('🤖 자동 관리 켜짐 · 시간이 흐르면 하루 1번 먹이, 7일마다 50% 환수', '🤖 Auto care on · food once a day, a 50% water change every 7 days', '🤖 自動管理 オン · 1日1回給餌、7日ごとに50%換水')
           : L('✋ 자동 관리 꺼짐 · 먹이·환수는 직접 해요', '✋ Auto care off · you feed and change water yourself', '✋ 自動管理 オフ · 給餌・換水は自分で');
         document.getElementById('btnAutoCare').classList.toggle('off', !state.autoCare);
+        {
+          const b = document.getElementById('btnDoseNH3');
+          b.hidden = !(state.cycleMaturity < 100 && !Object.values(state.stockCounts).some(n => n > 0));
+          b.textContent = L('🧪 암모니아 2ppm 넣기 · 물고기 없는 물잡이 (박테리아 먹이)', '🧪 Dose ammonia to 2 ppm · fishless cycle (feeds the bacteria)', '🧪 アンモニアを2ppm入れる · 魚なし立ち上げ（バクテリアの餌）');
+        }
         document.getElementById('btnNewCycle').textContent = state.cycleMaturity < 100
           ? L(`🧫 물잡이 중 · 박테리아 ${Math.round(state.cycleMaturity)}% (보통 3~5주) · 누르면 다 잡힌 어항으로`, `🧫 Cycling · bacteria ${Math.round(state.cycleMaturity)}% (usually 3–5 weeks) · tap for a cycled tank`, `🧫 立ち上げ中 · バクテリア ${Math.round(state.cycleMaturity)}%（通常3〜5週）· タップで立ち上げ済みに`)
           : L('🧫 새 어항 물잡이 체험 · 박테리아 0%에서 시작해요', '🧫 Try a new-tank cycle · start from 0% bacteria', '🧫 新規水槽の立ち上げ体験 · バクテリア0%から');
@@ -20212,6 +20241,14 @@
           state.autoCare = !state.autoCare;
           calculateEcosystem(); updateAllDisplays();
           showToast(state.autoCare ? L('🤖 자동 관리를 켰어요. 시간을 넘기면 하루 1번 먹이를 주고 7일마다 물을 절반 갈아요', '🤖 Auto care on. Fast-forwarding feeds once a day and changes half the water every 7 days', '🤖 自動管理をオンにしました。時間を進めると1日1回給餌し、7日ごとに半分換水します') : L('✋ 자동 관리를 껐어요', '✋ Auto care off', '✋ 自動管理をオフにしました'), 'ok');
+        });
+        document.getElementById('btnDoseNH3').addEventListener('click', () => {
+          const prev = { ammonia: state.ammonia };
+          state.ammonia = Math.max(state.ammonia, 2);
+          calculateEcosystem(); updateAllDisplays();
+          showToast(L('🧪 암모니아를 2ppm으로 맞췄어요. +1일로 넘기며 줄어드는 걸 보세요. 하루 만에 NH₃·NO₂가 모두 0이 되면 물잡이 끝이에요', '🧪 Ammonia set to 2 ppm. Step +1 day and watch it drop. When NH₃ and NO₂ both reach 0 within a day, the tank is cycled', '🧪 アンモニアを2ppmにしました。+1日で進めて減り方を見てください。1日でNH₃・NO₂が両方0になれば立ち上げ完了です'), 'ok', {
+            label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { Object.assign(state, prev); calculateEcosystem(); updateAllDisplays(); }
+          });
         });
         document.getElementById('btnNewCycle').addEventListener('click', () => {
           const prev = { cycleMaturity: state.cycleMaturity, ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, detritus: state.detritus, filterClog: state.filterClog };
