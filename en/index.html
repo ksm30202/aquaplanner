@@ -2511,12 +2511,15 @@
           <button id="btnStep1" data-step="1" type="button">+1시간</button>
           <button id="btnStep6" data-step="6" type="button">+6시간</button>
           <button id="btnStep24" data-step="24" type="button">+24시간</button>
+          <button id="btnStep168" data-step="168" type="button">+7일</button>
           <button id="btnAutoSim" type="button">▶ 빠르게</button>
           <button id="btnResetDay" type="button">📅 Day 1로</button>
         </div>
         <button id="btnRealTime" class="rt-toggle" type="button"></button>
         <button id="btnBreeding" class="rt-toggle" type="button"></button>
         <button id="btnRealMode" class="rt-toggle" type="button"></button>
+        <button id="btnAutoCare" class="rt-toggle" type="button"></button>
+        <button id="btnNewCycle" class="rt-toggle off" type="button"></button>
         <div id="txtTimeNote" class="pv-note"></div>
       </div>
       <div id="lightBar" class="photo-bar light-bar" hidden>
@@ -2621,7 +2624,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r262</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r263</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -2815,7 +2818,7 @@
   <script>
     // runtime errors: visitors see one short, calm notice; the details go to the visit statistics (GA4 event 'app_error') so they can be fixed.
     // On a local copy, or with ?debug / localStorage aq_debug=1, the raw message is shown on screen as before.
-    window.APP_VERSION = '2026.12.02-r262';
+    window.APP_VERSION = '2026.12.02-r263';
     (() => {
       let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);
       try { dbg = dbg || localStorage.getItem('aq_debug') === '1'; } catch (_) {}
@@ -3664,6 +3667,7 @@
         breeding: true,     // pairs breed when conditions are right
         fishSick: {},       // key → { t: 'ich' | 'fin' | 'fungus', sev: 0–1, d: day it started }
         fishPreg: {},       // female key → days pregnant / carrying eggs
+        autoCare: false,    // on: fast-forwarding feeds once a day and changes water every 7th day
         realMode: false,    // off: sickness never kills (it stops at "serious"); on: neglected sick fish can die
         treatUntil: 0,      // tank day the current treatment course runs to
 
@@ -6458,10 +6462,13 @@
         const extraDays = Math.floor(totalHours / 24);
         state.simDay += extraDays;
         state.simHour = totalHours % 24;
-        for (let d = 0; d < extraDays; d++) { breedDay(); diseaseDay(); }
+        for (let d = 0; d < extraDays; d++) { breedDay(); diseaseDay(); autoCareDay(); }
 
-        const cycleGain = step * (0.35 + Math.min(1.2, state.computed.bioCapacity * 0.015));
-        state.cycleMaturity = Math.min(100, Number((state.cycleMaturity + cycleGain).toFixed(1)));
+        // nitrifying bacteria need weeks, not days: ~4–5 weeks in a typical stocked tank (bigger filters a bit faster),
+        // and they only grow on what feeds them (fish waste, food, rotting mulm or ammonia already in the water)
+        const cycleFood = (Number(state.computed.totalBioLoad) || 0) > 0 || state.pellets.length || (state.detritus || 0) > 1 || state.ammonia > 0.02 ? 1 : 0.2;
+        const cycleGain = step * (0.13 + Math.min(0.06, (state.computed.bioCapacity || 0) * 0.0006)) * cycleFood;
+        state.cycleMaturity = Math.min(100, Number((state.cycleMaturity + cycleGain).toFixed(3)));   // hourly gains are small: rounding to 0.1 would skew the speed
 
         const leftoverCount = state.pellets.length;
         const bioLoadVal = Number(state.computed.totalBioLoad) || 0;
@@ -6470,9 +6477,14 @@
         const wk = wasteKinetics(step, leftoverCount);
         const wasteProduced = (bioLoadVal * 0.014 + leftoverCount * 0.03 + wk.rot * 0.6) * step;
 
-        const matFactor = 0.25 + 0.75 * (state.cycleMaturity / 100);
+        // two bacteria: ammonia eaters come first, nitrite eaters lag behind them, so a new tank shows
+        // an ammonia peak, then a nitrite peak, then both back near zero once it is cycled
+        const mat = Math.max(0, Math.min(1, state.cycleMaturity / 100));
+        const matFactor = 0.04 + 0.96 * mat;
+        const nitFactor = 0.02 + 0.98 * Math.pow(Math.max(0, (mat - 0.3) / 0.7), 1.4);
         const flowFactor = Math.min(1.25, Math.max(0.05, state.computed.turnover / 6.0));
-        const bioRate = Math.min(0.92, (state.computed.bioCapacity / Math.max(12, state.computed.netL)) * matFactor * flowFactor * 0.42);
+        const baseRate = (state.computed.bioCapacity / Math.max(12, state.computed.netL)) * flowFactor * 1.4;   // a cycled filter keeps NH₃ / NO₂ near zero under a normal load
+        const bioRate = Math.min(0.92, baseRate * matFactor), nitRate = Math.min(0.92, baseRate * nitFactor);
 
         const ammoniaIn = wasteProduced / Math.max(10, state.computed.netL * 0.22);
         const totalAmmoniaPool = state.ammonia + ammoniaIn;
@@ -6480,7 +6492,7 @@
         state.ammonia = Number(Math.max(0, Math.min(8.0, totalAmmoniaPool - ammoniaConverted)).toFixed(3));
 
         const totalNitritePool = state.nitrite + ammoniaConverted * 0.9;
-        const nitriteConverted = totalNitritePool * Math.min(0.95, bioRate * 0.92 * Math.min(4, step));
+        const nitriteConverted = totalNitritePool * Math.min(0.95, nitRate * 0.92 * Math.min(4, step));
         state.nitrite = Number(Math.max(0, Math.min(8.0, totalNitritePool - nitriteConverted)).toFixed(3));
 
         const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0) ? state.plantItems.reduce((a, it) => a + (it.gr || 1), 0) : 0;   // grown plants take up more nutrients
@@ -6552,17 +6564,26 @@
         return { rot, toFilter };
       }
 
+      // 🤖 auto care while time runs: food once a day, a 50% water change every 7th day
+      function autoCareDay() {
+        if (!state.autoCare) return;
+        if (Object.values(state.stockCounts).some(n => n > 0)) addPellets();
+        if (state.simDay % 7 === 0) { waterChangeCore(); state._autoWc = (state._autoWc || 0) + 1; }
+      }
       function doWaterChange50() {
+        waterChangeCore();
+        calculateEcosystem();
+        updateAllDisplays();
+        addLog(t('toastWaterChange'), 'toastWaterChange');
+        showToast(t('toastWaterChange'));
+      }
+      function waterChangeCore() {
         state.detritus = Number(((state.detritus || 0) * 0.4).toFixed(2));   // siphon the substrate while draining
         state.ammonia = Number((state.ammonia * 0.5).toFixed(3));
         state.nitrite = Number((state.nitrite * 0.5).toFixed(3));
         state.nitrate = Number((state.nitrate * 0.5).toFixed(1));
         state.algaeLevel = Number(Math.max(0, state.algaeLevel - 10).toFixed(1));
         state.pellets = []; state._poops = [];
-        calculateEcosystem();
-        updateAllDisplays();
-        addLog(t('toastWaterChange'), 'toastWaterChange');
-        showToast(t('toastWaterChange'));
       }
 
       function scrapeAlgae() {
@@ -6574,6 +6595,11 @@
       }
 
       function feedFish() {
+        addPellets();
+        addLog(t('toastFed'), 'toastFed');
+        showToast(t('toastFed'));
+      }
+      function addPellets() {
         for (let i = 0; i < 10; i++) {
           state.pellets.push({
             nx: 0.25 + Math.random() * 0.5,
@@ -6581,8 +6607,6 @@
             vy: 0.0018 + Math.random() * 0.0012
           });
         }
-        addLog(t('toastFed'), 'toastFed');
-        showToast(t('toastFed'));
       }
 
       // =========================================================================
@@ -18005,6 +18029,14 @@
         document.getElementById('btnStep1').textContent = L('+1시간', '+1 h', '+1時間');
         document.getElementById('btnStep6').textContent = L('+6시간', '+6 h', '+6時間');
         document.getElementById('btnStep24').textContent = L('+1일', '+1 day', '+1日');
+        document.getElementById('btnStep168').textContent = L('+7일', '+7 days', '+7日');
+        document.getElementById('btnAutoCare').textContent = state.autoCare
+          ? L('🤖 자동 관리 켜짐 · 시간이 흐르면 하루 1번 먹이, 7일마다 50% 환수', '🤖 Auto care on · food once a day, a 50% water change every 7 days', '🤖 自動管理 オン · 1日1回給餌、7日ごとに50%換水')
+          : L('✋ 자동 관리 꺼짐 · 먹이·환수는 직접 해요', '✋ Auto care off · you feed and change water yourself', '✋ 自動管理 オフ · 給餌・換水は自分で');
+        document.getElementById('btnAutoCare').classList.toggle('off', !state.autoCare);
+        document.getElementById('btnNewCycle').textContent = state.cycleMaturity < 100
+          ? L(`🧫 물잡이 중 · 박테리아 ${Math.round(state.cycleMaturity)}% (보통 3~5주) · 누르면 다 잡힌 어항으로`, `🧫 Cycling · bacteria ${Math.round(state.cycleMaturity)}% (usually 3–5 weeks) · tap for a cycled tank`, `🧫 立ち上げ中 · バクテリア ${Math.round(state.cycleMaturity)}%（通常3〜5週）· タップで立ち上げ済みに`)
+          : L('🧫 새 어항 물잡이 체험 · 박테리아 0%에서 시작해요', '🧫 Try a new-tank cycle · start from 0% bacteria', '🧫 新規水槽の立ち上げ体験 · バクテリア0%から');
         document.getElementById('btnResetDay').textContent = L('Day 1로', 'Day 1', 'Day 1へ');
         document.getElementById('txtTimeTitle').textContent = L('⏱️ 시간', '⏱️ Time', '⏱️ 時間');
         syncPhoto();
@@ -20177,6 +20209,21 @@
           updateAllDisplays();
           showToast(state.realTime ? L('🟢 실시간을 켰어요. 시계에 맞춰 어항 시간이 흘러요', '🟢 Real time on. Tank time now follows the clock', '🟢 リアルタイムをオンにしました') : L('⏸ 실시간을 껐어요. 버튼을 누를 때만 시간이 흘러요', '⏸ Real time off. Time moves only with the buttons', '⏸ リアルタイムをオフにしました'), 'ok');
         });
+        document.getElementById('btnAutoCare').addEventListener('click', () => {
+          state.autoCare = !state.autoCare;
+          calculateEcosystem(); updateAllDisplays();
+          showToast(state.autoCare ? L('🤖 자동 관리를 켰어요. 시간을 넘기면 하루 1번 먹이를 주고 7일마다 물을 절반 갈아요', '🤖 Auto care on. Fast-forwarding feeds once a day and changes half the water every 7 days', '🤖 自動管理をオンにしました。時間を進めると1日1回給餌し、7日ごとに半分換水します') : L('✋ 자동 관리를 껐어요', '✋ Auto care off', '✋ 自動管理をオフにしました'), 'ok');
+        });
+        document.getElementById('btnNewCycle').addEventListener('click', () => {
+          const prev = { cycleMaturity: state.cycleMaturity, ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, detritus: state.detritus, filterClog: state.filterClog };
+          const fresh = state.cycleMaturity >= 100;
+          if (fresh) Object.assign(state, { cycleMaturity: 0, ammonia: 0, nitrite: 0, nitrate: 0, detritus: 0, filterClog: 0 });
+          else state.cycleMaturity = 100;
+          calculateEcosystem(); updateAllDisplays();
+          showToast(fresh ? L('🧫 막 세팅한 새 어항이 됐어요 (박테리아 0%). +1일·+7일로 넘기며 암모니아→아질산→질산염이 차례로 오르내리는 걸 보세요. 실제로는 물고기를 넣기 전에 물잡이를 끝내는 게 안전해요', '🧫 This is now a brand-new tank (0% bacteria). Step +1 / +7 days to watch ammonia, then nitrite, then nitrate rise and fall. In a real tank, finish cycling before adding fish', '🧫 立ち上げたばかりの新しい水槽になりました（バクテリア0%）。+1日・+7日で進めて、アンモニア→亜硝酸→硝酸塩の推移を見てください。実際は魚を入れる前に立ち上げを終えるのが安全です') : L('✅ 물잡이가 끝난 어항으로 돌렸어요', '✅ Back to a fully cycled tank', '✅ 立ち上げ済みの水槽に戻しました'), fresh ? 'warn' : 'ok', {
+            label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { Object.assign(state, prev); calculateEcosystem(); updateAllDisplays(); }
+          });
+        });
         document.getElementById('btnRealMode').addEventListener('click', () => {
           state.realMode = !state.realMode;
           calculateEcosystem(); updateAllDisplays();
@@ -20964,7 +21011,7 @@
                 substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, substrateShape: state.substrateShape, substrateShapeCm: state.substrateShapeCm, selectedFilterIds: state.selectedFilterIds,
                 filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
                 co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, roomTemp: state.roomTemp, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightChosen: state.lightChosen, lightForceOn: state.lightForceOn, realMode: state.realMode, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
+                plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightChosen: state.lightChosen, lightForceOn: state.lightForceOn, realMode: state.realMode, autoCare: state.autoCare, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
                 ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
                 cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
               };
@@ -21222,7 +21269,18 @@
         m.classList.add('open');
       }
       // a species page links here with ?fish=<id>: show that animal's details (with this tank's compatibility) and leave the tank as it is
+      // ?go=native (Korean native-fish setups), ?go=world, ?go=biotope, ?go=turtle, ?go=find (which fish did I catch?)
+      function handleGoLinkOnLoad() {
+        let go = null;
+        try { go = new URLSearchParams(location.search).get('go'); } catch (_) {}
+        if (!go) return false;
+        try { const u = new URL(location.href); u.searchParams.delete('go'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (_) {}
+        if (go === 'find') { document.querySelector('[data-start="close"]')?.click(); window.sjTrack?.('find_open', { from: 'link' }); renderFind(); document.getElementById('findModal')?.classList.add('open'); return true; }
+        if (PRESET_GROUPS.some(g => g.id === go)) { presetGroup = go; presetLevel = 0; openPresetModal(); return true; }
+        return false;
+      }
       function handleFishLinkOnLoad() {
+        if (handleGoLinkOnLoad()) return;
         let id = null;
         try { id = new URLSearchParams(location.search).get('fish'); } catch (_) {}
         if (!id || !SPECIES.some(s => s.id === id)) return;
