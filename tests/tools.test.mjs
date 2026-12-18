@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, bootAppInVm } from './helpers/runtime-harness.mjs';
+
+test('Tank total weight & load safety calculator scales realistically by tank size', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'nano30';
+  SJ.state.substrateId = 'aquasoil';
+  SJ.state.substrateDepthCm = 4;
+  SJ.calculateEcosystem();
+  const w30 = SJ.calcTankWeight();
+  assert.ok(w30.totalKg > 20 && w30.totalKg < 45, `30 cube totalKg should be ~25-35kg, got ${w30.totalKg}`);
+
+  SJ.state.tankPresetId = 'tank90';
+  SJ.state.substrateDepthCm = 5;
+  SJ.calculateEcosystem();
+  const w90 = SJ.calcTankWeight();
+  assert.ok(w90.totalKg > 150, `90cm tank totalKg should exceed 150kg, got ${w90.totalKg}`);
+  assert.equal(w90.level, 'bad', '90cm filled tank should require weight-rated stand');
+});
+
+test('Reverse tankmate recommender returns compatible non-duplicate picks grouped by zone', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.substrateId = 'aquasoil';
+  SJ.state.selectedFilterIds = ['canister_2213'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.heaterWatts = 100;
+  SJ.state.stockCounts = { tr_neon: 6 };
+  SJ.calculateEcosystem();
+
+  const res = SJ.recommendTankmates(4);
+  assert.equal(res.full, false);
+  const all = [...res.groups.swim, ...res.groups.bottom, ...res.groups.algae];
+  assert.ok(all.length >= 6, `Expected diverse recommendations across zones, got ${all.length}`);
+  assert.ok(res.groups.swim.length > 0 && res.groups.bottom.length > 0 && res.groups.algae.length > 0);
+  for (const { sp, recCount } of all) {
+    assert.notEqual(sp.id, 'tr_neon', 'Should not recommend species already in tank');
+    assert.equal(SJ.checkSpeciesCompat(sp).level, 'ok', `Recommended ${sp.id} must be ok-compatible`);
+    assert.ok(recCount >= 1);
+  }
+});
+
+test('Salt bath, liquid dosing, water-change temperature drop, and TDS dilution math are accurate', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('starter', true);
+
+  // 50L at 0.3% = 150g (30 tsp / 10 tbsp)
+  const salt = SJ.calcSaltDose(50, 0.3);
+  assert.equal(salt.grams, 150);
+  assert.equal(salt.tsp, 30);
+  assert.equal(salt.tbsp, 10);
+  assert.ok(salt.warnings.length >= 1, 'Planted starter tank at 0.3% salt should warn about plants');
+
+  // 60L at 5mL per 20L = 15mL (300 drops)
+  const dose = SJ.calcLiquidDose(60, 5, 20);
+  assert.equal(dose.ml, 15);
+  assert.equal(dose.drops, 300);
+
+  // 25C tank, 15C winter tap water, 30% change -> 22.0C (-3.0C, warn)
+  const wcWarn = SJ.calcWaterChangeTemp(25, 15, 30);
+  assert.equal(wcWarn.afterC, 22);
+  assert.equal(wcWarn.deltaC, -3);
+  assert.equal(wcWarn.level, 'warn');
+
+  // 25C tank, 10C water, 40% change -> 19.0C (-6.0C, bad)
+  const wcBad = SJ.calcWaterChangeTemp(25, 10, 40);
+  assert.equal(wcBad.afterC, 19);
+  assert.equal(wcBad.level, 'bad');
+
+  // TDS 250 -> 175 with 0 TDS RO water on 100L -> exact 30% (30L), 1 safe step
+  const tds = SJ.calcTdsMix(250, 175, 0, 100);
+  assert.equal(tds.ok, true);
+  assert.equal(tds.pct, 30);
+  assert.equal(tds.changeL, 30);
+  assert.equal(tds.safeSteps, 1);
+
+  // TDS 300 -> 120 with 0 TDS RO water -> 60% single change, requires 3 safe 30% steps
+  const tdsDeep = SJ.calcTdsMix(300, 120, 0, 100);
+  assert.equal(tdsDeep.ok, true);
+  assert.equal(tdsDeep.pct, 60);
+  assert.equal(tdsDeep.safeSteps, 3);
+});
+
+test('Emergency troubleshooter links only to existing localized articles and renders cleanly', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  assert.equal(SJ.SYMPTOMS.length, 8);
+  for (const sym of SJ.SYMPTOMS) {
+    assert.ok(fs.existsSync(path.join(ROOT, sym.article)), `Missing ko article: ${sym.article}`);
+    assert.ok(fs.existsSync(path.join(ROOT, 'en', sym.article)), `Missing en article: en/${sym.article}`);
+    assert.ok(fs.existsSync(path.join(ROOT, 'ja', sym.article)), `Missing ja article: ja/${sym.article}`);
+  }
+  for (const tab of ['recommend', 'weight', 'calc', 'symptom']) {
+    SJ.openToolsModal(tab);
+  }
+  SJ.renderTankWeightBox();
+  assert.deepEqual(errors, [], `Uncaught errors while rendering toolkit tabs: ${JSON.stringify(errors)}`);
+});

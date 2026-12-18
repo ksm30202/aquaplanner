@@ -47,6 +47,9 @@
     document.getElementById('txtHomePresetGo').textContent = L('보기 ›', 'Open ›', '見る ›');
     document.getElementById('txtHomeList').textContent = L('🛒 이 수조에 필요한 준비물 목록 · 구매처 검색', '🛒 What this tank needs · find where to buy', '🛒 この水槽に必要なもの一覧・購入先を探す');
     document.getElementById('txtHomeListGo').textContent = L('보기 ›', 'Open ›', '見る ›');
+    const th = document.getElementById('txtHomeTools'), thg = document.getElementById('txtHomeToolsGo');
+    if (th) th.textContent = L('🧰 실전 계산기 · 합사 추천 · 응급 진단', '🧰 Fishkeeper toolkit · tankmates · calculators · diagnosis', '🧰 実用計算機・混泳おすすめ・緊急診断');
+    if (thg) thg.textContent = L('열기 ›', 'Open ›', '開く ›');
     document.getElementById('btnPhoto').title = L('사진으로 레이아웃 (밑그림)', 'Photo → layout (tracing)', '写真からレイアウト（下絵）');
     document.getElementById('photoModalTitle').textContent = L('📷 사진으로 레이아웃', '📷 Photo → layout', '📷 写真からレイアウト');
     updateHistoryButtons();
@@ -286,6 +289,7 @@
     renderHomeStock();
     drawFlowBlueprintDiagram();
     renderGearGaps();
+    SJ.renderTankWeightBox?.();
   }
 
   function renderDiagnostics() {
@@ -763,6 +767,7 @@
           <label class="sr-only" for="selFishCat">${L('분류', 'Category', '分類')}</label>
           <select id="selFishCat" class="filter-select">${fishTabs.map(ft => `<option value="${ft.id}" ${state.fishCat === ft.id ? 'selected' : ''}>${ft.label}</option>`).join('')}</select>
           <button type="button" class="filter-toggle ${state.fishCompatOnly ? 'on' : ''}" data-fish-compat-toggle="1" aria-pressed="${state.fishCompatOnly ? 'true' : 'false'}">${state.fishCompatOnly ? '✅' : '⬜'} ${L('궁합 맞는 것만', 'Compatible only', '相性◎のみ')}</button>
+          <button type="button" class="filter-toggle on" data-tools-open="recommend">✨ ${L('합사 추천', 'Suggest tankmates', '混泳おすすめ')}</button>
         </div>
         <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${state.fishSearch}">
         <div id="catalogList" class="catalog-list"></div>
@@ -3652,7 +3657,7 @@
     const restored = restoreSavedSetup();
     if (!restored) { setEmptyTank(); state.cycleMaturity = 100; }
     bindEvents();
-    bindShare(); bindList();
+    bindShare(); bindList(); SJ.bindTools?.();
     document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
     document.getElementById('exampleBar').addEventListener('click', handleExampleBarClick);
     if (FIRST_LOOK && !restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }
