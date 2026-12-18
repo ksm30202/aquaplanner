@@ -4170,10 +4170,10 @@
         });
         // summer: without a chiller the water follows the room; Korean rooms reach ~29°C without air conditioning
         if (!getHeater().cooling && roomTempC() < 27) {
-          const cold = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)).filter(sp => sp && sp.temp[1] <= 25 && sp.cat !== 'turtle');
+          const cold = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)).filter(sp => sp && sp.temp[1] <= 23 && sp.cat !== 'turtle');   // true cold-water animals (stream minnows, torrent catfish, axolotl)
           if (cold.length && temp <= Math.min(...cold.map(sp => sp.temp[1]))) {   // already too warm: the per-species line says so
             const top = Math.min(...cold.map(sp => sp.temp[1])), names = cold.sort((a, b) => a.temp[1] - b.temp[1]).slice(0, 3).map(sp => loc(sp.name).split(' (')[0]).join('·');
-            diagnostics.push({ level: 'warn', text: L(`☀️ 여름 대비: 에어컨 없는 방은 한여름에 29°C 안팎까지 올라 수온도 따라가요. ${names}(최고 ${top}°C)에게는 위험하니 ❄️ 냉각팬·칠러를 준비하거나 시원한 곳에 두세요. (실내 온도는 🌡️ 히터 설정에서 바꿔 볼 수 있어요)`, `☀️ Summer check: a room without air conditioning can reach about 29°C in midsummer, and the water follows. That is dangerous for ${names} (max ${top}°C): plan a ❄️ fan or chiller, or a cooler spot. (Try a different room temperature in the 🌡️ heater settings)`, `☀️ 夏の備え：エアコンのない部屋は真夏に29°C前後になり、水温もそれに近づきます。${names}（最高${top}°C）には危険なので、❄️ 冷却ファン・クーラーを用意するか涼しい場所に置いてください。（室温は🌡️ヒーター設定で変えられます）`) });
+            diagnostics.push({ level: 'info', text: L(`☀️ 여름 대비: 에어컨 없는 방은 한여름에 29°C 안팎까지 올라 수온도 따라가요. ${names}(최고 ${top}°C)에게는 위험하니 ❄️ 냉각팬·칠러를 준비하거나 시원한 곳에 두세요. (실내 온도는 🌡️ 히터 설정에서 바꿔 볼 수 있어요)`, `☀️ Summer check: a room without air conditioning can reach about 29°C in midsummer, and the water follows. That is dangerous for ${names} (max ${top}°C): plan a ❄️ fan or chiller, or a cooler spot. (Try a different room temperature in the 🌡️ heater settings)`, `☀️ 夏の備え：エアコンのない部屋は真夏に29°C前後になり、水温もそれに近づきます。${names}（最高${top}°C）には危険なので、❄️ 冷却ファン・クーラーを用意するか涼しい場所に置いてください。（室温は🌡️ヒーター設定で変えられます）`) });
           }
         }
 
