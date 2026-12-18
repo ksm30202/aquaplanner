@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="../img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -147,7 +148,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

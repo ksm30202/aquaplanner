@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -118,6 +119,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">작성: Seongmin Kim · 2026년 12월 1일</p>
 
 <p>물고기가 먹이를 달라고 유리 앞에 모이면 자꾸 더 주고 싶어집니다. 하지만 어항 수질 문제의 상당수는 <b>너무 많이 준 먹이</b>에서 시작됩니다. 남은 먹이는 그대로 분해되어 암모니아가 되고, 이끼의 영양분이 됩니다.</p>
+<figure class="ph"><img src="img/real/wide-high-community.jpg" width="1280" height="960" loading="lazy" decoding="async" alt="남는 먹이 없이 적정량을 급여해 수질을 맑게 유지하는 커뮤니티 어항 (운영자 직접 촬영)"><figcaption>남는 먹이 없이 적정량을 급여해 수질을 맑게 유지하는 커뮤니티 어항 (운영자 직접 촬영)</figcaption></figure>
 <h2>얼마나 줄까</h2>
 <p>흔히 쓰는 기준은 <b>2~3분 안에 다 먹을 만큼</b>을 하루 1~2회 주는 것입니다. 바닥에 가라앉아 남는 먹이가 보이면 양을 줄입니다. 성장기 치어는 적은 양을 더 자주 주고, 다 자란 물고기는 일주일에 하루쯤 굶겨도 대체로 문제가 없습니다.</p>
 <h2>식성에 맞는 먹이</h2>
@@ -166,6 +168,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>시뮬레이터의 <b>먹이 급여</b> 버튼을 누르면 먹이가 떨어지고 물고기들이 먹으러 모입니다. 먹이를 여러 번 연달아 준 뒤 <b>+24시간</b>으로 시간을 넘기면 남은 먹이가 암모니아와 이끼에 어떤 영향을 주는지 확인할 수 있습니다.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>함께 읽으면 좋은 가이드</h2><ul><li><a href="article-water-change.html">환수 방법과 주기: 얼마나, 얼마나 자주 갈아야 할까</a></li><li><a href="article-cloudy-water.html">어항 물이 뿌옇게 변했을 때: 백탁·녹조·누런 물 원인과 해결</a></li><li><a href="article-algae.html">어항 이끼(조류)가 생기는 이유와 줄이는 방법</a></li></ul></section>
 <a class="cta" href="index.html">🐠 시뮬레이터 열기</a>
 <p><a href="articles.html">← 가이드 목록</a></p>
 </main>
@@ -173,7 +176,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

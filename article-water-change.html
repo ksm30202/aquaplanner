@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -118,6 +119,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">작성: Seongmin Kim · 2026년 12월 1일</p>
 
 <p>어항 물은 겉으로 맑아 보여도 시간이 지나면 질산염과 각종 유기물이 쌓이고, 물의 경도와 pH도 조금씩 변합니다. 이것을 되돌리는 가장 확실한 방법이 <b>부분 환수</b>입니다. 물을 전부 바꾸는 것이 아니라 일부만 정기적으로 바꾸는 것이 핵심입니다.</p>
+<figure class="ph"><img src="img/real/wide-high-rock.jpg" width="1280" height="960" loading="lazy" decoding="async" alt="주기적인 부분 환수로 투명도를 유지하고 있는 어항 (운영자 직접 촬영)"><figcaption>주기적인 부분 환수로 투명도를 유지하고 있는 어항 (운영자 직접 촬영)</figcaption></figure>
 <h2>얼마나 갈아야 하나</h2>
 <p>일반적인 수초·열대어 어항은 <b>일주일에 20~30%</b> 정도가 무난한 출발점입니다. 생물이 많거나 먹이를 많이 주는 어항, 수초가 거의 없는 어항은 질산염이 빨리 오르므로 양이나 횟수를 늘립니다. 반대로 수초가 빽빽하고 생물이 적은 어항은 간격을 조금 넓혀도 됩니다. 기준은 감이 아니라 질산염 수치입니다. 질산염이 꾸준히 낮게 유지되는 주기를 찾으면 그게 그 어항의 환수 주기입니다.</p>
 <h2>전체 환수를 피해야 하는 이유</h2>
@@ -165,6 +167,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>시뮬레이터 홈 화면에서 <b>+24시간</b>으로 며칠을 넘기면 질산염이 쌓이는 속도를 볼 수 있습니다. 이때 <b>50% 환수</b> 버튼을 누르면 수치가 얼마나 내려가는지 바로 확인할 수 있습니다. 생물 수나 수초 양을 바꿔 가며 비교해 보면 내 어항에 맞는 환수 주기를 가늠하는 데 도움이 됩니다.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>함께 읽으면 좋은 가이드</h2><ul><li><a href="article-cycle.html">물잡이와 질소 사이클: 첫 물고기를 넣기 전에</a></li><li><a href="article-cloudy-water.html">어항 물이 뿌옇게 변했을 때: 백탁·녹조·누런 물 원인과 해결</a></li><li><a href="article-feeding.html">먹이 주는 양과 횟수, 여행 갈 때 어항 관리</a></li></ul></section>
 <a class="cta" href="index.html">🐠 시뮬레이터 열기</a>
 <p><a href="articles.html">← 가이드 목록</a></p>
 </main>
@@ -172,7 +175,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

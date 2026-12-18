@@ -38,6 +38,7 @@
        3) 로컬 파일(file://)로 열면 광고를 불러오지 않습니다. 실제 도메인에서만 동작합니다.
        ================================================================ -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { home: '', shop: '' };
@@ -56,6 +57,7 @@
   </style>
   <script>
     (function () {
+      if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
       var d = document.documentElement; d.classList.add('sj-boot');
       var show = function () { if (!d.classList.contains('sj-boot')) return; d.classList.remove('sj-boot'); try { window.dispatchEvent(new Event('sj-ready')); } catch (e) {} };
       window.__sjReveal = show;
@@ -224,6 +226,7 @@
           <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동저장 끔</button>
           <a id="lnkHdrGuide" class="btn btn-sm hdr-link" href="guide.html">📖 생물·수초 도감</a>
           <a id="lnkHdrArticles" class="btn btn-sm hdr-link" href="articles.html">📚 어항 가이드</a>
+          <a id="lnkHdrAbout" class="btn btn-sm hdr-link" href="about.html">ℹ️ 소개·문의</a>
         </div>
       </div>
     </header>
@@ -347,7 +350,7 @@
       <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
         <h2 id="homeIntroTitle">수조다는 어떤 도구인가요</h2>
         <p>수조다는 어항을 실제로 꾸미기 전에 화면에서 먼저 설계해 보는 무료 어항 시뮬레이터입니다. 수조 크기와 바닥재를 고르고, 수초·유목·돌을 정면에서 본 모습 그대로 배치한 뒤, 기르고 싶은 물고기·새우·거북이를 넣어 보면 함께 살 수 있는지, 수조가 감당할 수 있는 마릿수인지, 장비가 충분한지를 바로 알려 줍니다. 열대어 113종, 한국 토종 민물고기 64종, 해외 토종어 19종, 새우·가재·달팽이 20종 등 생물 226종과 수초 81종이 들어 있고, 회원가입 없이 브라우저에서 바로 쓸 수 있습니다.</p>
-        <details class="intro-more"><summary>사용법·계산 기준·FAQ 더 보기</summary>
+        <details class="intro-more" open><summary>사용법·계산 기준·FAQ 더 보기</summary>
         <p>아이와 냇가에서 잡아 온 물고기로 물생활을 시작해 어항이 네 개로 늘어난 운영자가, 세팅할 때마다 하던 고민을 물을 붓기 전에 풀어 보려고 만들었습니다. 사이트의 수치와 안내는 직접 어항을 꾸려 오며 찾아보고 겪은 것과 FishBase·GBIF·국립생물자원관 같은 공개 자료를 대조해 정리하고 있습니다.</p>
 
         <h2>이렇게 쓰면 돼요</h2>

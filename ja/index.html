@@ -39,6 +39,7 @@
        3) 로컬 파일(file://)로 열면 광고를 불러오지 않습니다. 실제 도메인에서만 동작합니다.
        ================================================================ -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { home: '', shop: '' };
@@ -57,6 +58,7 @@
   </style>
   <script>
     (function () {
+      if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
       var d = document.documentElement; d.classList.add('sj-boot');
       var show = function () { if (!d.classList.contains('sj-boot')) return; d.classList.remove('sj-boot'); try { window.dispatchEvent(new Event('sj-ready')); } catch (e) {} };
       window.__sjReveal = show;
@@ -223,8 +225,9 @@
           <input id="backupFile" type="file" accept=".json,application/json" hidden>
           <button id="btnResetTank" class="btn btn-danger btn-sm" type="button">🔄 초기화</button>
           <button id="btnAutoSave" class="btn btn-sm autosave-btn" type="button" aria-pressed="false">⟳ 자동저장 끔</button>
-          <a id="lnkHdrGuide" class="btn btn-sm hdr-link" href="guide.html">📖 생물·수초 도감</a>
-          <a id="lnkHdrArticles" class="btn btn-sm hdr-link" href="articles.html">📚 어항 가이드</a>
+          <a id="lnkHdrGuide" class="btn btn-sm hdr-link" href="ja/guide.html">📖 生体・水草図鑑</a>
+          <a id="lnkHdrArticles" class="btn btn-sm hdr-link" href="ja/articles.html">📚 水槽ガイド</a>
+          <a id="lnkHdrAbout" class="btn btn-sm hdr-link" href="ja/about.html">ℹ️ 紹介・お問い合わせ</a>
         </div>
       </div>
     </header>
@@ -348,7 +351,7 @@
       <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
         <h2 id="homeIntroTitle">スジョダはどんなツール？</h2>
         <p>スジョダは、水槽を実際に立ち上げる前に画面の上で設計してみる無料の水槽シミュレーターです。水槽サイズと底床を選び、水草・流木・石を正面から見たとおりに配置して、飼いたい魚・エビ・カメを入れてみると、一緒に暮らせるか、水槽が受け止められる数か、機材が足りているかをすぐに教えてくれます。熱帯魚113種、韓国の在来淡水魚64種、海外の在来魚19種、エビ・ザリガニ・貝20種など生き物226種と水草81種を収録し、会員登録なしでブラウザからすぐに使えます。</p>
-        <details class="intro-more"><summary>使い方・計算の基準・FAQをもっと見る</summary>
+        <details class="intro-more" open><summary>使い方・計算の基準・FAQをもっと見る</summary>
         <p>子どもと小川で捕まえてきた魚からアクアリウムを始め、水槽が4本に増えた運営者が、立ち上げのたびに悩んでいたことを水を入れる前に解決しようと作りました。数値と案内は、自分で水槽を運営しながら調べて経験したことを、FishBase・GBIF・韓国国立生物資源館などの公開資料と照らし合わせてまとめています。</p>
 
         <h2>使い方</h2>
@@ -416,11 +419,11 @@
     <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r264</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
-      <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
-      <a id="lnkArticles" href="articles.html">어항 가이드</a>
-      <a id="lnkAbout" href="about.html">소개·문의</a>
-      <a id="lnkPrivacy" href="privacy.html">개인정보처리방침</a>
-      <a id="lnkTerms" href="terms.html">이용약관</a>
+      <a id="lnkGuide" href="ja/guide.html">生体・水草図鑑</a>
+      <a id="lnkArticles" href="ja/articles.html">水槽ガイド</a>
+      <a id="lnkAbout" href="ja/about.html">紹介・お問い合わせ</a>
+      <a id="lnkPrivacy" href="ja/privacy.html">プライバシーポリシー</a>
+      <a id="lnkTerms" href="ja/terms.html">利用規約</a>
       <button type="button" class="bk-link" id="lnkBackupOut">📤 백업 저장</button>
       <button type="button" class="bk-link" id="lnkBackupIn">📥 백업 열기</button>
     </nav>

@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="../img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -119,6 +120,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">Written by: Seongmin Kim · December 1, 2026</p>
 
 <p>The filter is the heart of an aquarium. Too weak and water quality drops quickly; too strong and the fish fight the current all day. Sizing by <b>turnover rate</b> gives you a clear target instead of guesswork.</p>
+<figure class="ph"><img src="../img/real/sim-size-60.jpg" width="915" height="810" loading="lazy" decoding="async" alt="Previewing filter placement and water circulation patterns in the Sujoda simulator"><figcaption>Previewing filter placement and water circulation patterns in the Sujoda simulator</figcaption></figure>
 <h2>Calculating turnover</h2>
 <p>Turnover is "filter flow per hour ÷ actual water volume". A tank holding 45 L of water with a 440 L/h filter turns over about 9.8 times per hour. Typical tropical tanks are often sized for <b>4–10 times per hour</b>.</p>
 <p>"Actual water volume" is less than the tank's outside dimensions suggest. Subtract glass thickness, substrate, the volume taken up by wood and stones, and the gap below the rim. A tank with a deep substrate and lots of rock holds less water than you might think.</p>
@@ -173,6 +175,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>Pick a filter in the simulator's <b>Change Layout → Gear</b> tab and turnover and biological load are calculated instantly. Changing the air pump or blower shows the effect on dissolved oxygen and the electricity bill, and the wiring view compares tidy and tangled cables.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>Related guides</h2><ul><li><a href="article-cycle.html">Cycling a new tank: before your first fish</a></li><li><a href="article-electricity.html">Estimating Aquarium Electricity Costs by Equipment</a></li><li><a href="article-water-change.html">Water Changes: How Much and How Often</a></li></ul></section>
 <a class="cta" href="../index.html?lang=en">🐠 Open the simulator</a>
 <p><a href="articles.html">← All guides</a></p>
 </main>
@@ -180,7 +183,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

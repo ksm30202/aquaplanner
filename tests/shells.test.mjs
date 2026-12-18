@@ -51,3 +51,59 @@ test('Theme and artwork tooling scripts target existing anchors in modular files
   const start = art.indexOf('const WOOD_ART = {');
   assert.ok(art.indexOf('\n  };', start) > start, 'app/render/artwork.js missing WOOD_ART closing marker for art_import.py');
 });
+
+test('AdSense & SEO readiness: bot-safe boot cover, open intro, localized links, standard head script, clean sitemap, rich articles', () => {
+  // 1. Index shells (ko/en/ja)
+  for (const [lang, rel] of [['ko', 'index.html'], ['en', 'en/index.html'], ['ja', 'ja/index.html']]) {
+    const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.ok(head.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-'), `${rel} missing static AdSense script in <head>`);
+    assert.ok(html.includes('mediapartners|adsbot'), `${rel} boot cover must bypass crawlers/adsbot`);
+    assert.ok(html.includes('<details class="intro-more" open>'), `${rel} #homeIntro should be open by default`);
+    if (lang !== 'ko') {
+      assert.ok(html.includes(`href="${lang}/articles.html"`), `${rel} static nav must link to ${lang}/articles.html`);
+      assert.ok(html.includes(`href="${lang}/guide.html"`), `${rel} static nav must link to ${lang}/guide.html`);
+      assert.ok(!html.includes('id="lnkArticles" href="articles.html"'), `${rel} footer must not leak Korean articles.html link`);
+    }
+  }
+
+  // 2. Sitemap URLs exist, are indexed, and carry static AdSense head script
+  const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
+  const locs = [...sm.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
+  assert.equal(locs.length, 84, `Expected 84 high-value URLs in sitemap.xml, got ${locs.length}`);
+  for (const url of locs) {
+    assert.ok(!url.includes('fish-'), `fish page should be excluded from sitemap during review: ${url}`);
+    let rel = url.replace(/^https:\/\/sujoda\.kr\//, '');
+    if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+    const full = path.join(ROOT, rel);
+    assert.ok(fs.existsSync(full), `Sitemap URL missing on disk: ${rel}`);
+    const html = fs.readFileSync(full, 'utf8');
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.ok(!/meta name="robots" content="noindex/i.test(head), `Sitemap URL must not be noindex: ${rel}`);
+    assert.ok(head.includes('adsbygoogle.js?client=ca-pub-'), `Indexed sitemap URL missing static AdSense head script: ${rel}`);
+  }
+
+  // 3. All 66 article-*.html pages have real images, related guides, and zero broken ../article|fish links
+  let articleCount = 0;
+  for (const dir of ['', 'en', 'ja']) {
+    const fullDir = path.join(ROOT, dir);
+    for (const f of fs.readdirSync(fullDir)) {
+      if (!f.startsWith('article-') || !f.endsWith('.html')) continue;
+      articleCount++;
+      const rel = dir ? `${dir}/${f}` : f;
+      const html = fs.readFileSync(path.join(fullDir, f), 'utf8');
+      assert.ok(html.includes('class="related-guides"'), `${rel} missing related-guides section`);
+      assert.ok(html.includes('<figure class="ph">'), `${rel} missing editorial figure`);
+      const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i)?.[1] || '';
+      for (const m of main.matchAll(/<img\b[^>]*src="([^"]+)"/gi)) {
+        const imgPath = path.resolve(fullDir, m[1]);
+        assert.ok(fs.existsSync(imgPath), `${rel} references missing image: ${m[1]}`);
+      }
+      if (dir) {
+        const bad = main.match(/href="\.\.\/(?:article|fish)-[^"]+"/g);
+        assert.equal(bad, null, `${rel} has broken cross-language links: ${JSON.stringify(bad)}`);
+      }
+    }
+  }
+  assert.equal(articleCount, 66);
+});

@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -177,6 +178,7 @@ main ol{padding-left:22px}main ol li{margin:6px 0}
 <p>수조다 시뮬레이터에서 수조 규격을 고르고 물고기를 한 마리씩 넣어 보면, 수용률이 몇 퍼센트인지와 다 자랐을 때의 수용률을 함께 확인할 수 있습니다. 수조가 감당하지 못하는 마릿수가 되면 여과기를 바꾸면 되는지, 마릿수를 줄여야 하는지도 알려 줍니다. 궁합과 수온 범위는 <a href="article-compat.html">합사 체크리스트</a>와 함께 보면 좋습니다.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>함께 읽으면 좋은 가이드</h2><ul><li><a href="article-start.html">어항 처음 시작하기: 준비물과 세팅 순서 한눈에</a></li><li><a href="article-compat.html">합사 궁합 체크: 함께 기를 수 있는지 보는 다섯 가지</a></li><li><a href="article-filter.html">여과기와 기포기 고르기: 순환 횟수로 계산하는 법</a></li></ul></section>
 <a class="cta" href="index.html">🐠 시뮬레이터 열기</a>
 <p><a href="articles.html">← 가이드 목록</a></p>
 </main>
@@ -184,7 +186,7 @@ main ol{padding-left:22px}main ol li{margin:6px 0}
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

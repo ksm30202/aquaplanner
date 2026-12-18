@@ -23,7 +23,9 @@
 ## 주요 명령어
 
 ```bash
-npm test              # 카탈로그·엔진·쉘·부팅 스모크 테스트 + Coupang Worker 테스트 실행
+npm test              # 카탈로그·엔진·쉘·SEO/AdSense·부팅 스모크 테스트 + Coupang Worker 테스트 실행
 npm run check:shells  # index.html / en/index.html / ja/index.html 및 버전·자산 동기화 검사
 npm run sync:shells   # index.html 변경사항을 en/index.html, ja/index.html에 반영
+npm run fish:noindex  # fish-*.html(108개)을 일시 noindex + sitemap.xml 제외 (애드센스 심사 대비)
+npm run fish:index    # fish-*.html(108개)을 다시 색인 허용 + sitemap.xml 복구 (승인 후 실행)
 ```

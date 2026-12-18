@@ -35,7 +35,8 @@
      ['lnkPrivacy', 'privacy.html', '개인정보처리방침', 'Privacy Policy', 'プライバシーポリシー'],
      ['lnkTerms', 'terms.html', '이용약관', 'Terms of Use', '利用規約'],
      ['lnkHdrGuide', 'guide.html', '📖 생물·수초 도감', '📖 Species & Plant Guide', '📖 生体・水草図鑑'],
-     ['lnkHdrArticles', 'articles.html', '📚 어항 가이드', '📚 Aquarium Guides', '📚 水槽ガイド']].forEach(([id, file, k, e, j]) => {
+     ['lnkHdrArticles', 'articles.html', '📚 어항 가이드', '📚 Aquarium Guides', '📚 水槽ガイド'],
+     ['lnkHdrAbout', 'about.html', 'ℹ️ 소개·문의', 'ℹ️ About & Contact', 'ℹ️ 紹介・お問い合わせ']].forEach(([id, file, k, e, j]) => {
       const a = document.getElementById(id);
       a.textContent = L(k, e, j);
       a.href = pageDir + file;
@@ -3079,11 +3080,13 @@
     const client = String(window.ADSENSE_CLIENT || '');
     const slots = window.ADSENSE_SLOTS || {};
     if (!/^ca-pub-\d{10,}$/.test(client) || !/^https?:$/.test(location.protocol)) return;
-    const sc = document.createElement('script');
-    sc.async = true;
-    sc.crossOrigin = 'anonymous';
-    sc.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
-    document.head.appendChild(sc);
+    if (!document.querySelector('script[src*="adsbygoogle.js"]')) {
+      const sc = document.createElement('script');
+      sc.async = true;
+      sc.crossOrigin = 'anonymous';
+      sc.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
+      document.head.appendChild(sc);
+    }
     document.querySelectorAll('.ad-slot[data-ad-key]').forEach(box => {
       const slot = String(slots[box.dataset.adKey] || '');
       if (!/^\d{6,}$/.test(slot)) return;

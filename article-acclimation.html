@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -118,6 +119,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">작성: Seongmin Kim · 2026년 12월 1일</p>
 
 <p>가게에서 데려온 물고기를 봉지째 어항에 쏟아 넣으면, 수온과 수질이 갑자기 바뀌어 쇼크를 받거나 숨어 있던 질병이 기존 생물에게 옮을 수 있습니다. 새 생물을 들일 때는 <b>천천히 적응시키고, 가능하면 따로 지켜보는</b> 두 단계를 거치는 것이 안전합니다.</p>
+<figure class="ph"><img src="img/real/wide-high-community.jpg" width="1280" height="960" loading="lazy" decoding="async" alt="물맞댐을 거쳐 새 물고기가 안정적으로 합류한 커뮤니티 어항 (운영자 직접 촬영)"><figcaption>물맞댐을 거쳐 새 물고기가 안정적으로 합류한 커뮤니티 어항 (운영자 직접 촬영)</figcaption></figure>
 <h2>1단계: 수온 맞추기</h2>
 <p>봉지를 뜯지 않은 채로 어항 물에 15~30분 정도 띄워 봉지 속 물 온도를 어항과 비슷하게 맞춥니다. 이때 조명을 꺼 두면 물고기가 덜 놀랍니다. 봉지가 강한 조명 아래 오래 있으면 물이 데워질 수 있으니 주의합니다.</p>
 <h2>2단계: 물맞댐</h2>
@@ -181,6 +183,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>시뮬레이터에서 생물을 한꺼번에 많이 추가한 뒤 <b>+24시간</b>을 눌러 보면 암모니아가 얼마나 빨리 오르는지 확인할 수 있습니다. 같은 수를 며칠에 나눠 추가했을 때와 비교하면 천천히 들이는 것이 왜 중요한지 숫자로 볼 수 있습니다.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>함께 읽으면 좋은 가이드</h2><ul><li><a href="article-start.html">어항 처음 시작하기: 준비물과 세팅 순서 한눈에</a></li><li><a href="article-disease.html">물고기 질병과 약: 증상으로 찾고 성분으로 고르기</a></li><li><a href="article-beginner-fish.html">초보자가 키우기 쉬운 물고기 10종과 피해야 할 종</a></li></ul></section>
 <a class="cta" href="index.html">🐠 시뮬레이터 열기</a>
 <p><a href="articles.html">← 가이드 목록</a></p>
 </main>
@@ -188,7 +191,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

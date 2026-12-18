@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="../img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -118,6 +119,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">執筆: Seongmin Kim · 2026年12月1日</p>
 
 <p>新しく水槽をセットして水を入れ、すぐに魚を入れると、数日後に次々と落ちてしまうことがあります。水は透明に見えても、魚のフンを分解する<b>ろ過バクテリア</b>がまだ定着していないためです。このバクテリアを定着させる工程を「水槽の立ち上げ」、その中で起きる変化を「窒素循環」と呼びます。</p>
+<figure class="ph"><img src="../img/real/sim-size-60.jpg" width="915" height="810" loading="lazy" decoding="async" alt="60cm水槽のろ過循環と立ち上げ条件を確認するSujodaシミュレーター画面"><figcaption>60cm水槽のろ過循環と立ち上げ条件を確認するSujodaシミュレーター画面</figcaption></figure>
 <h2>窒素循環の3段階</h2>
 <p>魚のフンや残り餌が分解されると<b>アンモニア（NH₃/NH₄⁺）</b>が発生します。アンモニアは少量でもエラを傷める有害物質です。ろ材や底床に住むバクテリアがこれを<b>亜硝酸（NO₂⁻）</b>に変えますが、亜硝酸も血液の酸素運搬を妨げる有害物質です。別のバクテリアが亜硝酸を<b>硝酸塩（NO₃⁻）</b>に変えると毒性はずっと低くなり、定期的な換水と水草の吸収で管理できます。</p>
 <h2>立ち上げにはどのくらいかかる？</h2>
@@ -171,6 +173,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>シミュレーターのホーム画面で<b>+24時間</b>ボタンを押して時間を進めると、アンモニア・亜硝酸・硝酸塩がどう変わるかを見られます。生体を一度に多く入れた場合と少しずつ入れた場合を比べると、「ゆっくり導入する」大切さが実感できます。50%換水ボタンで硝酸塩が下がる様子も確認できます。</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>あわせて読みたいガイド</h2><ul><li><a href="article-start.html">はじめての水槽：必要なものと立ち上げの手順</a></li><li><a href="article-cloudy-water.html">水槽の水が濁ったとき：白濁り・グリーンウォーター・黄ばみの原因と対処</a></li><li><a href="article-water-change.html">水換えの量と頻度：どれくらい、どのくらいの間隔で？</a></li></ul></section>
 <a class="cta" href="../index.html?lang=ja">🐠 シミュレーターを開く</a>
 <p><a href="articles.html">← ガイド一覧</a></p>
 </main>
@@ -178,7 +181,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

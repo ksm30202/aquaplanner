@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -164,6 +165,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>시뮬레이터의 <b>추천 세팅 → 거북이항</b>에서 입문부터 고수까지 세팅을 바로 적용해 볼 수 있습니다. 수위를 바꾸면 육지와 히터 위치가 함께 맞춰지고, 거북이가 경사로를 따라 육지로 올라가 램프 아래에서 쉬는 모습을 볼 수 있습니다. 바스킹 공간이나 램프가 없으면 경고가 뜹니다.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>함께 읽으면 좋은 가이드</h2><ul><li><a href="article-filter.html">여과기와 기포기 고르기: 순환 횟수로 계산하는 법</a></li><li><a href="article-temperature.html">어항 수온 관리: 겨울 히터와 여름 고수온 대비</a></li><li><a href="article-electricity.html">어항 전기세 계산하기: 장비별 소비 전력과 줄이는 방법</a></li></ul></section>
 <a class="cta" href="index.html">🐠 시뮬레이터 열기</a>
 <p><a href="articles.html">← 가이드 목록</a></p>
 </main>
@@ -171,7 +173,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="../img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -118,6 +119,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">執筆: Seongmin Kim · 2026年12月1日</p>
 
 <p>水槽は24時間動く機器が多く、思った以上に電気を使い続けます。特に冬のヒーターは使用量を大きく増やすことがあります。機器ごとの消費電力と使用時間がわかれば、月の電気代を前もって見積もれ、どこで減らせるかも見えてきます。</p>
+<figure class="ph"><img src="../img/real/shelf-tanks.jpg" width="736" height="1280" loading="lazy" decoding="async" alt="照明・フィルター・ヒーターが稼働する室内の小型水槽ラック（運営者撮影）"><figcaption>照明・フィルター・ヒーターが稼働する室内の小型水槽ラック（運営者撮影）</figcaption></figure>
 <h2>計算方法</h2>
 <p>月の電力量は<b>消費電力（W）× 1日の使用時間（h）× 30日 ÷ 1000</b>でkWhとして求めます。これに1kWhあたりの料金単価を掛ければおおよその料金になります。家庭の電気料金は契約や段階料金、季節によって単価が変わるので、正確な金額よりも<b>機器ごとの割合</b>を比べる目的で使うのがよいでしょう。</p>
 <h2>機器ごとの特徴</h2>
@@ -173,6 +175,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>シミュレーターで機器を選んでから<b>詳細</b>を開くと、機器ごとの消費電力と月の予想電力量・料金がまとめて表示されます。<b>機器 → 水温</b>ステップで<b>室温</b>を変えるとヒーターの電気代がそれに合わせて再計算されるので、冬の室温を入れて比べてみましょう。</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>あわせて読みたいガイド</h2><ul><li><a href="article-filter.html">ろ過器とエアポンプの選び方：回転数で計算する方法</a></li><li><a href="article-temperature.html">水槽の水温管理：冬のヒーターと夏の高水温対策</a></li><li><a href="article-lighting.html">水槽の照明時間と選び方：1日何時間がちょうどよい？</a></li></ul></section>
 <a class="cta" href="../index.html?lang=ja">🐠 シミュレーターを開く</a>
 <p><a href="articles.html">← ガイド一覧</a></p>
 </main>
@@ -180,7 +183,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="../img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -119,6 +120,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">Written by: Seongmin Kim · December 1, 2026</p>
 
 <p>Aquariums run equipment around the clock, so they use electricity steadily, and a heater in winter can raise consumption considerably. Knowing each device's wattage and running hours lets you estimate the monthly cost and see where to save.</p>
+<figure class="ph"><img src="../img/real/shelf-tanks.jpg" width="736" height="1280" loading="lazy" decoding="async" alt="Indoor shelf tanks running filters, lights and heaters around the clock (author photo)"><figcaption>Indoor shelf tanks running filters, lights and heaters around the clock (author photo)</figcaption></figure>
 <h2>How to calculate</h2>
 <p>Monthly energy is <b>wattage (W) × hours per day × 30 days ÷ 1000</b>, in kWh. Multiply by your price per kWh for an approximate cost. Household tariffs vary by tier, season and region, so use the result mainly to compare <b>each device's share</b> rather than as an exact bill.</p>
 <h2>By equipment</h2>
@@ -174,6 +176,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>After choosing equipment in the simulator, open <b>Details</b> to see each device's wattage and the estimated monthly energy use and cost. Under <b>Gear → Heat</b>, change the <b>room temperature</b> and the heating cost is recalculated to match, so enter your winter room temperature and compare.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>Related guides</h2><ul><li><a href="article-filter.html">Choosing a filter and air pump: sizing by turnover rate</a></li><li><a href="article-temperature.html">Aquarium Temperature: Winter Heaters and Summer Heat</a></li><li><a href="article-lighting.html">Aquarium lighting: how many hours a day, and how to choose a light</a></li></ul></section>
 <a class="cta" href="../index.html?lang=en">🐠 Open the simulator</a>
 <p><a href="articles.html">← All guides</a></p>
 </main>
@@ -181,7 +184,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

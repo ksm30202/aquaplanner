@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -121,6 +122,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>물고기가 아플 때 가장 흔한 실수는 <b>원인을 확인하지 않고 약부터 넣는 것</b>입니다. 관상어 질병의 대부분은 수질 악화, 급한 수온 변화, 과밀, 새로 들인 개체에서 시작됩니다. 약은 증상을 누를 뿐이고, 원인이 그대로면 다시 걸립니다. 이 글은 증상으로 병을 좁히고, 상품명이 아니라 <b>성분</b>을 기준으로 약을 고르는 방법을 정리한 것입니다.</p>
 <p class="muted">이 글은 일반적인 사육 정보이며 수의사의 진단을 대신하지 않습니다. 약의 용량과 사용 기간은 제품마다 다르므로 반드시 제품 설명서를 따르세요.</p>
 
+<figure class="ph"><img src="img/real/pale-chub.jpg" width="1280" height="960" loading="lazy" decoding="async" alt="지느러미 펼침, 비늘 광택, 유영 자세는 질병 초기 징후를 판단하는 기본 기준입니다 (운영자 직접 촬영)"><figcaption>지느러미 펼침, 비늘 광택, 유영 자세는 질병 초기 징후를 판단하는 기본 기준입니다 (운영자 직접 촬영)</figcaption></figure>
 <h2>약을 넣기 전에 할 일</h2>
 <ol>
 <li><b>수질부터 잽니다.</b> 암모니아와 아질산이 검출되면 그것이 원인일 가능성이 큽니다. 이때는 약보다 환수(하루 20~30%)가 먼저입니다.</li>
@@ -190,6 +192,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>함께 읽기: <a href="article-acclimation.html">새 물고기 들이는 법</a> · <a href="article-cycle.html">물잡이와 질소 사이클</a> · <a href="article-water-change.html">환수하는 법</a></p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>함께 읽으면 좋은 가이드</h2><ul><li><a href="article-acclimation.html">새 물고기 들이는 법: 물맞댐과 격리 관찰</a></li><li><a href="article-water-change.html">환수 방법과 주기: 얼마나, 얼마나 자주 갈아야 할까</a></li><li><a href="article-temperature.html">어항 수온 관리: 겨울 히터와 여름 고수온 대비</a></li></ul></section>
 <a class="cta" href="index.html">🐠 시뮬레이터 열기</a>
 <p><a href="articles.html">← 가이드 목록</a></p>
 </main>
@@ -197,7 +200,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

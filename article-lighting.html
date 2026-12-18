@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -119,6 +120,7 @@ main ol{padding-left:22px}main ol li{margin:6px 0}
 <p class="muted">작성: Seongmin Kim · 2026년 12월 6일</p>
 
 <p>어항 조명은 물고기를 보기 좋게 비추는 것 이상의 역할을 합니다. 수초에게는 유일한 에너지원이고, 물고기에게는 낮과 밤을 알려 주는 시계이며, 너무 과하면 이끼의 원인이 됩니다. 결론부터 말하면 대부분의 어항은 <b>하루 6~8시간, 매일 같은 시간에</b> 켜는 것이 가장 좋습니다. 이 글에서는 그 이유와 수조 구성에 따른 조절 방법을 정리했습니다.</p>
+<figure class="ph"><img src="img/real/wide-high-planted.jpg" width="1280" height="960" loading="lazy" decoding="async" alt="일정한 점등 타이머로 수초 성장과 이끼 억제의 균형을 맞춘 어항 (운영자 직접 촬영)"><figcaption>일정한 점등 타이머로 수초 성장과 이끼 억제의 균형을 맞춘 어항 (운영자 직접 촬영)</figcaption></figure>
 <h2>하루 몇 시간 켜야 할까</h2>
 <table class="facts"><thead><tr><th>수조 구성</th><th>권장 시간</th><th>비고</th></tr></thead><tbody>
 <tr><td>수초 없는 수조</td><td>6~8시간</td><td>감상하는 시간에 맞춰 켭니다. 더 짧아도 괜찮습니다.</td></tr>
@@ -172,6 +174,7 @@ main ol{padding-left:22px}main ol li{margin:6px 0}
 <p>수조다 시뮬레이터에서는 조명 종류와 개수, 밝기, 켜는 시간을 바꿔 가며 수초가 받는 빛이 충분한지, 이끼가 얼마나 빨리 늘어나는지 미리 볼 수 있습니다. 수조 아래의 조명 버튼을 누르면 점등·소등 시각을 정할 수 있고, 조명과 수초가 맞지 않으면 건강 리포트에서 알려 줍니다.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>함께 읽으면 좋은 가이드</h2><ul><li><a href="article-algae.html">어항 이끼(조류)가 생기는 이유와 줄이는 방법</a></li><li><a href="article-plants-beginner.html">초보자를 위한 수초 고르기: 조명과 CO₂ 없이도 되는 것부터</a></li><li><a href="article-electricity.html">어항 전기세 계산하기: 장비별 소비 전력과 줄이는 방법</a></li></ul></section>
 <a class="cta" href="index.html">🐠 시뮬레이터 열기</a>
 <p><a href="articles.html">← 가이드 목록</a></p>
 </main>
@@ -179,7 +182,7 @@ main ol{padding-left:22px}main ol li{margin:6px 0}
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

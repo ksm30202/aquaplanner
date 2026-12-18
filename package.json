@@ -8,6 +8,8 @@
     "test:unit": "node --test tests/*.test.mjs",
     "test:worker": "node tools/coupang-worker/worker.test.mjs",
     "check:shells": "node tools/sync_app_shells.mjs --check",
-    "sync:shells": "node tools/sync_app_shells.mjs --sync"
+    "sync:shells": "node tools/sync_app_shells.mjs --sync",
+    "fish:noindex": "node tools/toggle_fish_index.mjs --noindex",
+    "fish:index": "node tools/toggle_fish_index.mjs --index"
   }
 }

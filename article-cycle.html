@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -118,6 +119,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">작성: Seongmin Kim · 2026년 12월 1일</p>
 
 <p>새로 꾸민 어항에 물을 채우고 바로 물고기를 넣으면 며칠 뒤 갑자기 폐사가 이어지는 경우가 많습니다. 물이 맑아 보여도 물고기 배설물을 분해할 <b>여과 박테리아</b>가 아직 자리 잡지 않았기 때문입니다. 이 박테리아가 자리 잡는 과정을 흔히 '물잡이', 그 안에서 일어나는 변화를 '질소 사이클'이라고 부릅니다.</p>
+<figure class="ph"><img src="img/real/sim-size-60.jpg" width="915" height="810" loading="lazy" decoding="async" alt="60cm 어항의 여과 순환과 질소 사이클 조건을 확인하는 수조다 시뮬레이터 화면"><figcaption>60cm 어항의 여과 순환과 질소 사이클 조건을 확인하는 수조다 시뮬레이터 화면</figcaption></figure>
 <h2>질소 사이클의 세 단계</h2>
 <p>물고기 배설물과 남은 먹이가 분해되면 <b>암모니아(NH₃/NH₄⁺)</b>가 생깁니다. 암모니아는 적은 양으로도 아가미를 손상시키는 독성 물질입니다. 여과재와 바닥재에 붙어 사는 박테리아가 이것을 <b>아질산(NO₂⁻)</b>으로 바꾸는데, 아질산 역시 혈액의 산소 운반을 방해하는 독성 물질입니다. 다른 박테리아가 아질산을 다시 <b>질산염(NO₃⁻)</b>으로 바꾸면, 질산염은 독성이 훨씬 낮아 정기 환수와 수초 흡수로 관리할 수 있습니다.</p>
 <h2>물잡이는 얼마나 걸리나</h2>
@@ -171,6 +173,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>시뮬레이터 홈 화면의 <b>+24시간</b> 버튼으로 시간을 넘기면 암모니아·아질산·질산염 수치가 어떻게 변하는지 볼 수 있습니다. 생물을 한꺼번에 많이 넣었을 때와 조금씩 넣었을 때를 비교해 보면 '천천히 들이기'가 왜 중요한지 감이 옵니다. 50% 환수 버튼으로 질산염이 내려가는 것도 확인할 수 있습니다.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>함께 읽으면 좋은 가이드</h2><ul><li><a href="article-start.html">어항 처음 시작하기: 준비물과 세팅 순서 한눈에</a></li><li><a href="article-cloudy-water.html">어항 물이 뿌옇게 변했을 때: 백탁·녹조·누런 물 원인과 해결</a></li><li><a href="article-water-change.html">환수 방법과 주기: 얼마나, 얼마나 자주 갈아야 할까</a></li></ul></section>
 <a class="cta" href="index.html">🐠 시뮬레이터 열기</a>
 <p><a href="articles.html">← 가이드 목록</a></p>
 </main>
@@ -178,7 +181,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

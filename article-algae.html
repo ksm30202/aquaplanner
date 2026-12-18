@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -118,6 +119,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">작성: Seongmin Kim · 2026년 12월 1일</p>
 
 <p>어항 유리가 초록색으로 뿌옇게 변하거나 수초 잎에 털 같은 것이 붙기 시작하면 많은 사람이 당황합니다. 이끼(조류)는 어항이 망가졌다는 신호라기보다 <b>빛과 영양분이 수초가 쓰는 것보다 많다</b>는 신호에 가깝습니다. 원인을 균형의 문제로 보면 대처가 쉬워집니다.</p>
+<figure class="ph"><img src="img/real/wide-high-planted.jpg" width="1280" height="960" loading="lazy" decoding="async" alt="조명 시간과 수초 밀도의 균형을 맞춰 이끼가 억제된 수초 어항 (운영자 직접 촬영)"><figcaption>조명 시간과 수초 밀도의 균형을 맞춰 이끼가 억제된 수초 어항 (운영자 직접 촬영)</figcaption></figure>
 <h2>이끼가 자라는 조건</h2>
 <p>이끼는 빛과 질산염·인산염 같은 영양분을 먹고 자랍니다. 수초도 같은 자원을 쓰기 때문에, 수초가 건강하게 자라는 어항에서는 이끼가 쓸 몫이 줄어듭니다. 반대로 조명이 너무 길거나 세고, 먹이와 배설물로 영양분이 쌓이는데 수초가 적으면 이끼가 빠르게 늘어납니다.</p>
 <h2>먼저 손볼 세 가지</h2>
@@ -169,6 +171,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>시뮬레이터는 조명 밝기와 점등 시간, 영양분, 수초 양을 바탕으로 이끼가 자라는 속도를 계산합니다. 조명을 밝게 하고 수초를 빼 둔 채 <b>+24시간</b>을 여러 번 누르면 유리가 점점 초록색으로 변하는 것을 볼 수 있습니다. 수초를 늘리거나 오토싱·새우를 넣었을 때 이끼가 어떻게 줄어드는지도 비교해 보세요. <b>이끼 청소</b> 버튼으로 바로 닦아 낼 수도 있습니다.</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>함께 읽으면 좋은 가이드</h2><ul><li><a href="article-lighting.html">어항 조명 시간과 고르는 법: 하루 몇 시간이 적당할까</a></li><li><a href="article-plants-beginner.html">초보자를 위한 수초 고르기: 조명과 CO₂ 없이도 되는 것부터</a></li><li><a href="article-water-change.html">환수 방법과 주기: 얼마나, 얼마나 자주 갈아야 할까</a></li></ul></section>
 <a class="cta" href="index.html">🐠 시뮬레이터 열기</a>
 <p><a href="articles.html">← 가이드 목록</a></p>
 </main>
@@ -176,7 +179,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>

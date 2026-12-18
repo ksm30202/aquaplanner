@@ -29,6 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="../img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   <!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-5927461367586003" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5927461367586003" crossorigin="anonymous"></script>
   <script>
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
@@ -118,6 +119,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p class="muted">執筆: Seongmin Kim · 2026年12月1日</p>
 
 <p>ろ過器は水槽の心臓です。弱すぎると水質がすぐに悪化し、強すぎると魚が一日中水流と戦うことになります。感覚で選ぶより<b>回転数</b>で計算すると基準がはっきりします。</p>
+<figure class="ph"><img src="../img/real/sim-size-60.jpg" width="915" height="810" loading="lazy" decoding="async" alt="フィルターの種類と吸排水配置による水流循環を確認できるSujodaシミュレーター"><figcaption>フィルターの種類と吸排水配置による水流循環を確認できるSujodaシミュレーター</figcaption></figure>
 <h2>回転数の計算</h2>
 <p>回転数は「ろ過器の1時間あたり流量 ÷ 実際の水量」です。例えば実水量45Lの水槽で毎時440Lのろ過器を使うと、約9.8回/hになります。一般的な熱帯魚水槽では<b>1時間に4〜10回</b>程度を目安にすることが多いです。</p>
 <p>ここでいう「実際の水量」は水槽の外寸から計算した容量より少なくなります。ガラスの厚み、底床、流木や石の体積、水面下の余白を差し引く必要があります。底床を厚く敷いて石を多く入れた水槽は、思ったより水が少ないものです。</p>
@@ -172,6 +174,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <p>シミュレーターの<b>レイアウト変更 → 機材</b>タブでろ過器を選ぶと、回転数と生物ろ過の使用率がすぐに計算されます。エアポンプ・ブロワーを変えると溶存酸素と電気代の変化も見られ、配線表示をオンにすると整理された配線と絡まった配線を比べられます。</p>
 
 <div class="ad-slot" hidden></div>
+<section class="related-guides"><h2>あわせて読みたいガイド</h2><ul><li><a href="article-cycle.html">水槽の立ち上げと窒素循環：最初の魚を入れる前に</a></li><li><a href="article-electricity.html">水槽の電気代を計算する：機器ごとの消費電力と節約法</a></li><li><a href="article-water-change.html">水換えの量と頻度：どれくらい、どのくらいの間隔で？</a></li></ul></section>
 <a class="cta" href="../index.html?lang=ja">🐠 シミュレーターを開く</a>
 <p><a href="articles.html">← ガイド一覧</a></p>
 </main>
@@ -179,7 +182,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 <script>
 (function(){var c=String(window.ADSENSE_CLIENT||''),s=String((window.ADSENSE_SLOTS||{}).content||'');
 if(!/^ca-pub-\d{10,}$/.test(c)||!/^https?:$/.test(location.protocol))return;
-var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);
+if(!document.querySelector('script[src*="adsbygoogle.js"]')){var sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c;document.head.appendChild(sc);}
 if(!/^\d{6,}$/.test(s))return;
 document.querySelectorAll('.ad-slot').forEach(function(b){b.hidden=false;b.innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+c+'" data-ad-slot="'+s+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});})();
 </script>
