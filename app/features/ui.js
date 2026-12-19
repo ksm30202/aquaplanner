@@ -2,7 +2,7 @@
 (function (SJ) {
   'use strict';
   const {
-    state, L, t, updateHistoryButtons, getLight, loc, CARE_PANELS, plantsNeedingTrim, syncPhoto, PHOTO_LEN, localTZ, sickCount, getTankDims, monthlyCostText, tankClock, renderFsHud, renderEvents, drawFlowBlueprintDiagram, renderGearGaps, SPECIES, sexCounts, sexDiffers, sexHintText, renderCompatDetailHTML, drawFishIllustration, sexTraits, HARDSCAPES, PLANTS, renderFitDetailHTML, drawHardscapeIllustration, drawPlantIllustration, BASK_IDS, FILTERS, getWavePump, getAirPump, getBaskLamp, renderShopChrome, syncWiringAuto, renderTankSizeHTML, renderTankAdviceHTML, renderSubstrateHTML, drawSubstrateSwatches, renderFiltrationCheckHTML, ensureCanisterPosKey, CANISTER_INTAKE_OPTS, CANISTER_OUTFLOW_OPTS, renderWavePumpHTML, renderAirPumpHTML, renderHeaterCardsHTML, roomTempC, ROOM_CHIPS, renderHeatHTML, LIGHTS, LIGHT_SPOTS_MAX, lightLevelFor, plantLightNeed, lightHintHTML, BASK_LAMPS, renderWiringGuideHTML, renderCompHTML, renderLayoutSpaceHTML, findPlacedItem, checkItemFit, FIT_LABEL, checkSpeciesCompat, COMPAT_LABEL, SCAPE_TPL, terrainProfile, getItemCm, sexLook, fishAgeOf, FIRST_LOOK, FISH_PROFILES, photo, showToast, applySetupPreset, markSetup, openPresetModal, historyCheckpoint, openShop, trackStockEvents, syncEntitiesWithStock, calculateEcosystem, renderTankSizeSection, renderSelectionBar, get2DTankBounds, powerRate, money, heaterHours, heaterDutyLabel, getPowerDevices, rateNote, getSubstrate, substrateCalc, getHeater, heatCalc, renderPhotoBar, historyStep, confirmReplace, renderPresetModalHTML, drawAquarium2DScene, compAdvice, applyScapeTemplate, openPhotoGuide, loadPhotoFile, handlePhotoAction, bindCropEvents, renderProposalSheet, goHome, fsScrollTo, isSplitLayout, applySpeciesFix, applyGearAction, applyWiringClass, TANK_PRESETS, scrollUnderPinned, nextUid, findFreeNx, FLOAT_IDS, notifyLayoutChange, addIndividual, notifyFishChange, SUB_SHAPES, renderSubstrateCalcHTML, openCarePanel, reanchorClock, compactSpecies, evSnap, advanceSimulationHours, trackOnce, doWaterChange50, addLog, feedFish, scrapeAlgae, addEvent, trimPlants, fsEnter, fsExit, fsLayout, fsClose, fsOpen, fsInfoOpen, toItemLocal, FS_PAN, selectionKnobPos, ATTACHED_PLANTS, FLOAT_DRIFT, fsPanPhase, normDeg, endMultiSelect, handleSelectionBarClick, nudgeSelected, COMPACT_HOME, realTimeTick, updateEntities, syncHeldPoops, nvQualityTick, PRESET_GROUPS, previewPlants, floatingCover, plantDef, plantGrowthPerDay, GROW_BASE, growClass, stockingAt, handleGuideClick, catchUpRealTime
+    state, L, t, updateHistoryButtons, getLight, loc, CARE_PANELS, plantsNeedingTrim, syncPhoto, PHOTO_LEN, localTZ, sickCount, getTankDims, monthlyCostText, tankClock, renderFsHud, renderEvents, drawFlowBlueprintDiagram, renderGearGaps, SPECIES, sexCounts, sexDiffers, sexHintText, renderCompatDetailHTML, drawFishIllustration, sexTraits, HARDSCAPES, PLANTS, renderFitDetailHTML, drawHardscapeIllustration, drawPlantIllustration, BASK_IDS, FILTERS, getWavePump, getAirPump, getBaskLamp, renderShopChrome, syncWiringAuto, renderTankSizeHTML, renderTankAdviceHTML, renderSubstrateHTML, drawSubstrateSwatches, renderFiltrationCheckHTML, ensureCanisterPosKey, CANISTER_INTAKE_OPTS, CANISTER_OUTFLOW_OPTS, renderWavePumpHTML, renderAirPumpHTML, renderHeaterCardsHTML, roomTempC, ROOM_CHIPS, renderHeatHTML, LIGHTS, LIGHT_SPOTS_MAX, lightLevelFor, plantLightNeed, lightHintHTML, BASK_LAMPS, renderWiringGuideHTML, renderCompHTML, renderLayoutSpaceHTML, findPlacedItem, checkItemFit, FIT_LABEL, checkSpeciesCompat, COMPAT_LABEL, SCAPE_TPL, terrainProfile, getItemCm, sexLook, fishAgeOf, FIRST_LOOK, FISH_PROFILES, photo, showToast, applySetupPreset, markSetup, openPresetModal, historyCheckpoint, openShop, trackStockEvents, syncEntitiesWithStock, calculateEcosystem, renderTankSizeSection, renderSelectionBar, get2DTankBounds, powerRate, money, fmtVol, fmtTemp, fmtKg, heaterHours, heaterDutyLabel, getPowerDevices, rateNote, getSubstrate, substrateCalc, getHeater, heatCalc, renderPhotoBar, historyStep, confirmReplace, renderPresetModalHTML, drawAquarium2DScene, compAdvice, applyScapeTemplate, openPhotoGuide, loadPhotoFile, handlePhotoAction, bindCropEvents, renderProposalSheet, goHome, fsScrollTo, isSplitLayout, applySpeciesFix, applyGearAction, applyWiringClass, TANK_PRESETS, scrollUnderPinned, nextUid, findFreeNx, FLOAT_IDS, notifyLayoutChange, addIndividual, notifyFishChange, SUB_SHAPES, renderSubstrateCalcHTML, openCarePanel, reanchorClock, compactSpecies, evSnap, advanceSimulationHours, trackOnce, doWaterChange50, addLog, feedFish, scrapeAlgae, addEvent, trimPlants, fsEnter, fsExit, fsLayout, fsClose, fsOpen, fsInfoOpen, toItemLocal, FS_PAN, selectionKnobPos, ATTACHED_PLANTS, FLOAT_DRIFT, fsPanPhase, normDeg, endMultiSelect, handleSelectionBarClick, nudgeSelected, COMPACT_HOME, realTimeTick, updateEntities, syncHeldPoops, nvQualityTick, PRESET_GROUPS, previewPlants, floatingCover, plantDef, plantGrowthPerDay, GROW_BASE, growClass, stockingAt, handleGuideClick, catchUpRealTime
   } = SJ;
 
   // =========================================================================
@@ -224,9 +224,11 @@
     const isEn = state.lang === 'en';
     const isJa = state.lang === 'ja';
 
-    document.getElementById('kpiVolume').textContent = `${c.grossL}L / ${c.netL}L`;
-    document.getElementById('kpiDimSub').textContent = `${dims.w} × ${dims.d} × ${dims.h} cm`;
-    document.getElementById('kpiTempPh').textContent = `${c.temp}°C · pH ${c.ph}`;
+    document.getElementById('kpiVolume').textContent = `${fmtVol(c.grossL)} / ${fmtVol(c.netL)}`;
+    document.getElementById('kpiDimSub').textContent = isEn
+      ? `${dims.w} × ${dims.d} × ${dims.h} cm (${Math.round(dims.w / 2.54)}×${Math.round(dims.d / 2.54)}×${Math.round(dims.h / 2.54)}")`
+      : `${dims.w} × ${dims.d} × ${dims.h} cm`;
+    document.getElementById('kpiTempPh').textContent = `${fmtTemp(c.temp)} · pH ${c.ph}`;
     document.getElementById('kpiHardness').textContent = `GH ${c.gh} · KH ${c.kh}`;
     document.getElementById('kpiTurnover').textContent = `${c.turnover}x / h`;
     document.getElementById('kpiFlowSub').textContent = isEn
@@ -267,7 +269,7 @@
       };
       // color-coded live pills so temperature, pH, stocking, and water quality changes stand out immediately
       const chem = [];
-      chem.push(chip(`🌡️ ${c.temp}°C`, (c.temp < 14 || c.temp > 31) ? 'warn' : 'ok'));
+      chem.push(chip(`🌡️ ${fmtTemp(c.temp)}`, (c.temp < 14 || c.temp > 31) ? 'warn' : 'ok'));
       chem.push(chip(`pH ${c.ph}`, (c.ph < 5.5 || c.ph > 8.6) ? 'warn' : 'ok'));
       if (c.totalFish > 0) chem.push(chip(`${L('수용', 'Stock', '収容')} ${c.stockingPct}%`, lv(c.stockingPct, 80, 105)));
       if (state.ammonia >= 0.05) chem.push(chip(`NH₃ ${state.ammonia.toFixed(2)}`, lv(state.ammonia, 0.25, 1)));
@@ -283,6 +285,8 @@
       rb.textContent = nb ? `🩺 ${L('위험', 'Alert', '危険')} ${nb}` : (nw ? `🩺 ${L('주의', 'Check', '注意')} ${nw}` : `🩺 ${L('양호', 'OK', '良好')}`);
       rb.className = 'ts-report' + (nb ? ' bad' : (nw ? ' warn' : ''));
       rb.title = L('진단 리포트 열기', 'Open the tank report', '診断レポートを開く');
+      document.body.classList.toggle('has-alert', nb > 0 || nw > 0);
+      document.body.classList.toggle('has-bad', nb > 0);
     }
     renderFsHud();
     document.getElementById('chemNh3').textContent = isEn ? `NH₃: ${state.ammonia.toFixed(2)} ppm` : (isJa ? `NH₃ アンモニア: ${state.ammonia.toFixed(2)} ppm` : `NH₃ 암모니아: ${state.ammonia.toFixed(2)} ppm`);
@@ -1713,6 +1717,7 @@
           <button type="button" class="start-btn" data-start="diy">🌿 ${L('직접 꾸미기', 'Build my own', '自分で作る')}<small>${L('수조 → 바닥재 → 장비 → 수초 → 생물', 'Tank → substrate → gear → plants → fish', '水槽→底床→機器→水草→生体')}</small></button>
           <button type="button" class="start-btn" data-start="photo">📷 ${L('사진으로 시작', 'Start from a photo', '写真から始める')}<small>${L('내 어항 사진 불러오기', 'Use a photo of my tank', '水槽の写真を使う')}</small></button>
         </div>
+        <button type="button" class="start-demo" data-start="demo">✨ ${L('인기 초보 어항 바로 구경하기 (1탭 미리보기)', 'Preview a popular beginner tank in 1 tap', '人気の初心者水槽をすぐ見る（1タップ）')}</button>
       </div>`;
     }
     el.hidden = false;
@@ -1781,6 +1786,7 @@
     recalcAndRenderAll(true);
     historyCheckpoint();
     if (act === 'diy') { state.guided = true; state.tankGroup = 'cube'; openShop('layout', 'tank'); }
+    else if (act === 'demo') { applySetupPreset('beginner'); }
     else if (act === 'photo') document.getElementById('btnPhoto').click();
   }
   function handleStartOverlayClick(e) {
@@ -1792,6 +1798,7 @@
     startDismissed = true;
     updateStartOverlay();
     if (act === 'diy') { state.guided = true; state.tankGroup = 'cube'; openShop('layout', 'tank'); }
+    else if (act === 'demo') { applySetupPreset('beginner'); }
     else if (act === 'photo') document.getElementById('btnPhoto').click();
   }
 
@@ -3400,23 +3407,73 @@
     b.textContent = n ? `🐠 ${L('내 어항', 'My tanks', 'マイ水槽')} (${n})` : `🐠 ${L('내 어항', 'My tanks', 'マイ水槽')}`;
     b.title = L('최대 6개 어항 슬롯 저장·전환·백업', 'Save, switch & back up up to 6 tank slots', '最大6つの水槽スロットを保存・切替・バックアップ');
   }
+  let _slotCompareId = null;
+  function slotCompareMetrics(data) {
+    const preset = TANK_PRESETS.find(t => t.id === data.tankPresetId);
+    const w = (preset && preset.id !== 'custom') ? preset.w : (Number(data.customW) || 60);
+    const d = (preset && preset.id !== 'custom') ? preset.d : (Number(data.customD) || 30);
+    const h = (preset && preset.id !== 'custom') ? preset.h : (Number(data.customH) || 36);
+    const wl = Number(data.waterLevel ?? 1);
+    const grossL = Math.round((w * d * h) / 1000 * 10) / 10;
+    const subCm = data.substrateId === 'bare' ? 0 : (Number(data.substrateDepthCm) || 0);
+    const netL = Math.max(1, Math.round((grossL * wl - (w * d * subCm) / 1000) * 10) / 10);
+    const glassMm = w >= 120 ? 10 : (w >= 90 ? 8 : (w >= 60 ? 6 : 5));
+    const areaM2 = (w * d + 2 * (w * h + d * h)) / 10000;
+    const estKg = Math.round((netL + areaM2 * glassMm * 2.5 + (w * d * subCm / 1000) * 1.45 + ((data.hardscapeItems || []).length * 1.1) + 2) * 10) / 10;
+    const flts = (data.selectedFilterIds || []).map(id => FILTERS.find(f => f.id === id)).filter(Boolean);
+    const lt = LIGHTS.find(l => l.id === data.lightId);
+    const ht = SJ.HEATERS?.find(x => x.id === data.heaterId);
+    const watts = flts.reduce((a, f) => a + (f.watts || 0), 0) + (lt?.watts || 0) + (ht?.watts ? Math.round((Number(data.heaterWatts) || ht.watts) * 0.28) : 0);
+    const kwh = (flts.reduce((a, f) => a + (f.watts || 0), 0) * 24 + (lt?.watts || 0) * 8 + (ht?.watts ? (Number(data.heaterWatts) || ht.watts) * 6 : 0)) * 30 / 1000;
+    const cost = money(kwh * powerRate());
+    const nFish = Object.values(data.stockCounts || {}).reduce((a, n) => a + (Number(n) > 0 ? Number(n) : 0), 0);
+    const nPl = (data.plantItems || []).length;
+    const co2 = { none: L('없음', 'None', 'なし'), diy: L('자작', 'DIY', '発酵'), pressurized: L('고압', 'Press.', '添加') }[data.co2Mode || 'none'] || L('없음', 'None', 'なし');
+    return {
+      dims: `${w}×${d}×${h}cm`, netL, estKg, nFish, nPl, watts, cost,
+      gear: [flts[0] ? loc(flts[0].name).split(' (')[0].split('（')[0] : L('여과 없음', 'No filter', 'ろ過なし'), lt ? loc(lt.name).split(' (')[0].split('（')[0] : L('조명 없음', 'No light', '照明なし'), `CO₂ ${co2}`].join(' · ')
+    };
+  }
   function renderSlotsModal() {
     const body = document.getElementById('slotsBody'); if (!body) return;
     const store = slotsLoad();
     const esc = (s) => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const active = store.slots.find(s => s.id === store.activeId);
+    const cmpSlot = _slotCompareId ? store.slots.find(s => s.id === _slotCompareId) : null;
+    if (!cmpSlot) _slotCompareId = null;
+    const cmpHTML = (() => {
+      if (!cmpSlot) return '';
+      const curM = slotCompareMetrics(setupData()), slM = slotCompareMetrics(cmpSlot.data);
+      const rows = [
+        [L('수조 크기', 'Dimensions', '水槽サイズ'), curM.dims, slM.dims],
+        [L('실수량', 'Net water', '実水量'), fmtVol(curM.netL), fmtVol(slM.netL)],
+        [L('예상 총 하중', 'Est. weight', '推定総重量'), fmtKg(curM.estKg), fmtKg(slM.estKg)],
+        [L('생물 · 수초', 'Fish · Plants', '生体・水草'), `${curM.nFish} · ${curM.nPl}`, `${slM.nFish} · ${slM.nPl}`],
+        [L('예상 전력 · 월 전기세', 'Power · Est./mo', '消費電力・月額'), `~${curM.watts}W (${curM.cost})`, `~${slM.watts}W (${slM.cost})`],
+        [L('핵심 장비', 'Key gear', '主な機材'), curM.gear, slM.gear]
+      ];
+      return `<div class="slot-cmp">
+        <div class="slot-cmp-head"><b>⚖️ ${L('현재 어항 vs 슬롯 비교', 'Current tank vs Slot', '現在の水槽 vs スロット比較')}</b><button type="button" class="buy-clear" data-slot-act="cmp-close">✕</button></div>
+        <table class="slot-cmp-tbl">
+          <thead><tr><th></th><th>${L('현재 어항', 'Current', '現在')}</th><th>${esc(cmpSlot.name)}</th></tr></thead>
+          <tbody>${rows.map(([k, a, b]) => `<tr><th>${k}</th><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    })();
     document.getElementById('txtSlotsTitle').textContent = L(`🐠 내 어항 슬롯 (${store.slots.length}/${MAX_SLOTS})`, `🐠 My Tank Slots (${store.slots.length}/${MAX_SLOTS})`, `🐠 マイ水槽スロット (${store.slots.length}/${MAX_SLOTS})`);
     body.innerHTML = `<form class="slot-new" data-slot-create="1">
         <input id="inpSlotName" type="text" maxlength="32" value="${esc(defaultSlotName())}" placeholder="${L('어항 이름 (예: 30큐브 새우항)', 'Tank name (e.g. 30cm Shrimp)', '水槽名（例: 30cmエビ水槽）')}" aria-label="${L('어항 이름', 'Tank name', '水槽名')}">
         <button type="submit" class="btn btn-teal btn-sm" ${store.slots.length >= MAX_SLOTS ? 'disabled' : ''}>+ ${L('새 슬롯 저장', 'Save new', '新規保存')}</button>
         ${active ? `<button type="button" class="btn btn-sm" data-slot-act="overwrite" data-slot-id="${esc(active.id)}">💾 ${L('현재 슬롯 갱신', 'Update active', '上書き')}</button>` : ''}
       </form>
+      ${cmpHTML}
       <div class="slot-list">
-        ${store.slots.length ? store.slots.map(s => `<div class="slot-card${s.id === store.activeId ? ' active' : ''}">
+        ${store.slots.length ? store.slots.map(s => `<div class="slot-card${s.id === store.activeId ? ' active' : ''}${s.id === _slotCompareId ? ' comparing' : ''}">
           <div class="slot-head"><span class="slot-name">${esc(s.name)}</span>${s.id === store.activeId ? `<span class="slot-badge">${L('사용 중', 'Active', '使用中')}</span>` : ''}</div>
           <div class="slot-meta">${esc(slotSummary(s.data))} · ${esc((s.savedAt || '').slice(0, 10))}</div>
           <div class="slot-acts">
             <button type="button" class="btn btn-teal btn-sm" data-slot-act="load" data-slot-id="${esc(s.id)}">📂 ${L('열기', 'Open', '開く')}</button>
+            <button type="button" class="btn btn-sm" data-slot-act="cmp" data-slot-id="${esc(s.id)}">⚖️ ${s.id === _slotCompareId ? L('비교 닫기', 'Hide', '閉じる') : L('비교', 'Compare', '比較')}</button>
             <button type="button" class="btn btn-sm" data-slot-act="dup" data-slot-id="${esc(s.id)}" ${store.slots.length >= MAX_SLOTS ? 'disabled' : ''}>⧉ ${L('복제', 'Duplicate', '複製')}</button>
             <button type="button" class="btn btn-danger btn-sm" data-slot-act="del" data-slot-id="${esc(s.id)}">✕ ${L('삭제', 'Delete', '削除')}</button>
           </div>
@@ -3444,6 +3501,8 @@
       const act = b.dataset.slotAct, id = b.dataset.slotId;
       if (act === 'bk-out') { exportBackup(); return; }
       if (act === 'bk-in') { m.classList.remove('open'); document.getElementById('backupFile')?.click(); return; }
+      if (act === 'cmp-close') { _slotCompareId = null; renderSlotsModal(); return; }
+      if (act === 'cmp') { _slotCompareId = (_slotCompareId === id ? null : id); renderSlotsModal(); return; }
       if (act === 'load') {
         if (switchToSlot(id)) { m.classList.remove('open'); showToast(L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok'); }
       } else if (act === 'overwrite') {
@@ -3713,7 +3772,7 @@
     const lightNm = loc(getLight().name).split(' (')[0].split('（')[0];
     const comp = state.computed || {};
     const specLine = `🧰 ${subNm} · ${filtNm} · ${lightNm}`;
-    const chemLine = `💧 ${comp.temp ?? 25}°C · pH ${comp.ph ?? 7.0} · GH ${comp.gh ?? 5.0} · ${L('월 전기세', 'Est. power', '電気代')} ${monthlyCostText()}`;
+    const chemLine = `💧 ${fmtTemp(comp.temp ?? 25)} · pH ${comp.ph ?? 7.0} · GH ${comp.gh ?? 5.0} · ${L('월 전기세', 'Est. power', '電気代')} ${monthlyCostText()}`;
     const H = P + 70 + 18 + th + 30 + 78 + 44 + (rows ? 20 + rows * 44 : 0) + (plLine ? 42 : 0) + 34 + 40 + P;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const F = (px, w = 700) => `${w} ${px}px system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic', sans-serif`;
@@ -3721,7 +3780,7 @@
     let y = P; x.textBaseline = 'top';
     x.fillStyle = '#f1f5f9'; x.font = F(46, 800); x.fillText(L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック'), P, y);
     const lit = (state.computed && state.computed.netL) || Math.round(d.w * d.d * d.h / 1000);   // the same water volume the tank's own label shows
-    x.fillStyle = '#93c5fd'; x.font = F(30, 600); x.textAlign = 'right'; x.fillText(`${d.w}×${d.d}×${d.h}cm · ${lit}L`, W - P, y + 12); x.textAlign = 'left';
+    x.fillStyle = '#93c5fd'; x.font = F(30, 600); x.textAlign = 'right'; x.fillText(`${d.w}×${d.d}×${d.h}cm · ${fmtVol(lit)}`, W - P, y + 12); x.textAlign = 'left';
     y += 70 + 18;
     x.save(); const r = 22; x.beginPath(); x.moveTo(P + r, y); x.arcTo(P + tw, y, P + tw, y + th, r); x.arcTo(P + tw, y + th, P, y + th, r); x.arcTo(P, y + th, P, y, r); x.arcTo(P, y, P + tw, y, r); x.closePath(); x.clip();
     x.fillStyle = '#123a5c'; x.fillRect(P, y, tw, th); x.imageSmoothingQuality = 'high'; x.drawImage(src, P, y, tw, th); x.restore();
@@ -3776,14 +3835,31 @@
     m.classList.add('open');
   }
   // a species page links here with ?fish=<id>: show that animal's details (with this tank's compatibility) and leave the tank as it is
-  // ?go=native (Korean native-fish setups), ?go=world, ?go=biotope, ?go=turtle, ?go=find (which fish did I catch?)
+  // ?go=native|world|biotope|turtle|fish|find, ?preset=<setupId>, ?tool=recommend|weight|calc|symptom
   function handleGoLinkOnLoad() {
-    let go = null;
-    try { go = new URLSearchParams(location.search).get('go'); } catch (_) {}
-    if (!go) return false;
-    try { const u = new URL(location.href); u.searchParams.delete('go'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (_) {}
+    let sp = null;
+    try { sp = new URLSearchParams(location.search); } catch (_) {}
+    if (!sp) return false;
+    const go = sp.get('go'), preset = sp.get('preset'), tool = sp.get('tool');
+    if (!go && !preset && !tool) return false;
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete('go'); u.searchParams.delete('preset'); u.searchParams.delete('tool');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (_) {}
+    if (tool && ['recommend', 'weight', 'calc', 'symptom'].includes(tool) && typeof SJ.openToolsModal === 'function') {
+      document.querySelector('[data-start="close"]')?.click();
+      SJ.openToolsModal(tool);
+      return true;
+    }
+    if (preset && (SJ.SETUP_PRESETS || []).some(p => p.id === preset)) {
+      document.querySelector('[data-start="close"]')?.click();
+      if (isTankEmpty()) applySetupPreset(preset);
+      else confirmReplace('tank', () => applySetupPreset(preset));
+      return true;
+    }
     if (go === 'find') { document.querySelector('[data-start="close"]')?.click(); window.sjTrack?.('find_open', { from: 'link' }); renderFind(); document.getElementById('findModal')?.classList.add('open'); return true; }
-    if (PRESET_GROUPS.some(g => g.id === go)) { SJ.presetGroup = go; SJ.presetLevel = 0; openPresetModal(); return true; }
+    if (go && PRESET_GROUPS.some(g => g.id === go)) { SJ.presetGroup = go; SJ.presetLevel = 0; SJ.presetSize = 'all'; openPresetModal(); return true; }
     return false;
   }
   function handleFishLinkOnLoad() {
@@ -3904,9 +3980,61 @@
     try { localStorage.setItem(BUY_OWNED_KEY, JSON.stringify([...set].slice(0, 300))); } catch (_) {}
   }
   const buyRowKey = (gk, r) => `${gk}:${r.id || r.name}`;
+  // Rough indicative setup budget (KRW base, converted cleanly for EN/JA), excluding items checked as owned
+  function buyBudgetRange(G, owned = new Set()) {
+    const dims = getTankDims();
+    let krwLo = 0, krwHi = 0;
+    const add = (lo, hi) => { krwLo += lo; krwHi += hi; };
+    const qtyNum = (r) => { const m = String(r.qty || '').match(/×(\d+)/); return m ? Number(m[1]) : 1; };
+    for (const g of G) {
+      for (const r of g.rows) {
+        if (owned.has(buyRowKey(g.k, r))) continue;
+        if (g.k === 'tank') {
+          if (dims.w <= 35) add(22000, 42000);
+          else if (dims.w <= 50) add(38000, 70000);
+          else if (dims.w <= 70) add(60000, 120000);
+          else if (dims.w <= 100) add(140000, 260000);
+          else add(260000, 480000);
+        } else if (g.k === 'substrate') {
+          const l = Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
+          add(Math.max(8000, l * 2500), Math.max(15000, l * 4500));
+        } else if (g.k === 'gear') {
+          const ck = r.ck || '';
+          if (ck.startsWith('filter_canister') || ck.startsWith('filter_sump')) add(70000, 160000);
+          else if (ck.startsWith('filter_')) add(10000, 32000);
+          else if (ck === 'light') add(20000, 75000);
+          else if (ck === 'co2') add(r.id === 'co2_diy' ? 18000 : 95000, r.id === 'co2_diy' ? 35000 : 185000);
+          else if (ck === 'heater' || ck === 'chiller') add(15000, 35000);
+          else if (ck === 'bask') add(25000, 55000);
+          else add(12000, 28000);
+        } else if (g.k === 'hardscape') {
+          const n = qtyNum(r); add(n * 6000, n * 15000);
+        } else if (g.k === 'plant') {
+          const n = qtyNum(r); add(n * 3500, n * 7000);
+        } else if (g.k === 'supplies') {
+          add(6000, 14000);
+        }
+      }
+    }
+    const fmt = (lo, hi) => {
+      if (hi <= 0) return L('0원 (모두 보유)', '$0 (all owned)', '0円（すべて所持）');
+      if (state.lang === 'en') {
+        const a = Math.max(5, Math.round(lo / 1350 / 5) * 5), b = Math.max(a + 5, Math.round(hi / 1350 / 5) * 5);
+        return `~$${a.toLocaleString()}–$${b.toLocaleString()}`;
+      }
+      if (state.lang === 'ja') {
+        const a = Math.max(1000, Math.round(lo * 0.11 / 1000) * 1000), b = Math.max(a + 1000, Math.round(hi * 0.11 / 1000) * 1000);
+        return `約${(a / 10000).toFixed(1)}〜${(b / 10000).toFixed(1)}万円`;
+      }
+      const a = Math.max(1, Math.round(lo / 10000)), b = Math.max(a + 1, Math.round(hi / 10000));
+      return `약 ${a}~${b}만 원`;
+    };
+    return { krwLo, krwHi, text: fmt(krwLo, krwHi) };
+  }
   function renderListModalBody() {
     const m = document.getElementById('listModal'), G = buyListGroups(), esc = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const owned = buyOwnedLoad();
+    const budget = buyBudgetRange(G, owned);
     const hasAff = G.some(g => g.rows.some(r => buyIsAffiliate(g.k, r)));
     let total = 0, checked = 0;
     G.forEach(g => g.rows.forEach(r => { total++; if (owned.has(buyRowKey(g.k, r))) checked++; }));
@@ -3916,6 +4044,7 @@
         <span>${checked ? L(`✅ 보유 체크 ${checked}/${total} · 남은 준비물 <b>${left}개</b>`, `✅ Owned ${checked}/${total} · <b>${left}</b> left to buy`, `✅ 所持チェック ${checked}/${total} · 残り <b>${left}点</b>`) : L(`총 ${total}개 · 이미 가진 품목을 체크해 보세요`, `${total} items · Check off items you already own`, `全${total}点 · すでにお持ちの品をチェックできます`)}</span>
         ${checked ? `<button type="button" class="buy-clear" data-list-act="clear-owned">${L('체크 해제', 'Uncheck all', 'チェック解除')}</button>` : ''}
       </div>
+      <div class="buy-budget"><span>💰 ${checked ? L('남은 예상 예산', 'Est. remaining budget', '残りの推定予算') : L('초기 예상 예산 (참고)', 'Est. setup budget (rough)', '初期予算の目安（参考）')}</span><b>${esc(budget.text)}</b><small>${L('생물 제외 · 브랜드별 차이 큼', 'Excl. livestock · varies by brand', '生体別・ブランドにより変動')}</small></div>
       <div class="buy-list">${G.map(g => `<h4>${g.title}</h4>${g.rows.map(r => {
       const aff = buyIsAffiliate(g.k, r);
       const cpCls = state.lang === 'ko' && aff ? ' class="buy-cp"' : '';
@@ -4080,6 +4209,6 @@
   });
 
   Object.assign(SJ, {
-    updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList, renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll, renderHomeStock, stagePan, renderPowerHTML, careLoad, careSave, buildCareIcs, slotsLoad, slotsSave, saveToSlot, switchToSlot, duplicateSlot, deleteSlot, openSlotsModal, buildBackupPayload, backupDataOk, careDataOk, slotsDataOk, importBackupText, buildSharePayload, applySharePayload, encodeShare, decodeShare, buildShareImage, buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure, buyOwnedLoad, buyOwnedSave, openListModal, AFFILIATE, renderPreviewBar, applySavedData
+    updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList, renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll, renderHomeStock, stagePan, renderPowerHTML, careLoad, careSave, buildCareIcs, slotsLoad, slotsSave, saveToSlot, switchToSlot, duplicateSlot, deleteSlot, openSlotsModal, buildBackupPayload, backupDataOk, careDataOk, slotsDataOk, importBackupText, buildSharePayload, applySharePayload, encodeShare, decodeShare, buildShareImage, buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure, buyOwnedLoad, buyOwnedSave, buyBudgetRange, slotCompareMetrics, openListModal, handleGoLinkOnLoad, AFFILIATE, renderPreviewBar, applySavedData
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

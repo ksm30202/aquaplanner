@@ -163,3 +163,48 @@ test('Usability upgrades (r272): shopping checklist, preset size filter, +5 bulk
 
   assert.deepEqual(errors, [], `Unexpected errors during r272 usability test: ${JSON.stringify(errors)}`);
 });
+
+test('User-perspective upgrades (r273): mobile alerts, deep links, EN imperial units, budget range, slot comparison', () => {
+  // 1. EN imperial units (gal, °F, lb)
+  const enApp = bootAppInVm({ lang: 'en' });
+  enApp.SJ.applySetupPreset('beginner', true);
+  enApp.SJ.recalcAndRenderAll(true);
+  assert.ok(enApp.SJ.fmtVol(54).includes('gal'), 'EN fmtVol should include gal');
+  assert.ok(enApp.SJ.fmtTemp(25).includes('°F'), 'EN fmtTemp should include °F');
+  assert.ok(enApp.SJ.fmtKg(60).includes('lb'), 'EN fmtKg should include lb');
+  assert.ok(enApp.window.document.getElementById('kpiVolume').textContent.includes('gal'));
+  assert.ok(enApp.window.document.getElementById('kpiTempPh').textContent.includes('°F'));
+  assert.deepEqual(enApp.errors, []);
+
+  // 2. Mobile alert class toggling + shopping budget range + slot comparison
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.ammonia = 1.5;
+  SJ.recalcAndRenderAll(false);
+  assert.equal(doc.body.classList.contains('has-alert'), true, 'has-alert should activate during water-quality crisis');
+
+  // Shopping budget decreases when an item is checked off as owned
+  const groups = SJ.buyListGroups();
+  const fullBudget = SJ.buyBudgetRange(groups, new Set());
+  assert.ok(fullBudget.krwHi > 0, 'Setup budget should be positive');
+  const tankKey = `${groups[0].k}:${groups[0].rows[0].id || groups[0].rows[0].name}`;
+  const remBudget = SJ.buyBudgetRange(groups, new Set([tankKey]));
+  assert.ok(remBudget.krwHi < fullBudget.krwHi, 'Remaining budget should decrease after checking off tank');
+
+  // Slot A/B comparison metrics work across different tank sizes
+  const slotA = SJ.saveToSlot('60 어항');
+  SJ.applySetupPreset('starter', true);
+  const mCur = SJ.slotCompareMetrics(SJ.buildBackupPayload().data);
+  const mSlot = SJ.slotCompareMetrics(slotA.data);
+  assert.ok(mCur.netL > 0 && mSlot.netL > 0 && mCur.estKg > 0 && mSlot.estKg > 0);
+  SJ.openSlotsModal();
+  assert.ok(doc.getElementById('slotsBody').innerHTML.includes('data-slot-act="cmp"'), 'Slot cards should include Compare button');
+
+  // 3. Deep link ?tool=calc opens toolkit modal cleanly
+  const dl = bootAppInVm({ lang: 'ko', search: '?tool=calc' });
+  assert.equal(dl.SJ.handleGoLinkOnLoad(), true, '?tool=calc should be handled');
+  assert.equal(dl.window.document.getElementById('toolsModal').classList.contains('open'), true);
+  assert.deepEqual(dl.errors, []);
+  assert.deepEqual(errors, []);
+});

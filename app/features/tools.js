@@ -88,7 +88,7 @@
     box.innerHTML = `<div class="wt-card wt-${w.level}">
       <div class="wt-head">
         <span>⚖️ ${L('예상 총 무게 (가구 하중)', 'Estimated total weight', '予想総重量（設置耐荷重）')}</span>
-        <strong>${w.totalKg.toLocaleString()} kg</strong>
+        <strong>${typeof SJ.fmtKg === 'function' ? SJ.fmtKg(w.totalKg) : `${w.totalKg.toLocaleString()} kg`}</strong>
       </div>
       <div class="wt-parts">
         <span>💧 ${L('물', 'Water', '水')} ${w.waterKg}kg</span>
@@ -404,7 +404,7 @@
     return `<div class="wt-card wt-${w.level}" style="margin:0 0 12px;">
         <div class="wt-head">
           <span>⚖️ ${L('만수 시 예상 총 무게', 'Estimated filled weight', '満水時の予想総重量')}</span>
-          <strong style="font-size:1.3rem;">${w.totalKg.toLocaleString()} kg</strong>
+          <strong style="font-size:1.3rem;">${typeof SJ.fmtKg === 'function' ? SJ.fmtKg(w.totalKg) : `${w.totalKg.toLocaleString()} kg`}</strong>
         </div>
         <p class="wt-advice">${esc(w.advice)}</p>
       </div>
