@@ -10,14 +10,33 @@
   // =========================================================================
   function presetSummary(p) {
     const tk = TANK_PRESETS.find(x => x.id === p.cfg.tankPresetId);
-    const f = FILTERS.find(x => x.id === p.cfg.selectedFilterIds[0]);
+    const w = p.cfg.tankPresetId === 'custom' ? (Number(p.cfg.customW) || 60) : (tk?.w || 60);
+    const d = p.cfg.tankPresetId === 'custom' ? (Number(p.cfg.customD) || 30) : (tk?.d || 30);
+    const h = p.cfg.tankPresetId === 'custom' ? (Number(p.cfg.customH) || 36) : (tk?.h || 36);
+    const wl = Number(p.cfg.waterLevel ?? 1);
+    const subCm = p.cfg.substrateId === 'bare' ? 0 : (Number(p.cfg.substrateDepthCm) || 0);
+    const netL = Math.max(1, Math.round((w * d * h * wl - w * d * subCm) / 1000));
+    const flts = (p.cfg.selectedFilterIds || []).map(id => FILTERS.find(x => x.id === id)).filter(Boolean);
+    const f = flts[0];
     const lt = LIGHTS.find(x => x.id === p.cfg.lightId);
+    const ht = HEATERS.find(x => x.id === p.cfg.heaterId);
+    const bk = BASK_LAMPS.find(b => b.id === (p.cfg.baskLampId || 'none'));
     const sub = SUBSTRATES.find(x => x.id === p.cfg.substrateId);
     const co2 = { none: L('CO₂ 없음', 'No CO₂', 'CO₂なし'), diy: L('자작 CO₂', 'DIY CO₂', '発酵式CO₂'), pressurized: L('고압 CO₂', 'Pressurised CO₂', '添加式CO₂') }[p.cfg.co2Mode];
     const fishN = Object.values(p.fish).reduce((a, b) => a + b, 0);
-    const bask = loc(BASK_LAMPS.find(b => b.id === (p.cfg.baskLampId || 'none'))?.name);
-    const heater = loc(HEATERS.find(h => h.id === p.cfg.heaterId)?.name);
-    return { bask, heater, tank: p.cfg.tankPresetId === 'custom' ? `${p.cfg.customW}×${p.cfg.customD}×${p.cfg.customH}cm` : loc(tk?.name), filter: loc(f?.name), light: loc(lt?.name), sub: loc(sub?.name).split(' (')[0].split('（')[0], co2, fishN, plantN: presetPlantRows(p).length, hardN: p.hard.length };
+    const kwh = (
+      flts.reduce((a, x) => a + (x.watts || 0), 0) * 24
+      + (lt?.watts || 0) * 8 * ((p.cfg.lightBrightness ?? 100) / 100)
+      + (ht && ht.id !== 'none' ? (Number(p.cfg.heaterWatts) || ht.watts || 0) * 5.5 : 0)
+      + (bk && bk.id !== 'none' ? (bk.watts || 0) * 8 : 0)
+    ) * 30 / 1000;
+    const estPower = (typeof SJ.money === 'function' && typeof SJ.powerRate === 'function')
+      ? `${SJ.money(kwh * SJ.powerRate())}/${L('월', 'mo', '月')}`
+      : '';
+    const netVol = typeof SJ.fmtVol === 'function' ? SJ.fmtVol(netL) : `${netL}L`;
+    const bask = loc(bk?.name);
+    const heater = loc(ht?.name);
+    return { bask, heater, netVol, estPower, tank: p.cfg.tankPresetId === 'custom' ? `${w}×${d}×${h}cm` : loc(tk?.name), filter: loc(f?.name), light: loc(lt?.name), sub: loc(sub?.name).split(' (')[0].split('（')[0], co2, fishN, plantN: presetPlantRows(p).length, hardN: p.hard.length };
   }
 
   SJ.presetGroup = 'fish';
@@ -84,7 +103,7 @@
           <div class="ps-title">${loc(p.title)}</div>
           <div class="ps-desc">${loc(p.desc)}</div>
           <div class="ps-spec">
-            <span>📏 ${s.tank}</span><span>🧽 ${s.filter}</span>${p.group === 'turtle' ? `<span>☀️ ${s.bask}</span>` : `<span>💡 ${s.light}</span>`}<span>🟫 ${s.sub} ${p.cfg.substrateDepthCm}cm</span>${p.group === 'turtle' ? `<span>🌡️ ${s.heater}</span>` : `<span>🫧 ${s.co2}</span>`}
+            <span>📏 ${s.tank}</span><span>💧 ${s.netVol}</span><span>🧽 ${s.filter}</span>${p.group === 'turtle' ? `<span>☀️ ${s.bask}</span>` : `<span>💡 ${s.light}</span>`}<span>🟫 ${s.sub} ${p.cfg.substrateDepthCm}cm</span>${p.group === 'turtle' ? `<span>🌡️ ${s.heater}</span>` : `<span>🫧 ${s.co2}</span>`}${s.estPower ? `<span>⚡ ~${s.estPower}</span>` : ''}
           </div>
           <div class="ps-thumbs">${ids(p).map(k => { const [kind, id] = k.split(':'); return `<canvas class="pa-thumb" width="102" height="81" data-thumb-kind="${kind}" data-thumb-id="${id}"></canvas>`; }).join('')}</div>
           <div class="ps-count">${L(`구조물 ${s.hardN} · 수초 ${s.plantN} · 생물 ${s.fishN}마리`, `${s.hardN} hardscape · ${s.plantN} plants · ${s.fishN} animals`, `レイアウト素材 ${s.hardN}・水草 ${s.plantN}・生体 ${s.fishN}匹`)}</div>

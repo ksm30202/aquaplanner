@@ -1351,6 +1351,7 @@
         ${moreOpen ? `<span class="sel-adv">
           <button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲ -15°</button>
           <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳ +15°</button>
+          ${it.rot ? `<button type="button" class="sel-btn" data-sel-act="rot0" title="${L('회전 각도를 0°로 초기화', 'Reset rotation to 0°', '角度を0°に戻す')}">↺ 0°</button>` : ''}
           <button type="button" class="sel-btn ${state._selSwap === it.uid ? 'active' : ''}" data-sel-act="swap">🔁 ${L('교체', 'Swap', '入替')}</button>
           <button type="button" class="sel-btn ${state._selNudge ? 'active' : ''}" data-sel-act="nudge">✥ ${L('1cm이동', 'Nudge', '微調整')}</button>
           <button type="button" class="sel-btn ${state._selLayer ? 'active' : ''}" data-sel-act="layer">⧉ ${L('앞뒤순서', 'Layer', '前後順')}</button>
@@ -1504,7 +1505,13 @@
       return;
     }
     const act = e.target.closest('[data-sel-act]')?.dataset.selAct;
-    if (act === 'rotl' || act === 'rotr') {
+    if (act === 'rotl' || act === 'rotr' || act === 'rot0') {
+      if (act === 'rot0') {
+        it.rot = 0;
+        renderSelectionBar();
+        showToast(L('↺ 회전 0°로 맞췄어요', '↺ Rotation reset to 0°', '↺ 回転を0°に戻しました'));
+        return;
+      }
       let d = (it.rot || 0) + (act === 'rotl' ? -15 : 15);
       d = Math.round(d / 15) * 15;
       it.rot = normDeg(d);

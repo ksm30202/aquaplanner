@@ -99,15 +99,19 @@
     const subNm = loc(getSubstrate().name).split(' (')[0].split('（')[0];
     const filtNm = (state.selectedFilterIds || []).map(id => loc(FILTERS.find(f => f.id === id)?.name || {}).split(' (')[0].split('（')[0]).filter(Boolean).slice(0, 2).join(' + ') || L('무여과', 'No filter', 'ろ過なし');
     const lightNm = loc(getLight().name).split(' (')[0].split('（')[0];
+    const clr = typeof SJ.getCooler === 'function' ? SJ.getCooler() : null;
+    const clrNm = clr && clr.id !== 'none' ? ` · ❄️ ${loc(clr.name).split(' (')[0].split('（')[0]}` : '';
     const comp = state.computed || {};
-    const specLine = `🧰 ${subNm} · ${filtNm} · ${lightNm}`;
+    const specLine = `🧰 ${subNm} · ${filtNm} · ${lightNm}${clrNm}`;
     const chemLine = `💧 ${fmtTemp(comp.temp ?? 25)} · pH ${comp.ph ?? 7.0} · GH ${comp.gh ?? 5.0} · ${L('월 전기세', 'Est. power', '電気代')} ${monthlyCostText()}`;
     const H = P + 70 + 18 + th + 30 + 78 + 44 + (rows ? 20 + rows * 44 : 0) + (plLine ? 42 : 0) + 34 + 40 + P;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const F = (px, w = 700) => `${w} ${px}px system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic', sans-serif`;
     const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1730'); bg.addColorStop(1, '#0a2238'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
     let y = P; x.textBaseline = 'top';
-    x.fillStyle = '#f1f5f9'; x.font = F(46, 800); x.fillText(L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック'), P, y);
+    const actSlot = typeof SJ.slotsLoad === 'function' ? (() => { const st = SJ.slotsLoad(); return st.slots.find(s => s.id === st.activeId); })() : null;
+    const cardTitle = actSlot ? `${actSlot.name}` : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック');
+    x.fillStyle = '#f1f5f9'; x.font = F(44, 800); x.fillText(cardTitle.length > 18 ? cardTitle.slice(0, 17) + '…' : cardTitle, P, y);
     const lit = (state.computed && state.computed.netL) || Math.round(d.w * d.d * d.h / 1000);   // the same water volume the tank's own label shows
     x.fillStyle = '#93c5fd'; x.font = F(30, 600); x.textAlign = 'right'; x.fillText(`${d.w}×${d.d}×${d.h}cm · ${fmtVol(lit)}`, W - P, y + 12); x.textAlign = 'left';
     y += 70 + 18;
@@ -148,6 +152,7 @@
       <p class="share-note">${L('이 링크를 열면 같은 수조·장비·레이아웃·생물 구성이 그대로 열려요. 세팅 정보는 링크 주소 안에만 담기고 서버에 올라가지 않아요. 수질·날짜 같은 진행 상태는 담기지 않아요.', 'Opening this link loads the same tank, equipment, layout and livestock. The setup lives only inside the link and is not uploaded anywhere. Water values and the simulation day are not included.', 'このリンクを開くと、同じ水槽・機材・レイアウト・生体の構成がそのまま開きます。設定はリンクの中だけに入っていて、サーバーには送られません。水質や日付などの進行状況は含まれません。')}</p>`;
     acts.innerHTML = `<button type="button" class="btn btn-sm" data-share-act="close">${L('닫기', 'Close', '閉じる')}</button>
       ${navigator.share ? `<button type="button" class="btn btn-sm" data-share-act="native">📤 ${L('앱으로 보내기', 'Send…', '送る')}</button>` : ''}
+      <button type="button" class="btn btn-sm" data-share-act="text">📝 ${L('텍스트 스펙 복사', 'Copy spec text', 'スペックコピー')}</button>
       ${pic ? `<button type="button" class="btn btn-sm" data-share-act="image">🖼️ ${L('이미지 저장', 'Save picture', '画像を保存')}</button>` : ''}
       <button type="button" class="btn btn-teal btn-sm" data-share-act="copy">📋 ${L('링크 복사', 'Copy link', 'リンクをコピー')}</button>`;
     m.dataset.mode = 'out'; m._url = url;
@@ -366,6 +371,7 @@
     };
     return { krwLo, krwHi, text: fmt(krwLo, krwHi) };
   }
+  let _hideOwned = false;
   function renderListModalBody() {
     const m = document.getElementById('listModal'), G = buyListGroups(), esc = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const owned = buyOwnedLoad();
@@ -373,20 +379,24 @@
     const hasAff = G.some(g => g.rows.some(r => buyIsAffiliate(g.k, r)));
     let total = 0, checked = 0;
     G.forEach(g => g.rows.forEach(r => { total++; if (owned.has(buyRowKey(g.k, r))) checked++; }));
+    if (!checked) _hideOwned = false;
     const left = total - checked;
+    const visibleGroups = _hideOwned
+      ? G.map(g => ({ ...g, rows: g.rows.filter(r => !owned.has(buyRowKey(g.k, r))) })).filter(g => g.rows.length)
+      : G;
     document.getElementById('txtListTitle').textContent = L('🛒 이 수조 준비물 목록', '🛒 What this tank needs', '🛒 この水槽に必要なもの');
     document.getElementById('listBody').innerHTML = `<div class="buy-prog">
         <span>${checked ? L(`✅ 보유 체크 ${checked}/${total} · 남은 준비물 <b>${left}개</b>`, `✅ Owned ${checked}/${total} · <b>${left}</b> left to buy`, `✅ 所持チェック ${checked}/${total} · 残り <b>${left}点</b>`) : L(`총 ${total}개 · 이미 가진 품목을 체크해 보세요`, `${total} items · Check off items you already own`, `全${total}点 · すでにお持ちの品をチェックできます`)}</span>
-        ${checked ? `<button type="button" class="buy-clear" data-list-act="clear-owned">${L('체크 해제', 'Uncheck all', 'チェック解除')}</button>` : ''}
+        ${checked ? `<span style="display:inline-flex;gap:6px;align-items:center;"><button type="button" class="buy-clear${_hideOwned ? ' on' : ''}" data-list-act="toggle-hide-owned" aria-pressed="${_hideOwned ? 'true' : 'false'}">${_hideOwned ? L('👁️ 모두 보기', '👁️ Show all', '👁️ すべて表示') : L('🙈 보유 숨김', '🙈 Hide owned', '🙈 所持を隠す')}</button><button type="button" class="buy-clear" data-list-act="clear-owned">${L('체크 해제', 'Uncheck all', 'チェック解除')}</button></span>` : ''}
       </div>
       <div class="buy-budget"><span>💰 ${checked ? L('남은 예상 예산', 'Est. remaining budget', '残りの推定予算') : L('초기 예상 예산 (참고)', 'Est. setup budget (rough)', '初期予算の目安（参考）')}</span><b>${esc(budget.text)}</b><small>${L('생물 제외 · 브랜드별 차이 큼', 'Excl. livestock · varies by brand', '生体別・ブランドにより変動')}</small></div>
-      <div class="buy-list">${G.map(g => `<h4>${g.title}</h4>${g.rows.map(r => {
+      <div class="buy-list">${visibleGroups.length ? visibleGroups.map(g => `<h4>${g.title}</h4>${g.rows.map(r => {
       const aff = buyIsAffiliate(g.k, r);
       const cpCls = state.lang === 'ko' && aff ? ' class="buy-cp"' : '';
       const key = buyRowKey(g.k, r);
       const isOwned = owned.has(key);
       return `<div class="buy-row${isOwned ? ' owned' : ''}"><label class="buy-chk-lbl"><input type="checkbox" class="buy-chk" data-buy-chk="${esc(key)}" ${isOwned ? 'checked' : ''}><span class="nm">${esc(r.name)}</span></label><span class="qty">${esc(r.qty)}</span><a${cpCls} href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a></div>`;
-    }).join('')}`).join('')}</div>
+    }).join('')}`).join('') : `<div class="slot-empty">🎉 ${L('모든 준비물을 보유 체크했어요!', 'All items are checked off as owned!', 'すべての準備品が所持済みです！')}</div>`}</div>
       <p class="share-note">${state.lang === 'ko' && hasAff ? '"쿠팡 상품"을 누르면 쿠팡 상품 페이지가, "검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.' : L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>${hasAff && buyDisclosure() ? `<p class="share-note buy-aff">${esc(buyDisclosure())}</p>` : ''}`;
     document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
       <button type="button" class="btn btn-sm" data-slots-open="1">🐠 ${L('슬롯 저장', 'Save slot', 'スロット保存')}</button>
@@ -424,7 +434,11 @@
       const a = e.target.closest('a[data-buy-kind]'); if (a) { window.sjTrack?.('list_search', { kind: a.dataset.buyKind }); return; }
       const act = e.target.closest('[data-list-act]')?.dataset.listAct;
       if (act === 'close') m.classList.remove('open');
-      else if (act === 'clear-owned') {
+      else if (act === 'toggle-hide-owned') {
+        _hideOwned = !_hideOwned;
+        renderListModalBody();
+      } else if (act === 'clear-owned') {
+        _hideOwned = false;
         buyOwnedSave(new Set());
         renderListModalBody();
         showToast(L('보유 체크를 모두 해제했어요', 'Cleared all checkmarks', 'チェックをすべて解除しました'));
@@ -463,6 +477,16 @@
         try { const f = new File([blob], 'sujoda-aquarium.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer: coarse)').matches) { await navigator.share({ files: [f], title: L('수조다 어항', 'Sujoda aquarium', 'スジョダの水槽') }); sent = true; } } catch (err) { if (err && err.name === 'AbortError') return; }
         if (!sent) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'sujoda-aquarium.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
           showToast(L('🖼️ 이미지를 저장했어요', '🖼️ Picture saved', '🖼️ 画像を保存しました'), 'ok'); }
+      }
+      else if (act === 'text') {
+        const txt = typeof SJ.buildSummaryText === 'function' ? SJ.buildSummaryText() : '';
+        if (!txt) return;
+        let ok = false;
+        try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) {}
+        if (!ok) {
+          try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = !!document.execCommand?.('copy'); ta.remove(); } catch (_) {}
+        }
+        showToast(ok ? L('📝 텍스트 스펙 요약을 복사했어요 (카페·블로그에 바로 붙여넣기!)', '📝 Copied tank spec summary!', '📝 水槽スペック要約をコピーしました！') : L('복사하지 못했어요', 'Could not copy', 'コピーできませんでした'), ok ? 'ok' : 'warn');
       }
       else if (act === 'copy') {
         let ok = false;

@@ -1128,3 +1128,70 @@ test('User-perspective UX bundle C (r298): slot rename/active badge/Undo delete/
 
   assert.equal(errors.length, 0, `Unexpected errors in r298 test: ${JSON.stringify(errors)}`);
 });
+
+test('User-perspective UX polish (r299): hide-owned shopping toggle, Share spec text copy & slot/cooler card, overhead/sump i18n, Care delete Undo, Preset volume/power badges & rotation 0° reset', async () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Shopping list: Hide-owned toggle filters checked items out of view
+  SJ.applySetupPreset('beginner', true);
+  SJ.openListModal();
+  const lm = doc.getElementById('listModal');
+  const firstChk = doc.getElementById('listBody').innerHTML.match(/data-buy-chk="([^"]+)"/)?.[1];
+  assert.ok(firstChk, 'Shopping list should render checkboxes');
+  lm.dispatchEvent({ type: 'change', target: { closest: (s) => s === '[data-buy-chk]' ? { dataset: { buyChk: firstChk }, checked: true } : null } });
+  assert.ok(doc.getElementById('listBody').innerHTML.includes('data-list-act="toggle-hide-owned"'), 'Checked items should reveal Hide Owned toggle');
+  const rowsBefore = (doc.getElementById('listBody').innerHTML.match(/class="buy-row/g) || []).length;
+  lm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-list-act]' ? { dataset: { listAct: 'toggle-hide-owned' } } : null } });
+  const rowsAfter = (doc.getElementById('listBody').innerHTML.match(/class="buy-row/g) || []).length;
+  assert.equal(rowsAfter, rowsBefore - 1, 'Hide Owned toggle should hide checked items');
+  lm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-list-act]' ? { dataset: { listAct: 'clear-owned' } } : null } });
+  lm.classList.remove('open');
+
+  // 2. Share modal exposes Text Spec copy action & builds card cleanly with active slot + cooler
+  SJ.state.coolerId = 'fan_cross';
+  SJ.saveToSlot('거실 60어항');
+  await SJ.openShareModal();
+  assert.ok(doc.getElementById('shareActions').innerHTML.includes('data-share-act="text"'), 'Share modal should include Copy Spec Text button');
+  doc.getElementById('shareModal').classList.remove('open');
+
+  // 3. Overhead & Sump position dropdowns use clean localized labels (no mixed "Left / 左 / 좌")
+  SJ.state.selectedFilterIds = ['overhead_box', 'sump_system'];
+  SJ.openShop('layout', 'gear');
+  SJ.state.gearStep = 'filter';
+  SJ.renderControlTab();
+  const gearHtml = doc.getElementById('tabContent').innerHTML;
+  assert.equal(gearHtml.includes('Left / 左 / 좌'), false, 'Overhead/Sump selects must not mix 3 languages');
+  assert.ok(gearHtml.includes('좌측') && gearHtml.includes('우측'), 'Korean Gear tab should show localized 좌측/우측');
+  SJ.goHome();
+
+  // 4. Preset modal cards preview net volume & estimated monthly electricity cost
+  SJ.openPresetModal();
+  const psHtml = doc.getElementById('presetBody').innerHTML;
+  assert.ok(psHtml.includes('💧 ') && psHtml.includes('⚡ ~'), 'Preset cards should display net volume & monthly power estimate');
+  doc.getElementById('presetModal').classList.remove('open');
+
+  // 5. Selection bar shows ↺ 0° reset button when rotated & resets rotation cleanly
+  const hs0 = SJ.state.hardscapeItems[0];
+  SJ.state.selectedUid = hs0.uid;
+  SJ.state._selMore = true;
+  hs0.rot = 45;
+  SJ.renderSelectionBar();
+  assert.ok(doc.getElementById('selBar').innerHTML.includes('data-sel-act="rot0"'), 'Selection bar should expose 0° reset when item is rotated');
+  SJ.handleSelectionBarClick({ target: { closest: (s) => s === '[data-sel-act]' ? { dataset: { selAct: 'rot0' } } : null } });
+  assert.equal(hs0.rot, 0, 'Clicking rot0 should reset item rotation to 0°');
+
+  // 6. Care Notebook deleting a log entry shows Undo toast & restores cleanly
+  SJ.setCareSlot('default');
+  SJ.careSave({ log: [{ d: '2026-10-10', k: 'note', ph: 6.9, v: '테스트 기록' }], every: {} }, 'default');
+  SJ.renderCare();
+  const cc = doc.getElementById('careCard');
+  cc.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-care-del]' ? { dataset: { careDel: '0' } } : null } });
+  assert.equal(SJ.careLoad('default').log.length, 0, 'Care entry should delete cleanly');
+  const undoBtn = (doc.getElementById('toast').children || []).find(c => c.textContent === '되돌리기');
+  assert.ok(undoBtn, 'Care entry deletion should offer Undo button in toast');
+  undoBtn.click();
+  assert.equal(SJ.careLoad('default').log.length, 1, 'Clicking Undo should restore deleted care entry');
+
+  assert.equal(errors.length, 0, `Unexpected errors in r299 test: ${JSON.stringify(errors)}`);
+});

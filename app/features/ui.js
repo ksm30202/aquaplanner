@@ -707,8 +707,8 @@
                 <div class="gear-pos-box">
                   <div style="font-size:12px;font-weight:700;color:var(--c-sky);">🏗️ ${fName}</div>
                   <div class="grid-2">
-                    <div class="field"><label>${isEn ? 'Intake' : (isJa ? '入水' : '입수')}</label><select id="selOverheadIn"><option value="left" ${state.filterPositions.overhead_intake === 'left' ? 'selected' : ''}>Left / 左 / 좌</option><option value="right" ${state.filterPositions.overhead_intake === 'right' ? 'selected' : ''}>Right / 右 / 우</option></select></div>
-                    <div class="field"><label>${isEn ? 'Outflow' : (isJa ? '排水' : '출수')}</label><select id="selOverheadOut"><option value="right" ${state.filterPositions.overhead_outflow === 'right' ? 'selected' : ''}>Right / 右 / 우</option><option value="left" ${state.filterPositions.overhead_outflow === 'left' ? 'selected' : ''}>Left / 左 / 좌</option></select></div>
+                    <div class="field"><label>${isEn ? 'Intake' : (isJa ? '入水' : '입수')}</label><select id="selOverheadIn"><option value="left" ${state.filterPositions.overhead_intake === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option><option value="right" ${state.filterPositions.overhead_intake === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option></select></div>
+                    <div class="field"><label>${isEn ? 'Outflow' : (isJa ? '排水' : '출수')}</label><select id="selOverheadOut"><option value="right" ${state.filterPositions.overhead_outflow === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option><option value="left" ${state.filterPositions.overhead_outflow === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option></select></div>
                   </div>
                 </div>
               `;
@@ -718,8 +718,8 @@
                 <div class="gear-pos-box">
                   <div style="font-size:12px;font-weight:700;color:var(--c-sky);">🏛️ ${fName}</div>
                   <div class="grid-2">
-                    <div class="field"><label>${isEn ? 'Overflow' : (isJa ? '入水' : '입수')}</label><select id="selSumpIn"><option value="left" ${state.filterPositions.sump_intake === 'left' ? 'selected' : ''}>Left / 左 / 좌</option><option value="right" ${state.filterPositions.sump_intake === 'right' ? 'selected' : ''}>Right / 右 / 우</option></select></div>
-                    <div class="field"><label>${isEn ? 'Return' : (isJa ? '排水' : '출수')}</label><select id="selSumpOut"><option value="right" ${state.filterPositions.sump_outflow === 'right' ? 'selected' : ''}>Right / 右 / 우</option><option value="left" ${state.filterPositions.sump_outflow === 'left' ? 'selected' : ''}>Left / 左 / 좌</option></select></div>
+                    <div class="field"><label>${isEn ? 'Overflow' : (isJa ? '入水' : '입수')}</label><select id="selSumpIn"><option value="left" ${state.filterPositions.sump_intake === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option><option value="right" ${state.filterPositions.sump_intake === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option></select></div>
+                    <div class="field"><label>${isEn ? 'Return' : (isJa ? '排水' : '출수')}</label><select id="selSumpOut"><option value="right" ${state.filterPositions.sump_outflow === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option><option value="left" ${state.filterPositions.sump_outflow === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option></select></div>
                     <div class="field"><label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label><select id="selSumpH">${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(state.filterPositions.sump_h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}</select></div>
                   </div>
                 </div>

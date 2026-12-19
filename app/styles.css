@@ -2834,6 +2834,7 @@ summary:focus-visible,
 :root[data-theme="light"] .care-spark-ref b.ok { color: #059669; }
 :root[data-theme="light"] .care-spark-ref b.warn { color: #d97706; }
 .tm-log-filter { margin-bottom: 6px; }
+.buy-clear.on { border-color: var(--teal); color: var(--teal); background: rgba(20, 184, 166, 0.16); }
 
 
 

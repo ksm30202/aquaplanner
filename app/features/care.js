@@ -220,7 +220,22 @@
       if (sw) { setCareSlot(sw.dataset.careSlot); return; }
       const done = e.target.closest('[data-care-done]'), del = e.target.closest('[data-care-del]');
       if (done) { const k = done.dataset.careDone, c = careLoad(); if (c.log.some(x => x.k === k && x.d === careToday())) { showToast(L('오늘은 이미 기록했어요', 'Already logged today', '今日はすでに記録済みです')); return; } add({ d: careToday(), k }); window.sjTrack?.('care_log', { kind: k }); showToast(L('✅ 기록했어요', '✅ Logged', '✅ 記録しました'), 'ok'); }
-      else if (del) { const c = careLoad(); c.log.splice(Number(del.dataset.careDel), 1); careSave(c); renderCare(); }
+      else if (del) {
+        const idx = Number(del.dataset.careDel), slotSnap = _careSlotId, c = careLoad(slotSnap);
+        const removed = c.log[idx];
+        if (!removed) return;
+        c.log.splice(idx, 1); careSave(c, slotSnap); renderCare();
+        showToast(L('🗑️ 관리 기록을 삭제했어요', '🗑️ Care entry deleted', '🗑️ 記録を削除しました'), '', {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => {
+            const cur = careLoad(slotSnap);
+            cur.log.splice(Math.min(idx, cur.log.length), 0, removed);
+            careSave(cur, slotSnap);
+            renderCare();
+            showToast(L('↩ 관리 기록을 복구했어요', '↩ Care entry restored', '↩ 記録を復元しました'), 'ok');
+          }
+        });
+      }
       else if (e.target.closest('[data-care-all]')) { el.dataset.all = '1'; renderCare(); }
       else if (e.target.closest('[data-care-sug]')) { const b = e.target.closest('[data-care-sug]'), c = careLoad(); c.every[b.dataset.careSug] = Number(b.dataset.v); careSave(c); window.sjTrack?.('care_suggest', { kind: b.dataset.careSug }); renderCare(); }
       else if (e.target.closest('[data-care-apply-plan]')) {
