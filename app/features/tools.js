@@ -97,6 +97,7 @@
         <span>🪨 ${L('구조물·장비', 'Decor & gear', '素材・機材')} ${w.decorKg}kg</span>
       </div>
       <p class="wt-advice">${esc(w.advice)}</p>
+      <div class="wt-foot"><button type="button" class="btn btn-sm" data-tools-open="weight">⚖️ ${L('상세 하중·계산기 ›', 'Load & calculators ›', '詳細重量・計算機 ›')}</button></div>
     </div>`;
   }
 
@@ -470,7 +471,10 @@
               <b>${esc(loc(sp.name))}</b>
               <small>${sp.sizeCm}cm · ${sp.temp[0]}~${sp.temp[1]}°C · pH ${sp.ph[0]}~${sp.ph[1]}</small>
             </div>
-            <button type="button" class="btn btn-teal btn-sm" data-tool-add-fish="${esc(sp.id)}" data-tool-add-n="${recCount}">+${recCount}${L('마리 추가', ' add', '匹追加')}</button>
+            <div class="tl-rec-acts">
+              <button type="button" class="btn btn-sm" data-tool-detail="${esc(sp.id)}">🔍 ${L('상세', 'Info', '詳細')}</button>
+              <button type="button" class="btn btn-teal btn-sm" data-tool-add-fish="${esc(sp.id)}" data-tool-add-n="${recCount}">+${recCount}${L('마리 추가', ' add', '匹追加')}</button>
+            </div>
           </div>`).join('')}</div></div>`;
       }).join('')}`;
   }
@@ -538,6 +542,9 @@
           <label>${L('새 물 TDS (RO=0)', 'New TDS (RO=0)', '新水 TDS')}<input id="tlNewTds" type="number" min="0" max="2000" step="10" value="0"></label>
         </div>
         <div id="tlTdsOut" class="tl-box"></div>
+      </div>
+      <div class="tl-foot-links">
+        <button type="button" class="btn btn-sm btn-teal" data-tools-tab="acclimate">⏱️ ${L('물맞댐 타이머로 이어가기 ›', 'Continue to Acclimation Timer ›', '水合わせタイマーへ進む ›')}</button>
       </div>`;
   }
 
@@ -686,7 +693,10 @@
         <ul class="tl-ul">${loc(cur.causes).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         <div class="tl-sub" style="font-weight:700;margin-top:8px;">${L('오늘 당장 할 일', 'What to do right now', '今すぐやること')}</div>
         <ol class="tl-ul">${loc(cur.actions).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-        <p style="margin:10px 0 0;"><a class="btn btn-sm btn-teal" href="${href}" target="_blank" rel="noopener">📖 ${esc(loc(cur.articleLabel))} ›</a></p>
+        <div class="tl-foot-links" style="margin-top:10px;">
+          <a class="btn btn-sm btn-teal" href="${href}" target="_blank" rel="noopener">📖 ${esc(loc(cur.articleLabel))} ›</a>
+          <button type="button" class="btn btn-sm" data-tool-wc="1">💧 ${L('지금 수조 50% 환수', 'Run 50% Water Change', '今すぐ50%換水')}</button>
+        </div>
       </div>`;
   }
 
@@ -724,6 +734,7 @@
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-tools-open]');
       if (btn) {
+        document.getElementById('tankInfoModal')?.classList.remove('open');
         const t = btn.dataset.toolsOpen;
         openToolsModal(t === '1' ? activeTab : t);
       }
@@ -766,6 +777,18 @@
           renderToolsModal();
           return;
         }
+      }
+      const detBtn = e.target.closest('[data-tool-detail]');
+      if (detBtn) {
+        const sid = detBtn.dataset.toolDetail;
+        acclimStop();
+        m.classList.remove('open');
+        SJ.openDetailModal?.('fish', sid, { returnTo: 'tools' });
+        return;
+      }
+      if (e.target.closest('[data-tool-wc]')) {
+        SJ.doWaterChange50?.();
+        return;
       }
       const addBtn = e.target.closest('[data-tool-add-fish]');
       if (addBtn) {

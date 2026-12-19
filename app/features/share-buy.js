@@ -389,6 +389,8 @@
     }).join('')}`).join('')}</div>
       <p class="share-note">${state.lang === 'ko' && hasAff ? '"쿠팡 상품"을 누르면 쿠팡 상품 페이지가, "검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.' : L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>${hasAff && buyDisclosure() ? `<p class="share-note buy-aff">${esc(buyDisclosure())}</p>` : ''}`;
     document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
+      <button type="button" class="btn btn-sm" data-slots-open="1">🐠 ${L('슬롯 저장', 'Save slot', 'スロット保存')}</button>
+      <button type="button" class="btn btn-sm" data-share-open="1">🔗 ${L('공유', 'Share', '共有')}</button>
       ${checked ? `<button type="button" class="btn btn-sm" data-list-act="copy-all">📋 ${L('전체 복사', 'Copy all', 'すべてコピー')}</button>` : ''}
       <button type="button" class="btn btn-teal btn-sm" data-list-act="copy">📋 ${checked ? L(`남은 목록 복사 (${left})`, `Copy remaining (${left})`, `残りだけコピー (${left})`) : L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
     const fmt = (onlyUnchecked) => G.map(g => {
@@ -404,7 +406,11 @@
     window.sjTrack?.('list_open');
   }
   function bindList() {
-    document.addEventListener('click', (e) => { if (e.target.closest('[data-list-open]')) openListModal(); });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-list-open]')) return;
+      document.getElementById('tankInfoModal')?.classList.remove('open');
+      openListModal();
+    });
     const m = document.getElementById('listModal');
     m.addEventListener('change', (e) => {
       const chk = e.target.closest('[data-buy-chk]'); if (!chk) return;
@@ -433,7 +439,12 @@
     });
   }
   function bindShare() {
-    document.addEventListener('click', (e) => { if (e.target.closest('[data-share-open]')) { document.getElementById('tankInfoModal')?.classList.remove('open'); openShareModal(); } });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-share-open]')) return;
+      document.getElementById('tankInfoModal')?.classList.remove('open');
+      document.getElementById('listModal')?.classList.remove('open');
+      openShareModal();
+    });
     const m = document.getElementById('shareModal');
     m.addEventListener('click', async (e) => {
       if (e.target === m) { m.classList.remove('open'); return; }

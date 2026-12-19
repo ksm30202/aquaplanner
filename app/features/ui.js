@@ -47,8 +47,10 @@
     SJ.updateSlotsButton();
     { const hs = document.getElementById('btnHdrShare'); if (hs) hs.innerHTML = `${ic('share')}<span>${L('공유', 'Share', '共有')}</span>`; }
     { const hm = document.getElementById('btnHdrMenu'); if (hm) hm.innerHTML = ic('menu'); }
-    document.getElementById('btnSaveLocal').innerHTML = `${ic('save')}<span>${L('저장', 'Save', '保存')}</span>`;
+    document.getElementById('btnSaveLocal').innerHTML = `${ic('save')}<span>${L('빠른 저장', 'Quick Save', '保存')}</span>`;
+    document.getElementById('btnSaveLocal').title = L('현재 어항을 브라우저에 임시 저장 (다어항 관리는 [내 어항] 슬롯 사용)', 'Quick-save current tank in this browser (use My Tanks for up to 6 slots)', '現在の水槽をブラウザに一時保存（複数管理はマイ水槽へ）');
     document.getElementById('btnLoadLocal').innerHTML = `${ic('folder')}<span>${L('불러오기', 'Load', '読込')}</span>`;
+    document.getElementById('btnLoadLocal').title = L('마지막으로 빠른 저장한 어항 불러오기', 'Load the last quick-saved tank', '最後に保存した水槽を読み込む');
     // wider screens: just the icon (the name shows on hover); the phone ☰ menu shows the words too
     document.getElementById('btnBackupOut').innerHTML = `${ic('download')}<span class="bk-txt"> ${L('백업 저장', 'Backup', 'バックアップ')}</span>`;
     document.getElementById('btnBackupIn').innerHTML = `${ic('upload')}<span class="bk-txt"> ${L('백업 열기', 'Restore', '復元')}</span>`;
@@ -369,6 +371,21 @@
     }
 
     listEl.innerHTML = diags.map(d => `<div class="diag-item ${d.level}">${d.text}${d.more || ''}</div>`).join('');
+    const actEl = document.getElementById('reportActions');
+    if (actEl) {
+      const acts = [];
+      const gaps = typeof SJ.getTankGearGaps === 'function' ? SJ.getTankGearGaps().filter(g => g && g.action && g.action.kind && g.action.id) : [];
+      if (gaps.length) acts.push(`<button type="button" class="btn btn-teal btn-sm" data-report-act="autofix">✨ ${L(`부족 장비 맞추기 (${gaps.length})`, `Auto-fix gear (${gaps.length})`, `不足機材を自動設定 (${gaps.length})`)}</button>`);
+      if (state.ammonia >= 0.25 || state.nitrite >= 0.25 || state.nitrate >= 40) acts.push(`<button type="button" class="btn btn-sm" data-report-act="wc">💧 ${L('50% 환수 실행', '50% Water change', '50%換水を実行')}</button>`);
+      if ((state.algaeLevel || 0) >= 30) acts.push(`<button type="button" class="btn btn-sm" data-report-act="algae">🧽 ${L('이끼 청소', 'Clean algae', 'コケ掃除')}</button>`);
+      if (sickCount() > 0) acts.push(`<button type="button" class="btn btn-sm" data-report-act="treat">💊 ${L('질병 치료', 'Treat fish', '治療を開始')}</button>`);
+      if (badCount > 0 || warnCount > 0 || (state.algaeLevel || 0) >= 30 || sickCount() > 0) {
+        acts.push(`<button type="button" class="btn btn-sm" data-report-act="symptom">🩺 ${L('응급·이끼 처방 ›', 'Troubleshoot guide ›', '緊急・コケ処方 ›')}</button>`);
+      }
+      if (!isTankEmpty()) acts.push(`<button type="button" class="btn btn-sm" data-report-act="info">📋 ${L('어항 상세·장비 ›', 'Tank details ›', '水槽の詳細 ›')}</button>`);
+      actEl.hidden = !acts.length;
+      actEl.innerHTML = acts.join('');
+    }
     const chBox = document.getElementById('chemChartBox');
     if (chBox) {
       const parts = [];
@@ -385,12 +402,19 @@
     box.innerHTML = state.logs.map(l => `<div>${typeof l === 'string' ? l : `[${l.s}] ${t(l.k)}`}</div>`).join('');
   }
 
-  function openDetailModal(kind, id) {
+  function openDetailModal(kind, id, opts) {
     const modal = document.getElementById('detailModal');
     const titleEl = document.getElementById('detailModalTitle');
     const bodyEl = document.getElementById('detailModalBody');
     if (!modal || !titleEl || !bodyEl) return;
+    if (opts && 'returnTo' in opts) state._detailReturn = opts.returnTo || null;
+    else if (!state.detailOpen || state.detailOpen.kind !== kind || state.detailOpen.id !== id) state._detailReturn = null;
     state.detailOpen = { kind, id };
+    const retBtnHTML = state._detailReturn === 'find'
+      ? `<button type="button" class="btn btn-sm" data-detail-return="find">← ${L('탐어로 돌아가기', 'Back to Field Guide', '採集ガイドへ戻る')}</button>`
+      : (state._detailReturn === 'tools'
+        ? `<button type="button" class="btn btn-sm" data-detail-return="tools">← ${L('합사 추천으로 돌아가기', 'Back to Tankmates', '混泳おすすめへ戻る')}</button>`
+        : '');
 
     const isEn = state.lang === 'en';
     const isJa = state.lang === 'ja';
@@ -437,7 +461,8 @@
           <div class="detail-stat"><div class="detail-stat-k">${isEn ? 'Flow & Diet' : (isJa ? '水流・食性' : '수류 & 식성')}</div><div class="detail-stat-v">${flowText} · ${dietText}</div></div>
         </div>
         ${renderCompatDetailHTML(sp)}
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap;">
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap;align-items:center;">
+          ${retBtnHTML ? `<span style="margin-right:auto;">${retBtnHTML}</span>` : ''}
           <button type="button" class="btn btn-sm" data-modal-fish-delta="-1" data-modal-fish-id="${sp.id}">－ 1</button>
           <button type="button" class="btn btn-sm sx-m" data-modal-fish-sex="m" data-modal-fish-id="${sp.id}">＋ ♂</button>
           <button type="button" class="btn btn-sm sx-f" data-modal-fish-sex="f" data-modal-fish-id="${sp.id}">＋ ♀</button>
@@ -1683,6 +1708,14 @@
     document.getElementById('btnOpenFishShop').addEventListener('click', () => openShop('fish', 'fish'));
     document.getElementById('btnShopBack').addEventListener('click', goHome);
     document.getElementById('btnShopBackBottom').addEventListener('click', goHome);
+    document.getElementById('btnShopSwitch')?.addEventListener('click', () => {
+      if (state.shopMode === 'fish') {
+        const hasGaps = typeof SJ.getTankGearGaps === 'function' && SJ.getTankGearGaps().some(g => g.level !== 'ok');
+        openShop('layout', hasGaps ? 'gear' : 'layout');
+      } else {
+        openShop('fish', 'fish');
+      }
+    });
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-cat-page]');
       if (!b || b.disabled) return;
@@ -1938,6 +1971,16 @@
 
     // Detail modal quantity buttons
     document.getElementById('detailModalBody').addEventListener('click', (e) => {
+      const retBtn = e.target.closest('[data-detail-return]');
+      if (retBtn) {
+        const dest = retBtn.dataset.detailReturn;
+        state.detailOpen = null;
+        state._detailReturn = null;
+        document.getElementById('detailModal').classList.remove('open');
+        if (dest === 'find') { SJ.renderFind?.(); document.getElementById('findModal')?.classList.add('open'); }
+        else if (dest === 'tools') { SJ.openToolsModal?.('recommend'); }
+        return;
+      }
       const pickBtn = e.target.closest('[data-pick-size]');
       if (pickBtn) {
         state.pickSize[pickBtn.dataset.pickId] = pickBtn.dataset.pickSize;
@@ -2147,6 +2190,16 @@
     reportSheet.addEventListener('click', (e) => {
       if (e.target.closest('[data-report-close]')) reportSheet.hidden = true;
       if (e.target.closest('[data-ev-more]')) { state._evShow = (state._evShow || 30) + 50; renderEvents(); }
+      const ra = e.target.closest('[data-report-act]');
+      if (ra) {
+        const act = ra.dataset.reportAct;
+        if (act === 'autofix') { SJ.autoFixAllGearGaps?.(); }
+        else if (act === 'wc') { doWaterChange50(); }
+        else if (act === 'algae') { scrapeAlgae(); }
+        else if (act === 'treat') { document.getElementById('btnTreat')?.click(); }
+        else if (act === 'symptom') { reportSheet.hidden = true; SJ.openToolsModal?.('symptom'); }
+        else if (act === 'info') { reportSheet.hidden = true; document.getElementById('btnTankInfo')?.click(); }
+      }
     });
     document.getElementById('btnResetDay').addEventListener('click', () => {
       const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events'];

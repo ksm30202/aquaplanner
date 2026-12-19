@@ -2802,6 +2802,14 @@ summary:focus-visible,
 :root[data-theme="light"] .care-alert-pill.due { background: #fef3c7; color: #b45309; border-color: rgba(217, 119, 6, 0.35); }
 :root[data-theme="light"] .care-row.is-late { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
 
+/* ===== r292 Cross-Feature Navigation Flows ===== */
+.shop-switch-btn { margin-left: auto; white-space: nowrap; flex-shrink: 0; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 4px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.wt-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+.tl-rec-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.tl-foot-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+
+
 
 
 

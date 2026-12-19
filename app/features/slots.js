@@ -185,6 +185,12 @@
   }
   function bindSlots() {
     document.getElementById('btnTankSlots')?.addEventListener('click', openSlotsModal);
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-slots-open]')) return;
+      document.getElementById('tankInfoModal')?.classList.remove('open');
+      document.getElementById('listModal')?.classList.remove('open');
+      openSlotsModal();
+    });
     document.getElementById('btnHdrShare')?.addEventListener('click', (...a) => SJ.openShareModal(...a));
     const m = document.getElementById('slotsModal'); if (!m) return;
     m.addEventListener('click', (e) => {

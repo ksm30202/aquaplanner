@@ -1665,6 +1665,7 @@
     const short = (o) => loc(o?.name).split(' (')[0].split('（')[0];
     const filters = state.selectedFilterIds.map(id => short(FILTERS.find(f => f.id === id))).join(' + ') || L('없음', 'None', 'なし');
     const heater = loc(HEATERS.find(h => h.id === state.heaterId)?.name);
+    const cooler = loc((SJ.COOLERS || []).find(cl => cl.id === (state.coolerId || 'none'))?.name) || L('없음', 'None', 'なし');
     const light = state.lightId === 'off' ? L('없음', 'None', 'なし') : `${short(LIGHTS.find(l => l.id === state.lightId))} · ${state.lightBrightness}%`;
     const co2 = { none: L('없음', 'None', 'なし'), diy: L('자작', 'DIY', '発酵式'), pressurized: L('고압', 'Pressurised', '添加式') }[state.co2Mode] + (state.co2Mode !== 'none' ? ` · ${state.co2Bps} bps` : '');
     const air = state.airPumpId === 'none' ? L('없음', 'None', 'なし') : short(AIR_PUMPS.find(a => a.id === state.airPumpId));
@@ -1682,6 +1683,7 @@
         <div><span>🟫 ${L('바닥재', 'Substrate', '底床')}</span><b>${sub.id === 'bare' ? L('없음', 'None', 'なし') : `${short(sub)} ${state.substrateDepthCm}cm`}</b></div>
         <div><span>🧽 ${L('여과기', 'Filter', 'ろ過器')}</span><b>${filters}</b></div>
         <div><span>🌡️ ${L('히터', 'Heater', 'ヒーター')}</span><b>${heater}</b></div>
+        <div><span>❄️ ${L('냉각기', 'Cooler', 'クーラー')}</span><b>${cooler}</b></div>
         <div><span>💡 ${L('조명', 'Light', '照明')}</span><b>${light}</b></div>
         <div><span>🫧 CO₂</span><b>${co2}</b></div>
         <div><span>💨 ${L('기포기', 'Air pump', 'エアポンプ')}</span><b>${air}</b></div>
@@ -1696,6 +1698,8 @@
       <div class="ov-actions">
         <button type="button" class="btn btn-sm" data-ov-go="layout">🪴 ${L('레이아웃 변경', 'Change layout', 'レイアウト変更')}</button>
         <button type="button" class="btn btn-sm" data-ov-go="fish">🐟 ${L('생물 추가', 'Add livestock', '生体追加')}</button>
+        <button type="button" class="btn btn-sm" data-list-open="1">🛒 ${L('준비물 목록', 'Shopping list', '必要なもの')}</button>
+        <button type="button" class="btn btn-sm" data-slots-open="1">🐠 ${L('내 어항 슬롯', 'Tank slots', '水槽スロット')}</button>
         <button type="button" class="btn btn-sm" data-share-open="1">🔗 ${L('세팅 공유', 'Share setup', '設定を共有')}</button>
       </div>
     </div>`;
@@ -1745,6 +1749,12 @@
     titleEl.textContent = state.shopMode === 'fish'
       ? L('🐟 생물 추가 · 궁합 체크', '🐟 Add Livestock · Compatibility', '🐟 生体追加 · 相性チェック')
       : L('🪴 레이아웃 변경 · 용품 고르기', '🪴 Change Layout · Pick Supplies', '🪴 レイアウト変更 · 用品選び');
+    const swBtn = document.getElementById('btnShopSwitch');
+    if (swBtn) {
+      swBtn.textContent = state.shopMode === 'fish'
+        ? L('🪴 레이아웃·장비 ›', '🪴 Layout & Gear ›', '🪴 レイアウト・機器 ›')
+        : L('🐟 생물 추가 ›', '🐟 Add Livestock ›', '🐟 生体追加 ›');
+    }
     if (state.shopMode === 'fish') {
       const c = state.computed;
       const gaps = getTankGearGaps().filter(g => g.level !== 'ok');

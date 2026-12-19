@@ -107,7 +107,7 @@ function makeElement(tag = 'div', id = '') {
     remove: () => {},
     focus: () => {},
     blur: () => {},
-    click: () => {},
+    click: () => { el.dispatchEvent({ type: 'click', target: el, preventDefault: () => {}, stopPropagation: () => {} }); },
     scrollIntoView: () => {},
     closest: () => null,
     matches: () => false,

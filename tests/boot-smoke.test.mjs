@@ -818,3 +818,93 @@ test('User audit & IME ergonomics (r291): alias/choseong fixes, IME-safe modal s
 
   assert.deepEqual(errors, [], `Unexpected errors in r291 test: ${JSON.stringify(errors)}`);
 });
+
+test('Cross-feature navigation flows (r292): shop switch, actionable report, tankInfo cooler/links, Tameo/Tools detail return, Care overdue auto-focus & Tools continuity', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Direct Layout <-> Fish shop switching
+  SJ.openShop('layout');
+  const sw = doc.getElementById('btnShopSwitch');
+  assert.ok(sw.textContent.includes('생물 추가'), 'Layout shop should show switch button to Fish shop');
+  sw.click();
+  assert.equal(SJ.state.shopMode, 'fish', 'Clicking #btnShopSwitch should jump straight to fish shop');
+  assert.ok(sw.textContent.includes('레이아웃·장비'), 'Fish shop should show switch button back to Layout & Gear');
+  sw.click();
+  assert.equal(SJ.state.shopMode, 'layout', 'Clicking #btnShopSwitch in fish shop should jump straight back to layout shop');
+
+  // 2. Actionable #reportSheet (auto-fix, water change, algae, troubleshoot, tank info)
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.selectedFilterIds = [];
+  SJ.state.ammonia = 1.2;
+  SJ.state.algaeLevel = 45;
+  SJ.recalcAndRenderAll(true);
+  const raHtml = doc.getElementById('reportActions').innerHTML;
+  assert.ok(raHtml.includes('data-report-act="autofix"') && raHtml.includes('data-report-act="wc"') && raHtml.includes('data-report-act="algae"') && raHtml.includes('data-report-act="symptom"'), '#reportActions should expose context-aware 1-click fixes');
+  const rs = doc.getElementById('reportSheet');
+  rs.hidden = false;
+  const beforeNh3 = SJ.state.ammonia;
+  rs.dispatchEvent({ type: 'click', target: { closest: (sel) => sel === '[data-report-act]' ? { dataset: { reportAct: 'wc' } } : null } });
+  assert.ok(SJ.state.ammonia < beforeNh3, 'Clicking 50% WC inside #reportSheet should reduce NH3 immediately');
+  rs.dispatchEvent({ type: 'click', target: { closest: (sel) => sel === '[data-report-act]' ? { dataset: { reportAct: 'symptom' } } : null } });
+  assert.equal(rs.hidden, true, 'Opening troubleshoot from #reportSheet should close #reportSheet');
+  assert.equal(doc.getElementById('toolsModal').classList.contains('open'), true, 'Opening troubleshoot from #reportSheet should open #toolsModal');
+  doc.getElementById('toolsModal').classList.remove('open');
+
+  // 3. Tank Details (#tankInfoModal): shows cooler, shopping list, tank slots, and weight-tool jump
+  SJ.state.coolerId = 'fan_cross';
+  SJ.recalcAndRenderAll(true);
+  doc.getElementById('tankInfoModal').classList.add('open');
+  SJ.renderTankSizeSection();
+  const ovHtml = doc.getElementById('tankOverview').innerHTML;
+  assert.ok(ovHtml.includes('냉각기') && ovHtml.includes('크로스플로우'), 'Tank overview should display active cooler');
+  assert.ok(ovHtml.includes('data-list-open="1"') && ovHtml.includes('data-slots-open="1"'), 'Tank overview should include Shopping List & Tank Slots shortcuts');
+  assert.ok(doc.getElementById('tankWeightBox').innerHTML.includes('data-tools-open="weight"'), 'Tank weight box should link to Tools weight calculator');
+  // Shopping list modal exposes Save Slot & Share links
+  SJ.openListModal();
+  const listActs = doc.getElementById('listActions').innerHTML;
+  assert.ok(listActs.includes('data-slots-open="1"') && listActs.includes('data-share-open="1"'), 'Shopping list modal should link directly to Tank Slots & Share');
+  doc.getElementById('listModal').classList.remove('open');
+
+  // 4. Tameo -> Detail -> Back to Tameo return flow (survives +1 inside detail modal)
+  SJ.openFindTab('id');
+  SJ.openDetailModal('fish', 'kr_shiri', { returnTo: 'find' });
+  assert.ok(doc.getElementById('detailModalBody').innerHTML.includes('data-detail-return="find"'), 'Detail modal opened from Tameo should show Back to Field Guide button');
+  doc.getElementById('detailModalBody').dispatchEvent({ type: 'click', target: { closest: (sel) => sel === '[data-modal-fish-delta]' ? { dataset: { modalFishDelta: '1', modalFishId: 'kr_shiri' } } : null } });
+  assert.ok(doc.getElementById('detailModalBody').innerHTML.includes('data-detail-return="find"'), 'Return-to-Tameo button should persist after adding fish inside detail modal');
+  doc.getElementById('detailModalBody').dispatchEvent({ type: 'click', target: { closest: (sel) => sel === '[data-detail-return]' ? { dataset: { detailReturn: 'find' } } : null } });
+  assert.equal(doc.getElementById('detailModal').classList.contains('open'), false, 'Returning to Tameo should close detail modal');
+  assert.equal(doc.getElementById('findModal').classList.contains('open'), true, 'Returning to Tameo should reopen findModal');
+  doc.getElementById('findModal').classList.remove('open');
+
+  // 5. Tools continuity: Recommend -> Detail -> Back to Tools, Calc -> Acclimation, Symptom -> 50% WC
+  SJ.applySetupPreset('beginner', true);
+  SJ.openToolsModal('recommend');
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tool-detail='), 'Tankmate recommender should offer Info detail button');
+  SJ.openDetailModal('fish', 'tr_neon', { returnTo: 'tools' });
+  assert.ok(doc.getElementById('detailModalBody').innerHTML.includes('data-detail-return="tools"'), 'Detail opened from Tools should show Back to Tankmates button');
+  doc.getElementById('detailModalBody').dispatchEvent({ type: 'click', target: { closest: (sel) => sel === '[data-detail-return]' ? { dataset: { detailReturn: 'tools' } } : null } });
+  assert.equal(doc.getElementById('toolsModal').classList.contains('open'), true, 'Returning from detail should reopen Tools modal');
+  SJ.openToolsModal('calc');
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tools-tab="acclimate"'), 'Calc tab should link directly to Acclimation timer');
+  SJ.openToolsModal('symptom');
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tool-wc="1"'), 'Symptom tab should include 1-click 50% water change action');
+  doc.getElementById('toolsModal').classList.remove('open');
+
+  // 6. Care Notebook auto-focuses overdue slot tank when opened
+  const slot = SJ.saveToSlot('거실 60어항');
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const old = (() => { const d = new Date(Date.now() - 12 * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  SJ.careSave({ log: [{ d: today, k: 'wc' }], every: { wc: 7 } }, 'default');
+  SJ.careSave({ log: [{ d: old, k: 'wc' }], every: { wc: 7 } }, slot.id);
+  SJ.setCareSlot('default');
+  const careEl = doc.getElementById('careCard');
+  careEl.open = true;
+  careEl.dispatchEvent({ type: 'toggle', target: careEl });
+  assert.equal(SJ.getCareSlot(), slot.id, 'Opening Care notebook when a saved slot is overdue should auto-focus that overdue slot');
+
+  // 7. Header Quick Save label clarity
+  assert.ok(doc.getElementById('btnSaveLocal').innerHTML.includes('빠른 저장'), 'Header save button should clearly read 빠른 저장');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r292 test: ${JSON.stringify(errors)}`);
+});

@@ -221,7 +221,12 @@
       }
     });
     el.addEventListener('change', (e) => { const k = e.target.dataset && e.target.dataset.careEvery; if (!k) return; const c = careLoad(); c.every[k] = Number(e.target.value); careSave(c); renderCare(); });
-    el.addEventListener('toggle', () => { if (el.open) renderCare(); });   // the tank on screen may have changed since the notebook was last drawn
+    el.addEventListener('toggle', () => {
+      if (!el.open) return;
+      const ov = getCareOverdueSummary();
+      if (ov.late.length > 0 && !ov.lateSlots.has(_careSlotId)) _careSlotId = ov.late[0].slotId;
+      renderCare();
+    });   // refresh on open & jump straight to the most overdue slot tank if another slot is late
     el.addEventListener('submit', (e) => {
       e.preventDefault();
       const num = (id, lo, hi) => { const raw = document.getElementById(id)?.value; if (raw == null || raw === '') return undefined; const n = Number(raw); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 10) / 10 : undefined; };

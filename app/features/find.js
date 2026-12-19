@@ -1064,7 +1064,7 @@
       const gb = e.target.closest('[data-find-group]');
       if (gb) { findState.group = findState.group === gb.dataset.findGroup ? null : gb.dataset.findGroup; window.sjTrack?.('find_group', { group: findState.group }); renderFind(); const h = document.getElementById('findListHead'); if (h) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
       const tb = e.target.closest('[data-find-try]');
-      if (tb) { window.sjTrack?.('find_try', { id: tb.dataset.findTry }); m.classList.remove('open'); SJ.openDetailModal('fish', tb.dataset.findTry); return; }
+      if (tb) { window.sjTrack?.('find_try', { id: tb.dataset.findTry }); m.classList.remove('open'); SJ.openDetailModal('fish', tb.dataset.findTry, { returnTo: 'find' }); return; }
       if (e.target.closest('[data-find-clear-box]')) { findState.box = null; findState.an = null; renderFind(); return; }
       if (e.target.closest('[data-find-clear-photo]')) { delete findState.q.ratio; delete findState.q.fin; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); return; }
       const qb = e.target.closest('[data-find-q]');
