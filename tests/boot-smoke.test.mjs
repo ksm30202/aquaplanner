@@ -667,3 +667,49 @@ test('User-audit fixes (r287): cooler preset reset & summary, preset keyword sea
 
   assert.deepEqual(errors, [], `Unexpected errors in r287/r288 test: ${JSON.stringify(errors)}`);
 });
+
+test('Usability upgrades (r289): 1-click fish zero, in-tank filters, Tameo PNG memo/+N extra, live lang sync & substrateId scape thumb', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Fish tab: 1-click zero button appears at count>=2 & clears count cleanly; in-tank filter narrows to stocked species
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.mainTab = 'fish';
+  SJ.state.stockCounts = { tr_neon: 12, tr_cory_panda: 3 };
+  SJ.renderControlTab();
+  const fishHtml = doc.getElementById('catalogList').innerHTML;
+  assert.ok(fishHtml.includes('data-fish-zero="tr_neon"'), 'Fish with count>=2 should expose 1-click zero clear button');
+  SJ.state.fishInTankOnly = true;
+  SJ.renderControlTab();
+  const inTankFish = doc.getElementById('catalogList').innerHTML;
+  assert.ok(inTankFish.includes('data-detail-id="tr_neon"') && inTankFish.includes('data-detail-id="tr_cory_panda"') && !inTankFish.includes('data-detail-id="tr_discus"'), 'In-tank fish filter should show only stocked species');
+  SJ.state.fishInTankOnly = false;
+
+  // 2. Layout tab: in-tank filter narrows to placed plants/hardscape
+  SJ.state.mainTab = 'layout';
+  SJ.state.layoutInTankOnly = true;
+  SJ.renderControlTab();
+  const inTankLayout = doc.getElementById('catalogList').innerHTML;
+  assert.ok(inTankLayout.includes('has-count'), 'In-tank layout filter should show placed items');
+  SJ.state.layoutInTankOnly = false;
+
+  // 3. Tameo PNG card dynamically grows height for memo and >12 species overflow notice
+  const baseTrip = { id: 'tm_b', date: '2026-08-01', sys: 'h', place: '가평천', temp: 20, fish: SJ.SPECIES.filter(s => s.cat === 'native').slice(0, 3).map(s => ({ id: s.id, n: 1, keep: false })) };
+  const bigTrip = { ...baseTrip, memo: '맑은 여울 채집 메모', fish: SJ.SPECIES.filter(s => s.cat === 'native').slice(0, 14).map(s => ({ id: s.id, n: 1, keep: false })) };
+  const c1 = SJ.buildTameoCardPng(baseTrip);
+  const c2 = SJ.buildTameoCardPng(bigTrip);
+  assert.ok(c2.height > c1.height + 500, 'Tameo PNG card should expand for memo + 4 rows + extra species notice');
+
+  // 4. Live language switch refreshes open modal titles & scroll FAB tooltips
+  SJ.openFindTab('log');
+  SJ.openToolsModal('calc');
+  const selLang = doc.getElementById('selLang');
+  selLang.value = 'en';
+  selLang.dispatchEvent({ type: 'change', target: selLang });
+  assert.ok(!/[가-힣]/.test(doc.getElementById('findTitle').textContent), 'Open Find modal title should switch to EN');
+  assert.ok(!/[가-힣]/.test(doc.getElementById('txtToolsTitle').textContent), 'Open Tools modal title should switch to EN');
+  const fabTopTitle = (doc.body.children || []).find(c => c.id === 'pageScrollFab')?.children?.[0]?.title || '';
+  assert.ok(fabTopTitle === 'Scroll to top', `Scroll FAB tooltip should update to EN (got "${fabTopTitle}")`);
+
+  assert.deepEqual(errors, [], `Unexpected errors in r289 test: ${JSON.stringify(errors)}`);
+});

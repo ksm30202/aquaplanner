@@ -1,5 +1,5 @@
 // sw.js — Lightweight offline-ready Service Worker for Sujoda (sujoda.kr)
-const CACHE = 'sujoda-2026.12.02-r288';
+const CACHE = 'sujoda-2026.12.02-r289';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/img/logo.svg', '/img/favicon-48.png'];
 
 self.addEventListener('install', (e) => {

@@ -838,6 +838,7 @@
           <button type="button" class="filter-toggle ${state.plantNoCo2Only ? 'on' : ''}" data-plant-noco2="1" aria-pressed="${state.plantNoCo2Only ? 'true' : 'false'}">${state.plantNoCo2Only ? '✅' : '🌱'} ${L('CO₂ 불필요', 'No CO₂', 'CO₂不要')}</button>
           <button type="button" class="filter-toggle ${state.plantLightOkOnly ? 'on' : ''}" data-plant-lightok="1" aria-pressed="${state.plantLightOkOnly ? 'true' : 'false'}">${state.plantLightOkOnly ? '✅' : '💡'} ${L('내 조명 적합', 'Fits light', '照明に適合')}</button>
           <button type="button" class="filter-toggle ${state.layoutFavOnly ? 'on' : ''}" data-layout-fav="1" aria-pressed="${state.layoutFavOnly ? 'true' : 'false'}">${state.layoutFavOnly ? '⭐' : '☆'} ${L('찜', 'Fav', 'お気に入り')}</button>
+          <button type="button" class="filter-toggle ${state.layoutInTankOnly ? 'on' : ''}" data-layout-intank="1" aria-pressed="${state.layoutInTankOnly ? 'true' : 'false'}">${state.layoutInTankOnly ? '✅' : '📦'} ${L('배치한 것만', 'In tank', '配置済のみ')}</button>
         </div>
         ${renderLayoutSpaceHTML()}
         <div class="search-wrap">
@@ -873,7 +874,7 @@
           <button type="button" class="filter-toggle ${state.fishCompatOnly ? 'on' : ''}" data-fish-compat-toggle="1" aria-pressed="${state.fishCompatOnly ? 'true' : 'false'}">${state.fishCompatOnly ? '✅' : '⬜'} ${L('궁합 맞는 것만', 'Compatible only', '相性◎のみ')}</button>
           <button type="button" class="filter-toggle on" data-tools-open="recommend">✨ ${L('합사 추천', 'Suggest tankmates', '混泳おすすめ')}</button>
         </div>
-        <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button></div>
+        <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button><button type="button" class="q-chip ${state.fishInTankOnly ? 'on' : ''}" data-fish-intank="1">${state.fishInTankOnly ? '✅' : '🐟'} ${L('담은 생물만', 'In tank', '収容中のみ')}</button></div>
         ${typeof SJ.renderZoneBalanceHTML === 'function' ? SJ.renderZoneBalanceHTML() : ''}
         <div class="search-wrap">
           <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${escAttr(state.fishSearch)}">
@@ -968,6 +969,10 @@
         if (state.plantNoCo2Only && (item.kind !== 'plant' || item.co2Need?.en !== 'Optional')) return false;
         if (state.plantLightOkOnly && (item.kind !== 'plant' || plantLightNeed(item) > tankLv)) return false;
         if (state.layoutFavOnly && !favLayoutSet.has(item.id)) return false;
+        if (state.layoutInTankOnly) {
+          const cnt = item.kind === 'hardscape' ? state.hardscapeItems.filter(x => x.id === item.id).length : (state.plantCounts[item.id] || 0);
+          if (cnt <= 0) return false;
+        }
         if (state.layoutSearch) {
           const q = state.layoutSearch.toLowerCase();
           const matchAny = [item.name?.ko, item.name?.en, item.name?.ja, item.desc?.ko, item.desc?.en, item.desc?.ja]
@@ -977,7 +982,7 @@
         return true;
       });
 
-      listEl.innerHTML = pageSlice(allEntries, 'layout:' + state.layoutCat + ':' + state.layoutSearch + ':' + !!state.plantNoCo2Only + ':' + !!state.plantLightOkOnly + ':' + !!state.layoutFavOnly).map(item => {
+      listEl.innerHTML = pageSlice(allEntries, 'layout:' + state.layoutCat + ':' + state.layoutSearch + ':' + !!state.plantNoCo2Only + ':' + !!state.plantLightOkOnly + ':' + !!state.layoutFavOnly + ':' + !!state.layoutInTankOnly).map(item => {
         const count = item.kind === 'hardscape'
           ? state.hardscapeItems.filter(x => x.id === item.id).length
           : (state.plantCounts[item.id] || 0);
@@ -1015,6 +1020,7 @@
         if (state.fishTag === 'school' && !sp.schooling) return false;
         if (state.fishTag === 'nano' && sp.sizeCm > 4.0) return false;
         if (state.fishFavOnly && !favFishSet.has(sp.id)) return false;
+        if (state.fishInTankOnly && (state.stockCounts[sp.id] || 0) <= 0) return false;
         if (state.fishSearch) {
           const q = state.fishSearch.toLowerCase();
           const matchAny = [sp.name?.ko, sp.name?.en, sp.name?.ja].some(str => (str || '').toLowerCase().includes(q));
@@ -1028,7 +1034,7 @@
       const rank = (r) => (state.stockCounts[r.sp.id] || 0) > 0 ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2);
       rows.sort((a, b) => rank(a) - rank(b));
 
-      listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '') + ':' + !!state.fishFavOnly).map(({ sp, compat }) => {
+      listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '') + ':' + !!state.fishFavOnly + ':' + !!state.fishInTankOnly).map(({ sp, compat }) => {
         const count = state.stockCounts[sp.id] || 0;
         const issue = compat.reasons.find(r => r.level === compat.level) || compat.reasons.find(r => r.level === 'info');
         const fav = favFishSet.has(sp.id);
@@ -1052,6 +1058,7 @@
                 <button type="button" class="cnt-btn sx-btn sx-m" data-fish-sex="m" data-fish-id="${sp.id}" title="${L('수컷 1마리 더하기', 'Add a male', 'オスを1匹増やす')}">+♂</button>
                 <button type="button" class="cnt-btn sx-btn sx-f" data-fish-sex="f" data-fish-id="${sp.id}" title="${L('암컷 1마리 더하기', 'Add a female', 'メスを1匹増やす')}">+♀</button>
                 ${(sp.schooling || sp.cat === 'shrimp') ? `<button type="button" class="cnt-btn sx-btn sx-bulk" data-fish-delta="5" data-fish-id="${sp.id}" title="${L('5마리 한 번에 추가', 'Add 5 at once', '5匹まとめて追加')}">+5</button>` : ''}
+                ${count >= 2 ? `<button type="button" class="cnt-btn sx-btn sx-zero" data-fish-zero="${sp.id}" title="${L('이 어종 모두 비우기 (0)', 'Clear all of this species', 'すべて外す (0)')}" aria-label="${L('이 어종 모두 비우기', 'Clear species', 'すべて外す')}">0</button>` : ''}
               </div>
               ${count ? (() => { const c = sexCounts(sp.id); return `<div class="counter-sexn"><span class="sx-m">♂${c.m}</span> <span class="sx-f">♀${c.f}</span></div>`; })() : ''}
             </div>
@@ -1107,7 +1114,7 @@
     ctx.beginPath(); ctx.moveTo(0, H);
     for (let i = 0; i <= 40; i++) ctx.lineTo(i / 40 * W, floorY(i / 40));
     ctx.lineTo(W, H); ctx.closePath();
-    const subUrl = SJ.REAL_FX && SJ.REAL_SUB ? (SJ.REAL_SUB[state.substrate] || SJ.REAL_SUB.aqua_soil) : '';
+    const subUrl = SJ.REAL_FX && SJ.REAL_SUB ? (SJ.REAL_SUB[state.substrateId] || SJ.REAL_SUB.aqua_soil) : '';
     const subIm = subUrl && SJ.realImg ? SJ.realImg(subUrl) : null;
     if (subIm) {
       ctx.clip();
@@ -1470,6 +1477,12 @@
       try { localStorage.setItem('aq_lang', state.lang); } catch (_) {}
       recalcAndRenderAll(true);
       renderLogs();
+      SJ.syncScrollFabLabels?.();
+      if (document.getElementById('findModal')?.classList.contains('open')) SJ.renderFind?.();
+      if (document.getElementById('toolsModal')?.classList.contains('open')) SJ.openToolsModal?.();
+      if (document.getElementById('presetModal')?.classList.contains('open')) openPresetModal();
+      if (document.getElementById('slotsModal')?.classList.contains('open')) SJ.openSlotsModal?.();
+      if (document.getElementById('listModal')?.classList.contains('open')) SJ.openListModal?.();
     });
 
     // undo / redo
@@ -1728,7 +1741,9 @@
       if (e.target.closest('[data-plant-noco2]')) { state.plantNoCo2Only = !state.plantNoCo2Only; renderControlTab(); return; }
       if (e.target.closest('[data-plant-lightok]')) { state.plantLightOkOnly = !state.plantLightOkOnly; renderControlTab(); return; }
       if (e.target.closest('[data-layout-fav]')) { state.layoutFavOnly = !state.layoutFavOnly; renderControlTab(); return; }
+      if (e.target.closest('[data-layout-intank]')) { state.layoutInTankOnly = !state.layoutInTankOnly; renderControlTab(); return; }
       if (e.target.closest('[data-fish-fav]')) { state.fishFavOnly = !state.fishFavOnly; renderControlTab(); return; }
+      if (e.target.closest('[data-fish-intank]')) { state.fishInTankOnly = !state.fishInTankOnly; renderControlTab(); return; }
       const fTag = e.target.closest('[data-fish-tag]');
       if (fTag) { state.fishTag = state.fishTag === fTag.dataset.fishTag ? '' : fTag.dataset.fishTag; renderControlTab(); return; }
       const clr = e.target.closest('[data-clear-search]');
@@ -1844,6 +1859,18 @@
         addIndividual(id, fishSexBtn.dataset.fishSex, 0);
         recalcAndRenderAll(true);
         notifyFishChange(id, 1);
+        return;
+      }
+      const fishZeroBtn = e.target.closest('[data-fish-zero]');
+      if (fishZeroBtn) {
+        e.stopPropagation();
+        const id = fishZeroBtn.dataset.fishZero;
+        const before = state.stockCounts[id] || 0;
+        if (before > 0) {
+          state.stockCounts[id] = 0;
+          recalcAndRenderAll(true);
+          notifyFishChange(id, -before);
+        }
         return;
       }
       const fishDeltaBtn = e.target.closest('[data-fish-delta]');
@@ -3233,7 +3260,19 @@
       } catch (_) {}
     }
     syncScrollFabs();
+    const syncScrollFabLabels = () => {
+      const topLbl = L('맨 위로', 'Scroll to top', '一番上へ');
+      const botLbl = L('맨 아래로', 'Scroll to bottom', '一番下へ');
+      const navLbl = L('스크롤 이동', 'Quick scroll', 'スクロール移動');
+      const allFabs = [...modalFabs.map(([, f]) => f), ...(pageFab ? [pageFab] : [])];
+      allFabs.forEach(f => {
+        f.wrap.setAttribute('aria-label', navLbl);
+        f.bTop.title = topLbl; f.bTop.setAttribute('aria-label', topLbl);
+        f.bBot.title = botLbl; f.bBot.setAttribute('aria-label', botLbl);
+      });
+    };
     SJ.syncScrollFabs = syncScrollFabs;
+    SJ.syncScrollFabLabels = syncScrollFabLabels;
     SJ.buildSummaryText = buildSummaryText;
   }
 

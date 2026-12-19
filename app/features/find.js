@@ -567,10 +567,15 @@
   }
 
   function buildTameoCardPng(tr) {
-    const fish = (tr.fish || []).slice(0, 12);
+    const allFish = tr.fish || [];
+    const fish = allFish.slice(0, 12);
+    const extraCnt = Math.max(0, allFish.length - fish.length);
+    const memoTxt = String(tr.memo || '').trim();
     const cols = 3, rows = Math.max(1, Math.ceil(fish.length / cols));
     const W = 1080, P = 48, cardH = 188, gap = 18;
-    const H = P + 128 + rows * (cardH + gap) + 74 + P;
+    const memoH = memoTxt ? 44 : 0;
+    const extraH = extraCnt ? 38 : 0;
+    const H = P + 128 + memoH + rows * (cardH + gap) + extraH + 74 + P;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
     const F = (px, w = 700) => `${w} ${px}px system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif`;
@@ -583,11 +588,16 @@
     x.fillText(`🎣 ${L('탐어 출조 리포트', 'FIELD COLLECTING LOG', 'ガサガサ採集レポート')}`, P, P);
     x.fillStyle = '#f8fafc'; x.font = F(44, 800);
     x.fillText(`${sysLbl}${tr.place ? ` · ${tr.place}` : ''}`, P, P + 38);
-    const endCnt = fish.filter(f => FIND_KEY[f.id]?.[3]).length;
+    const endCnt = allFish.filter(f => FIND_KEY[f.id]?.[3]).length;
     x.fillStyle = '#94a3b8'; x.font = F(24, 600);
-    x.fillText(`${tr.date}${tr.temp != null ? `  ·  🌡️ ${tr.temp}°C` : ''}  ·  ${L(`총 ${fish.length}종 (고유종 ${endCnt}종)`, `${fish.length} species (${endCnt} endemic)`, `計${fish.length}種（固有${endCnt}種）`)}`, P, P + 94);
+    x.fillText(`${tr.date}${tr.temp != null ? `  ·  🌡️ ${tr.temp}°C` : ''}  ·  ${L(`총 ${allFish.length}종 (고유종 ${endCnt}종)`, `${allFish.length} species (${endCnt} endemic)`, `計${allFish.length}種（固有${endCnt}種）`)}`, P, P + 94);
+    if (memoTxt) {
+      x.fillStyle = '#cbd5e1'; x.font = F(21, 500);
+      const maxChars = 54;
+      x.fillText(`📝 ${memoTxt.length > maxChars ? memoTxt.slice(0, maxChars - 1) + '…' : memoTxt}`, P, P + 132);
+    }
     const cellW = Math.floor((W - P * 2 - gap * (cols - 1)) / cols);
-    const y0 = P + 140;
+    const y0 = P + 140 + memoH;
     fish.forEach((f, idx) => {
       const sp = SPECIES.find(s => s.id === f.id);
       const col = idx % cols, row = Math.floor(idx / cols);
@@ -606,6 +616,10 @@
       x.fillStyle = f.keep ? '#fde68a' : '#86efac'; x.font = F(19, 700);
       x.fillText(`${f.keep ? L('사육 입수', 'Kept', '飼育') : L('관찰 후 방생', 'Released', '放流')}${FIND_KEY[f.id]?.[3] ? ` · ${L('고유종', 'Endemic', '固有種')}` : ''}`, cx + 16, cy + 154);
     });
+    if (extraCnt) {
+      x.fillStyle = '#93c5fd'; x.font = F(22, 700);
+      x.fillText(L(`＋ 외 ${extraCnt}종 더 기록됨 (전체 목록은 카페 후기 복사 참고)`, `＋ ${extraCnt} more species recorded`, `＋ ほか${extraCnt}種を記録`), P, y0 + rows * (cardH + gap) + 4);
+    }
     const fy = H - P - 42;
     x.fillStyle = '#64748b'; x.font = F(22, 600);
     x.fillText(L('수조다 · 한국 민물고기 탐어 도감 & 어항 시뮬레이터', 'Sujoda · Korean Native Fish Field Guide & Simulator', 'Sujoda · 韓国淡水魚採集図鑑＆水槽シミュレーター'), P, fy);
