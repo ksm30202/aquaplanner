@@ -603,3 +603,50 @@ test('Modal sticky close buttons & top/bottom quick-scroll helpers (r286)', () =
 
   assert.deepEqual(errors, [], `Unexpected errors in r286 test: ${JSON.stringify(errors)}`);
 });
+
+test('User-audit fixes (r287): cooler preset reset & summary, preset keyword search, Tameo memo/edit/name-search, backdrop close & light confirm', () => {
+  const { window: win, SJ, errors, docListeners } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. applySetupPreset resets stale coolerId & buildSummaryText includes active cooler + evaporation
+  SJ.state.coolerId = 'fan_cross';
+  SJ.applySetupPreset('beginner', true);
+  assert.equal(SJ.state.coolerId, 'none', 'Switching to a recommended preset must reset coolerId');
+  SJ.state.coolerId = 'fan_cross';
+  SJ.recalcAndRenderAll(true);
+  const sum = SJ.buildSummaryText();
+  assert.ok(sum.includes('냉각팬·쿨러') && sum.includes('예상 증발'), 'Summary text should include active cooler & daily evaporation');
+
+  // 2. Preset modal keyword search finds matching setups across all 30 presets regardless of active group
+  SJ.presetGroup = 'fish';
+  SJ.presetQuery = '거북이';
+  const psHtml = SJ.renderPresetModalHTML();
+  assert.ok(psHtml.includes('id="psSearch"') && psHtml.includes('data-preset-clear-q="1"'), 'Preset modal should render search input and clear button');
+  const firstTurtleId = SJ.SETUP_PRESETS.find(p => p.group === 'turtle')?.id;
+  assert.ok(firstTurtleId && psHtml.includes(`data-preset-apply="${firstTurtleId}"`), 'Cross-category keyword search should surface turtle presets while fish group is active');
+  SJ.presetQuery = '';
+
+  // 3. Tameo memo validation + cafe post inclusion + Identify tab name search + edit button
+  const tripWithMemo = { id: 'tm_m1', date: '2026-07-05', sys: 'h', place: '가평천', temp: 18.5, memo: '맑은 여울 수심 40cm 족대 채집', fish: [{ id: 'kr_shiri', n: 2, keep: false }] };
+  assert.equal(SJ.tameoDataOk({ trips: [tripWithMemo], dex: [] }), true);
+  assert.equal(SJ.tameoDataOk({ trips: [{ ...tripWithMemo, memo: '<b>xss</b>' }], dex: [] }), false);
+  assert.ok(SJ.buildTameoCafeText(tripWithMemo).includes('맑은 여울'), 'Cafe post text should include trip memo');
+  SJ.tameoSave({ trips: [tripWithMemo], dex: ['kr_shiri'] });
+  SJ.openFindTab('log');
+  const logHtml = doc.getElementById('findBody').innerHTML;
+  assert.ok(logHtml.includes('id="tmMemo"') && logHtml.includes('data-tameo-trip-edit="0"') && logHtml.includes('맑은 여울'), 'Field Log should show memo input, saved memo, and edit button');
+  SJ.openFindTab('id');
+  assert.ok(doc.getElementById('findBody').innerHTML.includes('id="tmIdSearch"'), 'Identify tab should include quick species name search');
+
+  // 4. Unified backdrop click closes modals (except cropModal)
+  const autoSave = doc.getElementById('autoSaveModal');
+  autoSave.classList.add('modal-backdrop', 'open');
+  (docListeners.get('click') || []).forEach(fn => fn({ target: autoSave }));
+  assert.equal(autoSave.classList.contains('open'), false, 'Clicking backdrop of autoSaveModal should close it');
+
+  // 5. Light-theme aware confirmReplace CSS exists
+  const css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.ok(css.includes(':root[data-theme="light"] .rc-card'), 'confirmReplace dialog should support light theme');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r287 test: ${JSON.stringify(errors)}`);
+});

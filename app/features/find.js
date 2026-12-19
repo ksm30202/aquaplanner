@@ -526,6 +526,7 @@
       if (typeof tr.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(tr.date)) return false;
       if (typeof tr.sys !== 'string' || !/^[hgnse]?$/.test(tr.sys)) return false;
       if (tr.place !== undefined && (typeof tr.place !== 'string' || tr.place.length > 60 || /[<>]/.test(tr.place))) return false;
+      if (tr.memo !== undefined && (typeof tr.memo !== 'string' || tr.memo.length > 120 || /[<>]/.test(tr.memo))) return false;
       if (tr.temp !== undefined && tr.temp !== null && (typeof tr.temp !== 'number' || !Number.isFinite(tr.temp))) return false;
       if (!Array.isArray(tr.fish) || tr.fish.length > 40) return false;
       for (const f of tr.fish) {
@@ -552,6 +553,7 @@
     const lines = [
       `[${tr.date}] ${sysLbl}${tr.place ? ` · ${tr.place}` : ''} ${L('탐어 기록', 'Field Trip Log', '採集記録')}`,
       tr.temp != null ? `🌡️ ${L('현장 수온', 'Stream temp', '現地水温')}: ${tr.temp}°C` : '',
+      tr.memo ? `📝 ${tr.memo}` : '',
       `🐟 ${L(`확인 어종 총 ${(tr.fish || []).length}종`, `Total ${(tr.fish || []).length} species observed`, `確認魚種 ${(tr.fish || []).length}種`)}:`
     ].filter(Boolean);
     (tr.fish || []).forEach((f, i) => {
@@ -633,7 +635,7 @@
     else run();
   }
 
-  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, guideQ: '', draft: { date: todayIso(), sys: 'h', place: '', temp: '', fish: [] }, dexOpen: false };
+  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', editIdx: -1, draft: { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', fish: [] }, dexOpen: false };
   function renderFind() {
     const body = document.getElementById('findBody'); if (!body) return;
     const tData = tameoLoad();
@@ -663,13 +665,14 @@
           </details>
         </div>
         <div class="tm-composer">
-          <b>✍️ ${L('오늘 탐어 출조 기록하기', 'Log a Field Trip', '今日の採集を記録')}</b>
+          <b>${findState.editIdx >= 0 ? `✏️ ${L('탐어 출조 기록 수정 중', 'Editing Field Trip', '採集記録を編集中')}` : `✍️ ${L('오늘 탐어 출조 기록하기', 'Log a Field Trip', '今日の採集を記録')}`}</b>
           <div class="tm-form-grid">
             <input id="tmDate" type="date" value="${esc(dr.date)}" aria-label="${L('날짜', 'Date', '日付')}">
             <select id="tmSys" aria-label="${L('수계', 'River system', '水系')}">${sysOpts}</select>
             <input id="tmPlace" type="text" maxlength="40" value="${esc(dr.place)}" placeholder="${L('하천·지역 (예: 가평 ○○천)', 'Stream / region (e.g. Gapyeong)', '河川・地域名')}" aria-label="${L('하천명', 'Location', '場所')}">
             <input id="tmTemp" type="number" step="0.5" min="0" max="40" value="${esc(dr.temp)}" placeholder="${L('수온 °C', 'Temp °C', '水温 °C')}" aria-label="${L('수온', 'Temp', '水温')}">
           </div>
+          <input id="tmMemo" class="tm-memo-input" type="text" maxlength="120" value="${esc(dr.memo || '')}" placeholder="${L('📝 현장 메모 (선택 · 예: 맑은 물, 자갈 여울 수심 40cm, 족대 채집)', '📝 Field memo (optional · water clarity, depth, riffle notes...)', '📝 現地メモ（任意・水深・底質・採集法など）')}" aria-label="${L('현장 메모', 'Field memo', '現地メモ')}">
           <div class="tm-add-row">
             <select id="tmSpPick" aria-label="${L('어종 선택', 'Species', '魚種')}">${spOpts}</select>
             <input id="tmSpN" type="number" min="1" max="99" value="1" aria-label="${L('마릿수', 'Count', '匹数')}">
@@ -679,7 +682,10 @@
           ${dr.fish.length ? `<div class="tm-draft-list">${dr.fish.map((f, idx) => `<span class="tm-fish-pill ${f.keep ? 'keep' : ''}"><span>${esc(shortNm(f.id))} ×${f.n} · ${f.keep ? L('사육', 'Keep', '飼育') : L('방생', 'Rel', '放流')}</span><button type="button" data-tameo-draft-toggle="${idx}" title="${L('방생/사육 전환', 'Toggle keep/release', '切替')}">⇄</button><button type="button" data-tameo-draft-del="${idx}" aria-label="remove">✕</button></span>`).join('')}</div>` : `<div class="find-note" style="margin:4px 0 0;">${L('위에서 어종을 추가하거나, [종 동정] 탭에서 "+ 탐어 기록"을 눌러 담을 수 있어요.', 'Add species above, or tap "+ Log catch" on any species in the Identify tab.', '上から追加するか、「種同定」タブの「+採集記録」から追加できます。')}</div>`}
           <div class="tm-save-row">
             <span class="find-note" style="margin:0;">🔒 ${L('보호종 서식지 보호를 위해 상세 지번은 적지 마세요.', 'Avoid exact GPS/addresses to protect habitats.', '保護種保護のため詳細地番は控えてください。')}</span>
-            <button type="button" class="btn btn-sm btn-teal" data-tameo-save="1" ${dr.fish.length ? '' : 'disabled'}>💾 ${L('출조 기록 저장', 'Save Trip', '記録を保存')}</button>
+            <span style="display:inline-flex;gap:6px;">
+              ${findState.editIdx >= 0 ? `<button type="button" class="btn btn-sm" data-tameo-edit-cancel="1">${L('취소', 'Cancel', 'キャンセル')}</button>` : ''}
+              <button type="button" class="btn btn-sm btn-teal" data-tameo-save="1" ${dr.fish.length ? '' : 'disabled'}>💾 ${findState.editIdx >= 0 ? L('수정 완료', 'Update Trip', '更新する') : L('출조 기록 저장', 'Save Trip', '記録を保存')}</button>
+            </span>
           </div>
         </div>
         <div class="tm-trips">
@@ -687,7 +693,8 @@
             const sysName = RIVER_INFO[tr.sys] ? RIVER_INFO[tr.sys].name() : L('국내 하천', 'Stream', '河川');
             const keepCnt = (tr.fish || []).filter(f => f.keep).length;
             return `<div class="tm-trip-card">
-              <div class="tm-trip-head"><b>📅 ${esc(tr.date)} · ${esc(sysName)}${tr.place ? ` (${esc(tr.place)})` : ''}${tr.temp != null ? ` · ${tr.temp}°C` : ''}</b><button type="button" class="tm-del" data-tameo-trip-del="${ti}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>
+              <div class="tm-trip-head"><b>📅 ${esc(tr.date)} · ${esc(sysName)}${tr.place ? ` (${esc(tr.place)})` : ''}${tr.temp != null ? ` · ${tr.temp}°C` : ''}</b><span class="tm-trip-head-acts"><button type="button" class="tm-del" data-tameo-trip-edit="${ti}" title="${L('수정', 'Edit', '編集')}" aria-label="${L('수정', 'Edit', '編集')}">✏️</button><button type="button" class="tm-del" data-tameo-trip-del="${ti}" title="${L('삭제', 'Delete', '削除')}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></span></div>
+              ${tr.memo ? `<div class="tm-trip-memo">📝 ${esc(tr.memo)}</div>` : ''}
               <div class="tm-trip-fish">${(tr.fish || []).map(f => `<span class="tm-fish-pill ${f.keep ? 'keep' : ''}">${esc(shortNm(f.id))} ×${f.n}${FIND_KEY[f.id]?.[3] ? ' ★' : ''} <small>${f.keep ? L('사육', 'Keep', '飼育') : L('방생', 'Rel', '放流')}</small></span>`).join('')}</div>
               <div class="tm-trip-acts">
                 <button type="button" class="btn btn-sm" data-tameo-png="${ti}">🖼️ ${L('탐어 카드 PNG', 'Card PNG', 'カード画像')}</button>
@@ -750,11 +757,19 @@
     const nameOf = (id) => loc((SPECIES.find(x => x.id === id) || {}).name || {});
     const li = state.lang === 'en' ? 1 : state.lang === 'ja' ? 2 : 0;
     const nAns = Object.keys(findState.q).length, an = findState.an, bxs = findState.box;
-    const onlyRiverHab = !g && !findState.url && (findState.q.sys || findState.q.hab);
+    const idQ = (findState.idQ || '').trim().toLowerCase();
+    const onlyRiverHab = !g && !findState.url && !idQ && (findState.q.sys || findState.q.hab);
     let ranked = (g ? g.ids : FIND_GROUPS.flatMap(x => x.ids)).map((id, i) => ({ id, i, ...findScore(id, findState.q) }));
+    if (idQ) {
+      ranked = ranked.filter(r => {
+        const sp = SPECIES.find(x => x.id === r.id) || {};
+        const k = FIND_KEY[r.id] || [];
+        return `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''} ${k[0] || ''} ${k[1] || ''} ${k[2] || ''}`.toLowerCase().includes(idQ);
+      });
+    }
     if (nAns) ranked.sort((a, b) => (a.out - b.out) || (b.n - a.n) || (Math.round(a.rd * 20) - Math.round(b.rd * 20)) || (a.i - b.i));
     if (onlyRiverHab) ranked = ranked.filter(r => !r.out && r.n === r.m);
-    else if (!g) ranked = ranked.slice(0, 12);
+    else if (!g && !idQ) ranked = ranked.slice(0, 12);
     const photo = !!findState.url, byPhoto = !!(an && an.url === findState.url && an.ok && findState.q.ratio), no = photo ? '' : '3. ';
     const moreOpen = findState.more !== undefined ? findState.more : photo ? (!!an && an.url === findState.url && !byPhoto) : !!(g || nAns);
     const riverBar = `<div class="tm-quick-river">
@@ -783,15 +798,16 @@
       <div class="find-note">${L('고른 답과 맞는 순서로 후보를 정렬해요. 모르는 항목은 비워 두세요. 한 번 더 누르면 지워져요.', 'Candidates are sorted by how well they fit your answers. Leave blank what you do not know; tap again to clear.', '選んだ答えに合う順に候補を並べます。分からない項目は空のままで。もう一度押すと消えます。')}</div>
       <div class="find-qs">${FIND_QS.map(x => `<div class="find-q"><span>${x.name()}</span><div class="find-chips">${x.opts.map(o => `<button type="button" class="find-chip ${findState.q[x.k] === o[0] ? 'on' : ''}" data-find-q="${x.k}" data-find-v="${o[0]}" aria-pressed="${findState.q[x.k] === o[0]}">${o[1]()}</button>`).join('')}</div></div>`).join('')}</div>`;
     const list = `
-      ${g || nAns ? `<b id="findListHead">${g ? L(`${no}${g.name()} 후보 ${ranked.length}종`, `${no}${g.name()}: ${ranked.length} candidates`, `${no}${g.name()} の候補 ${ranked.length}種`) : onlyRiverHab ? L(`선택한 수계·포인트 출현 어종 ${ranked.length}종`, `${ranked.length} species in selected river & habitat`, `選択した水系・ポイントの出現魚種 ${ranked.length}種`) : L(`${no}64종 가운데 잘 맞는 ${ranked.length}종`, `${no}The ${ranked.length} best fits among all 64`, `${no}64種のうちよく合う${ranked.length}種`)}</b>
+      ${g || nAns || idQ ? `<b id="findListHead">${idQ ? L(`"${esc(findState.idQ.trim())}" 검색 결과 ${ranked.length}종`, `${ranked.length} matches for "${esc(findState.idQ.trim())}"`, `「${esc(findState.idQ.trim())}」の検索結果 ${ranked.length}種`) : g ? L(`${no}${g.name()} 후보 ${ranked.length}종`, `${no}${g.name()}: ${ranked.length} candidates`, `${no}${g.name()} の候補 ${ranked.length}種`) : onlyRiverHab ? L(`선택한 수계·포인트 출현 어종 ${ranked.length}종`, `${ranked.length} species in selected river & habitat`, `選択した水系・ポイントの出現魚種 ${ranked.length}種`) : L(`${no}64종 가운데 잘 맞는 ${ranked.length}종`, `${no}The ${ranked.length} best fits among all 64`, `${no}64種のうちよく合う${ranked.length}種`)}</b>
         ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
         <div class="find-list">${ranked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id);
           return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''} ${seen ? `<span class="find-tag seen">✓ ${L('관찰됨', 'Observed', '観察済')}</span>` : ''}
             ${r.m ? `<div class="fc-why" aria-label="${L('맞는 항목과 다른 항목', 'What fits and what does not', '合う項目と違う項目')}">${r.why.map(([wk, ok]) => `<span class="${ok ? 'ok' : 'no'}" data-why="${wk}">${ok ? '✓' : '✗'} ${FIND_WHY[wk]()}</span>`).join('')}</div>` : ''}
-            <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링 사진 ↗', 'Naturing ↗', '実物写真 ↗')}</a><button type="button" class="find-chip" data-find-log-add="${id}">＋ ${L('탐어 기록', 'Log catch', '採集記録')}</button><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '水槽に入れると？ ›')}</button></div></div></div>`; }).join('')}</div>
+            <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링 사진 ↗', 'Naturing ↗', '実物写真 ↗')}</a><button type="button" class="find-chip" data-find-log-add="${id}">＋ ${L('탐어 기록', 'Log catch', '採集記録')}</button><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '水槽に入れると？ ›')}</button></div></div></div>`; }).join('') || `<div class="find-note">${L('일치하는 어종이 없습니다.', 'No matching species.', '一致する魚種がありません。')}</div>`}</div>
         <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>` : ''}`;
     body.innerHTML = `${tabsBar}
       <div class="find-note">${L('한국 토종 민물고기 64종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 사진은 기기 밖으로 보내지 않아요.', 'Narrow down among 64 Korean native freshwater fishes on your device — compare your photo, traits, river system, and look-alikes.', '韓国の在来淡水魚64種から候補をしぼり、写真・特徴・水系・似た種を比較できます。写真は端末外へ送信されません。')}</div>
+      <div class="ps-search-row" style="margin:6px 0;"><input id="tmIdSearch" type="search" value="${esc(findState.idQ)}" placeholder="${L('🔍 토종어 이름·특징 빠른 검색 (예: 쉬리, 납자루, 종개, 수염...)', '🔍 Quick search 64 native fishes by name or trait...', '🔍 在来魚64種を名前・特徴でクイック検索...')}" aria-label="${L('토종어 검색', 'Search native fish', '在来魚検索')}">${idQ ? `<button type="button" class="btn btn-sm" data-find-clear-idq="1">✕</button>` : ''}</div>
       ${riverBar}
       ${pairBar}
       <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)"><i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}</div>` : ''}
@@ -865,27 +881,57 @@
       if (dtog) { const f = findState.draft.fish[Number(dtog.dataset.tameoDraftToggle)]; if (f) { f.keep = !f.keep; renderFind(); } return; }
       const ddel = e.target.closest('[data-tameo-draft-del]');
       if (ddel) { findState.draft.fish.splice(Number(ddel.dataset.tameoDraftDel), 1); renderFind(); return; }
+      if (e.target.closest('[data-find-clear-idq]')) { findState.idQ = ''; renderFind(); document.getElementById('tmIdSearch')?.focus(); return; }
+      if (e.target.closest('[data-tameo-edit-cancel]')) {
+        findState.editIdx = -1;
+        findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', fish: [] };
+        renderFind(); return;
+      }
       if (e.target.closest('[data-tameo-save]')) {
         const dr = findState.draft;
-        const dIn = document.getElementById('tmDate'), sIn = document.getElementById('tmSys'), pIn = document.getElementById('tmPlace'), tIn = document.getElementById('tmTemp');
+        const dIn = document.getElementById('tmDate'), sIn = document.getElementById('tmSys'), pIn = document.getElementById('tmPlace'), tIn = document.getElementById('tmTemp'), mIn = document.getElementById('tmMemo');
         if (dIn && dIn.value) dr.date = dIn.value;
         if (sIn && sIn.value) dr.sys = sIn.value;
         if (pIn && typeof pIn.value === 'string') dr.place = pIn.value;
         if (tIn && typeof tIn.value === 'string') dr.temp = tIn.value;
+        if (mIn && typeof mIn.value === 'string') dr.memo = mIn.value;
         if (!dr.fish.length) return;
         const date = /^\d{4}-\d{2}-\d{2}$/.test(dr.date) ? dr.date : todayIso();
         const place = String(dr.place || '').trim().replace(/[<>]/g, '').slice(0, 40);
+        const memo = String(dr.memo || '').trim().replace(/[<>]/g, '').slice(0, 120);
         const tempN = dr.temp !== '' && Number.isFinite(Number(dr.temp)) ? Math.max(0, Math.min(40, Math.round(Number(dr.temp) * 10) / 10)) : null;
         const d = tameoLoad();
-        d.trips.unshift({ id: 'tm_' + Date.now(), date, sys: dr.sys || 'h', place, temp: tempN, fish: dr.fish.map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) });
+        const rec = { id: (findState.editIdx >= 0 && d.trips[findState.editIdx]?.id) ? d.trips[findState.editIdx].id : ('tm_' + Date.now()), date, sys: dr.sys || 'h', place, temp: tempN, fish: dr.fish.map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
+        if (memo) rec.memo = memo;
+        const wasEdit = findState.editIdx >= 0 && findState.editIdx < d.trips.length;
+        if (wasEdit) d.trips[findState.editIdx] = rec;
+        else d.trips.unshift(rec);
         dr.fish.forEach(f => { if (!d.dex.includes(f.id)) d.dex.push(f.id); });
         tameoSave(d);
-        findState.draft = { date: todayIso(), sys: dr.sys || 'h', place: '', temp: '', fish: [] };
-        showToast(L('✅ 탐어 출조 기록을 저장했어요!', '✅ Field trip saved!', '✅ 採集記録を保存しました！'), 'ok');
+        findState.editIdx = -1;
+        findState.draft = { date: todayIso(), sys: dr.sys || 'h', place: '', temp: '', memo: '', fish: [] };
+        showToast(wasEdit ? L('✅ 탐어 출조 기록을 수정했어요!', '✅ Field trip updated!', '✅ 採集記録を更新しました！') : L('✅ 탐어 출조 기록을 저장했어요!', '✅ Field trip saved!', '✅ 採集記録を保存しました！'), 'ok');
         renderFind(); return;
       }
+      const trEdit = e.target.closest('[data-tameo-trip-edit]');
+      if (trEdit) {
+        const ti = Number(trEdit.dataset.tameoTripEdit), tr = tameoLoad().trips[ti];
+        if (tr) {
+          findState.editIdx = ti;
+          findState.draft = { date: tr.date || todayIso(), sys: tr.sys || 'h', place: tr.place || '', temp: tr.temp != null ? String(tr.temp) : '', memo: tr.memo || '', fish: (tr.fish || []).map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
+          renderFind();
+          const card = m.querySelector('.modal-card'); if (card) card.scrollTop = 0;
+        }
+        return;
+      }
       const trDel = e.target.closest('[data-tameo-trip-del]');
-      if (trDel) { const d = tameoLoad(); d.trips.splice(Number(trDel.dataset.tameoTripDel), 1); tameoSave(d); renderFind(); return; }
+      if (trDel) {
+        const ti = Number(trDel.dataset.tameoTripDel);
+        const d = tameoLoad(); d.trips.splice(ti, 1); tameoSave(d);
+        if (findState.editIdx === ti) { findState.editIdx = -1; findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', fish: [] }; }
+        else if (findState.editIdx > ti) findState.editIdx--;
+        renderFind(); return;
+      }
       const trPng = e.target.closest('[data-tameo-png]');
       if (trPng) {
         const tr = tameoLoad().trips[Number(trPng.dataset.tameoPng)];
@@ -933,10 +979,12 @@
       if (e.target.closest('[data-find-close]') || e.target === m) m.classList.remove('open');
     });
     m.addEventListener('input', (e) => {
-      if (e.target.id === 'tmGuideSearch') { findState.guideQ = e.target.value; renderFind(); const inp = document.getElementById('tmGuideSearch'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } return; }
+      if (e.target.id === 'tmIdSearch') { findState.idQ = e.target.value; renderFind(); const inp = document.getElementById('tmIdSearch'); if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} } return; }
+      if (e.target.id === 'tmGuideSearch') { findState.guideQ = e.target.value; renderFind(); const inp = document.getElementById('tmGuideSearch'); if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} } return; }
       if (e.target.id === 'tmDate') findState.draft.date = e.target.value;
       if (e.target.id === 'tmPlace') findState.draft.place = e.target.value;
       if (e.target.id === 'tmTemp') findState.draft.temp = e.target.value;
+      if (e.target.id === 'tmMemo') findState.draft.memo = e.target.value;
     });
     // touching the photo puts a frame on it (around the fish already found, if the touch is on it); corners resize, the inside moves; only the frame is measured
     let fd = null; const c01 = (v) => Math.max(0, Math.min(1, v));

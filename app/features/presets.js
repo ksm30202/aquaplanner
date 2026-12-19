@@ -23,6 +23,7 @@
   SJ.presetGroup = 'fish';
   SJ.presetLevel = 0;   // 0 = all levels
   SJ.presetSize = 'all';   // 'all' | 's' (<=45cm) | 'm' (46~75cm) | 'l' (>=76cm)
+  SJ.presetQuery = '';
   function presetWidthCm(p) {
     if (p.cfg.tankPresetId === 'custom') return Number(p.cfg.customW) || 60;
     return TANK_PRESETS.find(x => x.id === p.cfg.tankPresetId)?.w || 60;
@@ -31,10 +32,24 @@
     const w = presetWidthCm(p);
     return w <= 45 ? 's' : (w <= 75 ? 'm' : 'l');
   }
+  function presetMatchesQuery(p, q) {
+    if (!q) return true;
+    const s = presetSummary(p);
+    const grp = PRESET_GROUPS.find(g => g.id === (p.group || 'fish'));
+    const grpTxt = grp ? `${grp.id} ${grp.name?.ko || ''} ${grp.name?.en || ''} ${grp.name?.ja || ''}` : '';
+    const fishNames = Object.keys(p.fish || {}).map(id => {
+      const sp = (SJ.SPECIES || []).find(x => x.id === id);
+      return sp ? `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''}` : id;
+    }).join(' ');
+    const hay = `${p.id} ${grpTxt} ${p.title?.ko || ''} ${p.title?.en || ''} ${p.title?.ja || ''} ${p.desc?.ko || ''} ${p.desc?.en || ''} ${p.desc?.ja || ''} ${loc(p.level)} ${s.tank} ${s.filter} ${s.sub} ${s.co2} ${(loc(p.tips) || []).join(' ')} ${fishNames}`.toLowerCase();
+    return q.split(/\s+/).every(tok => hay.includes(tok));
+  }
   function renderPresetModalHTML() {
-    const all = SETUP_PRESETS.filter(p => (p.group || 'fish') === SJ.presetGroup);
-    // the level tabs exist only on the fish tab, so the level filter applies only there (it is kept for when you come back)
-    const byLevel = SJ.presetGroup === 'fish' && SJ.presetLevel ? all.filter(p => p.stars === SJ.presetLevel) : all;
+    const q = String(SJ.presetQuery || '').trim().toLowerCase();
+    const escQ = String(SJ.presetQuery || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const all = q ? SETUP_PRESETS.filter(p => presetMatchesQuery(p, q)) : SETUP_PRESETS.filter(p => (p.group || 'fish') === SJ.presetGroup);
+    // the level tabs exist only on the fish tab when not searching across all categories
+    const byLevel = (!q && SJ.presetGroup === 'fish' && SJ.presetLevel) ? all.filter(p => p.stars === SJ.presetLevel) : all;
     const sizeOpts = [
       ['all', L('📏 전체 크기', '📏 All sizes', '📏 全サイズ')],
       ['s', L('≤45cm 소형', '≤45cm Small', '≤45cm 小型')],
@@ -45,6 +60,11 @@
     const list = SJ.presetSize && SJ.presetSize !== 'all' ? byLevel.filter(p => presetSizeBucket(p) === SJ.presetSize) : byLevel;
     const ids = (p) => [...new Set([...p.hard.map(h => 'hardscape:' + h[0]), ...p.plants.map(x => 'plant:' + x[0]), ...Object.keys(p.fish).map(id => 'fish:' + id)])];
     return `<p class="ps-intro">${L('물생활 경험에 맞는 세팅을 고르면 수조·장비·바닥재·수초·물고기가 한 번에 배치돼요. 적용 후 마음대로 바꿀 수 있고 ↶ 로 되돌릴 수 있어요.', 'Pick a level and the tank, gear, substrate, plants and fish are set up in one go. Change anything afterwards, or ↶ to undo.', '経験に合わせて選ぶと、水槽・機材・底床・水草・魚が一度に配置されます。適用後も自由に変更でき、↶ で元に戻せます。')}</p>
+      <div class="ps-search-row">
+        <input id="psSearch" type="search" value="${escQ}" placeholder="${L('🔍 어종·컨셉 빠른 검색 (예: 베타, 새우, 쉬리, 구피, 거북이, CO₂...)', '🔍 Search setups (e.g. betta, shrimp, amazon, turtle, low-tech...)', '🔍 セット検索（ベタ・エビ・グッピー・カメ・陰性など）')}" aria-label="${L('추천 세팅 검색', 'Search setups', 'おすすめセット検索')}">
+        ${q ? `<button type="button" class="btn btn-sm" data-preset-clear-q="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}">✕</button>` : ''}
+      </div>
+      ${q ? `<div class="ps-search-note">${L(`전체 30종 중 "${escQ}" 검색 결과 ${list.length}개`, `${list.length} matches across all 30 setups for "${escQ}"`, `全30セット中「${escQ}」の一致 ${list.length}件`)}</div>` : ''}
       <div class="ps-top-row">
         ${(() => { const cur = PRESET_GROUPS.find(g => g.id === SJ.presetGroup) || PRESET_GROUPS[0], n = (id) => SETUP_PRESETS.filter(p => (p.group || 'fish') === id).length, unit = L('개', '', '件');
           return `<div class="ps-groups">
@@ -56,7 +76,7 @@
           return `<option value="${k}" ${SJ.presetSize === k ? 'selected' : ''} ${cnt === 0 && k !== 'all' && SJ.presetSize !== k ? 'disabled' : ''}>${lb}${k !== 'all' ? ` (${cnt})` : ''}</option>`;
         }).join('')}</select>
       </div>
-      ${SJ.presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${SJ.presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
+      ${!q && SJ.presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${SJ.presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
       <p class="ps-level-note">${[L('입문 → 고수로 갈수록 수질 적응력·먹이 반응·합사·번식·장비 요구가 까다로워져요.', 'From First to Advanced, water tolerance, feeding, tankmates, breeding and gear get more demanding.', '入門→上級になるほど水質適応・餌・混泳・繁殖・機材の要求が厳しくなります。'), L('물잡이 직후에도 잘 버티고 기본 사료에 빨리 적응하는 강한 어종', 'Tough fish that cope with a just-cycled tank and take ordinary food', '立ち上げ直後でも丈夫で、普通の餌にすぐ慣れる魚'), L('24~26°C 유지와 주기적인 부분 환수만 지키면 건강한 대중 어종', 'Popular fish that thrive with 24–26°C and regular partial water changes', '24〜26°Cと定期的な部分換水で元気に育つ定番魚'), L('약산성 연수 등 수질 조건, 까다로운 식성·영역 다툼을 다뤄야 하는 어종', 'Fish that need specific water, picky feeding or territory management', '弱酸性の軟水など水質条件、難しい食性や縄張りを扱う魚'), L('대형 수조·정교한 여과·RO수·생먹이·자연 번식 유도 등 깊은 노하우가 필요한 어종', 'Big tanks, precise filtration, RO water, live food and breeding know-how', '大型水槽・精密なろ過・RO水・生餌・繁殖誘導など深いノウハウが必要')][SJ.presetLevel]}</p>` : ''}
       ${SJ.presetGroup === 'native' ? `<div class="ps-legal">⚠️ ${L('멸종위기 야생생물과 포획 금지 기간·구역의 물고기는 잡거나 기를 수 없어요. 기르던 물고기는 하천에 풀어 주지 마세요.', 'Protected species, and fish from closed seasons or protected waters, may not be caught or kept. Never release kept fish into a river.', '絶滅危惧種や、禁漁期・保護区域の魚は捕ったり飼ったりできません。飼っていた魚を川に放さないでください。')} <a href="${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}article-native.html" target="_blank" rel="noopener" style="color: inherit; font-weight: 700;">${L('토종 민물고기 가이드', 'Native fish guide', '在来魚ガイド')} →</a></div>` : ''}
       ${SJ.presetGroup === 'world' ? `<div class="ps-legal">🌏 ${L('다른 나라의 토종어로 꾸민 세팅이에요. 국내에서 정식으로 분양되는 개체만 들이고, 어떤 물고기도 하천이나 저수지에 풀어 주지 마세요.', 'Setups built from the native fish of other countries. Only buy fish legally sold where you live, and never release any fish into rivers or ponds.', '他の国の在来魚でつくったセットです。国内で正式に販売されている個体だけを迎え、どの魚も川や池に放さないでください。')}</div>` : ''}
@@ -109,27 +129,22 @@
     const own = kind === 'layout' ? (state.plantItems.length || state.hardscapeItems.length) : !SJ.isTankEmpty();
     if (!own || state._presetSig === tankSig()) { go(); return; }
     const old = document.getElementById('replaceConfirm'); if (old) old.remove();
-    const bd = document.createElement('div'); bd.id = 'replaceConfirm'; bd.setAttribute('role', 'alertdialog'); bd.setAttribute('aria-modal', 'true');
-    bd.style.cssText = 'position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.55)';
-    const card = document.createElement('div');
-    card.style.cssText = 'max-width:420px;width:100%;box-sizing:border-box;padding:18px 16px 14px;border-radius:16px;background:#0f172a;color:#f8fafc;font-size:15px;line-height:1.5;box-shadow:0 12px 36px rgba(0,0,0,.45);word-break:keep-all';
-    const h = document.createElement('div'); h.style.cssText = 'font-weight:800;font-size:16px;margin-bottom:6px';
+    const bd = document.createElement('div'); bd.id = 'replaceConfirm'; bd.className = 'rc-bd'; bd.setAttribute('role', 'alertdialog'); bd.setAttribute('aria-modal', 'true');
+    const card = document.createElement('div'); card.className = 'rc-card';
+    const h = document.createElement('div'); h.className = 'rc-title';
     h.textContent = kind === 'layout' ? L('⚠️ 지금 레이아웃이 바뀌어요', '⚠️ This replaces your layout', '⚠️ 今のレイアウトが置き換わります') : L('⚠️ 지금 어항이 바뀌어요', '⚠️ This replaces your tank', '⚠️ 今の水槽が置き換わります');
-    const t = document.createElement('div'); t.id = 'replaceConfirmText';
+    const t = document.createElement('div'); t.id = 'replaceConfirmText'; t.className = 'rc-body';
     t.textContent = kind === 'layout'
       ? L('지금 심어 둔 수초와 돌·유목 배치가 이 구도로 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 물고기와 장비는 그대로예요. 적용한 뒤 ↶ 로 되돌릴 수 있어요.', 'The plants, rocks and wood you placed are replaced by this layout, and so is the auto-saved tank. Fish and equipment stay. You can undo with ↶ afterwards.', '植えた水草と石・流木の配置がこの構図に置き換わり、自動保存された水槽も一緒に変わります。魚と機材はそのままです。適用後は ↶ で元に戻せます。')
       : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
-    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap';
-    const no = document.createElement('button'); no.type = 'button'; no.dataset.rc = 'no'; no.textContent = L('취소', 'Cancel', 'キャンセル');
-    no.style.cssText = 'border:1px solid #475569;border-radius:10px;padding:9px 14px;background:transparent;color:#e2e8f0;font-size:14px;font-weight:700;cursor:pointer';
+    const row = document.createElement('div'); row.className = 'rc-row';
+    const no = document.createElement('button'); no.type = 'button'; no.dataset.rc = 'no'; no.className = 'rc-btn rc-no'; no.textContent = L('취소', 'Cancel', 'キャンセル');
     const bk = typeof SJ.saveToSlot === 'function' ? document.createElement('button') : null;
     if (bk) {
-      bk.type = 'button'; bk.dataset.rc = 'backup';
+      bk.type = 'button'; bk.dataset.rc = 'backup'; bk.className = 'rc-btn rc-bk';
       bk.textContent = L('💾 슬롯 백업 후 바꾸기', '💾 Save to slot & replace', '💾 スロット保存して置換');
-      bk.style.cssText = 'border:0;border-radius:10px;padding:9px 14px;background:#0d9488;color:#f0fdfa;font-size:14px;font-weight:800;cursor:pointer';
     }
-    const yes = document.createElement('button'); yes.type = 'button'; yes.dataset.rc = 'yes'; yes.textContent = L('바로 바꾸기', 'Replace', 'そのまま置換');
-    yes.style.cssText = 'border:0;border-radius:10px;padding:9px 14px;background:#f59e0b;color:#1c1917;font-size:14px;font-weight:800;cursor:pointer';
+    const yes = document.createElement('button'); yes.type = 'button'; yes.dataset.rc = 'yes'; yes.className = 'rc-btn rc-yes'; yes.textContent = L('바로 바꾸기', 'Replace', 'そのまま置換');
     const close = () => { bd.remove(); document.removeEventListener('keydown', onKey, true); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     no.addEventListener('click', close);
@@ -155,6 +170,7 @@
     if (!p) return;
     historyCheckpoint();
     state.baskLampId = 'none';
+    state.coolerId = 'none';
     state.waterLevel = 1;
     state.wavePumpId = 'none';
     state.lightSpots = null; state.airStone = 'round';

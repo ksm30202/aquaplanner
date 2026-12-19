@@ -82,8 +82,8 @@
     if (th) th.textContent = L('계산기 · 응급', 'Toolkit & SOS', '計算機・緊急');
     if (thg) thg.textContent = L('합사 추천 · 하중 · 소금욕', 'Tankmates · Load · Dosing', '混泳・重量・塩浴');
     const hf = document.getElementById('txtHomeFind'), hfg = document.getElementById('txtHomeFindGo');
-    if (hf) hf.textContent = L('탐어 물고기 찾기', 'Native Fish ID', '採集魚しらべ');
-    if (hfg) hfg.textContent = L('채집한 토종어 종 판별', 'Identify caught species', '捕まえた魚を判別');
+    if (hf) hf.textContent = L('탐어 · 도감 · 보호종', 'Native Fish · Field Log', '採集・図鑑・保護種');
+    if (hfg) hfg.textContent = L('종 동정 · 출조 일지 · 64종 도감', 'ID · 64-species dex · protected guide', '種同定・採集日誌・保護種ガイド');
     const hsh = document.getElementById('txtHomeShare'), hshg = document.getElementById('txtHomeShareGo');
     if (hsh) hsh.textContent = L('공유 · 스펙카드', 'Share & Card', '共有・カード');
     if (hshg) hshg.textContent = L('링크 복사 · 카드 이미지', 'Link & spec card PNG', 'リンク・画像保存');
@@ -1426,10 +1426,10 @@
 
     // same assumptions as the KPI estimate: pumps 24h, heater ~10h/day duty, light × brightness × 8h, CO₂ valve 8h
     const RATE = powerRate();
-    const hoursOf = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24;
-    const hoursLabel = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간 가동', '~10 h/day', '1日約10時間')
+    const hoursOf = (d) => d.key === 'cooler' ? (roomTempC() >= 26 ? 12 : 6) : (d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24);
+    const hoursLabel = (d) => d.key === 'cooler' ? L(`하루 약 ${roomTempC() >= 26 ? 12 : 6}시간 가동`, `~${roomTempC() >= 26 ? 12 : 6} h/day`, `1日約${roomTempC() >= 26 ? 12 : 6}時間`) : (d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간 가동', '~10 h/day', '1日約10時間')
       : d.type === 'light' ? L(`하루 8시간 · 밝기 ${state.lightBrightness}%`, `8 h/day · ${state.lightBrightness}%`, `1日8時間・明るさ${state.lightBrightness}%`)
-      : d.type === 'co2' ? L('하루 8시간', '8 h/day', '1日8時間') : L('24시간', '24 h', '24時間');
+      : d.type === 'co2' ? L('하루 8시간', '8 h/day', '1日8時間') : L('24시간', '24 h', '24時間'));
     const devs = getPowerDevices();
     const powerLines = devs.length
       ? devs.map(d => {
@@ -1438,12 +1438,15 @@
         }).join('\n')
       : `  - ${L('전기 장비 없음', 'No powered gear', '電気機器なし')}`;
     const LINE = '──────────────────────';
+    const cooler = SJ.getCooler ? SJ.getCooler() : { id: 'none' };
+    const hc = heatCalc();
 
     return [
       `${L('수조', 'Tank', '水槽')}: ${dims.w} × ${dims.d} × ${dims.h} cm (${L('실수량', 'net', '実水量')} ${c.netL}L)`,
       (() => { const sc = substrateCalc(); return `${L('바닥재', 'Substrate', '底床')}: ${loc(sub.name)} (${state.substrateSlopeCm ? `${L('앞', 'front', '前')} ${sc ? Math.round(sc.front * 10) / 10 : ''}~${L('뒤', 'back', '奥')} ${sc ? Math.round(sc.back * 10) / 10 : ''}` : state.substrateDepthCm}cm)${sc ? ` · ${L('필요량', 'need', '必要量')} ${Math.round(sc.needL * 10) / 10}L ≈ ${Math.round(sc.kg * 10) / 10}kg${sc.plan ? ` (${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')})` : ''}` : ''}`; })(),
       `${L('여과기', 'Filter', 'ろ過')}: ${filterNames} (${c.totalFlowLph}L/h · ${c.turnover}${L('회/h', 'x/h', '回/h')})`,
-      `${L('히터', 'Heater', 'ヒーター')}: ${loc(getHeater().name)}${getHeater().watts ? ` · ${heatCalc().watts}W` : ''} (${L('실내', 'room', '室温')} ${roomTempC()}°C)`,
+      `${L('히터', 'Heater', 'ヒーター')}: ${loc(getHeater().name)}${getHeater().watts ? ` · ${hc.watts}W` : ''} (${L('실내', 'room', '室温')} ${roomTempC()}°C)`,
+      cooler.id !== 'none' ? `${L('냉각팬·쿨러', 'Cooler', '冷却')}: ${loc(cooler.name)} (−${hc.coolDrop ?? cooler.dropC}°C · ${cooler.watts}W · ${L('예상 증발', 'evap', '蒸発')} ~${hc.evapLPerDay ?? 0}L/${L('일', 'day', '日')})` : '',
       `${L('조명', 'Light', '照明')}: ${loc(getLight().name)}`,
       `${L('기포기', 'Air', 'エア')}: ${loc(getAirPump().name)}`,
       `${L('수질', 'Water', '水質')}: ${c.temp}°C · pH ${c.ph} · GH ${c.gh} · DO ${c.dissolvedO2}mg/L`,
@@ -1457,7 +1460,7 @@
       LINE,
       `🐟 ${L('생물', 'Livestock', '生体')}`,
       stockLines
-    ].join('\n');
+    ].filter(Boolean).join('\n');
   }
 
   function bindEvents() {
@@ -1547,13 +1550,22 @@
       const gb = e.target.closest('[data-preset-group]');
       const cb = e.target.closest('[data-ps-combo]');
       if (cb) { const w = cb.parentElement, o = !w.classList.contains('open'); w.classList.toggle('open', o); cb.setAttribute('aria-expanded', String(o)); return; }
-      if (gb) { SJ.presetGroup = gb.dataset.presetGroup; SJ.presetSize = 'all'; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
+      if (e.target.closest('[data-preset-clear-q]')) { SJ.presetQuery = ''; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); document.getElementById('psSearch')?.focus(); return; }
+      if (gb) { SJ.presetGroup = gb.dataset.presetGroup; SJ.presetQuery = ''; SJ.presetSize = 'all'; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
       { const w = document.querySelector('#presetBody .ps-groups.open'); if (w) { w.classList.remove('open'); w.querySelector('[data-ps-combo]')?.setAttribute('aria-expanded', 'false'); } }
       const szb = e.target.closest('[data-preset-size]');
       if (szb) { SJ.presetSize = szb.dataset.presetSize; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
       const lvb = e.target.closest('[data-preset-level]');
       if (lvb) { SJ.presetLevel = Number(lvb.dataset.presetLevel); document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
       if (e.target.closest('[data-preset-close]')) document.getElementById('presetModal').classList.remove('open');
+    });
+    document.getElementById('presetModal').addEventListener('input', (e) => {
+      if (e.target.id !== 'psSearch') return;
+      SJ.presetQuery = e.target.value;
+      document.getElementById('presetBody').innerHTML = renderPresetModalHTML();
+      drawAllThumbnails();
+      const inp = document.getElementById('psSearch');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} }
     });
     document.getElementById('presetModal').addEventListener('change', (e) => {
       const sel = e.target.closest('[data-preset-size-sel]');
@@ -3100,11 +3112,13 @@
   }
 
   function initScrollHelpers() {
-    // Global top-right ✕ button close handler for every modal backdrop
+    // Global top-right ✕ button & unified backdrop-click close handler for every modal
     document.addEventListener('click', (e) => {
       const btn = e.target.closest?.('[data-modal-close]');
-      if (!btn) return;
-      btn.closest?.('.modal-backdrop')?.classList.remove('open');
+      if (btn) { btn.closest?.('.modal-backdrop')?.classList.remove('open'); return; }
+      if (e.target?.classList?.contains('modal-backdrop') && e.target.id !== 'cropModal') {
+        e.target.classList.remove('open');
+      }
     });
 
     const smoothTo = (el, top) => {
@@ -3200,8 +3214,27 @@
     window.addEventListener('scroll', syncScrollFabs, { passive: true });
     window.addEventListener('resize', syncScrollFabs, { passive: true });
     document.addEventListener('click', () => setTimeout(syncScrollFabs, 60));
+    // Reset modal scroll position to top whenever any modal backdrop transitions to .open
+    if (typeof MutationObserver === 'function') {
+      try {
+        Array.from(document.querySelectorAll?.('.modal-backdrop') || []).forEach(bd => {
+          let wasOpen = bd.classList.contains('open');
+          const mo = new MutationObserver(() => {
+            const isOpen = bd.classList.contains('open');
+            if (isOpen && !wasOpen) {
+              const card = bd.querySelector?.('.modal-card');
+              if (card) card.scrollTop = 0;
+              setTimeout(syncScrollFabs, 40);
+            }
+            wasOpen = isOpen;
+          });
+          mo.observe(bd, { attributes: true, attributeFilter: ['class'] });
+        });
+      } catch (_) {}
+    }
     syncScrollFabs();
     SJ.syncScrollFabs = syncScrollFabs;
+    SJ.buildSummaryText = buildSummaryText;
   }
 
   window.addEventListener('load', () => {
