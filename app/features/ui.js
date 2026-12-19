@@ -2330,6 +2330,16 @@
     document.getElementById('previewBar').addEventListener('click', (e) => {
       const b = e.target.closest('[data-pv-days]');
       if (b) { state.previewDays = Number(b.dataset.pvDays); renderPreviewBar(); return; }
+      const go = e.target.closest('[data-pv-go]');
+      if (go) {
+        const dest = go.dataset.pvGo;
+        document.getElementById('previewBar').hidden = true; state.previewDays = 0;
+        if (dest === 'light') { openShop('layout', 'gear'); state.gearStep = 'light'; renderControlTab(); }
+        else if (dest === 'co2') { openShop('layout', 'gear'); state.gearStep = 'co2'; renderControlTab(); }
+        else if (dest === 'tank') { openShop('layout', 'tank'); }
+        updateAllDisplays();
+        return;
+      }
       if (e.target.closest('[data-pv-close]')) { document.getElementById('previewBar').hidden = true; state.previewDays = 0; updateAllDisplays(); }
     });
 
@@ -3273,9 +3283,18 @@
       lines.push(`🐟 ${L(`수용률 지금 ${now}%`, `Stocking now ${now}%`, `収容率 今 ${now}%`)}${d ? ` → ${then}%` : ''} · ${L(`다 자라면 ${adult}%`, `full-grown ${adult}%`, `成長後 ${adult}%`)}${adult > 100 ? ' ⚠️' : ''}`);
     }
     if (!plants && !lines.length) lines.push(L('수초나 생물을 넣으면 자라는 모습을 미리 볼 수 있어요.', 'Add plants or livestock to see how they grow.', '水草や生体を入れると育つ様子を確認できます。'));
+    const pvActs = [];
+    if (slow > 0) {
+      pvActs.push(`<button type="button" class="btn btn-sm btn-teal" data-pv-go="light">💡 ${L('조명 밝기·등급 조정 ›', 'Adjust lighting ›', '照明を調整 ›')}</button>`);
+      pvActs.push(`<button type="button" class="btn btn-sm" data-pv-go="co2">🫧 ${L('CO₂·액비 확인 ›', 'Check CO₂ & fert ›', 'CO₂・液肥を確認 ›')}</button>`);
+    }
+    if ((state.computed?.stockingPctAdult || 0) > 100) {
+      pvActs.push(`<button type="button" class="btn btn-sm" data-pv-go="tank">📏 ${L('수조 크기 키우기 ›', 'Check larger tank ›', '大きい水槽を見る ›')}</button>`);
+    }
     bar.innerHTML = `<div class="photo-bar-head"><b>📅 ${L('미래 미리보기', 'Future preview', '未来プレビュー')}${d ? ` · ${steps.find(x => x[0] === d)?.[1]} ${L('후', 'later', '後')}` : ''}</b><button type="button" class="sel-btn" data-pv-close="1" aria-label="close">✕</button></div>
       <div class="pv-steps">${steps.map(([n, lb]) => `<button type="button" data-pv-days="${n}" class="${n === d ? 'on' : ''}">${lb}</button>`).join('')}</div>
       <div class="pv-sum">${lines.join('<br>')}</div>
+      ${pvActs.length ? `<div class="tl-foot-links" style="margin:6px 0 4px;">${pvActs.join('')}</div>` : ''}
       <div class="pv-note">${L('지금의 조명·CO₂·비료를 그대로 둘 때의 추정이에요. 미리보기는 실제 어항을 바꾸지 않아요.', 'An estimate with the current light, CO₂ and fertiliser. Previewing does not change your tank.', '今の照明・CO₂・肥料のままの場合の推定です。プレビューは実際の水槽を変えません。')}</div>`;
   }
 

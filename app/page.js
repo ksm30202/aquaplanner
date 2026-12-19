@@ -177,15 +177,45 @@
     apply();
   })();
 
-  // 5. Species & plant guide (guide.html): quick condition filter chips synced with pagination
+  // 5. Species & plant guide (guide.html): quick condition filter chips, Korean choseong search, reset & simulator try-in-tank links
   (function () {
     var tools = document.getElementById('guideTools');
-    if (!tools || !document.getElementById('guideList')) return;
+    var listEl = document.getElementById('guideList');
+    if (!tools || !listEl) return;
     var lg = (document.documentElement.lang || 'ko').slice(0, 2);
+    var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+    var toCho = function (s) {
+      var out = '';
+      for (var i = 0; i < s.length; i++) {
+        var code = s.charCodeAt(i);
+        out += (code >= 0xAC00 && code <= 0xD7A3) ? CHO[Math.floor((code - 0xAC00) / 588)] : s[i];
+      }
+      return out;
+    };
+    var tryLabel = ({
+      ko: '🧪 내 어항에서 합사 확인 →',
+      en: '🧪 Check compatibility in simulator →',
+      ja: '🧪 シミュレーターで混泳チェック →'
+    })[lg] || '🧪 Try in simulator →';
+    var ALGAE_RE = /^(tr_otocinclus|tr_ancistrus|tr_clown_pleco|tr_hillstream|tr_sae|sh_amano|sh_cherry|sh_yellow|sh_blue_velvet|sh_crs|sh_blue_bolt|sh_kr_shrimp|sh_nerite|sh_horn_snail|sh_apple_snail|sh_ramshorn|sh_kr_snail|sh_kr_mud_snail)$/;
+
+    listEl.querySelectorAll('.g').forEach(function (c) {
+      var dq = c.dataset.q || '';
+      if (dq) c.dataset.q = dq + ' ' + toCho(dq).replace(/\s+/g, '');
+      var cat = c.dataset.cat || '';
+      if (c.id && cat !== 'plant' && cat !== 'hardscape' && !c.querySelector('.guide-try-lnk')) {
+        var a = document.createElement('a');
+        a.className = 'guide-try-lnk';
+        a.href = 'index.html?fish=' + encodeURIComponent(c.id);
+        a.textContent = tryLabel;
+        c.appendChild(a);
+      }
+    });
+
     var chips = ({
-      ko: [['nano', '🫧 소형 (≤4cm)'], ['cool', '❄️ 저온·무히터'], ['school', '🐟 군영 어종'], ['noco2', '🌱 CO₂ 불필요'], ['epiphyte', '🪨 활착 수초']],
-      en: [['nano', '🫧 Nano (≤4cm)'], ['cool', '❄️ Cool water'], ['school', '🐟 Schooling'], ['noco2', '🌱 No CO₂ needed'], ['epiphyte', '🪨 Epiphyte']],
-      ja: [['nano', '🫧 小型 (≤4cm)'], ['cool', '❄️ 低水温OK'], ['school', '🐟 群泳魚'], ['noco2', '🌱 CO₂不要'], ['epiphyte', '🪨 活着水草']]
+      ko: [['nano', '🫧 소형 (≤4cm)'], ['cool', '❄️ 저온·무히터'], ['school', '🐟 군영 어종'], ['algae', '🧹 이끼 청소'], ['noco2', '🌱 CO₂ 불필요'], ['epiphyte', '🪨 활착 수초']],
+      en: [['nano', '🫧 Nano (≤4cm)'], ['cool', '❄️ Cool water'], ['school', '🐟 Schooling'], ['algae', '🧹 Algae eaters'], ['noco2', '🌱 No CO₂ needed'], ['epiphyte', '🪨 Epiphyte']],
+      ja: [['nano', '🫧 小型 (≤4cm)'], ['cool', '❄️ 低水温OK'], ['school', '🐟 群泳魚'], ['algae', '🧹 コケ取り'], ['noco2', '🌱 CO₂不要'], ['epiphyte', '🪨 活着水草']]
     })[lg] || [];
     if (!chips.length) return;
     var active = '';
@@ -205,6 +235,9 @@
       if (active === 'school') {
         return /무리 생활|Schooling|群れで生活/.test(txt);
       }
+      if (active === 'algae') {
+        return ALGAE_RE.test(c.id || '');
+      }
       if (active === 'noco2') {
         return cat === 'plant' && /불필요|Not needed|不要/.test(txt) && !/필수|Required|必須/.test(txt);
       }
@@ -213,12 +246,23 @@
       }
       return true;
     };
+    var resetLbl = ({ ko: '↺ 초기화', en: '↺ Reset', ja: '↺ リセット' })[lg] || '↺ Reset';
     var row = document.createElement('div');
     row.className = 'gcond';
-    row.innerHTML = chips.map(function (x) { return '<button type="button" class="gc-chip" data-gcond="' + x[0] + '">' + x[1] + '</button>'; }).join('');
+    row.innerHTML = chips.map(function (x) { return '<button type="button" class="gc-chip" data-gcond="' + x[0] + '">' + x[1] + '</button>'; }).join('')
+      + '<button type="button" class="gc-chip gc-reset" data-greset="1">' + resetLbl + '</button>';
     var search = document.getElementById('gSearch');
     tools.insertBefore(row, search || tools.firstChild);
     row.addEventListener('click', function (e) {
+      if (e.target.closest('[data-greset]')) {
+        active = '';
+        row.querySelectorAll('[data-gcond]').forEach(function (x) { x.classList.remove('on'); });
+        if (search && search.value) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); }
+        var allTab = document.querySelector('.gt[data-cat="all"]');
+        if (allTab && !allTab.classList.contains('on')) allTab.click();
+        else if (typeof window.__guideRefresh === 'function') window.__guideRefresh();
+        return;
+      }
       var b = e.target.closest('[data-gcond]'); if (!b) return;
       active = (active === b.dataset.gcond) ? '' : b.dataset.gcond;
       row.querySelectorAll('[data-gcond]').forEach(function (x) { x.classList.toggle('on', x.dataset.gcond === active); });

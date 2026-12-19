@@ -1244,3 +1244,40 @@ test('User-perspective UX polish (r300): articles tap-water category & choseong 
 
   assert.equal(errors.length, 0, `Unexpected errors in r300 test: ${JSON.stringify(errors)}`);
 });
+
+test('User-perspective UX polish (r301): guide.html simulator try links & choseong/algae/reset filters, Tank water-level & load summary, Substrate list link & PreviewBar actionable links', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. app/page.js injects simulator try links, choseong indexing, algae chip & reset button on guide.html
+  const pageJs = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8');
+  assert.ok(pageJs.includes('guide-try-lnk') && pageJs.includes('index.html?fish='), 'app/page.js should attach ?fish=<id> try links to guide cards');
+  assert.ok(pageJs.includes('ALGAE_RE') && pageJs.includes('data-greset="1"'), 'app/page.js should add algae chip & filter reset button on guide.html');
+
+  // 2. Tank tab exposes water-level slider (rngWaterLevel) & filled weight summary shortcut
+  SJ.applySetupPreset('beginner', true);
+  SJ.openShop('layout', 'tank');
+  const tankHtml = doc.getElementById('tabContent').innerHTML;
+  assert.ok(tankHtml.includes('id="rngWaterLevel"') && tankHtml.includes('data-tools-open="weight"'), 'Tank tab should expose water-level slider & filled weight summary link');
+  doc.getElementById('tabContent').dispatchEvent({ type: 'input', target: { id: 'rngWaterLevel', value: '85' } });
+  assert.equal(SJ.state.waterLevel, 0.85, 'Dragging rngWaterLevel should update state.waterLevel cleanly');
+
+  // 3. Substrate tab calculator links straight to Shopping List
+  SJ.openShop('layout', 'substrate');
+  assert.ok(doc.getElementById('tabContent').innerHTML.includes('data-list-open="1"'), 'Substrate calculator should link directly to Shopping List');
+  SJ.goHome();
+
+  // 4. Preview Bar shows actionable jump buttons when plants are light-starved or adult stocking >100%
+  SJ.state.lightId = 'off';
+  SJ.state.stockCounts.tr_neon = 90;
+  SJ.recalcAndRenderAll(false);
+  SJ.openCarePanel('previewBar');
+  const pv = doc.getElementById('previewBar');
+  assert.ok(pv.innerHTML.includes('data-pv-go="light"') && pv.innerHTML.includes('data-pv-go="tank"'), 'Preview Bar should display lighting & tank-size action buttons when warnings exist');
+  pv.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-pv-go]' ? { dataset: { pvGo: 'light' } } : null } });
+  assert.equal(pv.hidden, true, 'Preview action click should close previewBar');
+  assert.equal(SJ.state.mainTab, 'gear', 'Preview light jump should open Gear tab');
+  assert.equal(SJ.state.gearStep, 'light', 'Preview light jump should focus Light gear step');
+
+  assert.equal(errors.length, 0, `Unexpected errors in r301 test: ${JSON.stringify(errors)}`);
+});

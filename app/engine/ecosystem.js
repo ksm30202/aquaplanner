@@ -1638,6 +1638,12 @@
             <div class="field"><label>${isEn ? 'Height (cm)' : (isJa ? '高さ (cm)' : '높이 (cm)')}</label><input id="inpCustomH" type="number" min="20" max="100" value="${dims.h}"></div>
           </div>
         ` : ''}
+        <div class="section-label" style="font-size:11.5px;margin-top:10px;">
+          <span>💧 ${L('수위 (물 채우는 높이 · 점프 방지 / 거북이항 조절)', 'Water level (jump guard / turtle tanks)', '水位（飛び出し防止・カメ水槽調整）')}</span>
+          <span id="txtWaterLevel">${Math.round((state.waterLevel ?? 1) * 100)}%</span>
+        </div>
+        <input id="rngWaterLevel" type="range" min="40" max="100" step="5" value="${Math.round((state.waterLevel ?? 1) * 100)}" aria-label="${L('수위', 'Water level', '水位')}">
+        ${typeof SJ.calcTankWeight === 'function' ? (() => { const wt = SJ.calcTankWeight(); return `<div class="shop-summary" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;"><span>⚖️ ${L('만수 시 예상 총 무게', 'Est. filled weight', '満水時の予想総重量')}: <b>${fmtKg(wt.totalKg)}</b></span><button type="button" class="btn btn-sm" data-tools-open="weight">${L('하중·받침대 확인 ›', 'Check load safety ›', '耐荷重チェック ›')}</button></div>`; })() : ''}
       </div>`;
   }
 
@@ -2985,7 +2991,7 @@
         ${c.moundCm > 0 ? `<div style="grid-column:1/-1"><span>${L('둔덕·지형 (위 부피에 포함)', 'Mound / terrain (included above)', '盛り土・地形（上の体積に含む）')}</span><b>${subShapeLabel(state.substrateShape).split(' (')[0]} · ${L('평균', 'avg', '平均')} +${fmt(c.moundCm)} cm</b></div>` : ''}
         <div><span>${L('여유 10% 포함', 'With 10% extra', '余裕10%込み')}</span><b>${fmt(c.needL)} L · ${L('약', '≈', '約')} ${fmt(c.kg)} kg</b></div>
       </div>
-      <div class="sub-calc-buy">🛒 ${L('구매 추천', 'Suggested bags', '購入の目安')}: <b>${planTxt}</b></div>
+      <div class="sub-calc-buy" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>🛒 ${L('구매 추천', 'Suggested bags', '購入の目安')}: <b>${planTxt}</b></span><button type="button" class="btn btn-sm" data-list-open="1">${L('준비물 목록 보기 ›', 'Shopping list ›', '購入リスト ›')}</button></div>
       ${notes.map(([lv, tx]) => `<div class="compat-reason ${lv}">• ${tx}</div>`).join('')}
       <div class="sub-calc-note">${L('※ 외부 치수 기준이라 유리 두께만큼 조금 넉넉하게 계산돼요. 무게는 제품마다 다를 수 있는 일반적인 비중으로 추정했습니다.', '※ Based on outer dimensions, so it errs slightly high. Weight uses a typical density and varies by product.', '※ 外寸基準のためガラス厚分やや多めに計算されます。重さは一般的な比重による目安で、製品により異なります。')}</div>
     </div>`;
