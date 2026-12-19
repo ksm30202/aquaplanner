@@ -2258,3 +2258,29 @@ body.sel-docked .sel-dock:not(.top) ~ .toast { bottom: calc(var(--sel-h, 90px) +
 :root[data-theme="light"] .tl-form-row input, :root[data-theme="light"] .tl-form-row select { background: #ffffff; color: #0f172a; }
 :root[data-theme="light"] .tl-warn-line { color: #92400e; }
 
+/* Multi-tank slots & enhanced care notebook */
+.slot-new { display: flex; gap: 6px; margin-bottom: 10px; }
+.slot-new input { flex: 1 1 auto; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; }
+.slot-list { display: flex; flex-direction: column; gap: 8px; max-height: 54vh; overflow-y: auto; }
+.slot-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border); background: rgba(15, 26, 48, 0.72); }
+.slot-card.active { border-color: var(--teal); box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35); }
+.slot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.slot-name { font-weight: 800; font-size: 13.5px; color: var(--text); }
+.slot-badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(45, 212, 191, 0.18); color: #5eead4; border: 1px solid rgba(45, 212, 191, 0.45); }
+.slot-meta { font-size: 11.5px; color: var(--muted); }
+.slot-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.slot-empty { text-align: center; padding: 18px 10px; font-size: 12.5px; color: var(--muted); border: 1px dashed var(--border); border-radius: 10px; }
+.care-water-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+.care-water-grid input { width: 100%; min-width: 0; padding: 5px 7px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font: inherit; font-size: 12px; }
+.care-spark-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; margin: 8px 0; }
+.care-spark { padding: 6px 8px; border-radius: 9px; border: 1px solid var(--border); background: rgba(15, 26, 48, 0.55); }
+.care-spark-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.care-spark-head b { color: var(--text); }
+.care-spark svg { width: 100%; height: 28px; display: block; overflow: visible; }
+.care-ics-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 11.5px; color: var(--muted); }
+:root[data-theme="light"] .slot-card { background: #f8fafc; }
+:root[data-theme="light"] .slot-badge { background: rgba(15, 118, 110, 0.12); color: #0f766e; border-color: rgba(15, 118, 110, 0.35); }
+:root[data-theme="light"] .slot-new input, :root[data-theme="light"] .care-water-grid input { background: #ffffff; color: #0f172a; }
+:root[data-theme="light"] .care-spark { background: #f8fafc; }
+
+

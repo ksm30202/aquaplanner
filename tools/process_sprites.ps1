@@ -230,5 +230,9 @@ if (-not ('SpriteProcessor' -as [type])) {
   Add-Type -TypeDefinition $code -ReferencedAssemblies System.Drawing
 }
 $res = [SpriteProcessor]::Process($InputPath, $OutputPath, $Mode, $MaxLong)
+$optScript = Join-Path $PSScriptRoot 'optimize_png.mjs'
+if (Test-Path $optScript) {
+  $null = & node $optScript $OutputPath 2>$null
+}
 $kb = [Math]::Round((Get-Item $OutputPath).Length / 1024.0, 1)
 Write-Output "OK $(Split-Path $OutputPath -Leaf): $res ($kb KB)"

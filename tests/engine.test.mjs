@@ -228,3 +228,58 @@ test('Plant S/M/L sizing preserves clump width on S stems and caps L foreground 
   assert.equal(hgL.w, 11.6, 'L foreground plant width spreads to 1.45x');
   assert.ok(hgL.h <= hgM.h * 1.2, `L foreground height should stay compact (${hgL.h}cm vs M ${hgM.h}cm)`);
 });
+
+test('Multi-tank slots save, auto-preserve on switch, duplicate, delete, and round-trip via JSON backup', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('starter', true);
+  const s1 = SJ.saveToSlot('45cm 입문항');
+  assert.ok(s1 && s1.id);
+  SJ.applySetupPreset('beginner', true);
+  const s2 = SJ.saveToSlot('60cm 수초항');
+  assert.ok(s2 && s2.id);
+  assert.equal(SJ.slotsLoad().slots.length, 2);
+
+  // Modify active s2 (60cm) then switch to s1 (45cm) -> s2 edits must be preserved
+  SJ.state.lightBrightness = 88;
+  assert.equal(SJ.switchToSlot(s1.id), true);
+  assert.equal(SJ.state.tankPresetId, 'tank45');
+  assert.equal(SJ.slotsLoad().slots.find(x => x.id === s2.id).data.lightBrightness, 88);
+
+  // Duplicate & backup round-trip
+  const dup = SJ.duplicateSlot(s1.id);
+  assert.ok(dup);
+  assert.equal(SJ.slotsLoad().slots.length, 3);
+  const payload = SJ.buildBackupPayload();
+  assert.equal(SJ.slotsDataOk(payload.slots), true);
+  assert.equal(payload.slots.slots.length, 3);
+
+  // Clear slots and restore from backup
+  SJ.deleteSlot(dup.id);
+  SJ.deleteSlot(s2.id);
+  assert.equal(SJ.slotsLoad().slots.length, 1);
+  assert.equal(SJ.importBackupText(JSON.stringify(payload)), true);
+  assert.equal(SJ.slotsLoad().slots.length, 3);
+});
+
+test('Enhanced care notebook validates numeric water tests, generates RFC 5545 .ics calendar, and builds spec card', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const care = {
+    log: [
+      { d: '2026-12-18', k: 'wc' },
+      { d: '2026-12-17', k: 'fert' },
+      { d: '2026-12-16', k: 'note', ph: 6.8, no3: 10, tds: 180, temp: 25.0, v: '수질 양호' }
+    ],
+    every: { wc: 7, filter: 30, fert: 3, trim: 14 }
+  };
+  assert.equal(SJ.careDataOk(care), true);
+  const ics = SJ.buildCareIcs(care);
+  assert.match(ics, /BEGIN:VCALENDAR/);
+  assert.match(ics, /BEGIN:VEVENT/);
+  assert.match(ics, /RRULE:FREQ=DAILY;INTERVAL=7/);
+  assert.match(ics, /RRULE:FREQ=DAILY;INTERVAL=30/);
+  assert.match(ics, /END:VCALENDAR/);
+
+  SJ.applySetupPreset('beginner', true);
+  const card = SJ.buildShareImage();
+  assert.ok(card && card.width === 1080 && card.height > 700, 'Spec card should render 1080px tall summary card');
+});

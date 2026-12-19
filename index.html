@@ -43,7 +43,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { home: '', shop: '' };
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r268" />
+  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r269" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -217,6 +217,7 @@
           </span>
         </div>
         <div class="header-actions">
+          <button id="btnTankSlots" class="btn btn-teal btn-sm" type="button">🐠 내 어항</button>
           <button id="btnSaveLocal" class="btn btn-teal btn-sm" type="button">💾 저장</button>
           <button id="btnLoadLocal" class="btn btn-sm" type="button">📂 불러오기</button>
           <button id="btnBackupOut" class="btn btn-sm bk-btn" type="button" title="백업 파일로 저장" aria-label="백업 파일로 저장">📤<span class="bk-txt"> 백업 저장</span></button>
@@ -416,7 +417,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r268</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r269</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -430,7 +431,7 @@
   </footer>
 
   <!-- Item Detail Modal -->
-  <div id="detailModal" class="modal-backdrop">
+  <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;">
         <span id="detailModalTitle">상세 정보</span>
@@ -441,7 +442,7 @@
   </div>
 
   <!-- Photo check modal -->
-  <div id="photoModal" class="modal-backdrop">
+  <div id="photoModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;">
         <span id="photoModalTitle">📷 사진으로 레이아웃</span>
@@ -452,7 +453,7 @@
   </div>
 
   <!-- Photo guide (shown before choosing a file) -->
-  <div id="photoGuideModal" class="modal-backdrop">
+  <div id="photoGuideModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;"><span id="photoGuideTitle">📷 사진으로 레이아웃 만들기</span></div>
       <div id="photoGuideBody"></div>
@@ -460,7 +461,7 @@
   </div>
 
   <!-- Tank-area picker for photo analysis -->
-  <div id="cropModal" class="modal-backdrop">
+  <div id="cropModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;"><span id="cropTitle">📐 사진에서 수조 영역 지정</span></div>
       <p id="cropHint" class="crop-hint"></p>
@@ -473,13 +474,13 @@
       </div>
     </div>
   </div>
-  <div id="presetModal" class="modal-backdrop">
+  <div id="presetModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;"><span id="presetTitle">🎯 경험별 추천 세팅</span></div>
       <div id="presetBody"></div>
     </div>
   </div>
-  <div id="findModal" class="modal-backdrop">
+  <div id="findModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;"><span id="findTitle">🎣 채집한 물고기 찾기</span></div>
       <div id="findBody"></div>
@@ -488,7 +489,7 @@
   <div id="paSheet" class="pa-sheet" hidden></div>
 
   <!-- Summary Modal -->
-  <div id="summaryModal" class="modal-backdrop">
+  <div id="summaryModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;">
         <span id="txtSummaryModalTitle">📋 현재 어항 세팅 요약 & 월간 유지비 리포트</span>
@@ -502,7 +503,7 @@
   </div>
 
   <!-- Auto-save confirmation -->
-  <div id="autoSaveModal" class="modal-backdrop">
+  <div id="autoSaveModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;"><span id="txtAutoSaveTitle">⟳ 자동 저장 켜기</span></div>
       <div id="autoSaveBody"></div>
@@ -510,6 +511,17 @@
         <button id="btnAutoSaveCancel" class="btn btn-sm" type="button">취소</button>
         <button id="btnAutoSaveOn" class="btn btn-teal btn-sm" type="button">켜기</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Multi-tank Slots Modal -->
+  <div id="slotsModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-title" style="margin-bottom:0;">
+        <span id="txtSlotsTitle">🐠 내 어항 슬롯</span>
+        <button type="button" class="btn btn-sm" data-slots-close="1">✕</button>
+      </div>
+      <div id="slotsBody"></div>
     </div>
   </div>
 
@@ -529,7 +541,7 @@
   </div>
 
   <!-- 🔗 share a setup as a link / open a shared link -->
-  <div id="listModal" class="modal-backdrop">
+  <div id="listModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;"><span id="txtListTitle">🛒 준비물 목록</span></div>
       <div id="listBody"></div>
@@ -537,7 +549,7 @@
     </div>
   </div>
 
-  <div id="shareModal" class="modal-backdrop">
+  <div id="shareModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;"><span id="txtShareTitle">🔗 세팅 공유</span></div>
       <div id="shareBody"></div>
@@ -546,7 +558,7 @@
   </div>
 
   <!-- Fishkeeper Toolkit Modal (tankmate recommender · weight/load · dosing/temp/TDS · emergency troubleshooter) -->
-  <div id="toolsModal" class="modal-backdrop">
+  <div id="toolsModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card wide">
       <div class="card-title" style="margin-bottom:0;"><span id="txtToolsTitle">🧰 실전 물생활 계산기 · 합사 추천 · 응급 진단</span><button type="button" class="btn btn-sm" data-tools-close="1">✕</button></div>
       <div id="toolsTabs" class="tl-tabs"></div>
@@ -556,7 +568,7 @@
   </div>
 
   <!-- Tank Detail Modal (opened from the 📐 button on the tank) -->
-  <div id="tankInfoModal" class="modal-backdrop">
+  <div id="tankInfoModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card wide">
       <div class="card-title" style="margin-bottom:0;">
         <span id="txtTankInfoTitle">📐 어항 상세 정보</span>
@@ -618,20 +630,20 @@
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast"></div>
 
-  <script defer src="app/error-guard.js?v=2026.12.02-r268"></script>
-  <script defer src="app/namespace.js?v=2026.12.02-r268"></script>
-  <script defer src="app/data/i18n.js?v=2026.12.02-r268"></script>
-  <script defer src="app/data/equipment.js?v=2026.12.02-r268"></script>
-  <script defer src="app/data/life.js?v=2026.12.02-r268"></script>
-  <script defer src="app/data/presets.js?v=2026.12.02-r268"></script>
-  <script defer src="app/data/coupang.js?v=2026.12.02-r268"></script>
-  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r268"></script>
-  <script defer src="app/engine/simulation.js?v=2026.12.02-r268"></script>
-  <script defer src="app/render/artwork.js?v=2026.12.02-r268"></script>
-  <script defer src="app/render/tank.js?v=2026.12.02-r268"></script>
-  <script defer src="app/features/presets.js?v=2026.12.02-r268"></script>
-  <script defer src="app/features/photo.js?v=2026.12.02-r268"></script>
-  <script defer src="app/features/tools.js?v=2026.12.02-r268"></script>
-  <script defer src="app/features/ui.js?v=2026.12.02-r268"></script>
+  <script defer src="app/error-guard.js?v=2026.12.02-r269"></script>
+  <script defer src="app/namespace.js?v=2026.12.02-r269"></script>
+  <script defer src="app/data/i18n.js?v=2026.12.02-r269"></script>
+  <script defer src="app/data/equipment.js?v=2026.12.02-r269"></script>
+  <script defer src="app/data/life.js?v=2026.12.02-r269"></script>
+  <script defer src="app/data/presets.js?v=2026.12.02-r269"></script>
+  <script defer src="app/data/coupang.js?v=2026.12.02-r269"></script>
+  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r269"></script>
+  <script defer src="app/engine/simulation.js?v=2026.12.02-r269"></script>
+  <script defer src="app/render/artwork.js?v=2026.12.02-r269"></script>
+  <script defer src="app/render/tank.js?v=2026.12.02-r269"></script>
+  <script defer src="app/features/presets.js?v=2026.12.02-r269"></script>
+  <script defer src="app/features/photo.js?v=2026.12.02-r269"></script>
+  <script defer src="app/features/tools.js?v=2026.12.02-r269"></script>
+  <script defer src="app/features/ui.js?v=2026.12.02-r269"></script>
 </body>
 </html>
