@@ -343,3 +343,57 @@ test('Design Studio refinement (r278): monochrome SVG chrome icons, ambient tank
   assert.equal(doc.body.classList.contains('tank-lit'), !!SJ.state.computed.isLightActuallyOn, 'body.tank-lit should track actual tank light state');
   assert.deepEqual(errors, []);
 });
+
+test('Full QA audit regressions (r281): share XSS/clamping, single-layer Escape, egg-laying medaka/flagfish, SVG backup icons, focus-visible CSS', async () => {
+  const { window: win, SJ, errors, docListeners } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Share summary blocks XSS in customW/D/H and applySharePayload clamps extreme values
+  SJ.openImportModal({ tankPresetId: 'custom', customW: '<img src=x onerror=alert(1)>', customD: 30, customH: 36, p: [], h: [], stockCounts: {} });
+  const shHtml = doc.getElementById('shareBody').innerHTML;
+  assert.ok(!shHtml.includes('<img src=x'), 'shareSummary must not inject unescaped custom dimensions');
+  SJ.applySharePayload({ tankPresetId: 'custom', customW: -500, customD: 9999, customH: 'bad', substrateDepthCm: 999, lightBrightness: -20, roomTemp: 100, h: [['dw_branch', 'XL', -5, 50]], p: [], stockCounts: {} });
+  assert.equal(SJ.state.customW, 15);
+  assert.equal(SJ.state.customD, 120);
+  assert.equal(SJ.state.customH, 36);
+  assert.equal(SJ.state.substrateDepthCm, 15);
+  assert.equal(SJ.state.lightBrightness, 0);
+  assert.equal(SJ.state.hardscapeItems[0].size, 'M');
+  assert.equal(await SJ.decodeShare(''), null);
+
+  // 2. Single-layer Escape cascade: reportSheet stays open when Escape dismisses modal above it
+  const reportSheet = doc.getElementById('reportSheet');
+  const detailModal = doc.getElementById('detailModal');
+  reportSheet.hidden = false;
+  SJ.openDetailModal('fish', 'tr_neon');
+  assert.ok(detailModal.classList.contains('open'));
+  const origQsa = doc.querySelectorAll;
+  detailModal.addEventListener('click', (ev) => { if (ev.target === detailModal) detailModal.classList.remove('open'); });
+  doc.querySelectorAll = (sel) => sel === '.modal-backdrop.open' ? (detailModal.classList.contains('open') ? [detailModal] : []) : origQsa(sel);
+  const fireEsc = () => (docListeners.get('keydown') || []).forEach(fn => fn({ key: 'Escape', preventDefault() {} }));
+  fireEsc();
+  assert.equal(detailModal.classList.contains('open'), false, 'First Escape should close top modal');
+  assert.equal(reportSheet.hidden, false, 'Escape dismissing a modal must not simultaneously close underlying reportSheet');
+  fireEsc();
+  assert.equal(reportSheet.hidden, true, 'Second Escape should close reportSheet');
+  doc.querySelectorAll = origQsa;
+
+  // 3. Biological accuracy: Japanese Medaka & American Flagfish are egg-layers (scatter), not livebearers
+  const jpMedaka = SJ.SPECIES.find(s => s.id === 'wn_jp_medaka_youkihi');
+  const usFlag = SJ.SPECIES.find(s => s.id === 'wn_us_flagfish');
+  assert.equal(SJ.breedRule(jpMedaka).mode, 'scatter', 'Japanese Medaka must be egg scatterer, not livebearer');
+  assert.equal(SJ.breedRule(usFlag).mode, 'scatter', 'American Flagfish must be egg scatterer, not livebearer');
+
+  // 4. Unified header monochrome SVG icons include backup/restore buttons & global :focus-visible exists
+  assert.ok(doc.getElementById('btnBackupOut').innerHTML.includes('sj-ic'), 'Backup button should use SVG icon');
+  assert.ok(doc.getElementById('btnBackupIn').innerHTML.includes('sj-ic'), 'Restore button should use SVG icon');
+  const css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.ok(css.includes('button:focus-visible'), 'Global keyboard focus-visible outline should exist in styles.css');
+
+  // 5. EN calculator shows Fahrenheit & gallons
+  const enApp = bootAppInVm({ lang: 'en' });
+  enApp.SJ.openToolsModal('calc');
+  assert.ok(enApp.window.document.getElementById('tlWcOut').innerHTML.includes('°F'), 'EN water change temp calc should display °F');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(enApp.errors, []);
+});

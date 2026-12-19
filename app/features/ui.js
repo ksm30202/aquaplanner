@@ -29,7 +29,9 @@
     up: '<path d="m18 15-6-6-6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
     book: '<path d="M4 5a2 2 0 0 1 2-2h12v17H6a2 2 0 0 1-2-2V5Z"/><path d="M4 17a2 2 0 0 1 2-2h12"/>',
-    info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>'
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+    download: '<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+    upload: '<path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'
   };
   function ic(name) {
     return `<svg class="sj-ic" viewBox="0 0 24 24" aria-hidden="true">${IC_PATH[name] || ''}</svg>`;
@@ -48,8 +50,8 @@
     document.getElementById('btnSaveLocal').innerHTML = `${ic('save')}<span>${L('저장', 'Save', '保存')}</span>`;
     document.getElementById('btnLoadLocal').innerHTML = `${ic('folder')}<span>${L('불러오기', 'Load', '読込')}</span>`;
     // wider screens: just the icon (the name shows on hover); the phone ☰ menu shows the words too
-    document.getElementById('btnBackupOut').innerHTML = `📤<span class="bk-txt"> ${L('백업 저장', 'Backup', 'バックアップ')}</span>`;
-    document.getElementById('btnBackupIn').innerHTML = `📥<span class="bk-txt"> ${L('백업 열기', 'Restore', '復元')}</span>`;
+    document.getElementById('btnBackupOut').innerHTML = `${ic('download')}<span class="bk-txt"> ${L('백업 저장', 'Backup', 'バックアップ')}</span>`;
+    document.getElementById('btnBackupIn').innerHTML = `${ic('upload')}<span class="bk-txt"> ${L('백업 열기', 'Restore', '復元')}</span>`;
     document.getElementById('lnkBackupOut').textContent = L('📤 백업 저장', '📤 Backup', '📤 バックアップ');
     document.getElementById('lnkBackupIn').textContent = L('📥 백업 열기', '📥 Restore', '📥 復元');
     ['btnBackupOut', 'btnBackupIn'].forEach((id, i) => { const t = i ? L('백업 파일 열기', 'Open a backup file', 'バックアップファイルを開く') : L('백업 파일로 저장', 'Save a backup file', 'バックアップファイルを保存'); const e = document.getElementById(id); e.title = t; e.setAttribute('aria-label', t); });
@@ -1453,13 +1455,19 @@
     // any click / committed input may have changed the layout → record a checkpoint afterwards
     document.addEventListener('click', (e) => { if (e.target.closest?.('[data-sel-nudge]')) return; setTimeout(historyCheckpoint, 0); }, true);   // (a run of ✥ steps is one undo)
     document.addEventListener('change', () => setTimeout(historyCheckpoint, 0), true);
-    // Esc closes the top-most open popup the same way a tap outside it does
+    // Esc closes strictly ONE top-most open layer at a time (shortcut pop > top modal > report sheet)
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      const kp = document.getElementById('keysHintPop');
+      if (kp && kp.parentNode) { kp.remove(); return; }
       const open = [...document.querySelectorAll('.modal-backdrop.open')];
-      if (!open.length) return;
-      const top = open.find(m => m.classList.contains('on-top')) || open[open.length - 1];
-      top.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      if (open.length) {
+        const top = open.find(m => m.classList.contains('on-top')) || open[open.length - 1];
+        top.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        return;
+      }
+      const rs = document.getElementById('reportSheet');
+      if (rs && !rs.hidden) { rs.hidden = true; }
     });
     document.addEventListener('keydown', (e) => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable) return;
@@ -2065,11 +2073,6 @@
       if (e.target.closest('[data-report-close]')) reportSheet.hidden = true;
       if (e.target.closest('[data-ev-more]')) { state._evShow = (state._evShow || 30) + 50; renderEvents(); }
     });
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      document.getElementById('keysHintPop')?.remove();
-      if (!document.querySelector('.modal-backdrop.open') && !reportSheet.hidden) reportSheet.hidden = true;
-    });
     document.getElementById('btnResetDay').addEventListener('click', () => {
       const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events'];
       const prev = JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k => [k, state[k]]))));
@@ -2233,7 +2236,7 @@
       setTankFull(false);
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !document.body.classList.contains('tank-full') || document.querySelector('.modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+      if (e.key !== 'Escape' || !document.body.classList.contains('tank-full') || document.querySelector('#keysHintPop, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
       if (SJ.fsTab) fsClose(); else setTankFull(false);
     }, true);   // capture: decide before a popup's own Esc handler closes it
     document.getElementById('fsHud').addEventListener('click', (e) => {

@@ -2502,6 +2502,27 @@ body.tank-full .dev-real-badge { display: none; }
   .dev-real-badge { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); font-size: 11px; }
 }
 
+/* Unified keyboard accessibility focus ring across dark & light themes */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+:root[data-theme="light"] button:focus-visible,
+:root[data-theme="light"] a:focus-visible,
+:root[data-theme="light"] select:focus-visible,
+:root[data-theme="light"] input:focus-visible,
+:root[data-theme="light"] textarea:focus-visible,
+:root[data-theme="light"] summary:focus-visible,
+:root[data-theme="light"] [tabindex]:focus-visible {
+  outline-color: #0369a1;
+}
+
 
 
 

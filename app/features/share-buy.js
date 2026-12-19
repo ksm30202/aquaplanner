@@ -37,27 +37,48 @@
     return 'j' + b64u.enc(raw);
   }
   async function decodeShare(code) {
+    if (!code || typeof code !== 'string' || code.length < 2) return null;
     const kind = code[0], bytes = b64u.dec(code.slice(1));
     const raw = kind === 'z' ? await streamBytes(bytes, DecompressionStream) : bytes;
-    return JSON.parse(new TextDecoder().decode(raw));
+    const parsed = JSON.parse(new TextDecoder().decode(raw));
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : null;
   }
   function shareLinkBase() { return location.protocol === 'file:' ? location.href.split('#')[0].split('?')[0] : `${location.origin}${location.pathname}`; }
+  const clampNum = (v, lo, hi, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fb; };
   function shareSummary(o) {
-    const fish = Object.entries(o.stockCounts || {}).filter(([, n]) => n > 0);
-    const nFish = fish.reduce((a, [, n]) => a + n, 0);
-    const names = fish.slice(0, 4).map(([id, n]) => `${loc(SPECIES.find(s => s.id === id)?.name).split(' (')[0].split('（')[0]} ${n}`).join(', ');
+    if (!o || typeof o !== 'object') return '';
+    const fish = Object.entries(o.stockCounts || {}).filter(([, n]) => Number(n) > 0);
+    const nFish = fish.reduce((a, [, n]) => a + Math.max(0, Math.round(Number(n) || 0)), 0);
+    const names = fish.slice(0, 4).map(([id, n]) => `${loc(SPECIES.find(s => s.id === id)?.name).split(' (')[0].split('（')[0]} ${Math.max(0, Math.round(Number(n) || 0))}`).join(', ');
     const preset = TANK_PRESETS.find(t => t.id === o.tankPresetId);
-    const dims = (preset && preset.id !== 'custom') ? `${preset.w}×${preset.d}×${preset.h}cm` : (o.customW ? `${o.customW}×${o.customD}×${o.customH}cm` : '');
-    return `${dims ? `📏 ${dims}<br>` : ''}🌿 ${L(`수초 ${(o.p || []).length}포기`, `${(o.p || []).length} plants`, `水草 ${(o.p || []).length}株`)} · 🪨 ${L(`구조물 ${(o.h || []).length}개`, `${(o.h || []).length} decor`, `素材 ${(o.h || []).length}個`)}<br>🐟 ${L(`생물 ${nFish}마리`, `${nFish} animals`, `生体 ${nFish}匹`)}${names ? ` <small>(${names}${fish.length > 4 ? '…' : ''})</small>` : ''}`;
+    const cw = clampNum(o.customW, 15, 250, 0), cd = clampNum(o.customD, 15, 120, 0), ch = clampNum(o.customH, 15, 120, 0);
+    const dims = (preset && preset.id !== 'custom') ? `${preset.w}×${preset.d}×${preset.h}cm` : (cw && cd && ch ? `${Math.round(cw)}×${Math.round(cd)}×${Math.round(ch)}cm` : '');
+    const pLen = Array.isArray(o.p) ? o.p.length : 0, hLen = Array.isArray(o.h) ? o.h.length : 0;
+    return `${dims ? `📏 ${dims}<br>` : ''}🌿 ${L(`수초 ${pLen}포기`, `${pLen} plants`, `水草 ${pLen}株`)} · 🪨 ${L(`구조물 ${hLen}개`, `${hLen} decor`, `素材 ${hLen}個`)}<br>🐟 ${L(`생물 ${nFish}마리`, `${nFish} animals`, `生体 ${nFish}匹`)}${names ? ` <small>(${names}${fish.length > 4 ? '…' : ''})</small>` : ''}`;
   }
   function applySharePayload(o) {
-    const unpack = (prefix) => (a) => { const it = { uid: nextUid(prefix), id: a[0], size: a[1] || 'M', nx: a[2], ny: a[3] }; if (a[4]) it.rot = a[4]; if (a[5]) it.flip = true; if (a[6]) it.fall = true; if (typeof a[7] === 'number') it.z = a[7]; return it; };
+    if (!o || typeof o !== 'object') return;
+    const unpack = (prefix) => (a) => {
+      const it = { uid: nextUid(prefix), id: a[0], size: ['S', 'M', 'L'].includes(a[1]) ? a[1] : 'M', nx: clampNum(a[2], 0.02, 0.98, 0.5), ny: clampNum(a[3], 0.05, 0.98, 0.85) };
+      if (Number.isFinite(Number(a[4])) && Number(a[4])) it.rot = clampNum(a[4], -180, 180, 0);
+      if (a[5]) it.flip = true;
+      if (a[6]) it.fall = true;
+      if (typeof a[7] === 'number' && Number.isFinite(a[7])) it.z = a[7];
+      return it;
+    };
     SJ.setEmptyTank();
     SHARE_KEYS.forEach(k => { if (o[k] !== undefined) state[k] = JSON.parse(JSON.stringify(o[k])); });
-    state.hardscapeItems = (o.h || []).filter(a => HARDSCAPES.some(h => h.id === a[0])).map(unpack('hs'));
-    state.plantItems = (o.p || []).filter(a => PLANTS.some(p => p.id === a[0])).map(unpack('pl'));
+    state.customW = Math.round(clampNum(state.customW, 15, 250, 60));
+    state.customD = Math.round(clampNum(state.customD, 15, 120, 30));
+    state.customH = Math.round(clampNum(state.customH, 15, 120, 36));
+    state.substrateDepthCm = clampNum(state.substrateDepthCm, 0, 15, 4);
+    state.lightBrightness = clampNum(state.lightBrightness, 0, 100, 80);
+    state.roomTemp = clampNum(state.roomTemp, 5, 38, 22);
+    state.waterLevel = clampNum(state.waterLevel, 0.25, 0.96, 0.9);
+    state.hardscapeItems = (Array.isArray(o.h) ? o.h : []).filter(a => Array.isArray(a) && HARDSCAPES.some(h => h.id === a[0])).map(unpack('hs'));
+    state.plantItems = (Array.isArray(o.p) ? o.p : []).filter(a => Array.isArray(a) && PLANTS.some(p => p.id === a[0])).map(unpack('pl'));
     state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
-    state.stockCounts = Object.fromEntries(Object.entries(o.stockCounts || {}).filter(([id, n]) => n > 0 && SPECIES.some(s => s.id === id)));
+    state.stockCounts = Object.fromEntries(Object.entries(o.stockCounts || {}).filter(([id, n]) => Number(n) > 0 && SPECIES.some(s => s.id === id)).map(([id, n]) => [id, Math.min(200, Math.max(1, Math.round(Number(n))))]));
     state.cycleMaturity = 100;   // a shared setup opens as a settled (cycled) tank
     state.selectedUid = null; state.selectedFishId = null;
     state.pellets = []; state._poops = [];

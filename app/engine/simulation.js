@@ -442,8 +442,9 @@
     if (id === 'sh_kr_river_prawn') return { mode: 'larvae', period: 45, brood: [15, 40], surv: 0.02, cap: 10 };
     if (sh === 'bitterling' && (state.stockCounts.sh_kr_mussel || 0) > 0) return { mode: 'mussel', period: 30, brood: [3, 9], surv: 0.5, cap: 25 };
     if (sh === 'bitterling') return { mode: 'none', why: L('살아 있는 민물조개 속에 알을 낳아야 해서 조개 없이는 번식하지 않아요', 'they lay eggs inside a live freshwater mussel, so no mussel means no breeding', '生きた淡水二枚貝の中に産卵するため、貝がいないと繁殖しません') };
-    if (sh === 'guppy' && id !== 'kr_medaka' || sh === 'platy' || sh === 'swordtail') return { mode: 'live', period: 28, brood: [5, 16], surv: 0.3, cap: 40, eatsOwn: true };
-    if (id === 'kr_medaka') return { mode: 'scatter', period: 10, brood: [8, 20], surv: 0.08, cap: 40, eatsOwn: true, plantEggs: true };
+    const EGG_KILLI = new Set(['kr_medaka', 'wn_jp_medaka_youkihi', 'wn_us_flagfish']);
+    if ((sh === 'guppy' || sh === 'platy' || sh === 'swordtail') && !EGG_KILLI.has(id)) return { mode: 'live', period: 28, brood: [5, 16], surv: 0.3, cap: 40, eatsOwn: true };
+    if (EGG_KILLI.has(id)) return { mode: 'scatter', period: 10, brood: [8, 20], surv: 0.08, cap: 40, eatsOwn: true, plantEggs: true };
     if (sh === 'shrimp') {
       if (id === 'sh_kr_palaemon') return { mode: 'larvae', period: 40, brood: [15, 40], surv: 0.03, cap: 30 };
       return { mode: 'shrimp', period: 32, brood: [10, 25], surv: 0.55, cap: 80, soft: ['sh_crs', 'sh_blue_bolt', 'sh_orange_sunkist'].includes(id) };

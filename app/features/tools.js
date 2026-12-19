@@ -482,8 +482,10 @@
     if (wcOut) {
       const r = calcWaterChangeTemp(document.getElementById('tlTankC')?.value, document.getElementById('tlNewC')?.value, document.getElementById('tlWcPct')?.value);
       const sign = r.deltaC > 0 ? '+' : '';
+      const afterF = (r.afterC * 9 / 5 + 32).toFixed(1), deltaF = (r.deltaC * 9 / 5).toFixed(1);
+      const tempDisp = state.lang === 'en' ? `${afterF}°F / ${r.afterC}°C (${sign}${deltaF}°F)` : `${r.afterC}°C (${sign}${r.deltaC}°C)`;
       wcOut.className = `tl-box tl-${r.level}`;
-      wcOut.innerHTML = `<b>${L('환수 후 예상 수온', 'Estimated temperature after change', '換水後の予想水温')}: ${r.afterC}°C (${sign}${r.deltaC}°C)</b><div class="tl-sub">${esc(r.note)}</div>`;
+      wcOut.innerHTML = `<b>${L('환수 후 예상 수온', 'Estimated temperature after change', '換水後の予想水温')}: ${tempDisp}</b><div class="tl-sub">${esc(r.note)}</div>`;
     }
     const tdsOut = document.getElementById('tlTdsOut');
     if (tdsOut) {
@@ -491,7 +493,8 @@
       if (!r.ok) {
         tdsOut.innerHTML = `<span class="tl-sub">${esc(r.reason)}</span>`;
       } else {
-        tdsOut.innerHTML = `<b>${L(`1회 환수 시 ${r.pct}% (약 ${r.changeL}L)`, `${r.pct}% change (≈ ${r.changeL} L)`, `1回換水で${r.pct}%（約${r.changeL}L）`)}</b>
+        const gal = (r.changeL / 3.78541).toFixed(1);
+        tdsOut.innerHTML = `<b>${L(`1회 환수 시 ${r.pct}% (약 ${r.changeL}L)`, `${r.pct}% change (≈ ${gal} gal / ${r.changeL} L)`, `1回換水で${r.pct}%（約${r.changeL}L）`)}</b>
           <div class="tl-sub">${r.safeSteps > 1 ? L(`⚠️ 한 번에 30% 넘게 갈면 생물이 쇼크를 받아요 → 30%씩 약 ${r.safeSteps}회 나누어 환수하세요.`, `⚠️ Changing >30% at once risks shock — split into ~${r.safeSteps} changes of 30%.`, `⚠️ 一度に30%以上換えると負担が大きいため、30%ずつ約${r.safeSteps}回に分けてください。`) : L('✅ 한 번의 안전한 부분 환수 범위(30% 이하)예요.', '✅ Within a single safe partial change (≤30%).', '✅ 1回の安全な換水範囲（30%以下）です。')}</div>`;
       }
     }
