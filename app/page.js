@@ -107,4 +107,109 @@
     } catch (e) {}
     upd();
   })();
+
+  // 4. Articles directory (articles.html): instant search + topic category pills across ko/en/ja
+  (function () {
+    var grid = document.querySelector('main > .grid');
+    if (!grid || document.getElementById('guideList')) return;
+    var cards = [].slice.call(grid.querySelectorAll('article.card'));
+    if (cards.length < 6) return;
+    var lg = (document.documentElement.lang || 'ko').slice(0, 2);
+    var catOf = function (href) {
+      if (/start|tank-size|beginner-fish|acclimation|feeding/.test(href)) return 'start';
+      if (/filter|lighting|temperature|electricity|bottom/.test(href)) return 'gear';
+      if (/cycle|water-change|cloudy|algae|disease/.test(href)) return 'health';
+      if (/plants|epiphyte|layout/.test(href)) return 'plants';
+      if (/shrimp|turtle|native|compat/.test(href)) return 'special';
+      return 'start';
+    };
+    cards.forEach(function (c) {
+      var a = c.querySelector('a[href]');
+      c.dataset.acat = catOf(a ? a.getAttribute('href') : '');
+      c.dataset.aq = c.textContent.toLowerCase();
+    });
+    var T = ({
+      ko: { all: '전체', start: '🌱 시작·입문', gear: '🧰 장비·환경', health: '🧪 수질·질병', plants: '🌿 수초·레이아웃', special: '🦐 합사·특수생물', ph: '🔍 가이드 검색 (예: 환수, 이끼, 히터, 거북이)', cnt: '{n}편 표시', empty: '조건에 맞는 가이드가 없습니다.' },
+      en: { all: 'All', start: '🌱 Getting started', gear: '🧰 Gear & setup', health: '🧪 Water & health', plants: '🌿 Plants & scape', special: '🦐 Stocking & specialty', ph: '🔍 Search guides (e.g. cycle, algae, heater, shrimp)', cnt: 'Showing {n} guides', empty: 'No guides match your filter.' },
+      ja: { all: 'すべて', start: '🌱 入門・始め方', gear: '🧰 機材・環境', health: '🧪 水質・病気', plants: '🌿 水草・レイアウト', special: '🦐 混泳・エビ/カメ', ph: '🔍 ガイドを検索（例：水換え、コケ、ヒーター、エビ）', cnt: '{n}件表示', empty: '条件に一致するガイドがありません。' }
+    })[lg] || { all: 'All', start: 'Start', gear: 'Gear', health: 'Health', plants: 'Plants', special: 'Specialty', ph: 'Search guides...', cnt: '{n} guides', empty: 'No guides found.' };
+    var wrap = document.createElement('div');
+    wrap.className = 'art-tools';
+    var tabs = ['all', 'start', 'gear', 'health', 'plants', 'special'];
+    wrap.innerHTML = '<div class="gtabs">' + tabs.map(function (k) {
+      var n = k === 'all' ? cards.length : cards.filter(function (c) { return c.dataset.acat === k; }).length;
+      return '<button type="button" class="gt' + (k === 'all' ? ' on' : '') + '" data-acat="' + k + '">' + T[k] + ' <small>' + n + '</small></button>';
+    }).join('') + '</div><input type="search" class="art-search" id="artSearch" placeholder="' + T.ph + '" aria-label="' + T.ph + '"><div class="muted" id="artInfo"></div>';
+    grid.parentNode.insertBefore(wrap, grid);
+    var cur = 'all', q = '', info = document.getElementById('artInfo');
+    function apply() {
+      var shown = 0;
+      cards.forEach(function (c) {
+        var ok = (cur === 'all' || c.dataset.acat === cur) && (!q || c.dataset.aq.indexOf(q) >= 0);
+        c.hidden = !ok;
+        if (ok) shown++;
+      });
+      info.textContent = shown ? T.cnt.replace('{n}', shown) : T.empty;
+    }
+    wrap.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-acat]'); if (!b) return;
+      wrap.querySelectorAll('[data-acat]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      cur = b.dataset.acat;
+      apply();
+    });
+    document.getElementById('artSearch').addEventListener('input', function (e) {
+      q = e.target.value.trim().toLowerCase();
+      apply();
+    });
+    apply();
+  })();
+
+  // 5. Species & plant guide (guide.html): quick condition filter chips synced with pagination
+  (function () {
+    var tools = document.getElementById('guideTools');
+    if (!tools || !document.getElementById('guideList')) return;
+    var lg = (document.documentElement.lang || 'ko').slice(0, 2);
+    var chips = ({
+      ko: [['nano', '🫧 소형 (≤4cm)'], ['cool', '❄️ 저온·무히터'], ['school', '🐟 군영 어종'], ['noco2', '🌱 CO₂ 불필요'], ['epiphyte', '🪨 활착 수초']],
+      en: [['nano', '🫧 Nano (≤4cm)'], ['cool', '❄️ Cool water'], ['school', '🐟 Schooling'], ['noco2', '🌱 No CO₂ needed'], ['epiphyte', '🪨 Epiphyte']],
+      ja: [['nano', '🫧 小型 (≤4cm)'], ['cool', '❄️ 低水温OK'], ['school', '🐟 群泳魚'], ['noco2', '🌱 CO₂不要'], ['epiphyte', '🪨 活着水草']]
+    })[lg] || [];
+    if (!chips.length) return;
+    var active = '';
+    window.__guideCond = function (c) {
+      if (!active) return true;
+      var cat = c.dataset.cat || '', txt = c.textContent || '';
+      if (active === 'nano') {
+        if (cat === 'plant' || cat === 'hardscape') return false;
+        var m = txt.match(/(\d+(?:\.\d+)?)\s*cm/i);
+        return m ? parseFloat(m[1]) <= 4.0 : false;
+      }
+      if (active === 'cool') {
+        if (cat === 'plant' || cat === 'hardscape') return false;
+        var t = txt.match(/(\d+)\s*[~–-]\s*(\d+)\s*°C/);
+        return t ? parseInt(t[1], 10) <= 20 : false;
+      }
+      if (active === 'school') {
+        return /무리 생활|Schooling|群れで生活/.test(txt);
+      }
+      if (active === 'noco2') {
+        return cat === 'plant' && /불필요|Not needed|不要/.test(txt) && !/필수|Required|必須/.test(txt);
+      }
+      if (active === 'epiphyte') {
+        return cat === 'plant' && /활착|epiphyte|attach|活着/i.test(txt);
+      }
+      return true;
+    };
+    var row = document.createElement('div');
+    row.className = 'gcond';
+    row.innerHTML = chips.map(function (x) { return '<button type="button" class="gc-chip" data-gcond="' + x[0] + '">' + x[1] + '</button>'; }).join('');
+    var search = document.getElementById('gSearch');
+    tools.insertBefore(row, search || tools.firstChild);
+    row.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-gcond]'); if (!b) return;
+      active = (active === b.dataset.gcond) ? '' : b.dataset.gcond;
+      row.querySelectorAll('[data-gcond]').forEach(function (x) { x.classList.toggle('on', x.dataset.gcond === active); });
+      if (typeof window.__guideRefresh === 'function') window.__guideRefresh();
+    });
+  })();
 })();

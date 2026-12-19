@@ -1,0 +1,225 @@
+// app/features/slots.js — Sujoda multi-tank slots (up to 6) & side-by-side spec comparison
+(function (SJ) {
+  'use strict';
+  const {
+    state, L, loc, TANK_PRESETS, FILTERS, LIGHTS, getTankDims, fmtVol, fmtKg,
+    powerRate, money, evSnap, renderSelectionBar, historyCheckpoint, showToast
+  } = SJ;
+
+  // ---- multi-tank slots: manage up to 6 saved tanks locally (and inside JSON backups) ----
+  const SLOTS_KEY = 'aq_tank_slots';
+  const MAX_SLOTS = 6;
+  function slotsLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem(SLOTS_KEY) || 'null');
+      if (o && Array.isArray(o.slots)) {
+        return { activeId: typeof o.activeId === 'string' ? o.activeId : null, slots: o.slots.filter(s => s && typeof s.id === 'string' && typeof s.name === 'string' && s.data && typeof s.data === 'object').slice(0, MAX_SLOTS) };
+      }
+    } catch (_) {}
+    return { activeId: null, slots: [] };
+  }
+  function slotsSave(store) {
+    try { localStorage.setItem(SLOTS_KEY, JSON.stringify(store)); } catch (_) {}
+    updateSlotsButton();
+  }
+  function slotSummary(data) {
+    const preset = TANK_PRESETS.find(t => t.id === data.tankPresetId);
+    const dims = (preset && preset.id !== 'custom') ? `${preset.w}×${preset.d}×${preset.h}cm` : `${data.customW || 60}×${data.customD || 30}×${data.customH || 36}cm`;
+    const nFish = Object.values(data.stockCounts || {}).reduce((a, n) => a + (Number(n) > 0 ? Number(n) : 0), 0);
+    const nPl = (data.plantItems || []).length;
+    return `${dims} · ${L(`생물 ${nFish} · 수초 ${nPl}`, `${nFish} animals · ${nPl} plants`, `生体${nFish}・水草${nPl}`)}`;
+  }
+  function defaultSlotName() {
+    const d = getTankDims();
+    return L(`${d.w}cm 어항`, `${d.w}cm Tank`, `${d.w}cm水槽`);
+  }
+  function saveToSlot(name, slotId = null) {
+    const store = slotsLoad();
+    const cleanName = String(name || '').trim().replace(/[<>]/g, '').slice(0, 32) || defaultSlotName();
+    const snap = JSON.parse(JSON.stringify(SJ.setupData()));
+    const now = new Date().toISOString();
+    if (slotId) {
+      const hit = store.slots.find(s => s.id === slotId);
+      if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; store.activeId = hit.id; slotsSave(store); return hit; }
+    }
+    if (store.slots.length >= MAX_SLOTS) return null;
+    const item = { id: 'sl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: cleanName, savedAt: now, data: snap };
+    store.slots.unshift(item);
+    store.activeId = item.id;
+    slotsSave(store);
+    return item;
+  }
+  function switchToSlot(slotId) {
+    const store = slotsLoad();
+    const target = store.slots.find(s => s.id === slotId);
+    if (!target || !SJ.backupDataOk(target.data)) return false;
+    // Auto-preserve current active slot before switching so edits are never lost
+    if (store.activeId && store.activeId !== slotId) {
+      const cur = store.slots.find(s => s.id === store.activeId);
+      if (cur) { cur.data = JSON.parse(JSON.stringify(SJ.setupData())); cur.savedAt = new Date().toISOString(); }
+    }
+    const clone = JSON.parse(JSON.stringify(target.data));
+    delete clone.lang;
+    SJ.applySavedData(clone);
+    evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
+    SJ.recalcAndRenderAll(true); renderSelectionBar(); SJ.renderLogs();
+    try { historyCheckpoint(); } catch (_) {}
+    if (SJ.autoSaveOn()) SJ.saveSetupNow();
+    store.activeId = target.id;
+    slotsSave(store);
+    return true;
+  }
+  function duplicateSlot(slotId) {
+    const store = slotsLoad();
+    if (store.slots.length >= MAX_SLOTS) return null;
+    const src = store.slots.find(s => s.id === slotId);
+    if (!src) return null;
+    const copy = { id: 'sl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (src.name + ' (2)').slice(0, 32), savedAt: new Date().toISOString(), data: JSON.parse(JSON.stringify(src.data)) };
+    store.slots.unshift(copy);
+    slotsSave(store);
+    return copy;
+  }
+  function deleteSlot(slotId) {
+    const store = slotsLoad();
+    const next = store.slots.filter(s => s.id !== slotId);
+    if (next.length === store.slots.length) return false;
+    store.slots = next;
+    if (store.activeId === slotId) store.activeId = null;
+    slotsSave(store);
+    return true;
+  }
+  function updateSlotsButton() {
+    const b = document.getElementById('btnTankSlots');
+    if (!b) return;
+    const n = slotsLoad().slots.length;
+    b.textContent = n ? `🐠 ${L('내 어항', 'My tanks', 'マイ水槽')} (${n})` : `🐠 ${L('내 어항', 'My tanks', 'マイ水槽')}`;
+    b.title = L('최대 6개 어항 슬롯 저장·전환·백업', 'Save, switch & back up up to 6 tank slots', '最大6つの水槽スロットを保存・切替・バックアップ');
+  }
+  let _slotCompareId = null;
+  function slotCompareMetrics(data) {
+    const preset = TANK_PRESETS.find(t => t.id === data.tankPresetId);
+    const w = (preset && preset.id !== 'custom') ? preset.w : (Number(data.customW) || 60);
+    const d = (preset && preset.id !== 'custom') ? preset.d : (Number(data.customD) || 30);
+    const h = (preset && preset.id !== 'custom') ? preset.h : (Number(data.customH) || 36);
+    const wl = Number(data.waterLevel ?? 1);
+    const grossL = Math.round((w * d * h) / 1000 * 10) / 10;
+    const subCm = data.substrateId === 'bare' ? 0 : (Number(data.substrateDepthCm) || 0);
+    const netL = Math.max(1, Math.round((grossL * wl - (w * d * subCm) / 1000) * 10) / 10);
+    const glassMm = w >= 120 ? 10 : (w >= 90 ? 8 : (w >= 60 ? 6 : 5));
+    const areaM2 = (w * d + 2 * (w * h + d * h)) / 10000;
+    const estKg = Math.round((netL + areaM2 * glassMm * 2.5 + (w * d * subCm / 1000) * 1.45 + ((data.hardscapeItems || []).length * 1.1) + 2) * 10) / 10;
+    const flts = (data.selectedFilterIds || []).map(id => FILTERS.find(f => f.id === id)).filter(Boolean);
+    const lt = LIGHTS.find(l => l.id === data.lightId);
+    const ht = SJ.HEATERS?.find(x => x.id === data.heaterId);
+    const watts = flts.reduce((a, f) => a + (f.watts || 0), 0) + (lt?.watts || 0) + (ht?.watts ? Math.round((Number(data.heaterWatts) || ht.watts) * 0.28) : 0);
+    const kwh = (flts.reduce((a, f) => a + (f.watts || 0), 0) * 24 + (lt?.watts || 0) * 8 + (ht?.watts ? (Number(data.heaterWatts) || ht.watts) * 6 : 0)) * 30 / 1000;
+    const cost = money(kwh * powerRate());
+    const nFish = Object.values(data.stockCounts || {}).reduce((a, n) => a + (Number(n) > 0 ? Number(n) : 0), 0);
+    const nPl = (data.plantItems || []).length;
+    const co2 = { none: L('없음', 'None', 'なし'), diy: L('자작', 'DIY', '発酵'), pressurized: L('고압', 'Press.', '添加') }[data.co2Mode || 'none'] || L('없음', 'None', 'なし');
+    return {
+      dims: `${w}×${d}×${h}cm`, netL, estKg, nFish, nPl, watts, cost,
+      gear: [flts[0] ? loc(flts[0].name).split(' (')[0].split('（')[0] : L('여과 없음', 'No filter', 'ろ過なし'), lt ? loc(lt.name).split(' (')[0].split('（')[0] : L('조명 없음', 'No light', '照明なし'), `CO₂ ${co2}`].join(' · ')
+    };
+  }
+  function renderSlotsModal() {
+    const body = document.getElementById('slotsBody'); if (!body) return;
+    const store = slotsLoad();
+    const esc = (s) => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const active = store.slots.find(s => s.id === store.activeId);
+    const cmpSlot = _slotCompareId ? store.slots.find(s => s.id === _slotCompareId) : null;
+    if (!cmpSlot) _slotCompareId = null;
+    const cmpHTML = (() => {
+      if (!cmpSlot) return '';
+      const curM = slotCompareMetrics(SJ.setupData()), slM = slotCompareMetrics(cmpSlot.data);
+      const rows = [
+        [L('수조 크기', 'Dimensions', '水槽サイズ'), curM.dims, slM.dims],
+        [L('실수량', 'Net water', '実水量'), fmtVol(curM.netL), fmtVol(slM.netL)],
+        [L('예상 총 하중', 'Est. weight', '推定総重量'), fmtKg(curM.estKg), fmtKg(slM.estKg)],
+        [L('생물 · 수초', 'Fish · Plants', '生体・水草'), `${curM.nFish} · ${curM.nPl}`, `${slM.nFish} · ${slM.nPl}`],
+        [L('예상 전력 · 월 전기세', 'Power · Est./mo', '消費電力・月額'), `~${curM.watts}W (${curM.cost})`, `~${slM.watts}W (${slM.cost})`],
+        [L('핵심 장비', 'Key gear', '主な機材'), curM.gear, slM.gear]
+      ];
+      return `<div class="slot-cmp">
+        <div class="slot-cmp-head"><b>⚖️ ${L('현재 어항 vs 슬롯 비교', 'Current tank vs Slot', '現在の水槽 vs スロット比較')}</b><button type="button" class="buy-clear" data-slot-act="cmp-close">✕</button></div>
+        <table class="slot-cmp-tbl">
+          <thead><tr><th></th><th>${L('현재 어항', 'Current', '現在')}</th><th>${esc(cmpSlot.name)}</th></tr></thead>
+          <tbody>${rows.map(([k, a, b]) => `<tr><th>${k}</th><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    })();
+    document.getElementById('txtSlotsTitle').textContent = L(`🐠 내 어항 슬롯 (${store.slots.length}/${MAX_SLOTS})`, `🐠 My Tank Slots (${store.slots.length}/${MAX_SLOTS})`, `🐠 マイ水槽スロット (${store.slots.length}/${MAX_SLOTS})`);
+    body.innerHTML = `<form class="slot-new" data-slot-create="1">
+        <input id="inpSlotName" type="text" maxlength="32" value="${esc(defaultSlotName())}" placeholder="${L('어항 이름 (예: 30큐브 새우항)', 'Tank name (e.g. 30cm Shrimp)', '水槽名（例: 30cmエビ水槽）')}" aria-label="${L('어항 이름', 'Tank name', '水槽名')}">
+        <button type="submit" class="btn btn-teal btn-sm" ${store.slots.length >= MAX_SLOTS ? 'disabled' : ''}>+ ${L('새 슬롯 저장', 'Save new', '新規保存')}</button>
+        ${active ? `<button type="button" class="btn btn-sm" data-slot-act="overwrite" data-slot-id="${esc(active.id)}">💾 ${L('현재 슬롯 갱신', 'Update active', '上書き')}</button>` : ''}
+      </form>
+      ${cmpHTML}
+      <div class="slot-list">
+        ${store.slots.length ? store.slots.map(s => `<div class="slot-card${s.id === store.activeId ? ' active' : ''}${s.id === _slotCompareId ? ' comparing' : ''}">
+          <div class="slot-head"><span class="slot-name">${esc(s.name)}</span>${s.id === store.activeId ? `<span class="slot-badge">${L('사용 중', 'Active', '使用中')}</span>` : ''}</div>
+          <div class="slot-meta">${esc(slotSummary(s.data))} · ${esc((s.savedAt || '').slice(0, 10))}</div>
+          <div class="slot-acts">
+            <button type="button" class="btn btn-teal btn-sm" data-slot-act="load" data-slot-id="${esc(s.id)}">📂 ${L('열기', 'Open', '開く')}</button>
+            <button type="button" class="btn btn-sm" data-slot-act="cmp" data-slot-id="${esc(s.id)}">⚖️ ${s.id === _slotCompareId ? L('비교 닫기', 'Hide', '閉じる') : L('비교', 'Compare', '比較')}</button>
+            <button type="button" class="btn btn-sm" data-slot-act="dup" data-slot-id="${esc(s.id)}" ${store.slots.length >= MAX_SLOTS ? 'disabled' : ''}>⧉ ${L('복제', 'Duplicate', '複製')}</button>
+            <button type="button" class="btn btn-danger btn-sm" data-slot-act="del" data-slot-id="${esc(s.id)}">✕ ${L('삭제', 'Delete', '削除')}</button>
+          </div>
+        </div>`).join('') : `<div class="slot-empty">${L('여러 어항을 동시에 관리하거나 견적을 비교할 때, 위 버튼으로 현재 어항을 슬롯에 저장해 보세요 (최대 6개).', 'Save up to 6 different tanks here to switch between real tanks or compare layouts.', '最大6つの水槽を保存して、複数の水槽管理やレイアウト比較ができます。')}</div>`}
+      </div>
+      <div class="slot-bk-bar">
+        <span>💾 ${L('다른 기기 이동·안전 보관 (JSON 백업)', 'Move to another device (JSON backup)', '別端末への移行（JSONバックアップ）')}</span>
+        <div class="slot-bk-acts">
+          <button type="button" class="btn btn-sm" data-slot-act="bk-out">📤 ${L('백업 저장', 'Backup', '保存')}</button>
+          <button type="button" class="btn btn-sm" data-slot-act="bk-in">📥 ${L('백업 열기', 'Restore', '復元')}</button>
+        </div>
+      </div>`;
+  }
+  function openSlotsModal() {
+    renderSlotsModal();
+    document.getElementById('slotsModal')?.classList.add('open');
+  }
+  function bindSlots() {
+    document.getElementById('btnTankSlots')?.addEventListener('click', openSlotsModal);
+    document.getElementById('btnHdrShare')?.addEventListener('click', (...a) => SJ.openShareModal(...a));
+    const m = document.getElementById('slotsModal'); if (!m) return;
+    m.addEventListener('click', (e) => {
+      if (e.target === m || e.target.closest('[data-slots-close]')) { m.classList.remove('open'); return; }
+      const b = e.target.closest('[data-slot-act]'); if (!b) return;
+      const act = b.dataset.slotAct, id = b.dataset.slotId;
+      if (act === 'bk-out') { SJ.exportBackup(); return; }
+      if (act === 'bk-in') { m.classList.remove('open'); document.getElementById('backupFile')?.click(); return; }
+      if (act === 'cmp-close') { _slotCompareId = null; renderSlotsModal(); return; }
+      if (act === 'cmp') { _slotCompareId = (_slotCompareId === id ? null : id); renderSlotsModal(); return; }
+      if (act === 'load') {
+        if (switchToSlot(id)) { m.classList.remove('open'); showToast(L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok'); }
+      } else if (act === 'overwrite') {
+        const hit = slotsLoad().slots.find(s => s.id === id);
+        if (hit) { saveToSlot(hit.name, id); renderSlotsModal(); showToast(L('💾 현재 슬롯에 저장했어요', '💾 Active slot updated', '💾 現在のスロットを更新しました'), 'ok'); }
+      } else if (act === 'dup') {
+        if (duplicateSlot(id)) { renderSlotsModal(); showToast(L('⧉ 슬롯을 복제했어요', '⧉ Slot duplicated', '⧉ スロットを複製しました'), 'ok'); }
+      } else if (act === 'del') {
+        if (deleteSlot(id)) { renderSlotsModal(); showToast(L('🗑️ 슬롯을 삭제했어요', '🗑️ Slot deleted', '🗑️ スロットを削除しました')); }
+      }
+    });
+    m.addEventListener('submit', (e) => {
+      if (!e.target.closest('[data-slot-create]')) return;
+      e.preventDefault();
+      const nm = document.getElementById('inpSlotName')?.value || '';
+      const created = saveToSlot(nm);
+      if (created) { renderSlotsModal(); showToast(L(`🐠 "${created.name}" 슬롯에 저장했어요`, `🐠 Saved to "${created.name}"`, `🐠 「${created.name}」に保存しました`), 'ok'); }
+      else showToast(L('슬롯은 최대 6개까지 저장할 수 있어요', 'Up to 6 slots allowed', 'スロットは最大6つまでです'), 'warn');
+    });
+    updateSlotsButton();
+  }
+  function slotsDataOk(s) {
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return false;
+    if (!Array.isArray(s.slots) || s.slots.length > MAX_SLOTS) return false;
+    return s.slots.every(x => x && typeof x.id === 'string' && x.id.length <= 40 && typeof x.name === 'string' && x.name.length <= 40 && !/[<>]/.test(x.name) && SJ.backupDataOk(x.data));
+  }
+
+  Object.assign(SJ, {
+    slotsLoad, slotsSave, slotSummary, saveToSlot, switchToSlot, duplicateSlot, deleteSlot,
+    slotCompareMetrics, updateSlotsButton, renderSlotsModal, openSlotsModal, bindSlots, slotsDataOk
+  });
+})(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

@@ -1,0 +1,192 @@
+// app/features/care.js — Sujoda real-tank care notebook, water-test sparklines & RFC 5545 .ics export
+(function (SJ) {
+  'use strict';
+  const { state, L, showToast } = SJ;
+
+  // ---- 📒 care notebook for the visitor's REAL tank: kept on this device under its own key, so applying a setup never touches it
+  const CARE_KEY = 'aq_care';
+  const CARE_TASKS = [
+    { k: 'wc', icon: '💧', name: () => L('환수', 'Water change', '水換え'), every: 7, opts: [3, 5, 7, 10, 14, 21] },
+    { k: 'filter', icon: '🧰', name: () => L('여과기 청소', 'Filter cleaning', 'フィルター掃除'), every: 30, opts: [14, 21, 30, 45, 60, 90] },
+    { k: 'fert', icon: '🧪', name: () => L('액비 투여', 'Liquid fertilizer', '液肥投与'), every: 3, opts: [1, 2, 3, 5, 7, 14] },
+    { k: 'trim', icon: '✂️', name: () => L('수초 트리밍', 'Plant trimming', '水草トリミング'), every: 14, opts: [7, 14, 21, 30, 45] }
+  ];
+  function careLoad() {
+    try { const o = JSON.parse(localStorage.getItem(CARE_KEY) || 'null'); if (o && Array.isArray(o.log)) return { log: o.log.filter(e => e && typeof e.d === 'string' && typeof e.k === 'string').slice(0, 200), every: (o.every && typeof o.every === 'object') ? o.every : {} }; } catch (_) {}
+    return { log: [], every: {} };
+  }
+  function careSave(c) { try { localStorage.setItem(CARE_KEY, JSON.stringify(c)); } catch (_) {} }
+  const careToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const careDays = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 86400000);
+  function careAddDays(ymd, days) {
+    const dt = new Date(Date.parse(ymd + 'T12:00:00') + days * 86400000);
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  }
+  function careStatus(c, task) {
+    const store = (c && typeof c === 'object') ? c : careLoad();
+    const every = Number(store.every?.[task.k]) || task.every, last = (Array.isArray(store.log) ? store.log : []).find(e => e.k === task.k);
+    if (!last) return { every, last: null };
+    const ago = Math.max(0, careDays(last.d, careToday())), left = every - ago;
+    return { every, last: last.d, ago, left, tone: left < 0 ? 'late' : left <= 1 ? 'due' : 'ok',
+      chip: left < 0 ? L(`${-left}일 지남`, `${-left} d overdue`, `${-left}日超過`) : left === 0 ? L('오늘 할 날', 'due today', '今日が予定日') : L(`${left}일 남음`, `${left} d left`, `あと${left}日`) };
+  }
+  // a suggested interval from the tank laid out on screen: the fuller it is once the animals are grown, the shorter the interval
+  function careSuggest(k) {
+    if (k !== 'wc' && k !== 'filter') return null;
+    const p = SJ.isTankEmpty() ? 0 : Number((state.computed || {}).stockingPctAdult);
+    if (!(p > 0)) return null;
+    return { pct: Math.round(p), every: k === 'wc' ? (p > 100 ? 3 : p > 80 ? 5 : p > 40 ? 7 : 10) : (p > 100 ? 21 : p > 50 ? 30 : 45) };
+  }
+  function buildCareSparklines(log) {
+    const metrics = [
+      { key: 'ph', label: 'pH', unit: '', color: '#38bdf8' },
+      { key: 'no3', label: 'NO₃', unit: 'ppm', color: '#f59e0b' },
+      { key: 'tds', label: 'TDS', unit: 'ppm', color: '#a78bfa' },
+      { key: 'temp', label: L('수온', 'Temp', '水温'), unit: '°C', color: '#34d399' }
+    ];
+    const cards = [];
+    for (const m of metrics) {
+      const pts = log.filter(e => typeof e[m.key] === 'number' && Number.isFinite(e[m.key])).slice(0, 14).reverse();
+      if (pts.length < 2) continue;
+      const vals = pts.map(p => p[m.key]);
+      const mn = Math.min(...vals), mx = Math.max(...vals), span = Math.max(0.1, mx - mn);
+      const W = 120, H = 26;
+      const poly = vals.map((v, i) => `${(i / (vals.length - 1) * W).toFixed(1)},${(H - ((v - mn) / span) * (H - 4) - 2).toFixed(1)}`).join(' ');
+      const last = vals[vals.length - 1];
+      cards.push(`<div class="care-spark"><div class="care-spark-head"><span>${m.label}</span><b>${last}${m.unit}</b></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/></svg></div>`);
+    }
+    return cards.length ? `<div class="care-spark-wrap">${cards.join('')}</div>` : '';
+  }
+  function buildCareIcs(c = careLoad()) {
+    const today = careToday();
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sujoda//Aquarium Care//EN', 'CALSCALE:GREGORIAN'];
+    for (const task of CARE_TASKS.slice(0, 2)) {
+      const st = careStatus(c, task);
+      const nextYmd = st.last ? careAddDays(st.last, st.every) : careAddDays(today, st.every);
+      const dtStart = nextYmd.replace(/-/g, '') + 'T090000';
+      const dtEnd = nextYmd.replace(/-/g, '') + 'T093000';
+      const title = `[${L('수조다', 'Sujoda', 'スジョダ')}] ${task.icon} ${task.name()}`;
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:sujoda-${task.k}-${nextYmd}@sujoda.kr`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${dtStart}`,
+        `DTEND:${dtEnd}`,
+        `RRULE:FREQ=DAILY;INTERVAL=${st.every}`,
+        `SUMMARY:${title}`,
+        `DESCRIPTION:${L('수조다 실제 어항 관리 수첩에서 생성된 반복 일정 (https://sujoda.kr)', 'Recurring schedule from Sujoda Care Notebook (https://sujoda.kr)', 'スジョダお世話ノートから作成された定期予定 (https://sujoda.kr)')}`,
+        'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'END:VALARM',
+        'END:VEVENT'
+      );
+    }
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n') + '\r\n';
+  }
+  function renderCare() {
+    const el = document.getElementById('careCard'); if (!el) return;
+    const c = careLoad(), esc = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const st = CARE_TASKS.map(t => [t, careStatus(c, t)]);
+    const ago = (n) => n === 0 ? L('오늘', 'today', '今日') : L(`${n}일 전`, `${n} d ago`, `${n}日前`);
+    const sum = st.some(([, x]) => x.last) ? st.filter(([, x]) => x.last).slice(0, 2).map(([t, x]) => `<span class="care-chip ${x.tone}">${t.icon} ${x.chip}</span>`).join('') : L('환수·청소·수질 기록하고 다음 할 날 알림받기', 'log water changes & tests, see what is due', '水換え・掃除・水質を記録して予定を確認');
+    const kindName = { wc: L('💧 환수', '💧 Water change', '💧 水換え'), filter: L('🧰 여과기 청소', '🧰 Filter cleaning', '🧰 フィルター掃除'), fert: L('🧪 액비 투여', '🧪 Liquid fert', '🧪 液肥投与'), trim: L('✂️ 수초 트리밍', '✂️ Trimming', '✂️ トリミング'), note: '📝' };
+    const fmtEntry = (e) => {
+      if (e.k !== 'note') return kindName[e.k] || esc(e.k);
+      const nums = [];
+      if (Number.isFinite(e.ph)) nums.push(`pH ${e.ph}`);
+      if (Number.isFinite(e.no3)) nums.push(`NO₃ ${e.no3}`);
+      if (Number.isFinite(e.tds)) nums.push(`TDS ${e.tds}`);
+      if (Number.isFinite(e.temp)) nums.push(`${e.temp}°C`);
+      const parts = [nums.length ? `🧪 ${nums.join(' · ')}` : '', e.v ? esc(e.v) : ''].filter(Boolean);
+      return parts.length ? parts.join(' — ') : '📝';
+    };
+    const shown = el.dataset.all === '1' ? c.log : c.log.slice(0, 6);
+    const sparks = buildCareSparklines(c.log);
+    el.innerHTML = `<summary><b>${L('📒 실제 어항 관리 수첩', '📒 Care notebook for your real tank', '📒 実際の水槽のお世話ノート')}</b><span class="care-sum">${sum}</span></summary>
+      <div class="care-body">
+        <div class="care-note">${L('실제 어항에서 한 일과 수질(pH·NO₃·TDS·수온)을 기록하면 다음 할 날과 추이를 보여드려요. 이 기기에만 저장되고 추천 세팅을 바꿔도 지워지지 않아요.', 'Log maintenance and water tests (pH, NO₃, TDS, temp) to see due dates and trends. Saved locally; switching layouts never erases it.', '実際の水槽のお世話や水質（pH・NO₃・TDS・水温）を記録すると予定日と推移を表示します。端末に保存され設定変更でも消えません。')}</div>
+        ${st.map(([t, x]) => `<div class="care-row" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn" data-care-done="${t.k}">${L('오늘 했어요', 'Done today', '今日やりました')}</button>
+          <div class="care-last">${x.last ? `<span>${L('마지막', 'Last', '前回')}: ${ago(x.ago)} (${x.last.slice(5).replace('-', '/')})</span><span class="care-chip ${x.tone}">${x.chip}</span>` : `<span>${L('아직 기록이 없어요', 'No record yet', 'まだ記録がありません')}</span>`}
+            <label>${L('주기', 'Every', '間隔')} <select data-care-every="${t.k}">${t.opts.map(n => `<option value="${n}" ${n === x.every ? 'selected' : ''}>${L(`${n}일`, `${n} d`, `${n}日`)}</option>`).join('')}</select></label></div>
+          ${(() => { const g = careSuggest(t.k); return g && g.every !== x.every ? `<div class="care-sug" data-care-sug-row="${t.k}">💡 ${L(`화면의 어항과 같다면(다 자랐을 때 수용률 ${g.pct}%) ${g.every}일마다를 추천해요`, `If your tank is like the one on screen (${g.pct}% stocked when grown), every ${g.every} d is suggested`, `画面の水槽と同じなら（成長時の収容率${g.pct}%）${g.every}日ごとがおすすめです`)} <button type="button" class="care-btn" data-care-sug="${t.k}" data-v="${g.every}">${L('적용', 'Use', '適用')}</button></div>` : ''; })()}</div>`).join('')}
+        ${sparks}
+        <form data-care-form="1">
+          <div class="care-water-grid">
+            <input id="carePh" type="number" step="0.1" min="4" max="10" placeholder="pH" aria-label="pH">
+            <input id="careNo3" type="number" step="1" min="0" max="200" placeholder="NO₃ ppm" aria-label="NO3">
+            <input id="careTds" type="number" step="1" min="0" max="2000" placeholder="TDS ppm" aria-label="TDS">
+            <input id="careTemp" type="number" step="0.1" min="5" max="40" placeholder="${L('수온 °C', 'Temp °C', '水温 °C')}" aria-label="Temp">
+          </div>
+          <div class="care-add" style="margin-top:6px;"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (예: 환수 30%, 모스 트리밍)', 'Note (e.g. 30% WC, moss trim)', 'メモ（例: 30%換水・トリミング）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${L('기록', 'Add', '記録')}</button></div>
+        </form>
+        ${c.log.length ? `<div class="care-log">${shown.map((e) => `<div><time>${esc(e.d.slice(5).replace('-', '/'))}</time><span>${fmtEntry(e)}</span><button type="button" data-care-del="${c.log.indexOf(e)}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>`).join('')}</div>` : ''}
+        ${c.log.length > 6 && el.dataset.all !== '1' ? `<button type="button" class="care-btn" data-care-all="1" style="justify-self:start">${L(`기록 ${c.log.length}개 모두 보기`, `Show all ${c.log.length} entries`, `記録${c.log.length}件をすべて表示`)}</button>` : ''}
+        <div class="care-ics-bar"><span>📅 ${L('환수·여과기 청소 반복 알림을 폰 캘린더에 등록', 'Add recurring water-change & filter reminders to your calendar', '水換え・掃除の定期リマインダーをカレンダーに登録')}</span><button type="button" class="care-btn" data-care-ics="1">📅 ${L('캘린더(.ics)', 'Calendar (.ics)', 'カレンダー(.ics)')}</button></div>
+      </div>`;
+  }
+  function initCare() {
+    const el = document.getElementById('careCard'); if (!el) return;
+    const add = (entry) => { const c = careLoad(); c.log.unshift(entry); c.log.length = Math.min(c.log.length, 200); careSave(c); renderCare(); };
+    el.addEventListener('click', (e) => {
+      const done = e.target.closest('[data-care-done]'), del = e.target.closest('[data-care-del]');
+      if (done) { const k = done.dataset.careDone, c = careLoad(); if (c.log.some(x => x.k === k && x.d === careToday())) { showToast(L('오늘은 이미 기록했어요', 'Already logged today', '今日はすでに記録済みです')); return; } add({ d: careToday(), k }); window.sjTrack?.('care_log', { kind: k }); showToast(L('✅ 기록했어요', '✅ Logged', '✅ 記録しました'), 'ok'); }
+      else if (del) { const c = careLoad(); c.log.splice(Number(del.dataset.careDel), 1); careSave(c); renderCare(); }
+      else if (e.target.closest('[data-care-all]')) { el.dataset.all = '1'; renderCare(); }
+      else if (e.target.closest('[data-care-sug]')) { const b = e.target.closest('[data-care-sug]'), c = careLoad(); c.every[b.dataset.careSug] = Number(b.dataset.v); careSave(c); window.sjTrack?.('care_suggest', { kind: b.dataset.careSug }); renderCare(); }
+      else if (e.target.closest('[data-care-ics]')) {
+        const ics = buildCareIcs(careLoad());
+        const u = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+        const a = document.createElement('a'); a.href = u; a.download = 'sujoda-care.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+        showToast(L('📅 캘린더 파일(.ics)을 저장했어요 — 열면 폰 캘린더에 등록돼요', '📅 Saved sujoda-care.ics — open it to add reminders', '📅 カレンダーファイル(.ics)を保存しました'), 'ok');
+        window.sjTrack?.('care_ics');
+      }
+    });
+    el.addEventListener('change', (e) => { const k = e.target.dataset && e.target.dataset.careEvery; if (!k) return; const c = careLoad(); c.every[k] = Number(e.target.value); careSave(c); renderCare(); });
+    el.addEventListener('toggle', () => { if (el.open) renderCare(); });   // the tank on screen may have changed since the notebook was last drawn
+    el.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const num = (id, lo, hi) => { const raw = document.getElementById(id)?.value; if (raw == null || raw === '') return undefined; const n = Number(raw); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 10) / 10 : undefined; };
+      const ph = num('carePh', 4, 10), no3 = num('careNo3', 0, 200), tds = num('careTds', 0, 2000), temp = num('careTemp', 5, 40);
+      const v = (document.getElementById('careNote')?.value || '').trim().replace(/[<>]/g, '').slice(0, 80);
+      if (!v && ph === undefined && no3 === undefined && tds === undefined && temp === undefined) return;
+      const entry = { d: careToday(), k: 'note' };
+      if (v) entry.v = v;
+      if (ph !== undefined) entry.ph = ph;
+      if (no3 !== undefined) entry.no3 = no3;
+      if (tds !== undefined) entry.tds = tds;
+      if (temp !== undefined) entry.temp = temp;
+      add(entry);
+      window.sjTrack?.('care_log', { kind: 'note' });
+      showToast(L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました'), 'ok');
+    });
+    renderCare();
+  }
+  function careDataOk(care) {
+    if (!care || typeof care !== 'object' || Array.isArray(care)) return false;
+    const BAD = new Set(['__proto__', 'constructor', 'prototype']);
+    const keys = Object.keys(care);
+    if (!keys.every(k => (k === 'log' || k === 'every') && !BAD.has(k))) return false;
+    if (!Array.isArray(care.log) || care.log.length > 200) return false;
+    const DATE = /^\d{4}-\d{2}-\d{2}$/, KIND = /^(?:wc|filter|fert|trim|note)$/;
+    const NUMK = new Set(['ph', 'no3', 'tds', 'temp']);
+    for (const e of care.log) {
+      if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
+      const ek = Object.keys(e);
+      if (!ek.every(k => (k === 'd' || k === 'k' || k === 'v' || NUMK.has(k)) && !BAD.has(k))) return false;
+      if (typeof e.d !== 'string' || !DATE.test(e.d)) return false;
+      if (typeof e.k !== 'string' || !KIND.test(e.k)) return false;
+      if (e.v !== undefined && (typeof e.v !== 'string' || e.v.length > 120 || /[<>]/.test(e.v))) return false;
+      for (const nk of NUMK) if (e[nk] !== undefined && (typeof e[nk] !== 'number' || !Number.isFinite(e[nk]))) return false;
+    }
+    if (care.every !== undefined) {
+      if (!care.every || typeof care.every !== 'object' || Array.isArray(care.every)) return false;
+      for (const [k, v] of Object.entries(care.every)) {
+        if (!/^(?:wc|filter|fert|trim)$/.test(k) || BAD.has(k)) return false;
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 1 || v > 365) return false;
+      }
+    }
+    return true;
+  }
+
+  Object.assign(SJ, { careLoad, careSave, careStatus, buildCareSparklines, buildCareIcs, renderCare, initCare, careDataOk });
+})(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

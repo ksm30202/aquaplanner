@@ -34,7 +34,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
   </script>
-  <link rel="stylesheet" href="app/page.css?v=2026.12.02-r273" />
+  <link rel="stylesheet" href="app/page.css?v=2026.12.02-r274" />
   <script defer src="stats.js"></script>
 </head>
 <body>
@@ -2074,7 +2074,8 @@
   var tools = document.getElementById('guideTools');
   function stick(){ tools.style.top = (document.querySelector('header.site').getBoundingClientRect().height) + 'px'; }
   stick(); window.addEventListener('resize', stick);
-  function list(){ return cards.filter(function(c){ return (cat==='all'||c.dataset.cat===cat) && (!q||c.dataset.q.indexOf(q)>=0||c.textContent.toLowerCase().indexOf(q)>=0); }); }
+  function list(){ return cards.filter(function(c){ return (cat==='all'||c.dataset.cat===cat) && (!q||c.dataset.q.indexOf(q)>=0||c.textContent.toLowerCase().indexOf(q)>=0) && (!window.__guideCond||window.__guideCond(c)); }); }
+  window.__guideRefresh = function(){ page=1; render(false); };
   function render(scroll){
     var L = list(), pages = Math.max(1, Math.ceil(L.length/PER)); if(page>pages) page=pages;
     cards.forEach(function(c){ c.hidden = true; });
@@ -2106,6 +2107,6 @@
 </script>
 </main>
 <footer class="site"><b>수조다</b> — 어항 시뮬레이터 · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="index.html">시뮬레이터</a><a href="guide.html">생물·수초 도감</a><a href="articles.html">어항 가이드</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a></nav></footer>
-<script defer src="app/page.js?v=2026.12.02-r273"></script>
+<script defer src="app/page.js?v=2026.12.02-r274"></script>
 </body>
 </html>

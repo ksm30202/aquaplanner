@@ -208,3 +208,33 @@ test('User-perspective upgrades (r273): mobile alerts, deep links, EN imperial u
   assert.deepEqual(dl.errors, []);
   assert.deepEqual(errors, []);
 });
+
+test('Modular UI split, PWA manifest shortcuts, and offline status notice (r274)', () => {
+  const { window: win, SJ, scripts, errors } = bootAppInVm({ lang: 'ko' });
+  for (const mod of ['app/features/find.js', 'app/features/care.js', 'app/features/slots.js', 'app/features/share-buy.js', 'app/features/ui.js']) {
+    assert.ok(scripts.includes(mod), `Expected extracted module in boot script order: ${mod}`);
+  }
+  // Verify extracted module exports remain intact on SJ
+  for (const fn of ['renderFind', 'initFind', 'careLoad', 'buildCareIcs', 'careDataOk', 'slotsLoad', 'saveToSlot', 'slotCompareMetrics', 'buildSharePayload', 'buyListGroups', 'buyBudgetRange', 'openListModal']) {
+    assert.equal(typeof SJ[fn], 'function', `Expected SJ.${fn} function after modular split`);
+  }
+  // Offline / online events toggle body.is-offline cleanly
+  win.navigator.onLine = false;
+  win.dispatchEvent({ type: 'offline' });
+  assert.equal(win.document.body.classList.contains('is-offline'), true, 'body.is-offline should activate on offline event');
+  win.navigator.onLine = true;
+  win.dispatchEvent({ type: 'online' });
+  assert.equal(win.document.body.classList.contains('is-offline'), false, 'body.is-offline should clear on online event');
+
+  // Manifest JSON valid with shortcuts & standalone display
+  const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(mf.display, 'standalone');
+  assert.ok(Array.isArray(mf.shortcuts) && mf.shortcuts.length >= 3);
+
+  // Guide condition hooks present in ko/en/ja guide.html
+  for (const rel of ['guide.html', 'en/guide.html', 'ja/guide.html']) {
+    const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.ok(html.includes('__guideCond') && html.includes('__guideRefresh'), `${rel} must include condition filter hooks`);
+  }
+  assert.deepEqual(errors, []);
+});

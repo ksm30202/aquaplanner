@@ -1,13 +1,20 @@
 {
   "name": "수조다 · 어항 시뮬레이터",
   "short_name": "수조다",
+  "description": "어항 2D 레이아웃, 물고기·수초 합사 궁합, 수류·질소 사이클 시뮬레이터 & 관리 수첩",
   "start_url": "/",
   "scope": "/",
-  "display": "minimal-ui",
+  "display": "standalone",
   "background_color": "#040914",
   "theme_color": "#040914",
+  "categories": ["lifestyle", "utilities", "education"],
   "icons": [
-    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "추천 세팅", "short_name": "추천 세팅", "url": "/?go=fish", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "계산기 · 응급", "short_name": "계산기", "url": "/?tool=calc", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "탐어 물고기 찾기", "short_name": "탐어", "url": "/?go=find", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] }
   ]
 }

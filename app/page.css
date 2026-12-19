@@ -104,3 +104,12 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 :root[data-theme="light"] body.page-devlog td:first-child{color:#03608c}
 :root[data-theme="light"] .related-guides{background:#ffffff;border-color:rgba(14,116,144,.22)}
 :root[data-theme="light"] .related-guides h2{color:#0369a1}
+.art-tools{display:grid;gap:8px;margin:10px 0 14px}
+.art-search{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:#0b1324;color:var(--text);font:inherit;font-size:15px}
+.gcond{display:flex;gap:6px;flex-wrap:wrap}
+.gc-chip{border:1px solid var(--border);background:#0b1324;color:var(--muted);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.gc-chip:hover{color:var(--text);border-color:rgba(56,189,248,.55)}
+.gc-chip.on{background:rgba(14,165,233,.22);border-color:#38bdf8;color:#e0f2fe}
+:root[data-theme="light"] .art-search{background:#f3f6fb}
+:root[data-theme="light"] .gc-chip{background:#f3f6fb;color:#334155}
+:root[data-theme="light"] .gc-chip.on{background:#0e7490;border-color:#0e7490;color:#fff}
