@@ -2388,6 +2388,12 @@
           ctx.stroke();
         }
       }
+      const realSubIm = (SJ.REAL_FX && SJ.REAL_SUB && SJ.REAL_SUB[s.id] && SJ.realImg) ? SJ.realImg(SJ.REAL_SUB[s.id]) : null;
+      if (realSubIm) {
+        const sh = (H - top) * 1.12, sw = sh * realSubIm.naturalWidth / realSubIm.naturalHeight;
+        for (let x = 0; x < W; x += sw - 0.5) ctx.drawImage(realSubIm, x, H - sh, sw, sh);
+        return;
+      }
       ctx.fillStyle = s.color;
       ctx.fillRect(0, top, W, H - top);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';

@@ -53,6 +53,17 @@ test('Developer-only photoreal mode (?real=1 / ?real=0) boots cleanly and all sp
     assert.ok(fs.existsSync(path.join(ROOT, url)), `Missing hardscape sprite file: ${url}`);
   }
   assert.ok(fs.existsSync(path.join(ROOT, dev.SJ.REAL_BG)), `Missing bg sprite file: ${dev.SJ.REAL_BG}`);
+
+  // All 11 layout style templates & key presets render cleanly under ?real=1
+  for (const tpl of dev.SJ.SCAPE_TPL) {
+    dev.SJ.applyScapeTemplate(tpl.id);
+    dev.SJ.recalcAndRenderAll(true);
+  }
+  for (const pid of ['starter', 'beginner', 'intermediate', 'b_amazon', 'b_wafrica']) {
+    dev.SJ.applySetupPreset(pid, true);
+    dev.SJ.recalcAndRenderAll(true);
+  }
+  assert.deepEqual(dev.errors, [], `Errors while rendering presets/templates in ?real=1: ${JSON.stringify(dev.errors)}`);
 });
 
 test('Applying diverse recommended presets and running simulation actions produces zero errors', () => {
