@@ -356,11 +356,13 @@
 
     const isEn = state.lang === 'en';
     const isJa = state.lang === 'ja';
+    const guideHref = `${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}guide.html#${encodeURIComponent(id)}`;
 
     if (kind === 'fish') {
       const sp = SPECIES.find(s => s.id === id);
       if (!sp) return;
       const cnt = state.stockCounts[sp.id] || 0;
+      const fav = isFav('fish', sp.id);
       titleEl.textContent = `🐟 ${loc(sp.name)}`;
       const flowText = sp.flowPref === 'low'
         ? (isEn ? 'Low / Gentle' : (isJa ? '弱流（穏やか）' : '약한 수류 선호'))
@@ -370,6 +372,8 @@
       const dietText = sp.diet === 'carnivore'
         ? (isEn ? 'Carnivore' : (isJa ? '肉食性' : '육식성'))
         : (sp.diet === 'herbivore' ? (isEn ? 'Herbivore / Algae' : (isJa ? '草食・コケ食' : '초식·이끼식')) : (isEn ? 'Omnivore' : (isJa ? '雑食性' : '잡식성')));
+      const sizeDisp = isEn ? `${sp.sizeCm} cm (${(sp.sizeCm / 2.54).toFixed(1)}")` : `${sp.sizeCm} cm`;
+      const tempDisp = isEn ? `${sp.temp[0]}–${sp.temp[1]}°C (${Math.round(sp.temp[0] * 9 / 5 + 32)}–${Math.round(sp.temp[1] * 9 / 5 + 32)}°F)` : `${sp.temp[0]} ~ ${sp.temp[1]} °C`;
 
       bodyEl.innerHTML = `
         <div class="detail-hero">
@@ -377,6 +381,10 @@
           <div>
             <div style="font-size:15px;font-weight:800;">${loc(sp.name)}</div>
             <div style="font-size:12px;color:var(--teal);margin-top:3px;">${isEn ? 'Current in tank' : (isJa ? '現在の導入数' : '현재 수조 입수')}: <strong>${cnt}</strong>${cnt ? (() => { const c = sexCounts(sp.id); const pg = Object.keys(state.fishPreg || {}).filter(k => k.startsWith(sp.id + '_')).length; return ` · <span class="sx-m">♂${c.m}</span> <span class="sx-f">♀${c.f}</span>${c.fry ? ` · ${L('새끼', 'young', '稚魚')} ${c.fry}` : ''}${pg ? ` · ${L('임신·포란', 'carrying', '妊娠・抱卵')} ${pg}` : ''}`; })() : ''}</div>
+            <div class="detail-meta-acts">
+              <button type="button" class="btn btn-sm ${fav ? 'btn-teal' : ''}" data-modal-fav-group="fish" data-modal-fav-id="${sp.id}">${fav ? '★' : '☆'} ${L('찜', 'Favorite', 'お気に入り')}</button>
+              <a class="detail-guide-lnk" href="${guideHref}" target="_blank" rel="noopener">📖 ${L('도감 사육 정보 →', 'Full guide entry →', '図鑑の詳細 →')}</a>
+            </div>
           </div>
         </div>
         <div class="detail-sex">
@@ -385,16 +393,17 @@
           <div class="detail-sex-text">${sexHintText(sp)}</div>
         </div>
         <div class="detail-grid">
-          <div class="detail-stat"><div class="detail-stat-k">${isEn ? 'Adult Size' : (isJa ? '体長目安' : '성어 크기')}</div><div class="detail-stat-v">${sp.sizeCm} cm</div></div>
-          <div class="detail-stat"><div class="detail-stat-k">${isEn ? 'Temp Range' : (isJa ? '適正水温' : '적정 수온')}</div><div class="detail-stat-v">${sp.temp[0]} ~ ${sp.temp[1]} °C</div></div>
+          <div class="detail-stat"><div class="detail-stat-k">${isEn ? 'Adult Size' : (isJa ? '体長目安' : '성어 크기')}</div><div class="detail-stat-v">${sizeDisp}</div></div>
+          <div class="detail-stat"><div class="detail-stat-k">${isEn ? 'Temp Range' : (isJa ? '適正水温' : '적정 수온')}</div><div class="detail-stat-v">${tempDisp}</div></div>
           <div class="detail-stat"><div class="detail-stat-k">${isEn ? 'pH Range' : (isJa ? '適正pH' : '적정 pH')}</div><div class="detail-stat-v">${sp.ph[0]} ~ ${sp.ph[1]}</div></div>
           <div class="detail-stat"><div class="detail-stat-k">${isEn ? 'Flow & Diet' : (isJa ? '水流・食性' : '수류 & 식성')}</div><div class="detail-stat-v">${flowText} · ${dietText}</div></div>
         </div>
         ${renderCompatDetailHTML(sp)}
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm" data-modal-fish-delta="-1" data-modal-fish-id="${sp.id}">－ 1</button>
           <button type="button" class="btn btn-sm sx-m" data-modal-fish-sex="m" data-modal-fish-id="${sp.id}">＋ ♂</button>
           <button type="button" class="btn btn-sm sx-f" data-modal-fish-sex="f" data-modal-fish-id="${sp.id}">＋ ♀</button>
+          ${(sp.schooling || sp.cat === 'shrimp') ? `<button type="button" class="btn btn-sm sx-bulk" data-modal-fish-delta="5" data-modal-fish-id="${sp.id}">＋ 5</button>` : ''}
           <button type="button" class="btn btn-primary btn-sm" data-modal-fish-delta="1" data-modal-fish-id="${sp.id}">＋ 1</button>
         </div>
       `;
@@ -421,6 +430,7 @@
       const item = kind === 'hardscape' ? HARDSCAPES.find(h => h.id === id) : PLANTS.find(p => p.id === id);
       if (!item) return;
       const cnt = kind === 'hardscape' ? state.hardscapeItems.filter(x => x.id === id).length : (state.plantCounts[id] || 0);
+      const fav = isFav('layout', id);
       titleEl.textContent = `${kind === 'hardscape' ? '🪨' : '🌿'} ${loc(item.name)}`;
       bodyEl.innerHTML = `
         <div class="detail-hero">
@@ -429,6 +439,10 @@
             <div style="font-size:15px;font-weight:800;">${loc(item.name)}</div>
             <div style="font-size:12px;color:var(--muted);margin-top:4px;">${loc(item.desc)}</div>
             <div style="font-size:12px;color:var(--teal);margin-top:4px;">${isEn ? 'Placed count' : (isJa ? '配置数' : '현재 배치 수')}: <strong>${cnt}</strong></div>
+            <div class="detail-meta-acts">
+              <button type="button" class="btn btn-sm ${fav ? 'btn-teal' : ''}" data-modal-fav-group="layout" data-modal-fav-id="${id}">${fav ? '★' : '☆'} ${L('찜', 'Favorite', 'お気に入り')}</button>
+              <a class="detail-guide-lnk" href="${guideHref}" target="_blank" rel="noopener">📖 ${L('도감 보기 →', 'Guide entry →', '図鑑を見る →')}</a>
+            </div>
           </div>
         </div>
         <div class="detail-grid">
@@ -1802,6 +1816,14 @@
         notifyFishChange(id, 1);
         return;
       }
+      const mFav = e.target.closest('[data-modal-fav-group]');
+      if (mFav) {
+        const added = favToggle(mFav.dataset.modalFavGroup, mFav.dataset.modalFavId);
+        renderCatalogList();
+        if (state.detailOpen) openDetailModal(state.detailOpen.kind, state.detailOpen.id);
+        showToast(added ? L('⭐ 찜 목록에 추가했어요', '⭐ Added to favorites', '⭐ お気に入りに追加しました') : L('☆ 찜에서 해제했어요', '☆ Removed from favorites', '☆ お気に入りから外しました'));
+        return;
+      }
       const mFish = e.target.closest('[data-modal-fish-delta]');
       if (mFish) {
         const delta = Number(mFish.dataset.modalFishDelta);
@@ -2370,7 +2392,15 @@
         it.rot = deg;
         return;
       }
-      if (!state.draggingUid) return;
+      if (!state.draggingUid) {
+        if (!e.touches && e.target === canvas && !state.tankCollapsed) {
+          const { x, y } = getCanvasXY(e);
+          const hitItem = findItemAt(x, y);
+          canvas.style.cursor = hitItem ? 'grab' : (findFishAt(x, y) ? 'pointer' : '');
+        }
+        return;
+      }
+      canvas.style.cursor = 'grabbing';
       if (e.cancelable) e.preventDefault();
       const pt = getNormalizedPointFromEvent(e);
       const target = findPlacedItem(state.draggingUid);
@@ -2421,6 +2451,7 @@
         }
       }
       state.draggingUid = null;
+      canvas.style.cursor = '';
     };
 
     canvas.addEventListener('mousedown', startDrag);

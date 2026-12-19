@@ -67,6 +67,7 @@
     if (SJ.autoSaveOn()) SJ.saveSetupNow();
     store.activeId = target.id;
     slotsSave(store);
+    SJ.setCareSlot?.(target.id);
     return true;
   }
   function duplicateSlot(slotId) {
@@ -86,6 +87,8 @@
     store.slots = next;
     if (store.activeId === slotId) store.activeId = null;
     slotsSave(store);
+    if (SJ.getCareSlot?.() === slotId) SJ.setCareSlot?.('default');
+    else SJ.renderCare?.();
     return true;
   }
   function updateSlotsButton() {

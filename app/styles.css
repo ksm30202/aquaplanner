@@ -2387,6 +2387,12 @@ body.compact:not(.tools-open).has-alert .tank-status .ts-chip.ok { display: none
 :root[data-theme="light"] .fav-btn.on { color: #d97706; }
 :root[data-theme="light"] .keys-pop { background: #ffffff; color: #0f172a; border-color: rgba(2, 132, 199, 0.35); }
 :root[data-theme="light"] .keys-pop-list kbd { background: #f1f5f9; color: #0369a1; }
+/* ===== r276 UX: multi-tank care tabs & detail modal links ===== */
+.care-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.detail-meta-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.detail-guide-lnk { font-size: 12px; font-weight: 700; color: #38bdf8; text-decoration: none; }
+.detail-guide-lnk:hover { text-decoration: underline; }
+:root[data-theme="light"] .detail-guide-lnk { color: #0369a1; }
 
 
 

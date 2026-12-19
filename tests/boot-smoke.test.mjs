@@ -288,3 +288,41 @@ test('UX & functional upgrades (r275): 2-tier selection bar, auto-fix gear, nitr
 
   assert.deepEqual(errors, [], `Unexpected errors during r275 test: ${JSON.stringify(errors)}`);
 });
+
+test('Multi-tank care notebook, detail modal polish, and canvas drag HUD (r276)', () => {
+  // 1. Per-slot care notebooks stay isolated and carry slot label into .ics
+  const { window: win, SJ, rafQueue, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+  SJ.applySetupPreset('beginner', true);
+  const slotA = SJ.saveToSlot('30큐브 새우항');
+  SJ.careSave({ log: [{ d: '2026-12-19', k: 'wc' }], every: { wc: 7 } }, 'default');
+  SJ.setCareSlot(slotA.id);
+  SJ.careSave({ log: [{ d: '2026-12-19', k: 'fert' }], every: { wc: 5 } });
+  assert.equal(SJ.careLoad('default').every.wc, 7, 'Default notebook must remain isolated from slot notebook');
+  assert.equal(SJ.careLoad(slotA.id).every.wc, 5, 'Slot notebook should keep its own schedule');
+  const ics = SJ.buildCareIcs(SJ.careLoad(slotA.id), slotA.name);
+  assert.ok(ics.includes('30큐브 새우항'), 'Slot .ics should include tank name');
+  assert.ok(doc.getElementById('careCard').innerHTML.includes('care-tabs'), 'Care card should render per-tank tabs when slots exist');
+
+  // 2. Detail modal exposes favorite toggle, guide link, and +5 schooling button
+  SJ.openDetailModal('fish', 'tr_neon');
+  const dmKo = doc.getElementById('detailModalBody').innerHTML;
+  assert.ok(dmKo.includes('data-modal-fav-group="fish"'), 'Detail modal should include favorite button');
+  assert.ok(dmKo.includes('guide.html#tr_neon'), 'Detail modal should link to full guide entry');
+  assert.ok(dmKo.includes('data-modal-fish-delta="5"'), 'Schooling fish detail modal should include +5 button');
+
+  // 3. EN detail modal shows Fahrenheit & inches
+  const enApp = bootAppInVm({ lang: 'en' });
+  enApp.SJ.openDetailModal('fish', 'tr_neon');
+  const dmEn = enApp.window.document.getElementById('detailModalBody').innerHTML;
+  assert.ok(dmEn.includes('°F') && dmEn.includes('"'), 'EN detail modal should show °F and inches');
+
+  // 4. Dragging a placed item renders live cm coordinate HUD without errors
+  SJ.state.selectedUid = SJ.state.plantItems[0].uid;
+  SJ.state.draggingUid = SJ.state.plantItems[0].uid;
+  if (rafQueue[0]) rafQueue[0](1032);
+  SJ.state.draggingUid = null;
+
+  assert.deepEqual(errors, [], `Unexpected errors during r276 test: ${JSON.stringify(errors)}`);
+  assert.deepEqual(enApp.errors, []);
+});

@@ -2789,6 +2789,27 @@
       ctx.fillText(txt, lx + 6 / z, ly + bh / 2 + 0.5 / z);
       if (dt.tied) { ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2 / z; ctx.beginPath(); ctx.arc(b.baseX, b.baseY, 7 / z, 0, Math.PI * 2); ctx.stroke(); }
       ctx.restore();
+    } else if (state.draggingUid === b.uid && !state.rotatingUid) {
+      const it = findPlacedItem(b.uid);
+      if (it) {
+        const dims = getTankDims();
+        const xCm = Math.round((it.nx || 0) * dims.w);
+        const yCm = Math.max(0, Math.round((1 - (it.ny || 0)) * dims.h));
+        const txt = `📏 X ${xCm}cm · H ${yCm}cm`;
+        ctx.save();
+        ctx.font = `800 ${11 / z}px system-ui, sans-serif`;
+        const tw = ctx.measureText(txt).width, bw = tw + 12 / z, bh = 18 / z;
+        const T = get2DTankBounds({ width: ctx.canvas.offsetWidth, height: ctx.canvas.offsetHeight });
+        const lx = Math.max(T.x + 2 / z, Math.min(T.x + T.w - bw - 2 / z, (b.baseX || (b.x + b.w / 2)) - bw / 2));
+        const ly = Math.max(T.y + 2 / z, b.y - bh - 28 / z);
+        ctx.fillStyle = 'rgba(4, 10, 22, 0.9)';
+        ctx.beginPath(); ctx.roundRect(lx, ly, bw, bh, 5 / z); ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)'; ctx.lineWidth = 1 / z; ctx.stroke();
+        ctx.fillStyle = '#bae6fd';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, lx + 6 / z, ly + bh / 2 + 0.5 / z);
+        ctx.restore();
+      }
     }
   }
 
