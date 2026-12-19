@@ -585,8 +585,8 @@
   const REAL_SPRITES = { tr_guppy: REAL_GUPPY, tr_guppy_albino_red: REAL_GUPPY, tr_guppy_dumbo_red: REAL_GUPPY, tr_guppy_fancy: REAL_GUPPY, tr_otocinclus: { m: REAL_OTO_CFG, f: REAL_OTO_CFG } };
   // developer-only photo-real plants & substrates (loaded strictly when REAL_FX === true)
   const REAL_MOSS = { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' };   // tied: ragged lower edge, for moss on wood
-  const REAL_JAVAFERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_real.png'], hScale: 0.94, sway: 0.028, sink: 0.12, upright: 0.78 };
-  const REAL_ANUBIAS = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_anubias_real.png'], hScale: 0.92, sway: 0.016, sink: 0.13, upright: 0.82 };
+  const REAL_JAVAFERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_real.png'], hScale: 0.94, sway: 0.028, sink: 0.06, upright: 0.78, rootTrim: { ySide: 0.86, yMid: 0.80, fade: 0.08 } };
+  const REAL_ANUBIAS = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_anubias_real.png'], hScale: 0.92, sway: 0.016, sink: 0.05, upright: 0.82, rootTrim: { ySide: 0.76, yMid: 0.65, fade: 0.09 } };
   const REAL_VALLIS = { kind: 'stem', stems: 1, maxStemW: 1.24, urls: ['img/sprite/pl_vallisneria_real.png'], sink: 0.08 };
   const REAL_ROTALA = { kind: 'stem', stems: 3, maxStemW: 0.72, urls: ['img/sprite/pl_rotala_real.png'], sink: 0.02 };
   const REAL_CRYPTO = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_real.png'], hScale: 0.92, sway: 0.025, sink: 0.03, upright: 0.78 };
@@ -594,7 +594,7 @@
   const REAL_SAG = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sagittaria_real.png'], hScale: 0.92, maxW: 1.44, sway: 0.03, sink: 0.03, upright: 0.65 };
   const REAL_CARPET = { kind: 'carpet', urls: ['img/sprite/pl_montecarlo_real.png'], hScale: 0.84 };
   const REAL_PELLIA = { kind: 'mound', urls: ['img/sprite/pl_pellia_real.png'] };
-  const REAL_WINDELOV = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_windelov_real.png'], hScale: 0.95, maxW: 1.32, sway: 0.028, sink: 0.08, upright: 0.74 };
+  const REAL_WINDELOV = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_windelov_real.png'], hScale: 0.95, maxW: 1.32, sway: 0.028, sink: 0.05, upright: 0.74, rootTrim: { ySide: 0.87, yMid: 0.82, fade: 0.08 } };
   const REAL_BALANSAE = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_balansae_real.png'], hScale: 0.96, maxW: 1.44, sway: 0.035, sink: 0.04, upright: 0.68 };
   const REAL_ALTERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_alternanthera_real.png'], hScale: 0.92, maxW: 1.34, sway: 0.022, sink: 0.03, upright: 0.78 };
   const REAL_LUDWIGIA = { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_ludwigia_real.png'], sink: 0.02 };
@@ -633,8 +633,8 @@
     pl_anubias_barteri: { ...REAL_ANUBIAS, hScale: 0.95 },
     pl_anubias_petite: { ...REAL_ANUBIAS, hScale: 0.86 },
     pl_anubias_coffeefolia: { ...REAL_ANUBIAS, hScale: 0.92 },
-    pl_buce: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_buce_real.png'], hScale: 0.92, sway: 0.02, sink: 0.05, upright: 0.82 },
-    pl_buce_red: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_buce_red_real.png'], hScale: 0.92, sway: 0.02, sink: 0.05, upright: 0.82 },
+    pl_buce: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_buce_real.png'], hScale: 0.92, sway: 0.02, sink: 0.04, upright: 0.82, rootTrim: { ySide: 0.90, yMid: 0.80, fade: 0.08 } },
+    pl_buce_red: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_buce_red_real.png'], hScale: 0.92, sway: 0.02, sink: 0.04, upright: 0.82, rootTrim: { ySide: 0.86, yMid: 0.76, fade: 0.09 } },
     pl_vallisneria: REAL_VALLIS,
     pl_vallisneria_spiralis: REAL_VALLIS,
     pl_crypto: REAL_CRYPTO,
@@ -646,14 +646,14 @@
     pl_echinodorus_ozelot: { ...REAL_SWORD, hScale: 0.94, upright: 0.76 },
     pl_sagittaria: REAL_SAG,
     pl_dwarf_sag: { ...REAL_SAG, hScale: 0.88, upright: 0.78 },
-    pl_bolbitis: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_bolbitis_real.png'], hScale: 0.94, sway: 0.034, sink: 0.12, upright: 0.76 },
+    pl_bolbitis: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_bolbitis_real.png'], hScale: 0.94, sway: 0.034, sink: 0.05, upright: 0.76, rootTrim: { ySide: 0.90, yMid: 0.84, fade: 0.08 } },
     pl_pogostemon: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_pogostemon_real.png'], hScale: 0.90, sway: 0.02, sink: 0.03, upright: 0.85 },
     pl_eriocaulon: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_eriocaulon_real.png'], hScale: 0.92, sway: 0.018, sink: 0.03, upright: 0.86 },
     pl_blyxa: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_blyxa_real.png'], hScale: 0.90, sway: 0.032, sink: 0.03, upright: 0.78 },
     pl_alternanthera: REAL_ALTERN,
     pl_alternanthera_mini: { ...REAL_ALTERN, hScale: 0.84 },
     pl_tiger_lotus: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tiger_lotus_real.png'], hScale: 0.95, maxW: 1.38, sway: 0.024, sink: 0.06, upright: 0.76 },
-    pl_hygro_pinnatifida: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_hygro_pinnatifida_real.png'], hScale: 0.92, maxW: 1.28, sway: 0.026, sink: 0.04, upright: 0.78 },
+    pl_hygro_pinnatifida: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_hygro_pinnatifida_real.png'], hScale: 0.92, maxW: 1.28, sway: 0.026, sink: 0.04, upright: 0.78, rootTrim: { ySide: 0.96, yMid: 0.92, fade: 0.06 } },
     pl_crinum: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crinum_real.png'], hScale: 0.98, maxW: 1.56, sway: 0.038, sink: 0.08, upright: 0.64 },
     pl_eleocharis_vivipara: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tall_hairgrass_real.png'], hScale: 0.98, maxW: 1.48, sway: 0.04, sink: 0.04, upright: 0.66 },
     pl_rotala: REAL_ROTALA,
@@ -717,18 +717,30 @@
   }
   function drawRealThumb(ctx, kind, id, W, H) {
     if (!REAL_FX) return false;
-    let url = '';
-    if (kind === 'plant' && REAL_PLANTS[id]) url = REAL_PLANTS[id].urls[0];
+    let url = '', rt = null;
+    if (kind === 'plant' && REAL_PLANTS[id]) { url = REAL_PLANTS[id].urls[0]; rt = REAL_PLANTS[id].rootTrim || null; }
     else if (kind === 'hardscape' && REAL_HARD[id]) url = realHardUrl(id);
     if (!url) return false;
     const im = realImg(url);
     if (!im) return false;
+    const srcW = im.naturalWidth, srcH = rt ? Math.round(im.naturalHeight * rt.ySide) : im.naturalHeight;
     const pad = 0.86;
-    const sc = Math.min((W * pad) / im.naturalWidth, (H * pad) / im.naturalHeight);
-    const dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
+    const sc = Math.min((W * pad) / srcW, (H * pad) / srcH);
+    const dw = srcW * sc, dh = srcH * sc;
+    const x0 = (W - dw) / 2, y0 = (H - dh) / 2;
     ctx.save();
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    if (rt && rt.yMid < rt.ySide) {
+      const archLift = dh * (1 - rt.yMid / rt.ySide) * 1.15;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x0 + dw, y0);
+      ctx.lineTo(x0 + dw, y0 + dh);
+      ctx.quadraticCurveTo(x0 + dw * 0.5, y0 + dh - archLift * 2, x0, y0 + dh);
+      ctx.closePath();
+      ctx.clip();
+    }
+    ctx.drawImage(im, 0, 0, srcW, srcH, x0, y0, dw, dh);
     ctx.restore();
     return true;
   }
@@ -908,7 +920,9 @@
       }
       rows(im, -dw / 2, base - dh * 0.96, dw, dh, 16, (f) => Math.pow(1 - f, 2) * dh * (0.05 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph) + bias * 0.35));
     } else if (P.kind === 'rosette') {
-      const im = ims[0], asp = im.naturalWidth / im.naturalHeight;
+      const im = ims[0], rt = P.rootTrim || null;
+      const srcHFrac = rt ? rt.ySide : 1;
+      const asp = im.naturalWidth / (im.naturalHeight * srcHFrac);
       const attach = SJ.PLANT_ATTACH;
       const surfAt = (x) => {
         const Pp = attach && attach.prof;
@@ -940,16 +954,53 @@
         const tilt = attach ? Math.max(-0.42, Math.min(0.42, slope * 0.35 + u * 0.18)) : 0;
         const flipR = (i > 0 && rnd() < 0.75) || (n === 1 && rnd() < 0.45);
         const ph = rnd() * 6;
-        const sinkFrac = P.sink ?? (attach ? 0.08 : 0.03);
-        const yBot = base + ay + hh * (attach ? Math.max(sinkFrac, 0.08) : sinkFrac);
+        const sinkFrac = P.sink ?? (attach ? 0.06 : 0.03);
+        // When epiphyte roots are trimmed cleanly to the rhizome, tuck gently onto the wood/stone surface with a soft contact shadow
+        const archRatio = rt ? Math.max(0, 1 - rt.yMid / rt.ySide) : 0;
+        const yBot = base + ay + hh * (attach ? Math.max(sinkFrac, 0.05) + archRatio * 0.42 : sinkFrac);
         ctx.save();
         ctx.translate(ox, yBot);
         if (tilt) ctx.rotate(tilt);
+        if (attach || rt) {
+          // Soft ambient-occlusion shadow where rhizome/crown grips driftwood, rock, or substrate
+          const shY = -hh * archRatio * 0.45;
+          const shW = ww * 0.34, shH = Math.max(3, hh * 0.085);
+          const sg = ctx.createRadialGradient(0, shY, shW * 0.12, 0, shY, shW);
+          sg.addColorStop(0, attach ? 'rgba(6, 14, 10, 0.46)' : 'rgba(6, 14, 10, 0.28)');
+          sg.addColorStop(0.65, attach ? 'rgba(10, 22, 14, 0.22)' : 'rgba(10, 22, 14, 0.1)');
+          sg.addColorStop(1, 'rgba(6, 14, 10, 0)');
+          ctx.save();
+          ctx.scale(1, shH / Math.max(1, shW));
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(0, shY * (shW / Math.max(1, shH)), shW, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         if (flipR) ctx.scale(-1, 1);
-        rows(im, -ww / 2, -hh, ww, hh, 24, (f) => {
-          const up = Math.pow(1 - f, 1.8);
-          return up * hh * ((P.sway ?? 0.028) * (1 + 2 * flow) * Math.sin(time * (1.0 + flow * 0.8) + ph - (1 - f) * 1.1) + bias * 0.32);
-        });
+        if (rt) {
+          // Concave-arch clip: keeps outer drooping leaves intact while smoothly trimming central dangling roots
+          const archLift = hh * archRatio * 1.12;
+          ctx.beginPath();
+          ctx.moveTo(-ww * 0.56, -hh * 1.04);
+          ctx.lineTo(ww * 0.56, -hh * 1.04);
+          ctx.lineTo(ww * 0.56, hh * 0.02);
+          ctx.quadraticCurveTo(0, -archLift * 2.05, -ww * 0.56, hh * 0.02);
+          ctx.closePath();
+          ctx.clip();
+        }
+        const IW = im.naturalWidth, IH = im.naturalHeight * srcHFrac, N = 24;
+        const fadeStart = rt ? Math.max(0.75, 1 - (rt.fade || 0.08)) : 1;
+        for (let k = 0; k < N; k++) {
+          const a = k / N, b = (k + 1) / N, mid = (a + b) / 2;
+          const up = Math.pow(1 - mid, 1.8);
+          const shift = up * hh * ((P.sway ?? 0.028) * (1 + 2 * flow) * Math.sin(time * (1.0 + flow * 0.8) + ph - (1 - mid) * 1.1) + bias * 0.32);
+          if (rt && mid > fadeStart) {
+            const tFade = (mid - fadeStart) / Math.max(0.01, 1 - fadeStart);
+            ctx.globalAlpha = Math.max(0.18, 1 - tFade * 0.72);
+          }
+          ctx.drawImage(im, 0, a * IH, IW, (b - a) * IH + 0.5, -ww / 2 + shift, -hh + a * hh, ww, (b - a) * hh + 0.6);
+        }
         ctx.restore();
       }
     } else if (P.kind === 'carpet') {
@@ -992,12 +1043,18 @@
         const pCnt = Object.keys(REAL_PLANTS).length, sCnt = Object.keys(REAL_SUB).length, hCnt = Object.keys(REAL_HARD).length;
         const fullInfo = L(`수초 ${pCnt}/81 · 바닥재 ${sCnt}/7 · 하드 ${hCnt}/39`, `${pCnt}/81 plants · ${sCnt}/7 sub · ${hCnt}/39 hard`, `水草${pCnt}/81・底床${sCnt}/7・石流木${hCnt}/39`);
         pill.title = `DEV 실사 (${fullInfo})`;
-        pill.innerHTML = `<button type="button" class="drb-toggle" aria-expanded="false">🧪 <span>${L('실사', 'Real', '実写')}</span><span class="drb-detail" hidden> · ${fullInfo}</span></button><button type="button" class="drb-off" aria-label="${L('실사 끄기', 'Turn off photoreal', '実写オフ')}">${L('끄기', 'Off', 'オフ')}</button>`;
+        pill.innerHTML = `<button type="button" class="drb-toggle" aria-expanded="false">🧪 <span>${L('실사', 'Real', '実写')}</span><span class="drb-detail" hidden> · ${fullInfo}</span></button><button type="button" class="drb-gear" aria-pressed="false" title="${L('실사 촬영 모드: 어항 내부 장치 숨기기/표시', 'Photo mode: hide or show in-tank gear', '撮影モード：水槽内器具の表示切替')}">${L('장치 숨김', 'Hide gear', '器具非表示')}</button><button type="button" class="drb-off" aria-label="${L('실사 끄기', 'Turn off photoreal', '実写オフ')}">${L('끄기', 'Off', 'オフ')}</button>`;
         pill.querySelector('.drb-toggle').addEventListener('click', (e) => {
           const d = pill.querySelector('.drb-detail');
           const open = d.hidden;
           d.hidden = !open;
           e.currentTarget.setAttribute('aria-expanded', String(open));
+        });
+        pill.querySelector('.drb-gear').addEventListener('click', (e) => {
+          SJ.HIDE_GEAR_REAL = !SJ.HIDE_GEAR_REAL;
+          const b = e.currentTarget;
+          b.setAttribute('aria-pressed', String(!!SJ.HIDE_GEAR_REAL));
+          b.textContent = SJ.HIDE_GEAR_REAL ? L('장치 표시', 'Show gear', '器具表示') : L('장치 숨김', 'Hide gear', '器具非表示');
         });
         pill.querySelector('.drb-off').addEventListener('click', () => {
           try { localStorage.removeItem('aq_real_dev'); } catch (_) {}

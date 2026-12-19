@@ -1601,7 +1601,35 @@
       ctx.restore();
     };
 
-    state.selectedFilterIds.forEach(fid => {
+    const hideGear = !!(REAL_FX && SJ.HIDE_GEAR_REAL);
+    const glassTube = (x1, y1, x2, y2, w) => {
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)'; ctx.lineWidth = w + 1.4; line(x1 + 0.6, y1, x2 + 0.6, y2);
+      ctx.strokeStyle = 'rgba(214, 238, 255, 0.28)'; ctx.lineWidth = w; line(x1, y1, x2, y2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.64)'; ctx.lineWidth = Math.max(0.9, w * 0.24); line(x1 - w * 0.24, y1, x2 - w * 0.24, y2);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.36)'; ctx.lineWidth = Math.max(0.7, w * 0.16); line(x1 + w * 0.3, y1, x2 + w * 0.3, y2);
+      ctx.restore();
+    };
+    const suctionCup = (x, y, r = 4.2) => {
+      ctx.save();
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.26)';
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.45)'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+      ctx.beginPath(); ctx.arc(x, y, r * 0.44, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    };
+    const matteBox = (x, y, w, h, r = 3) => {
+      const g = ctx.createLinearGradient(x, y, x + w, y);
+      g.addColorStop(0, '#0f172a'); g.addColorStop(0.28, '#334155'); g.addColorStop(0.65, '#1e293b'); g.addColorStop(1, '#090e1a');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.26)'; ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.fillRect(x + 1.5, y + 1, Math.max(1, w - 3), 1.2);
+    };
+
+    if (!hideGear) state.selectedFilterIds.forEach(fid => {
       const f = FILTERS.find(x => x.id === fid);
       if (!f) return;
 
@@ -1609,45 +1637,110 @@
         const pos = ensureCanisterPosKey(fid);
         const { intakeX, outX } = canisterPipeX(tank, pos);
         const inBot = tank.y + tank.h * 0.72;
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.85)';
-        ctx.lineWidth = 4;
-        line(intakeX, tank.y - 6, intakeX, inBot);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(intakeX - 4.5, inBot - 2, 9, 17);
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1;
-        for (let k = 0; k < 5; k++) line(intakeX - 4.5, inBot + 1 + k * 3, intakeX + 4.5, inBot + 1 + k * 3);
-        const ny = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 16, tank.y + tank.h * (CANISTER_OUT_NY[pos.h] || 0.14));   // outlet height: near the surface, mid-water or low
+        const ny = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 16, tank.y + tank.h * (CANISTER_OUT_NY[pos.h] || 0.14));
         const dir = outX < tank.x + tank.w / 2 ? 1 : -1;
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.95)';
-        ctx.lineWidth = 4;
-        line(outX, tank.y - 6, outX, ny);
-        line(outX, ny, outX + dir * 9, ny + 2);
+        if (REAL_FX) {
+          // Borosilicate glass Lily Pipe intake & flared bell outflow
+          suctionCup(intakeX, tank.y + tank.h * 0.24, 4.4);
+          suctionCup(intakeX, tank.y + tank.h * 0.56, 4.4);
+          glassTube(intakeX, tank.y - 6, intakeX, inBot + 14, 5.2);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.52)'; ctx.lineWidth = 1;
+          for (let k = 0; k < 6; k++) line(intakeX - 2.1, inBot - 1 + k * 2.4, intakeX + 2.1, inBot - 1 + k * 2.4);
+          ctx.restore();
+          suctionCup(outX, Math.max(tank.y + 16, ny - 10), 4.2);
+          glassTube(outX, tank.y - 6, outX, ny - 2, 5.0);
+          // Flared glass lily bell
+          ctx.save();
+          const lg = ctx.createLinearGradient(outX, ny - 5, outX + dir * 13, ny + 6);
+          lg.addColorStop(0, 'rgba(214, 238, 255, 0.24)'); lg.addColorStop(0.55, 'rgba(240, 249, 255, 0.42)'); lg.addColorStop(1, 'rgba(186, 230, 253, 0.18)');
+          ctx.fillStyle = lg;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)'; ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          ctx.moveTo(outX - dir * 2, ny - 3);
+          ctx.quadraticCurveTo(outX + dir * 5, ny - 3.5, outX + dir * 13, ny - 5.5);
+          ctx.quadraticCurveTo(outX + dir * 15, ny + 1, outX + dir * 12, ny + 6.5);
+          ctx.quadraticCurveTo(outX + dir * 4, ny + 3.5, outX - dir * 2, ny + 2);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.85)';
+          ctx.lineWidth = 4;
+          line(intakeX, tank.y - 6, intakeX, inBot);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(intakeX - 4.5, inBot - 2, 9, 17);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          for (let k = 0; k < 5; k++) line(intakeX - 4.5, inBot + 1 + k * 3, intakeX + 4.5, inBot + 1 + k * 3);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.95)';
+          ctx.lineWidth = 4;
+          line(outX, tank.y - 6, outX, ny);
+          line(outX, ny, outX + dir * 9, ny + 2);
+        }
         if (ny < waveY - 4) jet(outX + dir * 9, ny + 2, dir); else streaks(outX, ny, dir);
       } else if (f.type === 'sponge') {
         const sx = spongeXOf(tank);
         const sy = tank.y + tank.h * 0.72;
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(sx - 16, sy, 12, 24);
-        ctx.fillRect(sx + 4, sy, 12, 24);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(sx - 2.5, sy - 22, 5, 25);
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
-        ctx.lineWidth = 1.2;
-        line(sx, sy - 22, sx, tank.y - 4);
+        if (REAL_FX) {
+          suctionCup(sx, sy + 6, 4.8);
+          suctionCup(sx, sy - 14, 4.0);
+          // Translucent silicone airline
+          ctx.save();
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)'; ctx.lineWidth = 1.8; line(sx + 1, sy - 20, sx + 1, tank.y - 4);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 0.6; line(sx + 0.4, sy - 20, sx + 0.4, tank.y - 4);
+          ctx.restore();
+          // Translucent acrylic lift tube + T-bar
+          glassTube(sx, sy - 24, sx, sy + 12, 4.6);
+          matteBox(sx - 12, sy + 5, 24, 5, 2);
+          // Two cylindrical porous charcoal-black foam sponges
+          [-16, 4].forEach(dx => {
+            const spX = sx + dx;
+            const fg = ctx.createLinearGradient(spX, sy, spX + 12, sy);
+            fg.addColorStop(0, '#0a0f17'); fg.addColorStop(0.32, '#27313f'); fg.addColorStop(0.7, '#141c26'); fg.addColorStop(1, '#070a10');
+            ctx.fillStyle = fg;
+            ctx.beginPath(); ctx.roundRect(spX, sy, 12, 25, 3); ctx.fill();
+            // Fine foam ribs & micro-pores
+            ctx.fillStyle = 'rgba(2, 6, 12, 0.48)';
+            for (let r = 0; r < 6; r++) ctx.fillRect(spX + 0.5, sy + 2.5 + r * 3.8, 11, 1.1);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+            for (let p = 0; p < 10; p++) ctx.fillRect(spX + 1.5 + ((p * 7) % 9), sy + 2 + ((p * 11) % 21), 1.1, 1.1);
+            // Matte plastic caps
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(spX + 1, sy - 1.2, 10, 2.2); ctx.fillRect(spX + 1, sy + 24, 10, 2);
+          });
+        } else {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(sx - 16, sy, 12, 24);
+          ctx.fillRect(sx + 4, sy, 12, 24);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(sx - 2.5, sy - 22, 5, 25);
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+          ctx.lineWidth = 1.2;
+          line(sx, sy - 22, sx, tank.y - 4);
+        }
         ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
         for (let b = 0; b < 4; b++) {
           const by = sy - 24 - ((t * 28 + b * 24) % (tank.h * 0.5));
-          if (SJ.NATURAL) { nvBubble(ctx, sx + Math.sin(t + b) * 2.5, by, 2.2, 1); continue; }
+          if (SJ.NATURAL || REAL_FX) { nvBubble(ctx, sx + Math.sin(t + b) * 2.5, by, 2.0, 0.9); continue; }
           ctx.beginPath();
           ctx.arc(sx + Math.sin(t + b) * 2.5, by, 2, 0, Math.PI * 2);
           ctx.fill();
         }
       } else if (f.type === 'hob') {
         const hx = hobXOf(tank);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(hx + 12, tank.y, 4, tank.h * 0.55);
-        ctx.fillRect(hx + 10, tank.y + tank.h * 0.55, 8, 12);
+        if (REAL_FX) {
+          const pg = ctx.createLinearGradient(hx + 11, tank.y, hx + 17, tank.y);
+          pg.addColorStop(0, '#0f172a'); pg.addColorStop(0.4, '#475569'); pg.addColorStop(1, '#111827');
+          ctx.fillStyle = pg;
+          ctx.fillRect(hx + 11.5, tank.y, 5, tank.h * 0.55);
+          matteBox(hx + 9.5, tank.y + tank.h * 0.54, 9, 14, 3);
+          ctx.strokeStyle = 'rgba(2, 6, 12, 0.7)'; ctx.lineWidth = 1;
+          for (let k = 0; k < 4; k++) line(hx + 10.5, tank.y + tank.h * 0.54 + 3 + k * 2.8, hx + 17.5, tank.y + tank.h * 0.54 + 3 + k * 2.8);
+        } else {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(hx + 12, tank.y, 4, tank.h * 0.55);
+          ctx.fillRect(hx + 10, tank.y + tank.h * 0.55, 8, 12);
+        }
         // waterfall from the lip: longer when the water level is low, thinner when the filter is clogged
         ctx.strokeStyle = `rgba(224, 242, 254, ${0.25 + 0.35 * fl})`;
         ctx.lineWidth = 0.8 + 0.8 * fl;
@@ -1664,21 +1757,40 @@
       } else if (f.type === 'internal') {
         const ix = internalXOf(tank);
         const iy = Math.max(waveY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[state.filterPositions.internal_h] || 0.14) + 0.02), waveY + 6)));   // an internal filter must sit under the water line
-        ctx.fillStyle = '#1e293b';
-        ctx.beginPath();
-        ctx.roundRect(ix, iy, 14, 48, 3);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(45, 212, 191, 0.35)';
-        for (let k = 0; k < 4; k++) ctx.fillRect(ix + 2, iy + 12 + k * 9, 10, 5);
         const dir = (state.filterPositions.internal_pos || 'right_to_left').startsWith('left') ? 1 : -1;
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(dir > 0 ? ix + 14 : ix - 6, iy + 4, 6, 5);
+        if (REAL_FX) {
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)'; ctx.lineWidth = 1.4; line(ix + 7, iy, ix + 7, tank.y - 4);
+          suctionCup(ix + (dir > 0 ? 1 : 13), iy + 11, 3.6);
+          suctionCup(ix + (dir > 0 ? 1 : 13), iy + 39, 3.6);
+          matteBox(ix, iy, 15, 50, 3.5);
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(ix + 1, iy + 13, 13, 1.4);   // motor head seam
+          for (let k = 0; k < 6; k++) {
+            ctx.fillStyle = 'rgba(2, 6, 12, 0.85)'; ctx.fillRect(ix + 2.5, iy + 18 + k * 4.8, 10, 2.2);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.18)'; ctx.fillRect(ix + 2.5, iy + 20.2 + k * 4.8, 10, 0.7);
+          }
+          matteBox(dir > 0 ? ix + 14 : ix - 6, iy + 4.5, 7, 5.5, 1.5);
+        } else {
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.roundRect(ix, iy, 14, 48, 3);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(45, 212, 191, 0.35)';
+          for (let k = 0; k < 4; k++) ctx.fillRect(ix + 2, iy + 12 + k * 9, 10, 5);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(dir > 0 ? ix + 14 : ix - 6, iy + 4, 6, 5);
+        }
         streaks(dir > 0 ? ix + 18 : ix - 4, iy + 6, dir);
       } else if (f.type === 'overhead') {
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 4;
         const px = state.filterPositions.overhead_intake === 'right' ? tank.x + tank.w * 0.82 : tank.x + tank.w * 0.18;
-        line(px, tank.y - 4, px, tank.y + tank.h * 0.62);
+        if (REAL_FX) {
+          glassTube(px, tank.y - 4, px, tank.y + tank.h * 0.62, 4.6);
+          matteBox(px - 4, tank.y + tank.h * 0.6, 8, 12, 2);
+        } else {
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 4;
+          line(px, tank.y - 4, px, tank.y + tank.h * 0.62);
+        }
         ctx.fillStyle = 'rgba(186, 230, 253, 0.7)';
         const ox = state.filterPositions.overhead_outflow === 'left' ? tank.x + tank.w * 0.2 : tank.x + tank.w * 0.6;
         for (let k = 0; k < 6; k++) {
@@ -1693,12 +1805,16 @@
         const comb = Math.max(tank.y + 6, waveY + 2);            // comb top just under the surface
         const bot = tank.y + tank.h - 3;
         ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        if (REAL_FX) {
+          const og = ctx.createLinearGradient(bx, comb, bx + bw, comb);
+          og.addColorStop(0, 'rgba(8, 12, 22, 0.92)'); og.addColorStop(0.28, 'rgba(30, 41, 59, 0.86)'); og.addColorStop(1, 'rgba(6, 10, 18, 0.95)');
+          ctx.fillStyle = og;
+        } else ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
         ctx.fillRect(bx, comb, bw, bot - comb);
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)'; ctx.lineWidth = 1;
+        ctx.strokeStyle = REAL_FX ? 'rgba(148, 163, 184, 0.32)' : 'rgba(148, 163, 184, 0.6)'; ctx.lineWidth = 1;
         ctx.strokeRect(bx + 0.5, comb + 0.5, bw - 1, bot - comb - 1);
         // comb teeth with the surface water slipping between them
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+        ctx.fillStyle = REAL_FX ? '#1e293b' : 'rgba(148, 163, 184, 0.75)';
         for (let k = 0; k <= bw; k += 4) ctx.fillRect(bx + k, comb - 3, 2, 4);
         ctx.strokeStyle = `rgba(186, 230, 253, ${0.25 + 0.45 * fl})`; ctx.lineWidth = 1;
         ctx.setLineDash([3, 4]); ctx.lineDashOffset = -t * 30 * fl;
@@ -1706,15 +1822,12 @@
         ctx.setLineDash([]);
         // water level inside the box, churned by the falling water, and the drain pipe at the bottom
         const inner = comb + (bot - comb) * 0.42;
-        ctx.fillStyle = 'rgba(14, 116, 144, 0.55)'; ctx.fillRect(bx + 1, inner, bw - 2, bot - inner - 1);
+        ctx.fillStyle = 'rgba(14, 116, 144, 0.42)'; ctx.fillRect(bx + 1, inner, bw - 2, bot - inner - 1);
         ctx.fillStyle = `rgba(224, 242, 254, ${0.35 + 0.35 * fl})`;
         for (let b = 0; b < 4; b++) { const ph = (t * 1.3 + b * 0.27) % 1; ctx.beginPath(); ctx.arc(bx + 3 + ((b * 5) % (bw - 6)), inner + 2 + ph * 14, 1 + (1 - ph) * 0.8, 0, Math.PI * 2); ctx.fill(); }
         ctx.fillStyle = 'rgba(100, 116, 139, 0.95)';
         ctx.fillRect(bx + bw / 2 - 3, bot - 8, 6, 8);
         ctx.restore();
-        // return from the sump pump through a drilled hole (bulkhead) — no pipe over the rim.
-        // same side as the overflow: the return line rises inside the overflow box and comes out of its top through a loc-line nozzle;
-        // other side: a bulkhead drilled in that side glass just under the surface, with a short nozzle aimed into the tank
         const outR = state.filterPositions.sump_outflow !== 'left';
         const dir = outR ? -1 : 1;
         const ry = Math.min(Math.max(comb + 8, tank.y + tank.h * (state._floorNy ?? 0.9) - 18), Math.max(comb + 8, waveY + Math.max(8, tank.h * 0.05)) + tank.h * ({ mid: 0.24, low: 0.48 }[state.filterPositions.sump_h] || 0));   // always under the water line
@@ -1722,23 +1835,23 @@
         ctx.save();
         if (outR === inR) {
           const px = inR ? bx + bw * 0.3 : bx + bw * 0.7;
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.9)'; ctx.lineWidth = 3;
-          line(px, bot - 2, px, ry);                                   // return line inside the box (drilled through the bottom)
-          ctx.fillStyle = '#64748b'; ctx.fillRect(px - 3.5, bot - 6, 7, 5);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)'; ctx.lineWidth = 3;
+          line(px, bot - 2, px, ry);
+          ctx.fillStyle = '#475569'; ctx.fillRect(px - 3.5, bot - 6, 7, 5);
           nx0 = inR ? bx - 2 : bx + bw + 2; ny0 = ry;
-          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+          ctx.strokeStyle = REAL_FX ? '#334155' : '#38bdf8'; ctx.lineWidth = 3; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(px, ry); ctx.quadraticCurveTo(px, ry - 6, nx0, ny0); ctx.stroke();
         } else {
           const wx = outR ? tank.x + tank.w - 2 : tank.x + 2;
-          ctx.fillStyle = '#475569';                                    // bulkhead in the side glass
+          ctx.fillStyle = REAL_FX ? '#0f172a' : '#475569';
           ctx.beginPath(); ctx.ellipse(wx, ry, 2.5, 6, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#94a3b8'; ctx.fillRect(wx - (outR ? 4 : 0), ry - 3, 4, 6);
+          ctx.fillStyle = REAL_FX ? '#334155' : '#94a3b8'; ctx.fillRect(wx - (outR ? 4 : 0), ry - 3, 4, 6);
           nx0 = wx + dir * 12; ny0 = ry + 2;
         }
-        // loc-line segments ending in a flat nozzle
-        ctx.fillStyle = '#0ea5e9';
-        for (let k = 0; k < 3; k++) { const fx2 = (nx0 - dir * 10) + dir * k * 4, fy2 = ny0 - 1 + k * 0.8; ctx.beginPath(); ctx.ellipse(fx2, fy2, 2.6, 3.2, 0, 0, Math.PI * 2); ctx.fill(); }
-        ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.moveTo(nx0 - dir * 1, ny0 - 3); ctx.lineTo(nx0 + dir * 4, ny0 - 4); ctx.lineTo(nx0 + dir * 4, ny0 + 4); ctx.lineTo(nx0 - dir * 1, ny0 + 2); ctx.fill();
+        // loc-line segments ending in a flat nozzle (matte black in photoreal mode)
+        ctx.fillStyle = REAL_FX ? '#1e293b' : '#0ea5e9';
+        for (let k = 0; k < 3; k++) { const fx2 = (nx0 - dir * 10) + dir * k * 4, fy2 = ny0 - 1 + k * 0.8; ctx.beginPath(); ctx.ellipse(fx2, fy2, 2.6, 3.2, 0, 0, Math.PI * 2); ctx.fill(); if (REAL_FX) { ctx.strokeStyle = 'rgba(148,163,184,0.3)'; ctx.lineWidth = 0.6; ctx.stroke(); } }
+        ctx.fillStyle = REAL_FX ? '#0f172a' : '#0284c7'; ctx.beginPath(); ctx.moveTo(nx0 - dir * 1, ny0 - 3); ctx.lineTo(nx0 + dir * 4, ny0 - 4); ctx.lineTo(nx0 + dir * 4, ny0 + 4); ctx.lineTo(nx0 - dir * 1, ny0 + 2); ctx.fill();
         ctx.restore();
         streaks(nx0 - dir * 8, ny0 - 1, dir);
       }
@@ -1755,6 +1868,7 @@
       const reachPx = tank.w * Math.min(0.95, 0.28 + S * 0.55);
       state._wave = { nx: (wg.x - tank.x) / tank.w, ny: (wg.y - tank.y) / tank.h, dx: wg.dx, dy: wg.dy * tank.h / tank.w, aspect: tank.h / tank.w, reach: reachPx / tank.w, S };
       { const n = Math.hypot(state._wave.dx, state._wave.dy); state._wave.dx /= n; state._wave.dy /= n; }
+      if (!hideGear) {
       ctx.save();
       // the stream
       const N = Math.round(10 + 22 * Math.min(1, S));
@@ -1775,61 +1889,107 @@
       ctx.translate(wg.x, wg.y);
       ctx.rotate(Math.atan2(wg.dy, wg.dx * wg.dir) * wg.dir);
       ctx.scale(wg.dir, 1);
-      ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.roundRect(-9, -6, 6, 12, 2); ctx.fill();          // magnet
-      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-4, -5, 11, 10, 3); ctx.fill();          // motor
-      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(6, -5.5, 7, 11, 2); ctx.stroke();                                    // cage
-      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(8 + k * 2, -5); ctx.lineTo(8 + k * 2, 5); ctx.stroke(); }
+      if (REAL_FX) {
+        matteBox(-9, -6.5, 6, 13, 2);
+        matteBox(-4, -5.5, 11.5, 11, 4);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)'; ctx.beginPath(); ctx.roundRect(6.5, -5.8, 7.5, 11.6, 2.5); ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)'; ctx.lineWidth = 0.9; ctx.stroke();
+        for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(8.5 + k * 2, -5.2); ctx.lineTo(8.5 + k * 2, 5.2); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.3)'; ctx.beginPath(); ctx.arc(10, 0, 3.6, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.roundRect(-9, -6, 6, 12, 2); ctx.fill();          // magnet
+        ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-4, -5, 11, 10, 3); ctx.fill();          // motor
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(6, -5.5, 7, 11, 2); ctx.stroke();                                    // cage
+        for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(8 + k * 2, -5); ctx.lineTo(8 + k * 2, 5); ctx.stroke(); }
+      }
       const spin = (t * 6 * Math.max(0.3, S)) % (Math.PI * 2);
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.8)';
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.78)';
       ctx.beginPath(); ctx.moveTo(9.5 + Math.cos(spin) * 3, Math.sin(spin) * 4); ctx.lineTo(9.5 - Math.cos(spin) * 3, -Math.sin(spin) * 4); ctx.stroke();
       ctx.restore();
       // power cord up to the rim
-      ctx.strokeStyle = 'rgba(30, 41, 59, 0.9)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(wg.x - wg.dir * 4, wg.y - 6); ctx.lineTo(wg.x - wg.dir * 4, tank.y - 4); ctx.stroke();
+      }
     }
 
     const heater = getHeater();
-    if (heater.watts > 0 && !heater.cooling) {
+    if (!hideGear && heater.watts > 0 && !heater.cooling) {
       const hg = heaterGeom(tank);
       const hx = hg.x, y1 = hg.y, len = hg.len;
       // power cord from the rim down to the submerged heater cap
-      ctx.strokeStyle = 'rgba(30, 41, 59, 0.9)'; ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.88)'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(hx, tank.y - 4); ctx.lineTo(hx, y1); ctx.stroke();
       ctx.save();
       ctx.translate(hx, y1);
       ctx.rotate(hg.ang);
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.3)';
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(-4, 0, 8, len, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = `rgba(249, 115, 22, ${0.55 + 0.25 * Math.sin(t * 2)})`;
-      ctx.fillRect(-2, len * 0.4, 4, len * 0.5);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(-5, -4, 10, 8);
+      if (REAL_FX) {
+        // Dual rubber suction clamps behind quartz glass tube
+        suctionCup(0, len * 0.24, 5.2);
+        suctionCup(0, len * 0.74, 5.2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-5.4, len * 0.24 - 2, 10.8, 4);
+        ctx.fillRect(-5.4, len * 0.74 - 2, 10.8, 4);
+        // Quartz glass envelope
+        const qg = ctx.createLinearGradient(-4.5, 0, 4.5, 0);
+        qg.addColorStop(0, 'rgba(15, 23, 42, 0.48)');
+        qg.addColorStop(0.25, 'rgba(241, 245, 249, 0.42)');
+        qg.addColorStop(0.55, 'rgba(51, 65, 85, 0.34)');
+        qg.addColorStop(1, 'rgba(15, 23, 42, 0.56)');
+        ctx.fillStyle = qg;
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.58)'; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.roundRect(-4.4, 0, 8.8, len, 4.2); ctx.fill(); ctx.stroke();
+        // Dark ceramic core + glowing coiled nichrome filament
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(-2.2, len * 0.14, 4.4, len * 0.78);
+        const glow = 0.48 + 0.3 * Math.sin(t * 2);
+        const hgGlow = ctx.createRadialGradient(0, len * 0.65, 1, 0, len * 0.65, 11);
+        hgGlow.addColorStop(0, `rgba(251, 146, 60, ${glow * 0.42})`); hgGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = hgGlow; ctx.beginPath(); ctx.arc(0, len * 0.65, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(251, 146, 60, ${0.5 + glow * 0.45})`; ctx.lineWidth = 1.05;
+        ctx.beginPath();
+        for (let y = len * 0.42; y <= len * 0.86; y += 3.2) { ctx.moveTo(-2.1, y); ctx.lineTo(2.1, y + 1.4); }
+        ctx.stroke();
+        // Specular glass highlight strip
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)'; ctx.lineWidth = 1;
+        line(-2.3, 5, -2.3, len - 5);
+        // Waterproof ribbed rubber head cap + power LED + bottom rubber bumper
+        matteBox(-5.2, -5.5, 10.4, 10.5, 2.5);
+        ctx.fillStyle = `rgba(239, 68, 68, ${0.65 + 0.35 * Math.sin(t * 2)})`;
+        ctx.beginPath(); ctx.arc(0, 1.5, 1.3, 0, Math.PI * 2); ctx.fill();
+        matteBox(-4.6, len - 4.5, 9.2, 5.5, 2.5);
+      } else {
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.3)';
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(-4, 0, 8, len, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = `rgba(249, 115, 22, ${0.55 + 0.25 * Math.sin(t * 2)})`;
+        ctx.fillRect(-2, len * 0.4, 4, len * 0.5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-5, -4, 10, 8);
+      }
       ctx.restore();
     }
 
     const ap = getAirPump();
-    if (ap.id !== 'none') {
+    if (!hideGear && ap.id !== 'none') {
       const floorY = tank.y + (state._floorNy ?? 0.9) * tank.h;
       const strength = Math.max(0.3, Math.min(2, ap.ratedL / Math.max(5, state.computed.netL)));
       const barL = airBarLen(tank, ap);
       airStoneXs(tank, ap).forEach((sx, si) => {
         if (barL) {
-          // bar stone: airline down to its end, a long porous bar, and a wide curtain of fine bubbles
           const tx = airTubeX(tank, ap, sx), x0 = sx - barL / 2;
-          ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)'; ctx.lineWidth = 1.2;
+          ctx.strokeStyle = REAL_FX ? 'rgba(226, 232, 240, 0.38)' : 'rgba(226, 232, 240, 0.5)'; ctx.lineWidth = REAL_FX ? 1.6 : 1.2;
           ctx.beginPath(); ctx.moveTo(tx, tank.y - 4); ctx.quadraticCurveTo(tx + 6, tank.y + tank.h * 0.4, tx - 4, floorY - 5); ctx.lineTo(x0 + 1, floorY - 5); ctx.stroke();
+          if (REAL_FX) { ctx.fillStyle = 'rgba(4, 10, 18, 0.36)'; ctx.beginPath(); ctx.ellipse(sx, floorY - 1.5, barL * 0.52, 2.6, 0, 0, Math.PI * 2); ctx.fill(); }
           const bg = ctx.createLinearGradient(0, floorY - 8, 0, floorY - 1);
-          bg.addColorStop(0, '#a8b0bb'); bg.addColorStop(1, '#4b5563');
+          bg.addColorStop(0, REAL_FX ? '#cbd5e1' : '#a8b0bb'); bg.addColorStop(1, REAL_FX ? '#475569' : '#4b5563');
           ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, floorY - 8, barL, 6, 3); ctx.fill();
           ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
           for (let k = 6; k < barL - 4; k += 5) ctx.fillRect(x0 + k, floorY - 6, 1.2, 1.2);   // pores
-          ctx.fillStyle = '#334155'; ctx.fillRect(x0 - 1, floorY - 8, 3, 6); ctx.fillRect(x0 + barL - 2, floorY - 8, 3, 6);   // end caps
+          ctx.fillStyle = REAL_FX ? '#0f172a' : '#334155'; ctx.fillRect(x0 - 1, floorY - 8, 3, 6); ctx.fillRect(x0 + barL - 2, floorY - 8, 3, 6);   // end caps
           const n = Math.round((16 + strength * 16) * Math.max(1, barL / 45));
           const hsh = (v) => { const q = Math.sin(v) * 43758.5453; return q - Math.floor(q); };
           const rise = floorY - 10 - (tank.y + tank.h * 0.08);
@@ -1837,7 +1997,7 @@
             const prog = ((t * (0.2 + strength * 0.07) * (0.85 + hsh(i * 3.7 + si) * 0.3) + hsh(i * 78.233 + si * 9.1)) % 1);
             const by = floorY - 9 - prog * rise;
             const bxx = x0 + 3 + hsh(i * 12.9898 + si * 4.3) * (barL - 6) + Math.sin(t * 2.3 + i * 1.7) * (1 + prog * 5);
-            if (SJ.NATURAL) { nvBubble(ctx, bxx, by, 0.7 + prog * 1.3, 0.95 - prog * 0.3); continue; }
+            if (SJ.NATURAL || REAL_FX) { nvBubble(ctx, bxx, by, 0.7 + prog * 1.3, 0.92 - prog * 0.3); continue; }
             ctx.beginPath();
             ctx.arc(bxx, by, 0.7 + prog * 1.3, 0, Math.PI * 2);
             ctx.fillStyle = `rgba(224, 242, 254, ${0.7 - prog * 0.35})`;
@@ -1845,14 +2005,15 @@
           }
           return;
         }
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = REAL_FX ? 'rgba(226, 232, 240, 0.38)' : 'rgba(226, 232, 240, 0.5)';
+        ctx.lineWidth = REAL_FX ? 1.6 : 1.2;
         ctx.beginPath();
         ctx.moveTo(sx, tank.y - 4);
         ctx.quadraticCurveTo(sx + 6, tank.y + tank.h * 0.4, sx, floorY - 7);
         ctx.stroke();
+        if (REAL_FX) { ctx.fillStyle = 'rgba(4, 10, 18, 0.36)'; ctx.beginPath(); ctx.ellipse(sx, floorY - 1.5, 9, 2.5, 0, 0, Math.PI * 2); ctx.fill(); }
         const sg = ctx.createLinearGradient(sx, floorY - 9, sx, floorY - 1);
-        sg.addColorStop(0, '#9ca3af');
+        sg.addColorStop(0, REAL_FX ? '#cbd5e1' : '#9ca3af');
         sg.addColorStop(1, '#4b5563');
         ctx.fillStyle = sg;
         ctx.beginPath();
@@ -1864,7 +2025,7 @@
           const prog = ((t * (0.18 + strength * 0.06) + i / n + si * 0.37) % 1);
           const by = floorY - 10 - prog * rise;
           const bxx = sx + Math.sin(t * 2 + i * 1.7) * (2 + prog * 6);
-          if (SJ.NATURAL) { nvBubble(ctx, bxx, by, 0.9 + prog * 1.8, 1 - prog * 0.3); continue; }
+          if (SJ.NATURAL || REAL_FX) { nvBubble(ctx, bxx, by, 0.9 + prog * 1.8, 0.95 - prog * 0.3); continue; }
           ctx.beginPath();
           ctx.arc(bxx, by, 0.9 + prog * 1.8, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(224, 242, 254, ${0.75 - prog * 0.35})`;
@@ -1873,20 +2034,47 @@
       });
     }
 
-    if (state.co2Mode !== 'none') {
-      const cx = tank.x + tank.w - 16;
-      const cy = tank.y + tank.h * 0.76;
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
-      for (let i = 0; i < 5; i++) {
-        const by = cy - ((t * 22 + i * 22) % (tank.h * 0.58));
-        if (SJ.NATURAL) { nvBubble(ctx, cx + Math.sin(t * 2 + i) * 2.5, by, 1.5, 1); continue; }
+    if (!hideGear && state.co2Mode !== 'none') {
+      const cx = tank.x + tank.w - 18;
+      const cy = tank.y + tank.h * 0.75;
+      if (REAL_FX) {
+        // Borosilicate glass J-pipe + suction cup + flared diffuser bell + white ceramic disc + fine mist
+        const gx = cx + 7;
+        suctionCup(gx, cy - 26, 3.8);
+        glassTube(gx, tank.y - 4, gx, cy + 7, 2.6);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.52)'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(gx, cy + 7); ctx.quadraticCurveTo(gx, cy + 12, cx + 3, cy + 12); ctx.quadraticCurveTo(cx, cy + 12, cx, cy + 6); ctx.stroke();
+        // Diffuser glass cup
+        const cg = ctx.createLinearGradient(cx - 5.5, cy, cx + 5.5, cy);
+        cg.addColorStop(0, 'rgba(203, 213, 225, 0.25)'); cg.addColorStop(0.35, 'rgba(255, 255, 255, 0.55)'); cg.addColorStop(1, 'rgba(186, 230, 253, 0.22)');
+        ctx.fillStyle = cg; ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)'; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.moveTo(cx - 5.5, cy); ctx.lineTo(cx + 5.5, cy); ctx.quadraticCurveTo(cx + 4.5, cy + 7, cx, cy + 7.5); ctx.quadraticCurveTo(cx - 4.5, cy + 7, cx - 5.5, cy); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Bright white micro-porous ceramic disc
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.ellipse(cx, cy, 5.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // Fine CO2 mist plume
+        for (let i = 0; i < 12; i++) {
+          const prog = ((t * 0.26 + i / 12) % 1);
+          const by = cy - 2 - prog * (tank.h * 0.56);
+          const bx = cx + Math.sin(t * 2.5 + i * 1.9) * (2 + prog * 7);
+          nvBubble(ctx, bx, by, 0.65 + (i % 3) * 0.28, 0.85 - prog * 0.45);
+        }
+      } else {
+        ctx.fillStyle = '#e2e8f0';
         ctx.beginPath();
-        ctx.arc(cx + Math.sin(t * 2 + i) * 2.5, by, 1.3, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
+        for (let i = 0; i < 5; i++) {
+          const by = cy - ((t * 22 + i * 22) % (tank.h * 0.58));
+          if (SJ.NATURAL) { nvBubble(ctx, cx + Math.sin(t * 2 + i) * 2.5, by, 1.5, 1); continue; }
+          ctx.beginPath();
+          ctx.arc(cx + Math.sin(t * 2 + i) * 2.5, by, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
   }
@@ -2057,26 +2245,39 @@
     const mode = state.wiringMode;
     const rimY = tank.y;
 
-    // ---- rim-mounted gear (always shown) ----
-    state.selectedFilterIds.forEach(fid => {
+    // ---- rim-mounted gear (always shown unless photoreal photo-mode hides gear) ----
+    const hideRim = !!(REAL_FX && SJ.HIDE_GEAR_REAL && mode === 'off');
+    if (!hideRim) state.selectedFilterIds.forEach(fid => {
       const f = FILTERS.find(x => x.id === fid);
       if (!f) return;
       if (f.type === 'hob') {
         const hx = hobXOf(tank);
-        ctx.fillStyle = '#334155';
-        ctx.beginPath();
-        ctx.roundRect(hx - 24, rimY - 16, 48, 20, 4);
-        ctx.fill();
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(hx - 24, rimY - 16, 48, 4);
+        if (REAL_FX) {
+          const hg = ctx.createLinearGradient(hx - 24, rimY - 16, hx + 24, rimY - 16);
+          hg.addColorStop(0, '#0f172a'); hg.addColorStop(0.3, '#334155'); hg.addColorStop(0.75, '#1e293b'); hg.addColorStop(1, '#090e1a');
+          ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(hx - 24, rimY - 16, 48, 20, 4); ctx.fill();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)'; ctx.lineWidth = 0.8; ctx.stroke();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(hx - 22, rimY - 15, 44, 1.5);
+        } else {
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.roundRect(hx - 24, rimY - 16, 48, 20, 4);
+          ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(hx - 24, rimY - 16, 48, 4);
+        }
       } else if (f.type === 'overhead') {
         const ox = tank.x + tank.w * 0.12;
         const ow = tank.w * 0.76;
-        ctx.fillStyle = '#334155';
+        if (REAL_FX) {
+          const og = ctx.createLinearGradient(ox, rimY - 20, ox, rimY - 2);
+          og.addColorStop(0, '#334155'); og.addColorStop(0.45, '#1e293b'); og.addColorStop(1, '#0f172a');
+          ctx.fillStyle = og;
+        } else ctx.fillStyle = '#334155';
         ctx.beginPath();
         ctx.roundRect(ox, rimY - 20, ow, 18, 3);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
         ctx.lineWidth = 1;
         for (let k = 1; k < 3; k++) {
           ctx.beginPath();
@@ -2087,30 +2288,49 @@
       } else if (f.type === 'canister') {
         const { intakeX, outX } = canisterPipeX(tank, ensureCanisterPosKey(fid));
         [[intakeX, '#64748b'], [outX, '#0ea5e9']].forEach(([x, col]) => {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(x, rimY - 6);
-          ctx.quadraticCurveTo(x, rimY - 16, x + (x < tank.x + tank.w / 2 ? -9 : 9), rimY - 12);
-          ctx.stroke();
+          const bendX = x + (x < tank.x + tank.w / 2 ? -10 : 10);
+          if (REAL_FX) {
+            ctx.save(); ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(214, 238, 255, 0.32)'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(x, rimY - 5); ctx.quadraticCurveTo(x, rimY - 17, bendX, rimY - 12); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(x - 1, rimY - 5); ctx.quadraticCurveTo(x - 1, rimY - 16, bendX, rimY - 12.5); ctx.stroke();
+            ctx.restore();
+          } else {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(x, rimY - 6);
+            ctx.quadraticCurveTo(x, rimY - 16, bendX, rimY - 12);
+            ctx.stroke();
+          }
         });
       }
     });
     const heater = getHeater();
+    const hasRimFan = heater.cooling || (state.coolerId === 'fan_1' || state.coolerId === 'fan_cross');
     const fanX = tank.x + tank.w * 0.62;
-    if (heater.cooling) {
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.roundRect(fanX - 14, rimY - 24, 28, 22, 4);
-      ctx.fill();
+    if (!hideRim && hasRimFan) {
+      if (REAL_FX) {
+        const fg = ctx.createLinearGradient(fanX - 15, rimY - 24, fanX + 15, rimY - 24);
+        fg.addColorStop(0, '#0f172a'); fg.addColorStop(0.4, '#334155'); fg.addColorStop(1, '#090e1a');
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.roundRect(fanX - 15, rimY - 24, 30, 22, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.lineWidth = 0.9; ctx.stroke();
+        ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(fanX, rimY - 13, 8.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(fanX - 14, rimY - 24, 28, 22, 4);
+        ctx.fill();
+      }
       ctx.save();
       ctx.translate(fanX, rimY - 13);
       ctx.rotate(t * 6);
-      ctx.fillStyle = '#93c5fd';
+      ctx.fillStyle = REAL_FX ? 'rgba(148, 163, 184, 0.65)' : '#93c5fd';
       for (let k = 0; k < 3; k++) {
         ctx.rotate((Math.PI * 2) / 3);
         ctx.beginPath();
-        ctx.ellipse(5, 0, 5, 2.4, 0, 0, Math.PI * 2);
+        ctx.ellipse(4.6, 0, 4.6, 2.2, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

@@ -539,3 +539,32 @@ test('Tameo field-collecting suite (r283): 4 tabs, 64-species dex, PNG card, caf
   }
   assert.deepEqual(errors, [], `Unexpected errors in r283/r284 test: ${JSON.stringify(errors)}`);
 });
+
+test('Photoreal dev mode (r285): epiphyte rootTrim & photoreal in-tank/rim equipment + gear hide toggle', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  assert.equal(SJ.REAL_FX, true, '?real=1 should activate REAL_FX');
+
+  // 1. All 12 epiphyte rosette entries define clean rootTrim (yMid < ySide < 1)
+  const epiIds = ['pl_anubias', 'pl_anubias_barteri', 'pl_anubias_petite', 'pl_anubias_coffeefolia', 'pl_javafern', 'pl_javafern_narrow', 'pl_javafern_windelov', 'pl_javafern_trident', 'pl_buce', 'pl_buce_red', 'pl_bolbitis', 'pl_hygro_pinnatifida'];
+  for (const id of epiIds) {
+    const rt = SJ.REAL_PLANTS[id]?.rootTrim;
+    assert.ok(rt && rt.yMid > 0.5 && rt.yMid < rt.ySide && rt.ySide < 1, `${id} must define valid rootTrim`);
+  }
+
+  // 2. Render every in-tank & rim equipment type under REAL_FX without errors
+  SJ.applySetupPreset('planted_iwagumi', true);
+  SJ.state.selectedFilterIds = ['eheim_2213', 'sponge_twin', 'hob_filter', 'internal_side', 'overhead_box', 'sump_system'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.coolerId = 'fan_cross';
+  SJ.state.co2Mode = 'pressurized';
+  SJ.state.airPumpId = 'air_twin';
+  SJ.state.wavePump = { id: 'koralia_nano_240', side: 'left', power: 70 };
+  SJ.recalcAndRenderAll(true);
+
+  // 3. Photo-mode hide gear toggle renders cleanly while preserving flow simulation
+  SJ.HIDE_GEAR_REAL = true;
+  SJ.recalcAndRenderAll(true);
+  SJ.HIDE_GEAR_REAL = false;
+
+  assert.deepEqual(errors, [], `Unexpected errors in r285 photoreal test: ${JSON.stringify(errors)}`);
+});

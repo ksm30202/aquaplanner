@@ -2482,6 +2482,17 @@ body.tank-lit .canvas-shell { box-shadow: 0 -4px 28px -6px rgba(56, 189, 248, 0.
   white-space: nowrap;
 }
 .dev-real-badge .drb-detail[hidden] { display: none; }
+.dev-real-badge .drb-gear {
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: transparent;
+  color: #bae6fd;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.dev-real-badge .drb-gear[aria-pressed="true"] { background: rgba(56, 189, 248, 0.24); color: #ffffff; border-color: rgba(125, 211, 252, 0.8); }
 .dev-real-badge .drb-off {
   border: 1px solid rgba(148, 163, 184, 0.42);
   background: transparent;
