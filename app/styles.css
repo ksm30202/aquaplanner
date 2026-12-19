@@ -2686,6 +2686,82 @@ summary:focus-visible,
   .tm-prot-row { grid-template-columns: 106px 1fr; gap: 8px; }
 }
 
+/* ===== r286 Sticky Modal Headers & Floating Top/Bottom Quick-Scroll Controls ===== */
+.modal-card > .card-title:first-child {
+  position: sticky;
+  top: -18px;
+  z-index: 8;
+  margin: -18px -18px 0 !important;
+  padding: 14px 18px 10px;
+  background: rgba(13, 22, 40, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+}
+.modal-x { flex-shrink: 0; min-width: 30px; font-weight: 800; }
+#reportSheet > .card-title:first-child {
+  position: sticky;
+  top: -12px;
+  z-index: 8;
+  margin: -12px -14px 4px;
+  padding: 10px 14px 8px;
+  background: rgba(10, 18, 34, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.modal-card.has-scroll-fab { padding-bottom: 50px; }
+.modal-scroll-fab {
+  position: sticky;
+  bottom: 4px;
+  align-self: flex-end;
+  display: none;
+  gap: 6px;
+  margin-top: -34px;
+  z-index: 9;
+  pointer-events: none;
+}
+.modal-scroll-fab.show { display: inline-flex; }
+.page-scroll-fab {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 46;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+.page-scroll-fab.show { display: flex; }
+.sfab-btn {
+  pointer-events: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  background: rgba(11, 20, 38, 0.9);
+  color: #e0f2fe;
+  font: 800 15px/1 system-ui, sans-serif;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.45);
+  backdrop-filter: blur(6px);
+  transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
+}
+.sfab-btn:hover:not(:disabled) { border-color: #2dd4bf; color: #ffffff; transform: translateY(-1px); }
+.sfab-btn:disabled { opacity: 0.34; cursor: default; }
+:root[data-theme="light"] .modal-card > .card-title:first-child { background: rgba(242, 245, 251, 0.96); }
+:root[data-theme="light"] #reportSheet > .card-title:first-child { background: rgba(248, 250, 252, 0.96); }
+:root[data-theme="light"] .sfab-btn { background: rgba(255, 255, 255, 0.94); color: #0369a1; border-color: rgba(3, 105, 161, 0.38); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16); }
+:root[data-theme="light"] .sfab-btn:hover:not(:disabled) { border-color: #0f766e; color: #0f172a; }
+@media (max-width: 900px) {
+  .page-scroll-fab { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); right: 10px; }
+}
+@media (max-width: 640px) {
+  .modal-card > .card-title:first-child { top: -14px; margin: -14px -14px 0 !important; padding: 12px 14px 10px; }
+  .modal-card.has-scroll-fab { padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
+}
+
 
 
 

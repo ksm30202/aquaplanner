@@ -113,3 +113,9 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 :root[data-theme="light"] .art-search{background:#f3f6fb}
 :root[data-theme="light"] .gc-chip{background:#f3f6fb;color:#334155}
 :root[data-theme="light"] .gc-chip.on{background:#0e7490;border-color:#0e7490;color:#fff}
+.page-scroll-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:none;flex-direction:column;gap:6px}
+.page-scroll-fab.show{display:flex}
+.sfab-btn{width:36px;height:36px;border-radius:999px;border:1px solid rgba(56,189,248,.48);background:rgba(11,20,38,.9);color:#e0f2fe;font:800 15px/1 system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(2,6,23,.45);backdrop-filter:blur(6px)}
+.sfab-btn:hover:not(:disabled){border-color:#2dd4bf;color:#fff}
+.sfab-btn:disabled{opacity:.34;cursor:default}
+:root[data-theme="light"] .sfab-btn{background:rgba(255,255,255,.94);color:#0369a1;border-color:rgba(3,105,161,.38);box-shadow:0 4px 14px rgba(15,23,42,.16)}

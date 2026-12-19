@@ -212,4 +212,29 @@
       if (typeof window.__guideRefresh === 'function') window.__guideRefresh();
     });
   })();
+
+  // 6. Floating Top / Bottom quick-scroll buttons for long guide & article pages
+  (function () {
+    if (!document.body || document.getElementById('pageScrollFab')) return;
+    var lg = (document.documentElement.lang || 'ko').slice(0, 2);
+    var lbl = ({ ko: ['맨 위로', '맨 아래로'], en: ['Scroll to top', 'Scroll to bottom'], ja: ['一番上へ', '一番下へ'] })[lg] || ['Top', 'Bottom'];
+    var wrap = document.createElement('div');
+    wrap.id = 'pageScrollFab';
+    wrap.className = 'page-scroll-fab';
+    wrap.innerHTML = '<button type="button" class="sfab-btn" data-dir="top" aria-label="' + lbl[0] + '" title="' + lbl[0] + '">↑</button><button type="button" class="sfab-btn" data-dir="bot" aria-label="' + lbl[1] + '" title="' + lbl[1] + '">↓</button>';
+    document.body.appendChild(wrap);
+    var bTop = wrap.querySelector('[data-dir="top"]'), bBot = wrap.querySelector('[data-dir="bot"]');
+    var go = function (top) { try { window.scrollTo({ top: top, behavior: 'smooth' }); } catch (_) { document.documentElement.scrollTop = top; } };
+    bTop.addEventListener('click', function () { go(0); });
+    bBot.addEventListener('click', function () { go(document.documentElement.scrollHeight || 99999); });
+    var sync = function () {
+      var sh = document.documentElement.scrollHeight || 0, ch = window.innerHeight || 0, sy = window.scrollY || document.documentElement.scrollTop || 0;
+      var show = sh > ch + 280 && sy > 180;
+      wrap.classList.toggle('show', show);
+      if (show) { bTop.disabled = sy <= 24; bBot.disabled = sy + ch >= sh - 24; }
+    };
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync, { passive: true });
+    sync();
+  })();
 })();

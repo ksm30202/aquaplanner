@@ -3099,12 +3099,118 @@
     } catch (_) { return false; }
   }
 
+  function initScrollHelpers() {
+    // Global top-right ✕ button close handler for every modal backdrop
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest?.('[data-modal-close]');
+      if (!btn) return;
+      btn.closest?.('.modal-backdrop')?.classList.remove('open');
+    });
+
+    const smoothTo = (el, top) => {
+      try {
+        if (el === window) {
+          if (typeof window.scrollTo === 'function') window.scrollTo({ top, behavior: 'smooth' });
+          else document.documentElement.scrollTop = top;
+        } else if (typeof el.scrollTo === 'function') {
+          el.scrollTo({ top, behavior: 'smooth' });
+        } else {
+          el.scrollTop = top;
+        }
+      } catch (_) {
+        if (el !== window) el.scrollTop = top;
+      }
+    };
+
+    const modalFabs = [];
+    const makeFab = (cls) => {
+      const wrap = document.createElement('div');
+      wrap.className = cls;
+      wrap.setAttribute('aria-label', L('스크롤 이동', 'Quick scroll', 'スクロール移動'));
+      const bTop = document.createElement('button');
+      bTop.type = 'button'; bTop.className = 'sfab-btn'; bTop.dataset.scrollDir = 'top';
+      bTop.textContent = '↑'; bTop.title = L('맨 위로', 'Scroll to top', '一番上へ'); bTop.setAttribute('aria-label', bTop.title);
+      const bBot = document.createElement('button');
+      bBot.type = 'button'; bBot.className = 'sfab-btn'; bBot.dataset.scrollDir = 'bot';
+      bBot.textContent = '↓'; bBot.title = L('맨 아래로', 'Scroll to bottom', '一番下へ'); bBot.setAttribute('aria-label', bBot.title);
+      wrap.appendChild(bTop); wrap.appendChild(bBot);
+      return { wrap, bTop, bBot };
+    };
+
+    const syncOne = (card, fab) => {
+      const sh = card.scrollHeight || 0, ch = card.clientHeight || 0, st = card.scrollTop || 0;
+      const canScroll = sh > ch + 90;
+      fab.wrap.classList.toggle('show', canScroll);
+      card.classList.toggle('has-scroll-fab', canScroll);
+      if (canScroll) {
+        fab.bTop.disabled = st <= 20;
+        fab.bBot.disabled = st + ch >= sh - 20;
+      }
+    };
+
+    const containers = Array.from(document.querySelectorAll?.('.modal-card, #reportSheet') || []);
+    containers.forEach((card) => {
+      if (!card || card._scrollFab) return;
+      const fab = makeFab('modal-scroll-fab');
+      card._scrollFab = fab;
+      card.appendChild(fab.wrap);
+      fab.bTop.addEventListener('click', () => smoothTo(card, 0));
+      fab.bBot.addEventListener('click', () => smoothTo(card, card.scrollHeight || 99999));
+      card.addEventListener('scroll', () => syncOne(card, fab), { passive: true });
+      modalFabs.push([card, fab]);
+      if (typeof MutationObserver === 'function') {
+        try {
+          const mo = new MutationObserver(() => {
+            if (card.lastElementChild !== fab.wrap) card.appendChild(fab.wrap);
+            syncOne(card, fab);
+          });
+          mo.observe(card, { childList: true, subtree: true });
+        } catch (_) {}
+      }
+    });
+
+    // Floating top/bottom quick-scroll control for the main page
+    let pageFab = null;
+    const prevFab = document.getElementById('pageScrollFab');
+    if (document.body && !(prevFab && prevFab.parentNode)) {
+      pageFab = makeFab('page-scroll-fab');
+      pageFab.wrap.id = 'pageScrollFab';
+      document.body.appendChild(pageFab.wrap);
+      pageFab.bTop.addEventListener('click', () => smoothTo(window, 0));
+      pageFab.bBot.addEventListener('click', () => smoothTo(window, (document.documentElement?.scrollHeight || 99999)));
+    }
+
+    const syncScrollFabs = () => {
+      modalFabs.forEach(([card, fab]) => syncOne(card, fab));
+      if (pageFab) {
+        const docEl = document.documentElement || {};
+        const sh = docEl.scrollHeight || 0, ch = window.innerHeight || 0;
+        const sy = window.scrollY ?? docEl.scrollTop ?? 0;
+        const modalOpen = !!document.querySelector?.('.modal-backdrop.open');
+        const full = document.body?.classList?.contains('tank-full');
+        const show = !modalOpen && !full && sh > ch + 260 && sy > 180;
+        pageFab.wrap.classList.toggle('show', show);
+        if (show) {
+          pageFab.bTop.disabled = sy <= 24;
+          pageFab.bBot.disabled = sy + ch >= sh - 24;
+        }
+      }
+    };
+
+    window.addEventListener('scroll', syncScrollFabs, { passive: true });
+    window.addEventListener('resize', syncScrollFabs, { passive: true });
+    document.addEventListener('click', () => setTimeout(syncScrollFabs, 60));
+    syncScrollFabs();
+    SJ.syncScrollFabs = syncScrollFabs;
+  }
+
   window.addEventListener('load', () => {
     try { initAds(); } catch (_) {}
     const restored = restoreSavedSetup();
     if (!restored) { setEmptyTank(); state.cycleMaturity = 100; }
     bindEvents();
     SJ.bindShare(); SJ.bindList(); SJ.bindSlots(); SJ.bindTools?.();
+    initScrollHelpers();
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       try { navigator.serviceWorker.register('/sw.js').catch(() => {}); } catch (_) {}
     }

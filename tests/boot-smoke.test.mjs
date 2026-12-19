@@ -568,3 +568,38 @@ test('Photoreal dev mode (r285): epiphyte rootTrim & photoreal in-tank/rim equip
 
   assert.deepEqual(errors, [], `Unexpected errors in r285 photoreal test: ${JSON.stringify(errors)}`);
 });
+
+test('Modal sticky close buttons & top/bottom quick-scroll helpers (r286)', () => {
+  const { window: win, SJ, errors, docListeners } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Every long modal in index.html exposes a top close button & sticky header rule exists in CSS
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const mid of ['presetModal', 'findModal', 'listModal', 'shareModal', 'photoGuideModal', 'autoSaveModal']) {
+    const idx = html.indexOf(`id="${mid}"`);
+    assert.ok(idx > 0, `Expected modal #${mid} in index.html`);
+    const slice = html.slice(idx, idx + 420);
+    assert.ok(slice.includes('data-modal-close="1"'), `Modal #${mid} should include a top close button`);
+  }
+  const css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.ok(css.includes('.modal-card > .card-title:first-child') && css.includes('position: sticky'), 'Modal header should be sticky');
+  assert.ok(css.includes('.modal-scroll-fab') && css.includes('.page-scroll-fab'), 'Modal & page scroll FAB CSS should exist');
+
+  // 2. Runtime scroll helper initializes page FAB and closes modal on [data-modal-close] click
+  assert.equal(typeof SJ.syncScrollFabs, 'function', 'SJ.syncScrollFabs should be exported');
+  const pageFab = (doc.body.children || []).find(c => c.id === 'pageScrollFab');
+  assert.ok(pageFab && pageFab.parentNode === doc.body, 'Main page quick-scroll FAB should be mounted');
+
+  const presetModal = doc.getElementById('presetModal');
+  presetModal.classList.add('open');
+  const fakeBtn = { closest: (sel) => sel === '[data-modal-close]' ? fakeBtn : (sel === '.modal-backdrop' ? presetModal : null) };
+  (docListeners.get('click') || []).forEach(fn => fn({ target: fakeBtn }));
+  assert.equal(presetModal.classList.contains('open'), false, 'Clicking [data-modal-close] should close its modal backdrop');
+
+  // 3. Content pages (app/page.js & app/page.css) also include quick-scroll controls
+  const pageJs = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8');
+  const pageCss = fs.readFileSync(path.join(ROOT, 'app/page.css'), 'utf8');
+  assert.ok(pageJs.includes('pageScrollFab') && pageCss.includes('.page-scroll-fab'), 'Content pages should include quick-scroll FAB');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r286 test: ${JSON.stringify(errors)}`);
+});
