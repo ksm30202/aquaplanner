@@ -527,8 +527,15 @@ test('Tameo field-collecting suite (r283): 4 tabs, 64-species dex, PNG card, caf
   assert.equal(win.__importBackup(backupJson), true, 'Backup restore should succeed');
   assert.equal(SJ.tameoLoad().trips.length, 1, 'Backup restore should recover tameo trips');
 
-  // 5. Reference lists integrity
-  assert.equal(SJ.FIND_PAIRS.length, 6, 'Should include 6 confusing look-alike pairs');
-  assert.equal(SJ.PROTECTED_LIST.length, 16, 'Should include 16 protected/monument species entries');
-  assert.deepEqual(errors, [], `Unexpected errors in r283 test: ${JSON.stringify(errors)}`);
+  // 5. Reference lists integrity + protected species illustrations & real-photo links (r284)
+  assert.equal(SJ.FIND_PAIRS.length, 7, 'Should include 7 confusing look-alike pairs');
+  assert.equal(SJ.PROTECTED_LIST.length, 19, 'Should include 19 individual protected/monument species entries');
+  SJ.openFindTab('guide');
+  const guideHtml = win.document.getElementById('findBody').innerHTML;
+  for (const p of SJ.PROTECTED_LIST) {
+    assert.ok(p.vis && p.vis.shape && p.photoQ, `Protected species ${p.id} must define illustration spec & photoQ`);
+    assert.ok(guideHtml.includes(`data-prot-id="${p.id}"`), `Guide tab should render canvas for ${p.id}`);
+    assert.ok(guideHtml.includes(`observation_name=${encodeURIComponent(p.photoQ)}`), `Guide tab should include Naturing real-photo link for ${p.id}`);
+  }
+  assert.deepEqual(errors, [], `Unexpected errors in r283/r284 test: ${JSON.stringify(errors)}`);
 });

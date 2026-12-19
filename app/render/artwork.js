@@ -1261,7 +1261,7 @@
 
     const peakX = prof.bigHead ? 0.2 * L : (prof.peakFwd ? 0.12 * L : 0.05 * L);
     const noseY = prof.snoutDown ? D * 0.26 : D * 0.06;
-    const pt = Math.max(0, Math.min(1, FISH_SNOUT[sp.id] ?? FISH_SNOUT_BY_SHAPE[sp.shape] ?? 0));   // 0 = round head, 1 = long pointed snout
+    const pt = Math.max(0, Math.min(1, sp._snout ?? FISH_SNOUT[sp.id] ?? FISH_SNOUT_BY_SHAPE[sp.shape] ?? 0));   // 0 = round head, 1 = long pointed snout
     const bodyPath = () => {
       ctx.beginPath();
       ctx.moveTo(nx, noseY);
@@ -1293,7 +1293,7 @@
       for (let k = 0; k < 9; k++) { const x0 = 0.2 * L - k * 0.075 * L; ctx.beginPath(); ctx.moveTo(x0, dir * D * 0.4); ctx.lineTo(x0 - 0.16 * L, dir * D * 1.6); ctx.stroke(); }
       ctx.restore();
     };
-    const pattern = sp._plain ? '' : (FISH_PATTERN[sp.id] ?? FISH_PATTERN_BY_SHAPE[sp.shape] ?? '');   // female & young guppies have no male spots
+    const pattern = sp._plain ? '' : (sp._pat ?? FISH_PATTERN[sp.id] ?? FISH_PATTERN_BY_SHAPE[sp.shape] ?? '');   // female & young guppies have no male spots
 
     // ---- tail (behind body) ----
     ctx.save();
