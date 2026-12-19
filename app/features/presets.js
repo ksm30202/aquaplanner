@@ -36,24 +36,26 @@
     // the level tabs exist only on the fish tab, so the level filter applies only there (it is kept for when you come back)
     const byLevel = SJ.presetGroup === 'fish' && SJ.presetLevel ? all.filter(p => p.stars === SJ.presetLevel) : all;
     const sizeOpts = [
-      ['all', L('전체 크기', 'All sizes', '全サイズ')],
-      ['s', L('소형 ≤45cm', 'Small ≤45cm', '小型 ≤45cm')],
-      ['m', L('2자 60cm', '60cm tank', '60cm水槽')],
-      ['l', L('대형 ≥90cm', 'Large ≥90cm', '大型 ≥90cm')]
+      ['all', L('📏 전체 크기', '📏 All sizes', '📏 全サイズ')],
+      ['s', L('≤45cm 소형', '≤45cm Small', '≤45cm 小型')],
+      ['m', L('60cm (2자)', '60cm Med', '60cm水槽')],
+      ['l', L('≥90cm 대형', '≥90cm Large', '≥90cm 大型')]
     ];
     const sizeCount = (k) => k === 'all' ? byLevel.length : byLevel.filter(p => presetSizeBucket(p) === k).length;
     const list = SJ.presetSize && SJ.presetSize !== 'all' ? byLevel.filter(p => presetSizeBucket(p) === SJ.presetSize) : byLevel;
     const ids = (p) => [...new Set([...p.hard.map(h => 'hardscape:' + h[0]), ...p.plants.map(x => 'plant:' + x[0]), ...Object.keys(p.fish).map(id => 'fish:' + id)])];
     return `<p class="ps-intro">${L('물생활 경험에 맞는 세팅을 고르면 수조·장비·바닥재·수초·물고기가 한 번에 배치돼요. 적용 후 마음대로 바꿀 수 있고 ↶ 로 되돌릴 수 있어요.', 'Pick a level and the tank, gear, substrate, plants and fish are set up in one go. Change anything afterwards, or ↶ to undo.', '経験に合わせて選ぶと、水槽・機材・底床・水草・魚が一度に配置されます。適用後も自由に変更でき、↶ で元に戻せます。')}</p>
-      ${(() => { const cur = PRESET_GROUPS.find(g => g.id === SJ.presetGroup) || PRESET_GROUPS[0], n = (id) => SETUP_PRESETS.filter(p => (p.group || 'fish') === id).length, unit = L('개', '', '件');
-        return `<div class="ps-groups">
-        <button type="button" class="ps-combo-btn" data-ps-combo aria-haspopup="listbox" aria-expanded="false">${cur.icon} ${loc(cur.name)}<small>${n(cur.id)}${unit}</small><span class="ps-caret">▾</span></button>
-        <div class="ps-combo-list" role="listbox">${PRESET_GROUPS.map(g => `<button type="button" role="option" aria-selected="${g.id === cur.id}" class="ps-combo-opt ${g.id === cur.id ? 'active' : ''}" data-preset-group="${g.id}">${g.icon} ${loc(g.name)}<small>${n(g.id)}${unit}</small></button>`).join('')}</div>
-      </div>`; })()}
-      <div class="ps-sizes" role="group" aria-label="${L('수조 크기 필터', 'Tank size filter', '水槽サイズ絞り込み')}">${sizeOpts.map(([k, lb]) => {
-        const cnt = sizeCount(k);
-        return `<button type="button" class="q-chip ${SJ.presetSize === k ? 'on' : ''}" data-preset-size="${k}" ${cnt === 0 && k !== 'all' && SJ.presetSize !== k ? 'disabled' : ''}>${lb} <small>${cnt}</small></button>`;
-      }).join('')}</div>
+      <div class="ps-top-row">
+        ${(() => { const cur = PRESET_GROUPS.find(g => g.id === SJ.presetGroup) || PRESET_GROUPS[0], n = (id) => SETUP_PRESETS.filter(p => (p.group || 'fish') === id).length, unit = L('개', '', '件');
+          return `<div class="ps-groups">
+          <button type="button" class="ps-combo-btn" data-ps-combo aria-haspopup="listbox" aria-expanded="false">${cur.icon} ${loc(cur.name)}<small>${n(cur.id)}${unit}</small><span class="ps-caret">▾</span></button>
+          <div class="ps-combo-list" role="listbox">${PRESET_GROUPS.map(g => `<button type="button" role="option" aria-selected="${g.id === cur.id}" class="ps-combo-opt ${g.id === cur.id ? 'active' : ''}" data-preset-group="${g.id}">${g.icon} ${loc(g.name)}<small>${n(g.id)}${unit}</small></button>`).join('')}</div>
+        </div>`; })()}
+        <select class="ps-size-sel ${SJ.presetSize && SJ.presetSize !== 'all' ? 'active' : ''}" data-preset-size-sel aria-label="${L('수조 크기 필터', 'Tank size filter', '水槽サイズ絞り込み')}">${sizeOpts.map(([k, lb]) => {
+          const cnt = sizeCount(k);
+          return `<option value="${k}" ${SJ.presetSize === k ? 'selected' : ''} ${cnt === 0 && k !== 'all' && SJ.presetSize !== k ? 'disabled' : ''}>${lb}${k !== 'all' ? ` (${cnt})` : ''}</option>`;
+        }).join('')}</select>
+      </div>
       ${SJ.presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${SJ.presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
       <p class="ps-level-note">${[L('입문 → 고수로 갈수록 수질 적응력·먹이 반응·합사·번식·장비 요구가 까다로워져요.', 'From First to Advanced, water tolerance, feeding, tankmates, breeding and gear get more demanding.', '入門→上級になるほど水質適応・餌・混泳・繁殖・機材の要求が厳しくなります。'), L('물잡이 직후에도 잘 버티고 기본 사료에 빨리 적응하는 강한 어종', 'Tough fish that cope with a just-cycled tank and take ordinary food', '立ち上げ直後でも丈夫で、普通の餌にすぐ慣れる魚'), L('24~26°C 유지와 주기적인 부분 환수만 지키면 건강한 대중 어종', 'Popular fish that thrive with 24–26°C and regular partial water changes', '24〜26°Cと定期的な部分換水で元気に育つ定番魚'), L('약산성 연수 등 수질 조건, 까다로운 식성·영역 다툼을 다뤄야 하는 어종', 'Fish that need specific water, picky feeding or territory management', '弱酸性の軟水など水質条件、難しい食性や縄張りを扱う魚'), L('대형 수조·정교한 여과·RO수·생먹이·자연 번식 유도 등 깊은 노하우가 필요한 어종', 'Big tanks, precise filtration, RO water, live food and breeding know-how', '大型水槽・精密なろ過・RO水・生餌・繁殖誘導など深いノウハウが必要')][SJ.presetLevel]}</p>` : ''}
       ${SJ.presetGroup === 'native' ? `<div class="ps-legal">⚠️ ${L('멸종위기 야생생물과 포획 금지 기간·구역의 물고기는 잡거나 기를 수 없어요. 기르던 물고기는 하천에 풀어 주지 마세요.', 'Protected species, and fish from closed seasons or protected waters, may not be caught or kept. Never release kept fish into a river.', '絶滅危惧種や、禁漁期・保護区域の魚は捕ったり飼ったりできません。飼っていた魚を川に放さないでください。')} <a href="${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}article-native.html" target="_blank" rel="noopener" style="color: inherit; font-weight: 700;">${L('토종 민물고기 가이드', 'Native fish guide', '在来魚ガイド')} →</a></div>` : ''}

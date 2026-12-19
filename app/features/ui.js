@@ -1479,6 +1479,13 @@
       if (lvb) { SJ.presetLevel = Number(lvb.dataset.presetLevel); document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
       if (e.target.closest('[data-preset-close]')) document.getElementById('presetModal').classList.remove('open');
     });
+    document.getElementById('presetModal').addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-preset-size-sel]');
+      if (!sel) return;
+      SJ.presetSize = sel.value || 'all';
+      document.getElementById('presetBody').innerHTML = renderPresetModalHTML();
+      drawAllThumbnails();
+    });
     document.addEventListener('click', (e) => { if (e.target.closest('[data-preset-open]')) openPresetModal(); });
     document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('comp-fold')) state._compOpen = e.target.open; }, true);
     document.addEventListener('click', (e) => {

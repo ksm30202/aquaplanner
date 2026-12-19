@@ -136,7 +136,7 @@ test('Usability upgrades (r272): shopping checklist, preset size filter, +5 bulk
   // 2. Preset size filter narrows SETUP_PRESETS cleanly
   SJ.presetGroup = 'fish'; SJ.presetLevel = 0; SJ.presetSize = 's';
   const htmlSmall = SJ.renderPresetModalHTML();
-  assert.ok(htmlSmall.includes('data-preset-size="s"'), 'Preset modal should render size filter chips');
+  assert.ok(htmlSmall.includes('data-preset-size-sel') && htmlSmall.includes('value="s" selected'), 'Preset modal should render compact inline size dropdown');
   SJ.presetSize = 'all';
 
   // 3. Fish catalog renders +5 bulk add button for schooling & shrimp species
