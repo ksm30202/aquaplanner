@@ -1940,11 +1940,19 @@
 
   function getItemCm(id, size) {
     const base = ITEM_CM[id] || [10, 10, 8];
-    let f = sizeFactor(size);
-    // a small plant is a young one: the taller the kind, the more it is cut back (17 cm and under: as before)
-    if (size === 'S' && id.startsWith('pl_')) f = Math.min(f, (6 + 0.3 * base[1]) / base[1]);
-    const r = (v) => Math.round(v * f * 10) / 10;
-    return { w: r(base[0]), h: r(base[1]), d: r(base[2] ?? base[0] * 0.6) };
+    const f = sizeFactor(size);
+    let fw = f, fh = f;
+    if (id.startsWith('pl_')) {
+      // S tall plants: cut height like young shoots while preserving clump width (0.65x) so stems don't become razor-thin
+      if (size === 'S') fh = Math.min(fh, (6 + 0.3 * base[1]) / base[1]);
+      // L foreground carpets/mosses: spread wider (1.45x) without shooting up to midground height
+      if (size === 'L') {
+        const def = PLANTS.find(p => p.id === id);
+        if (def && def.zone === 'fg') fh = Math.min(fh, 1.18);
+      }
+    }
+    const r = (v, k) => Math.round(v * k * 10) / 10;
+    return { w: r(base[0], fw), h: r(base[1], fh), d: r(base[2] ?? base[0] * 0.6, fw) };
   }
 
   // =========================================================================

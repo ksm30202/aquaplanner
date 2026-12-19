@@ -581,7 +581,7 @@
   };
   // experiment: the red guppies (and the mixed fancy guppies of the starter set-ups) share the Full Red photos for now
   // otocinclus: one photo for both sexes; a calm fish, so its fins move less (amp)
-  const REAL_OTO_CFG = { url: 'img/sprite/tr_otocinclus_fins.webp', tail: 0.19, mid: 0.6, dorsal: [[0.45, 0.37], [0.6, 0.29]], ventral: [[0.33, 0.8], [0.62, 0.86]], pect: [0.8, 0.75], dU: [0.42, 0.64], vU: [0.32, 0.64], amp: 0.7, pAmp: 0.35 };   // its pectoral lies along the belly: small beats only
+  const REAL_OTO_CFG = { url: 'img/sprite/tr_otocinclus_fins.webp', scale: 0.96, tail: 0.19, mid: 0.6, dorsal: [[0.45, 0.37], [0.6, 0.29]], ventral: [[0.33, 0.8], [0.62, 0.86]], pect: [0.8, 0.75], dU: [0.42, 0.64], vU: [0.32, 0.64], amp: 0.7, pAmp: 0.35 };   // its pectoral lies along the belly: small beats only
   const REAL_SPRITES = { tr_guppy: REAL_GUPPY, tr_guppy_albino_red: REAL_GUPPY, tr_guppy_dumbo_red: REAL_GUPPY, tr_guppy_fancy: REAL_GUPPY, tr_otocinclus: { m: REAL_OTO_CFG, f: REAL_OTO_CFG } };
   // developer-only photo-real plants & substrates (loaded strictly when REAL_FX === true)
   const REAL_MOSS = { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' };   // tied: ragged lower edge, for moss on wood
@@ -920,7 +920,7 @@
     g.setTransform(S, 0, 0, S, OW / 2, OH / 2);
     SWIM.warp = true;
     try {
-      if (rim) drawRealFish(g, rim, len * 1.08, (frame / SWIM_FRAMES) * Math.PI * 2, sick);   // nose at +len/2, like the drawn fish
+      if (rim) drawRealFish(g, rim, len * (rim.cfg.scale ?? 1.08), (frame / SWIM_FRAMES) * Math.PI * 2, sick);   // nose at +len/2, like the drawn fish
       else drawFishIllustration(g, lookSp, len, len * 3, (frame / SWIM_FRAMES) * Math.PI * 2);
       if (sick) drawSickMarks(g, ent.key, len, sick);
     }

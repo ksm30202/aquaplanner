@@ -215,3 +215,16 @@ test('JSON backup export and restore preserves real-tank care notebook (aq_care)
   assert.equal(SJ.state.tankPresetId, 'tank45');
   assert.deepEqual(JSON.parse(JSON.stringify(SJ.careLoad())), sampleCare);
 });
+
+test('Plant S/M/L sizing preserves clump width on S stems and caps L foreground height', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const valS = SJ.getItemCm('pl_vallisneria', 'S');
+  const valM = SJ.getItemCm('pl_vallisneria', 'M');
+  assert.equal(valS.w, 5.2, 'S tall plant should retain 0.65x clump width instead of shrinking to 0.42x');
+  assert.ok(valS.h < valM.h * 0.5, 'S tall plant height should still be trimmed like a young shoot');
+
+  const hgL = SJ.getItemCm('pl_hairgrass', 'L');
+  const hgM = SJ.getItemCm('pl_hairgrass', 'M');
+  assert.equal(hgL.w, 11.6, 'L foreground plant width spreads to 1.45x');
+  assert.ok(hgL.h <= hgM.h * 1.2, `L foreground height should stay compact (${hgL.h}cm vs M ${hgM.h}cm)`);
+});
