@@ -30,11 +30,33 @@
 
   const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   const SEARCH_ALIASES = {
-    '안시': '안시스트루스', '코리': '코리도라스', '나나': '아누비아스', '미크로': '미크로소리움',
-    '부세': '부세파란드라', '오토싱': '오토싱클루스', '시클': '시클리드', '우파': '우파루파',
-    '빠가': '동자개', '빠가사리': '동자개', 'crs': '크리스탈레드', '몬테': '몬테카를로',
-    '쿠바': '쿠바펄', '헤어': '헤어글라스', '카디널': '카디널테트라', '네온': '네온테트라',
-    '생이': '체리새우', '비쉬림프': '크리스탈레드'
+    '안시': ['안시스트루스', '안시롱핀', 'ancistrus'],
+    '코리': ['코리도라스', 'cory'],
+    '나나': ['아누비아스', 'anubias'],
+    '미크로': ['미크로소리움', 'javafern'],
+    '부세': ['부세파란드라', 'buce'],
+    '오토싱': ['오토싱클루스', 'otocinclus'],
+    '시클': ['시클리드', 'cichlid'],
+    '우파': ['우파루파', 'axolotl'],
+    '빠가': ['동자개'],
+    '빠가사리': ['동자개'],
+    'crs': ['크리스탈레드', 'sh_crs', '비쉬림프'],
+    '몬테': ['몬테카를로', '뉴라지펄그라스', 'montecarlo'],
+    '몬테카를로': ['몬테카를로', '뉴라지펄그라스', 'montecarlo'],
+    '쿠바': ['쿠바펄', 'pl_cuba'],
+    '헤어': ['헤어글라스', 'hairgrass'],
+    '자바모스': ['자바위핑모스', 'pl_moss', 'javamoss'],
+    '불꽃모스': ['플레임모스', 'pl_flame_moss', 'flamemoss'],
+    '카디널': ['카디널테트라'],
+    '네온': ['네온테트라'],
+    '생이': ['생이새우', '체리새우', '노랑새우', '블루벨벳'],
+    '생이새우': ['생이새우', '체리새우', '노랑새우', '블루벨벳'],
+    '비쉬림프': ['비쉬림프', '크리스탈레드', '블루볼트'],
+    '터키옥': ['블루볼트', 'bluebolt', 'sh_blue_bolt'],
+    '아마노': ['야마토새우', 'amanoshrimp', 'sh_amano'],
+    '거북이': ['거북', '터틀', '테라핀', '자라', '사이드넥', 'turtle'],
+    '거북': ['거북', '터틀', '테라핀', '자라', '사이드넥', 'turtle'],
+    '비파': ['플레코', '안시', '오토싱', 'pleco']
   };
   function normSearch(s) {
     return String(s || '').toLowerCase().replace(/[\s·•.,()\-_/]+/g, '');
@@ -49,6 +71,10 @@
     }
     return out;
   }
+  const SEARCH_ALIAS_MAP = Object.fromEntries(
+    Object.entries(SEARCH_ALIASES).map(([k, v]) => [normSearch(k), (Array.isArray(v) ? v : [v]).map(normSearch)])
+  );
+  const SEARCH_ALIAS_ENTRIES = Object.entries(SEARCH_ALIAS_MAP).map(([k, vals]) => [k, toChoseong(k), vals]);
   function matchSearch(haystack, rawQuery) {
     const q = String(rawQuery || '').trim().toLowerCase();
     if (!q) return true;
@@ -59,11 +85,12 @@
       const tok = normSearch(rawTok);
       if (!tok) continue;
       if (normHay.includes(tok)) continue;
-      const alias = SEARCH_ALIASES[tok];
-      if (alias && normHay.includes(alias)) continue;
+      const targets = SEARCH_ALIAS_MAP[tok];
+      if (targets && targets.some(t => normHay.includes(t))) continue;
       if (/^[ㄱ-ㅎ]+$/.test(tok)) {
         if (choHay === null) choHay = toChoseong(haystack);
         if (choHay.includes(tok)) continue;
+        if (tok.length >= 2 && SEARCH_ALIAS_ENTRIES.some(([, kCho, vals]) => (kCho === tok || kCho.startsWith(tok)) && vals.some(v => normHay.includes(v)))) continue;
       }
       return false;
     }

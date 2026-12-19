@@ -767,12 +767,17 @@
 
     if (findState.tab === 'guide') {
       const q = (findState.guideQ || '').trim();
-      const filteredProt = PROTECTED_LIST.filter(p => !q || (SJ.matchSearch ? SJ.matchSearch(`${p.name()} ${p.sci} ${p.look()} ${p.sys()} ${p.key()}`, q) : `${p.name()} ${p.sci} ${p.look()} ${p.sys()} ${p.key()}`.toLowerCase().includes(q.toLowerCase())));
+      const renderGuideList = () => {
+        const gq = (findState.guideQ || '').trim();
+        const filteredProt = PROTECTED_LIST.filter(p => !gq || (SJ.matchSearch ? SJ.matchSearch(`${p.name()} ${p.sci} ${p.look()} ${p.sys()} ${p.key()}`, gq) : `${p.name()} ${p.sci} ${p.look()} ${p.sys()} ${p.key()}`.toLowerCase().includes(gq.toLowerCase())));
+        return `<b class="tm-sec-title">🚨 ${L(`멸종위기 보호종 · 천연기념물 퀵 체크 (${filteredProt.length}종)`, `Protected & Natural Monument Quick Check (${filteredProt.length})`, `絶滅危惧保護種・天然記念物 (${filteredProt.length}種)`)}</b>
+        <div class="tm-prot-list">${filteredProt.map(p => `<div class="tm-prot-row"><div class="tm-prot-art"><canvas width="180" height="106" data-prot-id="${p.id}" aria-hidden="true"></canvas><span class="tm-grade g-${p.grade === 'I' ? '1' : (p.grade === 'II' ? '2' : 'nm')}">${esc(p.grade === '천연' ? L('천연기념물', 'Monument', '天然記念物') : `${L('멸종위기', 'Class', '絶滅危惧')} ${p.grade}`)}</span></div><div class="tm-prot-info"><div class="tm-prot-top"><b>${esc(p.name())}</b> <small>(${esc(p.sci)})</small></div><div class="tm-prot-meta">${L('닮은 종', 'Look-alike', '似た種')}: <b>${esc(p.look())}</b> · ${esc(p.sys())}</div><div class="tm-prot-key">${esc(p.key())}</div><div class="tm-prot-links"><a href="${naturingPhotoUrl(p.photoQ)}" target="_blank" rel="noopener noreferrer">📷 ${L('네이처링 실물 사진 ↗', 'Field photos (Naturing) ↗', '実物写真 (Naturing) ↗')}</a></div></div></div>`).join('') || `<div class="find-note">${L('검색 결과가 없습니다.', 'No matches.', '一致する項目がありません。')}</div>`}</div>`;
+      };
+      findState._renderGuideList = renderGuideList;
       body.innerHTML = `${tabsBar}
         <div class="find-warn">⚖️ ${L('멸종위기 야생생물 I·II급 및 천연기념물 포획·채취·사육은 법으로 금지되며(최대 3~5년 이하 징역 또는 3~5천만 원 이하 벌금), 조금이라도 의심되면 사진만 남기고 즉시 그 자리에 방생하세요.', 'Collecting or keeping designated endangered species or natural monuments is strictly illegal in Korea. If in doubt, take a photo and release on the spot.', '韓国の絶滅危惧種・天然記念物の採集・飼育は法律で禁止されています。少しでも疑わしければその場で放流してください。')}</div>
-        <div class="search-wrap" style="margin:8px 0;"><input id="tmGuideSearch" type="text" value="${esc(findState.guideQ)}" placeholder="${L('🔍 보호종·닮은 종·수계 검색 (예: 감돌고기, 금강, 납자루...)', '🔍 Search protected species, look-alikes, river...', '🔍 保護種・似た種・水系を検索...')}"></div>
-        <b class="tm-sec-title">🚨 ${L(`멸종위기 보호종 · 천연기념물 퀵 체크 (${filteredProt.length}종)`, `Protected & Natural Monument Quick Check (${filteredProt.length})`, `絶滅危惧保護種・天然記念物 (${filteredProt.length}種)`)}</b>
-        <div class="tm-prot-list">${filteredProt.map(p => `<div class="tm-prot-row"><div class="tm-prot-art"><canvas width="180" height="106" data-prot-id="${p.id}" aria-hidden="true"></canvas><span class="tm-grade g-${p.grade === 'I' ? '1' : (p.grade === 'II' ? '2' : 'nm')}">${esc(p.grade === '천연' ? L('천연기념물', 'Monument', '天然記念物') : `${L('멸종위기', 'Class', '絶滅危惧')} ${p.grade}`)}</span></div><div class="tm-prot-info"><div class="tm-prot-top"><b>${esc(p.name())}</b> <small>(${esc(p.sci)})</small></div><div class="tm-prot-meta">${L('닮은 종', 'Look-alike', '似た種')}: <b>${esc(p.look())}</b> · ${esc(p.sys())}</div><div class="tm-prot-key">${esc(p.key())}</div><div class="tm-prot-links"><a href="${naturingPhotoUrl(p.photoQ)}" target="_blank" rel="noopener noreferrer">📷 ${L('네이처링 실물 사진 ↗', 'Field photos (Naturing) ↗', '実物写真 (Naturing) ↗')}</a></div></div></div>`).join('') || `<div class="find-note">${L('검색 결과가 없습니다.', 'No matches.', '一致する項目がありません。')}</div>`}</div>
+        <div class="ps-search-row" style="margin:8px 0;"><input id="tmGuideSearch" type="search" value="${esc(findState.guideQ)}" placeholder="${L('🔍 보호종·닮은 종·수계·초성 검색 (예: 감돌고기, ㄱㄷㄱㄱ, 금강...)', '🔍 Search protected species, look-alikes, river...', '🔍 保護種・似た種・水系を検索...')}" aria-label="${L('보호종 검색', 'Search protected species', '保護種検索')}"><button type="button" class="btn btn-sm" data-find-clear-guideq="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}" ${q ? '' : 'hidden'}>✕</button></div>
+        <div id="tmGuideResults">${renderGuideList()}</div>
         <b class="tm-sec-title" style="margin-top:12px;">📅 ${L('주요 내수면 금어기 · 금지체장', 'Key Closed Seasons & Min Sizes', '主な内水面 禁漁期・体長制限')}</b>
         <div class="tm-info-list">${CLOSED_SEASONS.map(c => `<div class="tm-info-row"><b>${c.sp()}</b><span>${c.rule()}</span></div>`).join('')}</div>
         <div class="find-note" style="margin-top:4px;">※ ${L('지자체·수계·국립공원·상수원보호구역마다 채집 금지 구역과 금어기가 다를 수 있으니 출조 전 관할 고시를 꼭 확인하세요.', 'Protected zones & local fishing bans vary by municipality and national park. Always verify local regulations.', '自治体・国立公園・水源保護区域ごとに規制が異なります。出かける前に必ず確認してください。')}</div>
@@ -815,21 +820,33 @@
     const li = state.lang === 'en' ? 1 : state.lang === 'ja' ? 2 : 0;
     const nAns = Object.keys(findState.q).length, an = findState.an, bxs = findState.box;
     const idQ = (findState.idQ || '').trim().toLowerCase();
-    const onlyRiverHab = !g && !findState.url && !idQ && (findState.q.sys || findState.q.hab);
-    let ranked = (g ? g.ids : FIND_GROUPS.flatMap(x => x.ids)).map((id, i) => ({ id, i, ...findScore(id, findState.q) }));
-    if (idQ) {
-      ranked = ranked.filter(r => {
-        const sp = SPECIES.find(x => x.id === r.id) || {};
-        const k = FIND_KEY[r.id] || [];
-        const hay = `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''} ${k[0] || ''} ${k[1] || ''} ${k[2] || ''}`;
-        return SJ.matchSearch ? SJ.matchSearch(hay, findState.idQ) : hay.toLowerCase().includes(idQ);
-      });
-    }
-    if (nAns) ranked.sort((a, b) => (a.out - b.out) || (b.n - a.n) || (Math.round(a.rd * 20) - Math.round(b.rd * 20)) || (a.i - b.i));
-    if (onlyRiverHab) ranked = ranked.filter(r => !r.out && r.n === r.m);
-    else if (!g && !idQ) ranked = ranked.slice(0, 12);
     const photo = !!findState.url, byPhoto = !!(an && an.url === findState.url && an.ok && findState.q.ratio), no = photo ? '' : '3. ';
     const moreOpen = findState.more !== undefined ? findState.more : photo ? (!!an && an.url === findState.url && !byPhoto) : !!(g || nAns);
+    const renderIdList = () => {
+      const curQ = (findState.idQ || '').trim().toLowerCase();
+      const onlyRH = !g && !findState.url && !curQ && (findState.q.sys || findState.q.hab);
+      let curRanked = (g ? g.ids : FIND_GROUPS.flatMap(x => x.ids)).map((id, i) => ({ id, i, ...findScore(id, findState.q) }));
+      if (curQ) {
+        curRanked = curRanked.filter(r => {
+          const sp = SPECIES.find(x => x.id === r.id) || {};
+          const k = FIND_KEY[r.id] || [];
+          const hay = `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''} ${k[0] || ''} ${k[1] || ''} ${k[2] || ''}`;
+          return SJ.matchSearch ? SJ.matchSearch(hay, findState.idQ) : hay.toLowerCase().includes(curQ);
+        });
+      }
+      if (nAns) curRanked.sort((a, b) => (a.out - b.out) || (b.n - a.n) || (Math.round(a.rd * 20) - Math.round(b.rd * 20)) || (a.i - b.i));
+      if (onlyRH) curRanked = curRanked.filter(r => !r.out && r.n === r.m);
+      else if (!g && !curQ) curRanked = curRanked.slice(0, 12);
+      if (!(g || nAns || curQ)) return '';
+      return `<b id="findListHead">${curQ ? L(`"${esc(findState.idQ.trim())}" 검색 결과 ${curRanked.length}종`, `${curRanked.length} matches for "${esc(findState.idQ.trim())}"`, `「${esc(findState.idQ.trim())}」の検索結果 ${curRanked.length}種`) : g ? L(`${no}${g.name()} 후보 ${curRanked.length}종`, `${no}${g.name()}: ${curRanked.length} candidates`, `${no}${g.name()} の候補 ${curRanked.length}種`) : onlyRH ? L(`선택한 수계·포인트 출현 어종 ${curRanked.length}종`, `${curRanked.length} species in selected river & habitat`, `選択した水系・ポイントの出現魚種 ${curRanked.length}種`) : L(`${no}64종 가운데 잘 맞는 ${curRanked.length}종`, `${no}The ${curRanked.length} best fits among all 64`, `${no}64種のうちよく合う${curRanked.length}種`)}</b>
+        ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
+        <div class="find-list">${curRanked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id);
+          return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''} ${seen ? `<span class="find-tag seen">✓ ${L('관찰됨', 'Observed', '観察済')}</span>` : ''}
+            ${r.m ? `<div class="fc-why" aria-label="${L('맞는 항목과 다른 항목', 'What fits and what does not', '合う項目と違う項目')}">${r.why.map(([wk, ok]) => `<span class="${ok ? 'ok' : 'no'}" data-why="${wk}">${ok ? '✓' : '✗'} ${FIND_WHY[wk]()}</span>`).join('')}</div>` : ''}
+            <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링 사진 ↗', 'Naturing ↗', '実物写真 ↗')}</a><button type="button" class="find-chip" data-find-log-add="${id}">＋ ${L('탐어 기록', 'Log catch', '採集記録')}</button><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '水槽に入れると？ ›')}</button></div></div></div>`; }).join('') || `<div class="find-note">${L('일치하는 어종이 없습니다.', 'No matching species.', '一致する魚種がありません。')}</div>`}</div>
+        <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>`;
+    };
+    findState._renderIdList = renderIdList;
     const riverBar = `<div class="tm-quick-river">
       <div class="tm-qr-row"><span>🌊 ${L('수계별 빠른 조회', 'Quick river preview', '水系別クイック検索')}</span><div class="find-chips">${Object.entries(RIVER_INFO).map(([k, v]) => `<button type="button" class="find-chip ${findState.q.sys === k ? 'on' : ''}" data-find-q="sys" data-find-v="${k}">${v.name()}</button>`).join('')}</div></div>
       <div class="tm-qr-row"><span>🪨 ${L('포인트', 'Habitat', 'ポイント')}</span><div class="find-chips">${FIND_QS.find(x => x.k === 'hab').opts.map(o => `<button type="button" class="find-chip ${findState.q.hab === o[0] ? 'on' : ''}" data-find-q="hab" data-find-v="${o[0]}">${o[1]()}</button>`).join('')}</div></div>
@@ -855,17 +872,10 @@
       <b>${L('2. 아는 것만 골라 주세요 (선택)', '2. Pick what you know (optional)', '2. 分かるものだけ選んでください（任意）')}</b>
       <div class="find-note">${L('고른 답과 맞는 순서로 후보를 정렬해요. 모르는 항목은 비워 두세요. 한 번 더 누르면 지워져요.', 'Candidates are sorted by how well they fit your answers. Leave blank what you do not know; tap again to clear.', '選んだ答えに合う順に候補を並べます。分からない項目は空のままで。もう一度押すと消えます。')}</div>
       <div class="find-qs">${FIND_QS.map(x => `<div class="find-q"><span>${x.name()}</span><div class="find-chips">${x.opts.map(o => `<button type="button" class="find-chip ${findState.q[x.k] === o[0] ? 'on' : ''}" data-find-q="${x.k}" data-find-v="${o[0]}" aria-pressed="${findState.q[x.k] === o[0]}">${o[1]()}</button>`).join('')}</div></div>`).join('')}</div>`;
-    const list = `
-      ${g || nAns || idQ ? `<b id="findListHead">${idQ ? L(`"${esc(findState.idQ.trim())}" 검색 결과 ${ranked.length}종`, `${ranked.length} matches for "${esc(findState.idQ.trim())}"`, `「${esc(findState.idQ.trim())}」の検索結果 ${ranked.length}種`) : g ? L(`${no}${g.name()} 후보 ${ranked.length}종`, `${no}${g.name()}: ${ranked.length} candidates`, `${no}${g.name()} の候補 ${ranked.length}種`) : onlyRiverHab ? L(`선택한 수계·포인트 출현 어종 ${ranked.length}종`, `${ranked.length} species in selected river & habitat`, `選択した水系・ポイントの出現魚種 ${ranked.length}種`) : L(`${no}64종 가운데 잘 맞는 ${ranked.length}종`, `${no}The ${ranked.length} best fits among all 64`, `${no}64種のうちよく合う${ranked.length}種`)}</b>
-        ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
-        <div class="find-list">${ranked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id);
-          return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''} ${seen ? `<span class="find-tag seen">✓ ${L('관찰됨', 'Observed', '観察済')}</span>` : ''}
-            ${r.m ? `<div class="fc-why" aria-label="${L('맞는 항목과 다른 항목', 'What fits and what does not', '合う項目と違う項目')}">${r.why.map(([wk, ok]) => `<span class="${ok ? 'ok' : 'no'}" data-why="${wk}">${ok ? '✓' : '✗'} ${FIND_WHY[wk]()}</span>`).join('')}</div>` : ''}
-            <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링 사진 ↗', 'Naturing ↗', '実物写真 ↗')}</a><button type="button" class="find-chip" data-find-log-add="${id}">＋ ${L('탐어 기록', 'Log catch', '採集記録')}</button><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '水槽に入れると？ ›')}</button></div></div></div>`; }).join('') || `<div class="find-note">${L('일치하는 어종이 없습니다.', 'No matching species.', '一致する魚種がありません。')}</div>`}</div>
-        <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>` : ''}`;
+    const list = `<div id="tmIdResults">${renderIdList()}</div>`;
     body.innerHTML = `${tabsBar}
       <div class="find-note">${L('한국 토종 민물고기 64종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 사진은 기기 밖으로 보내지 않아요.', 'Narrow down among 64 Korean native freshwater fishes on your device — compare your photo, traits, river system, and look-alikes.', '韓国の在来淡水魚64種から候補をしぼり、写真・特徴・水系・似た種を比較できます。写真は端末外へ送信されません。')}</div>
-      <div class="ps-search-row" style="margin:6px 0;"><input id="tmIdSearch" type="search" value="${esc(findState.idQ)}" placeholder="${L('🔍 토종어 이름·특징 빠른 검색 (예: 쉬리, 납자루, 종개, 수염...)', '🔍 Quick search 64 native fishes by name or trait...', '🔍 在来魚64種を名前・特徴でクイック検索...')}" aria-label="${L('토종어 검색', 'Search native fish', '在来魚検索')}">${idQ ? `<button type="button" class="btn btn-sm" data-find-clear-idq="1">✕</button>` : ''}</div>
+      <div class="ps-search-row" style="margin:6px 0;"><input id="tmIdSearch" type="search" value="${esc(findState.idQ)}" placeholder="${L('🔍 토종어 이름·특징·초성 검색 (예: 쉬리, ㅅㄹ, 납자루, 수염...)', '🔍 Quick search 64 native fishes by name or trait...', '🔍 在来魚64種を名前・特徴でクイック検索...')}" aria-label="${L('토종어 검색', 'Search native fish', '在来魚検索')}"><button type="button" class="btn btn-sm" data-find-clear-idq="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}" ${idQ ? '' : 'hidden'}>✕</button></div>
       ${riverBar}
       ${pairBar}
       <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)"><i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}</div>` : ''}
@@ -939,7 +949,22 @@
       if (dtog) { const f = findState.draft.fish[Number(dtog.dataset.tameoDraftToggle)]; if (f) { f.keep = !f.keep; renderFind(); } return; }
       const ddel = e.target.closest('[data-tameo-draft-del]');
       if (ddel) { findState.draft.fish.splice(Number(ddel.dataset.tameoDraftDel), 1); renderFind(); return; }
-      if (e.target.closest('[data-find-clear-idq]')) { findState.idQ = ''; renderFind(); document.getElementById('tmIdSearch')?.focus(); return; }
+      if (e.target.closest('[data-find-clear-idq]')) {
+        findState.idQ = '';
+        const inp = document.getElementById('tmIdSearch'); if (inp && inp.parentNode) { inp.value = ''; inp.focus(); }
+        const clr = m.querySelector('[data-find-clear-idq]'); if (clr) clr.hidden = true;
+        const res = document.getElementById('tmIdResults');
+        if (res && res.parentNode && findState._renderIdList) { res.innerHTML = findState._renderIdList(); SJ.drawAllThumbnails(res); } else renderFind();
+        return;
+      }
+      if (e.target.closest('[data-find-clear-guideq]')) {
+        findState.guideQ = '';
+        const inp = document.getElementById('tmGuideSearch'); if (inp && inp.parentNode) { inp.value = ''; inp.focus(); }
+        const clr = m.querySelector('[data-find-clear-guideq]'); if (clr) clr.hidden = true;
+        const res = document.getElementById('tmGuideResults');
+        if (res && res.parentNode && findState._renderGuideList) { res.innerHTML = findState._renderGuideList(); drawProtectedThumbnails(res); } else renderFind();
+        return;
+      }
       if (e.target.closest('[data-tameo-photo-clear]')) { findState.draft.photo = ''; renderFind(); return; }
       if (e.target.closest('[data-tameo-edit-cancel]')) {
         findState.editIdx = -1;
@@ -1047,8 +1072,20 @@
       if (e.target.closest('[data-find-close]') || e.target === m) m.classList.remove('open');
     });
     m.addEventListener('input', (e) => {
-      if (e.target.id === 'tmIdSearch') { findState.idQ = e.target.value; renderFind(); const inp = document.getElementById('tmIdSearch'); if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} } return; }
-      if (e.target.id === 'tmGuideSearch') { findState.guideQ = e.target.value; renderFind(); const inp = document.getElementById('tmGuideSearch'); if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} } return; }
+      if (e.target.id === 'tmIdSearch') {
+        findState.idQ = e.target.value;
+        const clr = m.querySelector('[data-find-clear-idq]'); if (clr) clr.hidden = !e.target.value.trim();
+        const res = document.getElementById('tmIdResults');
+        if (res && res.parentNode && findState._renderIdList) { res.innerHTML = findState._renderIdList(); SJ.drawAllThumbnails(res); } else renderFind();
+        return;
+      }
+      if (e.target.id === 'tmGuideSearch') {
+        findState.guideQ = e.target.value;
+        const clr = m.querySelector('[data-find-clear-guideq]'); if (clr) clr.hidden = !e.target.value.trim();
+        const res = document.getElementById('tmGuideResults');
+        if (res && res.parentNode && findState._renderGuideList) { res.innerHTML = findState._renderGuideList(); drawProtectedThumbnails(res); } else renderFind();
+        return;
+      }
       if (e.target.id === 'tmDate') findState.draft.date = e.target.value;
       if (e.target.id === 'tmPlace') findState.draft.place = e.target.value;
       if (e.target.id === 'tmTemp') findState.draft.temp = e.target.value;

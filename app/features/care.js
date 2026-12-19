@@ -129,10 +129,11 @@
     const c = careLoad();
     const st = CARE_TASKS.map(t => [t, careStatus(c, t)]);
     const ago = (n) => n === 0 ? L('오늘', 'today', '今日') : L(`${n}일 전`, `${n} d ago`, `${n}日前`);
+    const ovTag = (item) => (slots.length && (item.slotId !== 'default' || item.slotId !== _careSlotId)) ? `[${esc(item.slotName)}] ` : '';
     const ovBadge = ov.late.length
-      ? `<span class="care-alert-pill late">🔴 ${ov.late[0].task.name()} D+${ov.late[0].days} ${L('지남', 'overdue', '超過')}${ov.late.length > 1 ? ` +${ov.late.length - 1}` : ''}</span>`
+      ? `<span class="care-alert-pill late">🔴 ${ovTag(ov.late[0])}${ov.late[0].task.name()} D+${ov.late[0].days} ${L('지남', 'overdue', '超過')}${ov.late.length > 1 ? ` +${ov.late.length - 1}` : ''}</span>`
       : ov.due.length
-        ? `<span class="care-alert-pill due">🟡 ${L('오늘', 'Due today:', '本日予定:')} ${ov.due[0].task.name()}${ov.due.length > 1 ? ` +${ov.due.length - 1}` : ''}</span>`
+        ? `<span class="care-alert-pill due">🟡 ${ovTag(ov.due[0])}${L('오늘', 'Due today:', '本日予定:')} ${ov.due[0].task.name()}${ov.due.length > 1 ? ` +${ov.due.length - 1}` : ''}</span>`
         : '';
     const sum = ovBadge || (st.some(([, x]) => x.last) ? st.filter(([, x]) => x.last).slice(0, 2).map(([t, x]) => `<span class="care-chip ${x.tone}">${t.icon} ${x.chip}</span>`).join('') : L('환수·청소·수질 기록하고 다음 할 날 알림받기', 'log water changes & tests, see what is due', '水換え・掃除・水質を記録して予定を確認'));
     const kindName = { wc: L('💧 환수', '💧 Water change', '💧 水換え'), filter: L('🧰 여과기 청소', '🧰 Filter cleaning', '🧰 フィルター掃除'), fert: L('🧪 액비 투여', '🧪 Liquid fert', '🧪 液肥投与'), trim: L('✂️ 수초 트리밍', '✂️ Trimming', '✂️ トリミング'), note: '📝' };

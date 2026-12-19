@@ -842,7 +842,7 @@
         </div>
         ${renderLayoutSpaceHTML()}
         <div class="search-wrap">
-          <input id="inpLayoutSearch" type="text" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목 · 수석 · 수초 이름 검색...')}" value="${escAttr(state.layoutSearch)}">
+          <input id="inpLayoutSearch" type="text" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목·수석·수초 검색 (초성·약어 지원: 나나, ㅁㅌㅋㄹㄹ)...')}" value="${escAttr(state.layoutSearch)}">
           <button type="button" class="search-clear" data-clear-search="layout" aria-label="Clear" ${state.layoutSearch ? '' : 'hidden'}>✕</button>
         </div>
         <div id="catalogList" class="catalog-list"></div>
@@ -877,7 +877,7 @@
         <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button><button type="button" class="q-chip ${state.fishInTankOnly ? 'on' : ''}" data-fish-intank="1">${state.fishInTankOnly ? '✅' : '🐟'} ${L('담은 생물만', 'In tank', '収容中のみ')}</button></div>
         ${typeof SJ.renderZoneBalanceHTML === 'function' ? SJ.renderZoneBalanceHTML() : ''}
         <div class="search-wrap">
-          <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${escAttr(state.fishSearch)}">
+          <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 생물·초성·약어 검색 (예: 안시, 코리, ㄴㅇㅌㅌㄹ, 거북이)...')}" value="${escAttr(state.fishSearch)}">
           <button type="button" class="search-clear" data-clear-search="fish" aria-label="Clear" ${state.fishSearch ? '' : 'hidden'}>✕</button>
         </div>
         <div id="catalogList" class="catalog-list"></div>
@@ -974,7 +974,8 @@
           if (cnt <= 0) return false;
         }
         if (state.layoutSearch) {
-          const hay = [item.id, item.name?.ko, item.name?.en, item.name?.ja, item.desc?.ko, item.desc?.en, item.desc?.ja].filter(Boolean).join(' ');
+          const catTag = { wood: '유목 wood 流木', stone: '수석 돌 stone 石', decor: '장식 은신처 decor 装飾', bio: '비오톱 재료 biotope ビオトープ', turtle: '거북이 육지 turtle カメ', fg: '전경 수초 foreground 前景', mg: '중경 수초 midground 中景', bg: '후경 수초 background 後景', fl: '부상 수초 floating 浮草' }[item.catKey] || '';
+          const hay = [item.id, catTag, item.name?.ko, item.name?.en, item.name?.ja, item.desc?.ko, item.desc?.en, item.desc?.ja].filter(Boolean).join(' ');
           if (!(SJ.matchSearch ? SJ.matchSearch(hay, state.layoutSearch) : hay.toLowerCase().includes(state.layoutSearch.toLowerCase()))) return false;
         }
         return true;
@@ -1020,7 +1021,8 @@
         if (state.fishFavOnly && !favFishSet.has(sp.id)) return false;
         if (state.fishInTankOnly && (state.stockCounts[sp.id] || 0) <= 0) return false;
         if (state.fishSearch) {
-          const hay = [sp.id, sp.name?.ko, sp.name?.en, sp.name?.ja].filter(Boolean).join(' ');
+          const spCatTag = { native: '한국 토종어 민물고기 native 在来魚', world_native: '해외 토종어 world native', tropical: '열대어 tropical 熱帯魚', axolotl: '우파루파 axolotl ウーパールーパー', shrimp: '새우 달팽이 가재 shrimp snail エビ 貝', turtle: '거북이 터틀 turtle カメ' }[sp.cat] || '';
+          const hay = [sp.id, spCatTag, sp.name?.ko, sp.name?.en, sp.name?.ja].filter(Boolean).join(' ');
           if (!(SJ.matchSearch ? SJ.matchSearch(hay, state.fishSearch) : hay.toLowerCase().includes(state.fishSearch.toLowerCase()))) return false;
         }
         return true;
@@ -1560,29 +1562,44 @@
       const gb = e.target.closest('[data-preset-group]');
       const cb = e.target.closest('[data-ps-combo]');
       if (cb) { const w = cb.parentElement, o = !w.classList.contains('open'); w.classList.toggle('open', o); cb.setAttribute('aria-expanded', String(o)); return; }
-      if (e.target.closest('[data-preset-clear-q]')) { SJ.presetQuery = ''; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); document.getElementById('psSearch')?.focus(); return; }
+      if (e.target.closest('[data-preset-clear-q]')) {
+        SJ.presetQuery = ''; SJ.presetSize = 'all';
+        const inp = document.getElementById('psSearch'); if (inp && inp.parentNode) { inp.value = ''; inp.focus(); }
+        const clr = document.querySelector('#presetBody [data-preset-clear-q]'); if (clr) clr.hidden = true;
+        const res = document.getElementById('psResults');
+        if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') { res.innerHTML = SJ.renderPresetResultsHTML(); drawAllThumbnails(res); }
+        else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); }
+        return;
+      }
       if (gb) { SJ.presetGroup = gb.dataset.presetGroup; SJ.presetQuery = ''; SJ.presetSize = 'all'; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
       { const w = document.querySelector('#presetBody .ps-groups.open'); if (w) { w.classList.remove('open'); w.querySelector('[data-ps-combo]')?.setAttribute('aria-expanded', 'false'); } }
       const szb = e.target.closest('[data-preset-size]');
-      if (szb) { SJ.presetSize = szb.dataset.presetSize; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
+      if (szb) { SJ.presetSize = szb.dataset.presetSize; const res = document.getElementById('psResults'); if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') { res.innerHTML = SJ.renderPresetResultsHTML(); drawAllThumbnails(res); } else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); } return; }
       const lvb = e.target.closest('[data-preset-level]');
-      if (lvb) { SJ.presetLevel = Number(lvb.dataset.presetLevel); document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
+      if (lvb) { SJ.presetLevel = Number(lvb.dataset.presetLevel); const res = document.getElementById('psResults'); if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') { res.innerHTML = SJ.renderPresetResultsHTML(); drawAllThumbnails(res); } else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); } return; }
       if (e.target.closest('[data-preset-close]')) document.getElementById('presetModal').classList.remove('open');
     });
     document.getElementById('presetModal').addEventListener('input', (e) => {
       if (e.target.id !== 'psSearch') return;
       SJ.presetQuery = e.target.value;
-      document.getElementById('presetBody').innerHTML = renderPresetModalHTML();
-      drawAllThumbnails();
-      const inp = document.getElementById('psSearch');
-      if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} }
+      const clr = document.querySelector('#presetBody [data-preset-clear-q]');
+      if (clr) clr.hidden = !e.target.value.trim();
+      const res = document.getElementById('psResults');
+      if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') {
+        res.innerHTML = SJ.renderPresetResultsHTML();
+        drawAllThumbnails(res);
+      } else {
+        document.getElementById('presetBody').innerHTML = renderPresetModalHTML();
+        drawAllThumbnails();
+      }
     });
     document.getElementById('presetModal').addEventListener('change', (e) => {
       const sel = e.target.closest('[data-preset-size-sel]');
       if (!sel) return;
       SJ.presetSize = sel.value || 'all';
-      document.getElementById('presetBody').innerHTML = renderPresetModalHTML();
-      drawAllThumbnails();
+      const res = document.getElementById('psResults');
+      if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') { res.innerHTML = SJ.renderPresetResultsHTML(); drawAllThumbnails(res); }
+      else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); }
     });
     document.addEventListener('click', (e) => { if (e.target.closest('[data-preset-open]')) openPresetModal(); });
     document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('comp-fold')) state._compOpen = e.target.open; }, true);
@@ -1751,8 +1768,8 @@
         return;
       }
       if (e.target.closest('[data-reset-filters]')) {
-        state.layoutCat = 'all'; state.layoutSearch = ''; state.plantNoCo2Only = false; state.plantLightOkOnly = false; state.layoutFavOnly = false;
-        state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = ''; state.fishFavOnly = false;
+        state.layoutCat = 'all'; state.layoutSearch = ''; state.plantNoCo2Only = false; state.plantLightOkOnly = false; state.layoutFavOnly = false; state.layoutInTankOnly = false;
+        state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = ''; state.fishFavOnly = false; state.fishInTankOnly = false;
         renderControlTab();
         return;
       }

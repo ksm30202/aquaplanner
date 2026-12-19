@@ -44,7 +44,7 @@
     const hay = `${p.id} ${grpTxt} ${p.title?.ko || ''} ${p.title?.en || ''} ${p.title?.ja || ''} ${p.desc?.ko || ''} ${p.desc?.en || ''} ${p.desc?.ja || ''} ${loc(p.level)} ${s.tank} ${s.filter} ${s.sub} ${s.co2} ${(loc(p.tips) || []).join(' ')} ${fishNames}`;
     return SJ.matchSearch ? SJ.matchSearch(hay, q) : q.split(/\s+/).every(tok => hay.toLowerCase().includes(tok));
   }
-  function renderPresetModalHTML() {
+  function renderPresetResultsHTML() {
     const q = String(SJ.presetQuery || '').trim().toLowerCase();
     const escQ = String(SJ.presetQuery || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const all = q ? SETUP_PRESETS.filter(p => presetMatchesQuery(p, q)) : SETUP_PRESETS.filter(p => (p.group || 'fish') === SJ.presetGroup);
@@ -59,12 +59,7 @@
     const sizeCount = (k) => k === 'all' ? byLevel.length : byLevel.filter(p => presetSizeBucket(p) === k).length;
     const list = SJ.presetSize && SJ.presetSize !== 'all' ? byLevel.filter(p => presetSizeBucket(p) === SJ.presetSize) : byLevel;
     const ids = (p) => [...new Set([...p.hard.map(h => 'hardscape:' + h[0]), ...p.plants.map(x => 'plant:' + x[0]), ...Object.keys(p.fish).map(id => 'fish:' + id)])];
-    return `<p class="ps-intro">${L('물생활 경험에 맞는 세팅을 고르면 수조·장비·바닥재·수초·물고기가 한 번에 배치돼요. 적용 후 마음대로 바꿀 수 있고 ↶ 로 되돌릴 수 있어요.', 'Pick a level and the tank, gear, substrate, plants and fish are set up in one go. Change anything afterwards, or ↶ to undo.', '経験に合わせて選ぶと、水槽・機材・底床・水草・魚が一度に配置されます。適用後も自由に変更でき、↶ で元に戻せます。')}</p>
-      <div class="ps-search-row">
-        <input id="psSearch" type="search" value="${escQ}" placeholder="${L('🔍 어종·컨셉 빠른 검색 (예: 베타, 새우, 쉬리, 구피, 거북이, CO₂...)', '🔍 Search setups (e.g. betta, shrimp, amazon, turtle, low-tech...)', '🔍 セット検索（ベタ・エビ・グッピー・カメ・陰性など）')}" aria-label="${L('추천 세팅 검색', 'Search setups', 'おすすめセット検索')}">
-        ${q ? `<button type="button" class="btn btn-sm" data-preset-clear-q="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}">✕</button>` : ''}
-      </div>
-      ${q ? `<div class="ps-search-note">${L(`전체 30종 중 "${escQ}" 검색 결과 ${list.length}개`, `${list.length} matches across all 30 setups for "${escQ}"`, `全30セット中「${escQ}」の一致 ${list.length}件`)}</div>` : ''}
+    return `${q ? `<div class="ps-search-note">${L(`전체 30종 중 "${escQ}" 검색 결과 ${list.length}개`, `${list.length} matches across all 30 setups for "${escQ}"`, `全30セット中「${escQ}」の一致 ${list.length}件`)}</div>` : ''}
       <div class="ps-top-row">
         ${(() => { const cur = PRESET_GROUPS.find(g => g.id === SJ.presetGroup) || PRESET_GROUPS[0], n = (id) => SETUP_PRESETS.filter(p => (p.group || 'fish') === id).length, unit = L('개', '', '件');
           return `<div class="ps-groups">
@@ -78,10 +73,10 @@
       </div>
       ${!q && SJ.presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${SJ.presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
       <p class="ps-level-note">${[L('입문 → 고수로 갈수록 수질 적응력·먹이 반응·합사·번식·장비 요구가 까다로워져요.', 'From First to Advanced, water tolerance, feeding, tankmates, breeding and gear get more demanding.', '入門→上級になるほど水質適応・餌・混泳・繁殖・機材の要求が厳しくなります。'), L('물잡이 직후에도 잘 버티고 기본 사료에 빨리 적응하는 강한 어종', 'Tough fish that cope with a just-cycled tank and take ordinary food', '立ち上げ直後でも丈夫で、普通の餌にすぐ慣れる魚'), L('24~26°C 유지와 주기적인 부분 환수만 지키면 건강한 대중 어종', 'Popular fish that thrive with 24–26°C and regular partial water changes', '24〜26°Cと定期的な部分換水で元気に育つ定番魚'), L('약산성 연수 등 수질 조건, 까다로운 식성·영역 다툼을 다뤄야 하는 어종', 'Fish that need specific water, picky feeding or territory management', '弱酸性の軟水など水質条件、難しい食性や縄張りを扱う魚'), L('대형 수조·정교한 여과·RO수·생먹이·자연 번식 유도 등 깊은 노하우가 필요한 어종', 'Big tanks, precise filtration, RO water, live food and breeding know-how', '大型水槽・精密なろ過・RO水・生餌・繁殖誘導など深いノウハウが必要')][SJ.presetLevel]}</p>` : ''}
-      ${SJ.presetGroup === 'native' ? `<div class="ps-legal">⚠️ ${L('멸종위기 야생생물과 포획 금지 기간·구역의 물고기는 잡거나 기를 수 없어요. 기르던 물고기는 하천에 풀어 주지 마세요.', 'Protected species, and fish from closed seasons or protected waters, may not be caught or kept. Never release kept fish into a river.', '絶滅危惧種や、禁漁期・保護区域の魚は捕ったり飼ったりできません。飼っていた魚を川に放さないでください。')} <a href="${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}article-native.html" target="_blank" rel="noopener" style="color: inherit; font-weight: 700;">${L('토종 민물고기 가이드', 'Native fish guide', '在来魚ガイド')} →</a></div>` : ''}
-      ${SJ.presetGroup === 'world' ? `<div class="ps-legal">🌏 ${L('다른 나라의 토종어로 꾸민 세팅이에요. 국내에서 정식으로 분양되는 개체만 들이고, 어떤 물고기도 하천이나 저수지에 풀어 주지 마세요.', 'Setups built from the native fish of other countries. Only buy fish legally sold where you live, and never release any fish into rivers or ponds.', '他の国の在来魚でつくったセットです。国内で正式に販売されている個体だけを迎え、どの魚も川や池に放さないでください。')}</div>` : ''}
-      ${SJ.presetGroup === 'biotope' ? `<div class="ps-legal">🌍 ${L('한 지역의 자연 서식지를 본뜬 세팅이에요. 그 지역의 물고기·수초·바닥 재료만 골라 물색과 물살까지 맞췄어요.', 'Each setup copies one natural habitat: only fish, plants and floor materials from that region, with matching water colour and current.', '一つの地域の自然の生息地を再現したセットです。その地域の魚・水草・底の素材だけを選び、水の色や流れも合わせました。')}</div>` : ''}
-      ${SJ.presetGroup === 'turtle' ? `<div class="ps-legal">⚠️ ${L('붉은귀거북·노랑배거북 등 붉은귀거북속 전종, 리버쿠터, 중국줄무늬목거북, 플로리다붉은배거북, 늑대거북·악어거북은 생태계교란 생물이라 새로 사거나 팔 수 없어요. 어떤 거북도 자연에 풀어 주면 안 돼요.', 'Rules differ by country. In the EU, pond sliders (Trachemys scripta, including red-eared sliders) are a listed invasive species, with restrictions on sale, keeping, breeding and release, and other places restrict sliders or snapping turtles too. Check your local rules before getting a turtle, and never release any turtle.', '日本ではアカミミガメは条件付特定外来生物です。今飼っている個体は飼い続けられますが、販売・購入・輸入・野外への放出は禁止されています。カミツキガメは特定外来生物で、飼育は原則として禁止です。どのカメも野外に放さないでください。')}</div>` : ''}
+      ${!q && SJ.presetGroup === 'native' ? `<div class="ps-legal">⚠️ ${L('멸종위기 야생생물과 포획 금지 기간·구역의 물고기는 잡거나 기를 수 없어요. 기르던 물고기는 하천에 풀어 주지 마세요.', 'Protected species, and fish from closed seasons or protected waters, may not be caught or kept. Never release kept fish into a river.', '絶滅危惧種や、禁漁期・保護区域の魚は捕ったり飼ったりできません。飼っていた魚を川に放さないでください。')} <a href="${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}article-native.html" target="_blank" rel="noopener" style="color: inherit; font-weight: 700;">${L('토종 민물고기 가이드', 'Native fish guide', '在来魚ガイド')} →</a></div>` : ''}
+      ${!q && SJ.presetGroup === 'world' ? `<div class="ps-legal">🌏 ${L('다른 나라의 토종어로 꾸민 세팅이에요. 국내에서 정식으로 분양되는 개체만 들이고, 어떤 물고기도 하천이나 저수지에 풀어 주지 마세요.', 'Setups built from the native fish of other countries. Only buy fish legally sold where you live, and never release any fish into rivers or ponds.', '他の国の在来魚でつくったセットです。国内で正式に販売されている個体だけを迎え、どの魚も川や池に放さないでください。')}</div>` : ''}
+      ${!q && SJ.presetGroup === 'biotope' ? `<div class="ps-legal">🌍 ${L('한 지역의 자연 서식지를 본뜬 세팅이에요. 그 지역의 물고기·수초·바닥 재료만 골라 물색과 물살까지 맞췄어요.', 'Each setup copies one natural habitat: only fish, plants and floor materials from that region, with matching water colour and current.', '一つの地域の自然の生息地を再現したセットです。その地域の魚・水草・底の素材だけを選び、水の色や流れも合わせました。')}</div>` : ''}
+      ${!q && SJ.presetGroup === 'turtle' ? `<div class="ps-legal">⚠️ ${L('붉은귀거북·노랑배거북 등 붉은귀거북속 전종, 리버쿠터, 중국줄무늬목거북, 플로리다붉은배거북, 늑대거북·악어거북은 생태계교란 생물이라 새로 사거나 팔 수 없어요. 어떤 거북도 자연에 풀어 주면 안 돼요.', 'Rules differ by country. In the EU, pond sliders (Trachemys scripta, including red-eared sliders) are a listed invasive species, with restrictions on sale, keeping, breeding and release, and other places restrict sliders or snapping turtles too. Check your local rules before getting a turtle, and never release any turtle.', '日本ではアカミミガメは条件付特定外来生物です。今飼っている個体は飼い続けられますが、販売・購入・輸入・野外への放出は禁止されています。カミツキガメは特定外来生物で、飼育は原則として禁止です。どのカメも野外に放さないでください。')}</div>` : ''}
       ${list.length ? list.map(p => {
         const s = presetSummary(p);
         return `<div class="ps-card" style="--ps:${p.color}">
@@ -96,7 +91,17 @@
           <ul class="ps-tips">${loc(p.tips).map(x => `<li>${x}</li>`).join('')}</ul>
           <button type="button" class="btn btn-teal btn-sm ps-apply" data-preset-apply="${p.id}">${L('이 세팅 적용', 'Apply this setup', 'このセットを適用')}</button>
         </div>`;
-      }).join('') : `<div class="ps-empty"><p>${L('선택한 수조 크기에 해당하는 추천 세팅이 없어요.', 'No recommended setups match this tank size.', '選択した水槽サイズに合うおすすめセットがありません。')}</p><button type="button" class="btn btn-sm" data-preset-size="all">${L('전체 크기 보기', 'Show all sizes', '全サイズを表示')}</button></div>`}
+      }).join('') : `<div class="ps-empty"><p>${q ? L('검색 조건에 맞는 추천 세팅이 없어요.', 'No recommended setups match your search.', '検索条件に合うおすすめセットがありません。') : L('선택한 수조 크기에 해당하는 추천 세팅이 없어요.', 'No recommended setups match this tank size.', '選択した水槽サイズに合うおすすめセットがありません。')}</p><button type="button" class="btn btn-sm" ${q ? 'data-preset-clear-q="1"' : 'data-preset-size="all"'}>${q ? L('검색·필터 초기화', 'Clear search & filter', '検索・条件をリセット') : L('전체 크기 보기', 'Show all sizes', '全サイズを表示')}</button></div>`}`;
+  }
+  function renderPresetModalHTML() {
+    const q = String(SJ.presetQuery || '').trim();
+    const escQ = String(SJ.presetQuery || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    return `<p class="ps-intro">${L('물생활 경험에 맞는 세팅을 고르면 수조·장비·바닥재·수초·물고기가 한 번에 배치돼요. 적용 후 마음대로 바꿀 수 있고 ↶ 로 되돌릴 수 있어요.', 'Pick a level and the tank, gear, substrate, plants and fish are set up in one go. Change anything afterwards, or ↶ to undo.', '経験に合わせて選ぶと、水槽・機材・底床・水草・魚が一度に配置されます。適用後も自由に変更でき、↶ で元に戻せます。')}</p>
+      <div class="ps-search-row">
+        <input id="psSearch" type="search" value="${escQ}" placeholder="${L('🔍 어종·컨셉·초성 검색 (예: 베타, 새우, 쉬리, ㄱㅍ, 거북이...)', '🔍 Search setups (e.g. betta, shrimp, amazon, turtle, low-tech...)', '🔍 セット検索（ベタ・エビ・グッピー・カメ・陰性など）')}" aria-label="${L('추천 세팅 검색', 'Search setups', 'おすすめセット検索')}">
+        <button type="button" class="btn btn-sm" data-preset-clear-q="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}" ${q ? '' : 'hidden'}>✕</button>
+      </div>
+      <div id="psResults">${renderPresetResultsHTML()}</div>
       <div class="photo-actions"><button type="button" class="btn btn-sm" data-preset-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
   }
 
@@ -202,6 +207,6 @@
   }
 
   Object.assign(SJ, {
-    renderPresetModalHTML, openPresetModal, tankSig, confirmReplace, applySetupPreset
+    renderPresetResultsHTML, renderPresetModalHTML, openPresetModal, tankSig, confirmReplace, applySetupPreset
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

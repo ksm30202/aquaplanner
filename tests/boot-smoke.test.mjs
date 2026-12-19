@@ -761,3 +761,60 @@ test('Next-tier UX (r290): Korean choseong/alias smart search, Tameo local photo
 
   assert.deepEqual(errors, [], `Unexpected errors in r290 test: ${JSON.stringify(errors)}`);
 });
+
+test('User audit & IME ergonomics (r291): alias/choseong fixes, IME-safe modal search containers, filter-reset recovery & multi-slot care badge', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Aquarist slang & choseong-of-alias search hits exact species/plants
+  SJ.state.mainTab = 'layout';
+  for (const [q, expectId] of [['몬테카를로', 'pl_monte'], ['ㅁㅌㅋㄹㄹ', 'pl_monte'], ['자바모스', 'pl_moss'], ['ㅈㅂㅁㅅ', 'pl_moss'], ['불꽃모스', 'pl_flame_moss'], ['전경수초', 'pl_monte']]) {
+    SJ.state.layoutSearch = q;
+    SJ.renderControlTab();
+    assert.ok(doc.getElementById('catalogList').innerHTML.includes(expectId), `Layout search "${q}" should match ${expectId}`);
+  }
+  SJ.state.layoutSearch = '';
+  SJ.state.mainTab = 'fish';
+  for (const [q, expectId] of [['터키옥', 'sh_blue_bolt'], ['ㅌㅋㅇ', 'sh_blue_bolt'], ['아마노', 'sh_amano'], ['거북이', 'tt_common_musk']]) {
+    SJ.state.fishSearch = q;
+    SJ.renderControlTab();
+    assert.ok(doc.getElementById('catalogList').innerHTML.includes(expectId), `Fish search "${q}" should match ${expectId}`);
+  }
+  SJ.state.fishSearch = '';
+
+  // 2. IME-safe live search containers keep <input> mounted in Preset, Tameo Identify & Tameo Guide modals
+  const presetHtml = SJ.renderPresetModalHTML();
+  assert.ok(presetHtml.includes('id="psSearch"') && presetHtml.includes('id="psResults"'), 'Preset modal should isolate #psResults from #psSearch for Korean/Japanese IME safety');
+  SJ.presetQuery = '없는검색어99999';
+  assert.ok(SJ.renderPresetResultsHTML().includes('data-preset-clear-q="1"'), 'Preset empty search state should offer a clear-search button');
+  SJ.presetQuery = '';
+  SJ.openFindTab('id');
+  assert.ok(doc.getElementById('findBody').innerHTML.includes('id="tmIdSearch"') && doc.getElementById('findBody').innerHTML.includes('id="tmIdResults"'), 'Tameo Identify should isolate #tmIdResults from #tmIdSearch');
+  SJ.openFindTab('guide');
+  assert.ok(doc.getElementById('findBody').innerHTML.includes('id="tmGuideSearch"') && doc.getElementById('findBody').innerHTML.includes('id="tmGuideResults"') && doc.getElementById('findBody').innerHTML.includes('data-find-clear-guideq="1"'), 'Tameo Guide should isolate #tmGuideResults and include clear button');
+
+  // 3. Reset-filters button clears fishInTankOnly & layoutInTankOnly on empty tank
+  SJ.setEmptyTank();
+  SJ.state.mainTab = 'fish';
+  SJ.state.fishInTankOnly = true;
+  SJ.state.layoutInTankOnly = true;
+  SJ.renderControlTab();
+  assert.ok(doc.getElementById('catalogList').innerHTML.includes('data-reset-filters="1"'), 'Empty in-tank filter should show reset button');
+  const tc = doc.getElementById('tabContent');
+  tc.dispatchEvent({ type: 'click', target: { closest: (sel) => sel === '[data-reset-filters]' ? {} : null } });
+  assert.equal(SJ.state.fishInTankOnly, false, 'Reset filters must clear fishInTankOnly');
+  assert.equal(SJ.state.layoutInTankOnly, false, 'Reset filters must clear layoutInTankOnly');
+
+  // 4. Multi-tank Care overdue summary pill includes the overdue slot tank's name
+  SJ.applySetupPreset('beginner', true);
+  const slot = SJ.saveToSlot('거실 60어항');
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const old = (() => { const d = new Date(Date.now() - 12 * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  SJ.careSave({ log: [{ d: today, k: 'wc' }], every: { wc: 7 } }, 'default');
+  SJ.careSave({ log: [{ d: old, k: 'wc' }], every: { wc: 7 } }, slot.id);
+  SJ.renderCare();
+  const sumHtml = doc.getElementById('careCard').innerHTML.split('</summary>')[0];
+  assert.ok(sumHtml.includes('[거실 60어항]') && sumHtml.includes('D+5'), 'Multi-slot overdue summary pill should name the overdue slot tank');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r291 test: ${JSON.stringify(errors)}`);
+});
