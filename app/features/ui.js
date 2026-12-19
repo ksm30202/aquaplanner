@@ -2887,10 +2887,20 @@
       try {
         const raw = localStorage.getItem('aquarium_sim_save_v2');
         if (!raw) { showToast(t('toastNoSave')); return; }
+        const prev = JSON.parse(JSON.stringify(setupData()));
         applySavedData(JSON.parse(raw));
         recalcAndRenderAll(true);
         renderLogs();
-        showToast(t('toastLoaded'));
+        showToast(t('toastLoaded'), 'ok', {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => {
+            delete prev.lang;
+            applySavedData(prev);
+            recalcAndRenderAll(true);
+            renderLogs();
+            showToast(L('↩ 불러오기 전 어항으로 되돌렸어요', '↩ Restored tank before loading', '↩ 読み込み前の水槽に戻しました'), 'ok');
+          }
+        });
       } catch (_) {}
     });
 

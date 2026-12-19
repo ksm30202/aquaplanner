@@ -118,15 +118,25 @@
     var catOf = function (href) {
       if (/start|tank-size|beginner-fish|acclimation|feeding/.test(href)) return 'start';
       if (/filter|lighting|temperature|electricity|bottom/.test(href)) return 'gear';
-      if (/cycle|water-change|cloudy|algae|disease/.test(href)) return 'health';
+      if (/cycle|water-change|cloudy|algae|disease|tap-water/.test(href)) return 'health';
       if (/plants|epiphyte|layout/.test(href)) return 'plants';
       if (/shrimp|turtle|native|compat/.test(href)) return 'special';
       return 'start';
+    };
+    var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+    var toCho = function (s) {
+      var out = '';
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        out += (c >= 0xAC00 && c <= 0xD7A3) ? CHO[Math.floor((c - 0xAC00) / 588)] : s[i];
+      }
+      return out;
     };
     cards.forEach(function (c) {
       var a = c.querySelector('a[href]');
       c.dataset.acat = catOf(a ? a.getAttribute('href') : '');
       c.dataset.aq = c.textContent.toLowerCase();
+      c.dataset.ac = toCho(c.dataset.aq);
     });
     var T = ({
       ko: { all: '전체', start: '🌱 시작·입문', gear: '🧰 장비·환경', health: '🧪 수질·질병', plants: '🌿 수초·레이아웃', special: '🦐 합사·특수생물', ph: '🔍 가이드 검색 (예: 환수, 이끼, 히터, 거북이)', cnt: '{n}편 표시', empty: '조건에 맞는 가이드가 없습니다.' },
@@ -144,8 +154,11 @@
     var cur = 'all', q = '', info = document.getElementById('artInfo');
     function apply() {
       var shown = 0;
+      var isCho = q && /^[ㄱ-ㅎ\s]+$/.test(q);
+      var qn = q.replace(/\s+/g, '');
       cards.forEach(function (c) {
-        var ok = (cur === 'all' || c.dataset.acat === cur) && (!q || c.dataset.aq.indexOf(q) >= 0);
+        var hit = !q || c.dataset.aq.indexOf(q) >= 0 || (isCho && (c.dataset.ac || '').replace(/\s+/g, '').indexOf(qn) >= 0);
+        var ok = (cur === 'all' || c.dataset.acat === cur) && hit;
         c.hidden = !ok;
         if (ok) shown++;
       });

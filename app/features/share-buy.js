@@ -419,6 +419,7 @@
     document.addEventListener('click', (e) => {
       if (!e.target.closest('[data-list-open]')) return;
       document.getElementById('tankInfoModal')?.classList.remove('open');
+      document.getElementById('toolsModal')?.classList.remove('open');
       openListModal();
     });
     const m = document.getElementById('listModal');

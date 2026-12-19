@@ -104,10 +104,19 @@
   // =========================================================================
   // 2. REVERSE TANKMATE RECOMMENDER (LIVE COMPATIBILITY & HEADROOM)
   // =========================================================================
-  const ALGAE_IDS = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_clown_pleco', 'tr_hillstream', 'tr_siamese_algae', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_crs', 'sh_blue_bolt', 'sh_pinocchio', 'kr_shrimp', 'sn_nerite', 'sn_horned', 'sn_apple', 'kr_marsh_snail', 'kr_apple_snail']);
+  const ALGAE_IDS = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_clown_pleco', 'tr_hillstream', 'tr_sae', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_crs', 'sh_blue_bolt', 'sh_kr_shrimp', 'sh_nerite', 'sh_horn_snail', 'sh_apple_snail', 'sh_ramshorn', 'sh_kr_snail', 'sh_kr_mud_snail']);
+  const BEGINNER_REC_IDS = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_pygmy_cory', 'tr_otocinclus', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
   const BOTTOM_SHAPES = new Set(['cory', 'loach', 'weatherloach', 'gudgeon', 'goby', 'catfish', 'sleeper', 'pleco']);
+  const isShrimpSafeSp = (sp) => {
+    if (!sp) return false;
+    if (sp.cat === 'shrimp') return sp.shape !== 'crayfish';
+    if (sp.cat === 'turtle' || sp.cat === 'axolotl') return false;
+    if (sp.diet === 'carnivore') return false;
+    if (['cichlid', 'betta', 'gourami', 'puffer', 'perch', 'snakehead', 'sleeper', 'arowana', 'stingray', 'goldfish'].includes(sp.shape)) return false;
+    return sp.sizeCm <= 5.5 || sp.id === 'tr_otocinclus' || sp.id === 'tr_ancistrus' || sp.id === 'tr_hillstream';
+  };
 
-  function recommendTankmates(limitPerRole = 4) {
+  function recommendTankmates(limitPerRole = 4, filter = 'all') {
     const c = state.computed || {};
     const curTemp = Number(c.temp) || 24;
     const usedAdultPct = Number(c.stockingPctAdult) || 0;
@@ -123,6 +132,8 @@
     for (const sp of SPECIES) {
       if ((state.stockCounts?.[sp.id] || 0) > 0) continue;
       if (isTurtleSp(sp) && !allowTurtle) continue;
+      if (filter === 'beginner' && !BEGINNER_REC_IDS.has(sp.id)) continue;
+      if (filter === 'shrimp_safe' && !isShrimpSafeSp(sp)) continue;
       const compat = checkSpeciesCompat(sp);
       if (!compat || compat.level !== 'ok') continue;
 
@@ -440,9 +451,10 @@
   // =========================================================================
   let activeTab = 'recommend';
   let activeSym = 'gasp';
+  let recFilter = 'all';
 
   function renderRecommendTab() {
-    const res = recommendTankmates(4);
+    const res = recommendTankmates(4, recFilter);
     const curTemp = r1((state.computed || {}).temp || 24);
     const curPh = r1((state.computed || {}).ph || 7.0);
     const dims = getTankDims();
@@ -459,10 +471,16 @@
       ['bottom', `🧹 ${L('바닥층·저서어', 'Bottom dwellers', '底層の魚')}`],
       ['algae', `🌿 ${L('이끼 청소부 (새우·달팽이·오토싱)', 'Algae eaters (shrimp, snails, plecos)', 'コケ取り生体（エビ・貝・オトシン）')}`],
     ];
+    const filters = [
+      ['all', L('전체', 'All', 'すべて')],
+      ['beginner', `⭐ ${L('초보 추천만', 'Beginner only', '初心者向けのみ')}`],
+      ['shrimp_safe', `🦐 ${L('새우·치비 안전만', 'Shrimp-safe only', 'エビ安心のみ')}`]
+    ];
     const anyFound = roles.some(([k]) => res.groups[k].length > 0);
 
     return `<p class="tl-lead">${L(`현재 어항(${dims.w}×${dims.d}×${dims.h}cm · ${curTemp}°C · pH ${curPh} · 여유 수용률 ${res.remainPct}%)에서 기존 생물과 문제없이 합사 가능한 종을 골랐어요.`, `Compatible additions for your current tank (${dims.w}×${dims.d}×${dims.h} cm · ${curTemp}°C · pH ${curPh} · ${res.remainPct}% headroom).`, `現在の水槽（${dims.w}×${dims.d}×${dims.h}cm・${curTemp}°C・pH ${curPh}・余裕${res.remainPct}%）で既存生体と問題なく混泳できる候補です。`)}</p>
-      ${!anyFound ? `<div class="tl-box">${L('현재 조건(수조 크기·수온·기존 공격적/포식성 생물)에 딱 맞는 추가 합사 후보가 없어요. 단독 사육이 안전하거나 수조 크기를 키워 보세요.', 'No safe additions match the current size, temperature, or existing aggressive species.', '現在の条件に合う安全な追加候補がありません。単独飼育が安全か、水槽サイズを大きくしてみてください。')}</div>` : roles.map(([k, title]) => {
+      <div class="tl-sym-chips" style="margin-bottom:8px;">${filters.map(([k, lb]) => `<button type="button" class="tl-chip ${recFilter === k ? 'on' : ''}" data-rec-filter="${k}">${lb}</button>`).join('')}</div>
+      ${!anyFound ? `<div class="tl-box">${L('현재 조건(필터·수조 크기·수온·기존 생물)에 딱 맞는 추가 합사 후보가 없어요. 필터를 전체로 바꾸거나 수조 크기를 키워 보세요.', 'No safe additions match the current filter, size, temperature, or existing species.', '現在の条件に合う追加候補がありません。フィルターを「すべて」に戻すか水槽サイズを大きくしてみてください。')}</div>` : roles.map(([k, title]) => {
         const list = res.groups[k];
         if (!list.length) return '';
         return `<div class="tl-sec"><h4>${title}</h4><div class="tl-rec-list">${list.map(({ sp, recCount }) => `
@@ -501,15 +519,26 @@
       <div class="tl-sec">
         <h4>🛍️ ${L('바닥재 구매 포대 수', 'Substrate bags needed', '底床の必要袋数')}</h4>
         <div class="tl-box"><b>${esc(bagTxt)}</b>${sc ? `<p style="margin:6px 0 0;font-size:12px;color:var(--muted);">${L(`평균 두께 ${r1(sc.avg)}cm 기준 필요 부피 약 ${r1(sc.volL)}L`, `About ${r1(sc.volL)} L needed at ${r1(sc.avg)} cm average depth`, `平均厚さ${r1(sc.avg)}cmで約${r1(sc.volL)}L必要`)}</p>` : ''}</div>
+      </div>
+      <div class="tl-foot-links">
+        <button type="button" class="btn btn-sm btn-teal" data-list-open="1">🛒 ${L('준비물 목록에서 바닥재·장비 구매 ›', 'Open Shopping List for bags & gear ›', '必要なものリストで購入 ›')}</button>
       </div>`;
   }
 
   function renderCalcTab() {
     const netL = Math.max(1, r1((state.computed || {}).netL || 40));
     const tankC = r1((state.computed || {}).temp || 25);
+    const volChips = [
+      [netL, `${L('현재 어항', 'This tank', '今の水槽')} ${netL}L`],
+      [2, `2L (${L('소형 격리통', 'Small tub', '小隔離')})`],
+      [5, `5L (${L('격리통', 'Quarantine', '隔離容器')})`],
+      [10, `10L (${L('버킷', 'Bucket', 'バケツ')})`],
+      [20, '20L']
+    ];
     return `
       <div class="tl-sec">
         <h4>🧂 ${L('소금욕 · 약품 투여량 계산', 'Salt bath & liquid dosing', '塩浴・液体添加量の計算')}</h4>
+        <div class="tl-sym-chips" style="margin-bottom:6px;">${volChips.map(([v, lb], i) => `<button type="button" class="tl-chip ${i === 0 ? 'on' : ''}" data-calc-vol="${v}">${lb}</button>`).join('')}</div>
         <div class="tl-form-row">
           <label>${L('실수량 (L)', 'Real volume (L)', '実水量 (L)')}<input id="tlVol" type="number" min="1" max="5000" step="1" value="${netL}"></label>
           <label>${L('소금 농도 (%)', 'Salt level (%)', '塩分濃度 (%)')}<select id="tlSaltPct">
@@ -788,6 +817,16 @@
       if (tabBtn) { if (tabBtn.dataset.toolsTab !== 'acclimate') acclimStop(); activeTab = tabBtn.dataset.toolsTab; renderToolsModal(); return; }
       const symBtn = e.target.closest('[data-tool-sym]');
       if (symBtn) { activeSym = symBtn.dataset.toolSym; renderToolsModal(); return; }
+      const rfBtn = e.target.closest('[data-rec-filter]');
+      if (rfBtn) { recFilter = rfBtn.dataset.recFilter || 'all'; renderToolsModal(); return; }
+      const cvBtn = e.target.closest('[data-calc-vol]');
+      if (cvBtn) {
+        const inp = document.getElementById('tlVol');
+        if (inp) inp.value = cvBtn.dataset.calcVol;
+        m.querySelectorAll?.('[data-calc-vol]')?.forEach(x => x.classList?.toggle('on', x === cvBtn));
+        updateCalcOutputs();
+        return;
+      }
       const am = e.target.closest('[data-acclim-mode]');
       if (am) { acclimSetMode(am.dataset.acclimMode); renderToolsModal(); return; }
       const aj = e.target.closest('[data-acclim-jump]');

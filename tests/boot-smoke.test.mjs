@@ -1195,3 +1195,52 @@ test('User-perspective UX polish (r299): hide-owned shopping toggle, Share spec 
 
   assert.equal(errors.length, 0, `Unexpected errors in r299 test: ${JSON.stringify(errors)}`);
 });
+
+test('User-perspective UX polish (r300): articles tap-water category & choseong search, quarantine volume chips, shrimp-safe/beginner recommender filters, weight->list link & Load Undo', () => {
+  const { window: win, SJ, errors, docListeners } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+  const fireDocClick = (ev) => (docListeners.get('click') || []).forEach(fn => fn(ev));
+
+  // 1. app/page.js classifies tap-water guide under water/health & supports Korean choseong search
+  const pageJs = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8');
+  assert.ok(pageJs.includes('tap-water') && pageJs.includes('toCho'), 'app/page.js should classify tap-water under health & support choseong search');
+
+  // 2. Tools Calc: 1-tap quarantine tub volume chips (2L / 5L / 10L / current tank) recalculate salt dose immediately
+  SJ.applySetupPreset('beginner', true);
+  SJ.openToolsModal('calc');
+  const tm = doc.getElementById('toolsModal');
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-calc-vol="5"'), 'Calc tab should show 5L quarantine quick chip');
+  tm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-calc-vol]' ? { dataset: { calcVol: '5' } } : null } });
+  assert.equal(doc.getElementById('tlVol').value, '5', 'Clicking 5L chip should set #tlVol to 5');
+  assert.ok(doc.getElementById('tlSaltOut').innerHTML.includes('15g'), '5L at 0.3% salt should immediately compute 15g');
+
+  // 3. Tools Recommend: shrimp-safe & beginner filters narrow recommendations cleanly & exclude predators/crayfish
+  SJ.openToolsModal('recommend');
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-rec-filter="shrimp_safe"'), 'Recommend tab should show shrimp-safe filter chip');
+  const ssRes = SJ.recommendTankmates(6, 'shrimp_safe');
+  const allSs = [...ssRes.groups.swim, ...ssRes.groups.bottom, ...ssRes.groups.algae];
+  assert.ok(allSs.length > 0 && allSs.every(x => x.sp.shape !== 'crayfish' && x.sp.diet !== 'carnivore'), 'Shrimp-safe filter must exclude carnivores & crayfish');
+  assert.ok(ssRes.groups.algae.some(x => ['sh_amano', 'sh_cherry', 'sh_nerite', 'tr_otocinclus'].includes(x.sp.id)), 'Fixed ALGAE_IDS should populate algae eaters group');
+
+  // 4. Tools Weight -> Shopping List transitions cleanly without modal stacking
+  SJ.openToolsModal('weight');
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-list-open="1"'), 'Weight tab should include Shopping List shortcut');
+  fireDocClick({ type: 'click', target: { closest: (s) => s === '[data-list-open]' ? {} : null } });
+  assert.equal(tm.classList.contains('open'), false, 'Opening Shopping List from Weight tab should close Tools modal');
+  assert.equal(doc.getElementById('listModal').classList.contains('open'), true, 'Shopping List modal should open');
+  doc.getElementById('listModal').classList.remove('open');
+
+  // 5. Header Load Saved Setup offers Undo toast that restores pre-load tank
+  SJ.applySetupPreset('beginner', true);
+  doc.getElementById('btnSaveLocal').click();
+  SJ.applySetupPreset('beginner_shrimp', true);
+  assert.ok((SJ.state.stockCounts.sh_cherry || 0) > 0);
+  doc.getElementById('btnLoadLocal').click();
+  assert.equal(SJ.state.stockCounts.tr_neon, 10, 'Load should restore saved beginner tank');
+  const undoBtn = (doc.getElementById('toast').children || []).find(c => c.textContent === '되돌리기');
+  assert.ok(undoBtn, 'Load Saved Setup should show Undo button in toast');
+  undoBtn.click();
+  assert.ok((SJ.state.stockCounts.sh_cherry || 0) > 0, 'Clicking Undo should restore pre-load shrimp tank');
+
+  assert.equal(errors.length, 0, `Unexpected errors in r300 test: ${JSON.stringify(errors)}`);
+});
