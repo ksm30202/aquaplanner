@@ -2633,9 +2633,10 @@
 
   // ---- fit hints for the equipment step ----
   const LIGHT_LV = (i) => ['', L('저광', 'Low', '弱光'), L('중광', 'Medium', '中光'), L('고광', 'High', '強光')][i];
-  function lightLevelFor(l) {
+  function lightLevelFor(l, bright) {
     if (!l || !l.watts) return 0;
-    const wpl = l.watts / Math.max(1, state.computed.netL || 1);
+    const b = bright == null ? 100 : Math.max(10, Math.min(100, Number(bright) || 100));
+    const wpl = (l.watts * (b / 100)) / Math.max(1, state.computed.netL || 1);
     return wpl < 0.25 ? 1 : (wpl < 0.55 ? 2 : 3);
   }
   function plantLightNeed() {

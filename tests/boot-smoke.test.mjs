@@ -969,3 +969,25 @@ test('Optimization & resilience (r294): 100% WebP photoreal sprites, full offlin
   assert.equal(totalQ, dev.SJ.SPECIES.length, `photoreal_fish_queue.json should account for all ${dev.SJ.SPECIES.length} species`);
   assert.deepEqual(errors, [], `Unexpected errors in r294 test: ${JSON.stringify(errors)}`);
 });
+
+test('Recommended setups quality audit (r296): all 30 presets have 0 bad/warn diagnostics, 0 gear gaps, 0 BBA/GSA risk & dimmed lightLevelFor physics', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  // 1. Dimming brightness genuinely lowers lightLevelFor() effective W/L
+  SJ.applySetupPreset('beginner', true);
+  const lt = SJ.LIGHTS.find(l => l.id === 'wrgb_plant');
+  assert.ok(SJ.lightLevelFor(lt, 100) > SJ.lightLevelFor(lt, 40), 'lightLevelFor(light, brightness) should drop light tier when dimmed');
+
+  // 2. Every single one of the 30 recommended setups applies cleanly with zero warnings, zero gear gaps, and balanced light/CO2/nutrients
+  for (const p of SJ.SETUP_PRESETS) {
+    SJ.applySetupPreset(p.id, true);
+    const c = SJ.state.computed;
+    const badOrWarn = (c.diagnostics || []).filter(d => d.level === 'bad' || d.level === 'warn');
+    assert.equal(badOrWarn.length, 0, `Preset "${p.id}" should have 0 bad/warn diagnostics: ${badOrWarn.map(d => d.text).join('; ')}`);
+    const gaps = SJ.getTankGearGaps().filter(g => g.level !== 'ok');
+    assert.equal(gaps.length, 0, `Preset "${p.id}" should have 0 gear gaps: ${gaps.map(g => g.text).join('; ')}`);
+    const pb = SJ.calcPlantBalance();
+    assert.equal(pb.risk, 'none', `Preset "${p.id}" should have balanced lighting/algae risk (got ${pb.risk}, L=${pb.lightScore}/C=${pb.co2Score}/F=${pb.fertScore})`);
+    assert.ok(c.stockingPctAdult <= 100, `Preset "${p.id}" adult stocking should stay <=100% (got ${c.stockingPctAdult}%)`);
+  }
+  assert.deepEqual(errors, [], `Unexpected errors in r296 preset audit: ${JSON.stringify(errors)}`);
+});
