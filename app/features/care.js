@@ -93,20 +93,48 @@
     lines.push('END:VCALENDAR');
     return lines.join('\r\n') + '\r\n';
   }
+  function getCareOverdueSummary() {
+    const slots = typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad().slots : [];
+    const targets = [{ id: 'default', name: L('기본 어항', 'Main tank', 'メイン水槽') }, ...slots.map(s => ({ id: s.id, name: s.name }))];
+    const late = [], due = [], lateSlots = new Set();
+    for (const tg of targets) {
+      const c = careLoad(tg.id);
+      for (const task of CARE_TASKS) {
+        const st = careStatus(c, task);
+        if (!st.last) continue;
+        if (st.left < 0) {
+          late.push({ slotId: tg.id, slotName: tg.name, task, days: -st.left });
+          lateSlots.add(tg.id);
+        } else if (st.left === 0) {
+          due.push({ slotId: tg.id, slotName: tg.name, task });
+        }
+      }
+    }
+    late.sort((a, b) => b.days - a.days);
+    return { late, due, lateSlots };
+  }
   function renderCare() {
     const el = document.getElementById('careCard'); if (!el) return;
     const esc = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const slots = typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad().slots : [];
     if (_careSlotId !== 'default' && !slots.some(s => s.id === _careSlotId)) _careSlotId = 'default';
     const curSlot = slots.find(s => s.id === _careSlotId) || null;
+    const ov = getCareOverdueSummary();
+    el.classList.toggle('care-has-late', ov.late.length > 0);
+    el.classList.toggle('care-has-due', !ov.late.length && ov.due.length > 0);
     const tabsHTML = slots.length ? `<div class="care-tabs" role="tablist" aria-label="${L('어항별 수첩 선택', 'Select tank notebook', '水槽別ノート選択')}">
-      <button type="button" class="q-chip ${_careSlotId === 'default' ? 'on' : ''}" data-care-slot="default">🏠 ${L('기본 어항', 'Main tank', 'メイン水槽')}</button>
-      ${slots.map(s => `<button type="button" class="q-chip ${_careSlotId === s.id ? 'on' : ''}" data-care-slot="${esc(s.id)}">🐠 ${esc(s.name)}</button>`).join('')}
+      <button type="button" class="q-chip ${_careSlotId === 'default' ? 'on' : ''}" data-care-slot="default">🏠 ${L('기본 어항', 'Main tank', 'メイン水槽')}${ov.lateSlots.has('default') ? '<i class="care-dot" aria-hidden="true"></i>' : ''}</button>
+      ${slots.map(s => `<button type="button" class="q-chip ${_careSlotId === s.id ? 'on' : ''}" data-care-slot="${esc(s.id)}">🐠 ${esc(s.name)}${ov.lateSlots.has(s.id) ? '<i class="care-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}
     </div>` : '';
     const c = careLoad();
     const st = CARE_TASKS.map(t => [t, careStatus(c, t)]);
     const ago = (n) => n === 0 ? L('오늘', 'today', '今日') : L(`${n}일 전`, `${n} d ago`, `${n}日前`);
-    const sum = st.some(([, x]) => x.last) ? st.filter(([, x]) => x.last).slice(0, 2).map(([t, x]) => `<span class="care-chip ${x.tone}">${t.icon} ${x.chip}</span>`).join('') : L('환수·청소·수질 기록하고 다음 할 날 알림받기', 'log water changes & tests, see what is due', '水換え・掃除・水質を記録して予定を確認');
+    const ovBadge = ov.late.length
+      ? `<span class="care-alert-pill late">🔴 ${ov.late[0].task.name()} D+${ov.late[0].days} ${L('지남', 'overdue', '超過')}${ov.late.length > 1 ? ` +${ov.late.length - 1}` : ''}</span>`
+      : ov.due.length
+        ? `<span class="care-alert-pill due">🟡 ${L('오늘', 'Due today:', '本日予定:')} ${ov.due[0].task.name()}${ov.due.length > 1 ? ` +${ov.due.length - 1}` : ''}</span>`
+        : '';
+    const sum = ovBadge || (st.some(([, x]) => x.last) ? st.filter(([, x]) => x.last).slice(0, 2).map(([t, x]) => `<span class="care-chip ${x.tone}">${t.icon} ${x.chip}</span>`).join('') : L('환수·청소·수질 기록하고 다음 할 날 알림받기', 'log water changes & tests, see what is due', '水換え・掃除・水質を記録して予定を確認'));
     const kindName = { wc: L('💧 환수', '💧 Water change', '💧 水換え'), filter: L('🧰 여과기 청소', '🧰 Filter cleaning', '🧰 フィルター掃除'), fert: L('🧪 액비 투여', '🧪 Liquid fert', '🧪 液肥投与'), trim: L('✂️ 수초 트리밍', '✂️ Trimming', '✂️ トリミング'), note: '📝' };
     const fmtEntry = (e) => {
       if (e.k !== 'note') return kindName[e.k] || esc(e.k);
@@ -141,7 +169,7 @@
         ${tabsHTML}
         ${planHTML}
         <div class="care-note">${L('실제 어항에서 한 일과 수질(pH·NO₃·TDS·수온)을 기록하면 다음 할 날과 추이를 보여드려요. 이 기기에만 저장되고 추천 세팅을 바꿔도 지워지지 않아요.', 'Log maintenance and water tests (pH, NO₃, TDS, temp) to see due dates and trends. Saved locally; switching layouts never erases it.', '実際の水槽のお世話や水質（pH・NO₃・TDS・水温）を記録すると予定日と推移を表示します。端末に保存され設定変更でも消えません。')}</div>
-        ${st.map(([t, x]) => `<div class="care-row" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn" data-care-done="${t.k}">${L('오늘 했어요', 'Done today', '今日やりました')}</button>
+        ${st.map(([t, x]) => `<div class="care-row ${x.tone === 'late' ? 'is-late' : (x.tone === 'due' ? 'is-due' : '')}" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn" data-care-done="${t.k}">${L('오늘 했어요', 'Done today', '今日やりました')}</button>
           <div class="care-last">${x.last ? `<span>${L('마지막', 'Last', '前回')}: ${ago(x.ago)} (${x.last.slice(5).replace('-', '/')})</span><span class="care-chip ${x.tone}">${x.chip}</span>` : `<span>${L('아직 기록이 없어요', 'No record yet', 'まだ記録がありません')}</span>`}
             <label>${L('주기', 'Every', '間隔')} <select data-care-every="${t.k}">${t.opts.map(n => `<option value="${n}" ${n === x.every ? 'selected' : ''}>${L(`${n}일`, `${n} d`, `${n}日`)}</option>`).join('')}</select></label></div>
           ${(() => { const g = careSuggest(t.k); return g && g.every !== x.every ? `<div class="care-sug" data-care-sug-row="${t.k}">💡 ${L(`화면의 어항과 같다면(다 자랐을 때 수용률 ${g.pct}%) ${g.every}일마다를 추천해요`, `If your tank is like the one on screen (${g.pct}% stocked when grown), every ${g.every} d is suggested`, `画面の水槽と同じなら（成長時の収容率${g.pct}%）${g.every}日ごとがおすすめです`)} <button type="button" class="care-btn" data-care-sug="${t.k}" data-v="${g.every}">${L('적용', 'Use', '適用')}</button></div>` : ''; })()}</div>`).join('')}
@@ -238,5 +266,5 @@
     return true;
   }
 
-  Object.assign(SJ, { careLoad, careSave, careStatus, getCareSlot, setCareSlot, buildCareSparklines, buildCareIcs, renderCare, initCare, careDataOk });
+  Object.assign(SJ, { careLoad, careSave, careStatus, getCareOverdueSummary, getCareSlot, setCareSlot, buildCareSparklines, buildCareIcs, renderCare, initCare, careDataOk });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

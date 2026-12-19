@@ -527,6 +527,7 @@
       if (typeof tr.sys !== 'string' || !/^[hgnse]?$/.test(tr.sys)) return false;
       if (tr.place !== undefined && (typeof tr.place !== 'string' || tr.place.length > 60 || /[<>]/.test(tr.place))) return false;
       if (tr.memo !== undefined && (typeof tr.memo !== 'string' || tr.memo.length > 120 || /[<>]/.test(tr.memo))) return false;
+      if (tr.photo !== undefined && tr.photo !== '' && (typeof tr.photo !== 'string' || tr.photo.length > 95000 || !/^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(tr.photo))) return false;
       if (tr.temp !== undefined && tr.temp !== null && (typeof tr.temp !== 'number' || !Number.isFinite(tr.temp))) return false;
       if (!Array.isArray(tr.fish) || tr.fish.length > 40) return false;
       for (const f of tr.fish) {
@@ -566,16 +567,40 @@
     return lines.join('\n');
   }
 
-  function buildTameoCardPng(tr) {
+  function compressTameoPhoto(file, cb) {
+    if (!file || !/^image\//.test(file.type)) { cb(''); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxW = 480, maxH = 360;
+        const sc = Math.min(1, maxW / Math.max(1, img.naturalWidth), maxH / Math.max(1, img.naturalHeight));
+        const w = Math.max(16, Math.round(img.naturalWidth * sc)), h = Math.max(16, Math.round(img.naturalHeight * sc));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        let dataUrl = cv.toDataURL('image/jpeg', 0.72);
+        if (dataUrl.length > 75000) dataUrl = cv.toDataURL('image/jpeg', 0.55);
+        cb(dataUrl.length <= 95000 ? dataUrl : '');
+      } catch (_) { cb(''); }
+      finally { try { URL.revokeObjectURL(url); } catch (_) {} }
+    };
+    img.onerror = () => { try { URL.revokeObjectURL(url); } catch (_) {} cb(''); };
+    img.src = url;
+  }
+
+  function buildTameoCardPng(tr, photoImg) {
     const allFish = tr.fish || [];
     const fish = allFish.slice(0, 12);
     const extraCnt = Math.max(0, allFish.length - fish.length);
     const memoTxt = String(tr.memo || '').trim();
+    const hasPhoto = !!(photoImg && (photoImg.naturalWidth || photoImg.width) > 0);
     const cols = 3, rows = Math.max(1, Math.ceil(fish.length / cols));
     const W = 1080, P = 48, cardH = 188, gap = 18;
     const memoH = memoTxt ? 44 : 0;
+    const photoH = hasPhoto ? 340 : 0;
     const extraH = extraCnt ? 38 : 0;
-    const H = P + 128 + memoH + rows * (cardH + gap) + extraH + 74 + P;
+    const H = P + 128 + memoH + (hasPhoto ? photoH + 20 : 0) + rows * (cardH + gap) + extraH + 74 + P;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
     const F = (px, w = 700) => `${w} ${px}px system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif`;
@@ -596,8 +621,21 @@
       const maxChars = 54;
       x.fillText(`📝 ${memoTxt.length > maxChars ? memoTxt.slice(0, maxChars - 1) + '…' : memoTxt}`, P, P + 132);
     }
+    let y0 = P + 140 + memoH;
+    if (hasPhoto) {
+      const pw = W - P * 2, ph = photoH;
+      const iw = photoImg.naturalWidth || photoImg.width, ih = photoImg.naturalHeight || photoImg.height;
+      const sc = Math.max(pw / iw, ph / ih);
+      const dw = iw * sc, dh = ih * sc;
+      x.save();
+      x.beginPath(); if (x.roundRect) x.roundRect(P, y0, pw, ph, 18); else x.rect(P, y0, pw, ph); x.clip();
+      x.drawImage(photoImg, P + (pw - dw) / 2, y0 + (ph - dh) / 2, dw, dh);
+      x.restore();
+      x.strokeStyle = 'rgba(148, 163, 184, 0.35)'; x.lineWidth = 1.5;
+      x.beginPath(); if (x.roundRect) x.roundRect(P, y0, pw, ph, 18); else x.rect(P, y0, pw, ph); x.stroke();
+      y0 += ph + 20;
+    }
     const cellW = Math.floor((W - P * 2 - gap * (cols - 1)) / cols);
-    const y0 = P + 140 + memoH;
     fish.forEach((f, idx) => {
       const sp = SPECIES.find(s => s.id === f.id);
       const col = idx % cols, row = Math.floor(idx / cols);
@@ -649,7 +687,7 @@
     else run();
   }
 
-  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', editIdx: -1, draft: { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', fish: [] }, dexOpen: false };
+  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', editIdx: -1, draft: { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] }, dexOpen: false };
   function renderFind() {
     const body = document.getElementById('findBody'); if (!body) return;
     const tData = tameoLoad();
@@ -687,6 +725,10 @@
             <input id="tmTemp" type="number" step="0.5" min="0" max="40" value="${esc(dr.temp)}" placeholder="${L('수온 °C', 'Temp °C', '水温 °C')}" aria-label="${L('수온', 'Temp', '水温')}">
           </div>
           <input id="tmMemo" class="tm-memo-input" type="text" maxlength="120" value="${esc(dr.memo || '')}" placeholder="${L('📝 현장 메모 (선택 · 예: 맑은 물, 자갈 여울 수심 40cm, 족대 채집)', '📝 Field memo (optional · water clarity, depth, riffle notes...)', '📝 現地メモ（任意・水深・底質・採集法など）')}" aria-label="${L('현장 메모', 'Field memo', '現地メモ')}">
+          <div class="tm-photo-row">
+            <label class="btn btn-sm" style="cursor:pointer;">📷 ${dr.photo ? L('현장 사진 변경', 'Change photo', '写真を変更') : L('현장 사진 첨부 (선택)', 'Attach field photo', '現地写真を添付')}<input id="tmPhoto" type="file" accept="image/*" hidden></label>
+            ${dr.photo ? `<img class="tm-photo-prev" src="${dr.photo}" alt="${L('첨부한 현장 사진', 'Attached field photo', '添付写真')}"><button type="button" class="btn btn-sm" data-tameo-photo-clear="1">✕ ${L('사진 제거', 'Remove', '削除')}</button>` : `<span class="find-note" style="margin:0;">${L('기기에만 자동 축소 저장 · PNG 카드에 함께 출력', 'Saved locally (auto-resized) & shown on PNG card', '端末内に縮小保存・PNGカードにも出力')}</span>`}
+          </div>
           <div class="tm-add-row">
             <select id="tmSpPick" aria-label="${L('어종 선택', 'Species', '魚種')}">${spOpts}</select>
             <input id="tmSpN" type="number" min="1" max="99" value="1" aria-label="${L('마릿수', 'Count', '匹数')}">
@@ -708,6 +750,7 @@
             const keepCnt = (tr.fish || []).filter(f => f.keep).length;
             return `<div class="tm-trip-card">
               <div class="tm-trip-head"><b>📅 ${esc(tr.date)} · ${esc(sysName)}${tr.place ? ` (${esc(tr.place)})` : ''}${tr.temp != null ? ` · ${tr.temp}°C` : ''}</b><span class="tm-trip-head-acts"><button type="button" class="tm-del" data-tameo-trip-edit="${ti}" title="${L('수정', 'Edit', '編集')}" aria-label="${L('수정', 'Edit', '編集')}">✏️</button><button type="button" class="tm-del" data-tameo-trip-del="${ti}" title="${L('삭제', 'Delete', '削除')}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></span></div>
+              ${tr.photo ? `<img class="tm-trip-photo" src="${tr.photo}" alt="${esc(tr.place || sysName)}">` : ''}
               ${tr.memo ? `<div class="tm-trip-memo">📝 ${esc(tr.memo)}</div>` : ''}
               <div class="tm-trip-fish">${(tr.fish || []).map(f => `<span class="tm-fish-pill ${f.keep ? 'keep' : ''}">${esc(shortNm(f.id))} ×${f.n}${FIND_KEY[f.id]?.[3] ? ' ★' : ''} <small>${f.keep ? L('사육', 'Keep', '飼育') : L('방생', 'Rel', '放流')}</small></span>`).join('')}</div>
               <div class="tm-trip-acts">
@@ -723,8 +766,8 @@
     }
 
     if (findState.tab === 'guide') {
-      const q = (findState.guideQ || '').trim().toLowerCase();
-      const filteredProt = PROTECTED_LIST.filter(p => !q || `${p.name()} ${p.sci} ${p.look()} ${p.sys()} ${p.key()}`.toLowerCase().includes(q));
+      const q = (findState.guideQ || '').trim();
+      const filteredProt = PROTECTED_LIST.filter(p => !q || (SJ.matchSearch ? SJ.matchSearch(`${p.name()} ${p.sci} ${p.look()} ${p.sys()} ${p.key()}`, q) : `${p.name()} ${p.sci} ${p.look()} ${p.sys()} ${p.key()}`.toLowerCase().includes(q.toLowerCase())));
       body.innerHTML = `${tabsBar}
         <div class="find-warn">⚖️ ${L('멸종위기 야생생물 I·II급 및 천연기념물 포획·채취·사육은 법으로 금지되며(최대 3~5년 이하 징역 또는 3~5천만 원 이하 벌금), 조금이라도 의심되면 사진만 남기고 즉시 그 자리에 방생하세요.', 'Collecting or keeping designated endangered species or natural monuments is strictly illegal in Korea. If in doubt, take a photo and release on the spot.', '韓国の絶滅危惧種・天然記念物の採集・飼育は法律で禁止されています。少しでも疑わしければその場で放流してください。')}</div>
         <div class="search-wrap" style="margin:8px 0;"><input id="tmGuideSearch" type="text" value="${esc(findState.guideQ)}" placeholder="${L('🔍 보호종·닮은 종·수계 검색 (예: 감돌고기, 금강, 납자루...)', '🔍 Search protected species, look-alikes, river...', '🔍 保護種・似た種・水系を検索...')}"></div>
@@ -778,7 +821,8 @@
       ranked = ranked.filter(r => {
         const sp = SPECIES.find(x => x.id === r.id) || {};
         const k = FIND_KEY[r.id] || [];
-        return `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''} ${k[0] || ''} ${k[1] || ''} ${k[2] || ''}`.toLowerCase().includes(idQ);
+        const hay = `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''} ${k[0] || ''} ${k[1] || ''} ${k[2] || ''}`;
+        return SJ.matchSearch ? SJ.matchSearch(hay, findState.idQ) : hay.toLowerCase().includes(idQ);
       });
     }
     if (nAns) ranked.sort((a, b) => (a.out - b.out) || (b.n - a.n) || (Math.round(a.rd * 20) - Math.round(b.rd * 20)) || (a.i - b.i));
@@ -896,9 +940,10 @@
       const ddel = e.target.closest('[data-tameo-draft-del]');
       if (ddel) { findState.draft.fish.splice(Number(ddel.dataset.tameoDraftDel), 1); renderFind(); return; }
       if (e.target.closest('[data-find-clear-idq]')) { findState.idQ = ''; renderFind(); document.getElementById('tmIdSearch')?.focus(); return; }
+      if (e.target.closest('[data-tameo-photo-clear]')) { findState.draft.photo = ''; renderFind(); return; }
       if (e.target.closest('[data-tameo-edit-cancel]')) {
         findState.editIdx = -1;
-        findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', fish: [] };
+        findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] };
         renderFind(); return;
       }
       if (e.target.closest('[data-tameo-save]')) {
@@ -917,13 +962,14 @@
         const d = tameoLoad();
         const rec = { id: (findState.editIdx >= 0 && d.trips[findState.editIdx]?.id) ? d.trips[findState.editIdx].id : ('tm_' + Date.now()), date, sys: dr.sys || 'h', place, temp: tempN, fish: dr.fish.map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
         if (memo) rec.memo = memo;
+        if (dr.photo && /^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(dr.photo) && dr.photo.length <= 95000) rec.photo = dr.photo;
         const wasEdit = findState.editIdx >= 0 && findState.editIdx < d.trips.length;
         if (wasEdit) d.trips[findState.editIdx] = rec;
         else d.trips.unshift(rec);
         dr.fish.forEach(f => { if (!d.dex.includes(f.id)) d.dex.push(f.id); });
         tameoSave(d);
         findState.editIdx = -1;
-        findState.draft = { date: todayIso(), sys: dr.sys || 'h', place: '', temp: '', memo: '', fish: [] };
+        findState.draft = { date: todayIso(), sys: dr.sys || 'h', place: '', temp: '', memo: '', photo: '', fish: [] };
         showToast(wasEdit ? L('✅ 탐어 출조 기록을 수정했어요!', '✅ Field trip updated!', '✅ 採集記録を更新しました！') : L('✅ 탐어 출조 기록을 저장했어요!', '✅ Field trip saved!', '✅ 採集記録を保存しました！'), 'ok');
         renderFind(); return;
       }
@@ -932,7 +978,7 @@
         const ti = Number(trEdit.dataset.tameoTripEdit), tr = tameoLoad().trips[ti];
         if (tr) {
           findState.editIdx = ti;
-          findState.draft = { date: tr.date || todayIso(), sys: tr.sys || 'h', place: tr.place || '', temp: tr.temp != null ? String(tr.temp) : '', memo: tr.memo || '', fish: (tr.fish || []).map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
+          findState.draft = { date: tr.date || todayIso(), sys: tr.sys || 'h', place: tr.place || '', temp: tr.temp != null ? String(tr.temp) : '', memo: tr.memo || '', photo: tr.photo || '', fish: (tr.fish || []).map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
           renderFind();
           const card = m.querySelector('.modal-card'); if (card) card.scrollTop = 0;
         }
@@ -942,7 +988,7 @@
       if (trDel) {
         const ti = Number(trDel.dataset.tameoTripDel);
         const d = tameoLoad(); d.trips.splice(ti, 1); tameoSave(d);
-        if (findState.editIdx === ti) { findState.editIdx = -1; findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', fish: [] }; }
+        if (findState.editIdx === ti) { findState.editIdx = -1; findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] }; }
         else if (findState.editIdx > ti) findState.editIdx--;
         renderFind(); return;
       }
@@ -950,12 +996,20 @@
       if (trPng) {
         const tr = tameoLoad().trips[Number(trPng.dataset.tameoPng)];
         if (!tr) return;
-        try {
-          const cv = buildTameoCardPng(tr);
-          const url = cv.toDataURL('image/png');
-          const a = document.createElement('a'); a.href = url; a.download = `sujoda-tameo-${tr.date}.png`; document.body.appendChild(a); a.click(); a.remove();
-          showToast(L('🖼️ 탐어 리포트 카드 PNG를 저장했어요! 카페·블로그에 올려 보세요', '🖼️ Saved field trip PNG card!', '🖼️ 採集レポートカードPNGを保存しました！'), 'ok');
-        } catch (_) { showToast(L('카드 이미지를 만들지 못했어요', 'Could not create PNG card', 'カード画像を作成できませんでした'), 'warn'); }
+        const finishPng = (imgObj) => {
+          try {
+            const cv = buildTameoCardPng(tr, imgObj);
+            const url = cv.toDataURL('image/png');
+            const a = document.createElement('a'); a.href = url; a.download = `sujoda-tameo-${tr.date}.png`; document.body.appendChild(a); a.click(); a.remove();
+            showToast(L('🖼️ 탐어 리포트 카드 PNG를 저장했어요! 카페·블로그에 올려 보세요', '🖼️ Saved field trip PNG card!', '🖼️ 採集レポートカードPNGを保存しました！'), 'ok');
+          } catch (_) { showToast(L('카드 이미지를 만들지 못했어요', 'Could not create PNG card', 'カード画像を作成できませんでした'), 'warn'); }
+        };
+        if (tr.photo) {
+          const im = new Image();
+          im.onload = () => finishPng(im);
+          im.onerror = () => finishPng(null);
+          im.src = tr.photo;
+        } else finishPng(null);
         return;
       }
       const trCopy = e.target.closest('[data-tameo-copy]');
@@ -1040,6 +1094,16 @@
     m.addEventListener('pointerup', fend); m.addEventListener('pointercancel', fend);
     m.addEventListener('change', (e) => {
       if (e.target.id === 'tmSys') { findState.draft.sys = e.target.value; return; }
+      if (e.target.id === 'tmPhoto') {
+        const f = e.target.files && e.target.files[0];
+        if (!f || !/^image\//.test(f.type)) return;
+        compressTameoPhoto(f, (dataUrl) => {
+          if (!dataUrl) { showToast(L('사진을 불러오지 못했어요', 'Could not load photo', '写真を読み込めませんでした'), 'warn'); return; }
+          findState.draft.photo = dataUrl;
+          renderFind();
+        });
+        return;
+      }
       if (e.target.dataset && e.target.dataset.tameoPrep) {
         const s = prepLoad(), k = e.target.dataset.tameoPrep;
         if (e.target.checked) s.add(k); else s.delete(k);

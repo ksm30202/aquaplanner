@@ -974,10 +974,8 @@
           if (cnt <= 0) return false;
         }
         if (state.layoutSearch) {
-          const q = state.layoutSearch.toLowerCase();
-          const matchAny = [item.name?.ko, item.name?.en, item.name?.ja, item.desc?.ko, item.desc?.en, item.desc?.ja]
-            .some(str => (str || '').toLowerCase().includes(q));
-          if (!matchAny) return false;
+          const hay = [item.id, item.name?.ko, item.name?.en, item.name?.ja, item.desc?.ko, item.desc?.en, item.desc?.ja].filter(Boolean).join(' ');
+          if (!(SJ.matchSearch ? SJ.matchSearch(hay, state.layoutSearch) : hay.toLowerCase().includes(state.layoutSearch.toLowerCase()))) return false;
         }
         return true;
       });
@@ -1022,9 +1020,8 @@
         if (state.fishFavOnly && !favFishSet.has(sp.id)) return false;
         if (state.fishInTankOnly && (state.stockCounts[sp.id] || 0) <= 0) return false;
         if (state.fishSearch) {
-          const q = state.fishSearch.toLowerCase();
-          const matchAny = [sp.name?.ko, sp.name?.en, sp.name?.ja].some(str => (str || '').toLowerCase().includes(q));
-          if (!matchAny) return false;
+          const hay = [sp.id, sp.name?.ko, sp.name?.en, sp.name?.ja].filter(Boolean).join(' ');
+          if (!(SJ.matchSearch ? SJ.matchSearch(hay, state.fishSearch) : hay.toLowerCase().includes(state.fishSearch.toLowerCase()))) return false;
         }
         return true;
       })

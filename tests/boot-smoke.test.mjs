@@ -713,3 +713,51 @@ test('Usability upgrades (r289): 1-click fish zero, in-tank filters, Tameo PNG m
 
   assert.deepEqual(errors, [], `Unexpected errors in r289 test: ${JSON.stringify(errors)}`);
 });
+
+test('Next-tier UX (r290): Korean choseong/alias smart search, Tameo local photo + PNG card & Care overdue D+N badges', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Choseong, space-insensitive & aquarist alias search
+  assert.equal(SJ.matchSearch('네온 테트라', 'ㄴㅇㅌㅌㄹ'), true, 'Choseong search should match 네온 테트라');
+  assert.equal(SJ.matchSearch('네온 테트라', '네온테트라'), true, 'Space-free search should match 네온 테트라');
+  assert.equal(SJ.matchSearch('안시스트루스', '안시'), true, 'Aquarist alias 안시 should match 안시스트루스');
+  assert.equal(SJ.matchSearch('팬더 코리도라스', '팬더 코리'), true, 'Multi-token alias should match 팬더 코리도라스');
+  assert.equal(SJ.matchSearch('아누비아스 나나', '나나'), true, 'Alias 나나 should match 아누비아스');
+  assert.equal(SJ.matchSearch('네온 테트라', 'ㄱㅂㅇ'), false, 'Non-matching choseong must return false');
+
+  // Verify smart search works end-to-end in Fish catalog & Preset modal
+  SJ.state.mainTab = 'fish';
+  SJ.state.fishSearch = 'ㄴㅇㅌㅌㄹ';
+  SJ.renderControlTab();
+  assert.ok(doc.getElementById('catalogList').innerHTML.includes('tr_neon'), 'Fish catalog should find Neon Tetra by choseong');
+  SJ.state.fishSearch = '';
+  SJ.presetQuery = 'ㅂㅌ';
+  assert.ok(SJ.renderPresetModalHTML().includes('data-preset-apply='), 'Preset search should match by choseong');
+  SJ.presetQuery = '';
+
+  // 2. Tameo compressed photo validation (accepts valid JPEG data URL, rejects SVG/XSS) + PNG banner expansion
+  const tinyJpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
+  const tripPhoto = { id: 'tm_p1', date: '2026-08-20', sys: 'h', place: '홍천강', temp: 21, photo: tinyJpeg, fish: [{ id: 'kr_shiri', n: 2, keep: false }] };
+  assert.equal(SJ.tameoDataOk({ trips: [tripPhoto], dex: [] }), true, 'Valid JPEG data URL should pass tameoDataOk');
+  assert.equal(SJ.tameoDataOk({ trips: [{ ...tripPhoto, photo: 'data:image/svg+xml;base64,PHN2Zz4=' }], dex: [] }), false, 'SVG data URL must be rejected for XSS safety');
+  SJ.tameoSave({ trips: [tripPhoto], dex: ['kr_shiri'] });
+  SJ.openFindTab('log');
+  assert.ok(doc.getElementById('findBody').innerHTML.includes('tm-trip-photo') && doc.getElementById('findBody').innerHTML.includes('id="tmPhoto"'), 'Tameo Field Log should render photo attach input and saved photo thumbnail');
+  const cvNoPhoto = SJ.buildTameoCardPng(tripPhoto, null);
+  const cvWithPhoto = SJ.buildTameoCardPng(tripPhoto, { naturalWidth: 480, naturalHeight: 320 });
+  assert.ok(cvWithPhoto.height > cvNoPhoto.height + 300, 'PNG card should expand cleanly to include attached field photo banner');
+
+  // 3. Care Notebook overdue D+N alert badge across main tank & slots
+  const oldDate = (() => { const d = new Date(Date.now() - 10 * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  SJ.careSave({ log: [{ d: oldDate, k: 'wc' }], every: { wc: 7 } }, 'default');
+  const ov = SJ.getCareOverdueSummary();
+  assert.equal(ov.late.length, 1, 'Should detect 1 overdue water change');
+  assert.ok(ov.late[0].days >= 2, `Should calculate D+${ov.late[0].days} overdue days`);
+  SJ.renderCare();
+  const careEl = doc.getElementById('careCard');
+  assert.equal(careEl.classList.contains('care-has-late'), true, '#careCard should get care-has-late class when overdue');
+  assert.ok(careEl.innerHTML.includes('care-alert-pill late') && careEl.innerHTML.includes('D+'), '#careCard summary should show D+N overdue badge');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r290 test: ${JSON.stringify(errors)}`);
+});

@@ -41,8 +41,8 @@
       const sp = (SJ.SPECIES || []).find(x => x.id === id);
       return sp ? `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''}` : id;
     }).join(' ');
-    const hay = `${p.id} ${grpTxt} ${p.title?.ko || ''} ${p.title?.en || ''} ${p.title?.ja || ''} ${p.desc?.ko || ''} ${p.desc?.en || ''} ${p.desc?.ja || ''} ${loc(p.level)} ${s.tank} ${s.filter} ${s.sub} ${s.co2} ${(loc(p.tips) || []).join(' ')} ${fishNames}`.toLowerCase();
-    return q.split(/\s+/).every(tok => hay.includes(tok));
+    const hay = `${p.id} ${grpTxt} ${p.title?.ko || ''} ${p.title?.en || ''} ${p.title?.ja || ''} ${p.desc?.ko || ''} ${p.desc?.en || ''} ${p.desc?.ja || ''} ${loc(p.level)} ${s.tank} ${s.filter} ${s.sub} ${s.co2} ${(loc(p.tips) || []).join(' ')} ${fishNames}`;
+    return SJ.matchSearch ? SJ.matchSearch(hay, q) : q.split(/\s+/).every(tok => hay.toLowerCase().includes(tok));
   }
   function renderPresetModalHTML() {
     const q = String(SJ.presetQuery || '').trim().toLowerCase();

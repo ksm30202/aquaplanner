@@ -28,9 +28,51 @@
     };
   }
 
-  Object.assign(SJ, { hexToRgb, mixColor, shade, seededRandom });
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const SEARCH_ALIASES = {
+    '안시': '안시스트루스', '코리': '코리도라스', '나나': '아누비아스', '미크로': '미크로소리움',
+    '부세': '부세파란드라', '오토싱': '오토싱클루스', '시클': '시클리드', '우파': '우파루파',
+    '빠가': '동자개', '빠가사리': '동자개', 'crs': '크리스탈레드', '몬테': '몬테카를로',
+    '쿠바': '쿠바펄', '헤어': '헤어글라스', '카디널': '카디널테트라', '네온': '네온테트라',
+    '생이': '체리새우', '비쉬림프': '크리스탈레드'
+  };
+  function normSearch(s) {
+    return String(s || '').toLowerCase().replace(/[\s·•.,()\-_/]+/g, '');
+  }
+  function toChoseong(s) {
+    const str = normSearch(s);
+    let out = '';
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) out += CHO[Math.floor((code - 0xAC00) / 588)];
+      else out += str[i];
+    }
+    return out;
+  }
+  function matchSearch(haystack, rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    if (!q) return true;
+    const normHay = normSearch(haystack);
+    let choHay = null;
+    const tokens = q.split(/\s+/).filter(Boolean);
+    for (const rawTok of tokens) {
+      const tok = normSearch(rawTok);
+      if (!tok) continue;
+      if (normHay.includes(tok)) continue;
+      const alias = SEARCH_ALIASES[tok];
+      if (alias && normHay.includes(alias)) continue;
+      if (/^[ㄱ-ㅎ]+$/.test(tok)) {
+        if (choHay === null) choHay = toChoseong(haystack);
+        if (choHay.includes(tok)) continue;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  Object.assign(SJ, { hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch });
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { SJ, hexToRgb, mixColor, shade, seededRandom };
+    module.exports = { SJ, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch };
   }
 })(typeof window !== 'undefined' ? window : globalThis);
