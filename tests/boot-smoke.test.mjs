@@ -53,6 +53,9 @@ test('Developer-only photoreal mode (?real=1 / ?real=0) boots cleanly and all sp
     assert.ok(fs.existsSync(path.join(ROOT, url)), `Missing hardscape sprite file: ${url}`);
   }
   assert.ok(fs.existsSync(path.join(ROOT, dev.SJ.REAL_BG)), `Missing bg sprite file: ${dev.SJ.REAL_BG}`);
+  assert.equal(typeof dev.SJ.drawRealThumb, 'function', 'drawRealThumb helper should be exported');
+  assert.equal(typeof dev.SJ.realHardWidthFrac, 'function', 'realHardWidthFrac helper should be exported');
+  assert.equal(off.SJ.drawRealThumb({}, 'plant', 'pl_limnophila', 144, 114), false, 'Public mode must not draw photoreal thumbs');
 
   // All 11 layout style templates & key presets render cleanly under ?real=1
   for (const tpl of dev.SJ.SCAPE_TPL) {

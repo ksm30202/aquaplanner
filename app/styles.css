@@ -2450,5 +2450,58 @@ body.tank-lit .canvas-shell { box-shadow: 0 -4px 28px -6px rgba(56, 189, 248, 0.
   .canvas-shell { transition: none; }
 }
 
+/* Developer-only photoreal badge (?real=1): compact bottom-left, below modals & sheets */
+.dev-real-badge {
+  position: fixed;
+  left: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 48;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 20px);
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #e0f2fe;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  font: 700 11.5px/1.2 system-ui, sans-serif;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(8px);
+}
+.dev-real-badge .drb-toggle {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 2px 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.dev-real-badge .drb-detail[hidden] { display: none; }
+.dev-real-badge .drb-off {
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  background: transparent;
+  color: #fca5a5;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.dev-real-badge .drb-off:hover { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.55); }
+body.tank-full .dev-real-badge { display: none; }
+:root[data-theme="light"] .dev-real-badge {
+  background: rgba(15, 23, 42, 0.84);
+  color: #f0f9ff;
+}
+@media (max-width: 900px) {
+  .dev-real-badge { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); font-size: 11px; }
+}
+
+
 
 

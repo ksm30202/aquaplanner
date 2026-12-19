@@ -407,7 +407,7 @@
 
       bodyEl.innerHTML = `
         <div class="detail-hero">
-          <canvas id="detailArtCanvas" class="detail-canvas" width="336" height="252"></canvas>
+          <canvas id="detailArtCanvas" class="detail-canvas" width="336" height="252" data-thumb-kind="${kind}" data-thumb-id="${id}"></canvas>
           <div>
             <div style="font-size:15px;font-weight:800;">${loc(sp.name)}</div>
             <div style="font-size:12px;color:var(--teal);margin-top:3px;">${isEn ? 'Current in tank' : (isJa ? '現在の導入数' : '현재 수조 입수')}: <strong>${cnt}</strong>${cnt ? (() => { const c = sexCounts(sp.id); const pg = Object.keys(state.fishPreg || {}).filter(k => k.startsWith(sp.id + '_')).length; return ` · <span class="sx-m">♂${c.m}</span> <span class="sx-f">♀${c.f}</span>${c.fry ? ` · ${L('새끼', 'young', '稚魚')} ${c.fry}` : ''}${pg ? ` · ${L('임신·포란', 'carrying', '妊娠・抱卵')} ${pg}` : ''}`; })() : ''}</div>
@@ -464,7 +464,7 @@
       titleEl.textContent = `${kind === 'hardscape' ? '🪨' : '🌿'} ${loc(item.name)}`;
       bodyEl.innerHTML = `
         <div class="detail-hero">
-          <canvas id="detailArtCanvas" class="detail-canvas" width="336" height="252"></canvas>
+          <canvas id="detailArtCanvas" class="detail-canvas" width="336" height="252" data-thumb-kind="${kind}" data-thumb-id="${id}"></canvas>
           <div>
             <div style="font-size:15px;font-weight:800;">${loc(item.name)}</div>
             <div style="font-size:12px;color:var(--muted);margin-top:4px;">${loc(item.desc)}</div>
@@ -495,11 +495,13 @@
       if (dCvs) {
         const dCtx = dCvs.getContext('2d');
         dCtx.clearRect(0, 0, dCvs.width, dCvs.height);
-        dCtx.save();
-        dCtx.translate(dCvs.width / 2, dCvs.height / 2);
-        if (kind === 'hardscape') drawHardscapeIllustration(dCtx, id, dCvs.width * 0.72, dCvs.height * 0.72);
-        else drawPlantIllustration(dCtx, id, dCvs.width * 0.72, dCvs.height * 0.72);
-        dCtx.restore();
+        if (!(SJ.drawRealThumb && SJ.drawRealThumb(dCtx, kind, id, dCvs.width, dCvs.height))) {
+          dCtx.save();
+          dCtx.translate(dCvs.width / 2, dCvs.height / 2);
+          if (kind === 'hardscape') drawHardscapeIllustration(dCtx, id, dCvs.width * 0.72, dCvs.height * 0.72);
+          else drawPlantIllustration(dCtx, id, dCvs.width * 0.72, dCvs.height * 0.72);
+          dCtx.restore();
+        }
       }
     }
   }
@@ -1061,6 +1063,8 @@
     const floorY = (nx) => floor0 - terrainProfile(t.shape[0], Math.max(0, Math.min(1, nx))) * t.shape[1] * k * (t.shape[0] === 'flat' ? 0 : 1);
     const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2f86b8'); g.addColorStop(1, '#0d3358');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const bgIm = SJ.REAL_FX && SJ.REAL_BG && SJ.realImg ? SJ.realImg(SJ.REAL_BG) : null;
+    if (bgIm) { ctx.save(); ctx.globalAlpha = 0.55; ctx.drawImage(bgIm, 0, 0, W, H); ctx.restore(); }
     const item = (kind, pid, size, nx, front) => {
       const cm = getItemCm(pid, size), w = cm.w * k, h = Math.min(cm.h * k, floor0 - 4);
       const fl = kind === 'plant' && (PLANTS.find(p => p.id === pid) || {}).zone === 'fl';
@@ -1078,9 +1082,22 @@
     rows.filter(tall).forEach(r => item('plant', r[0], r[1], r[2], false));
     t.hard.forEach(([hid, size, nx]) => item('hard', hid, size, nx, false));
     // the floor, drawn over the feet of what stands on it
+    ctx.save();
     ctx.beginPath(); ctx.moveTo(0, H);
     for (let i = 0; i <= 40; i++) ctx.lineTo(i / 40 * W, floorY(i / 40));
-    ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = '#3b3f4a'; ctx.fill();
+    ctx.lineTo(W, H); ctx.closePath();
+    const subUrl = SJ.REAL_FX && SJ.REAL_SUB ? (SJ.REAL_SUB[state.substrate] || SJ.REAL_SUB.aqua_soil) : '';
+    const subIm = subUrl && SJ.realImg ? SJ.realImg(subUrl) : null;
+    if (subIm) {
+      ctx.clip();
+      const sh = Math.max(24, H * 0.24), sw = sh * subIm.naturalWidth / subIm.naturalHeight;
+      for (let y = H; y > H * 0.35; y -= sh * 0.72) {
+        for (let x = 0; x < W; x += sw - 0.5) ctx.drawImage(subIm, x, y - sh, sw, sh);
+      }
+    } else {
+      ctx.fillStyle = '#3b3f4a'; ctx.fill();
+    }
+    ctx.restore();
     rows.filter(r => !tall(r)).forEach(r => item('plant', r[0], r[1], r[2], true));
   }
   function drawThumb(cvs) {
@@ -1090,6 +1107,7 @@
       const id = cvs.dataset.thumbId;
       ctx.clearRect(0, 0, cvs.width, cvs.height);
       if (kind === 'scape') { drawScapeThumb(ctx, id, cvs.width, cvs.height); return; }
+      if ((kind === 'hardscape' || kind === 'plant') && SJ.drawRealThumb && SJ.drawRealThumb(ctx, kind, id, cvs.width, cvs.height)) return;
       ctx.save();
       ctx.translate(cvs.width / 2, cvs.height / 2);
       if (kind === 'hardscape') {

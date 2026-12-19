@@ -587,23 +587,23 @@
   const REAL_MOSS = { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' };   // tied: ragged lower edge, for moss on wood
   const REAL_JAVAFERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_real.png'], hScale: 0.94, sway: 0.028, sink: 0.12, upright: 0.78 };
   const REAL_ANUBIAS = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_anubias_real.png'], hScale: 0.92, sway: 0.016, sink: 0.13, upright: 0.82 };
-  const REAL_VALLIS = { kind: 'stem', stems: 1, maxStemW: 0.78, urls: ['img/sprite/pl_vallisneria_real.png'], sink: 0.08 };
+  const REAL_VALLIS = { kind: 'stem', stems: 1, maxStemW: 1.24, urls: ['img/sprite/pl_vallisneria_real.png'], sink: 0.08 };
   const REAL_ROTALA = { kind: 'stem', stems: 3, maxStemW: 0.72, urls: ['img/sprite/pl_rotala_real.png'], sink: 0.02 };
   const REAL_CRYPTO = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_real.png'], hScale: 0.92, sway: 0.025, sink: 0.03, upright: 0.78 };
-  const REAL_SWORD = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sword_real.png'], hScale: 0.96, sway: 0.022, sink: 0.03, upright: 0.72 };
-  const REAL_SAG = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sagittaria_real.png'], hScale: 0.92, sway: 0.03, sink: 0.03, upright: 0.6 };
+  const REAL_SWORD = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sword_real.png'], hScale: 0.96, maxW: 1.42, sway: 0.022, sink: 0.03, upright: 0.72 };
+  const REAL_SAG = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sagittaria_real.png'], hScale: 0.92, maxW: 1.44, sway: 0.03, sink: 0.03, upright: 0.65 };
   const REAL_CARPET = { kind: 'carpet', urls: ['img/sprite/pl_montecarlo_real.png'], hScale: 0.84 };
   const REAL_PELLIA = { kind: 'mound', urls: ['img/sprite/pl_pellia_real.png'] };
-  const REAL_WINDELOV = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_windelov_real.png'], hScale: 0.95, sway: 0.028, sink: 0.08, upright: 0.74 };
-  const REAL_BALANSAE = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_balansae_real.png'], hScale: 0.96, sway: 0.035, sink: 0.04, upright: 0.65 };
-  const REAL_ALTERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_alternanthera_real.png'], hScale: 0.92, sway: 0.022, sink: 0.03, upright: 0.80 };
-  const REAL_LUDWIGIA = { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_ludwigia_real.png'], sink: 0.02 };
-  const REAL_LIMNOPHILA = { kind: 'stem', stems: 2, maxStemW: 0.76, urls: ['img/sprite/pl_limnophila_real.png'], sink: 0.02 };
-  const REAL_WISTERIA = { kind: 'stem', stems: 2, maxStemW: 0.78, urls: ['img/sprite/pl_water_wisteria_real.png'], sink: 0.02 };
-  const REAL_EGERIA = { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_egeria_real.png'], sink: 0.02 };
-  const REAL_WALLICHII = { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_rotala_wallichii_real.png'], sink: 0.02 };
-  const REAL_MACRANDRA = { kind: 'stem', stems: 2, maxStemW: 0.76, urls: ['img/sprite/pl_rotala_macrandra_real.png'], sink: 0.02 };
-  const REAL_HETERANTHERA = { kind: 'stem', stems: 2, maxStemW: 0.78, urls: ['img/sprite/pl_heteranthera_real.png'], sink: 0.02 };
+  const REAL_WINDELOV = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_windelov_real.png'], hScale: 0.95, maxW: 1.32, sway: 0.028, sink: 0.08, upright: 0.74 };
+  const REAL_BALANSAE = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_balansae_real.png'], hScale: 0.96, maxW: 1.44, sway: 0.035, sink: 0.04, upright: 0.68 };
+  const REAL_ALTERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_alternanthera_real.png'], hScale: 0.92, maxW: 1.34, sway: 0.022, sink: 0.03, upright: 0.78 };
+  const REAL_LUDWIGIA = { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_ludwigia_real.png'], sink: 0.02 };
+  const REAL_LIMNOPHILA = { kind: 'stem', stems: 1, maxStemW: 1.34, urls: ['img/sprite/pl_limnophila_real.png'], sink: 0.02 };
+  const REAL_WISTERIA = { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_water_wisteria_real.png'], sink: 0.02 };
+  const REAL_EGERIA = { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_egeria_real.png'], sink: 0.02 };
+  const REAL_WALLICHII = { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_rotala_wallichii_real.png'], sink: 0.02 };
+  const REAL_MACRANDRA = { kind: 'stem', stems: 1, maxStemW: 1.34, urls: ['img/sprite/pl_rotala_macrandra_real.png'], sink: 0.02 };
+  const REAL_HETERANTHERA = { kind: 'stem', stems: 1, maxStemW: 1.36, urls: ['img/sprite/pl_heteranthera_real.png'], sink: 0.02 };
   const REAL_TRAPA = { kind: 'float', urls: ['img/sprite/pl_trapa_real.png'], pad: 0.14 };
   const REAL_PLANTS = {
     pl_moss: REAL_MOSS,
@@ -652,10 +652,10 @@
     pl_blyxa: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_blyxa_real.png'], hScale: 0.90, sway: 0.032, sink: 0.03, upright: 0.78 },
     pl_alternanthera: REAL_ALTERN,
     pl_alternanthera_mini: { ...REAL_ALTERN, hScale: 0.84 },
-    pl_tiger_lotus: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tiger_lotus_real.png'], hScale: 0.95, sway: 0.024, sink: 0.06, upright: 0.76 },
-    pl_hygro_pinnatifida: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_hygro_pinnatifida_real.png'], hScale: 0.92, sway: 0.026, sink: 0.04, upright: 0.78 },
-    pl_crinum: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crinum_real.png'], hScale: 0.98, sway: 0.038, sink: 0.08, upright: 0.64 },
-    pl_eleocharis_vivipara: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tall_hairgrass_real.png'], hScale: 0.98, sway: 0.04, sink: 0.04, upright: 0.66 },
+    pl_tiger_lotus: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tiger_lotus_real.png'], hScale: 0.95, maxW: 1.38, sway: 0.024, sink: 0.06, upright: 0.76 },
+    pl_hygro_pinnatifida: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_hygro_pinnatifida_real.png'], hScale: 0.92, maxW: 1.28, sway: 0.026, sink: 0.04, upright: 0.78 },
+    pl_crinum: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crinum_real.png'], hScale: 0.98, maxW: 1.56, sway: 0.038, sink: 0.08, upright: 0.64 },
+    pl_eleocharis_vivipara: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tall_hairgrass_real.png'], hScale: 0.98, maxW: 1.48, sway: 0.04, sink: 0.04, upright: 0.66 },
     pl_rotala: REAL_ROTALA,
     pl_rotala_hra: REAL_ROTALA,
     pl_rotala_rotundifolia: REAL_ROTALA,
@@ -664,13 +664,13 @@
     pl_ludwigia_arcuata: REAL_WALLICHII,
     pl_rotala_macrandra: REAL_MACRANDRA,
     pl_ammannia: REAL_MACRANDRA,
-    pl_proserpinaca: { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_proserpinaca_real.png'], sink: 0.02 },
+    pl_proserpinaca: { kind: 'stem', stems: 1, maxStemW: 1.28, urls: ['img/sprite/pl_proserpinaca_real.png'], sink: 0.02 },
     pl_ludwigia: REAL_LUDWIGIA,
     pl_ludwigia_repens: REAL_LUDWIGIA,
     pl_ludwigia_palustris: REAL_LUDWIGIA,
-    pl_hygrophila: { kind: 'stem', stems: 2, maxStemW: 0.76, urls: ['img/sprite/pl_hygrophila_real.png'], sink: 0.02 },
-    pl_bacopa: { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_bacopa_real.png'], sink: 0.02 },
-    pl_pennywort: { kind: 'stem', stems: 2, maxStemW: 0.76, urls: ['img/sprite/pl_pennywort_real.png'], sink: 0.02 },
+    pl_hygrophila: { kind: 'stem', stems: 1, maxStemW: 1.34, urls: ['img/sprite/pl_hygrophila_real.png'], sink: 0.02 },
+    pl_bacopa: { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_bacopa_real.png'], sink: 0.02 },
+    pl_pennywort: { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_pennywort_real.png'], sink: 0.02 },
     pl_limnophila: REAL_LIMNOPHILA,
     pl_cabomba: REAL_LIMNOPHILA,
     pl_myriophyllum: REAL_LIMNOPHILA,
@@ -690,22 +690,48 @@
   };
   const REAL_HARD = {
     dc_moss_ball: 'img/sprite/dc_moss_ball_real.webp',
-    dw_branch: { url: 'img/sprite/dw_branch_real.png', flip: true, sink: 0.03 },
-    dw_mangrove: { url: 'img/sprite/dw_mangrove_real.png', flip: true, sink: 0.03 },
-    dw_log: { url: 'img/sprite/dw_log_real.png', flip: true, sink: 0.03 },
-    dw_bonsai: { url: 'img/sprite/dw_bonsai_real.png', flip: true, sink: 0.03 },
-    dw_root: { url: 'img/sprite/dw_root_real.png', flip: true, sink: 0.04 },
-    dw_arch: { url: 'img/sprite/dw_arch_real.png', flip: true, sink: 0.03 },
-    dw_redmoor: { url: 'img/sprite/dw_redmoor_real.png', flip: true, sink: 0.03 },
-    dw_manzanita: { url: 'img/sprite/dw_manzanita_real.png', flip: true, sink: 0.03 },
-    dw_cholla: { url: 'img/sprite/dw_cholla_real.png', flip: true, sink: 0.03 },
-    st_seiryu: { url: 'img/sprite/st_seiryu_real.png', flip: true, sink: 0.04 },
-    st_unam: { url: 'img/sprite/st_unam_real.png', flip: true, sink: 0.04 },
-    st_mountain: { url: 'img/sprite/st_mountain_real.png', flip: true, sink: 0.04 },
-    st_slate: { url: 'img/sprite/st_slate_real.png', flip: true, sink: 0.04 },
-    st_petrified: { url: 'img/sprite/st_petrified_real.png', flip: true, sink: 0.04 }
+    dw_branch: { url: 'img/sprite/dw_branch_real.png', flip: true, sink: 0.03, wScale: 1.06, hScale: 0.98 },
+    dw_mangrove: { url: 'img/sprite/dw_mangrove_real.png', flip: true, sink: 0.03, wScale: 1.14, hScale: 0.98 },
+    dw_log: { url: 'img/sprite/dw_log_real.png', flip: true, sink: 0.03, wScale: 1.18, hScale: 0.98 },
+    dw_bonsai: { url: 'img/sprite/dw_bonsai_real.png', flip: true, sink: 0.03, wScale: 1.16, hScale: 0.98 },
+    dw_root: { url: 'img/sprite/dw_root_real.png', flip: true, sink: 0.04, wScale: 1.18, hScale: 0.98 },
+    dw_arch: { url: 'img/sprite/dw_arch_real.png', flip: true, sink: 0.03, wScale: 1.20, hScale: 0.98, shadow: false },
+    dw_redmoor: { url: 'img/sprite/dw_redmoor_real.png', flip: true, sink: 0.03, wScale: 1.16, hScale: 0.98 },
+    dw_manzanita: { url: 'img/sprite/dw_manzanita_real.png', flip: true, sink: 0.03, wScale: 1.08, hScale: 0.98 },
+    dw_cholla: { url: 'img/sprite/dw_cholla_real.png', flip: true, sink: 0.03, wScale: 1.10, hScale: 0.98 },
+    st_seiryu: { url: 'img/sprite/st_seiryu_real.png', flip: true, sink: 0.04, wScale: 1.06, hScale: 0.98 },
+    st_unam: { url: 'img/sprite/st_unam_real.png', flip: true, sink: 0.04, wScale: 1.08, hScale: 0.98 },
+    st_mountain: { url: 'img/sprite/st_mountain_real.png', flip: true, sink: 0.04, wScale: 1.06, hScale: 0.98 },
+    st_slate: { url: 'img/sprite/st_slate_real.png', flip: true, sink: 0.04, wScale: 1.08, hScale: 0.98 },
+    st_petrified: { url: 'img/sprite/st_petrified_real.png', flip: true, sink: 0.04, wScale: 1.04, hScale: 0.98 }
   };
   const realHardUrl = (id) => { const rh = REAL_HARD[id]; return rh ? (typeof rh === 'string' ? rh : rh.url) : ''; };
+  function realHardWidthFrac(id, w, h) {
+    if (!REAL_FX || !REAL_HARD[id] || id === 'dc_moss_ball') return null;
+    const rh = typeof REAL_HARD[id] === 'string' ? { url: REAL_HARD[id] } : REAL_HARD[id];
+    const im = realImg(rh.url);
+    if (!im) return null;
+    const asp = im.naturalWidth / im.naturalHeight;
+    const dw = Math.min(w * (rh.wScale ?? 1.0), h * (rh.hScale ?? 0.96) * asp);
+    return Math.max(0.45, Math.min(1.22, dw / Math.max(1, w)));
+  }
+  function drawRealThumb(ctx, kind, id, W, H) {
+    if (!REAL_FX) return false;
+    let url = '';
+    if (kind === 'plant' && REAL_PLANTS[id]) url = REAL_PLANTS[id].urls[0];
+    else if (kind === 'hardscape' && REAL_HARD[id]) url = realHardUrl(id);
+    if (!url) return false;
+    const im = realImg(url);
+    if (!im) return false;
+    const pad = 0.86;
+    const sc = Math.min((W * pad) / im.naturalWidth, (H * pad) / im.naturalHeight);
+    const dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
+    ctx.save();
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.restore();
+    return true;
+  }
   const REAL_SUB = {
     black_sand: 'img/sprite/sub_black_sand_real.webp',
     river_sand: 'img/sprite/sub_river_sand_real.png',
@@ -753,7 +779,7 @@
   }
   function realImg(url, onload) {   // null until loaded; redraws whatever caches the drawn look
     let im = _realImg[url];
-    if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); } catch (_) {} clearTimeout(realImg._t); realImg._t = setTimeout(() => { try { SJ.drawAllThumbnails(); } catch (_) {} try { SJ.drawSubstrateSwatches(); } catch (_) {} }, 60); }; im.src = url; }   // (thumbnails drawn before the picture arrived are redrawn with it)
+    if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); SHAPE_CACHE.clear(); } catch (_) {} clearTimeout(realImg._t); realImg._t = setTimeout(() => { try { SJ.drawAllThumbnails(); } catch (_) {} try { SJ.drawSubstrateSwatches(); } catch (_) {} }, 60); }; im.src = url; }   // (thumbnails drawn before the picture arrived are redrawn with it)
     return im.complete && im.naturalWidth ? im : null;
   }
   // a photo plant: cut into thin rows that bend with the current, the base stays put (a floating plant hangs from its leaves)
@@ -774,32 +800,32 @@
     };
     if (P.kind === 'stem') {
       const baseStems = P.stems ?? 3;
-      const n = PLANT_CLUMP ? Math.max(1, Math.round(baseStems * 1.6 / PLANT_CLUMP.k)) : baseStems;
+      const n = baseStems <= 1 ? 1 : (PLANT_CLUMP ? Math.max(1, Math.round(baseStems * 1.6 / PLANT_CLUMP.k)) : baseStems);
       const sinkF = P.sink ?? 0.01;
       for (let i = 0; i < n; i++) {
         const im = ims[Math.floor(rnd() * ims.length) % ims.length];
-        const hh = H * (0.78 + rnd() * 0.22);
-        let ww = hh * im.naturalWidth / im.naturalHeight;
+        const imgAsp = im.naturalWidth / im.naturalHeight;
+        const hh = H * (n === 1 ? (0.90 + rnd() * 0.10) : (0.78 + rnd() * 0.22));
         const maxW = w * (P.maxStemW ?? 0.85);
-        if (ww > maxW) ww = maxW;
-        const x = n === 1 ? (rnd() - 0.5) * w * 0.1 : (i - (n - 1) / 2) * w * 0.22 + (rnd() - 0.5) * w * 0.07, ph = rnd() * 6;
+        const ww = Math.min(hh * imgAsp, maxW);
+        const x = n === 1 ? (rnd() - 0.5) * w * 0.06 : (i - (n - 1) / 2) * w * 0.22 + (rnd() - 0.5) * w * 0.07, ph = rnd() * 6;
         const flipS = rnd() < 0.5;
         const tr = surfTrail(rnd, x, H, w);
         if (tr) {   // grown past the water line: up to the surface, over, and spreading along it (the photo follows the bend)
           const P2 = trailPath(x, base, tr, (f, hv) => ({ x: x + Math.sin(time * (1.1 + flow) + ph + f * 2.2) * f * f * w * 0.05, y: base - f * hv }), time, i);
           const Lt = P2[P2.length - 1].s, IW = im.naturalWidth, IH = im.naturalHeight, M = Math.max(40, Math.round(Lt / 2.5));
           // photo rows along the path at the photo's own scale: the root part, then the middle of the stem repeated, and the tip at the far end
-          const tw = ww, vBase = Math.max(0.85, 1 - sinkF), rootL = hh * 0.58, tipL = hh * 0.4, band = hh * 0.36;
+          const tw = ww, natH = Math.min(hh, tw / Math.max(0.15, imgAsp * 0.82)), vBase = Math.max(0.85, 1 - sinkF), rootL = natH * 0.58, tipL = natH * 0.4, band = natH * 0.36;
           const vAt = (sv) => {
-            if (Lt <= hh) return vBase * (1 - sv / Lt);
-            if (sv <= rootL) return vBase - (sv / hh) * vBase;
-            if (sv >= Lt - tipL) return (Lt - sv) / hh;
-            return 0.4 + (band - (sv - rootL) % band) / hh;
+            if (Lt <= natH) return vBase * (1 - sv / Lt);
+            if (sv <= rootL) return vBase - (sv / natH) * vBase;
+            if (sv >= Lt - tipL) return (Lt - sv) / natH;
+            return 0.4 + (band - (sv - rootL) % band) / natH;
           };
           for (let k = 0; k < M; k++) {
             const s0 = Lt * k / M, s1 = Lt * (k + 1) / M, q = pathAt(P2, (s0 + s1) / 2);
             let v1 = vAt(s0), v0 = vAt(s1);   // photo rows: root at the bottom … tip at the top
-            if (v1 <= v0) v1 = v0 + (s1 - s0) / Math.max(hh, Lt <= hh ? Lt : hh);
+            if (v1 <= v0) v1 = v0 + (s1 - s0) / Math.max(natH, Lt <= natH ? Lt : natH);
             ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.ang + Math.PI / 2);
             if (flipS) ctx.scale(-1, 1);
             ctx.drawImage(im, 0, Math.max(0, v0) * IH, IW, Math.min(1, v1 - v0) * IH + 0.5, -tw / 2, -(s1 - s0) / 2 - 0.4, tw, (s1 - s0) + 0.8);
@@ -807,18 +833,46 @@
           }
           continue;
         }
-        ctx.save();
-        if (flipS) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
         const sinkY = hh * sinkF;
-        rows(im, x - ww / 2, base - hh + sinkY, ww, hh, 40, (f) => {
-          const up = Math.pow(1 - f, 1.6);   // 1 at the tip … 0 at the root
-          return up * hh * (0.05 * (1 + 2 * flow) * Math.sin(time * (1.1 + flow) + ph - (1 - f) * 1.3) + bias * 0.5);
-        });
-        ctx.restore();
+        // Preserve natural leaf aspect ratio: for tall boxes with wide multi-stem bunches, stack a rear upper crown tier instead of squashing 3-4x
+        const minAsp = imgAsp * (imgAsp >= 0.36 ? 0.82 : 0.72);
+        const tierH = Math.min(hh, ww / Math.max(0.12, minAsp));
+        const swayFn = (yTop, th) => (f) => {
+          const yFrac = Math.max(0, Math.min(1, (base - (yTop + f * th)) / Math.max(1, hh)));
+          const up = Math.pow(yFrac, 1.6);
+          return up * hh * (0.05 * (1 + 2 * flow) * Math.sin(time * (1.1 + flow) + ph - yFrac * 1.3) + bias * 0.5);
+        };
+        if (hh > tierH * 1.12 && imgAsp >= 0.36) {
+          const topY = base - hh + sinkY;
+          const uw = ww * 0.94;
+          ctx.save();
+          if (!flipS) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+          rows(im, x - uw / 2, topY, uw, tierH, 30, swayFn(topY, tierH));
+          ctx.restore();
+          // Middle fill tier if very tall (e.g. 40cm stem)
+          if (hh > tierH * 1.85) {
+            const midY = base - (hh + tierH) * 0.5 + sinkY;
+            ctx.save();
+            if (flipS) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+            rows(im, x - ww * 0.48, midY, ww * 0.96, tierH, 24, swayFn(midY, tierH));
+            ctx.restore();
+          }
+          const botY = base - tierH + sinkY;
+          ctx.save();
+          if (flipS) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+          rows(im, x - ww / 2, botY, ww, tierH, 30, swayFn(botY, tierH));
+          ctx.restore();
+        } else {
+          const topY = base - hh + sinkY;
+          ctx.save();
+          if (flipS) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+          rows(im, x - ww / 2, topY, ww, hh, 40, swayFn(topY, hh));
+          ctx.restore();
+        }
       }
     } else if (P.kind === 'mound') {
       const im = ims[0], asp = im.naturalWidth / im.naturalHeight;
-      let dw = w * 1.04, dh = dw / asp;
+      let dw = w * 1.12, dh = dw / asp;
       if (dh > H * 1.02) { dh = H * 1.02; dw = dh * asp; }
       const ph = rnd() * 6;
       if (SJ.PLANT_ATTACH) {   // tied onto wood / stone: follows the hardscape surface contour cleanly
@@ -846,6 +900,12 @@
         col((u0, u1, x0, x1, y) => ctx.drawImage(tim, u0 * IW, 0, (u1 - u0) * IW + 0.5, IH, x0 + sw, y + th * tuck - th, x1 - x0 + 0.6, th));
         return true;
       }
+      if (dh < H * 0.68) {   // tall bushy mounds (e.g. pearlweed, upright moss): layer a soft rear crown tier
+        const lift = Math.min(dh * 0.58, H * 0.88 - dh);
+        ctx.save(); ctx.globalAlpha = 0.92; ctx.scale(-1, 1);
+        rows(im, -dw * 0.46, base - dh * 0.96 - lift, dw * 0.92, dh * 0.98, 16, (f) => Math.pow(1 - f, 2) * dh * (0.05 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph + 1) + bias * 0.35));
+        ctx.restore();
+      }
       rows(im, -dw / 2, base - dh * 0.96, dw, dh, 16, (f) => Math.pow(1 - f, 2) * dh * (0.05 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph) + bias * 0.35));
     } else if (P.kind === 'rosette') {
       const im = ims[0], asp = im.naturalWidth / im.naturalHeight;
@@ -866,7 +926,7 @@
         const sc = n === 1 ? 1 : (0.86 + rnd() * 0.14);
         let hh = H * (P.hScale || 0.92) * sc;
         let ww = hh * asp;
-        const maxW = w * (n === 1 ? 1.16 : 0.86);
+        const maxW = w * (n === 1 ? (P.maxW ?? 1.24) : 0.88);
         if (ww > maxW) {
           ww = maxW;
           // Allow subtle upright blade flex (bounded by minAsp) so tall narrow rosette boxes keep natural height
@@ -914,8 +974,11 @@
         drawStrip(0, base + sh * 0.04, dw, sh, rnd() < 0.5, 1);
       }
     } else {
-      const im = ims[0], dw = w * 1.05, dh = dw * im.naturalHeight / im.naturalWidth, ph = rnd() * 6;
-      const top = -h * 0.2 - dh * (P.pad ?? 0.2) + Math.sin(time * 1.2 + ph) * dh * 0.012;
+      const im = ims[0], asp = im.naturalWidth / im.naturalHeight, ph = rnd() * 6;
+      let dw = w * 1.06, dh = dw / asp;
+      const maxDh = Math.max(h * 1.42, 26);
+      if (dh > maxDh) { dh = maxDh; dw = dh * asp; }
+      const top = -h * 0.2 - dh * (P.pad ?? 0.16) + Math.sin(time * 1.2 + ph) * dh * 0.012;
       rows(im, -dw / 2, top, dw, dh, 24, (f) => { const r = Math.max(0, (f - 0.3) / 0.7); return r * dw * (0.03 * Math.sin(time * 0.9 + ph + f * 2) + bias * 0.12); });
     }
     return true;
@@ -925,10 +988,18 @@
       try {
         const pill = document.createElement('div');
         pill.id = 'devRealBadge';
-        pill.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:9990;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(15,23,42,.92);color:#e0f2fe;border:1px solid rgba(56,189,248,.55);font:700 12px/1.2 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(6px)';
+        pill.className = 'dev-real-badge';
         const pCnt = Object.keys(REAL_PLANTS).length, sCnt = Object.keys(REAL_SUB).length, hCnt = Object.keys(REAL_HARD).length;
-        pill.innerHTML = `<span>🧪 DEV 실사 (${L(`수초 ${pCnt}/81 · 바닥재 ${sCnt}/7 · 하드 ${hCnt}/39`, `${pCnt}/81 plants · ${sCnt}/7 sub · ${hCnt}/39 hard`, `水草${pCnt}/81・底床${sCnt}/7・石流木${hCnt}/39`)})</span><button type="button" style="border:1px solid rgba(148,163,184,.5);background:transparent;color:#fca5a5;border-radius:999px;padding:3px 8px;font:inherit;cursor:pointer">${L('끄기', 'Off', 'オフ')}</button>`;
-        pill.querySelector('button').addEventListener('click', () => {
+        const fullInfo = L(`수초 ${pCnt}/81 · 바닥재 ${sCnt}/7 · 하드 ${hCnt}/39`, `${pCnt}/81 plants · ${sCnt}/7 sub · ${hCnt}/39 hard`, `水草${pCnt}/81・底床${sCnt}/7・石流木${hCnt}/39`);
+        pill.title = `DEV 실사 (${fullInfo})`;
+        pill.innerHTML = `<button type="button" class="drb-toggle" aria-expanded="false">🧪 <span>${L('실사', 'Real', '実写')}</span><span class="drb-detail" hidden> · ${fullInfo}</span></button><button type="button" class="drb-off" aria-label="${L('실사 끄기', 'Turn off photoreal', '実写オフ')}">${L('끄기', 'Off', 'オフ')}</button>`;
+        pill.querySelector('.drb-toggle').addEventListener('click', (e) => {
+          const d = pill.querySelector('.drb-detail');
+          const open = d.hidden;
+          d.hidden = !open;
+          e.currentTarget.setAttribute('aria-expanded', String(open));
+        });
+        pill.querySelector('.drb-off').addEventListener('click', () => {
           try { localStorage.removeItem('aq_real_dev'); } catch (_) {}
           const u = new URL(location.href); u.searchParams.delete('real'); location.href = u.toString();
         });
@@ -4259,19 +4330,26 @@
   // resizing the view never changes where a tied-on plant or a resting animal sits. Returns the points scaled to w × h.
   const SHAPE_CACHE = new Map();
   function hardscapeShape(id, w, h, seed) {
-    const W0 = 240, H0 = Math.max(8, Math.round(W0 * h / w / 4) * 4), key = `${id}|${seed}|${H0}`;
+    const hasReal = !!(REAL_FX && realHardUrl(id) && realImg(realHardUrl(id)));
+    const W0 = 240, H0 = Math.max(8, Math.round(W0 * h / w / 4) * 4), key = `${id}|${seed}|${H0}${hasReal ? '|real' : ''}`;
     let sh = SHAPE_CACHE.get(key);
     if (!sh) {
       if (SHAPE_CACHE.size > 200) SHAPE_CACHE.clear();
-      const c = document.createElement('canvas'), cw = Math.ceil(W0 * 1.4), ch = Math.ceil(H0 * 1.4);
-      c.width = cw; c.height = ch;
-      const cx = c.getContext('2d', { willReadFrequently: true });
-      cx.translate(cw / 2, ch / 2);
-      SHAPE_PASS = true;
-      try { drawHardscapeIllustration(cx, id, W0, H0, seed); } finally { SHAPE_PASS = false; }
-      c._w = cw; c._h = ch;
-      sh = { hull: hardscapeHull(c), edges: hardscapeEdges(c), tp: c._tp || null, H0 };
-      c.width = c.height = 1;   // only the measured points are kept
+      const measure = (passMode) => {
+        const c = document.createElement('canvas'), cw = Math.ceil(W0 * 1.4), ch = Math.ceil(H0 * 1.4);
+        c.width = cw; c.height = ch;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        cx.translate(cw / 2, ch / 2);
+        SHAPE_PASS = passMode;
+        try { drawHardscapeIllustration(cx, id, W0, H0, seed); } finally { SHAPE_PASS = false; }
+        c._w = cw; c._h = ch;
+        const res = { hull: hardscapeHull(c), edges: hardscapeEdges(c), tp: c._tp || null, H0 };
+        c.width = c.height = 1;   // only the measured points are kept
+        return res;
+      };
+      sh = measure(true);
+      // On file:// origins, drawing an <img> taints canvas so hardscapeHull falls back to 4 corners; re-measure vector/poly fallback cleanly
+      if (hasReal && sh.hull.length <= 4) sh = measure('fallback');
       SHAPE_CACHE.set(key, sh);
     }
     const kx = w / W0, ky = h / sh.H0, sc = (P) => P.map(([x, y]) => [x * kx, y * ky]);
@@ -4748,7 +4826,7 @@
     const rnd = seededRandom(`${id}|${seed}`);
     LIMB_UNIT = w;
     const base = h * 0.45;
-    if (!SHAPE_PASS && REAL_FX && REAL_HARD[id] && id !== 'dc_moss_ball') {
+    if (SHAPE_PASS !== 'fallback' && REAL_FX && REAL_HARD[id] && id !== 'dc_moss_ball') {
       const rh = typeof REAL_HARD[id] === 'string' ? { url: REAL_HARD[id] } : REAL_HARD[id];
       const im = realImg(rh.url);
       if (im) {
@@ -4756,7 +4834,7 @@
         let dw = Math.min(w * (rh.wScale ?? 1.0), h * (rh.hScale ?? 0.96) * asp);
         let dh = dw / asp;
         if (rh.flip && rnd() < 0.5) ctx.scale(-1, 1);
-        if (rh.shadow !== false) contactShadow(ctx, w, h);
+        if (!SHAPE_PASS && !SJ.NATURAL && rh.shadow !== false) contactShadow(ctx, w, h);
         ctx.imageSmoothingQuality = 'high';
         const y0 = rh.float ? -dh / 2 : (base + h * (rh.sink ?? 0.02) - dh);
         ctx.drawImage(im, -dw / 2, y0, dw, dh);
@@ -5182,6 +5260,6 @@
   }
 
   Object.assign(SJ, {
-    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_PLANTS, REAL_HARD, REAL_SUB, REAL_BG, realImg, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
+    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_PLANTS, REAL_HARD, REAL_SUB, REAL_BG, realImg, realHardWidthFrac, drawRealThumb, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

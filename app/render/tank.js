@@ -819,12 +819,34 @@
       const subIm = REAL_FX && REAL_SUB[sub.id] ? realImg(REAL_SUB[sub.id]) : null;
       if (subIm) {   // photo sand, repeated sideways; its grainy top edge rises a little above the floor line
         const th = subH * 1.12, tw = th * subIm.naturalWidth / subIm.naturalHeight, IW = subIm.naturalWidth, IH = subIm.naturalHeight;
-        ctx.save(); ctx.beginPath(); ctx.rect(tank.x, subY2 - subH * 0.2, tank.w, subH2 * 1.2); ctx.clip();
+        ctx.save();
+        const clipTop = Math.max(tank.y, subY2 - subH * 0.18);
+        ctx.beginPath(); ctx.rect(tank.x, clipTop, tank.w, tank.y + tank.h - clipTop); ctx.clip();
+        if (terr && raise > 2) {
+          // Fill mound interior smoothly using middle-band alternating horizontal flips so sloped hills show zero seam stripes
+          const bandH = th * 0.62;
+          let row = 0;
+          for (let yb = tank.y + tank.h - th * 0.65; yb > subY2 - bandH * 0.5; yb -= bandH - 1) {
+            const flipRow = (row++ & 1) === 1;
+            for (let x = tank.x; x < tank.x + tank.w; x += tw - 0.5) {
+              ctx.save();
+              if (flipRow) { ctx.translate(x + tw / 2, 0); ctx.scale(-1, 1); ctx.drawImage(subIm, 0, IH * 0.30, IW, IH * 0.56, -tw / 2, yb - bandH, tw, bandH + 1); }
+              else ctx.drawImage(subIm, 0, IH * 0.30, IW, IH * 0.56, x, yb - bandH, tw, bandH + 1);
+              ctx.restore();
+            }
+          }
+        }
         for (let x = tank.x; x < tank.x + tank.w; x += tw - 0.5) ctx.drawImage(subIm, x, tank.y + tank.h - th, tw, th);
-        for (let yb = tank.y + tank.h - th * 0.75; yb > subY2 - th * 0.1; yb -= th * 0.75 - 0.5)   // a mound: more sand above (without the grainy edge)
-          for (let x = tank.x; x < tank.x + tank.w; x += tw - 0.5) ctx.drawImage(subIm, 0, IH * 0.25, IW, IH * 0.75, x, yb - th * 0.75, tw, th * 0.75);
+        if (terr && raise > 2) {
+          // Gentle top-to-bottom depth shading so the mound reads as one unified 3D soil slope
+          const sg = ctx.createLinearGradient(0, subY2, 0, tank.y + tank.h);
+          sg.addColorStop(0, isLit ? 'rgba(255,248,230,0.08)' : 'rgba(255,255,255,0.03)');
+          sg.addColorStop(0.55, 'rgba(0,0,0,0)');
+          sg.addColorStop(1, 'rgba(0,0,0,0.22)');
+          ctx.fillStyle = sg; ctx.fillRect(tank.x, clipTop, tank.w, tank.y + tank.h - clipTop);
+        }
         ctx.restore();
-        subPaint = (g, x0, y0, x1, y1) => { for (let yb = y0; yb < y1; yb += th * 0.5 - 0.5) for (let x = x0 - ((x0 - tank.x) % tw); x < x1; x += tw - 0.5) g.drawImage(subIm, 0, IH * 0.22, IW, IH * 0.5, x, yb, tw, th * 0.5); };
+        subPaint = (g, x0, y0, x1, y1) => { for (let yb = y0; yb < y1; yb += th * 0.5 - 0.5) for (let x = x0 - ((x0 - tank.x) % tw); x < x1; x += tw - 0.5) g.drawImage(subIm, 0, IH * 0.24, IW, IH * 0.52, x, yb, tw, th * 0.5); };
         if (SJ.NATURAL && isLit) nvCaustics(ctx, tank, subY2 - 2, tank.y + tank.h, 0.12 + (state.lightBrightness / 100) * 0.16, nvT, nvAg, nvL);
       } else if (SJ.NATURAL) {
         const m = ctx.getTransform(), dpr = Math.min(3, Math.max(1, Math.round(Math.hypot(m.a, m.b) * 2) / 2));
@@ -909,7 +931,7 @@
         if (hi - lo > 2) heap = { x0: px + lo, x1: px + hi, y: baseY + maxY };
       }
       hardDraws.push(() => {   // drawn later, between the background plants and the rest (see the plant loop)
-      if (SJ.NATURAL && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id)) nvContactShadow(ctx, px, baseY - 1, itemW * 0.8, isLit);   // natural view: soft shadow where it meets the floor
+      if (SJ.NATURAL && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id) && !(REAL_FX && def.id === 'dw_arch')) nvContactShadow(ctx, px, baseY - 1, itemW * 0.8, isLit);   // natural view: soft shadow where it meets the floor
       ctx.save();
       if (TOP_IDS.has(def.id)) ctx.globalAlpha = 0;   // drawn later, outside the water clip
       if (rot) { ctx.beginPath(); ctx.rect(tank.x, tank.y, tank.w, tank.h); ctx.clip(); }
@@ -941,7 +963,8 @@
         ctx.restore();
       }
       });
-      const bwf = WOOD_ART[def.id] ? Math.min(1, itemH * 0.97 * WOOD_ART[def.id].ar / itemW) : 0.84;   // picture pieces: tappable across the whole picture (branch tips, a small side rock)
+      const realBwf = SJ.realHardWidthFrac ? SJ.realHardWidthFrac(def.id, itemW, itemH) : null;
+      const bwf = realBwf ?? (WOOD_ART[def.id] ? Math.min(1, itemH * 0.97 * WOOD_ART[def.id].ar / itemW) : 0.84);   // picture pieces: tappable across the whole picture (branch tips, a small side rock)
       itemBounds.push({
         uid: item.uid, x: px - itemW * bwf / 2, y: centerY - itemH * 0.5, w: itemW * bwf, h: itemH * 0.97,
         baseX: px, baseY, pivotX: px, pivotY: baseY, rot, wall,
