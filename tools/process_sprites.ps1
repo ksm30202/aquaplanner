@@ -2,7 +2,8 @@ param(
   [Parameter(Mandatory=$true)][string]$InputPath,
   [Parameter(Mandatory=$true)][string]$OutputPath,
   [ValidateSet('plant', 'substrate')][string]$Mode = 'plant',
-  [int]$MaxLong = 480
+  [int]$MaxLong = 480,
+  [switch]$NoInnerPunch
 )
 
 Add-Type -AssemblyName System.Drawing
@@ -16,7 +17,7 @@ using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
 public static class SpriteProcessor {
-  public static string Process(string inPath, string outPath, string mode, int maxLong) {
+  public static string Process(string inPath, string outPath, string mode, int maxLong, bool noInnerPunch) {
     using (var srcRaw = new Bitmap(inPath))
     using (var bmp = new Bitmap(srcRaw.Width, srcRaw.Height, PixelFormat.Format32bppArgb)) {
       using (var g = Graphics.FromImage(bmp)) {
@@ -69,8 +70,8 @@ public static class SpriteProcessor {
         if (cy + 1 < H) trySeed(cx, cy + 1);
       }
 
-      // Also punch out enclosed pure-white holes inside lacy plants (leaves/roots) when mode == plant
-      if (mode == "plant") {
+      // Also punch out enclosed pure-white holes inside lacy plants/branches when mode == plant and not noInnerPunch
+      if (mode == "plant" && !noInnerPunch) {
         for (int y = 0; y < H; y++) {
           for (int x = 0; x < W; x++) {
             int idx = y * W + x;
@@ -229,7 +230,7 @@ public static class SpriteProcessor {
 if (-not ('SpriteProcessor' -as [type])) {
   Add-Type -TypeDefinition $code -ReferencedAssemblies System.Drawing
 }
-$res = [SpriteProcessor]::Process($InputPath, $OutputPath, $Mode, $MaxLong)
+$res = [SpriteProcessor]::Process($InputPath, $OutputPath, $Mode, $MaxLong, [bool]$NoInnerPunch)
 $optScript = Join-Path $PSScriptRoot 'optimize_png.mjs'
 if (Test-Path $optScript) {
   $null = & node $optScript $OutputPath 2>$null

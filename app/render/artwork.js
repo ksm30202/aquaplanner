@@ -594,45 +594,123 @@
   const REAL_SAG = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sagittaria_real.png'], hScale: 0.92, sway: 0.03, sink: 0.03, upright: 0.6 };
   const REAL_CARPET = { kind: 'carpet', urls: ['img/sprite/pl_montecarlo_real.png'], hScale: 0.84 };
   const REAL_PELLIA = { kind: 'mound', urls: ['img/sprite/pl_pellia_real.png'] };
+  const REAL_WINDELOV = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_windelov_real.png'], hScale: 0.95, sway: 0.028, sink: 0.08, upright: 0.74 };
+  const REAL_BALANSAE = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_balansae_real.png'], hScale: 0.96, sway: 0.035, sink: 0.04, upright: 0.65 };
+  const REAL_ALTERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_alternanthera_real.png'], hScale: 0.92, sway: 0.022, sink: 0.03, upright: 0.80 };
+  const REAL_LUDWIGIA = { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_ludwigia_real.png'], sink: 0.02 };
+  const REAL_LIMNOPHILA = { kind: 'stem', stems: 2, maxStemW: 0.76, urls: ['img/sprite/pl_limnophila_real.png'], sink: 0.02 };
+  const REAL_WISTERIA = { kind: 'stem', stems: 2, maxStemW: 0.78, urls: ['img/sprite/pl_water_wisteria_real.png'], sink: 0.02 };
+  const REAL_EGERIA = { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_egeria_real.png'], sink: 0.02 };
+  const REAL_WALLICHII = { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_rotala_wallichii_real.png'], sink: 0.02 };
+  const REAL_MACRANDRA = { kind: 'stem', stems: 2, maxStemW: 0.76, urls: ['img/sprite/pl_rotala_macrandra_real.png'], sink: 0.02 };
+  const REAL_HETERANTHERA = { kind: 'stem', stems: 2, maxStemW: 0.78, urls: ['img/sprite/pl_heteranthera_real.png'], sink: 0.02 };
+  const REAL_TRAPA = { kind: 'float', urls: ['img/sprite/pl_trapa_real.png'], pad: 0.14 };
   const REAL_PLANTS = {
     pl_moss: REAL_MOSS,
     pl_christmas_moss: REAL_MOSS,
     pl_weeping_moss: REAL_MOSS,
+    pl_fissidens: { kind: 'mound', urls: ['img/sprite/pl_fissidens_real.png'] },
+    pl_flame_moss: { kind: 'mound', urls: ['img/sprite/pl_flame_moss_real.png'] },
     pl_riccia: { kind: 'mound', urls: ['img/sprite/pl_riccia_real.png'] },
     pl_pellia: REAL_PELLIA,
     pl_subwassertang: REAL_PELLIA,
+    pl_pearlweed: { kind: 'mound', urls: ['img/sprite/pl_pearlweed_real.png'] },
     pl_hornwort: { kind: 'stem', stems: 3, maxStemW: 0.76, urls: ['img/sprite/pl_hornwort_a_real.webp', 'img/sprite/pl_hornwort_b_real.webp'] },
     pl_salvinia: { kind: 'float', urls: ['img/sprite/pl_salvinia_real.webp'], pad: 0.2 },
     pl_frogbit: { kind: 'float', urls: ['img/sprite/pl_frogbit_real.png'], pad: 0.12 },
+    pl_redroot: { kind: 'float', urls: ['img/sprite/pl_redroot_real.png'], pad: 0.14 },
+    pl_waterlettuce: { kind: 'float', urls: ['img/sprite/pl_waterlettuce_real.png'], pad: 0.16 },
+    pl_duckweed: { kind: 'float', urls: ['img/sprite/pl_duckweed_real.png'], pad: 0.10 },
+    pl_azolla: { kind: 'float', urls: ['img/sprite/pl_azolla_real.png'], pad: 0.10 },
+    pl_trapa: REAL_TRAPA,
+    pl_mosaic: REAL_TRAPA,
+    pl_water_hyacinth: { kind: 'float', urls: ['img/sprite/pl_water_hyacinth_real.png'], pad: 0.18 },
     pl_javafern: REAL_JAVAFERN,
     pl_javafern_narrow: { ...REAL_JAVAFERN, hScale: 0.94, upright: 0.68 },
+    pl_javafern_windelov: REAL_WINDELOV,
+    pl_javafern_trident: { ...REAL_WINDELOV, hScale: 0.96, upright: 0.70 },
     pl_anubias: REAL_ANUBIAS,
     pl_anubias_barteri: { ...REAL_ANUBIAS, hScale: 0.95 },
     pl_anubias_petite: { ...REAL_ANUBIAS, hScale: 0.86 },
     pl_anubias_coffeefolia: { ...REAL_ANUBIAS, hScale: 0.92 },
+    pl_buce: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_buce_real.png'], hScale: 0.92, sway: 0.02, sink: 0.05, upright: 0.82 },
+    pl_buce_red: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_buce_red_real.png'], hScale: 0.92, sway: 0.02, sink: 0.05, upright: 0.82 },
     pl_vallisneria: REAL_VALLIS,
     pl_vallisneria_spiralis: REAL_VALLIS,
     pl_crypto: REAL_CRYPTO,
     pl_crypto_parva: { ...REAL_CRYPTO, hScale: 0.86 },
+    pl_crypto_green: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_green_real.png'], hScale: 0.92, sway: 0.025, sink: 0.03, upright: 0.78 },
+    pl_crypto_balansae: REAL_BALANSAE,
+    pl_aponogeton: REAL_BALANSAE,
     pl_sword: REAL_SWORD,
     pl_echinodorus_ozelot: { ...REAL_SWORD, hScale: 0.94, upright: 0.76 },
     pl_sagittaria: REAL_SAG,
     pl_dwarf_sag: { ...REAL_SAG, hScale: 0.88, upright: 0.78 },
     pl_bolbitis: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_bolbitis_real.png'], hScale: 0.94, sway: 0.034, sink: 0.12, upright: 0.76 },
+    pl_pogostemon: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_pogostemon_real.png'], hScale: 0.90, sway: 0.02, sink: 0.03, upright: 0.85 },
+    pl_eriocaulon: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_eriocaulon_real.png'], hScale: 0.92, sway: 0.018, sink: 0.03, upright: 0.86 },
+    pl_blyxa: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_blyxa_real.png'], hScale: 0.90, sway: 0.032, sink: 0.03, upright: 0.78 },
+    pl_alternanthera: REAL_ALTERN,
+    pl_alternanthera_mini: { ...REAL_ALTERN, hScale: 0.84 },
+    pl_tiger_lotus: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tiger_lotus_real.png'], hScale: 0.95, sway: 0.024, sink: 0.06, upright: 0.76 },
+    pl_hygro_pinnatifida: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_hygro_pinnatifida_real.png'], hScale: 0.92, sway: 0.026, sink: 0.04, upright: 0.78 },
+    pl_crinum: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crinum_real.png'], hScale: 0.98, sway: 0.038, sink: 0.08, upright: 0.64 },
+    pl_eleocharis_vivipara: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tall_hairgrass_real.png'], hScale: 0.98, sway: 0.04, sink: 0.04, upright: 0.66 },
     pl_rotala: REAL_ROTALA,
     pl_rotala_hra: REAL_ROTALA,
     pl_rotala_rotundifolia: REAL_ROTALA,
+    pl_rotala_wallichii: REAL_WALLICHII,
+    pl_pogostemon_stellatus: REAL_WALLICHII,
+    pl_ludwigia_arcuata: REAL_WALLICHII,
+    pl_rotala_macrandra: REAL_MACRANDRA,
+    pl_ammannia: REAL_MACRANDRA,
+    pl_proserpinaca: { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_proserpinaca_real.png'], sink: 0.02 },
+    pl_ludwigia: REAL_LUDWIGIA,
+    pl_ludwigia_repens: REAL_LUDWIGIA,
+    pl_ludwigia_palustris: REAL_LUDWIGIA,
+    pl_hygrophila: { kind: 'stem', stems: 2, maxStemW: 0.76, urls: ['img/sprite/pl_hygrophila_real.png'], sink: 0.02 },
+    pl_bacopa: { kind: 'stem', stems: 2, maxStemW: 0.74, urls: ['img/sprite/pl_bacopa_real.png'], sink: 0.02 },
+    pl_pennywort: { kind: 'stem', stems: 2, maxStemW: 0.76, urls: ['img/sprite/pl_pennywort_real.png'], sink: 0.02 },
+    pl_limnophila: REAL_LIMNOPHILA,
+    pl_cabomba: REAL_LIMNOPHILA,
+    pl_myriophyllum: REAL_LIMNOPHILA,
+    pl_water_wisteria: REAL_WISTERIA,
+    pl_water_sprite: REAL_WISTERIA,
+    pl_egeria: REAL_EGERIA,
+    pl_hydrilla: REAL_EGERIA,
+    pl_heteranthera: REAL_HETERANTHERA,
+    pl_potamogeton: REAL_HETERANTHERA,
     pl_monte: REAL_CARPET,
     pl_cuba: { ...REAL_CARPET, hScale: 0.80 },
     pl_glosso: { ...REAL_CARPET, hScale: 0.82 },
+    pl_marsilea: { kind: 'carpet', urls: ['img/sprite/pl_marsilea_real.png'], hScale: 0.88 },
     pl_hairgrass: { kind: 'carpet', urls: ['img/sprite/pl_hairgrass_real.png'], hScale: 0.92 },
     pl_hydrocotyle_trip: { kind: 'carpet', urls: ['img/sprite/pl_hydrocotyle_real.png'], hScale: 0.90 },
     pl_staurogyne: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_staurogyne_real.png'], hScale: 0.90, sway: 0.02, sink: 0.03, upright: 0.84 }
   };
-  const REAL_HARD = { dc_moss_ball: 'img/sprite/dc_moss_ball_real.webp' };
+  const REAL_HARD = {
+    dc_moss_ball: 'img/sprite/dc_moss_ball_real.webp',
+    dw_branch: { url: 'img/sprite/dw_branch_real.png', flip: true, sink: 0.03 },
+    dw_mangrove: { url: 'img/sprite/dw_mangrove_real.png', flip: true, sink: 0.03 },
+    dw_log: { url: 'img/sprite/dw_log_real.png', flip: true, sink: 0.03 },
+    dw_bonsai: { url: 'img/sprite/dw_bonsai_real.png', flip: true, sink: 0.03 },
+    dw_root: { url: 'img/sprite/dw_root_real.png', flip: true, sink: 0.04 },
+    dw_arch: { url: 'img/sprite/dw_arch_real.png', flip: true, sink: 0.03 },
+    dw_redmoor: { url: 'img/sprite/dw_redmoor_real.png', flip: true, sink: 0.03 },
+    dw_manzanita: { url: 'img/sprite/dw_manzanita_real.png', flip: true, sink: 0.03 },
+    dw_cholla: { url: 'img/sprite/dw_cholla_real.png', flip: true, sink: 0.03 },
+    st_seiryu: { url: 'img/sprite/st_seiryu_real.png', flip: true, sink: 0.04 },
+    st_unam: { url: 'img/sprite/st_unam_real.png', flip: true, sink: 0.04 },
+    st_mountain: { url: 'img/sprite/st_mountain_real.png', flip: true, sink: 0.04 },
+    st_slate: { url: 'img/sprite/st_slate_real.png', flip: true, sink: 0.04 },
+    st_petrified: { url: 'img/sprite/st_petrified_real.png', flip: true, sink: 0.04 }
+  };
+  const realHardUrl = (id) => { const rh = REAL_HARD[id]; return rh ? (typeof rh === 'string' ? rh : rh.url) : ''; };
   const REAL_SUB = {
     black_sand: 'img/sprite/sub_black_sand_real.webp',
     river_sand: 'img/sprite/sub_river_sand_real.png',
+    gravel: 'img/sprite/sub_gravel_real.png',
+    coral_sand: 'img/sprite/sub_coral_sand_real.png',
     akadama: 'img/sprite/sub_akadama_real.png',
     aqua_soil: 'img/sprite/sub_aqua_soil_real.png',
     adsorp_soil: 'img/sprite/sub_aqua_soil_real.png'
@@ -4221,7 +4299,7 @@
   }
   function drawHardscapeCached(ctx, id, w, h, seed) {
     const scale = Math.min(4, Math.min(3, window.devicePixelRatio || 1) * Math.ceil((state.zoom || 1) * 4) / 4);
-    const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}${SJ.NATURAL ? '|nv' : ''}${REAL_FX && REAL_HARD[id] && realImg(REAL_HARD[id]) ? '|real' : ''}${WOOD_ART[id] && realImg(WOOD_ART[id].url) ? '|img' : ''}`;
+    const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}${SJ.NATURAL ? '|nv' : ''}${REAL_FX && realHardUrl(id) && realImg(realHardUrl(id)) ? '|real' : ''}${WOOD_ART[id] && realImg(WOOD_ART[id].url) ? '|img' : ''}`;
     let c = HARDSCAPE_CACHE.get(key);
     if (!c) {
       if (HARDSCAPE_CACHE.size > 160) HARDSCAPE_CACHE.clear();
@@ -4232,7 +4310,7 @@
       const cx = c.getContext('2d');
       cx.scale(scale, scale);
       cx.translate(cw / 2, ch / 2);
-      const ink = !(WOOD_ART[id] && realImg(WOOD_ART[id].url)) && !(REAL_FX && REAL_HARD[id] && realImg(REAL_HARD[id])) && !TOP_IDS.has(id);
+      const ink = !(WOOD_ART[id] && realImg(WOOD_ART[id].url)) && !(REAL_FX && realHardUrl(id) && realImg(realHardUrl(id))) && !TOP_IDS.has(id);
       INK_PASS = ink;
       try { drawHardscapeIllustration(cx, id, w, h, seed); } finally { INK_PASS = false; }
       if (ink) {
@@ -5064,9 +5142,9 @@
         ctx.fillStyle = mixColor('#166534', '#84cc16', rnd() * 0.8, 0.9);
         ctx.beginPath(); ctx.arc((rnd() - 0.5) * 0.8 * w, base - 0.92 * h + rnd() * 0.06 * h, Math.max(0.6, w * 0.018), 0, Math.PI * 2); ctx.fill();
       }
-    } else if (REAL_FX && REAL_HARD[id] && realImg(REAL_HARD[id])) {
+    } else if (REAL_FX && realHardUrl(id) && realImg(realHardUrl(id))) {
       contactShadow(ctx, w, h);
-      const im = realImg(REAL_HARD[id]), r = Math.min(w, h) * 0.4, dh = 2 * r * im.naturalHeight / im.naturalWidth;
+      const im = realImg(realHardUrl(id)), r = Math.min(w, h) * 0.4, dh = 2 * r * im.naturalHeight / im.naturalWidth;
       ctx.drawImage(im, -r, base - dh + r * 0.04, 2 * r, dh);
     } else {
       contactShadow(ctx, w, h);
