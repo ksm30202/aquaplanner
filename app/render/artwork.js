@@ -582,7 +582,15 @@
   // experiment: the red guppies (and the mixed fancy guppies of the starter set-ups) share the Full Red photos for now
   // otocinclus: one photo for both sexes; a calm fish, so its fins move less (amp)
   const REAL_OTO_CFG = { url: 'img/sprite/tr_otocinclus_fins.webp', scale: 0.96, tail: 0.19, mid: 0.6, dorsal: [[0.45, 0.37], [0.6, 0.29]], ventral: [[0.33, 0.8], [0.62, 0.86]], pect: [0.8, 0.75], dU: [0.42, 0.64], vU: [0.32, 0.64], amp: 0.7, pAmp: 0.35 };   // its pectoral lies along the belly: small beats only
-  const REAL_SPRITES = { tr_guppy: REAL_GUPPY, tr_guppy_albino_red: REAL_GUPPY, tr_guppy_dumbo_red: REAL_GUPPY, tr_guppy_fancy: REAL_GUPPY, tr_otocinclus: { m: REAL_OTO_CFG, f: REAL_OTO_CFG } };
+  // single-frame right-facing side-profile photoreal animal sprite helper (strictly dev-only ?real=1)
+  const rf = (file, opts = {}) => { const cfg = { url: `img/sprite/fish/${file}`, single: true, ...opts }; return { m: cfg, f: cfg }; };
+  const REAL_SPRITES = {
+    tr_guppy: REAL_GUPPY,
+    tr_guppy_albino_red: REAL_GUPPY,
+    tr_guppy_dumbo_red: REAL_GUPPY,
+    tr_guppy_fancy: REAL_GUPPY,
+    tr_otocinclus: { m: REAL_OTO_CFG, f: REAL_OTO_CFG }
+  };
   // developer-only photo-real plants & substrates (loaded strictly when REAL_FX === true)
   const REAL_MOSS = { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' };   // tied: ragged lower edge, for moss on wood
   const REAL_JAVAFERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_real.webp'], hScale: 0.94, sway: 0.028, sink: 0.06, upright: 0.78, rootTrim: { ySide: 0.86, yMid: 0.80, fade: 0.08 } };
@@ -744,6 +752,7 @@
     let url = '', rt = null;
     if (kind === 'plant' && REAL_PLANTS[id]) { url = REAL_PLANTS[id].urls[0]; rt = REAL_PLANTS[id].rootTrim || null; }
     else if (kind === 'hardscape' && REAL_HARD[id]) url = realHardUrl(id);
+    else if (kind === 'fish' && REAL_SPRITES[id]?.m?.single) url = REAL_SPRITES[id].m.url;
     if (!url) return false;
     const im = realImg(url);
     if (!im) return false;
@@ -1064,8 +1073,8 @@
         const pill = document.createElement('div');
         pill.id = 'devRealBadge';
         pill.className = 'dev-real-badge';
-        const pCnt = Object.keys(REAL_PLANTS).length, sCnt = Object.keys(REAL_SUB).length, hCnt = Object.keys(REAL_HARD).length;
-        const fullInfo = L(`수초 ${pCnt}/81 · 바닥재 ${sCnt}/7 · 하드 ${hCnt}/39`, `${pCnt}/81 plants · ${sCnt}/7 sub · ${hCnt}/39 hard`, `水草${pCnt}/81・底床${sCnt}/7・石流木${hCnt}/39`);
+        const pCnt = Object.keys(REAL_PLANTS).length, sCnt = Object.keys(REAL_SUB).length, hCnt = Object.keys(REAL_HARD).length, fCnt = Object.keys(REAL_SPRITES).length;
+        const fullInfo = L(`수초 ${pCnt}/81 · 바닥재 ${sCnt}/7 · 하드 ${hCnt}/39 · 생물 ${fCnt}/226`, `${pCnt}/81 plants · ${sCnt}/7 sub · ${hCnt}/39 hard · ${fCnt}/226 fauna`, `水草${pCnt}/81・底床${sCnt}/7・石流木${hCnt}/39・生体${fCnt}/226`);
         pill.title = `DEV 실사 (${fullInfo})`;
         pill.innerHTML = `<button type="button" class="drb-toggle" aria-expanded="false">🧪 <span>${L('실사', 'Real', '実写')}</span><span class="drb-detail" hidden> · ${fullInfo}</span></button><button type="button" class="drb-gear" aria-pressed="false" title="${L('실사 촬영 모드: 어항 내부 장치 숨기기/표시', 'Photo mode: hide or show in-tank gear', '撮影モード：水槽内器具の表示切替')}">${L('장치 숨김', 'Hide gear', '器具非表示')}</button><button type="button" class="drb-off" aria-label="${L('실사 끄기', 'Turn off photoreal', '実写オフ')}">${L('끄기', 'Off', 'オフ')}</button>`;
         pill.querySelector('.drb-toggle').addEventListener('click', (e) => {
@@ -1099,7 +1108,20 @@
   // one frame of a photo fish (facing right, nose at +w/2): the layers are added back together ('lighter' makes the
   // feathered cuts sum to the original exactly), and each fin is moved on its own around the line it grows from
   function drawRealFish(g, rim, w, ph, sick) {
-    const { im, cfg } = rim, IW = im.naturalWidth, IH = im.naturalHeight / 5;
+    const { im, cfg } = rim;
+    if (cfg.single) {
+      const IW = im.naturalWidth, IH = im.naturalHeight;
+      if (!IW || !IH) return;
+      const dw = w, dh = w * (IH / IW);
+      const x0 = -dw * (cfg.ox ?? 0.50), y0 = -dh * (cfg.oy ?? 0.50);
+      g.save();
+      g.imageSmoothingQuality = 'high';
+      if (sick) g.globalAlpha *= Math.max(0.65, 1 - 0.3 * (sick.sev || 0.5));
+      g.drawImage(im, 0, 0, IW, IH, x0, y0, dw, dh);
+      g.restore();
+      return;
+    }
+    const IW = im.naturalWidth, IH = im.naturalHeight / 5;
     // a sick fish clamps its fins: folded in, and only small tired movements
     const fold = sick ? Math.min(1, 0.35 + (sick.sev || 0)) : 0, am = 1 - 0.75 * fold;
     const h = w * IH / IW, x0 = -w * 0.54, y0 = -h / 2;
@@ -1205,6 +1227,19 @@
   }
 
   function drawFishIllustration(ctx, sp, w, h, phase = 0) {
+    if (REAL_FX && !sp._forceVec) {
+      const rim = realSprite(sp);
+      if (rim && rim.cfg.single && rim.im.naturalWidth && rim.im.naturalHeight) {
+        const IW = rim.im.naturalWidth, IH = rim.im.naturalHeight;
+        const sc = Math.min((w * (rim.cfg.scale ?? 1.08)) / IW, (h * 0.94) / IH);
+        const dw = IW * sc, dh = IH * sc;
+        ctx.save();
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(rim.im, 0, 0, IW, IH, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+        return;
+      }
+    }
     const shape = sp.shape || 'tetra';
     ctx.save();
     if (shape === 'turtle') drawTurtle(ctx, sp, w, h, phase);

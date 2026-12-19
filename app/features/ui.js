@@ -484,7 +484,8 @@
         const cv = document.getElementById(cid); if (!cv) return;
         const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.save(); g.translate(cv.width / 2, cv.height / 2);
         const T = sexTraits(sp, sx, true, null);
-        const look = Object.assign({}, sp, { _prof: T.prof || undefined, _marks: T.marks || undefined, _plain: !!T.plain, color: T.color || sp.color, finColor: T.fin || sp.finColor });
+        const rs = SJ.REAL_SPRITES?.[sp.id];
+        const look = Object.assign({}, sp, { _sex: sx, _forceVec: !!(rs && rs.m?.url === rs.f?.url), _prof: T.prof || undefined, _marks: T.marks || undefined, _plain: !!T.plain, color: T.color || sp.color, finColor: T.fin || sp.finColor });
         const k = Math.min(1.15, T.scale);
         drawFishIllustration(g, look, cv.width * 0.8 * k, cv.height * 0.8 * k);
         g.restore();
@@ -1159,7 +1160,7 @@
       const id = cvs.dataset.thumbId;
       ctx.clearRect(0, 0, cvs.width, cvs.height);
       if (kind === 'scape') { drawScapeThumb(ctx, id, cvs.width, cvs.height); return; }
-      if ((kind === 'hardscape' || kind === 'plant') && SJ.drawRealThumb && SJ.drawRealThumb(ctx, kind, id, cvs.width, cvs.height)) return;
+      if ((kind === 'hardscape' || kind === 'plant' || (kind === 'fish' && !cvs.dataset.thumbKey)) && SJ.drawRealThumb && SJ.drawRealThumb(ctx, kind, id, cvs.width, cvs.height)) return;
       ctx.save();
       ctx.translate(cvs.width / 2, cvs.height / 2);
       if (kind === 'hardscape') {

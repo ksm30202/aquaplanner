@@ -962,5 +962,10 @@ test('Optimization & resilience (r294): 100% WebP photoreal sprites, full offlin
   for (const rel of ['article-tap-water.html', 'en/article-tap-water.html', 'ja/article-tap-water.html']) {
     assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing tap-water guide: ${rel}`);
   }
+
+  // 5. Photoreal livestock single-sprite engine & 226-species priority queue manifest
+  const fq = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/photoreal_fish_queue.json'), 'utf8'));
+  const totalQ = (fq.completed?.length || 0) + (fq.phase1_presets_54?.length || 0) + (fq.phase2_tropical_inverts_herps?.length || 0) + (fq.phase3_natives?.length || 0);
+  assert.equal(totalQ, dev.SJ.SPECIES.length, `photoreal_fish_queue.json should account for all ${dev.SJ.SPECIES.length} species`);
   assert.deepEqual(errors, [], `Unexpected errors in r294 test: ${JSON.stringify(errors)}`);
 });

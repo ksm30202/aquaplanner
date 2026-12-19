@@ -5,8 +5,8 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SPRITE_DIR = path.join(ROOT, 'img/sprite');
-const QUALITY = 0.80;
+const SPRITE_DIR = path.resolve(ROOT, process.argv[2] || 'img/sprite');
+const QUALITY = Number(process.argv[3]) || 0.80;
 
 const pngs = fs.readdirSync(SPRITE_DIR).filter(f => f.endsWith('.png')).sort();
 if (!pngs.length) {
