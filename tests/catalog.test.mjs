@@ -121,5 +121,6 @@ test('Coupang item workbook covers all 225 buyable catalog items and stays in sy
   assert.equal(lines.length - 1, 225, `Expected 225 item rows in coupang_items.csv, got ${lines.length - 1}`);
   const { COUPANG_LINKS } = require(path.join(ROOT, 'app/data/coupang.js'));
   assert.ok(COUPANG_LINKS && typeof COUPANG_LINKS.item === 'object' && typeof COUPANG_LINKS.cat === 'object');
-  assert.ok(Object.keys(COUPANG_LINKS.item).length >= 131, 'Expected user-filled Coupang item links to be synced');
+  const filledCount = lines.slice(1).filter(l => /https:\/\/(?:link\.coupang\.com\/a\/|coupa\.ng\/)/.test(l)).length;
+  assert.equal(Object.keys(COUPANG_LINKS.item).length, filledCount, 'Expected user-filled Coupang item links to stay in exact sync with coupang_items.csv');
 });
