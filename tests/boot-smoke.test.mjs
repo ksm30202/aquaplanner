@@ -1418,3 +1418,98 @@ test('Smooth organic swimming & Betta ventral-fin motion (r304): curved steering
 
   assert.deepEqual(errors, [], `Unexpected errors in r304 test: ${JSON.stringify(errors)}`);
 });
+
+test('Tameo on-device CV upgrade (r305): Lab multi-cluster bg, glare hole-fill, mini-GrabCut box & WB tone recovery', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+
+  // Pixel-backed lightweight canvas mock so findAnalyze runs real RGBA math in Node
+  const origCreate = win.document.createElement.bind(win.document);
+  win.document.createElement = (tag) => {
+    const el = origCreate(tag);
+    if (tag === 'canvas') {
+      let buf = null;
+      const origGet = el.getContext.bind(el);
+      el.getContext = (type, opts) => {
+        const c = origGet(type, opts);
+        c.drawImage = (src, sx, sy, sw, sh, dx, dy, dw, dh) => {
+          const W = el.width | 0, H = el.height | 0;
+          buf = new Uint8ClampedArray(W * H * 4);
+          if (!src || !src._px) return;
+          const sW = src.width, sH = src.height;
+          if (dw == null) { sx = 0; sy = 0; sw = sW; sh = sH; dw = W; dh = H; }
+          for (let y = 0; y < H; y++) {
+            const oy = Math.max(0, Math.min(sH - 1, Math.floor(sy + (y + 0.5) * sh / dh)));
+            for (let x = 0; x < W; x++) {
+              const ox = Math.max(0, Math.min(sW - 1, Math.floor(sx + (x + 0.5) * sw / dw)));
+              const si = (oy * sW + ox) * 4, di = (y * W + x) * 4;
+              buf[di] = src._px[si]; buf[di + 1] = src._px[si + 1]; buf[di + 2] = src._px[si + 2]; buf[di + 3] = 255;
+            }
+          }
+        };
+        c.getImageData = () => ({ data: buf || new Uint8ClampedArray((el.width | 0) * (el.height | 0) * 4) });
+        return c;
+      };
+    }
+    return el;
+  };
+
+  const makeImg = (w, h, paintFn) => {
+    const px = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const [r, g, b] = paintFn(x, y, w, h);
+      const i = (y * w + x) * 4;
+      px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = 255;
+    }
+    return { width: w, height: h, naturalWidth: w, naturalHeight: h, _px: px };
+  };
+
+  try {
+    // 1. 3-tone outdoor background (tray + dark rim + green border) + yellow-brown striped fish with bright white glare hole
+    const img1 = makeImg(160, 100, (x, y) => {
+      const nx = (x - 80) / 48, ny = (y - 50) / 13;
+      if (nx * nx + ny * ny <= 1) {
+        if (Math.hypot(x - 80, y - 47) < 4.5) return [242, 245, 248]; // bright specular scale reflection matching light tray
+        if (Math.abs(y - 50) <= 2.2) return [36, 30, 22];             // bold dark lateral stripe
+        return [186, 152, 74];                                        // warm yellowish-brown flank
+      }
+      if (y < 14 || y > 86) return [38, 52, 72];                      // dark blue-gray box rim
+      if (x < 22 || x > 138) return [76, 118, 68];                    // green moss/water edge
+      return [226, 232, 238];                                         // light viewing-tray background
+    });
+    const r1 = SJ.findAnalyze(img1);
+    assert.equal(r1.ok, true, 'Lab K<=4 analyzer must segment fish cleanly against 3-tone background + glare hole');
+    assert.ok(r1.ratio >= 3.1 && r1.ratio <= 4.3, `Expected ratio ~3.7 on spindle fish (got ${r1.ratio})`);
+    assert.equal(r1.pat, 's', `Expected lateral stripe 's' (got ${r1.pat})`);
+    assert.equal(r1.tone, 'y', `Expected yellowish-brown tone 'y' (got ${r1.tone})`);
+
+    // 2. Countershaded barred fish held on warm palm inside user-marked yellow frame (mini-GrabCut segBox)
+    const img2 = makeImg(160, 100, (x, y) => {
+      const nx = (x - 80) / 42, ny = (y - 50) / 12;
+      if (nx * nx + ny * ny <= 1) {
+        const bar = Math.sin((x - 38) * 0.48) > 0.35;
+        if (bar) return [34, 38, 42];                                 // dark vertical bars
+        return y < 48 ? [88, 96, 104] : [188, 194, 198];              // countershaded back & silvery belly
+      }
+      return y > 55 ? [176, 116, 86] : [214, 154, 118];               // two-tone warm shaded palm
+    });
+    const r2 = SJ.findAnalyze(img2, { x0: 0.16, y0: 0.28, x1: 0.84, y1: 0.72 });
+    assert.equal(r2.ok, true, 'Mini-GrabCut segBox should segment countershaded fish on warm palm');
+    assert.ok(r2.ratio >= 2.8 && r2.ratio <= 4.3, `Expected ratio ~3.5 in box (got ${r2.ratio})`);
+    assert.equal(r2.pat, 'b', `Expected vertical bars 'b' (got ${r2.pat})`);
+
+    // 3. Cool blue-shaded bright tray white-balance recovery for a plain silvery fish
+    const img3 = makeImg(160, 100, (x, y) => {
+      const nx = (x - 80) / 44, ny = (y - 50) / 14;
+      if (nx * nx + ny * ny <= 1) return [152, 162, 178];             // silvery fish under cool shade cast
+      return [202, 214, 232];                                         // cool-tinted near-neutral bright tray
+    });
+    const r3 = SJ.findAnalyze(img3);
+    assert.equal(r3.ok, true, 'Plain silvery fish on cool-shaded tray should segment cleanly');
+    assert.equal(r3.tone, 's', `White-balance normalization should recover silvery tone 's' (got ${r3.tone})`);
+    assert.equal(r3.pat, 'n', `Expected plain pattern 'n' (got ${r3.pat})`);
+  } finally {
+    win.document.createElement = origCreate;
+  }
+
+  assert.deepEqual(errors, [], `Unexpected errors in r305 test: ${JSON.stringify(errors)}`);
+});

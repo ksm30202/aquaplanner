@@ -148,8 +148,22 @@
     return { n, m, out, why, rd };
   }
   const FIND_WHY = { ratio: () => L('체형', 'Shape', '体形'), pat: () => L('무늬', 'Pattern', '模様'), col: () => L('몸 색', 'Colour', '体色'), barb: () => L('수염', 'Barbels', 'ひげ'), size: () => L('크기', 'Size', '大きさ'), fin: () => L('지느러미 색', 'Fin colour', 'ひれの色'), hab: () => L('잡은 곳', 'Habitat', '場所'), sys: () => L('수계', 'River', '水系') };
-  // ---- photo analysis on the device: finds the fish against the background, measures how long it is for its depth and reads its pattern.
-  // Works on a plain background (viewing box, palm, tray). It is an estimate: the visitor can correct or clear it.
+  // ---- photo analysis on the device: perceptual CIE Lab multi-cluster background separation, Sobel edge support,
+  // glare hole-filling, mini-GrabCut box segmentation, and bounded white-balance normalization.
+  // Works offline at 0 server cost; the photo never leaves the device.
+  const _SRGB_LIN = Float32Array.from({ length: 256 }, (_, i) => {
+    const v = i / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  function rgbToLab(r, g, b) {
+    const rl = _SRGB_LIN[r | 0], gl = _SRGB_LIN[g | 0], bl = _SRGB_LIN[b | 0];
+    let x = (rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375) / 0.95047;
+    let y = (rl * 0.2126729 + gl * 0.7151522 + bl * 0.0721750);
+    let z = (rl * 0.0193339 + gl * 0.1191920 + bl * 0.9503041) / 1.08883;
+    const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    x = f(x); y = f(y); z = f(z);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
   function findAnalyze(src, box, loose) {
     const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height; if (!W0 || !H0) return { ok: false };
     // a turned frame (fish photographed at a slant): the picture is turned back about the frame's centre, then measured as usual
@@ -160,46 +174,147 @@
     let X0 = 0, Y0 = 0, CW = W0, CH = H0;
     if (box) { const bw = (box.x1 - box.x0) * W0, bh = (box.y1 - box.y0) * H0, m = 0.08 * Math.max(bw, bh) + 0.1 * Math.min(bw, bh);
       X0 = Math.max(0, box.x0 * W0 - m); Y0 = Math.max(0, box.y0 * H0 - m); CW = Math.min(W0, box.x1 * W0 + m) - X0; CH = Math.min(H0, box.y1 * H0 + m) - Y0; if (!(CW > 4 && CH > 4)) return { ok: false, why: 'box', box: true }; }
-    const sc = 150 / Math.max(CW, CH), W = Math.max(8, Math.round(CW * sc)), H = Math.max(8, Math.round(CH * sc));
+    const sc = 160 / Math.max(CW, CH), W = Math.max(8, Math.round(CW * sc)), H = Math.max(8, Math.round(CH * sc));
     const bx = box ? { x0: (box.x0 * W0 - X0) * W / CW, x1: (box.x1 * W0 - X0) * W / CW, y0: (box.y0 * H0 - Y0) * H / CH, y1: (box.y1 * H0 - Y0) * H / CH } : null;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
     let d; try { cx.drawImage(src, X0, Y0, CW, CH, 0, 0, W, H); d = cx.getImageData(0, 0, W, H).data; } catch (_) { return { ok: false }; }
-    const N = W * H, dist = (i, c) => Math.hypot(d[i * 4] - c[0], d[i * 4 + 1] - c[1], d[i * 4 + 2] - c[2]);
-    // the background is what the edge of the frame looks like — two colours, since a hand or the rim of a box is often in the shot
+    const N = W * H;
+    // precompute perceptual CIE L*a*b* buffers so shadows/glare on wet water & trays do not confound chromatic separation
+    const pL = new Float32Array(N), pA = new Float32Array(N), pB = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const lab = rgbToLab(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+      pL[i] = lab[0]; pA[i] = lab[1]; pB[i] = lab[2];
+    }
+    const labDist = (i, c) => Math.hypot((pL[i] - c[0]) * 0.78, (pA[i] - c[1]) * 1.28, (pB[i] - c[2]) * 1.28);
+    const labDist2 = (c1, c2) => Math.hypot((c1[0] - c2[0]) * 0.78, (c1[1] - c2[1]) * 1.28, (c1[2] - c2[2]) * 1.28);
+    const lum = (i) => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+    // 3x3 Sobel gradient magnitude on perceptual L* to preserve crisp fin & flank boundaries
+    const grad = new Float32Array(N);
+    for (let y = 1; y < H - 1; y++) {
+      const r0 = (y - 1) * W, r1 = y * W, r2 = (y + 1) * W;
+      for (let x = 1; x < W - 1; x++) {
+        const gx = -pL[r0 + x - 1] + pL[r0 + x + 1] - 2 * pL[r1 + x - 1] + 2 * pL[r1 + x + 1] - pL[r2 + x - 1] + pL[r2 + x + 1];
+        const gy = -pL[r0 + x - 1] - 2 * pL[r0 + x] - pL[r0 + x + 1] + pL[r2 + x - 1] + 2 * pL[r2 + x] + pL[r2 + x + 1];
+        grad[r1 + x] = Math.hypot(gx, gy) * 0.25;
+      }
+    }
+    // flood-fill from box/frame boundary on background pixels to fill enclosed specular glare holes inside the fish silhouette
+    const fillHoles = (m, xa, xb, ya, yb) => {
+      const seen = new Uint8Array(N), st = new Int32Array(N); let sp = 0;
+      const push = (i) => { if (!m[i] && !seen[i]) { seen[i] = 1; st[sp++] = i; } };
+      for (let x = xa; x < xb; x++) { push(ya * W + x); push((yb - 1) * W + x); }
+      for (let y = ya; y < yb; y++) { push(y * W + xa); push(y * W + (xb - 1)); }
+      while (sp) {
+        const i = st[--sp], x = i % W, y = (i / W) | 0;
+        if (x > xa) push(i - 1);
+        if (x + 1 < xb) push(i + 1);
+        if (y > ya) push(i - W);
+        if (y + 1 < yb) push(i + W);
+      }
+      for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
+        const i = y * W + x;
+        if (!m[i] && !seen[i]) m[i] = 1;
+      }
+    };
+    // adaptive K<=4 border background clustering (k-means++ in CIE Lab): outer 6% rim + 4 corner spandrels outside the 88% ellipse
+    // captures both a viewing-box rim/hand at the very edge AND the tray/water right around the fish
     const mg = Math.max(2, Math.round(Math.min(W, H) * 0.06)), edge = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < mg || y < mg || x >= W - mg || y >= H - mg) edge.push(y * W + x);
-    let lo = edge[0], hi = edge[0]; const lum = (i) => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
-    edge.forEach(i => { if (lum(i) < lum(lo)) lo = i; if (lum(i) > lum(hi)) hi = i; });
-    // when the outline cannot be told apart inside a marked range, the range itself is taken for the fish: its long side over its short side, pattern from the oval inside it
-    const byBox = (r) => { if (!bx) return r;
-      const bw = bx.x1 - bx.x0, bh = bx.y1 - bx.y0, hz = bw >= bh, L2 = hz ? bw : bh, D2 = hz ? bh : bw, ratio = L2 / D2;
-      if (!(ratio >= 1.5 && ratio <= 13) || D2 < 3) return { ok: false, why: 'box', box: true };
-      const xm = (bx.x0 + bx.x1) / 2, ym = (bx.y0 + bx.y1) / 2; let us = [], vs = [], ls = [], ci = [];
-      const pick = (skipBg) => { us = []; vs = []; ls = []; ci = [];
-        for (let y = Math.max(0, Math.floor(bx.y0)); y < Math.min(H, Math.ceil(bx.y1)); y++) for (let x = Math.max(0, Math.floor(bx.x0)); x < Math.min(W, Math.ceil(bx.x1)); x++) {
-          const ex = (x + 0.5 - xm) / (bw / 2), ey = (y + 0.5 - ym) / (bh / 2); if (ex * ex + ey * ey > 1) continue;
-          const i = y * W + x; if (skipBg && (dist(i, C[0]) <= thr[0] * 0.6 || dist(i, C[1]) <= thr[1] * 0.6)) continue;
-          us.push(hz ? x - xm : y - ym); vs.push(hz ? y - ym : x - xm); ls.push(lum(i));
-          if (ex * ex + ey * ey < 0.3) ci.push(i); } return us.length; };
-      const all = pick(false); if (pick(true) < all * 0.45) pick(false);   // keep the background colour out unless that leaves too little
-      const col = findBodyCol(d, ci);
-      const seg = segBox(); if (seg) return seg;
-      // the oval alone cannot tell spots from a hand or a shine showing round the fish, so a spotted reading is not used here
-      const pt = findPattern(us, vs, ls, us.length, -L2 / 2, L2, -D2 / 2, D2); if (pt.pat === 'd') pt.pat = null;
-      return { ok: true, ratio, ...pt, col, tone: findTone(col), box: true, byBox: true }; };
-    // a fish held in a hand inside a tight frame: split the frame by colour — the fish's own colour from its centre, the hand's from the frame's rim
+    const rxE = W * 0.44, ryE = H * 0.44, cxE = W * 0.5, cyE = H * 0.5;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const ex = (x + 0.5 - cxE) / rxE, ey = (y + 0.5 - cyE) / ryE;
+      if (x < mg || y < mg || x >= W - mg || y >= H - mg || ex * ex + ey * ey > 1) edge.push(y * W + x);
+    }
+    let lo = edge[0], hi = edge[0];
+    edge.forEach(i => { if (pL[i] < pL[lo]) lo = i; if (pL[i] > pL[hi]) hi = i; });
+    let C = [[pL[lo], pA[lo], pB[lo]]];
+    if (labDist(hi, C[0]) > 8) C.push([pL[hi], pA[hi], pB[hi]]);
+    while (C.length < 4) {
+      let farI = -1, farD = 0;
+      for (let e = 0; e < edge.length; e++) {
+        const i = edge[e]; let md = 1e9;
+        for (let k = 0; k < C.length; k++) { const dd = labDist(i, C[k]); if (dd < md) md = dd; }
+        if (md > farD) { farD = md; farI = i; }
+      }
+      if (farI < 0 || farD < 12) break;
+      C.push([pL[farI], pA[farI], pB[farI]]);
+    }
+    const K = C.length;
+    let spread = new Array(K).fill(0), Crgb = C.map(() => [128, 128, 128]);
+    for (let it = 0; it < 6; it++) {
+      const sum = Array.from({ length: K }, () => [0, 0, 0, 0, 0, 0, 0, 0]);
+      edge.forEach(i => {
+        let bk = 0, bd = 1e9;
+        for (let k = 0; k < K; k++) { const dd = labDist(i, C[k]); if (dd < bd) { bd = dd; bk = k; } }
+        const q = sum[bk];
+        q[0] += pL[i]; q[1] += pA[i]; q[2] += pB[i]; q[3]++; q[4] += bd;
+        q[5] += d[i * 4]; q[6] += d[i * 4 + 1]; q[7] += d[i * 4 + 2];
+      });
+      C = C.map((c, k) => sum[k][3] ? [sum[k][0] / sum[k][3], sum[k][1] / sum[k][3], sum[k][2] / sum[k][3]] : c);
+      Crgb = Crgb.map((c, k) => sum[k][3] ? [sum[k][5] / sum[k][3], sum[k][6] / sum[k][3], sum[k][7] / sum[k][3]] : c);
+      spread = sum.map(q => q[3] ? q[4] / q[3] : 0);
+    }
+    const thr = spread.map(v => Math.max(11.5, Math.min(28, v * 2.85)));
+    // bounded white-balance gain inferred only when a bright near-neutral background cluster (tray / viewing box / overcast water) exists
+    let wb = [1, 1, 1];
+    {
+      let bestL = -1, bestRgb = null;
+      for (let k = 0; k < K; k++) {
+        const chroma = Math.hypot(C[k][1], C[k][2]);
+        if (C[k][0] >= 60 && chroma < 16 && C[k][0] > bestL) { bestL = C[k][0]; bestRgb = Crgb[k]; }
+      }
+      if (bestRgb) {
+        const avg = (bestRgb[0] + bestRgb[1] + bestRgb[2]) / 3;
+        if (avg > 40) wb = bestRgb.map(v => Math.max(0.84, Math.min(1.18, avg / Math.max(1, v))));
+      }
+    }
+    const isBgPix = (i, mult = 1) => {
+      for (let k = 0; k < K; k++) if (labDist(i, C[k]) <= thr[k] * mult) return true;
+      return false;
+    };
+    // mini-GrabCut in Lab space inside a user-marked frame: 2 foreground clusters (dorsal + belly) vs 2 background clusters (palm/rim/shadow) + gentle spatial prior
     const segBox = () => {
       const xa = Math.max(0, Math.floor(bx.x0)), xb = Math.min(W, Math.ceil(bx.x1)), ya = Math.max(0, Math.floor(bx.y0)), yb = Math.min(H, Math.ceil(bx.y1)), bw = xb - xa, bh = yb - ya;
       if (bw < 8 || bh < 8) return null;
       const xm = (xa + xb) / 2, ym = (ya + yb) / 2, rim = [], mid = [], px = [];
-      for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) { const i = y * W + x, ex = (x + 0.5 - xm) / (bw / 2), ey = (y + 0.5 - ym) / (bh / 2); px.push(i);
-        if (Math.abs(ex) > 0.86 || Math.abs(ey) > 0.92) rim.push(i); else if (ex * ex + ey * ey < 0.12) mid.push(i); }
-      const avg = (a) => { const c = [0, 0, 0]; a.forEach(i => { c[0] += d[i * 4]; c[1] += d[i * 4 + 1]; c[2] += d[i * 4 + 2]; }); return c.map(v => v / Math.max(1, a.length)); };
-      let F = avg(mid), B = avg(rim); if (Math.hypot(F[0] - B[0], F[1] - B[1], F[2] - B[2]) < 30) return null;
+      for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
+        const i = y * W + x, ex = (x + 0.5 - xm) / (bw / 2), ey = (y + 0.5 - ym) / (bh / 2);
+        px.push(i);
+        if (Math.abs(ex) > 0.86 || Math.abs(ey) > 0.92) rim.push(i);
+        else if (ex * ex + ey * ey < 0.16) mid.push(i);
+      }
+      if (mid.length < 4 || rim.length < 4) return null;
+      const twoSeeds = (arr) => {
+        let loI = arr[0], hiI = arr[0];
+        arr.forEach(i => { if (pL[i] < pL[loI]) loI = i; if (pL[i] > pL[hiI]) hiI = i; });
+        const s0 = [pL[loI], pA[loI], pB[loI]], s1 = [pL[hiI], pA[hiI], pB[hiI]];
+        return labDist2(s0, s1) > 10 ? [s0, s1] : [s0];
+      };
+      let F = twoSeeds(mid), B = twoSeeds(rim);
+      const minPair = Math.min(...F.flatMap(fc => B.map(bc => labDist2(fc, bc))));
+      const avgMid = mid.reduce((a, i) => [a[0] + pL[i], a[1] + pA[i], a[2] + pB[i]], [0, 0, 0]).map(v => v / mid.length);
+      const avgRim = rim.reduce((a, i) => [a[0] + pL[i], a[1] + pA[i], a[2] + pB[i]], [0, 0, 0]).map(v => v / rim.length);
+      if (Math.max(minPair, labDist2(avgMid, avgRim)) < 11) return null;
       const m2 = new Uint8Array(N);
-      for (let it = 0; it < 5; it++) { const sf = [0, 0, 0, 0], sb = [0, 0, 0, 0];
-        px.forEach(i => { const f = dist(i, F) < dist(i, B), q = f ? sf : sb; m2[i] = f ? 1 : 0; q[0] += d[i * 4]; q[1] += d[i * 4 + 1]; q[2] += d[i * 4 + 2]; q[3]++; });
-        if (sf[3]) F = sf.slice(0, 3).map(v => v / sf[3]); if (sb[3]) B = sb.slice(0, 3).map(v => v / sb[3]); }
+      let bRgb = [128, 128, 128];
+      for (let it = 0; it < 6; it++) {
+        const sf = F.map(() => [0, 0, 0, 0]), sb = B.map(() => [0, 0, 0, 0]), bgRgbSum = [0, 0, 0, 0];
+        px.forEach(i => {
+          const x = i % W, y = (i / W) | 0, ex = (x + 0.5 - xm) / (bw / 2), ey = (y + 0.5 - ym) / (bh / 2), r2 = ex * ex + ey * ey;
+          let df = 1e9, fi = 0; for (let k = 0; k < F.length; k++) { const dd = labDist(i, F[k]); if (dd < df) { df = dd; fi = k; } }
+          let db = 1e9, bi = 0; for (let k = 0; k < B.length; k++) { const dd = labDist(i, B[k]); if (dd < db) { db = dd; bi = k; } }
+          // soft spatial prior: outer rim favours background, core favours fish; strong Sobel edges slightly reinforce foreground
+          const prior = (Math.abs(ex) > 0.88 || Math.abs(ey) > 0.92) ? 3.5 : (r2 < 0.2 ? -2.2 : 0);
+          const isFg = (df + prior - Math.min(2.5, grad[i] * 0.06)) < db;
+          m2[i] = isFg ? 1 : 0;
+          const q = isFg ? sf[fi] : sb[bi];
+          q[0] += pL[i]; q[1] += pA[i]; q[2] += pB[i]; q[3]++;
+          if (!isFg) { bgRgbSum[0] += d[i * 4]; bgRgbSum[1] += d[i * 4 + 1]; bgRgbSum[2] += d[i * 4 + 2]; bgRgbSum[3]++; }
+        });
+        F = F.map((c, k) => sf[k][3] ? [sf[k][0] / sf[k][3], sf[k][1] / sf[k][3], sf[k][2] / sf[k][3]] : c);
+        B = B.map((c, k) => sb[k][3] ? [sb[k][0] / sb[k][3], sb[k][1] / sb[k][3], sb[k][2] / sb[k][3]] : c);
+        if (bgRgbSum[3]) bRgb = [bgRgbSum[0] / bgRgbSum[3], bgRgbSum[1] / bgRgbSum[3], bgRgbSum[2] / bgRgbSum[3]];
+      }
+      fillHoles(m2, xa, xb, ya, yb);
       // the patch of fish colour that holds the frame's centre
       const lab2 = new Uint8Array(N), st = []; let n = 0; const c0 = (Math.round(ym) * W + Math.round(xm)); let seed = -1;
       for (let rr = 0; rr < 6 && seed < 0; rr++) for (let dy = -rr; dy <= rr && seed < 0; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = c0 + dy * W + dx; if (i >= 0 && i < N && m2[i]) { seed = i; break; } }
@@ -217,19 +332,45 @@
       const ratio = len / dep, fill = n / (Math.PI / 4 * len * dep);
       if (ratio < 1.5 || ratio > 13 || fill < 0.55 || fill > 1.3 || len < 0.6 * Math.max(bw, bh)) return null;
       k = 0; const vm2 = (v0 + v1) / 2; px.forEach(i => { if (lab2[i]) { const u = us[k], v = vs[k]; k++; if (u >= u0 + len * 0.2 && u <= u0 + len * 0.8 && Math.abs(v - vm2) <= dep * 0.28) ci.push(i); } });
-      const col = findBodyCol(d, ci), fp = []; px.forEach(i => { if (lab2[i]) fp.push(i); });
-      return { ok: true, ratio, ...findPattern(us, vs, ls, n, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, [B], col), box: true, bySeg: true };
+      const col = findBodyCol(d, ci, wb), fp = []; px.forEach(i => { if (lab2[i]) fp.push(i); });
+      return { ok: true, ratio, ...findPattern(us, vs, ls, n, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, [bRgb], col), box: true, bySeg: true };
     };
-    let C = [lo, hi].map(i => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]), spread = [0, 0];
-    for (let it = 0; it < 6; it++) {
-      const sum = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];
-      edge.forEach(i => { const a = dist(i, C[0]), b = dist(i, C[1]), k = a <= b ? 0 : 1, q = sum[k]; q[0] += d[i * 4]; q[1] += d[i * 4 + 1]; q[2] += d[i * 4 + 2]; q[3]++; q[4] += Math.min(a, b); });
-      C = C.map((c, k) => sum[k][3] ? [sum[k][0] / sum[k][3], sum[k][1] / sum[k][3], sum[k][2] / sum[k][3]] : c);
-      spread = sum.map(q => q[3] ? q[4] / q[3] : 0);
+    // when the outline cannot be told apart inside a marked range, the range itself is taken for the fish: its long side over its short side, pattern from the oval inside it
+    const byBox = (r) => { if (!bx) return r;
+      const bw = bx.x1 - bx.x0, bh = bx.y1 - bx.y0, hz = bw >= bh, L2 = hz ? bw : bh, D2 = hz ? bh : bw, ratio = L2 / D2;
+      if (!(ratio >= 1.5 && ratio <= 13) || D2 < 3) return { ok: false, why: 'box', box: true };
+      const xm = (bx.x0 + bx.x1) / 2, ym = (bx.y0 + bx.y1) / 2; let us = [], vs = [], ls = [], ci = [];
+      const pick = (skipBg) => { us = []; vs = []; ls = []; ci = [];
+        for (let y = Math.max(0, Math.floor(bx.y0)); y < Math.min(H, Math.ceil(bx.y1)); y++) for (let x = Math.max(0, Math.floor(bx.x0)); x < Math.min(W, Math.ceil(bx.x1)); x++) {
+          const ex = (x + 0.5 - xm) / (bw / 2), ey = (y + 0.5 - ym) / (bh / 2); if (ex * ex + ey * ey > 1) continue;
+          const i = y * W + x; if (skipBg && isBgPix(i, 0.65)) continue;
+          us.push(hz ? x - xm : y - ym); vs.push(hz ? y - ym : x - xm); ls.push(lum(i));
+          if (ex * ex + ey * ey < 0.3) ci.push(i); } return us.length; };
+      const all = pick(false); if (pick(true) < all * 0.45) pick(false);   // keep the background colour out unless that leaves too little
+      const col = findBodyCol(d, ci, wb);
+      const seg = segBox(); if (seg) return seg;
+      // the oval alone cannot tell spots from a hand or a shine showing round the fish, so a spotted reading is not used here
+      const pt = findPattern(us, vs, ls, us.length, -L2 / 2, L2, -D2 / 2, D2); if (pt.pat === 'd') pt.pat = null;
+      return { ok: true, ratio, ...pt, col, tone: findTone(col), box: true, byBox: true }; };
+    // build initial foreground mask from K<=4 Lab border clusters + Sobel edge support on faint fins/flanks
+    const rawMask = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      let minRatio = 1e9;
+      for (let k = 0; k < K; k++) { const rr = labDist(i, C[k]) / thr[k]; if (rr < minRatio) minRatio = rr; }
+      if (minRatio > 1 || (minRatio > 0.74 && grad[i] > 26)) rawMask[i] = 1;
     }
-    const thr = spread.map(v => Math.max(30, v * 3)), mask = new Uint8Array(N);
-    for (let i = 0; i < N; i++) if (dist(i, C[0]) > thr[0] && dist(i, C[1]) > thr[1]) mask[i] = 1;
-    if (bx) for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; if (x < bx.x0 || x >= bx.x1 || y < bx.y0 || y >= bx.y1) mask[i] = 0; }
+    if (bx) for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; if (x < bx.x0 || x >= bx.x1 || y < bx.y0 || y >= bx.y1) rawMask[i] = 0; }
+    // light speckle & 1px bridge pruning (<3 of 8 neighbours) so shadow threads snap without thinning slender loaches
+    const mask = new Uint8Array(N);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      if (!rawMask[i]) continue;
+      const nb = rawMask[i - 1] + rawMask[i + 1] + rawMask[i - W] + rawMask[i + W]
+        + rawMask[i - W - 1] + rawMask[i - W + 1] + rawMask[i + W - 1] + rawMask[i + W + 1];
+      if (nb >= 3) mask[i] = 1;
+    }
+    // fill enclosed interior holes caused by wet-scale specular glints matching bright background clusters
+    fillHoles(mask, bx ? Math.max(0, Math.floor(bx.x0)) : 0, bx ? Math.min(W, Math.ceil(bx.x1)) : W, bx ? Math.max(0, Math.floor(bx.y0)) : 0, bx ? Math.min(H, Math.ceil(bx.y1)) : H);
     // the largest connected patch that is not background is taken for the fish
     const lab = new Int32Array(N), stack = new Int32Array(N); let best = 0, bestN = 0, cur = 0;
     for (let i0 = 0; i0 < N; i0++) { if (!mask[i0] || lab[i0]) continue; cur++; let sp = 0, n = 0; stack[sp++] = i0; lab[i0] = cur;
@@ -264,20 +405,24 @@
     for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W - mx, y = ((i / W) | 0) - my, u = x * fc + y * fs, v = -x * fs + y * fc; if (u < f0) f0 = u; if (u > f1) f1 = u; if (v < g0) g0 = v; if (v > g1) g1 = v; }
     const kx = CW / W, ky = CH / H, uc = (f0 + f1) / 2, vc = (g0 + g1) / 2, fx = X0 + (mx + 0.5 + uc * fc - vc * fs) * kx, fy = Y0 + (my + 0.5 + uc * fs + vc * fc) * ky, fw = ((f1 - f0) / 2 + 1.5) * kx, fh = ((g1 - g0) / 2 + 1.5) * ky;
     const fit = { x0: (fx - fw) / W0, y0: (fy - fh) / H0, x1: (fx + fw) / W0, y1: (fy + fh) / H0, ...(ta ? { a: ta } : {}) };
-    // body colour: the middle of the flank (head, tail and fin edges left out)
+    // body colour: the middle of the flank (head, tail and fin edges left out), gently white-balanced against neutral background
     const ci = [], vm2 = (v0 + v1) / 2; k = 0;
     for (let i = 0; i < N; i++) if (lab[i] === best) { const u = us[k], v = vs[k]; k++; if (u >= u0 + len * 0.2 && u <= u0 + len * 0.8 && Math.abs(v - vm2) <= dep * 0.28) ci.push(i); }
-    const col = findBodyCol(d, ci), fp = []; for (let i = 0; i < N; i++) if (lab[i] === best) fp.push(i);
-    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, C, col), box: !!bx, bb, fit };
+    const col = findBodyCol(d, ci, wb), fp = []; for (let i = 0; i < N; i++) if (lab[i] === best) fp.push(i);
+    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, Crgb, col), box: !!bx, bb, fit };
   }
   // body colour in three plain words. A photo gets one word, and only when the reading is clear (light and white balance differ a lot);
   // a drawing gets every word it could pass for, so an in-between species is never counted as a miss.
   // the ground colour of the flank: the lighter half of the pixels, so dark bars, stripes and dots do not darken the reading
-  function findBodyCol(d, idx) {
+  function findBodyCol(d, idx, wb = [1, 1, 1]) {
     if (idx.length < 20) return null;
     const lu = (i) => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11, med = idx.map(lu).sort((a, b) => a - b)[idx.length >> 1], c = [0, 0, 0, 0];
     idx.forEach(i => { if (lu(i) >= med) { c[0] += d[i * 4]; c[1] += d[i * 4 + 1]; c[2] += d[i * 4 + 2]; c[3]++; } });
-    return [Math.round(c[0] / c[3]), Math.round(c[1] / c[3]), Math.round(c[2] / c[3])];
+    return [
+      Math.min(255, Math.round((c[0] / c[3]) * wb[0])),
+      Math.min(255, Math.round((c[1] / c[3]) * wb[1])),
+      Math.min(255, Math.round((c[2] / c[3]) * wb[2]))
+    ];
   }
   function findHsl(c) {
     const [r, g, b] = c, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = r * 0.3 + g * 0.59 + b * 0.11, sat = mx ? (mx - mn) / mx : 0;
@@ -1237,5 +1382,5 @@
     document.getElementById('findModal')?.classList.add('open');
   }
 
-  Object.assign(SJ, { renderFind, initFind, openFindTab, tameoLoad, tameoSave, tameoDataOk, tameoObservedSet, buildTameoCafeText, buildTameoCardPng, applyTameoToTank, FIND_PAIRS, PROTECTED_LIST });
+  Object.assign(SJ, { renderFind, initFind, openFindTab, findAnalyze, tameoLoad, tameoSave, tameoDataOk, tameoObservedSet, buildTameoCafeText, buildTameoCardPng, applyTameoToTank, FIND_PAIRS, PROTECTED_LIST });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));
