@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bootAppInVm } from './helpers/runtime-harness.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { bootAppInVm, ROOT } from './helpers/runtime-harness.mjs';
 
 for (const lang of ['ko', 'en', 'ja']) {
   test(`Full app boots cleanly without runtime errors (${lang})`, () => {
     const { SJ, errors, rafQueue } = bootAppInVm({ lang });
     assert.deepEqual(errors, [], `Uncaught errors during ${lang} boot: ${JSON.stringify(errors)}`);
     assert.equal(SJ.state.lang, lang);
+    assert.equal(SJ.REAL_FX, false, 'Public visitors must have REAL_FX disabled by default');
     assert.ok(SJ.state.computed.netL > 0, 'Expected computed netL > 0 after boot');
     assert.ok(rafQueue.length > 0, 'Expected mainLoop scheduled via requestAnimationFrame');
     // Execute one animation frame safely
@@ -14,6 +17,40 @@ for (const lang of ['ko', 'en', 'ja']) {
     assert.deepEqual(errors, [], `Uncaught errors during animation frame (${lang})`);
   });
 }
+
+test('Developer-only photoreal mode (?real=1 / ?real=0) boots cleanly and all sprite files exist', () => {
+  const dev = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  assert.deepEqual(dev.errors, [], `Uncaught errors in ?real=1 boot: ${JSON.stringify(dev.errors)}`);
+  assert.equal(dev.SJ.REAL_FX, true, '?real=1 should activate REAL_FX');
+  assert.equal(dev.storage.getItem('aq_real_dev'), '1', '?real=1 should persist aq_real_dev=1');
+  dev.rafQueue[0](1016);
+  assert.deepEqual(dev.errors, [], 'Animation frame in ?real=1 should have zero errors');
+
+  const off = bootAppInVm({ lang: 'ko', search: '?real=0' });
+  assert.equal(off.SJ.REAL_FX, false, '?real=0 should disable REAL_FX');
+  assert.equal(off.storage.getItem('aq_real_dev'), null, '?real=0 should clear aq_real_dev');
+
+  // Verify every configured sprite file exists on disk and every key matches catalog IDs
+  const plantIds = new Set(dev.SJ.PLANTS.map(p => p.id));
+  const subIds = new Set(dev.SJ.SUBSTRATES.map(s => s.id));
+  for (const [id, cfg] of Object.entries(dev.SJ.REAL_PLANTS)) {
+    assert.ok(plantIds.has(id), `REAL_PLANTS key "${id}" must exist in PLANTS`);
+    for (const url of cfg.urls) {
+      assert.ok(fs.existsSync(path.join(ROOT, url)), `Missing plant sprite file: ${url}`);
+    }
+    if (cfg.tied) {
+      assert.ok(fs.existsSync(path.join(ROOT, cfg.tied)), `Missing tied plant sprite file: ${cfg.tied}`);
+    }
+  }
+  for (const [id, url] of Object.entries(dev.SJ.REAL_SUB)) {
+    assert.ok(subIds.has(id), `REAL_SUB key "${id}" must exist in SUBSTRATES`);
+    assert.ok(fs.existsSync(path.join(ROOT, url)), `Missing substrate sprite file: ${url}`);
+  }
+  for (const url of Object.values(dev.SJ.REAL_HARD)) {
+    assert.ok(fs.existsSync(path.join(ROOT, url)), `Missing hardscape sprite file: ${url}`);
+  }
+  assert.ok(fs.existsSync(path.join(ROOT, dev.SJ.REAL_BG)), `Missing bg sprite file: ${dev.SJ.REAL_BG}`);
+});
 
 test('Applying diverse recommended presets and running simulation actions produces zero errors', () => {
   const { SJ, errors } = bootAppInVm({ lang: 'ko' });

@@ -563,9 +563,16 @@
     if (sh === 'catfish' || sh === 'snakehead' || sh === 'arowana' || sh === 'goby' || sh === 'sleeper' || sh === 'gudgeon') return { amp: 0.05, k: 0.95, pow: 1.4, start: 0.2, beat: 0.8 };
     return { amp: 0.055, k: 0.85, pow: 2.2, start: 0.28, beat: 1.0 };   // ordinary fish: the back third does most of the work
   }
-  // ---- 🧪 photo-real experiment (open the site with ?real=1): AI-made photo sprites stand in for the drawn fish
-  // of the species that have one; the strip body-wave below makes them swim. Off by default — nothing else changes.
-  const REAL_FX = (() => { try { return new URLSearchParams(location.search).get('real') === '1'; } catch (_) { return false; } })();
+  // ---- 🧪 developer-only photo-real preview (?real=1 enables & persists in aq_real_dev; ?real=0 disables)
+  // Public visitors never see this unless they explicitly open ?real=1; zero extra images load when off.
+  const REAL_FX = (() => {
+    try {
+      const p = new URLSearchParams(location.search).get('real');
+      if (p === '1') { try { localStorage.setItem('aq_real_dev', '1'); } catch (_) {} return true; }
+      if (p === '0') { try { localStorage.removeItem('aq_real_dev'); } catch (_) {} return false; }
+      return localStorage.getItem('aq_real_dev') === '1';
+    } catch (_) { return false; }
+  })();
   // each photo is cut into 5 stacked layers (body, tail, dorsal, ventral, pectoral) so the fins can move on their own;
   // u/v are 0..1 across the photo, the fin lines are where each fin joins the body
   const REAL_GUPPY = {
@@ -576,14 +583,52 @@
   // otocinclus: one photo for both sexes; a calm fish, so its fins move less (amp)
   const REAL_OTO_CFG = { url: 'img/sprite/tr_otocinclus_fins.webp', tail: 0.19, mid: 0.6, dorsal: [[0.45, 0.37], [0.6, 0.29]], ventral: [[0.33, 0.8], [0.62, 0.86]], pect: [0.8, 0.75], dU: [0.42, 0.64], vU: [0.32, 0.64], amp: 0.7, pAmp: 0.35 };   // its pectoral lies along the belly: small beats only
   const REAL_SPRITES = { tr_guppy: REAL_GUPPY, tr_guppy_albino_red: REAL_GUPPY, tr_guppy_dumbo_red: REAL_GUPPY, tr_guppy_fancy: REAL_GUPPY, tr_otocinclus: { m: REAL_OTO_CFG, f: REAL_OTO_CFG } };
-  // the guppy set-up's plants, moss ball and black sand as photos too
+  // developer-only photo-real plants & substrates (loaded strictly when REAL_FX === true)
+  const REAL_MOSS = { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' };   // tied: ragged lower edge, for moss on wood
+  const REAL_JAVAFERN = { kind: 'rosette', count: 2, urls: ['img/sprite/pl_javafern_real.png'], hScale: 0.96, sway: 0.028, sink: 0.13 };
+  const REAL_ANUBIAS = { kind: 'rosette', count: 2, urls: ['img/sprite/pl_anubias_real.png'], hScale: 0.88, sway: 0.016, sink: 0.15 };
+  const REAL_VALLIS = { kind: 'stem', urls: ['img/sprite/pl_vallisneria_real.png'], sink: 0.08 };
+  const REAL_ROTALA = { kind: 'stem', urls: ['img/sprite/pl_rotala_real.png'], sink: 0.02 };
+  const REAL_CRYPTO = { kind: 'rosette', count: 2, urls: ['img/sprite/pl_crypto_real.png'], hScale: 0.9, sway: 0.025, sink: 0.03 };
+  const REAL_SWORD = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sword_real.png'], hScale: 1.0, sway: 0.022, sink: 0.03 };
+  const REAL_SAG = { kind: 'rosette', count: 2, urls: ['img/sprite/pl_sagittaria_real.png'], hScale: 0.88, sway: 0.03, sink: 0.03 };
+  const REAL_CARPET = { kind: 'carpet', urls: ['img/sprite/pl_montecarlo_real.png'], hScale: 0.72 };
   const REAL_PLANTS = {
-    pl_moss: { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' },   // tied: ragged lower edge, for moss on wood
+    pl_moss: REAL_MOSS,
+    pl_christmas_moss: REAL_MOSS,
+    pl_weeping_moss: REAL_MOSS,
     pl_hornwort: { kind: 'stem', urls: ['img/sprite/pl_hornwort_a_real.webp', 'img/sprite/pl_hornwort_b_real.webp'] },
-    pl_salvinia: { kind: 'float', urls: ['img/sprite/pl_salvinia_real.webp'], pad: 0.2 }
+    pl_salvinia: { kind: 'float', urls: ['img/sprite/pl_salvinia_real.webp'], pad: 0.2 },
+    pl_frogbit: { kind: 'float', urls: ['img/sprite/pl_frogbit_real.png'], pad: 0.16 },
+    pl_javafern: REAL_JAVAFERN,
+    pl_javafern_narrow: { ...REAL_JAVAFERN, hScale: 0.92 },
+    pl_anubias: REAL_ANUBIAS,
+    pl_anubias_barteri: { ...REAL_ANUBIAS, count: 1, hScale: 0.96 },
+    pl_anubias_petite: { ...REAL_ANUBIAS, hScale: 0.78 },
+    pl_anubias_coffeefolia: { ...REAL_ANUBIAS, count: 1, hScale: 0.9 },
+    pl_vallisneria: REAL_VALLIS,
+    pl_vallisneria_spiralis: REAL_VALLIS,
+    pl_crypto: REAL_CRYPTO,
+    pl_crypto_parva: { ...REAL_CRYPTO, hScale: 0.76 },
+    pl_sword: REAL_SWORD,
+    pl_echinodorus_ozelot: { ...REAL_SWORD, hScale: 0.95 },
+    pl_sagittaria: REAL_SAG,
+    pl_dwarf_sag: { ...REAL_SAG, hScale: 0.82 },
+    pl_bolbitis: { kind: 'rosette', count: 2, urls: ['img/sprite/pl_bolbitis_real.png'], hScale: 0.96, sway: 0.034, sink: 0.14 },
+    pl_rotala: REAL_ROTALA,
+    pl_rotala_hra: REAL_ROTALA,
+    pl_rotala_rotundifolia: REAL_ROTALA,
+    pl_monte: REAL_CARPET,
+    pl_cuba: { ...REAL_CARPET, hScale: 0.66 },
+    pl_glosso: { ...REAL_CARPET, hScale: 0.68 }
   };
   const REAL_HARD = { dc_moss_ball: 'img/sprite/dc_moss_ball_real.webp' };
-  const REAL_SUB = { black_sand: 'img/sprite/sub_black_sand_real.webp' };
+  const REAL_SUB = {
+    black_sand: 'img/sprite/sub_black_sand_real.webp',
+    river_sand: 'img/sprite/sub_river_sand_real.png',
+    aqua_soil: 'img/sprite/sub_aqua_soil_real.png',
+    adsorp_soil: 'img/sprite/sub_aqua_soil_real.png'
+  };
   const REAL_BG = 'img/sprite/bg_water_real.webp';
   // the stone and wood pictures come with a heavy near-black outline: its pixels take the colour of the body just inside them, a little darker,
   // so each piece keeps a soft edge in its own colour. Worked out once per picture; the picture is used as it is if it cannot be read
@@ -674,7 +719,8 @@
         }
         ctx.save();
         if (flipS) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
-        rows(im, x - ww / 2, base - hh + hh * 0.01, ww, hh, 40, (f) => {
+        const sinkY = hh * (P.sink ?? 0.01);
+        rows(im, x - ww / 2, base - hh + sinkY, ww, hh, 40, (f) => {
           const up = Math.pow(1 - f, 1.6);   // 1 at the tip … 0 at the root
           return up * hh * (0.05 * (1 + 2 * flow) * Math.sin(time * (1.1 + flow) + ph - (1 - f) * 1.3) + bias * 0.5);
         });
@@ -709,14 +755,69 @@
         return true;
       }
       rows(im, -dw / 2, base - dh * 0.97, dw, dh, 16, (f) => Math.pow(1 - f, 2) * dh * (0.06 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph) + bias * 0.4));
+    } else if (P.kind === 'rosette') {
+      const im = ims[0], asp = im.naturalWidth / im.naturalHeight;
+      const n = P.count || 1;
+      const attach = SJ.PLANT_ATTACH;
+      const attachY = attach ? (() => {
+        const Pp = attach.prof;
+        if (!Pp || !Pp.length) return 0;
+        const mid = Pp[Math.floor(Pp.length / 2)];
+        return mid ? mid[1] : 0;
+      })() : 0;
+      for (let i = 0; i < n; i++) {
+        const sc = n === 1 ? 1 : (0.78 + rnd() * 0.24);
+        let hh = H * (P.hScale || 0.96) * sc, ww = hh * asp;
+        if (ww > w * 1.25) { ww = w * 1.25; hh = ww / asp; }
+        const ox = n === 1 ? 0 : (i - (n - 1) / 2) * w * 0.28 + (rnd() - 0.5) * w * 0.06;
+        const flipR = (i > 0 && rnd() < 0.7) || (n === 1 && rnd() < 0.45);
+        const ph = rnd() * 6;
+        const sinkFrac = P.sink ?? (attach ? 0.06 : 0.02);
+        const yBot = base + attachY + hh * (attach ? Math.max(sinkFrac, 0.06) : sinkFrac);
+        ctx.save();
+        if (flipR) { ctx.translate(ox, 0); ctx.scale(-1, 1); ctx.translate(-ox, 0); }
+        rows(im, ox - ww / 2, yBot - hh, ww, hh, 24, (f) => {
+          const up = Math.pow(1 - f, 1.8);
+          return up * hh * ((P.sway ?? 0.032) * (1 + 2 * flow) * Math.sin(time * (1.0 + flow * 0.8) + ph - (1 - f) * 1.1) + bias * 0.35);
+        });
+        ctx.restore();
+      }
+    } else if (P.kind === 'carpet') {
+      const im = ims[0], asp = im.naturalWidth / im.naturalHeight;
+      const n = Math.max(1, Math.min(3, Math.round(w / Math.max(24, H * asp * 0.85))));
+      for (let i = 0; i < n; i++) {
+        let dh = H * (P.hScale || 0.72) * (0.88 + rnd() * 0.24), dw = dh * asp;
+        if (n === 1 && dw < w * 0.95) { dw = w * 0.98; dh = dw / asp; }
+        const ox = n === 1 ? 0 : (i - (n - 1) / 2) * (w / n) * 0.78;
+        const ph = rnd() * 6;
+        ctx.save();
+        if (i % 2 === 1) { ctx.translate(ox, 0); ctx.scale(-1, 1); ctx.translate(-ox, 0); }
+        rows(im, ox - dw / 2, base - dh * 0.95, dw, dh, 14, (f) => Math.pow(1 - f, 2) * dh * (0.03 * (1 + 2 * flow) * Math.sin(time * 1.2 + ph) + bias * 0.25));
+        ctx.restore();
+      }
     } else {
       const im = ims[0], dw = w * 1.05, dh = dw * im.naturalHeight / im.naturalWidth, ph = rnd() * 6;
-      const top = -h * 0.2 - dh * P.pad + Math.sin(time * 1.2 + ph) * dh * 0.012;
+      const top = -h * 0.2 - dh * (P.pad ?? 0.2) + Math.sin(time * 1.2 + ph) * dh * 0.012;
       rows(im, -dw / 2, top, dw, dh, 24, (f) => { const r = Math.max(0, (f - 0.3) / 0.7); return r * dw * (0.03 * Math.sin(time * 0.9 + ph + f * 2) + bias * 0.12); });
     }
     return true;
   }
-  if (REAL_FX) setTimeout(() => { try { showToast(L('🧪 실사 실험 모드 — 붉은 구피·오토싱, 모스·붕어마름·살비니아·마리모, 흑사, 수조 배경이 실사 이미지로 보여요 (추천 세팅 \'구피 세팅\')', '🧪 Photo-real experiment — red guppies, otocinclus, moss, hornwort, salvinia, marimo, black sand and the water backdrop are photo-real (try the guppy preset)', '🧪 実写化の実験モード — 赤いグッピー・オトシン、モス・マツモ・サルビニア・マリモ、ブラックサンド、水槽の背景が実写風です（グッピーのおすすめ水槽で）'), 'ok'); } catch (_) {} }, 4800);
+  if (REAL_FX && typeof document !== 'undefined') {
+    window.addEventListener('load', () => {
+      try {
+        const pill = document.createElement('div');
+        pill.id = 'devRealBadge';
+        pill.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:9990;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(15,23,42,.92);color:#e0f2fe;border:1px solid rgba(56,189,248,.55);font:700 12px/1.2 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(6px)';
+        const pCnt = Object.keys(REAL_PLANTS).length, sCnt = Object.keys(REAL_SUB).length;
+        pill.innerHTML = `<span>🧪 DEV 실사 (${L(`수초 ${pCnt} · 바닥재 ${sCnt}`, `${pCnt} plants · ${sCnt} substrates`, `水草${pCnt}・底床${sCnt}`)})</span><button type="button" style="border:1px solid rgba(148,163,184,.5);background:transparent;color:#fca5a5;border-radius:999px;padding:3px 8px;font:inherit;cursor:pointer">${L('끄기', 'Off', 'オフ')}</button>`;
+        pill.querySelector('button').addEventListener('click', () => {
+          try { localStorage.removeItem('aq_real_dev'); } catch (_) {}
+          const u = new URL(location.href); u.searchParams.delete('real'); location.href = u.toString();
+        });
+        document.body.appendChild(pill);
+      } catch (_) {}
+    });
+  }
   const _realImg = {};
   function realSprite(sp) {
     const set = REAL_FX && REAL_SPRITES[sp.id];
@@ -4945,6 +5046,6 @@
   }
 
   Object.assign(SJ, {
-    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_SUB, REAL_BG, realImg, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
+    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_PLANTS, REAL_HARD, REAL_SUB, REAL_BG, realImg, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));
