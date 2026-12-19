@@ -1,13 +1,11 @@
 {
-  "note": "Developer-only (?real=1) photoreal livestock queue (226 total species). Strictly dev-only until public launch.",
+  "note": "Developer-only (?real=1) photoreal livestock queue (226/226 completed). Strictly dev-only until public launch.",
   "completed": [
     "tr_guppy",
     "tr_guppy_albino_red",
     "tr_guppy_dumbo_red",
     "tr_guppy_fancy",
-    "tr_otocinclus"
-  ],
-  "phase1_presets_54": [
+    "tr_otocinclus",
     "wn_jp_medaka_youkihi",
     "tr_white_cloud",
     "tr_platy",
@@ -63,9 +61,7 @@
     "tr_zebra_danio",
     "tt_common_musk",
     "tt_razorback",
-    "tt_terrapin"
-  ],
-  "phase2_tropical_inverts_herps": [
+    "tt_terrapin",
     "tr_rummynose",
     "tr_ember",
     "tr_silver_arowana",
@@ -166,9 +162,7 @@
     "tr_discus_blue",
     "tt_map_turtle",
     "tt_pink_belly",
-    "tt_softshell"
-  ],
-  "phase3_natives": [
+    "tt_softshell",
     "kr_dark_chub",
     "kr_shiri",
     "kr_loach",
@@ -233,5 +227,8 @@
     "wn_us_bluenose_shiner",
     "wn_us_golden_topminnow",
     "wn_us_okefenokee_pygmy"
-  ]
+  ],
+  "phase1_presets_54": [],
+  "phase2_tropical_inverts_herps": [],
+  "phase3_natives": []
 }

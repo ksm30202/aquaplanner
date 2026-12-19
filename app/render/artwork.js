@@ -584,6 +584,11 @@
   const REAL_OTO_CFG = { url: 'img/sprite/tr_otocinclus_fins.webp', scale: 0.96, tail: 0.19, mid: 0.6, dorsal: [[0.45, 0.37], [0.6, 0.29]], ventral: [[0.33, 0.8], [0.62, 0.86]], pect: [0.8, 0.75], dU: [0.42, 0.64], vU: [0.32, 0.64], amp: 0.7, pAmp: 0.35 };   // its pectoral lies along the belly: small beats only
   // single-frame right-facing side-profile photoreal animal sprite helper (strictly dev-only ?real=1)
   const rf = (file, opts = {}) => { const cfg = { url: `img/sprite/fish/${file}`, single: true, ...opts }; return { m: cfg, f: cfg }; };
+  const REAL_FISH_SCALE = {
+    tr_angelfish: { scale: 1.0 }, tr_altum_angel: { scale: 0.96 },
+    tr_discus: { scale: 1.02 }, tr_discus_blue: { scale: 1.02 },
+    tr_kuhli: { scale: 1.15 }, sh_kr_mussel: { scale: 0.92 }
+  };
   const REAL_SPRITES = {
     tr_guppy: REAL_GUPPY,
     tr_guppy_albino_red: REAL_GUPPY,
@@ -591,6 +596,10 @@
     tr_guppy_fancy: REAL_GUPPY,
     tr_otocinclus: { m: REAL_OTO_CFG, f: REAL_OTO_CFG }
   };
+  // register all 221 remaining catalog species with single-frame photoreal WebP cutouts (strictly dev-only ?real=1)
+  SPECIES.forEach(sp => {
+    if (!REAL_SPRITES[sp.id]) REAL_SPRITES[sp.id] = rf(`${sp.id}_real.webp`, REAL_FISH_SCALE[sp.id] || {});
+  });
   // developer-only photo-real plants & substrates (loaded strictly when REAL_FX === true)
   const REAL_MOSS = { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' };   // tied: ragged lower edge, for moss on wood
   const REAL_JAVAFERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_real.webp'], hScale: 0.94, sway: 0.028, sink: 0.06, upright: 0.78, rootTrim: { ySide: 0.86, yMid: 0.80, fade: 0.08 } };

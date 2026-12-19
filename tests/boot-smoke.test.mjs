@@ -47,9 +47,24 @@ test('Developer-only photoreal mode (?real=1 / ?real=0) boots cleanly and all sp
     assert.ok(fs.existsSync(path.join(ROOT, url)), `Missing substrate sprite file: ${url}`);
   }
   const hardIds = new Set(dev.SJ.HARDSCAPES.map(h => h.id));
+  const speciesIds = new Set(dev.SJ.SPECIES.map(s => s.id));
   assert.equal(Object.keys(dev.SJ.REAL_SUB).length, 7, 'All 7 non-bare substrates should be covered in REAL_SUB');
   assert.equal(Object.keys(dev.SJ.REAL_PLANTS).length, dev.SJ.PLANTS.length, 'All 81 plants should be covered in REAL_PLANTS');
   assert.equal(Object.keys(dev.SJ.REAL_HARD).length, dev.SJ.HARDSCAPES.length, 'All 39 hardscapes should be covered in REAL_HARD');
+  assert.equal(Object.keys(dev.SJ.REAL_SPRITES).length, dev.SJ.SPECIES.length, 'All 226 livestock species should be covered in REAL_SPRITES');
+  for (const [id, entry] of Object.entries(dev.SJ.REAL_SPRITES)) {
+    assert.ok(speciesIds.has(id), `REAL_SPRITES key "${id}" must exist in SPECIES`);
+    for (const side of [entry.m, entry.f]) {
+      assert.ok(side?.url?.endsWith('.webp'), `Livestock sprite must be WebP: ${id}`);
+      const fp = path.join(ROOT, side.url);
+      assert.ok(fs.existsSync(fp), `Missing livestock sprite file: ${side.url}`);
+      const hdr = Buffer.alloc(12);
+      const fd = fs.openSync(fp, 'r'); fs.readSync(fd, hdr, 0, 12, 0); fs.closeSync(fd);
+      assert.equal(hdr.subarray(0, 4).toString('ascii'), 'RIFF', `Invalid WebP RIFF header: ${side.url}`);
+      assert.equal(hdr.subarray(8, 12).toString('ascii'), 'WEBP', `Invalid WebP magic: ${side.url}`);
+    }
+  }
+  assert.equal(off.SJ.drawRealThumb({}, 'fish', 'kr_shiri', 144, 114), false, 'Public mode must not draw photoreal fish thumbs');
   for (const [id, entry] of Object.entries(dev.SJ.REAL_HARD)) {
     assert.ok(hardIds.has(id), `REAL_HARD key "${id}" must exist in HARDSCAPES`);
     const url = typeof entry === 'string' ? entry : entry.url;
