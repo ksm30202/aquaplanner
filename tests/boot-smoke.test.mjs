@@ -648,5 +648,22 @@ test('User-audit fixes (r287): cooler preset reset & summary, preset keyword sea
   const css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
   assert.ok(css.includes(':root[data-theme="light"] .rc-card'), 'confirmReplace dialog should support light theme');
 
-  assert.deepEqual(errors, [], `Unexpected errors in r287 test: ${JSON.stringify(errors)}`);
+  // 6. r288 polish: realistic compressor chiller budget, shareSummary cooler line, EN °F/gal in buildSummaryText
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.coolerId = 'chiller_comp';
+  SJ.recalcAndRenderAll(true);
+  const bg = SJ.buyListGroups();
+  const budWith = SJ.buyBudgetRange(bg, new Set());
+  const budNoChiller = SJ.buyBudgetRange(bg, new Set(['gear:chiller_comp']));
+  assert.ok(budWith.krwLo - budNoChiller.krwLo >= 300000, 'Compressor chiller should add realistic KRW budget (>=300k)');
+  SJ.openImportModal(SJ.buildSharePayload());
+  assert.ok(doc.getElementById('shareBody').innerHTML.includes('❄️'), 'Share preview should display active cooler');
+  const enApp = bootAppInVm({ lang: 'en' });
+  enApp.SJ.applySetupPreset('planted_iwagumi', true);
+  enApp.SJ.state.coolerId = 'fan_cross';
+  enApp.SJ.recalcAndRenderAll(true);
+  const enSum = enApp.SJ.buildSummaryText();
+  assert.ok(enSum.includes('°F') && enSum.includes('gal'), 'EN summary text should use °F and gal');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r287/r288 test: ${JSON.stringify(errors)}`);
 });

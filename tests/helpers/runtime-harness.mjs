@@ -217,6 +217,7 @@ export function bootAppInVm({ lang = 'ko', search = '', hash = '', protocol = 'h
     confirm: () => true,
     alert: () => {},
     Image: class { constructor() { this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; } },
+    Path2D: class { moveTo() {} lineTo() {} bezierCurveTo() {} quadraticCurveTo() {} arc() {} ellipse() {} rect() {} roundRect() {} closePath() {} addPath() {} },
     Event: class { constructor(type) { this.type = type; } },
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
     IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },

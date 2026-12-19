@@ -1442,14 +1442,14 @@
     const hc = heatCalc();
 
     return [
-      `${L('수조', 'Tank', '水槽')}: ${dims.w} × ${dims.d} × ${dims.h} cm (${L('실수량', 'net', '実水量')} ${c.netL}L)`,
-      (() => { const sc = substrateCalc(); return `${L('바닥재', 'Substrate', '底床')}: ${loc(sub.name)} (${state.substrateSlopeCm ? `${L('앞', 'front', '前')} ${sc ? Math.round(sc.front * 10) / 10 : ''}~${L('뒤', 'back', '奥')} ${sc ? Math.round(sc.back * 10) / 10 : ''}` : state.substrateDepthCm}cm)${sc ? ` · ${L('필요량', 'need', '必要量')} ${Math.round(sc.needL * 10) / 10}L ≈ ${Math.round(sc.kg * 10) / 10}kg${sc.plan ? ` (${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')})` : ''}` : ''}`; })(),
+      `${L('수조', 'Tank', '水槽')}: ${dims.w} × ${dims.d} × ${dims.h} cm (${L('실수량', 'net', '実水量')} ${fmtVol(c.netL)})`,
+      (() => { const sc = substrateCalc(); return `${L('바닥재', 'Substrate', '底床')}: ${loc(sub.name)} (${state.substrateSlopeCm ? `${L('앞', 'front', '前')} ${sc ? Math.round(sc.front * 10) / 10 : ''}~${L('뒤', 'back', '奥')} ${sc ? Math.round(sc.back * 10) / 10 : ''}` : state.substrateDepthCm}cm)${sc ? ` · ${L('필요량', 'need', '必要量')} ${Math.round(sc.needL * 10) / 10}L ≈ ${fmtKg(sc.kg)}${sc.plan ? ` (${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')})` : ''}` : ''}`; })(),
       `${L('여과기', 'Filter', 'ろ過')}: ${filterNames} (${c.totalFlowLph}L/h · ${c.turnover}${L('회/h', 'x/h', '回/h')})`,
-      `${L('히터', 'Heater', 'ヒーター')}: ${loc(getHeater().name)}${getHeater().watts ? ` · ${hc.watts}W` : ''} (${L('실내', 'room', '室温')} ${roomTempC()}°C)`,
-      cooler.id !== 'none' ? `${L('냉각팬·쿨러', 'Cooler', '冷却')}: ${loc(cooler.name)} (−${hc.coolDrop ?? cooler.dropC}°C · ${cooler.watts}W · ${L('예상 증발', 'evap', '蒸発')} ~${hc.evapLPerDay ?? 0}L/${L('일', 'day', '日')})` : '',
+      `${L('히터', 'Heater', 'ヒーター')}: ${loc(getHeater().name)}${getHeater().watts ? ` · ${hc.watts}W` : ''} (${L('실내', 'room', '室温')} ${fmtTemp(roomTempC())})`,
+      cooler.id !== 'none' ? `${L('냉각팬·쿨러', 'Cooler', '冷却')}: ${loc(cooler.name)} (${state.lang === 'en' ? `−${((hc.coolDrop ?? cooler.dropC) * 1.8).toFixed(1)}°F` : `−${hc.coolDrop ?? cooler.dropC}°C`} · ${cooler.watts}W · ${L('예상 증발', 'evap', '蒸発')} ~${fmtVol(hc.evapLPerDay ?? 0)}/${L('일', 'day', '日')})` : '',
       `${L('조명', 'Light', '照明')}: ${loc(getLight().name)}`,
       `${L('기포기', 'Air', 'エア')}: ${loc(getAirPump().name)}`,
-      `${L('수질', 'Water', '水質')}: ${c.temp}°C · pH ${c.ph} · GH ${c.gh} · DO ${c.dissolvedO2}mg/L`,
+      `${L('수질', 'Water', '水質')}: ${fmtTemp(c.temp)} · pH ${c.ph} · GH ${c.gh} · DO ${c.dissolvedO2}mg/L`,
       LINE,
       `⚡ ${L('전기세', 'Electricity', '電気代')}`,
       `${L('현재 소비전력', 'Current draw', '現在の消費電力')}: ${c.totalWatts}W`,

@@ -54,7 +54,9 @@
     const cw = clampNum(o.customW, 15, 250, 0), cd = clampNum(o.customD, 15, 120, 0), ch = clampNum(o.customH, 15, 120, 0);
     const dims = (preset && preset.id !== 'custom') ? `${preset.w}×${preset.d}×${preset.h}cm` : (cw && cd && ch ? `${Math.round(cw)}×${Math.round(cd)}×${Math.round(ch)}cm` : '');
     const pLen = Array.isArray(o.p) ? o.p.length : 0, hLen = Array.isArray(o.h) ? o.h.length : 0;
-    return `${dims ? `📏 ${dims}<br>` : ''}🌿 ${L(`수초 ${pLen}포기`, `${pLen} plants`, `水草 ${pLen}株`)} · 🪨 ${L(`구조물 ${hLen}개`, `${hLen} decor`, `素材 ${hLen}個`)}<br>🐟 ${L(`생물 ${nFish}마리`, `${nFish} animals`, `生体 ${nFish}匹`)}${names ? ` <small>(${names}${fish.length > 4 ? '…' : ''})</small>` : ''}`;
+    const coolerObj = o.coolerId && o.coolerId !== 'none' ? (SJ.COOLERS || []).find(x => x.id === o.coolerId) : null;
+    const coolerLine = coolerObj ? ` · ❄️ ${loc(coolerObj.name).split(' (')[0].split('（')[0]}` : '';
+    return `${dims ? `📏 ${dims}${coolerLine}<br>` : ''}🌿 ${L(`수초 ${pLen}포기`, `${pLen} plants`, `水草 ${pLen}株`)} · 🪨 ${L(`구조물 ${hLen}개`, `${hLen} decor`, `素材 ${hLen}個`)}<br>🐟 ${L(`생물 ${nFish}마리`, `${nFish} animals`, `生体 ${nFish}匹`)}${names ? ` <small>(${names}${fish.length > 4 ? '…' : ''})</small>` : ''}`;
   }
   function applySharePayload(o) {
     if (!o || typeof o !== 'object') return;
@@ -331,7 +333,13 @@
           else if (ck.startsWith('filter_')) add(10000, 32000);
           else if (ck === 'light') add(20000, 75000);
           else if (ck === 'co2') add(r.id === 'co2_diy' ? 18000 : 95000, r.id === 'co2_diy' ? 35000 : 185000);
-          else if (ck === 'heater' || ck === 'chiller') add(15000, 35000);
+          else if (ck === 'heater') add(15000, 35000);
+          else if (ck === 'chiller') {
+            if (r.id === 'chiller_comp') add(320000, 550000);
+            else if (r.id === 'chiller_mini' || r.id === 'chiller_18') add(70000, 140000);
+            else if (r.id === 'fan_cross') add(25000, 55000);
+            else add(15000, 32000);
+          }
           else if (ck === 'bask') add(25000, 55000);
           else add(12000, 28000);
         } else if (g.k === 'hardscape') {
