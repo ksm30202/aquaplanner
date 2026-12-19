@@ -1342,3 +1342,79 @@ test('Photoreal lively motion (r303): single-frame fish, non-swimming creatures,
   }
   assert.deepEqual(errors, [], `Unexpected errors in r303 motion test: ${JSON.stringify(errors)}`);
 });
+
+test('Smooth organic swimming & Betta ventral-fin motion (r304): curved steering inertia and multi-zone longFin animation', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  win.Image = class MockLoadedImage {
+    constructor() { this.complete = true; this.naturalWidth = 480; this.naturalHeight = 360; }
+    set src(v) { this._src = v; }
+    get src() { return this._src || ''; }
+  };
+
+  // 1. Long-fin metadata is attached to Betta, Angelfish, Gourami, Goldfish & single-frame Guppies
+  for (const id of ['tr_betta', 'tr_betta_plakat', 'tr_angelfish', 'tr_pearl_gourami', 'tr_ryukin', 'tr_guppy_cobra']) {
+    const cfg = SJ.REAL_SPRITES[id]?.m;
+    assert.ok(cfg && cfg.single && cfg.longFin, `${id} should define single-frame longFin fin-wave config`);
+    assert.ok(cfg.longFin.vBot > cfg.longFin.vTop && cfg.longFin.pelvicU > cfg.longFin.uTail, `${id} longFin bands must be well-ordered`);
+  }
+
+  // 2. Betta drawSwimming renders multi-zone animated dorsal + ventral/pelvic fin strips that visibly shift across phases
+  const betta = SJ.SPECIES.find(s => s.id === 'tr_betta');
+  const captureDrawCalls = (phase) => {
+    const calls = [];
+    const origCreate = win.document.createElement.bind(win.document);
+    win.document.createElement = (tag) => {
+      const el = origCreate(tag);
+      if (tag === 'canvas') {
+        const origGet = el.getContext.bind(el);
+        el.getContext = (type, opts) => {
+          const c = origGet(type, opts);
+          const origDraw = c.drawImage.bind(c);
+          c.drawImage = (...args) => {
+            if (args.length >= 9) calls.push(args.slice(1, 9).map(n => Math.round(n * 100) / 100));
+            return origDraw(...args);
+          };
+          return c;
+        };
+      }
+      return el;
+    };
+    try {
+      const host = origCreate('canvas').getContext('2d');
+      host.getTransform = () => ({ a: 1, b: 0 });
+      SJ.drawSwimming(host, { sp: betta, key: 'tr_betta#0', phase, _sn: 0.7, _bend: 0 }, betta, 80, SJ.swimStyle(betta), null);
+    } finally {
+      win.document.createElement = origCreate;
+    }
+    return calls;
+  };
+  const callsA = captureDrawCalls(0.4);
+  const callsB = captureDrawCalls(2.6);
+  // 20 columns: ~7 tail strips + ~13 body cols * (1 torso + 6 dorsal + 8 ventral) = ~200+ sub-strips
+  assert.ok(callsA.length > 120, `Betta longFin should draw multi-band dorsal + ventral/pelvic strips (got ${callsA.length})`);
+  // Specifically check lower ventral/pelvic fin zone (sy >= 360 * 0.59 = 212) shifts horizontally between phases
+  const ventralA = callsA.filter(c => c[1] >= 212 && c[0] >= 480 * 0.58).map(c => c[4]);
+  const ventralB = callsB.filter(c => c[1] >= 212 && c[0] >= 480 * 0.58).map(c => c[4]);
+  assert.ok(ventralA.length >= 16, `Betta should emit dedicated ventral/pelvic fin strips (got ${ventralA.length})`);
+  assert.notDeepEqual(ventralA, ventralB, 'Betta ventral/pelvic fins must visibly wave between swim phases');
+
+  // 3. Organic curved steering AI: over 120 frames fish smoothly curve (non-constant angle & angular velocity) with zero NaN/OOB
+  SJ.applySetupPreset('beginner', true);
+  const pelagic = SJ.state.entities.filter(e => !e.habit);
+  assert.ok(pelagic.length > 0, 'Beginner preset should have pelagic fish');
+  const sample = pelagic[0];
+  const angles = [];
+  for (let i = 0; i < 120; i++) {
+    SJ.updateEntities(1);
+    angles.push(sample.angle);
+    for (const e of SJ.state.entities) {
+      assert.ok(Number.isFinite(e.nx) && Number.isFinite(e.ny) && Number.isFinite(e.angle), `Entity ${e.key} must remain finite`);
+      assert.ok(e.nx >= 0.01 && e.nx <= 0.99 && e.ny >= 0.01 && e.ny <= 0.99, `Entity ${e.key} must stay in tank bounds`);
+    }
+  }
+  const uniqueRoundedAngles = new Set(angles.map(a => Math.round(a * 1000))).size;
+  assert.ok(uniqueRoundedAngles >= 20, `Curved steering should smoothly vary heading continuously (got ${uniqueRoundedAngles} distinct angles over 120 frames)`);
+  assert.ok(Number.isFinite(sample.angV), 'Pelagic fish should track finite angular velocity angV');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r304 test: ${JSON.stringify(errors)}`);
+});

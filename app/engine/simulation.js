@@ -916,11 +916,29 @@
     const d = Math.hypot(dx, dy);
     // turn to cling onto the glass a little before touching it, so the body never pokes through
     if ((ent.tSurface === 'wallL' || ent.tSurface === 'wallR') && d < 0.07 && ent.mode !== 'crawl') ent.surface = ent.tSurface;
-    const st = speed * dt;
-    if (d <= st || d < 0.0015) { ent.nx = ent.tx; ent.ny = ent.ty; return true; }
-    ent.nx += (dx / d) * st;
-    ent.ny += (dy / d) * st;
-    if (Math.abs(dx) > 0.0015) ent.facing = dx > 0 ? 1 : -1;
+    const freeSwim = ent.surface === 'swim' && !ent.onRamp && ent.habit !== 'snail' && ent.tSurface !== 'wallL' && ent.tSurface !== 'wallR';
+    const ease = freeSwim && d < 0.05 ? (0.52 + 0.48 * (d / 0.05)) : 1;
+    const st = speed * ease * dt;
+    if (d <= st || d < 0.0015) {
+      ent.nx = ent.tx; ent.ny = ent.ty;
+      if (ent.tilt) ent.tilt *= Math.max(0, 1 - 0.15 * dt);
+      return true;
+    }
+    const ux = dx / d, uy = dy / d;
+    let mx = ux * st, my = uy * st;
+    if (freeSwim && d > 0.018) {
+      // gentle curved glide perpendicular to the straight line so turtles, corydoras & swimming loaches arc naturally
+      const arc = Math.sin((ent.phase || 0) * 0.42 + (ent.nx + ent.ny) * 5) * 0.24 * Math.min(1, d / 0.06);
+      mx += -uy * st * arc;
+      my += ux * st * arc;
+      const pitch = Math.max(-0.34, Math.min(0.34, Math.atan2(my * 0.85, Math.abs(mx) + 0.00025)));
+      ent.tilt = (ent.tilt || 0) + (pitch - (ent.tilt || 0)) * Math.min(1, 0.09 * dt);
+    } else if (ent.tilt) {
+      ent.tilt *= Math.max(0, 1 - 0.14 * dt);
+    }
+    ent.nx = clampN(ent.nx + mx, 0.012, 0.988);
+    ent.ny = clampN(ent.ny + my, 0.02, 0.985);
+    if (Math.abs(mx) > 0.00025) ent.facing = mx > 0 ? 1 : -1;
     return false;
   }
 
@@ -1596,32 +1614,78 @@
 
       if (targetPellet) {
         const desired = Math.atan2(targetPellet.ny - ent.ny, targetPellet.nx - ent.nx);
-        ent.angle += Math.sin(desired - ent.angle) * 0.14 * dt;
+        const diff = Math.atan2(Math.sin(desired - ent.angle), Math.cos(desired - ent.angle));
+        ent.angV = (ent.angV || 0) + (Math.max(-0.12, Math.min(0.12, diff * 0.16)) - (ent.angV || 0)) * Math.min(1, 0.28 * dt);
+        ent.angle += ent.angV * dt;
         if (minDist < 0.025) {
           const idx = state.pellets.indexOf(targetPellet);
           if (idx >= 0) { state.pellets.splice(idx, 1); eatFood(ent); }
         }
       } else {
-        // wandering: glide straight on a heading, then turn to a new one with an eased curve (now and then right round)
+        // organic wandering: continuous dual-harmonic S-curves, smooth angular inertia, and anticipatory soft boundary arcs
         const gt = SJ.swimGait(sp);
-        if (ent.wP == null) { ent.wP = Math.random() * 50; ent.gv = 1; ent.gG = 1; ent.gT = 60 + Math.random() * 200; ent.hT = Math.cos(ent.angle) >= 0 ? 0 : Math.PI; ent.wT = Math.random() * 120; }
-        ent.wP += 0.016 * dt; ent.wT -= dt;
-        const newHeading = (flipP) => { const back = Math.random() < flipP, right = (Math.cos(ent.hT) >= 0) !== back;
-          const pitch = (Math.random() - 0.5) * (Math.random() < 0.3 ? 1.1 : 0.45) * gt.turn; ent.hT = right ? pitch : Math.PI - pitch; ent.wT = (70 + Math.random() * 230) / gt.turn; };
-        if (ent.wT <= 0) newHeading(0.22);
-        { const c = Math.cos(ent.hT), sn = Math.sin(ent.hT), top = surfNy() + 0.08, bot = floorNy - terrainNy(ent.nx) - 0.06;   // ahead of the glass, the surface, the ground: pick a heading that leads away
-          if ((ent.nx < 0.17 && c < 0) || (ent.nx > 0.83 && c > 0)) newHeading(1);
-          if ((ent.ny < top + 0.05 && sn < 0.05) || (ent.ny > bot - 0.05 && sn > -0.05)) { const dn = ent.ny < top + 0.05 ? 1 : -1, p = dn * (0.12 + Math.random() * 0.3); ent.hT = Math.cos(ent.hT) >= 0 ? p : Math.PI - p; } }
-        { const d = Math.atan2(Math.sin(ent.hT - ent.angle), Math.cos(ent.hT - ent.angle)), lim = 0.05 * gt.turn;
-          ent.angle += Math.max(-lim, Math.min(lim, d * 0.07)) * dt + Math.sin(ent.wP * 1.3) * 0.003 * dt;
-          ent._turnSlow = 1 - 0.45 * Math.min(1, Math.abs(d) / 1.4); }
+        if (ent.wP == null) {
+          ent.wP = Math.random() * 60; ent.wP2 = Math.random() * 60;
+          ent.angV = 0; ent.curvBias = (Math.random() - 0.5) * 0.01;
+          ent.gv = 1; ent.gG = 1; ent.gT = 60 + Math.random() * 200;
+          ent.hT = Math.cos(ent.angle) >= 0 ? 0 : Math.PI; ent.wT = 40 + Math.random() * 110;
+        }
+        ent.wP += 0.018 * dt; ent.wP2 += 0.011 * dt; ent.wT -= dt;
+        const setHeadingPitch = (right, pitch) => {
+          const cl = Math.max(-0.68, Math.min(0.68, pitch));
+          ent.hT = right ? cl : Math.PI - cl;
+        };
+        const newHeading = (flipP) => {
+          const back = Math.random() < flipP, right = (Math.cos(ent.hT) >= 0) !== back;
+          const pitch = (Math.random() - 0.5) * (Math.random() < 0.35 ? 1.15 : 0.55) * gt.turn;
+          setHeadingPitch(right, pitch);
+          ent.curvBias = (Math.random() - 0.5) * 0.012 * gt.turn;
+          ent.wT = (55 + Math.random() * 165) / gt.turn;
+        };
+        if (ent.wT <= 0) newHeading(0.28);
+        // continuous gentle heading meander so fish trace smooth arcs & S-curves rather than rigid lines
+        {
+          const right = Math.cos(ent.hT) >= 0;
+          let curPitch = right ? Math.atan2(Math.sin(ent.hT), Math.max(1e-5, Math.cos(ent.hT))) : Math.atan2(Math.sin(ent.hT), Math.max(1e-5, -Math.cos(ent.hT)));
+          const drift = (Math.sin(ent.wP * 1.15) * 0.0085 + Math.cos(ent.wP2 * 0.78) * 0.0055 + (ent.curvBias || 0)) * gt.turn * dt;
+          curPitch = Math.max(-0.66, Math.min(0.66, curPitch + drift));
+          ent.hT = right ? curPitch : Math.PI - curPitch;
+        }
+        // soft anticipatory boundary fields: smoothly curve into wide graceful arcs well before touching glass, surface, or substrate
+        {
+          const c = Math.cos(ent.hT), sn = Math.sin(ent.hT);
+          const top = surfNy() + 0.08, bot = floorNy - terrainNy(ent.nx) - 0.06, midY = (top + bot) * 0.5;
+          if ((ent.nx < 0.22 && c < 0) || (ent.nx > 0.78 && c > 0)) {
+            const awayRight = ent.nx < 0.5;
+            const bow = (midY - ent.ny) * 1.15 + (Math.random() - 0.5) * 0.38;
+            setHeadingPitch(awayRight, bow);
+            ent.wT = Math.max(ent.wT, 55 / gt.turn);
+          }
+          if (ent.ny < top + 0.09 && sn < 0.08) {
+            const push = Math.min(1, (top + 0.09 - ent.ny) / 0.09);
+            setHeadingPitch(Math.cos(ent.hT) >= 0, 0.16 + 0.34 * push);
+          } else if (ent.ny > bot - 0.09 && sn > -0.08) {
+            const push = Math.min(1, (ent.ny - (bot - 0.09)) / 0.09);
+            setHeadingPitch(Math.cos(ent.hT) >= 0, -(0.16 + 0.34 * push));
+          }
+        }
+        // smooth angular velocity inertia: arcs ease gently in and out instead of snapping on a fixed radius
+        {
+          const d = Math.atan2(Math.sin(ent.hT - ent.angle), Math.cos(ent.hT - ent.angle));
+          const lim = 0.048 * gt.turn;
+          const meander = (Math.sin(ent.wP * 1.65) * 0.0075 + Math.sin(ent.wP2 * 0.95) * 0.0045) * gt.turn;
+          const wantV = Math.max(-lim, Math.min(lim, d * 0.068 + meander));
+          ent.angV = (ent.angV || 0) + (wantV - (ent.angV || 0)) * Math.min(1, 0.14 * dt);
+          ent.angle += ent.angV * dt;
+          ent._turnSlow = 1 - 0.42 * Math.min(1, Math.abs(d) / 1.35 + Math.abs(ent.angV) * 4.5);
+        }
         // pace: mostly cruising, sometimes hanging about, sometimes a short dart
         ent.gT -= dt;
         if (ent.gT <= 0) { const r = Math.random();
           if (r < gt.idle) { ent.gG = 0.22 + Math.random() * 0.2; ent.gT = 70 + Math.random() * 170; }
-          else if (r < gt.idle + gt.dart) { ent.gG = 1.7 + Math.random() * 0.5; ent.gT = 18 + Math.random() * 30; }
-          else { ent.gG = 0.8 + Math.random() * 0.45; ent.gT = 120 + Math.random() * 260; } }
-        ent.gv += (ent.gG - ent.gv) * Math.min(1, (ent.gG > ent.gv ? 0.12 : 0.035) * dt);
+          else if (r < gt.idle + gt.dart) { ent.gG = 1.65 + Math.random() * 0.45; ent.gT = 18 + Math.random() * 30; }
+          else { ent.gG = 0.78 + Math.random() * 0.45; ent.gT = 110 + Math.random() * 240; } }
+        ent.gv += (ent.gG - ent.gv) * Math.min(1, (ent.gG > ent.gv ? 0.09 : 0.032) * dt);
         if (sp.schooling) {
           let avgSin = 0, avgCos = 0, neighbors = 0;
           state.entities.forEach(other => {
@@ -1631,7 +1695,11 @@
               neighbors++;
             }
           });
-          if (neighbors > 0) { const av = Math.atan2(avgSin / neighbors, avgCos / neighbors); ent.angle += Math.sin(av - ent.angle) * 0.03 * dt; ent.hT += Math.sin(av - ent.hT) * 0.04 * dt; }   // the shoal agrees on where it is heading
+          if (neighbors > 0) {
+            const av = Math.atan2(avgSin / neighbors, avgCos / neighbors);
+            ent.angle += Math.sin(av - ent.angle) * 0.028 * dt;
+            ent.hT += Math.sin(av - ent.hT) * 0.036 * dt;
+          }
         }
       }
 
@@ -1641,31 +1709,30 @@
         const pref = sp.flowPref === 'high' ? 1 : (sp.flowPref === 'low' ? -1 : 0);
         if (!targetPellet) {
           const up = Math.atan2(-fw.vy, -fw.vx);
-          if (pref > 0) ent.angle += Math.sin(up - ent.angle) * 0.07 * Math.min(1, fw.s) * dt;
-          else if (pref < 0) { const w = fw.src || state._wave || ent; ent.angle += Math.sin(Math.atan2(ent.ny - w.ny, ent.nx - w.nx) + (Math.random() < 0.5 ? 0.8 : -0.8) - ent.angle) * 0.04 * dt; }
+          if (pref > 0) ent.angle += Math.sin(up - ent.angle) * 0.065 * Math.min(1, fw.s) * dt;
+          else if (pref < 0) { const w = fw.src || state._wave || ent; ent.angle += Math.sin(Math.atan2(ent.ny - w.ny, ent.nx - w.nx) + (Math.random() < 0.5 ? 0.8 : -0.8) - ent.angle) * 0.038 * dt; }
         }
       } else if (sp.flowPref === 'high' && state._wave && Math.random() < 0.003 * dt) {
         const w = state._wave;   // stream fish drift back toward the current now and then
-        ent.angle = Math.atan2(w.ny + w.dy * 0.15 - ent.ny, w.nx + w.dx * 0.2 - ent.nx);
+        ent.hT = Math.atan2(w.ny + w.dy * 0.15 - ent.ny, w.nx + w.dx * 0.2 - ent.nx);
       }
       const susc = sp.flowPref === 'high' ? 0.35 : (sp.flowPref === 'low' ? 1 : 0.6);
-      const pulse = 0.78 + 0.28 * Math.sin(ent.phase);
+      const glide = 0.84 + 0.16 * Math.sin((ent.wP || 0) * 1.4) + 0.16 * Math.sin(ent.phase);
       const sk = state.fishSick?.[ent.key];
       const spd = ent.speed * (targetPellet ? 1.15 : nightSlow * (ent.gv ?? 1) * (ent._turnSlow ?? 1)) * (sk ? 1 - 0.55 * Math.min(1, sk.sev) : 1);   // sick fish hang about and swim slowly
-      const vx = Math.cos(ent.angle) * spd * pulse * dt;
-      const vy = Math.sin(ent.angle) * spd * 0.65 * pulse * dt + Math.sin(ent.phase * 0.6) * 0.00035 * dt;
+      const vx = Math.cos(ent.angle) * spd * glide * dt;
+      const vy = Math.sin(ent.angle) * spd * 0.72 * glide * dt + Math.sin((ent.wP || 0) * 1.15) * 0.00046 * dt + Math.sin(ent.phase * 0.6) * 0.00022 * dt;
       ent.nx += vx + fw.vx * 0.0011 * susc * dt;
       ent.ny += vy + fw.vy * 0.0011 * susc * dt;
-      if (ent.nx < 0.07) { ent.nx = 0.07; ent.angle = Math.atan2(Math.sin(ent.angle), Math.abs(Math.cos(ent.angle))); }
-      else if (ent.nx > 0.93) { ent.nx = 0.93; ent.angle = Math.atan2(Math.sin(ent.angle), -Math.abs(Math.cos(ent.angle))); }
+      if (ent.nx < 0.07) { ent.nx = 0.07; ent.angle = Math.atan2(Math.sin(ent.angle), Math.abs(Math.cos(ent.angle))); ent.angV = 0; }
+      else if (ent.nx > 0.93) { ent.nx = 0.93; ent.angle = Math.atan2(Math.sin(ent.angle), -Math.abs(Math.cos(ent.angle))); ent.angV = 0; }
       const minY = surfNy() + 0.08, maxY = floorNy - terrainNy(ent.nx) - 0.06;
-      if (ent.ny < minY) { ent.ny = minY; ent.angle = Math.atan2(Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); }
-      else if (ent.ny > maxY) { ent.ny = maxY; ent.angle = Math.atan2(-Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); }
-      if (Math.abs(vx) > 0.00005) ent.facing = vx >= 0 ? 1 : -1;
-      // nose follows the direction of travel: up when rising, down when diving
-      const vSwim = Math.sin(ent.angle) * spd * 0.65 * pulse * dt;   // the direction it swims, not the gentle bobbing
-      const pitch = Math.max(-0.4, Math.min(0.4, Math.atan2(vSwim * 0.8, Math.abs(vx) + 1e-6)));
-      ent.tilt = (ent.tilt || 0) + (pitch - (ent.tilt || 0)) * Math.min(1, 0.08 * dt);
+      if (ent.ny < minY) { ent.ny = minY; ent.angle = Math.atan2(Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); ent.angV *= 0.4; }
+      else if (ent.ny > maxY) { ent.ny = maxY; ent.angle = Math.atan2(-Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); ent.angV *= 0.4; }
+      if (Math.abs(vx) > 0.00018) ent.facing = vx >= 0 ? 1 : -1;
+      // nose follows the curved direction of travel smoothly: pitches up on climbs, dips gently on dives
+      const pitch = Math.max(-0.42, Math.min(0.42, Math.atan2(vy * 0.95, Math.abs(vx) + 0.0003)));
+      ent.tilt = (ent.tilt || 0) + (pitch - (ent.tilt || 0)) * Math.min(1, 0.09 * dt);
     });
   }
 
