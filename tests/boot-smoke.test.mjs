@@ -991,3 +991,63 @@ test('Recommended setups quality audit (r296): all 30 presets have 0 bad/warn di
   }
   assert.deepEqual(errors, [], `Unexpected errors in r296 preset audit: ${JSON.stringify(errors)}`);
 });
+
+test('Start-to-end connectivity audit fixes (r297): per-slot care backup/restore, Text Summary modal wiring, cropModal backdrop guard, paSheet Escape & light badge shop sync', () => {
+  const { window: win, SJ, errors, docListeners } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+  const fireDocClick = (ev) => (docListeners.get('click') || []).forEach(fn => fn(ev));
+  const pressEsc = () => (docListeners.get('keydown') || []).forEach(fn => fn({ key: 'Escape', preventDefault: () => {} }));
+
+  // 1. Per-slot Care Notebook logs & intervals survive Full JSON Backup -> Restore on a new device
+  SJ.applySetupPreset('beginner', true);
+  const sl = SJ.saveToSlot('서재 60어항');
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const old = (() => { const d = new Date(Date.now() - 12 * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  SJ.careSave({ log: [{ d: today, k: 'wc' }], every: { wc: 7 } }, 'default');
+  SJ.careSave({ log: [{ d: old, k: 'wc' }, { d: old, k: 'note', ph: 6.8, v: '바닥재 청소' }], every: { wc: 7 } }, sl.id);
+  const bk = SJ.buildBackupPayload();
+  assert.ok(bk.careBySlot && bk.careBySlot[sl.id]?.log?.length === 2, 'buildBackupPayload should include careBySlot for saved tank slots');
+  const dev2 = bootAppInVm({ lang: 'ko' });
+  assert.equal(dev2.window.__importBackup(JSON.stringify(bk)), true, 'Backup restore should succeed on fresh device');
+  assert.equal(dev2.SJ.careLoad('default').log.length, 1, 'Default care notebook should restore cleanly');
+  assert.equal(dev2.SJ.careLoad(sl.id).log.length, 2, 'Per-slot care notebook should restore cleanly');
+  dev2.SJ.setCareSlot('default');
+  const cc2 = dev2.window.document.getElementById('careCard');
+  cc2.open = true;
+  cc2.dispatchEvent({ type: 'toggle', target: cc2 });
+  assert.equal(dev2.SJ.getCareSlot(), sl.id, 'Opening Care Notebook after restore should auto-focus overdue slot');
+
+  // 2. TankInfo -> Text Summary modal opens cleanly without stacking & populates full report text
+  doc.getElementById('btnTankInfo').click();
+  assert.ok(doc.getElementById('tankInfoModal').classList.contains('open'));
+  assert.ok(doc.getElementById('tankOverview').innerHTML.includes('data-summary-open="1"'), 'Tank overview should expose Text Summary button');
+  fireDocClick({ type: 'click', target: { closest: (s) => s === '[data-summary-open]' ? {} : null } });
+  assert.equal(doc.getElementById('tankInfoModal').classList.contains('open'), false, 'Opening Text Summary should close TankInfo');
+  assert.equal(doc.getElementById('summaryModal').classList.contains('open'), true, 'Summary modal should open');
+  assert.ok(doc.getElementById('summaryPre').textContent.length > 80, 'Summary modal should be populated with buildSummaryText()');
+  doc.getElementById('btnCloseSummaryModal').click();
+
+  // 3. Light badge clicked while inside Fish Shop switches shopMode to layout + Gear -> Light cleanly
+  SJ.openShop('fish', 'fish');
+  doc.getElementById('lightStatusBadge').click();
+  assert.equal(SJ.state.shopMode, 'layout', 'Light badge from Fish Shop should sync shopMode to layout');
+  assert.equal(SJ.state.mainTab, 'gear', 'Light badge from Fish Shop should switch to gear tab');
+  assert.equal(SJ.state.gearStep, 'light', 'Light badge from Fish Shop should open light gear step');
+  SJ.goHome();
+
+  // 4. cropModal ignores accidental backdrop click while dragging, and paSheet closes on Escape
+  const cm = doc.getElementById('cropModal');
+  cm.classList.add('open');
+  cm.dispatchEvent({ type: 'click', target: cm, bubbles: true });
+  assert.equal(cm.classList.contains('open'), true, 'cropModal should ignore accidental backdrop click');
+  cm.classList.remove('open');
+
+  const pa = doc.getElementById('paSheet');
+  pa.innerHTML = '<div class="pa-head">photo</div>';
+  pa.hidden = false;
+  pressEsc();
+  assert.equal(pa.hidden, true, 'Escape should close open photo analysis sheet (#paSheet)');
+
+  assert.equal(errors.length, 0, `Unexpected errors in r297 test: ${JSON.stringify(errors)}`);
+  assert.equal(dev2.errors.length, 0, `Unexpected restore errors in r297 test: ${JSON.stringify(dev2.errors)}`);
+});

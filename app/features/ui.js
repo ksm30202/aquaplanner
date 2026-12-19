@@ -1516,7 +1516,7 @@
     // any click / committed input may have changed the layout → record a checkpoint afterwards
     document.addEventListener('click', (e) => { if (e.target.closest?.('[data-sel-nudge]')) return; setTimeout(historyCheckpoint, 0); }, true);   // (a run of ✥ steps is one undo)
     document.addEventListener('change', () => setTimeout(historyCheckpoint, 0), true);
-    // Esc closes strictly ONE top-most open layer at a time (shortcut pop > top modal > report sheet)
+    // Esc closes strictly ONE top-most open layer at a time (shortcut pop > top modal > photo sheet > report sheet)
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       const kp = document.getElementById('keysHintPop');
@@ -1524,7 +1524,14 @@
       const open = [...document.querySelectorAll('.modal-backdrop.open')];
       if (open.length) {
         const top = open.find(m => m.classList.contains('on-top')) || open[open.length - 1];
+        if (top.id === 'cropModal') { document.getElementById('btnCropCancel')?.click(); return; }
         top.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        return;
+      }
+      const pa = document.getElementById('paSheet');
+      if (pa && !pa.hidden && (photo.proposal || pa.innerHTML)) {
+        if (photo.proposal) handlePhotoAction('cancel');
+        else pa.hidden = true;
         return;
       }
       const rs = document.getElementById('reportSheet');
@@ -1751,10 +1758,10 @@
       if (b) applyGearAction(b.dataset.applyKind, b.dataset.applyId);
     });
 
-    // Tap outside a modal to close it
+    // Tap outside a modal to close it (cropModal excluded so dragging handles outside never accidentally dismisses)
     document.querySelectorAll('.modal-backdrop').forEach(m => {
       m.addEventListener('click', (e) => {
-        if (e.target !== m) return;
+        if (e.target !== m || m.id === 'cropModal') return;
         m.classList.remove('open');
         if (m.id === 'detailModal') state.detailOpen = null;
       });
@@ -2391,7 +2398,7 @@
     // ---- 💡 light quick panel: on/off, brightness and timer right under the tank
     document.getElementById('lightStatusBadge').addEventListener('click', () => {
       if (document.body.classList.contains('in-shop')) {   // while setting up: jump to the light step instead
-        state.mainTab = 'gear'; state.gearStep = 'light'; renderControlTab();
+        openShop('layout', 'gear'); state.gearStep = 'light'; renderControlTab();
         requestAnimationFrame(() => scrollUnderPinned(document.querySelector('#tabContent .gear-steps')));
         return;
       }
@@ -2840,6 +2847,13 @@
     });
 
 
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-summary-open]')) return;
+      document.getElementById('tankInfoModal')?.classList.remove('open');
+      const pre = document.getElementById('summaryPre');
+      if (pre) pre.textContent = buildSummaryText();
+      document.getElementById('summaryModal')?.classList.add('open');
+    });
     document.getElementById('btnCloseSummaryModal').addEventListener('click', () => {
       document.getElementById('summaryModal').classList.remove('open');
     });
@@ -3000,12 +3014,20 @@
   // ---- backup file: the saved setup (+ real-tank care notebook + tank slots + tameo field log) written to (and read back from) a file, so a tank survives cleared browser data or a new device
   function buildBackupPayload() {
     const d = new Date();
-    const care = SJ.careLoad();
+    const care = SJ.careLoad('default');
     const slots = SJ.slotsLoad();
     const tameo = SJ.tameoLoad ? SJ.tameoLoad() : null;
     const payload = { app: 'sujoda', kind: 'tank-backup', format: 1, appVersion: window.APP_VERSION, savedAt: d.toISOString(), data: setupData() };
     if (care.log.length || Object.keys(care.every).length) payload.care = care;
-    if (slots.slots.length) payload.slots = slots;
+    if (slots.slots.length) {
+      payload.slots = slots;
+      const careBySlot = {};
+      for (const s of slots.slots) {
+        const sc = SJ.careLoad(s.id);
+        if (sc.log.length || Object.keys(sc.every).length) careBySlot[s.id] = sc;
+      }
+      if (Object.keys(careBySlot).length) payload.careBySlot = careBySlot;
+    }
     if (tameo && (tameo.trips.length || tameo.dex.length)) payload.tameo = tameo;
     return payload;
   }
@@ -3044,26 +3066,43 @@
     const hasCare = o.care !== undefined && SJ.careDataOk(o.care);
     const hasSlots = o.slots !== undefined && SJ.slotsDataOk(o.slots);
     const hasTameo = o.tameo !== undefined && SJ.tameoDataOk && SJ.tameoDataOk(o.tameo);
+    const validCareBySlot = {};
+    if (o.careBySlot && typeof o.careBySlot === 'object' && !Array.isArray(o.careBySlot)) {
+      const BAD_K = new Set(['__proto__', 'constructor', 'prototype']);
+      for (const [sid, sc] of Object.entries(o.careBySlot)) {
+        if (!BAD_K.has(sid) && /^[A-Za-z0-9_-]{1,40}$/.test(sid) && SJ.careDataOk(sc)) validCareBySlot[sid] = sc;
+      }
+    }
+    const hasCareBySlot = Object.keys(validCareBySlot).length > 0;
     const snap = JSON.parse(JSON.stringify(setupData()));
-    const prevCare = hasCare ? SJ.careLoad() : null;
+    const prevCare = hasCare ? SJ.careLoad('default') : null;
     const prevSlots = hasSlots ? SJ.slotsLoad() : null;
+    const prevCareBySlot = hasCareBySlot ? Object.fromEntries(Object.keys(validCareBySlot).map(sid => [sid, SJ.careLoad(sid)])) : null;
     const prevTameo = hasTameo && SJ.tameoLoad ? SJ.tameoLoad() : null;
     delete data.lang;   // the language stays as the visitor has it now
     applySavedData(data);
-    if (hasCare) { SJ.careSave({ log: o.care.log, every: o.care.every || {} }); SJ.renderCare(); }
     if (hasSlots) { SJ.slotsSave(o.slots); }
+    if (hasCare) { SJ.careSave({ log: o.care.log, every: o.care.every || {} }, 'default'); }
+    if (hasCareBySlot) {
+      for (const [sid, sc] of Object.entries(validCareBySlot)) SJ.careSave({ log: sc.log, every: sc.every || {} }, sid);
+    }
+    if (hasCare || hasCareBySlot || hasSlots) SJ.renderCare();
     if (hasTameo && SJ.tameoSave) { SJ.tameoSave(o.tameo); SJ.renderFind?.(); }
     evSnap(); state._wasEmpty = false;   // an existing tank with its own day and record, not a new set-up
     state.pellets = []; state._poops = [];
     recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
     try { historyCheckpoint(); } catch (_) {}
     if (autoSaveOn()) saveSetupNow();
-    showToast(L(hasCare ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', hasCare ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', hasCare ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), 'ok', {
+    showToast(L((hasCare || hasCareBySlot) ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', (hasCare || hasCareBySlot) ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', (hasCare || hasCareBySlot) ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), 'ok', {
       label: L('되돌리기', 'Undo', '元に戻す'),
       fn: () => {
         delete snap.lang; applySavedData(snap);
-        if (prevCare) { SJ.careSave(prevCare); SJ.renderCare(); }
         if (prevSlots) { SJ.slotsSave(prevSlots); }
+        if (prevCare) { SJ.careSave(prevCare, 'default'); }
+        if (prevCareBySlot) {
+          for (const [sid, sc] of Object.entries(prevCareBySlot)) SJ.careSave(sc, sid);
+        }
+        if (prevCare || prevCareBySlot || prevSlots) SJ.renderCare();
         if (prevTameo && SJ.tameoSave) { SJ.tameoSave(prevTameo); SJ.renderFind?.(); }
         evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
         recalcAndRenderAll(true); renderSelectionBar(); renderLogs();

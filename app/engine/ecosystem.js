@@ -1701,6 +1701,7 @@
         <button type="button" class="btn btn-sm" data-list-open="1">🛒 ${L('준비물 목록', 'Shopping list', '必要なもの')}</button>
         <button type="button" class="btn btn-sm" data-slots-open="1">🐠 ${L('내 어항 슬롯', 'Tank slots', '水槽スロット')}</button>
         <button type="button" class="btn btn-sm" data-share-open="1">🔗 ${L('세팅 공유', 'Share setup', '設定を共有')}</button>
+        <button type="button" class="btn btn-sm" data-summary-open="1">📋 ${L('텍스트 요약', 'Text summary', 'テキスト要約')}</button>
       </div>
     </div>`;
   }
