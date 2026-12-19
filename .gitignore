@@ -1,0 +1,16 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Editor & backup files
+*.bak
+*.tmp
+*.orig
+.DS_Store
+Thumbs.db
+
+# Node / Cloudflare Worker local artifacts
+node_modules/
+.wrangler/
+.env
+.env.*

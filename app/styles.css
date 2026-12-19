@@ -2250,6 +2250,9 @@ body.sel-docked .sel-dock:not(.top) ~ .toast { bottom: calc(var(--sel-h, 90px) +
 :root[data-theme="light"] .light-seg button.on { color: #5c4300; background: rgba(250, 204, 21, 0.24); border-color: #b58a00; }
 :root[data-theme="light"] .buy-row a.buy-cp { color: #be123c; background: rgba(225, 29, 72, 0.08); border-color: rgba(190, 18, 60, 0.32); }
 :root[data-theme="light"] .wt-card, :root[data-theme="light"] .tl-box, :root[data-theme="light"] .tl-rec-row, :root[data-theme="light"] .tl-kv { background: #f8fafc; }
+:root[data-theme="light"] .wt-card.wt-warn, :root[data-theme="light"] .tl-box.tl-warn { background: #fffbeb; border-color: rgba(180, 83, 9, 0.35); }
+:root[data-theme="light"] .wt-card.wt-bad, :root[data-theme="light"] .tl-box.tl-bad { background: #fef2f2; border-color: rgba(185, 28, 28, 0.35); }
+:root[data-theme="light"] .tl-box.tl-ok { background: #ecfdf5; border-color: rgba(4, 120, 87, 0.32); }
 :root[data-theme="light"] .tl-tab, :root[data-theme="light"] .tl-chip { background: #f1f5f9; color: #334155; }
 :root[data-theme="light"] .tl-tab.on, :root[data-theme="light"] .tl-chip.on { background: #0e7490; color: #ffffff; border-color: #0e7490; }
 :root[data-theme="light"] .tl-form-row input, :root[data-theme="light"] .tl-form-row select { background: #ffffff; color: #0f172a; }

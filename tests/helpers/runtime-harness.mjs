@@ -123,7 +123,7 @@ function makeElement(tag = 'div', id = '') {
 
 export function getAppScriptOrder() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  return [...html.matchAll(/<script\s+defer\s+src="(app\/[^"]+)"/g)].map(m => m[1]);
+  return [...html.matchAll(/<script\s+defer\s+src="(app\/[^"?]+)(?:\?[^"]*)?"/g)].map(m => m[1]);
 }
 
 export function bootAppInVm({ lang = 'ko', search = '', hash = '', protocol = 'https:', origin = 'https://sujoda.kr', triggerLoad = true } = {}) {

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Synchronizes and verifies the shared HTML shell across index.html, en/index.html, and ja/index.html.
-// Each localized file keeps its own <head> SEO metadata (before the AdSense marker) and its own
-// <section id="homeIntro">...</section> block; everything else (shared CSS/JS links, boot cover,
-// intro splash, app DOM markup, script loader) stays in sync with root index.html, with static
-// header/footer navigation links localized per language so crawlers never cross-link to Korean pages.
+// Synchronizes and verifies:
+//   1) Shared HTML shell across index.html, en/index.html, and ja/index.html
+//   2) Cache-busting query strings (?v=<version.json>) on all app/*.css and app/**/*.js links
+//      (both in app shells and in content pages referencing app/page.css & app/page.js)
+//   3) Version consistency across version.json, package.json, app/error-guard.js, and .app-ver
 //
 // Usage:
 //   node tools/sync_app_shells.mjs --check   (default; exits 1 on drift or missing assets)
-//   node tools/sync_app_shells.mjs --sync    (updates en/index.html and ja/index.html from index.html)
+//   node tools/sync_app_shells.mjs --sync    (updates version stamps and syncs en/ja shells)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,6 +49,13 @@ function localizeSharedMarkup(text, lang) {
   return out;
 }
 
+function stampAssetVersions(html, ver) {
+  return html
+    .replace(/(href="app\/[^"?]+)(?:\?v=[^"]*)?"/g, `$1?v=${ver}"`)
+    .replace(/(src="app\/[^"?]+)(?:\?v=[^"]*)?"/g, `$1?v=${ver}"`)
+    .replace(/(<span class="app-ver">v)[^<]+(<\/span>)/, `$1${ver}$2`);
+}
+
 function splitShell(html, label) {
   const adsIdx = html.indexOf(ADS_MARKER);
   if (adsIdx < 0) throw new Error(`${label}: missing AdSense marker`);
@@ -66,21 +73,28 @@ function splitShell(html, label) {
   };
 }
 
-function checkAssetsAndVersion(koHtml) {
+function checkAssetsAndVersion(koHtml, ver) {
   const errors = [];
   for (const m of koHtml.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)) {
-    const rel = m[1];
+    const raw = m[1];
+    const rel = raw.split('?')[0];
     if (!/^https?:\/\//.test(rel) && !fs.existsSync(path.join(ROOT, rel))) {
       errors.push(`Missing stylesheet: ${rel}`);
     }
+    if (rel.startsWith('app/') && raw !== `${rel}?v=${ver}`) {
+      errors.push(`Stylesheet cache-bust mismatch: ${raw} (expected ${rel}?v=${ver})`);
+    }
   }
   for (const m of koHtml.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {
-    const rel = m[1];
+    const raw = m[1];
+    const rel = raw.split('?')[0];
     if (!/^https?:\/\//.test(rel) && !fs.existsSync(path.join(ROOT, rel))) {
       errors.push(`Missing script: ${rel}`);
     }
+    if (rel.startsWith('app/') && raw !== `${rel}?v=${ver}`) {
+      errors.push(`Script cache-bust mismatch: ${raw} (expected ${rel}?v=${ver})`);
+    }
   }
-  const versionJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const guardPath = path.join(ROOT, 'app/error-guard.js');
   if (!fs.existsSync(guardPath)) {
     errors.push('Missing app/error-guard.js');
@@ -88,24 +102,70 @@ function checkAssetsAndVersion(koHtml) {
     const guard = fs.readFileSync(guardPath, 'utf8');
     const vm = guard.match(/window\.APP_VERSION\s*=\s*'([^']+)'/);
     if (!vm) errors.push('APP_VERSION not found in app/error-guard.js');
-    else if (vm[1] !== versionJson.v) {
-      errors.push(`Version mismatch: version.json=${versionJson.v} vs app/error-guard.js=${vm[1]}`);
+    else if (vm[1] !== ver) {
+      errors.push(`Version mismatch: version.json=${ver} vs app/error-guard.js=${vm[1]}`);
     }
+  }
+  const pkgVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+  if (pkgVer !== ver) errors.push(`Version mismatch: version.json=${ver} vs package.json=${pkgVer}`);
+  const appVerMatch = koHtml.match(/<span class="app-ver">v([^<]+)<\/span>/);
+  if (!appVerMatch || appVerMatch[1] !== ver) {
+    errors.push(`Version mismatch in index.html .app-ver: ${appVerMatch?.[1]} vs ${ver}`);
   }
   return errors;
 }
 
-const mode = process.argv.includes('--sync') ? 'sync' : 'check';
-const koPath = path.join(ROOT, 'index.html');
-const koHtml = fs.readFileSync(koPath, 'utf8').replace(/\r\n/g, '\n');
-const koParts = splitShell(koHtml, 'index.html');
+function syncOrCheckContentPageVersions(mode, ver, errors) {
+  let updated = 0, checked = 0;
+  for (const dir of ['', 'en', 'ja']) {
+    const fullDir = path.join(ROOT, dir);
+    for (const f of fs.readdirSync(fullDir)) {
+      if (!f.endsWith('.html') || f === 'index.html' || f === '404.html' || f.startsWith('google')) continue;
+      const p = path.join(fullDir, f);
+      const cur = fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+      if (!cur.includes('app/page.css') && !cur.includes('app/page.js')) continue;
+      checked++;
+      const next = cur
+        .replace(/(href="(?:\.\.\/)?app\/page\.css)(?:\?v=[^"]*)?"/g, `$1?v=${ver}"`)
+        .replace(/(src="(?:\.\.\/)?app\/page\.js)(?:\?v=[^"]*)?"/g, `$1?v=${ver}"`);
+      if (next !== cur) {
+        if (mode === 'sync') {
+          fs.writeFileSync(p, next, 'utf8');
+          updated++;
+        } else {
+          errors.push(`${dir ? dir + '/' : ''}${f}: app/page.{css,js} cache-bust version out of sync (expected ?v=${ver})`);
+        }
+      }
+    }
+  }
+  if (mode === 'sync' && updated) console.log(`STAMPED ?v=${ver} on ${updated}/${checked} content pages`);
+}
 
+const mode = process.argv.includes('--sync') ? 'sync' : 'check';
+const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).v;
+const koPath = path.join(ROOT, 'index.html');
+let koHtml = fs.readFileSync(koPath, 'utf8').replace(/\r\n/g, '\n');
+
+if (mode === 'sync') {
+  const stampedKo = stampAssetVersions(koHtml, ver);
+  if (stampedKo !== koHtml) {
+    fs.writeFileSync(koPath, stampedKo, 'utf8');
+    koHtml = stampedKo;
+    console.log(`STAMPED index.html with ?v=${ver}`);
+  }
+  const guardPath = path.join(ROOT, 'app/error-guard.js');
+  const guard = fs.readFileSync(guardPath, 'utf8').replace(/\r\n/g, '\n');
+  const nextGuard = guard.replace(/window\.APP_VERSION\s*=\s*'[^']+'/, `window.APP_VERSION = '${ver}'`);
+  if (nextGuard !== guard) fs.writeFileSync(guardPath, nextGuard, 'utf8');
+}
+
+const koParts = splitShell(koHtml, 'index.html');
 const targets = [
   { lang: 'en', rel: 'en/index.html' },
   { lang: 'ja', rel: 'ja/index.html' },
 ];
 
-const errors = checkAssetsAndVersion(koHtml);
+const errors = checkAssetsAndVersion(koHtml, ver);
 
 for (const { lang, rel } of targets) {
   const fullPath = path.join(ROOT, rel);
@@ -140,9 +200,11 @@ for (const { lang, rel } of targets) {
   }
 }
 
+syncOrCheckContentPageVersions(mode, ver, errors);
+
 if (errors.length) {
   console.error('\nShell check failed:');
   for (const e of errors) console.error('  -', e);
   process.exit(1);
 }
-console.log(`Shell ${mode} passed (index.html: ${koHtml.length} bytes).`);
+console.log(`Shell ${mode} passed (v${ver}, index.html: ${koHtml.length} bytes).`);

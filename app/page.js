@@ -1,0 +1,110 @@
+// app/page.js — Shared runtime for Sujoda content pages (guide, articles, fish, about, privacy, terms, devlog).
+// Set ADSENSE_CONTENT_SLOT here once after AdSense approval to activate slots across all indexed content pages at once.
+(function () {
+  'use strict';
+
+  var ADSENSE_CONTENT_SLOT = '';   // e.g. '1234567890' — leave empty until ad unit is created
+
+  // 1. AdSense slot activation (respects per-page window.ADSENSE_CLIENT === '' on noindex/devlog pages)
+  (function () {
+    var c = String(window.ADSENSE_CLIENT || '');
+    var s = String((window.ADSENSE_SLOTS || {}).content || ADSENSE_CONTENT_SLOT || '');
+    if (!/^ca-pub-\d{10,}$/.test(c) || !/^https?:$/.test(location.protocol)) return;
+    if (!document.querySelector('script[src*="adsbygoogle.js"]')) {
+      var sc = document.createElement('script');
+      sc.async = true;
+      sc.crossOrigin = 'anonymous';
+      sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + c;
+      document.head.appendChild(sc);
+    }
+    if (!/^\d{6,}$/.test(s)) return;
+    document.querySelectorAll('.ad-slot').forEach(function (b) {
+      b.hidden = false;
+      b.innerHTML = '<ins class="adsbygoogle" style="display:block" data-ad-client="' + c + '" data-ad-slot="' + s + '" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+    });
+  })();
+
+  // 2. Language suggestion bar (saved choice > browser language; skipped for crawlers/ads bots)
+  (function () {
+    var K = 'aq_lang';
+    var page = (document.documentElement.lang || 'ko').slice(0, 2);
+    function get() { try { return localStorage.getItem(K); } catch (e) { return null; } }
+    function set(v) { try { localStorage.setItem(K, v); } catch (e) {} }
+    document.querySelectorAll('.langsw a[hreflang]').forEach(function (a) {
+      a.addEventListener('click', function () { set(a.getAttribute('hreflang')); });
+    });
+    if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
+    var pref = get();
+    if (!/^(ko|en|ja)$/.test(pref || '')) {
+      pref = null;
+      var L = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+      for (var i = 0; i < L.length && !pref; i++) {
+        var code = String(L[i]).toLowerCase().slice(0, 2);
+        if (code === 'ko' || code === 'en' || code === 'ja') pref = code;
+      }
+      pref = pref || 'en';
+    }
+    if (pref === page) return;
+    try { if (localStorage.getItem('aq_hint_off')) return; } catch (e) {}
+    var a = document.querySelector('.langsw a[hreflang="' + pref + '"]');
+    if (!a) return;
+    var msg = { ko: '이 페이지를 한국어로 보기', en: 'View this page in English', ja: 'このページを日本語で見る' }[pref];
+    var bar = document.createElement('div');
+    bar.setAttribute('role', 'note');
+    bar.style.cssText = 'max-width:880px;margin:10px auto 0;padding:8px 12px;display:flex;align-items:center;gap:10px;border:1px solid rgba(125,211,252,.35);border-radius:12px;background:#0d1628;font-size:14px;box-sizing:border-box;width:calc(100% - 32px)';
+    var go = document.createElement('a');
+    go.href = a.getAttribute('href');
+    go.textContent = '\uD83C\uDF10 ' + msg + ' \u2192';
+    go.style.cssText = 'flex:1;color:#7dd3fc;text-decoration:none;font-weight:700';
+    go.addEventListener('click', function () { set(pref); });
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'close');
+    x.textContent = '\u00D7';
+    x.style.cssText = 'border:0;background:none;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:0 4px';
+    x.addEventListener('click', function () { try { localStorage.setItem('aq_hint_off', '1'); } catch (e) {} bar.remove(); });
+    bar.appendChild(go);
+    bar.appendChild(x);
+    var h = document.querySelector('header.site');
+    (h && h.parentNode ? h.parentNode.insertBefore(bar, h.nextSibling) : document.body.prepend(bar));
+  })();
+
+  // 3. Dark / light theme toggle button + system preference sync
+  (function () {
+    var b = document.querySelector('[data-theme-toggle]');
+    if (!b) return;
+    var lg = (document.documentElement.lang || 'ko').slice(0, 2);
+    function cur() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+    function upd() {
+      var l = cur() === 'light';
+      b.textContent = l ? '\uD83C\uDF19' : '\u2600\uFE0F';
+      var t = {
+        ko: [l ? '어두운 화면으로' : '밝은 화면으로'],
+        en: [l ? 'Switch to dark theme' : 'Switch to light theme'],
+        ja: [l ? 'ダークテーマに切り替え' : 'ライトテーマに切り替え'],
+      }[lg] || ['theme'];
+      b.setAttribute('aria-label', t[0]);
+      b.title = t[0];
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', l ? '#f4f7fb' : '#040914');
+    }
+    b.addEventListener('click', function () {
+      var t = cur() === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      try { localStorage.setItem('aq_theme', t); } catch (e) {}
+      upd();
+    });
+    try {
+      matchMedia('(prefers-color-scheme: light)').addEventListener('change', function (e) {
+        var s = null;
+        try { s = localStorage.getItem('aq_theme'); } catch (_) {}
+        if (s !== 'light' && s !== 'dark') {
+          document.documentElement.setAttribute('data-theme', e.matches ? 'light' : 'dark');
+          upd();
+        }
+      });
+    } catch (e) {}
+    upd();
+  })();
+})();

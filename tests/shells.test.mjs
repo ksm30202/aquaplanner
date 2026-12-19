@@ -10,7 +10,8 @@ test('tools/sync_app_shells.mjs --check passes across ko/en/ja', () => {
   assert.match(out, /Shell check passed/);
 });
 
-test('Localized app shells are slim (<60KB) and reference only existing local assets', () => {
+test('Localized app shells are slim (<60KB), version-stamped, and reference only existing local assets', () => {
+  const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).v;
   const scripts = getAppScriptOrder();
   assert.ok(scripts.length >= 12, `Expected modular script tags, got ${scripts.length}`);
 
@@ -18,12 +19,33 @@ test('Localized app shells are slim (<60KB) and reference only existing local as
     const full = path.join(ROOT, rel);
     const html = fs.readFileSync(full, 'utf8');
     assert.ok(html.length < 60_000, `${rel} should be slim (<60KB), got ${html.length} bytes`);
-    assert.ok(html.includes('<link rel="stylesheet" href="app/styles.css" />'), `${rel} missing shared app/styles.css link`);
+    assert.ok(html.includes(`<link rel="stylesheet" href="app/styles.css?v=${ver}" />`), `${rel} missing versioned app/styles.css link`);
     for (const s of scripts) {
-      assert.ok(html.includes(`src="${s}"`), `${rel} missing script ${s}`);
+      assert.ok(html.includes(`src="${s}?v=${ver}"`), `${rel} missing versioned script ${s}?v=${ver}`);
       assert.ok(fs.existsSync(path.join(ROOT, s)), `Missing script file on disk: ${s}`);
     }
   }
+});
+
+test('All 192 content pages use shared versioned app/page.css & app/page.js and page.js has valid syntax', async () => {
+  const vm = await import('node:vm');
+  const pageJs = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8');
+  new vm.Script(pageJs, { filename: 'app/page.js' });
+  assert.ok(fs.existsSync(path.join(ROOT, 'app/page.css')));
+  const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).v;
+  let count = 0;
+  for (const dir of ['', 'en', 'ja']) {
+    const prefix = dir ? '../' : '';
+    for (const f of fs.readdirSync(path.join(ROOT, dir))) {
+      if (!f.endsWith('.html') || f === 'index.html' || f === '404.html' || f.startsWith('google')) continue;
+      count++;
+      const html = fs.readFileSync(path.join(ROOT, dir, f), 'utf8');
+      assert.ok(html.includes(`href="${prefix}app/page.css?v=${ver}"`), `${dir}/${f} missing shared page.css`);
+      assert.ok(html.includes(`src="${prefix}app/page.js?v=${ver}"`), `${dir}/${f} missing shared page.js`);
+      assert.ok(!/<style>/i.test(html), `${dir}/${f} should not duplicate inline <style>`);
+    }
+  }
+  assert.equal(count, 192);
 });
 
 test('app/error-guard.js classifies first-party app/*.js errors as ours and third-party scripts as foreign', () => {
