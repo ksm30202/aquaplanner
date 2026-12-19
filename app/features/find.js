@@ -132,6 +132,150 @@
     'kr_longnose_barbel', 'kr_longfin_gudgeon', 'kr_paradise_fish', 'kr_goby_rhinogobius', 'kr_goby', 'kr_koreocobitis'];
   // size reached in the wild (NIBR descriptions) where it differs clearly from the aquarium size used for planning
   const FIND_SIZE = { kr_bitterling: 5.5, kr_big_bitterling: 15, kr_opsariichthys: 25, kr_sand_loach: 15, kr_mud_minnow: 15, kr_korean_bullhead: 20 };
+  // ---- Precomputed visual signatures extracted from 64 Naturing-verified photoreal cutouts (img/sprite/fish/kr_*_real.webp)
+  // via tools/build_find_sigs.mjs — r: aspect ratio, p[10]: body depth contour, c[9]: dorsal/mid/belly CIE Lab, g[40]: 10x4 flank luminance pattern.
+  const FIND_REAL_SIG = {
+    kr_bitterling: { r: 2.59, p: [64,37,61,99,99,99,99,77,71,58], c: [56,8,5,53,11,4,54,15,13], g: [58,-16,5,-28,-9,32,48,52,15,-17,-29,-29,4,21,28,21,15,9,-37,-40,-99,-52,-14,5,-6,11,31,36,-10,-34,14,15,39,-13,-23,8,37,7,-18,-37] },
+    kr_korean_bitterling: { r: 2.57, p: [62,35,75,99,99,99,96,77,70,56], c: [62,0,8,59,0,9,58,6,16], g: [24,-1,29,-31,8,38,48,45,17,-18,-30,-11,14,31,38,23,20,14,-29,-28,-96,-58,-40,-21,-9,16,37,23,-6,-31,13,27,22,-20,-28,14,30,2,-19,-55] },
+    kr_rosy_bitterling: { r: 2.29, p: [57,31,64,99,99,99,99,74,67,53], c: [59,1,5,57,2,5,62,7,11], g: [-1,-1,71,-34,-53,-6,28,30,-14,-41,-36,-58,-31,-3,21,16,6,18,-24,-21,-80,-34,-6,11,5,10,30,24,-8,-13,32,36,57,5,7,25,50,19,-6,-30] },
+    kr_lanceolate_bitterling: { r: 2.69, p: [58,33,62,99,99,99,98,77,70,55], c: [59,-1,14,60,-3,12,65,2,16], g: [-1,-1,0,-37,-64,-20,24,31,9,-53,-59,-65,-42,-2,15,21,8,-3,-18,-8,-80,-17,6,9,10,30,29,9,10,9,41,48,36,9,5,40,48,28,7,-13] },
+    kr_striped_shiner: { r: 2.66, p: [56,31,72,99,99,99,82,69,64,52], c: [61,-1,9,56,-3,6,65,-1,9], g: [-3,-3,42,-34,-35,12,32,34,6,-34,-31,-16,1,16,-2,-15,-35,-24,-23,-20,-91,-51,-30,-38,-18,8,17,22,17,7,51,65,41,11,2,30,52,26,18,-4] },
+    kr_sword_bitterling: { r: 2.55, p: [63,35,77,99,99,99,92,70,65,52], c: [47,0,13,47,-2,16,51,1,19], g: [13,-35,1,-59,-51,-4,27,29,9,-20,-64,-46,-21,15,11,7,-8,-22,-2,-7,-67,-24,-2,8,-11,12,13,17,29,12,43,73,34,-12,1,48,66,13,-17,-11] },
+    kr_nakdong_bitterling: { r: 2.38, p: [58,33,77,99,99,99,99,77,71,56], c: [52,-1,16,55,-5,17,58,3,23], g: [21,49,22,-82,-56,-4,19,25,-1,-53,-52,-47,-31,-3,10,19,3,-6,-26,-2,-76,-22,0,12,10,25,24,23,7,1,21,33,26,2,-3,31,45,45,11,-21] },
+    kr_rhombic_bitterling: { r: 2.44, p: [61,33,76,99,99,99,97,79,71,56], c: [63,-1,6,59,-1,7,65,1,13], g: [-1,-1,47,-43,-19,26,44,42,-6,-35,-42,-40,-26,16,32,27,16,15,-75,-21,-83,-27,7,-2,-4,-5,10,25,-33,-9,8,57,34,9,1,21,36,25,1,-29] },
+    kr_big_bitterling: { r: 2.22, p: [53,30,69,99,99,99,99,73,66,54], c: [56,0,8,56,-2,8,65,0,11], g: [-2,-2,49,-54,-61,-22,4,19,-2,-37,-52,-61,-43,-7,6,4,-2,-5,-47,5,-50,-6,9,1,-4,10,10,18,6,23,54,70,54,13,12,30,40,26,2,-9] },
+    kr_spiny_bitterling: { r: 2.22, p: [53,30,64,99,99,99,99,72,67,53], c: [63,-1,9,60,-2,7,66,-1,10], g: [-1,-1,67,-27,-51,1,29,45,6,-52,-51,-52,-51,-12,12,16,2,-11,-18,-7,-81,-35,-9,-16,5,28,12,14,14,18,33,39,42,3,11,37,37,22,-2,-14] },
+    kr_crucian: { r: 2.54, p: [66,44,82,88,99,99,99,81,76,60], c: [60,1,16,64,0,18,64,1,15], g: [-75,17,-41,-87,-43,-11,4,26,8,-53,-38,-29,-1,22,33,34,43,34,19,-24,-27,-12,-7,4,22,32,33,12,51,-19,-33,36,16,-10,9,18,19,-1,14,4] },
+    kr_pale_chub: { r: 3, p: [90,77,74,85,99,99,90,80,65,54], c: [58,1,4,59,-2,3,62,7,10], g: [-41,-69,-34,-16,4,12,41,31,3,-52,-97,-10,-7,0,1,-1,2,-2,-24,-46,-1,39,21,13,2,16,18,4,-13,-31,74,53,29,11,7,25,12,17,11,0] },
+    kr_dark_chub: { r: 3.59, p: [64,37,77,96,99,99,77,77,73,62], c: [51,-1,13,46,-2,9,62,0,17], g: [-54,-37,-21,-13,7,29,41,36,16,-21,-27,0,-9,-3,-25,-30,-39,-34,-17,-1,-65,-37,-31,-24,-17,-9,-15,-12,9,3,49,58,42,34,39,51,49,29,26,25] },
+    kr_korean_chub: { r: 3.23, p: [56,70,71,81,99,99,72,84,66,56], c: [50,0,6,52,-1,12,62,9,24], g: [-60,-71,-55,-49,-22,9,24,16,-10,-38,-49,-31,-19,-6,-7,-5,-7,-4,-15,-21,-19,16,15,16,11,27,19,13,-6,-17,66,63,36,18,30,37,39,35,17,3] },
+    kr_opsariichthys: { r: 3.79, p: [59,31,69,64,99,99,73,88,88,57], c: [72,-6,10,54,-7,11,61,-4,13], g: [31,57,59,51,40,42,52,56,39,14,10,-17,-16,-18,-13,-2,1,-21,-30,-14,-2,13,12,-4,-14,-36,-50,-49,-44,-21,30,13,-1,-40,-34,-15,-21,-35,-35,11] },
+    kr_dace: { r: 4.09, p: [68,40,75,99,99,99,90,88,80,68], c: [50,5,22,50,3,23,62,3,25], g: [-48,-56,-43,-24,15,35,40,33,8,-28,-26,-5,3,-8,-3,-13,-38,-25,-11,1,-77,-37,-26,-6,7,7,-6,-12,-20,5,45,55,49,29,48,43,42,21,20,8] },
+    kr_amur_minnow: { r: 4.2, p: [72,41,80,99,99,99,82,82,75,62], c: [44,3,19,47,1,18,65,1,19], g: [-38,-55,-40,-41,-18,5,15,14,-6,-40,-23,-15,-14,-15,-26,-16,-33,-37,-17,-3,-43,-6,-8,8,15,9,1,-7,-7,-3,64,64,65,48,46,44,44,37,22,10] },
+    kr_kumgang_minnow: { r: 3.62, p: [69,38,73,94,99,99,73,75,64,53], c: [55,4,23,54,7,28,70,4,24], g: [35,10,-29,-24,-36,-28,-8,-16,-34,-52,-10,-18,-7,15,6,14,11,-10,-17,-5,-53,-32,-20,-19,-11,-12,-27,-28,-17,-15,74,62,73,44,34,34,31,40,35,8] },
+    kr_gudgeon: { r: 3.84, p: [69,40,71,69,99,99,78,85,71,57], c: [53,3,19,43,1,15,67,0,16], g: [3,-8,2,3,-4,11,21,18,4,-10,2,2,3,3,-11,-35,-43,-41,-31,-12,-72,-45,-50,-45,-35,-21,-11,-12,11,-13,62,60,47,37,38,42,42,37,34,18] },
+    kr_false_dace: { r: 3.48, p: [71,39,69,73,99,99,84,73,69,56], c: [54,1,15,54,0,15,69,0,16], g: [18,-41,-54,-49,-26,3,21,17,-14,-36,-25,-10,5,15,24,13,-10,-15,0,6,-73,-46,-35,-33,-22,-15,-6,-9,-9,4,49,49,52,33,30,43,50,34,39,24] },
+    kr_shiri: { r: 3.55, p: [68,33,68,59,99,99,64,81,66,46], c: [52,2,22,51,3,25,66,1,17], g: [68,-26,-41,-17,-19,-39,-35,-39,-52,-43,-19,-20,-4,-1,12,20,10,6,-2,-10,-38,-9,-10,-10,-3,-3,-6,-28,-23,-24,63,56,44,36,39,43,38,37,42,4] },
+    kr_true_shiri: { r: 4.08, p: [75,43,75,72,99,99,70,68,63,53], c: [49,-1,13,50,-4,9,64,-1,8], g: [-32,-45,-46,-35,-33,-10,3,-1,-23,-39,-4,-1,4,17,21,18,9,-2,-20,2,-80,-29,-19,-15,-27,-8,-18,-20,5,1,63,57,40,28,44,43,42,46,39,23] },
+    kr_squalidus: { r: 3.66, p: [67,38,74,72,99,99,81,77,72,58], c: [56,1,12,60,0,12,68,0,10], g: [-51,-87,-63,-44,-30,2,30,25,8,-37,-36,-12,2,14,24,24,1,-3,-5,-5,-68,-31,-16,-9,10,16,5,-4,27,14,24,35,26,18,40,46,40,33,19,18] },
+    kr_true_squalidus: { r: 3.56, p: [68,37,72,70,99,99,79,75,68,57], c: [60,1,15,57,0,9,68,0,12], g: [-3,-45,-40,-26,-11,14,22,23,-1,-27,-18,-10,21,28,24,3,-9,-22,-15,3,-87,-48,-44,-43,-11,-15,-19,-11,0,-6,65,47,38,12,42,45,47,38,19,21] },
+    kr_slender_gudgeon: { r: 3.77, p: [72,39,67,67,99,99,83,74,62,53], c: [61,0,15,54,-1,11,68,0,11], g: [43,-25,-26,-15,15,-6,8,7,-11,-27,-3,8,26,30,5,-3,-13,-19,-9,2,-77,-52,-47,-46,-46,-25,-19,-22,-1,-16,67,64,52,28,24,40,25,28,22,13] },
+    kr_striped_gudgeon: { r: 3.53, p: [74,44,72,74,99,99,81,77,68,57], c: [57,0,20,41,0,16,65,-1,17], g: [18,8,9,15,12,24,28,27,18,2,2,8,4,-3,-4,-15,-27,-23,-14,2,-87,-53,-48,-65,-50,-36,-24,-24,-12,-14,48,54,57,38,30,26,25,14,21,11] },
+    kr_dwarf_minnow: { r: 3.63, p: [76,42,76,99,99,99,80,78,71,60], c: [58,2,20,54,0,18,67,0,15], g: [-5,-24,-8,-8,-5,27,44,30,-7,-26,3,5,-2,-5,-25,-37,-37,-45,-35,-8,-56,-27,-15,-22,-33,-15,-17,-6,0,-27,84,64,74,28,6,26,34,35,30,7] },
+    kr_sarcocheilichthys: { r: 3.11, p: [63,38,69,84,99,99,77,80,65,52], c: [48,2,17,42,2,12,58,3,18], g: [0,-11,-22,1,-14,-10,2,10,-6,-21,-11,-8,-4,7,0,-14,-15,-16,3,1,-84,-54,-46,-40,-25,-18,-11,-27,-8,-5,58,67,44,27,38,52,55,48,43,14] },
+    kr_rainbow_gudgeon: { r: 2.76, p: [59,36,66,85,99,99,80,80,78,51], c: [33,1,10,37,1,15,38,1,13], g: [15,32,-1,-16,-20,25,47,-5,-45,-4,-17,11,21,29,27,22,-7,-58,-68,-18,-71,-28,-17,-3,-1,24,33,-23,-61,-19,31,17,-21,28,36,39,47,35,-24,9] },
+    kr_sand_loach: { r: 3.97, p: [61,32,61,46,99,99,99,92,73,51], c: [59,1,17,53,1,22,76,-1,14], g: [39,-1,-20,-17,-22,-18,4,9,-36,5,14,-9,14,13,11,-28,0,-38,-40,-22,-43,-36,-16,-37,-22,-40,-21,-17,-38,-23,60,67,54,36,47,27,35,52,19,37] },
+    kr_false_gudgeon: { r: 3.91, p: [62,55,60,79,99,99,98,91,81,72], c: [53,2,15,42,3,15,71,2,14], g: [0,15,-3,5,-25,6,-9,1,-9,-10,0,10,-10,6,0,-15,-31,-39,-26,-12,-40,-49,-39,-27,-24,-36,-35,-22,-29,-21,54,60,51,48,57,55,56,45,9,32] },
+    kr_abbottina: { r: 3.42, p: [63,36,59,50,99,99,92,86,77,46], c: [57,1,17,44,2,17,67,0,15], g: [78,-3,-6,12,24,-7,-27,-6,-9,-22,18,26,9,-8,-14,1,-16,-14,-42,-5,-44,-46,-25,-29,-15,-26,-51,-39,-38,-28,56,66,43,38,33,25,32,30,34,-2] },
+    kr_microphysogobio: { r: 3.76, p: [60,35,63,58,99,99,78,83,72,51], c: [61,1,18,50,2,18,69,1,17], g: [-1,-1,-9,28,18,2,-17,-1,-7,-27,15,19,-5,9,5,0,-4,-7,-22,-5,-68,-60,-53,-38,-36,-31,-24,-14,-40,-26,45,61,52,37,38,47,43,42,42,-4] },
+    kr_longfin_gudgeon: { r: 2.66, p: [51,26,52,87,99,99,87,72,65,39], c: [70,0,16,51,2,18,65,1,17], g: [-1,-1,93,82,64,51,41,-18,-23,-3,-9,-27,-6,10,-14,-14,-14,-5,-25,-29,-38,-27,-28,-29,-21,-12,-25,-49,-28,-29,-4,23,15,10,18,23,17,18,28,-13] },
+    kr_jeoni_gudgeon: { r: 3.59, p: [62,33,62,55,99,99,81,82,73,46], c: [64,1,18,56,1,18,73,0,13], g: [-1,-1,-21,-30,26,-11,-15,3,-9,-17,13,11,1,6,10,-11,-6,-3,-15,-4,-83,-44,-37,-53,-50,-34,-7,-3,-8,-17,61,59,47,28,28,41,35,48,55,8] },
+    kr_longnose_barbel: { r: 3.65, p: [72,36,67,58,99,99,86,79,63,52], c: [61,-1,13,54,-1,12,67,-1,11], g: [64,26,-10,-3,6,-14,11,5,8,-13,-22,-12,-4,6,14,8,2,-15,-7,2,-99,-42,-40,-55,-45,-20,-29,-34,-1,1,37,55,42,36,33,31,23,14,12,33] },
+    kr_barbel_steed: { r: 3.75, p: [69,42,70,65,99,99,81,74,67,56], c: [63,-1,10,64,-2,10,70,0,8], g: [-52,-86,-64,-51,-20,7,29,27,17,-32,-49,-18,-9,12,40,36,22,7,19,11,-65,-9,-16,-22,9,16,6,-22,16,8,19,41,21,18,44,29,9,22,3,27] },
+    kr_loach: { r: 5.49, p: [69,83,86,99,99,76,76,99,97,62], c: [48,4,24,47,3,24,57,5,29], g: [16,-11,-20,-4,24,10,13,-13,-48,-58,-35,-30,-21,-26,4,-44,-14,-11,-26,4,-67,-45,-11,18,28,8,19,-19,-21,18,55,24,16,40,33,41,60,58,42,-8] },
+    kr_muddy_loach: { r: 5.88, p: [81,74,82,99,99,92,89,99,99,74], c: [39,5,20,36,5,21,53,6,28], g: [10,-21,-8,-10,0,9,6,-14,-39,-31,-29,-18,-11,-26,-37,-30,-31,-15,-36,-20,-37,-29,-20,3,8,-3,-9,-15,-18,-9,30,38,45,56,64,54,62,60,63,8] },
+    kr_eight_barbel_loach: { r: 4.43, p: [69,64,75,99,99,94,72,92,78,58], c: [63,4,24,58,7,24,65,5,22], g: [61,21,11,8,12,42,47,30,12,-16,21,12,-4,0,-23,-18,-17,-11,-24,5,-55,-62,-57,-32,26,17,-4,-36,-31,-51,74,62,-1,0,17,0,8,-9,-3,-31] },
+    kr_mud_minnow: { r: 5.47, p: [78,70,72,99,99,99,89,98,95,78], c: [39,6,20,34,7,19,57,7,26], g: [26,17,-5,-9,-12,2,2,-17,-29,-22,-8,-3,-5,-3,-20,-41,-43,-32,-31,-24,-20,-27,-25,-28,-35,-15,-23,-21,-8,-16,41,54,47,40,43,66,69,59,48,6] },
+    kr_oil_shiner: { r: 5.26, p: [70,61,65,80,99,99,83,86,87,77], c: [60,7,29,50,8,34,67,4,28], g: [74,67,60,47,2,-43,-37,-33,-31,-28,1,-7,-14,-6,-11,-10,-10,-6,-9,-8,16,6,-7,-9,-28,-44,-42,-33,-45,-31,22,30,15,-7,-8,10,39,44,50,25] },
+    kr_spotline_loach: { r: 4.44, p: [71,54,68,54,99,99,68,90,87,54], c: [59,3,20,50,4,21,70,1,16], g: [14,-2,12,-3,-12,4,15,17,5,-1,0,8,14,17,6,-7,-22,-18,-11,-7,-55,-50,-57,-39,-44,-38,-38,-51,-39,-15,56,54,38,35,44,37,38,46,50,0] },
+    kr_spined_loach: { r: 4, p: [71,44,69,64,99,99,69,88,83,54], c: [56,4,20,43,5,23,61,3,22], g: [40,19,10,19,3,20,28,23,19,8,3,17,13,19,13,-12,-21,-32,-11,4,-84,-46,-42,-52,-43,-42,-51,-47,-30,-19,36,53,29,23,12,10,33,24,45,8] },
+    kr_south_loach: { r: 5.99, p: [85,67,67,89,99,99,82,88,92,81], c: [52,5,27,42,7,30,62,4,27], g: [33,19,1,-6,-2,7,0,5,7,-15,-8,-3,7,10,8,7,12,-3,-55,-48,-56,-40,-21,-23,-39,-59,-49,-33,-5,-4,41,27,13,6,16,14,51,73,76,37] },
+    kr_longbody_loach: { r: 4.86, p: [68,65,69,66,99,99,63,86,78,51], c: [51,4,19,44,5,21,65,3,21], g: [33,11,-2,3,-23,-11,-14,-3,-19,-33,8,13,16,5,1,-13,-10,-26,-25,-11,-44,-29,-43,-39,-42,-20,-20,-31,-51,-23,54,48,31,29,44,50,39,52,69,29] },
+    kr_koreocobitis: { r: 6.56, p: [90,86,86,99,99,82,82,99,94,65], c: [39,6,27,29,8,24,42,9,33], g: [8,30,37,46,28,-5,21,3,-18,-19,-37,-23,-11,-34,-42,-39,-52,-8,-60,7,-21,-37,-20,-15,-21,14,-19,2,-43,-15,40,20,25,34,28,21,68,67,30,11] },
+    kr_niwaella: { r: 4.97, p: [73,76,77,95,99,94,68,91,85,55], c: [56,3,21,53,5,21,67,2,20], g: [26,18,-22,-3,-4,-1,2,7,1,-26,-9,3,3,10,-8,-25,-54,-31,-30,-17,-49,-43,-50,-39,-31,3,-6,-10,-32,-8,76,47,15,16,39,37,51,43,65,38] },
+    kr_goby: { r: 3.57, p: [70,48,86,95,97,99,99,97,83,79], c: [53,5,19,36,6,17,53,4,14], g: [69,60,42,21,23,1,19,17,-12,20,16,6,-2,-2,-25,-22,-23,-34,-26,0,-49,-27,-27,-40,-40,-48,-46,-18,-31,-50,50,55,36,9,2,31,19,-2,9,16] },
+    kr_goby_rhinogobius: { r: 3.83, p: [70,51,89,99,99,95,99,99,72,56], c: [75,1,14,62,3,19,70,1,15], g: [62,74,67,33,2,1,7,16,8,2,43,29,12,18,9,10,6,-9,-33,3,-41,-35,-45,-48,-46,-46,-60,-40,-31,-32,16,25,23,7,4,2,-3,5,-2,-12] },
+    kr_dark_goby: { r: 3.59, p: [76,55,90,99,99,90,99,99,83,55], c: [46,3,15,33,4,14,44,2,13], g: [58,80,43,22,34,16,36,28,2,27,8,6,10,-15,-12,-11,-18,-22,-5,36,-64,-26,-54,-50,-35,-49,-45,-17,-25,-37,13,32,24,-3,-6,1,14,14,11,-23] },
+    kr_floating_goby: { r: 3.76, p: [67,44,92,99,99,90,99,99,64,55], c: [56,2,19,46,2,17,61,1,16], g: [48,58,14,1,7,-20,13,1,-2,-5,14,17,-6,13,-18,0,-31,-25,-36,12,-80,-45,-36,-71,-46,-15,-47,-12,-8,-6,30,41,28,27,34,38,31,18,37,26] },
+    kr_dark_sleeper: { r: 3.55, p: [70,48,96,99,94,96,99,99,68,57], c: [48,2,15,37,3,14,49,2,17], g: [52,70,44,-37,40,0,14,24,-3,32,-10,-1,19,-41,14,-57,-10,-16,7,31,-77,-34,-33,-73,-1,-43,-17,-16,19,2,10,5,13,-10,-5,15,9,7,37,18] },
+    kr_spotted_sleeper: { r: 3.31, p: [73,55,92,99,98,96,99,98,67,57], c: [49,4,18,35,5,16,50,3,20], g: [38,74,59,-17,21,10,8,9,7,48,9,11,9,-33,-18,-46,-17,-21,17,31,-73,-38,-57,-58,-34,-45,-20,-15,16,-6,-5,15,40,2,11,12,7,14,19,13] },
+    kr_catfish: { r: 5.07, p: [71,74,84,91,98,99,99,99,84,68], c: [39,-1,9,36,-2,9,41,-1,9], g: [3,4,21,9,-4,4,-16,-41,12,24,-6,-38,-32,-24,-14,-6,-37,10,-33,-7,-61,-43,15,11,19,33,1,31,50,-14,-11,-40,-48,-39,27,65,24,46,35,73] },
+    kr_yellowhead_catfish: { r: 3.38, p: [68,56,79,79,86,99,99,81,66,64], c: [43,5,26,38,7,36,52,5,38], g: [52,65,-33,-9,-14,5,-25,-32,-35,1,-24,-22,20,-1,-8,64,-15,-38,-27,-42,-10,-12,32,-45,-13,14,-38,-5,-9,-21,61,63,35,34,31,17,-26,-18,-4,32] },
+    kr_korean_bullhead: { r: 3.58, p: [71,62,83,78,85,99,99,76,65,65], c: [39,5,20,32,7,21,44,3,21], g: [62,36,-26,17,26,24,-7,35,-10,26,-38,-12,-29,0,-19,48,-42,-32,-3,0,-57,31,-29,0,9,-2,-62,-16,-20,-27,57,67,32,23,13,12,-48,-18,-8,-11] },
+    kr_torrent_catfish: { r: 4.82, p: [77,77,96,96,98,96,99,99,77,74], c: [36,21,35,35,25,37,46,18,42], g: [39,-21,-8,6,12,11,2,-9,-53,-45,-25,-18,-16,-18,-1,-6,-27,-26,-48,-22,-35,2,2,-10,7,10,-20,-19,-34,-22,53,78,53,52,67,29,-15,48,-3,30] },
+    kr_south_torrent_catfish: { r: 4.1, p: [72,75,85,82,95,99,99,90,72,75], c: [41,14,24,37,18,29,50,11,31], g: [61,-4,-2,7,0,14,12,-2,-28,7,-23,-25,-26,-7,-18,-23,-34,-21,-49,-11,-54,-18,-16,-3,2,4,-19,-44,-34,-36,37,71,58,55,54,25,25,50,21,-8] },
+    kr_mandarin: { r: 2.62, p: [61,82,97,94,93,99,99,99,70,57], c: [46,4,18,35,3,17,39,1,20], g: [70,68,17,1,14,50,0,36,35,12,12,34,12,-20,-16,-11,-46,-19,-19,22,-72,-50,-32,-34,-18,-14,-22,8,27,48,-32,20,-24,-29,-39,-10,-6,-9,13,25] },
+    kr_ssogari: { r: 2.8, p: [58,78,99,96,93,99,99,99,70,56], c: [53,3,19,42,3,20,43,0,21], g: [81,59,-3,-8,24,31,33,50,34,9,21,23,0,-2,-5,2,-11,-28,-18,29,-72,-37,-41,-24,-11,-21,0,-13,15,58,-22,6,-27,-28,-43,-32,-3,-34,-18,28] },
+    kr_snakehead: { r: 4.33, p: [75,89,97,99,99,99,99,97,65,54], c: [53,2,18,36,4,13,47,0,17], g: [18,28,30,38,21,31,41,41,60,48,-39,-32,-14,-19,-48,-14,-34,-10,-15,-31,-55,-63,-55,-15,-10,2,29,24,22,34,-29,-23,-24,6,-6,-4,0,4,18,46] },
+    kr_paradise_fish: { r: 2.55, p: [99,99,99,98,92,93,99,99,80,59], c: [46,-1,16,47,0,22,42,-1,21], g: [27,38,1,-22,-14,-10,33,33,16,-3,-13,-5,-18,24,43,56,43,23,6,-30,-27,-35,-45,-5,8,29,37,36,17,24,-19,-2,-58,-76,-49,-56,-30,23,14,-13] },
+    kr_medaka: { r: 4.35, p: [85,53,99,99,99,99,99,91,83,67], c: [60,2,20,58,1,15,72,-1,8], g: [25,14,7,-1,-13,-30,-29,-6,-21,-54,3,-15,-34,-33,-25,-30,-36,-23,-34,-49,33,25,28,28,18,-9,-8,-21,-8,-36,70,82,68,36,19,8,14,5,10,23] }
+  };
+  // flip-invariant visual similarity (0..99%) between a photo signature and a photoreal reference signature
+  function findRealSim(sig, ref) {
+    if (!sig || !ref || !sig.p || !sig.c || !sig.g) return null;
+    const sR = Math.exp(-Math.pow(Math.log(Math.max(1, sig.r) / Math.max(1, ref.r)) / 0.34, 2));
+    // 3-band CIE Lab colour similarity (prioritizes chroma & dorsal-belly contrast over raw exposure)
+    let cErr = 0;
+    for (let b = 0; b < 3; b++) {
+      const k = b * 3;
+      const dL = (sig.c[k] - ref.c[k]) * 0.45, da = (sig.c[k + 1] - ref.c[k + 1]) * 1.35, db = (sig.c[k + 2] - ref.c[k + 2]) * 1.35;
+      cErr += Math.hypot(dL, da, db);
+    }
+    const dContr = Math.abs((sig.c[6] - sig.c[0]) - (ref.c[6] - ref.c[0])) * 0.45;
+    const sC = Math.exp(-Math.pow((cErr / 3 + dContr) / 24, 2));
+    // evaluate both left-facing & right-facing orientation hypotheses jointly on contour + 10x4 pattern grid
+    const orientScore = (flip) => {
+      let pDiff = 0;
+      for (let i = 0; i < 10; i++) pDiff += Math.abs(sig.p[i] - ref.p[flip ? 9 - i : i]);
+      const sP = Math.max(0, 1 - (pDiff / 10) / 48);
+      let dot = 0, n1 = 0, n2 = 0;
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) {
+        const a = sig.g[r * 10 + c], b = ref.g[r * 10 + (flip ? 9 - c : c)];
+        dot += a * b; n1 += a * a; n2 += b * b;
+      }
+      const cos = (n1 > 0 && n2 > 0) ? dot / Math.sqrt(n1 * n2) : 0;
+      const sG = Math.max(0, Math.min(1, (cos + 0.25) / 1.25));
+      return 0.5 * sP + 0.5 * sG;
+    };
+    const sPG = Math.max(orientScore(false), orientScore(true));
+    return Math.max(0, Math.min(99, Math.round(100 * (0.24 * sR + 0.26 * sC + 0.50 * sPG))));
+  }
+  function extractPhotoSig(fpIdx, us, vs, pL, pA, pB, u0, len, v0, dep, ratio) {
+    const n = fpIdx.length;
+    if (n < 30 || !(len > 6 && dep > 2)) return null;
+    const S = 10, loV = new Float32Array(S).fill(1e9), hiV = new Float32Array(S).fill(-1e9);
+    const bSum = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+    const ls = new Float32Array(n);
+    for (let k = 0; k < n; k++) {
+      const i = fpIdx[k], uf = (us[k] - u0) / len, vf = (vs[k] - v0) / dep;
+      ls[k] = pL[i];
+      if (uf >= 0.05 && uf < 0.95) {
+        const b = Math.min(S - 1, Math.floor(((uf - 0.05) / 0.90) * S));
+        if (vs[k] < loV[b]) loV[b] = vs[k];
+        if (vs[k] > hiV[b]) hiV[b] = vs[k];
+      }
+      if (uf >= 0.18 && uf <= 0.82 && vf >= 0.08 && vf <= 0.92) {
+        const bi = vf < 0.36 ? 0 : (vf < 0.64 ? 1 : 2);
+        const q = bSum[bi]; q[0] += pL[i]; q[1] += pA[i]; q[2] += pB[i]; q[3]++;
+      }
+    }
+    const p = Array.from({ length: S }, (_, b) => hiV[b] > loV[b] ? Math.min(99, Math.round(((hiV[b] - loV[b]) / dep) * 90)) : 0);
+    const c = [];
+    for (let bi = 0; bi < 3; bi++) {
+      const q = bSum[bi], cnt = Math.max(1, q[3]);
+      c.push(Math.round(q[0] / cnt), Math.round(q[1] / cnt), Math.round(q[2] / cnt));
+    }
+    const sortedL = Float32Array.from(ls).sort();
+    const cap = sortedL[Math.min(n - 1, Math.round(0.78 * (n - 1)))];
+    const GU = 10, GV = 4, gSum = new Float32Array(GU * GV), gCnt = new Float32Array(GU * GV);
+    let allS = 0, allN = 0;
+    for (let k = 0; k < n; k++) {
+      const uf = (us[k] - (u0 + len * 0.14)) / (len * 0.72), vf = (vs[k] - (v0 + dep * 0.22)) / (dep * 0.56);
+      if (uf < 0 || uf >= 1 || vf < 0 || vf >= 1) continue;
+      const iu = Math.min(GU - 1, (uf * GU) | 0), iv = Math.min(GV - 1, (vf * GV) | 0);
+      const lv = Math.min(ls[k], cap);
+      gSum[iv * GU + iu] += lv; gCnt[iv * GU + iu]++; allS += lv; allN++;
+    }
+    const mean = allN ? allS / allN : 50;
+    const gArr = new Float32Array(GU * GV); let mu = 0;
+    for (let i = 0; i < GU * GV; i++) { gArr[i] = gCnt[i] ? gSum[i] / gCnt[i] : mean; mu += gArr[i]; }
+    mu /= (GU * GV);
+    let norm = 0;
+    for (let i = 0; i < GU * GV; i++) { gArr[i] -= mu; norm += gArr[i] * gArr[i]; }
+    norm = Math.sqrt(norm) || 1;
+    const g = Array.from(gArr, v => Math.max(-99, Math.min(99, Math.round((v / norm) * 200))));
+    return { r: +ratio.toFixed(2), p, c, g };
+  }
   // how well a species fits the answers: one point per answered question that fits; "out" = not known from the chosen river system
   function findScore(id, q) {
     const t = FIND_TRAIT[id] || ['', '', '', ''], sp = SPECIES.find(x => x.id === id) || {}; let n = 0, m = 0, out = false, rd = 0; const why = [];
@@ -145,7 +289,8 @@
     if (q.hab) add('hab', t[2].includes(q.hab));
     if (q.fin) add('fin', FIND_WARMFIN.includes(id));
     if (q.sys) { const ok = !t[3] || t[3].includes(q.sys); add('sys', ok); if (!ok) out = true; }
-    return { n, m, out, why, rd };
+    const sim = (q.sig && FIND_REAL_SIG[id]) ? findRealSim(q.sig, FIND_REAL_SIG[id]) : null;
+    return { n, m, out, why, rd, sim };
   }
   const FIND_WHY = { ratio: () => L('체형', 'Shape', '体形'), pat: () => L('무늬', 'Pattern', '模様'), col: () => L('몸 색', 'Colour', '体色'), barb: () => L('수염', 'Barbels', 'ひげ'), size: () => L('크기', 'Size', '大きさ'), fin: () => L('지느러미 색', 'Fin colour', 'ひれの色'), hab: () => L('잡은 곳', 'Habitat', '場所'), sys: () => L('수계', 'River', '水系') };
   // ---- photo analysis on the device: perceptual CIE Lab multi-cluster background separation, Sobel edge support,
@@ -333,7 +478,8 @@
       if (ratio < 1.5 || ratio > 13 || fill < 0.55 || fill > 1.3 || len < 0.6 * Math.max(bw, bh)) return null;
       k = 0; const vm2 = (v0 + v1) / 2; px.forEach(i => { if (lab2[i]) { const u = us[k], v = vs[k]; k++; if (u >= u0 + len * 0.2 && u <= u0 + len * 0.8 && Math.abs(v - vm2) <= dep * 0.28) ci.push(i); } });
       const col = findBodyCol(d, ci, wb), fp = []; px.forEach(i => { if (lab2[i]) fp.push(i); });
-      return { ok: true, ratio, ...findPattern(us, vs, ls, n, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, [bRgb], col), box: true, bySeg: true };
+      const sig = extractPhotoSig(fp, us, vs, pL, pA, pB, u0, len, v0, dep, ratio);
+      return { ok: true, ratio, ...findPattern(us, vs, ls, n, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, [bRgb], col), sig, box: true, bySeg: true };
     };
     // when the outline cannot be told apart inside a marked range, the range itself is taken for the fish: its long side over its short side, pattern from the oval inside it
     const byBox = (r) => { if (!bx) return r;
@@ -409,7 +555,8 @@
     const ci = [], vm2 = (v0 + v1) / 2; k = 0;
     for (let i = 0; i < N; i++) if (lab[i] === best) { const u = us[k], v = vs[k]; k++; if (u >= u0 + len * 0.2 && u <= u0 + len * 0.8 && Math.abs(v - vm2) <= dep * 0.28) ci.push(i); }
     const col = findBodyCol(d, ci, wb), fp = []; for (let i = 0; i < N; i++) if (lab[i] === best) fp.push(i);
-    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, Crgb, col), box: !!bx, bb, fit };
+    const sig = extractPhotoSig(fp, us, vs, pL, pA, pB, u0, len, v0, dep, ratio);
+    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, Crgb, col), sig, box: !!bx, bb, fit };
   }
   // body colour in three plain words. A photo gets one word, and only when the reading is clear (light and white balance differ a lot);
   // a drawing gets every word it could pass for, so an in-between species is never counted as a miss.
@@ -1010,14 +1157,15 @@
           return SJ.matchSearch ? SJ.matchSearch(hay, findState.idQ) : hay.toLowerCase().includes(curQ);
         });
       }
-      if (nAns) curRanked.sort((a, b) => (a.out - b.out) || (b.n - a.n) || (Math.round(a.rd * 20) - Math.round(b.rd * 20)) || (a.i - b.i));
+      const rankVal = (r) => r.n + (r.sim != null ? (r.sim / 100) * 1.4 : 0);
+      if (nAns) curRanked.sort((a, b) => (a.out - b.out) || (rankVal(b) - rankVal(a)) || (Math.round(a.rd * 20) - Math.round(b.rd * 20)) || (a.i - b.i));
       if (onlyRH) curRanked = curRanked.filter(r => !r.out && r.n === r.m);
       else if (!g && !curQ) curRanked = curRanked.slice(0, 12);
       if (!(g || nAns || curQ)) return '';
       return `<b id="findListHead">${curQ ? L(`"${esc(findState.idQ.trim())}" 검색 결과 ${curRanked.length}종`, `${curRanked.length} matches for "${esc(findState.idQ.trim())}"`, `「${esc(findState.idQ.trim())}」の検索結果 ${curRanked.length}種`) : g ? L(`${no}${g.name()} 후보 ${curRanked.length}종`, `${no}${g.name()}: ${curRanked.length} candidates`, `${no}${g.name()} の候補 ${curRanked.length}種`) : onlyRH ? L(`선택한 수계·포인트 출현 어종 ${curRanked.length}종`, `${curRanked.length} species in selected river & habitat`, `選択した水系・ポイントの出現魚種 ${curRanked.length}種`) : L(`${no}64종 가운데 잘 맞는 ${curRanked.length}종`, `${no}The ${curRanked.length} best fits among all 64`, `${no}64種のうちよく合う${curRanked.length}種`)}</b>
         ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
         <div class="find-list">${curRanked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id);
-          return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''} ${seen ? `<span class="find-tag seen">✓ ${L('관찰됨', 'Observed', '観察済')}</span>` : ''}
+          return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.sim != null ? `<span class="find-tag">📷 ${L(`실사 닮음 ${r.sim}%`, `Visual ${r.sim}%`, `実写類似 ${r.sim}%`)}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''} ${seen ? `<span class="find-tag seen">✓ ${L('관찰됨', 'Observed', '観察済')}</span>` : ''}
             ${r.m ? `<div class="fc-why" aria-label="${L('맞는 항목과 다른 항목', 'What fits and what does not', '合う項目と違う項目')}">${r.why.map(([wk, ok]) => `<span class="${ok ? 'ok' : 'no'}" data-why="${wk}">${ok ? '✓' : '✗'} ${FIND_WHY[wk]()}</span>`).join('')}</div>` : ''}
             <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링 사진 ↗', 'Naturing ↗', '実物写真 ↗')}</a><button type="button" class="find-chip" data-find-log-add="${id}">＋ ${L('탐어 기록', 'Log catch', '採集記録')}</button><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '水槽に入れると？ ›')}</button></div></div></div>`; }).join('') || `<div class="find-note">${L('일치하는 어종이 없습니다.', 'No matching species.', '一致する魚種がありません。')}</div>`}</div>
         <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>`;
@@ -1058,7 +1206,7 @@
         <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올려서 찾기', '📷 Find with a photo', '📷 写真でさがす')}<input id="findFile" type="file" accept="image/*" hidden></label></div>
       ${findState.url ? `<div class="find-note" id="findCropHint">✂️ ${bxs ? L('노란 틀 안만 측정해요. 틀이 물고기와 어긋나면 모서리를 끌어 맞추고, 비스듬히 찍힌 물고기는 오른쪽 둥근 손잡이를 끌어 틀을 돌리세요. 틀 안쪽을 끌면 옮길 수 있어요.', 'Only the inside of the yellow frame is measured. If it is off, drag its corners to fit; for a fish photographed at a slant, drag the round handle on the right to turn the frame. Drag inside it to move it.', '黄色い枠の中だけを測ります。ずれていたら角をドラッグして合わせ、斜めに写った魚は右の丸いつまみをドラッグして枠を回してください。枠の中をドラッグすると動かせます。') : L('사진에서 물고기를 터치하면 노란 틀이 물고기에 맞춰 생겨요(비스듬한 물고기는 틀도 기울어져요). 어긋나면 모서리와 둥근 손잡이로 고칠 수 있어요.', 'Touch the fish in the photo and a yellow frame is fitted to it (turned to match a slanted fish). If it is off, adjust it with the corners and the round handle.', '写真の魚をタッチすると、黄色い枠が魚に合わせて出ます（斜めの魚には枠も傾きます）。ずれていたら角と丸いつまみで直せます。')} ${bxs ? `<button type="button" class="find-chip" data-find-clear-box="1">${L('틀 지우기', 'Remove frame', '枠を消す')}</button>` : ''}</div>` : ''}
       ${an && an.url === findState.url ? `<div id="findAuto" class="find-auto ${an.ok ? '' : 'fail'}">${an.ok
-        ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${an.byBox ? L('물고기 윤곽을 가려내지 못해 노란 틀의 가로세로 비율로 쟀어요(틀을 물고기에 맞추면 정확해져요): ', 'the outline could not be picked out, so the yellow frame itself was measured (fit the frame to the fish for a better reading): ', '輪郭を見分けられなかったため、黄色い枠の縦横比で測りました（枠を魚に合わせると正確になります）：') : an.box ? L('노란 틀 안에서: ', 'inside the yellow frame: ', '黄色い枠の中で：') : ''}${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS.find(x => x.k === 'pat').opts.find(o => o[0] === an.pat)[1]()}` : ''}${an.tone ? ` · ${L('몸 색', 'colour', '体色')}: ${FIND_QS.find(x => x.k === 'col').opts.find(o => o[0] === an.tone)[1]()}` : ''}${an.fin ? ` · ${L('지느러미: 주황·빨강', 'fins: orange or red', 'ひれ：オレンジ・赤')}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
+        ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${an.byBox ? L('물고기 윤곽을 가려내지 못해 노란 틀의 가로세로 비율로 쟀어요(틀을 물고기에 맞추면 정확해져요): ', 'the outline could not be picked out, so the yellow frame itself was measured (fit the frame to the fish for a better reading): ', '輪郭を見分けられなかったため、黄色い枠の縦横比で測りました（枠を魚に合わせると正確になります）：') : an.box ? L('노란 틀 안에서: ', 'inside the yellow frame: ', '黄色い枠の中で：') : ''}${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS.find(x => x.k === 'pat').opts.find(o => o[0] === an.pat)[1]()}` : ''}${an.tone ? ` · ${L('몸 색', 'colour', '体色')}: ${FIND_QS.find(x => x.k === 'col').opts.find(o => o[0] === an.tone)[1]()}` : ''}${an.fin ? ` · ${L('지느러미: 주황·빨강', 'fins: orange or red', 'ひれ：オレンジ・赤')}` : ''}${an.sig ? ` · ${L('64종 실사 유사도 비교 반영', 'matched against 64 photoreal references', '実写64種との類似度を反映')}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
         : an.box ? `🔎 ${L('노란 틀이 물고기 모양(길쭉한 모양)이 아니에요. 모서리를 끌어 물고기의 머리끝부터 꼬리끝까지, 등에서 배까지 맞추고, 비스듬한 물고기는 둥근 손잡이로 틀을 돌려 주세요. 아래 질문은 직접 고를 수 있어요.', 'The yellow frame is not fish-shaped (longer than deep). Drag its corners so it fits the fish from snout to tail tip and from back to belly, and turn it with the round handle for a slanted fish. You can still answer the questions below.', '黄色い枠が魚の形（細長い形）ではありません。角をドラッグして、頭の先から尾の先まで、背から腹まで合わせ、斜めの魚は丸いつまみで枠を回してください。下の質問は自分で選べます。')}`
         : `🔎 ${L('사진에서 물고기를 가려내지 못했어요. 사진에서 물고기를 터치해 노란 틀로 직접 지정해 보세요.', 'The fish could not be told from the background. Try touching the fish in the photo and fitting the yellow frame to it yourself.', '写真から魚を見分けられませんでした。写真の魚をタッチして、黄色い枠で範囲を指定してみてください。')} ${L(' 관찰통·손바닥·흰 통처럼 배경이 단순한 곳에서 물고기가 가운데 오게 찍으면 잘 돼요. 아래 질문은 직접 고를 수 있어요.', 'A plain background (viewing box, palm, white tray) with the fish in the middle works best. You can still answer the questions below.', '観察ケース・手のひら・白い容器など単純な背景で、魚が中央に来るように撮るとうまくいきます。下の質問は自分で選べます。')}`}</div>` : ''}
       ${photo ? list + `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${byPhoto ? L('찾는 물고기가 없나요? 모양과 특징을 골라 비슷한 종을 찾아보세요', 'Not there? Pick a shape and traits to look for similar fishes', '見つかりませんか？形と特徴を選んで似た種をさがしましょう') : L('모양과 특징을 골라 비슷한 종을 직접 찾아보세요', 'Pick a shape and traits to look for similar fishes yourself', '形と特徴を選んで、似た種を自分でさがしましょう')}</summary>${pick}</details>` : `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` + list}
@@ -1075,7 +1223,8 @@
         if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; }   // what an earlier reading filled in does not outlive it
         if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; }
         delete findState.q.fin;
-        if (a.ok) { if (a.fin) findState.q.fin = 'w'; findState.q.ratio = a.ratio; if (a.pat && !findState.q.pat) { findState.q.pat = a.pat; findState.autoPat = true; } if (a.tone && !findState.q.col) { findState.q.col = a.tone; findState.autoCol = true; } } else delete findState.q.ratio;
+        delete findState.q.sig;
+        if (a.ok) { if (a.fin) findState.q.fin = 'w'; findState.q.ratio = a.ratio; if (a.sig) findState.q.sig = a.sig; if (a.pat && !findState.q.pat) { findState.q.pat = a.pat; findState.autoPat = true; } if (a.tone && !findState.q.col) { findState.q.col = a.tone; findState.autoCol = true; } } else delete findState.q.ratio;
         window.sjTrack?.('find_photo', { ok: a.ok ? 1 : 0, box: findState.box ? 1 : 0 }); renderFind(); };
       if (im.complete && im.naturalWidth) run(); else im.addEventListener('load', run, { once: true });
     }
@@ -1285,7 +1434,7 @@
       const tb = e.target.closest('[data-find-try]');
       if (tb) { window.sjTrack?.('find_try', { id: tb.dataset.findTry }); m.classList.remove('open'); SJ.openDetailModal('fish', tb.dataset.findTry, { returnTo: 'find' }); return; }
       if (e.target.closest('[data-find-clear-box]')) { findState.box = null; findState.an = null; renderFind(); return; }
-      if (e.target.closest('[data-find-clear-photo]')) { delete findState.q.ratio; delete findState.q.fin; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); return; }
+      if (e.target.closest('[data-find-clear-photo]')) { delete findState.q.ratio; delete findState.q.fin; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); return; }
       const qb = e.target.closest('[data-find-q]');
       if (qb) { const k = qb.dataset.findQ, v = qb.dataset.findV; if (k === 'pat') findState.autoPat = false; if (k === 'col') findState.autoCol = false; if (findState.q[k] === v) delete findState.q[k]; else findState.q[k] = v; window.sjTrack?.('find_q', { q: k }); renderFind(); return; }
       if (e.target.closest('[data-find-close]') || e.target === m) m.classList.remove('open');
@@ -1373,7 +1522,7 @@
         prepSave(s); renderFind(); return;
       }
       if (e.target.id !== 'findFile') return; const f = e.target.files && e.target.files[0]; if (!f || !/^image\//.test(f.type)) return;
-      if (findState.url) URL.revokeObjectURL(findState.url); findState.url = URL.createObjectURL(f); findState.an = null; findState.box = null; findState.more = undefined; delete findState.q.ratio; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); });
+      if (findState.url) URL.revokeObjectURL(findState.url); findState.url = URL.createObjectURL(f); findState.an = null; findState.box = null; findState.more = undefined; delete findState.q.ratio; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); });
   }
 
   function openFindTab(tab) {
@@ -1382,5 +1531,5 @@
     document.getElementById('findModal')?.classList.add('open');
   }
 
-  Object.assign(SJ, { renderFind, initFind, openFindTab, findAnalyze, tameoLoad, tameoSave, tameoDataOk, tameoObservedSet, buildTameoCafeText, buildTameoCardPng, applyTameoToTank, FIND_PAIRS, PROTECTED_LIST });
+  Object.assign(SJ, { renderFind, initFind, openFindTab, findAnalyze, findScore, findRealSim, FIND_REAL_SIG, tameoLoad, tameoSave, tameoDataOk, tameoObservedSet, buildTameoCafeText, buildTameoCardPng, applyTameoToTank, FIND_PAIRS, PROTECTED_LIST });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

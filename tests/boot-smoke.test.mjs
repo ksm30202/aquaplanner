@@ -1507,9 +1507,68 @@ test('Tameo on-device CV upgrade (r305): Lab multi-cluster bg, glare hole-fill, 
     assert.equal(r3.ok, true, 'Plain silvery fish on cool-shaded tray should segment cleanly');
     assert.equal(r3.tone, 's', `White-balance normalization should recover silvery tone 's' (got ${r3.tone})`);
     assert.equal(r3.pat, 'n', `Expected plain pattern 'n' (got ${r3.pat})`);
+    assert.ok(r1.sig && r1.sig.p.length === 10 && r1.sig.c.length === 9 && r1.sig.g.length === 40, 'findAnalyze should emit compact 64-species photoreal visual signature');
   } finally {
     win.document.createElement = origCreate;
   }
 
   assert.deepEqual(errors, [], `Unexpected errors in r305 test: ${JSON.stringify(errors)}`);
+});
+
+test('Photoreal 64-species visual similarity & species swimming speed tuning (r308)', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+
+  // 1. All 64 native species have complete photoreal visual signatures (r, p[10], c[9], g[40])
+  const sigKeys = Object.keys(SJ.FIND_REAL_SIG || {});
+  assert.equal(sigKeys.length, 64, `Expected 64 native photoreal signatures, got ${sigKeys.length}`);
+  for (const id of sigKeys) {
+    const s = SJ.FIND_REAL_SIG[id];
+    assert.ok(s.r > 1.5 && s.r < 10 && s.p.length === 10 && s.c.length === 9 && s.g.length === 40, `Invalid signature structure for ${id}`);
+  }
+
+  // 2. Flip-invariant visual similarity: exact & horizontally-flipped species score 99%, outscoring unrelated shapes/colours
+  const shiriRef = SJ.FIND_REAL_SIG.kr_shiri;
+  const flippedShiri = {
+    r: shiriRef.r,
+    p: [...shiriRef.p].reverse(),
+    c: [...shiriRef.c],
+    g: Array.from({ length: 40 }, (_, i) => shiriRef.g[Math.floor(i / 10) * 10 + (9 - (i % 10))])
+  };
+  assert.equal(SJ.findRealSim(shiriRef, shiriRef), 99, 'Exact self-match should score 99%');
+  assert.equal(SJ.findRealSim(flippedShiri, shiriRef), 99, 'Horizontally flipped fish photo should still score 99%');
+  const simBitterling = SJ.findRealSim(flippedShiri, SJ.FIND_REAL_SIG.kr_bitterling);
+  const simLoach = SJ.findRealSim(flippedShiri, SJ.FIND_REAL_SIG.kr_koreocobitis);
+  assert.ok(simBitterling < 85 && simLoach < 75, `Unrelated species should score clearly lower (bitterling=${simBitterling}, loach=${simLoach})`);
+  const scored = SJ.findScore('kr_shiri', { ratio: shiriRef.r, sig: flippedShiri });
+  assert.equal(scored.sim, 99, 'findScore should attach photoreal visual similarity when q.sig is present');
+
+  // 3. Species-dependent swimming speeds: Betta swims significantly slower than Tetras and fast stream/Danio fish
+  const spOf = (id) => SJ.SPECIES.find(s => s.id === id);
+  const vBetta = SJ.speciesSpeedMult(spOf('tr_betta'));
+  const vAngel = SJ.speciesSpeedMult(spOf('tr_angelfish'));
+  const vNeon = SJ.speciesSpeedMult(spOf('tr_neon'));
+  const vDanio = SJ.speciesSpeedMult(spOf('tr_zebra_danio'));
+  const vShiri = SJ.speciesSpeedMult(spOf('kr_shiri'));
+  assert.ok(vBetta <= 0.4, `Halfmoon Betta speed multiplier should be calm/slow (got ${vBetta})`);
+  assert.ok(vBetta < vAngel && vAngel < vNeon && vNeon < vDanio, `Expected Betta(${vBetta}) < Angel(${vAngel}) < Neon(${vNeon}) < Danio(${vDanio})`);
+  assert.ok(vShiri >= 1.15, `Fast riffle fish Shiri should keep brisk speed (got ${vShiri})`);
+
+  // Verify live simulation displacement: Betta travels much less distance than Zebra Danio over 60 frames with equal base speed
+  SJ.state.stockCounts = { tr_betta: 1, tr_zebra_danio: 1 };
+  SJ.syncEntitiesWithStock();
+  const eBetta = SJ.state.entities.find(e => e.sp.id === 'tr_betta');
+  const eDanio = SJ.state.entities.find(e => e.sp.id === 'tr_zebra_danio');
+  eBetta.speed = 0.002; eDanio.speed = 0.002;
+  eBetta.nx = 0.5; eBetta.ny = 0.5; eBetta.angle = 0; eBetta.hT = 0; eBetta.gv = 1; eBetta.gG = 1; eBetta.gT = 500;
+  eDanio.nx = 0.5; eDanio.ny = 0.5; eDanio.angle = 0; eDanio.hT = 0; eDanio.gv = 1; eDanio.gG = 1; eDanio.gT = 500;
+  let distBetta = 0, distDanio = 0;
+  for (let i = 0; i < 60; i++) {
+    const bx0 = eBetta.nx, by0 = eBetta.ny, dx0 = eDanio.nx, dy0 = eDanio.ny;
+    SJ.updateEntities(1);
+    distBetta += Math.hypot(eBetta.nx - bx0, eBetta.ny - by0);
+    distDanio += Math.hypot(eDanio.nx - dx0, eDanio.ny - dy0);
+  }
+  assert.ok(distBetta < distDanio * 0.5, `Betta displacement (${distBetta.toFixed(4)}) should be well under half of Danio (${distDanio.toFixed(4)})`);
+
+  assert.deepEqual(errors, [], `Unexpected errors in r308 test: ${JSON.stringify(errors)}`);
 });

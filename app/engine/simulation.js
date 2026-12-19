@@ -348,6 +348,22 @@
   // =========================================================================
   // 8. SWIMMING ENTITIES SYNC & MOTION
   // =========================================================================
+  // realistic per-species cruise speed multiplier (long-finned Bettas, Discus & Angels glide slowly; stream/danio fish zip briskly)
+  function speciesSpeedMult(sp) {
+    if (!sp) return 1;
+    const id = sp.id || '', sh = sp.shape || '';
+    if (id === 'tr_betta') return 0.36;
+    if (sh === 'betta') return 0.46;
+    if (sh === 'discus' || sh === 'angel') return 0.45;
+    if (sh === 'gourami' || sh === 'goldfish' || sh === 'puffer' || id === 'kr_paradise_fish') return 0.54;
+    if (id.startsWith('tr_guppy_') || id === 'tr_guppy' || sh === 'guppy' || sh === 'platy' || sh === 'swordtail') return 0.76;
+    if (sh === 'cichlid' || sh === 'bitterling' || sh === 'crucian' || sh === 'carp' || sh === 'arowana') return 0.82;
+    if (sp.flowPref === 'high' && (sh === 'danio' || sh === 'tetra' || sh === 'barb')) return 1.22;
+    if (sh === 'danio' || sh === 'barb') return 1.10;
+    if (sh === 'tetra') return 0.95;
+    return 0.92;
+  }
+
   function syncEntitiesWithStock() {
     const needed = [];
     Object.entries(state.stockCounts).forEach(([sid, count]) => {
@@ -1682,9 +1698,9 @@
         // pace: mostly cruising, sometimes hanging about, sometimes a short dart
         ent.gT -= dt;
         if (ent.gT <= 0) { const r = Math.random();
-          if (r < gt.idle) { ent.gG = 0.22 + Math.random() * 0.2; ent.gT = 70 + Math.random() * 170; }
-          else if (r < gt.idle + gt.dart) { ent.gG = 1.65 + Math.random() * 0.45; ent.gT = 18 + Math.random() * 30; }
-          else { ent.gG = 0.78 + Math.random() * 0.45; ent.gT = 110 + Math.random() * 240; } }
+          if (r < gt.idle) { ent.gG = 0.18 + Math.random() * 0.2; ent.gT = 85 + Math.random() * 190; }
+          else if (r < gt.idle + gt.dart) { ent.gG = (gt.slow ? 1.2 : 1.65) + Math.random() * (gt.slow ? 0.2 : 0.45); ent.gT = 18 + Math.random() * 30; }
+          else { ent.gG = 0.76 + Math.random() * 0.42; ent.gT = 110 + Math.random() * 240; } }
         ent.gv += (ent.gG - ent.gv) * Math.min(1, (ent.gG > ent.gv ? 0.09 : 0.032) * dt);
         if (sp.schooling) {
           let avgSin = 0, avgCos = 0, neighbors = 0;
@@ -1716,12 +1732,14 @@
         const w = state._wave;   // stream fish drift back toward the current now and then
         ent.hT = Math.atan2(w.ny + w.dy * 0.15 - ent.ny, w.nx + w.dx * 0.2 - ent.nx);
       }
+      const spdMult = speciesSpeedMult(sp);
       const susc = sp.flowPref === 'high' ? 0.35 : (sp.flowPref === 'low' ? 1 : 0.6);
       const glide = 0.84 + 0.16 * Math.sin((ent.wP || 0) * 1.4) + 0.16 * Math.sin(ent.phase);
       const sk = state.fishSick?.[ent.key];
-      const spd = ent.speed * (targetPellet ? 1.15 : nightSlow * (ent.gv ?? 1) * (ent._turnSlow ?? 1)) * (sk ? 1 - 0.55 * Math.min(1, sk.sev) : 1);   // sick fish hang about and swim slowly
+      const spd = ent.speed * spdMult * (targetPellet ? 1.15 : nightSlow * (ent.gv ?? 1) * (ent._turnSlow ?? 1)) * (sk ? 1 - 0.55 * Math.min(1, sk.sev) : 1);   // sick fish hang about and swim slowly
+      const bobScale = Math.max(0.42, Math.min(1.15, spdMult));
       const vx = Math.cos(ent.angle) * spd * glide * dt;
-      const vy = Math.sin(ent.angle) * spd * 0.72 * glide * dt + Math.sin((ent.wP || 0) * 1.15) * 0.00046 * dt + Math.sin(ent.phase * 0.6) * 0.00022 * dt;
+      const vy = Math.sin(ent.angle) * spd * 0.72 * glide * dt + (Math.sin((ent.wP || 0) * 1.15) * 0.00046 + Math.sin(ent.phase * 0.6) * 0.00022) * bobScale * dt;
       ent.nx += vx + fw.vx * 0.0011 * susc * dt;
       ent.ny += vy + fw.vy * 0.0011 * susc * dt;
       if (ent.nx < 0.07) { ent.nx = 0.07; ent.angle = Math.atan2(Math.sin(ent.angle), Math.abs(Math.cos(ent.angle))); ent.angV = 0; }
@@ -1738,6 +1756,6 @@
 
 
   Object.assign(SJ, {
-    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange50, scrapeAlgae, feedFish, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
+    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

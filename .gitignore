@@ -17,3 +17,4 @@ node_modules/
 
 # Local raw source images before sprite cutout/WebP conversion
 raw_fish/
+.tmp_*/

@@ -547,10 +547,11 @@
   // how a species wanders: how sharply it turns, how often it hangs about, how often it darts
   function swimGait(sp) {
     const sh = sp.shape;
-    if (sh === 'betta' || sh === 'gourami' || sh === 'angel' || sh === 'discus' || sh === 'goldfish' || sh === 'puffer' || sh === 'axolotl') return { turn: 0.8, idle: 0.4, dart: 0.03 };
-    if (sp.flowPref === 'high') return { turn: 1.1, idle: 0.1, dart: 0.22 };
-    if (sp.schooling) return { turn: 1, idle: 0.12, dart: 0.14 };
-    return { turn: 1, idle: 0.24, dart: 0.1 };
+    if (sp.id === 'tr_betta') return { turn: 0.62, idle: 0.52, dart: 0.01, slow: true };
+    if (sh === 'betta' || sh === 'gourami' || sh === 'angel' || sh === 'discus' || sh === 'goldfish' || sh === 'puffer' || sh === 'axolotl') return { turn: 0.72, idle: 0.44, dart: 0.02, slow: true };
+    if (sp.flowPref === 'high') return { turn: 1.15, idle: 0.08, dart: 0.24 };
+    if (sp.schooling) return { turn: 1.0, idle: 0.12, dart: 0.14 };
+    return { turn: 0.95, idle: 0.24, dart: 0.1 };
   }
   function swimStyle(sp) {
     const sh = sp.shape;
