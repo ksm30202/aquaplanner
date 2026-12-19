@@ -326,3 +326,17 @@ test('Multi-tank care notebook, detail modal polish, and canvas drag HUD (r276)'
   assert.deepEqual(errors, [], `Unexpected errors during r276 test: ${JSON.stringify(errors)}`);
   assert.deepEqual(enApp.errors, []);
 });
+
+test('Design Studio refinement (r278): monochrome SVG chrome icons, ambient tank-lit halo, CSS balance', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+  assert.equal(typeof SJ.ic, 'function', 'SJ.ic SVG icon helper should be exported');
+  assert.ok(doc.getElementById('btnTankSlots').innerHTML.includes('sj-ic'), 'Header slots button should render monochrome SVG icon');
+  assert.ok(doc.getElementById('btnHdrShare').innerHTML.includes('sj-ic'), 'Header share button should render monochrome SVG icon');
+  assert.ok(doc.getElementById('btnPhoto').innerHTML.includes('sj-ic'), 'Stage photo button should render monochrome SVG icon');
+  assert.ok(doc.getElementById('btnNatural').innerHTML.includes('sj-ic'), 'Stage natural button should render monochrome SVG icon');
+  SJ.applySetupPreset('beginner', true);
+  SJ.recalcAndRenderAll(true);
+  assert.equal(doc.body.classList.contains('tank-lit'), !!SJ.state.computed.isLightActuallyOn, 'body.tank-lit should track actual tank light state');
+  assert.deepEqual(errors, []);
+});

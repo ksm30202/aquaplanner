@@ -8,6 +8,33 @@
   // =========================================================================
   // 11. UI RENDERING, DETAIL MODAL & LANGUAGE SYNC
   // =========================================================================
+  // Minimal 1.75px monochrome line SVG icons for UI chrome (keeps emoji reserved for biological/nature content)
+  const IC_PATH = {
+    layers: '<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
+    share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.9 7.4-4.3M8.3 13.1l7.4 4.3"/>',
+    save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/>',
+    folder: '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    refresh: '<path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><path d="M16 16h5v5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.5 6.5 0 0 0 11 11Z"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    camera: '<path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/><circle cx="12" cy="13" r="3.5"/>',
+    grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+    minus: '<path d="M5 12h14"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    waves: '<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+    expand: '<path d="M8 3H4v4M16 3h4v4M4 16v4h4M20 16v4h-4"/>',
+    keys: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/>',
+    up: '<path d="m18 15-6-6-6 6"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    book: '<path d="M4 5a2 2 0 0 1 2-2h12v17H6a2 2 0 0 1-2-2V5Z"/><path d="M4 17a2 2 0 0 1 2-2h12"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>'
+  };
+  function ic(name) {
+    return `<svg class="sj-ic" viewBox="0 0 24 24" aria-hidden="true">${IC_PATH[name] || ''}</svg>`;
+  }
+
   function applyLanguageStaticLabels() {
     document.documentElement.lang = state.lang;
     if (SJ.renderCare._l !== state.lang) { const first = !SJ.renderCare._l; SJ.renderCare._l = state.lang; if (first) { SJ.initCare(); SJ.initFind(); } else { SJ.renderCare(); if (document.getElementById('findModal').classList.contains('open')) SJ.renderFind(); } }
@@ -16,18 +43,19 @@
     document.getElementById('txtBrandTitle').textContent = t('brandTitle');
     document.getElementById('txtBrandSub').textContent = t('brandSub');
     SJ.updateSlotsButton();
-    { const hs = document.getElementById('btnHdrShare'); if (hs) hs.textContent = `🔗 ${L('공유', 'Share', '共有')}`; }
-    document.getElementById('btnSaveLocal').textContent = t('save');
-    document.getElementById('btnLoadLocal').textContent = t('load');
+    { const hs = document.getElementById('btnHdrShare'); if (hs) hs.innerHTML = `${ic('share')}<span>${L('공유', 'Share', '共有')}</span>`; }
+    { const hm = document.getElementById('btnHdrMenu'); if (hm) hm.innerHTML = ic('menu'); }
+    document.getElementById('btnSaveLocal').innerHTML = `${ic('save')}<span>${L('저장', 'Save', '保存')}</span>`;
+    document.getElementById('btnLoadLocal').innerHTML = `${ic('folder')}<span>${L('불러오기', 'Load', '読込')}</span>`;
     // wider screens: just the icon (the name shows on hover); the phone ☰ menu shows the words too
     document.getElementById('btnBackupOut').innerHTML = `📤<span class="bk-txt"> ${L('백업 저장', 'Backup', 'バックアップ')}</span>`;
     document.getElementById('btnBackupIn').innerHTML = `📥<span class="bk-txt"> ${L('백업 열기', 'Restore', '復元')}</span>`;
     document.getElementById('lnkBackupOut').textContent = L('📤 백업 저장', '📤 Backup', '📤 バックアップ');
     document.getElementById('lnkBackupIn').textContent = L('📥 백업 열기', '📥 Restore', '📥 復元');
     ['btnBackupOut', 'btnBackupIn'].forEach((id, i) => { const t = i ? L('백업 파일 열기', 'Open a backup file', 'バックアップファイルを開く') : L('백업 파일로 저장', 'Save a backup file', 'バックアップファイルを保存'); const e = document.getElementById(id); e.title = t; e.setAttribute('aria-label', t); });
-    document.getElementById('btnResetTank').textContent = t('reset');
+    document.getElementById('btnResetTank').innerHTML = `${ic('reset')}<span>${L('초기화', 'Reset', '初期化')}</span>`;
     document.getElementById('txtStageTitle').textContent = t('stageTitle');
-    document.getElementById('btnCollapseTank').textContent = state.tankCollapsed ? t('collapseOff') : t('collapseOn');
+    document.getElementById('btnCollapseTank').innerHTML = state.tankCollapsed ? `${ic('down')}<span>${L('수조 펼치기', 'Show tank', '水槽を表示')}</span>` : `${ic('up')}<span>${L('수조 접기', 'Hide tank', '水槽を隠す')}</span>`;
     // footer links open the content pages in the current language (KO at the root, EN/JA in sub-folders)
     const pageDir = state.lang === 'ko' ? '' : `${state.lang}/`;
     [['lnkGuide', 'guide.html', '생물·수초 도감', 'Species & Plant Guide', '生体・水草図鑑'],
@@ -57,7 +85,7 @@
     const hsh = document.getElementById('txtHomeShare'), hshg = document.getElementById('txtHomeShareGo');
     if (hsh) hsh.textContent = L('공유 · 스펙카드', 'Share & Card', '共有・カード');
     if (hshg) hshg.textContent = L('링크 복사 · 카드 이미지', 'Link & spec card PNG', 'リンク・画像保存');
-    { const bp = document.getElementById('btnPhoto'); bp.innerHTML = `📷<span class="vt-lbl">${L('사진', 'Photo', '写真')}</span>`; bp.title = L('사진으로 레이아웃 (밑그림)', 'Photo → layout (tracing)', '写真からレイアウト（下絵）'); bp.setAttribute('aria-label', bp.title); }
+    { const bp = document.getElementById('btnPhoto'); bp.innerHTML = `${ic('camera')}<span class="vt-lbl">${L('사진', 'Photo', '写真')}</span>`; bp.title = L('사진으로 레이아웃 (밑그림)', 'Photo → layout (tracing)', '写真からレイアウト（下絵）'); bp.setAttribute('aria-label', bp.title); }
     document.getElementById('photoModalTitle').textContent = L('📷 사진으로 레이아웃', '📷 Photo → layout', '📷 写真からレイアウト');
     updateHistoryButtons();
     document.getElementById('txtCanvasHint').textContent = t('canvasHint');
@@ -108,11 +136,12 @@
     }
     {
       const vt = (id, txt, title, on, html) => { const b = document.getElementById(id); if (html) b.innerHTML = html; else b.textContent = txt; b.title = title; b.setAttribute('aria-label', title); if (on !== undefined) { b.classList.toggle('active', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } };
-      vt('btnToggleGrid', '', state.showGrid ? L('눈금 안내 끄기', 'Hide grid', '目盛りを隠す') : L('눈금 안내 켜기', 'Show grid', '目盛りを表示'), state.showGrid, `📐<span class="vt-txt"> ${L('눈금', 'Grid', '目盛り')}</span>`);
-      vt('btnZoomOut', '➖', L('축소', 'Zoom out', '縮小'));
-      vt('btnZoomIn', '➕', L('확대', 'Zoom in', '拡大'));
-      vt('btnFullTank', '', L('수조 전체 화면으로 보기', 'View the tank full screen', '水槽を全画面で見る'), undefined, `⛶<span class="vt-lbl">${L('전체', 'Full', '全画面')}</span>`);
-      vt('btnNatural', '', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), SJ.NATURAL, `🌊<span class="vt-lbl">${L('자연광', 'Natural', '自然光')}</span>`);
+      vt('btnToggleGrid', '', state.showGrid ? L('눈금 안내 끄기', 'Hide grid', '目盛りを隠す') : L('눈금 안내 켜기', 'Show grid', '目盛りを表示'), state.showGrid, `${ic('grid')}<span class="vt-txt">${L('눈금', 'Grid', '目盛り')}</span>`);
+      vt('btnZoomOut', '', L('축소', 'Zoom out', '縮小'), undefined, ic('minus'));
+      vt('btnZoomIn', '', L('확대', 'Zoom in', '拡大'), undefined, ic('plus'));
+      vt('btnFullTank', '', L('수조 전체 화면으로 보기', 'View the tank full screen', '水槽を全画面で見る'), undefined, `${ic('expand')}<span class="vt-lbl">${L('전체', 'Full', '全画面')}</span>`);
+      vt('btnNatural', '', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), SJ.NATURAL, `${ic('waves')}<span class="vt-lbl">${L('자연광', 'Natural', '自然光')}</span>`);
+      { const bk = document.getElementById('btnKeysHint'); if (bk) { bk.innerHTML = ic('keys'); bk.title = L('키보드 단축키 (?)', 'Keyboard shortcuts (?)', 'ショートカット (?)'); bk.setAttribute('aria-label', bk.title); } }
       vt('btnNvFull', '🌊', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기', 'Natural live view', 'ナチュラルライブビュー'), SJ.NATURAL);
       vt('btnFsFill', '🖥️', SJ.FS_FILL ? L('수조 전체 보기', 'Show the whole tank', '水槽全体を表示') : L('화면 가득 채우기 (스크린세이버처럼)', 'Fill the screen (like a screen saver)', '画面いっぱいに表示'), SJ.FS_FILL);
       { const fx = document.getElementById('btnFullExit'); fx.title = L('전체 화면 닫기', 'Exit full screen', '全画面を閉じる'); fx.setAttribute('aria-label', fx.title); }
@@ -295,6 +324,7 @@
     document.getElementById('chemAlgae').textContent = isEn ? `🟢 Algae: ${Math.round(state.algaeLevel)}%` : (isJa ? `🟢 コケ: ${Math.round(state.algaeLevel)}%` : `🟢 이끼: ${Math.round(state.algaeLevel)}%`);
 
     document.getElementById('stageZoomBadge').textContent = t('zoomLabel')(state.zoom);
+    document.body.classList.toggle('tank-lit', !!c.isLightActuallyOn);
     document.getElementById('lightStatusBadge').textContent = c.isLightActuallyOn ? (state.lightForceOn ? L(`💡 수동 점등 (${state.lightBrightness}%)`, `💡 On by hand (${state.lightBrightness}%)`, `💡 手動点灯 (${state.lightBrightness}%)`) : t('lightOn')(state.lightBrightness))
       : (getLight().id === 'off' ? L('💡 조명 없음', '💡 No light', '💡 照明なし') : state.nightMode ? L('🌙 조명 꺼짐', '🌙 Lights off', '🌙 消灯中') : (state.realTime && !isTankEmpty() ? L(`🌙 소등 시간 · ${SJ.PHOTO_ON}:00 점등`, `🌙 Lights off · on at ${SJ.PHOTO_ON}:00`, `🌙 消灯中 · ${SJ.PHOTO_ON}:00 点灯`) : t('lightOff')));
 
@@ -2894,7 +2924,7 @@
     const b = document.getElementById('btnTheme');
     if (!b) return;
     const light = currentTheme() === 'light';
-    b.textContent = light ? '🌙' : '☀️';
+    b.innerHTML = light ? ic('moon') : ic('sun');
     b.title = light ? L('어두운 화면으로', 'Switch to dark theme', 'ダークテーマに切り替え') : L('밝은 화면으로', 'Switch to light theme', 'ライトテーマに切り替え');
     b.setAttribute('aria-label', light ? L('어두운 화면으로', 'Switch to dark theme', 'ダークテーマに切り替え') : L('밝은 화면으로', 'Switch to light theme', 'ライトテーマに切り替え'));
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -2943,7 +2973,7 @@
     const b = document.getElementById('btnAutoSave');
     if (!b) return;
     const on = autoSaveOn();
-    b.textContent = on ? L('⟳ 자동저장 켬', '⟳ Auto: on', '⟳ 自動: オン') : L('⟳ 자동저장 끔', '⟳ Auto: off', '⟳ 自動: オフ');
+    b.innerHTML = `${ic('refresh')}<span>${on ? L('자동저장 켬', 'Auto: on', '自動: オン') : L('자동저장 끔', 'Auto: off', '自動: オフ')}</span>`;
     b.title = L('자동 저장 (켜두면 변경 시 자동 보관)', 'Auto-save (automatically keeps changes in this browser)', '自動保存（オンで変更を自動保存）');
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -3060,6 +3090,6 @@
     updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList,
     renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll,
     renderHomeStock, stagePan, renderPowerHTML, setupData, autoSaveOn, saveSetupNow, exportBackup,
-    buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, favLoad, favSave, favToggle, isFav
+    buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, favLoad, favSave, favToggle, isFav, ic
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

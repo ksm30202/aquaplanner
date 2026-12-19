@@ -2396,6 +2396,59 @@ body.compact:not(.tools-open).has-alert .tank-status .ts-chip.ok { display: none
 .detail-guide-lnk { font-size: 12px; font-weight: 700; color: #38bdf8; text-decoration: none; }
 .detail-guide-lnk:hover { text-decoration: underline; }
 :root[data-theme="light"] .detail-guide-lnk { color: #0369a1; }
+/* ===== r278 Design Studio Refinement: Monochrome SVG Icons, Elevation, Ambient Halo, Tabular Nums, Motion ===== */
+:root {
+  --surface-0: #040914;
+  --surface-1: rgba(11, 20, 38, 0.88);
+  --surface-2: rgba(18, 31, 56, 0.84);
+  --hairline: rgba(148, 163, 184, 0.14);
+}
+:root[data-theme="light"] {
+  --surface-0: #f4f7fb;
+  --surface-1: #ffffff;
+  --surface-2: #f1f5f9;
+  --hairline: rgba(15, 23, 42, 0.09);
+}
+.sj-ic { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; display: inline-block; vertical-align: -2px; }
+.ht-ico { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.ht-ico .sj-ic { width: 17px; height: 17px; stroke-width: 1.9; }
+.ht-ico.ht-teal { background: rgba(45, 212, 191, 0.14); color: #5eead4; }
+.ht-ico.ht-sky { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+.ht-ico.ht-emerald { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; }
+.ht-ico.ht-violet { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; }
+:root[data-theme="light"] .ht-ico.ht-teal { background: rgba(15, 118, 110, 0.1); color: #0f766e; }
+:root[data-theme="light"] .ht-ico.ht-sky { background: rgba(3, 105, 161, 0.1); color: #0369a1; }
+:root[data-theme="light"] .ht-ico.ht-emerald { background: rgba(5, 150, 105, 0.1); color: #047857; }
+:root[data-theme="light"] .ht-ico.ht-violet { background: rgba(109, 40, 217, 0.1); color: #6d28d9; }
+.theme-icon-btn .sj-ic { width: 16px; height: 16px; }
+.vt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.vt-btn .sj-ic { width: 14px; height: 14px; }
+.header-actions .btn { border-color: var(--hairline); background: var(--surface-2); }
+.header-actions .btn-teal { border-color: rgba(45, 212, 191, 0.45); background: linear-gradient(135deg, rgba(13, 148, 136, 0.28), rgba(14, 116, 144, 0.28)); }
+:root[data-theme="light"] .header-actions .btn-teal { background: #0f766e; color: #ffffff; border-color: #0f766e; }
+.ht-card { border-color: var(--hairline); background: var(--surface-1); box-shadow: 0 2px 8px rgba(2, 6, 23, 0.18); }
+:root[data-theme="light"] .ht-card { box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06); }
+.pinned-tank-title { font-size: 12.5px; letter-spacing: -0.015em; }
+.canvas-shell { transition: box-shadow 0.45s ease, border-color 0.35s ease; }
+body.tank-lit .canvas-shell { box-shadow: 0 -4px 28px -6px rgba(56, 189, 248, 0.22), 0 12px 32px -10px rgba(2, 6, 23, 0.72); border-color: rgba(125, 211, 252, 0.3); }
+:root[data-theme="light"] body.tank-lit .canvas-shell { box-shadow: 0 8px 24px -8px rgba(3, 105, 161, 0.18); border-color: rgba(3, 105, 161, 0.28); }
+#simClock, .ts-chip, .cnt-val, .kpi-val, #stageZoomBadge, .buy-budget b, .slot-cmp-tbl td, .care-spark-head b, .care-log time { font-variant-numeric: tabular-nums; }
+.btn:active, .ta-btn:active, .vt-btn:active, .ht-card:active { transform: scale(0.97); }
+@keyframes sjModalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal-backdrop.open .modal-card { animation: sjModalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
+@media (max-width: 600px) {
+  .modal-backdrop { align-items: flex-end !important; padding: 0 !important; }
+  .modal-backdrop .modal-card { width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; max-height: 88dvh; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .modal-backdrop .modal-card::before { content: ''; display: block; width: 38px; height: 4px; border-radius: 999px; background: rgba(148, 163, 184, 0.35); margin: -4px auto 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop.open .modal-card { animation: none; }
+  .btn:active, .ta-btn:active, .vt-btn:active, .ht-card:active { transform: none; }
+  .canvas-shell { transition: none; }
+}
 
 
 

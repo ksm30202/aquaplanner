@@ -95,7 +95,8 @@
     const b = document.getElementById('btnTankSlots');
     if (!b) return;
     const n = slotsLoad().slots.length;
-    b.textContent = n ? `🐠 ${L('내 어항', 'My tanks', 'マイ水槽')} (${n})` : `🐠 ${L('내 어항', 'My tanks', 'マイ水槽')}`;
+    const ico = typeof SJ.ic === 'function' ? SJ.ic('layers') : '🐠 ';
+    b.innerHTML = `${ico}<span>${n ? `${L('내 어항', 'My tanks', 'マイ水槽')} (${n})` : L('내 어항', 'My tanks', 'マイ水槽')}</span>`;
     b.title = L('최대 6개 어항 슬롯 저장·전환·백업', 'Save, switch & back up up to 6 tank slots', '最大6つの水槽スロットを保存・切替・バックアップ');
   }
   let _slotCompareId = null;
