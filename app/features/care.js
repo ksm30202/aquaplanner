@@ -46,23 +46,45 @@
     if (!(p > 0)) return null;
     return { pct: Math.round(p), every: k === 'wc' ? (p > 100 ? 3 : p > 80 ? 5 : p > 40 ? 7 : 10) : (p > 100 ? 21 : p > 50 ? 30 : 45) };
   }
+  function careMetricTargets() {
+    const stocked = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0)
+      .map(([id]) => (SJ.SPECIES || []).find(s => s.id === id)).filter(Boolean);
+    let phLo = 6.5, phHi = 7.5, tLo = 22, tHi = 26;
+    if (stocked.length) {
+      const pL = Math.max(...stocked.map(s => s.ph[0])), pH = Math.min(...stocked.map(s => s.ph[1]));
+      if (pL <= pH) { phLo = pL; phHi = pH; }
+      const tpL = Math.max(...stocked.map(s => s.temp[0])), tpH = Math.min(...stocked.map(s => s.temp[1]));
+      if (tpL <= tpH) { tLo = tpL; tHi = tpH; }
+    }
+    return {
+      ph: { lo: phLo, hi: phHi, txt: `${phLo}~${phHi}` },
+      no3: { lo: 0, hi: 20, txt: '≤20ppm' },
+      tds: { lo: 80, hi: 300, txt: '80~300' },
+      temp: { lo: tLo, hi: tHi, txt: `${tLo}~${tHi}°C` }
+    };
+  }
   function buildCareSparklines(log) {
+    const tg = careMetricTargets();
     const metrics = [
-      { key: 'ph', label: 'pH', unit: '', color: '#38bdf8' },
-      { key: 'no3', label: 'NO₃', unit: 'ppm', color: '#f59e0b' },
-      { key: 'tds', label: 'TDS', unit: 'ppm', color: '#a78bfa' },
-      { key: 'temp', label: L('수온', 'Temp', '水温'), unit: '°C', color: '#34d399' }
+      { key: 'ph', label: 'pH', unit: '', color: '#38bdf8', ref: tg.ph },
+      { key: 'no3', label: 'NO₃', unit: 'ppm', color: '#f59e0b', ref: tg.no3 },
+      { key: 'tds', label: 'TDS', unit: 'ppm', color: '#a78bfa', ref: tg.tds },
+      { key: 'temp', label: L('수온', 'Temp', '水温'), unit: '°C', color: '#34d399', ref: tg.temp }
     ];
     const cards = [];
     for (const m of metrics) {
       const pts = log.filter(e => typeof e[m.key] === 'number' && Number.isFinite(e[m.key])).slice(0, 14).reverse();
       if (pts.length < 2) continue;
       const vals = pts.map(p => p[m.key]);
-      const mn = Math.min(...vals), mx = Math.max(...vals), span = Math.max(0.1, mx - mn);
-      const W = 120, H = 26;
-      const poly = vals.map((v, i) => `${(i / (vals.length - 1) * W).toFixed(1)},${(H - ((v - mn) / span) * (H - 4) - 2).toFixed(1)}`).join(' ');
+      const mn = Math.min(...vals, m.ref.lo), mx = Math.max(...vals, m.ref.hi), span = Math.max(0.1, mx - mn);
+      const W = 120, H = 28;
+      const yOf = (v) => (H - ((v - mn) / span) * (H - 4) - 2);
+      const poly = vals.map((v, i) => `${(i / (vals.length - 1) * W).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+      const bandTop = yOf(m.ref.hi), bandBot = yOf(m.ref.lo), bandH = Math.max(1.5, bandBot - bandTop);
       const last = vals[vals.length - 1];
-      cards.push(`<div class="care-spark"><div class="care-spark-head"><span>${m.label}</span><b>${last}${m.unit}</b></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/></svg></div>`);
+      const ok = last >= m.ref.lo && last <= m.ref.hi;
+      const statusTxt = ok ? L('안정', 'OK', '良好') : (last > m.ref.hi ? L('높음', 'High', '高め') : L('낮음', 'Low', '低め'));
+      cards.push(`<div class="care-spark ${ok ? 'ok' : 'warn'}"><div class="care-spark-head"><span>${m.label}</span><b>${last}${m.unit}</b></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect x="0" y="${bandTop.toFixed(1)}" width="${W}" height="${bandH.toFixed(1)}" fill="${m.color}" fill-opacity="0.14"/><line x1="0" y1="${bandTop.toFixed(1)}" x2="${W}" y2="${bandTop.toFixed(1)}" stroke="${m.color}" stroke-opacity="0.45" stroke-dasharray="2 2" stroke-width="1"/><polyline fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/></svg><div class="care-spark-ref"><span>${L('권장', 'Target', '目安')} ${m.ref.txt}</span><b class="${ok ? 'ok' : 'warn'}">${statusTxt}</b></div></div>`);
     }
     return cards.length ? `<div class="care-spark-wrap">${cards.join('')}</div>` : '';
   }

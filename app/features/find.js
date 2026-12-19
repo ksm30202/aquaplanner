@@ -687,7 +687,7 @@
     else run();
   }
 
-  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', editIdx: -1, draft: { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] }, dexOpen: false };
+  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', logQ: '', logSys: '', editIdx: -1, draft: { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] }, dexOpen: false };
   function renderFind() {
     const body = document.getElementById('findBody'); if (!body) return;
     const tData = tameoLoad();
@@ -751,21 +751,46 @@
             const pKb = Math.round(tData.trips.reduce((a, tr) => a + (tr?.photo ? tr.photo.length * 2 : 0), 0) / 1024);
             return `<div class="tm-storage-bar"><span>📷 ${L(`저장된 현장 사진 ${pCnt}장 (${pKb} KB)`, `${pCnt} saved field photo(s) (${pKb} KB)`, `保存済みの現地写真 ${pCnt}枚 (${pKb} KB)`)}</span><button type="button" class="btn btn-sm" data-tameo-prune-photos="1">🧹 ${L('기록 유지 · 사진만 정리', 'Keep logs · clear photos', '記録を残し写真のみ削除')}</button></div>`;
           })()}
-          ${tData.trips.length ? tData.trips.map((tr, ti) => {
-            const sysName = RIVER_INFO[tr.sys] ? RIVER_INFO[tr.sys].name() : L('국내 하천', 'Stream', '河川');
-            const keepCnt = (tr.fish || []).filter(f => f.keep).length;
-            return `<div class="tm-trip-card">
-              <div class="tm-trip-head"><b>📅 ${esc(tr.date)} · ${esc(sysName)}${tr.place ? ` (${esc(tr.place)})` : ''}${tr.temp != null ? ` · ${tr.temp}°C` : ''}</b><span class="tm-trip-head-acts"><button type="button" class="tm-del" data-tameo-trip-edit="${ti}" title="${L('수정', 'Edit', '編集')}" aria-label="${L('수정', 'Edit', '編集')}">✏️</button><button type="button" class="tm-del" data-tameo-trip-del="${ti}" title="${L('삭제', 'Delete', '削除')}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></span></div>
-              ${tr.photo ? `<img class="tm-trip-photo" src="${tr.photo}" alt="${esc(tr.place || sysName)}">` : ''}
-              ${tr.memo ? `<div class="tm-trip-memo">📝 ${esc(tr.memo)}</div>` : ''}
-              <div class="tm-trip-fish">${(tr.fish || []).map(f => `<span class="tm-fish-pill ${f.keep ? 'keep' : ''}">${esc(shortNm(f.id))} ×${f.n}${FIND_KEY[f.id]?.[3] ? ' ★' : ''} <small>${f.keep ? L('사육', 'Keep', '飼育') : L('방생', 'Rel', '放流')}</small></span>`).join('')}</div>
-              <div class="tm-trip-acts">
-                <button type="button" class="btn btn-sm" data-tameo-png="${ti}">🖼️ ${L('탐어 카드 PNG', 'Card PNG', 'カード画像')}</button>
-                <button type="button" class="btn btn-sm" data-tameo-copy="${ti}">📋 ${L('카페 후기 복사', 'Copy Post', '投稿コピー')}</button>
-                <button type="button" class="btn btn-sm btn-teal" data-tameo-tank="${ti}">🐟 ${keepCnt ? L(`데려온 ${keepCnt}종 어항 세팅`, `Setup tank (${keepCnt})`, `持ち帰り${keepCnt}種で水槽作成`) : L('이 어종들로 어항 세팅', 'Setup Native Tank', 'この魚で水槽セット')}</button>
+          ${tData.trips.length ? (() => {
+            const renderTripList = () => {
+              const lq = (findState.logQ || '').trim();
+              const ls = findState.logSys || '';
+              const matched = tData.trips.map((tr, ti) => ({ tr, ti })).filter(({ tr }) => {
+                if (ls && tr.sys !== ls) return false;
+                if (!lq) return true;
+                const sysNm = RIVER_INFO[tr.sys] ? RIVER_INFO[tr.sys].name() : '';
+                const fNames = (tr.fish || []).map(f => shortNm(f.id)).join(' ');
+                const hay = `${tr.date || ''} ${sysNm} ${tr.place || ''} ${tr.memo || ''} ${fNames}`;
+                return SJ.matchSearch ? SJ.matchSearch(hay, lq) : hay.toLowerCase().includes(lq.toLowerCase());
+              });
+              if (!matched.length) return `<div class="find-note">${L('조건에 맞는 출조 기록이 없습니다.', 'No field trips match your filter.', '条件に一致する記録がありません。')}</div>`;
+              return matched.map(({ tr, ti }) => {
+                const sysName = RIVER_INFO[tr.sys] ? RIVER_INFO[tr.sys].name() : L('국내 하천', 'Stream', '河川');
+                const keepCnt = (tr.fish || []).filter(f => f.keep).length;
+                return `<div class="tm-trip-card">
+                  <div class="tm-trip-head"><b>📅 ${esc(tr.date)} · ${esc(sysName)}${tr.place ? ` (${esc(tr.place)})` : ''}${tr.temp != null ? ` · ${tr.temp}°C` : ''}</b><span class="tm-trip-head-acts"><button type="button" class="tm-del" data-tameo-trip-edit="${ti}" title="${L('수정', 'Edit', '編集')}" aria-label="${L('수정', 'Edit', '編集')}">✏️</button><button type="button" class="tm-del" data-tameo-trip-del="${ti}" title="${L('삭제', 'Delete', '削除')}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></span></div>
+                  ${tr.photo ? `<img class="tm-trip-photo" src="${tr.photo}" alt="${esc(tr.place || sysName)}">` : ''}
+                  ${tr.memo ? `<div class="tm-trip-memo">📝 ${esc(tr.memo)}</div>` : ''}
+                  <div class="tm-trip-fish">${(tr.fish || []).map(f => `<span class="tm-fish-pill ${f.keep ? 'keep' : ''}">${esc(shortNm(f.id))} ×${f.n}${FIND_KEY[f.id]?.[3] ? ' ★' : ''} <small>${f.keep ? L('사육', 'Keep', '飼育') : L('방생', 'Rel', '放流')}</small></span>`).join('')}</div>
+                  <div class="tm-trip-acts">
+                    <button type="button" class="btn btn-sm" data-tameo-png="${ti}">🖼️ ${L('탐어 카드 PNG', 'Card PNG', 'カード画像')}</button>
+                    <button type="button" class="btn btn-sm" data-tameo-copy="${ti}">📋 ${L('카페 후기 복사', 'Copy Post', '投稿コピー')}</button>
+                    <button type="button" class="btn btn-sm btn-teal" data-tameo-tank="${ti}">🐟 ${keepCnt ? L(`데려온 ${keepCnt}종 어항 세팅`, `Setup tank (${keepCnt})`, `持ち帰り${keepCnt}種で水槽作成`) : L('이 어종들로 어항 세팅', 'Setup Native Tank', 'この魚で水槽セット')}</button>
+                  </div>
+                </div>`;
+              }).join('');
+            };
+            findState._renderTripList = renderTripList;
+            const logQ = (findState.logQ || '').trim();
+            return `<div class="tm-log-filter">
+              <div class="ps-search-row" style="margin:0 0 6px;"><input id="tmLogSearch" type="search" value="${esc(findState.logQ)}" placeholder="${L('🔍 출조 기록 검색 (하천·어종·메모·초성)...', '🔍 Filter trips by stream, fish, memo...', '🔍 記録を検索（河川・魚種・メモ）...')}" aria-label="${L('출조 기록 검색', 'Search field trips', '採集記録検索')}"><button type="button" class="btn btn-sm" data-find-clear-logq="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}" ${logQ ? '' : 'hidden'}>✕</button></div>
+              <div class="find-chips" style="margin-bottom:8px;">
+                <button type="button" class="find-chip ${!findState.logSys ? 'on' : ''}" data-tameo-log-sys="">${L('전체 수계', 'All rivers', '全水系')}</button>
+                ${Object.entries(RIVER_INFO).map(([k, v]) => `<button type="button" class="find-chip ${findState.logSys === k ? 'on' : ''}" data-tameo-log-sys="${k}">${v.name()}</button>`).join('')}
               </div>
-            </div>`;
-          }).join('') : `<div class="slot-empty">${L('아직 저장된 탐어 출조 기록이 없어요. 첫 출조를 기록하고 나만의 64종 도감을 채워 보세요!', 'No field trips logged yet. Save your first trip to build your 64-species dex!', 'まだ採集記録がありません。最初の記録を保存して64種図鑑を集めましょう！')}</div>`}
+            </div>
+            <div id="tmLogResults">${renderTripList()}</div>`;
+          })() : `<div class="slot-empty">${L('아직 저장된 탐어 출조 기록이 없어요. 첫 출조를 기록하고 나만의 64종 도감을 채워 보세요!', 'No field trips logged yet. Save your first trip to build your 64-species dex!', 'まだ採集記録がありません。最初の記録を保存して64種図鑑を集めましょう！')}</div>`}
         </div>
         <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
       return;
@@ -800,7 +825,7 @@
       const linkOf = (q) => typeof SJ.buySearchUrl === 'function' ? SJ.buySearchUrl(q, 'supplies') : `https://www.coupang.com/np/search?q=${encodeURIComponent(q)}`;
       body.innerHTML = `${tabsBar}
         <div class="tm-dex-card">
-          <div class="tm-dex-head"><b>🎒 ${L('출조 전 탐어 준비물 체크리스트', 'Field Collecting Gear Checklist', '採集持ち物チェックリスト')}</b><span><b>${doneCnt}</b> / ${TAMEO_PREP_ITEMS.length}</span></div>
+          <div class="tm-dex-head"><b>🎒 ${L('출조 전 탐어 준비물 체크리스트', 'Field Collecting Gear Checklist', '採集持ち物チェックリスト')}</b><span style="display:inline-flex;align-items:center;gap:8px;"><span><b>${doneCnt}</b> / ${TAMEO_PREP_ITEMS.length}</span>${doneCnt ? `<button type="button" class="btn btn-sm" data-tameo-prep-reset="1">↺ ${L('초기화', 'Reset', 'リセット')}</button>` : ''}</span></div>
           <div class="tm-prep-list">${TAMEO_PREP_ITEMS.map(it => {
             const on = checked.has(it.id);
             return `<div class="tm-prep-row ${on ? 'on' : ''}"><label><input type="checkbox" data-tameo-prep="${it.id}" ${on ? 'checked' : ''}><span><b>${it.name()}</b><small>${it.why()}</small></span></label><a class="btn btn-sm" href="${linkOf(it.q)}" target="_blank" rel="noopener noreferrer sponsored">${L('검색 ↗', 'Shop ↗', '検索 ↗')}</a></div>`;
@@ -971,6 +996,30 @@
         if (res && res.parentNode && findState._renderGuideList) { res.innerHTML = findState._renderGuideList(); drawProtectedThumbnails(res); } else renderFind();
         return;
       }
+      if (e.target.closest('[data-find-clear-logq]')) {
+        findState.logQ = '';
+        const inp = document.getElementById('tmLogSearch'); if (inp && inp.parentNode) { inp.value = ''; inp.focus(); }
+        const clr = m.querySelector('[data-find-clear-logq]'); if (clr) clr.hidden = true;
+        const res = document.getElementById('tmLogResults');
+        if (res && res.parentNode && findState._renderTripList) { res.innerHTML = findState._renderTripList(); } else renderFind();
+        return;
+      }
+      const lsys = e.target.closest('[data-tameo-log-sys]');
+      if (lsys) {
+        findState.logSys = lsys.dataset.tameoLogSys || '';
+        renderFind(); return;
+      }
+      if (e.target.closest('[data-tameo-prep-reset]')) {
+        const prev = [...prepLoad()];
+        if (!prev.length) return;
+        prepSave(new Set());
+        renderFind();
+        showToast(L('↺ 탐어 준비물 체크를 모두 비웠어요', '↺ Cleared all prep checkboxes', '↺ 持ち物チェックをすべてリセットしました'), '', {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => { prepSave(new Set(prev)); renderFind(); showToast(L('↩ 체크리스트를 복구했어요', '↩ Restored checklist', '↩ チェックを復元しました'), 'ok'); }
+        });
+        return;
+      }
       if (e.target.closest('[data-tameo-photo-clear]')) { findState.draft.photo = ''; renderFind(); return; }
       if (e.target.closest('[data-tameo-prune-photos]')) {
         const res = typeof SJ.clearTameoPhotos === 'function' ? SJ.clearTameoPhotos() : { count: 0, freedKb: 0 };
@@ -1023,10 +1072,24 @@
       const trDel = e.target.closest('[data-tameo-trip-del]');
       if (trDel) {
         const ti = Number(trDel.dataset.tameoTripDel);
-        const d = tameoLoad(); d.trips.splice(ti, 1); tameoSave(d);
+        const d = tameoLoad();
+        const removed = d.trips[ti];
+        if (!removed) return;
+        d.trips.splice(ti, 1); tameoSave(d);
         if (findState.editIdx === ti) { findState.editIdx = -1; findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] }; }
         else if (findState.editIdx > ti) findState.editIdx--;
-        renderFind(); return;
+        renderFind();
+        showToast(L(`🗑️ ${removed.date}${removed.place ? ` (${removed.place})` : ''} 출조 기록을 삭제했어요`, `🗑️ Deleted trip (${removed.date})`, `🗑️ ${removed.date}の記録を削除しました`), '', {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => {
+            const cur = tameoLoad();
+            cur.trips.splice(Math.min(ti, cur.trips.length), 0, removed);
+            tameoSave(cur);
+            renderFind();
+            showToast(L('↩ 출조 기록을 복구했어요', '↩ Field trip restored', '↩ 採集記録を復元しました'), 'ok');
+          }
+        });
+        return;
       }
       const trPng = e.target.closest('[data-tameo-png]');
       if (trPng) {
@@ -1095,6 +1158,13 @@
         const clr = m.querySelector('[data-find-clear-guideq]'); if (clr) clr.hidden = !e.target.value.trim();
         const res = document.getElementById('tmGuideResults');
         if (res && res.parentNode && findState._renderGuideList) { res.innerHTML = findState._renderGuideList(); drawProtectedThumbnails(res); } else renderFind();
+        return;
+      }
+      if (e.target.id === 'tmLogSearch') {
+        findState.logQ = e.target.value;
+        const clr = m.querySelector('[data-find-clear-logq]'); if (clr) clr.hidden = !e.target.value.trim();
+        const res = document.getElementById('tmLogResults');
+        if (res && res.parentNode && findState._renderTripList) { res.innerHTML = findState._renderTripList(); } else renderFind();
         return;
       }
       if (e.target.id === 'tmDate') findState.draft.date = e.target.value;

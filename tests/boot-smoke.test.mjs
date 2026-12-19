@@ -1051,3 +1051,80 @@ test('Start-to-end connectivity audit fixes (r297): per-slot care backup/restore
   assert.equal(errors.length, 0, `Unexpected errors in r297 test: ${JSON.stringify(errors)}`);
   assert.equal(dev2.errors.length, 0, `Unexpected restore errors in r297 test: ${JSON.stringify(dev2.errors)}`);
 });
+
+test('User-perspective UX bundle C (r298): slot rename/active badge/Undo delete/quick-save sync, drift-proof timer & symptom actions, Tameo log filter/Undo/prep reset, fish zone/sort & Care target bands', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Multi-tank slots: active badge on header button, inline rename, quick-save sync & delete + care cleanup
+  SJ.applySetupPreset('beginner', true);
+  const sl = SJ.saveToSlot('거실 60어항');
+  assert.ok(doc.getElementById('btnTankSlots').innerHTML.includes('거실 60어항'), 'Header My Tanks button should display active slot name');
+  assert.equal(SJ.renameSlot(sl.id, '서재 수초항'), true, 'renameSlot should rename existing slot');
+  assert.ok(doc.getElementById('btnTankSlots').innerHTML.includes('서재 수초항'), 'Header My Tanks button should update after rename');
+  SJ.state.stockCounts.tr_neon = 14;
+  doc.getElementById('btnSaveLocal').click();
+  assert.equal(SJ.slotsLoad().slots.find(x => x.id === sl.id)?.data?.stockCounts?.tr_neon, 14, 'Quick Save should also sync active tank slot');
+  SJ.careSave({ log: [{ d: '2026-10-10', k: 'wc' }], every: { wc: 7 } }, sl.id);
+  const delSnap = SJ.deleteSlot(sl.id);
+  assert.ok(delSnap && delSnap.removed.id === sl.id && delSnap.prevCare.log.length === 1, 'deleteSlot should return full undo snapshot including care');
+  assert.equal(SJ.careLoad(sl.id).log.length, 0, 'deleteSlot should clean up orphaned aq_care_<slotId>');
+
+  // 2. Tools: Acclimation timer sound toggle + symptom-specific 1-tap actions (ich -> calc/treat, algae -> scrape/light, shrimp -> drip)
+  SJ.openToolsModal('acclimate');
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-acclim-act="sound"'), 'Acclimation timer should expose chime toggle');
+  SJ.openToolsModal('symptom');
+  const tm = doc.getElementById('toolsModal');
+  tm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tool-sym]' ? { dataset: { toolSym: 'ich' } } : null } });
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tool-treat="1"') && doc.getElementById('toolsBody').innerHTML.includes('data-tools-tab="calc"'), 'Ich symptom should offer salt calc & 7-day treatment');
+  tm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tool-sym]' ? { dataset: { toolSym: 'algae' } } : null } });
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tool-algae="1"') && doc.getElementById('toolsBody').innerHTML.includes('data-tool-light="1"'), 'Algae symptom should offer glass scrape & light timer');
+  tm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tool-sym]' ? { dataset: { toolSym: 'shrimp_death' } } : null } });
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tool-drip="1"'), 'Shrimp death symptom should offer 60m drip acclimation');
+  tm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tool-drip]' ? {} : null } });
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('tlAcclimClock'), 'Clicking shrimp drip button should switch directly to drip acclimation timer');
+  tm.classList.remove('open');
+
+  // 3. Tameo: Trip Log search & river filter + Prep checklist reset
+  SJ.tameoSave({
+    trips: [
+      { id: 't_h', date: '2026-10-01', sys: 'h', place: '홍천강', memo: '여울', fish: [{ id: 'kr_shiri', n: 3, keep: false }] },
+      { id: 't_n', date: '2026-10-05', sys: 'n', place: '밀양강', memo: '돌바닥', fish: [{ id: 'kr_mandarin', n: 1, keep: false }] }
+    ],
+    dex: ['kr_shiri', 'kr_mandarin']
+  });
+  SJ.openFindTab('log');
+  const fm = doc.getElementById('findModal');
+  assert.ok(doc.getElementById('findBody').innerHTML.includes('id="tmLogSearch"'), 'Tameo Log should include trip search box');
+  fm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tameo-log-sys]' ? { dataset: { tameoLogSys: 'n' } } : null } });
+  const filteredHtml = doc.getElementById('findBody').innerHTML;
+  assert.ok(filteredHtml.includes('밀양강') && !filteredHtml.includes('홍천강'), 'River system chip should filter Tameo trip cards');
+  fm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tameo-log-sys]' ? { dataset: { tameoLogSys: '' } } : null } });
+  SJ.openFindTab('prep');
+  fm.dispatchEvent({ type: 'change', target: { dataset: { tameoPrep: 'net' }, checked: true } });
+  assert.ok(doc.getElementById('findBody').innerHTML.includes('data-tameo-prep-reset="1"'), 'Prep tab should show reset button when items are checked');
+  fm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tameo-prep-reset]' ? {} : null } });
+  assert.equal(doc.getElementById('findBody').innerHTML.includes('data-tameo-prep-reset="1"'), false, 'Prep reset should clear all checkboxes');
+  fm.classList.remove('open');
+
+  // 4. Fish Shop: zone filter (top/mid/bot), size sort & detail modal zero/bulk controls
+  SJ.openShop('fish', 'fish');
+  const tc = doc.getElementById('tabContent');
+  assert.ok(tc.innerHTML.includes('data-fish-zone="top"') && tc.innerHTML.includes('data-fish-sort="1"'), 'Fish shop should expose swimming zone chips & size sort');
+  tc.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-fish-zone]' ? { dataset: { fishZone: 'bot' } } : null } });
+  assert.equal(SJ.state.fishZone, 'bot', 'Clicking bottom zone chip should set state.fishZone');
+  tc.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-fish-sort]' ? {} : null } });
+  assert.equal(SJ.state.fishSort, 'small', 'Clicking size sort chip should cycle to smallest-first');
+  SJ.openDetailModal('fish', 'tr_neon');
+  assert.ok(doc.getElementById('detailModalBody').innerHTML.includes('data-modal-fish-zero="tr_neon"') && doc.getElementById('detailModalBody').innerHTML.includes('data-modal-fish-delta="5"'), 'Fish detail modal should expose 0 clear & +5 bulk buttons');
+  doc.getElementById('btnCloseDetailModal').click();
+
+  // 5. Care Notebook sparklines include target range guidance & status badge (log is newest-first)
+  const spHtml = SJ.buildCareSparklines([
+    { d: '2026-10-08', k: 'note', ph: 7.1, no3: 35 },
+    { d: '2026-10-01', k: 'note', ph: 7.0, no3: 10 }
+  ]);
+  assert.ok(spHtml.includes('care-spark-ref') && spHtml.includes('≤20ppm') && spHtml.includes('높음'), 'Care sparklines should show target range & High warning for NO3=35ppm');
+
+  assert.equal(errors.length, 0, `Unexpected errors in r298 test: ${JSON.stringify(errors)}`);
+});

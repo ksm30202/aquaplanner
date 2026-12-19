@@ -2820,6 +2820,22 @@ summary:focus-visible,
 .tm-storage-bar { padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.4); margin-bottom: 8px; }
 :root[data-theme="light"] .st-meter, :root[data-theme="light"] .tm-storage-bar { background: #f8fafc; }
 
+/* ===== r298 User-Audit UX Polish (Slot Rename, Clickable Zone Pills, Care Target Bands, Tameo Log Filter) ===== */
+.slot-rename-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.slot-rename-form input { flex: 1 1 140px; min-width: 120px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--teal); background: rgba(15, 23, 42, 0.7); color: inherit; font-size: 13px; }
+:root[data-theme="light"] .slot-rename-form input { background: #fff; color: #0f172a; }
+.zb-pill { border: 1px solid var(--border); background: rgba(15, 23, 42, 0.45); color: inherit; border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.zb-pill.on { border-color: var(--teal); background: rgba(20, 184, 166, 0.22); color: var(--teal); }
+:root[data-theme="light"] .zb-pill { background: #f1f5f9; }
+.care-spark.warn { border-color: rgba(245, 158, 11, 0.55); }
+.care-spark-ref { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+.care-spark-ref b.ok { color: #34d399; }
+.care-spark-ref b.warn { color: #fbbf24; }
+:root[data-theme="light"] .care-spark-ref b.ok { color: #059669; }
+:root[data-theme="light"] .care-spark-ref b.warn { color: #d97706; }
+.tm-log-filter { margin-bottom: 6px; }
+
+
 
 
 

@@ -82,24 +82,49 @@
   }
   function deleteSlot(slotId) {
     const store = slotsLoad();
-    const next = store.slots.filter(s => s.id !== slotId);
-    if (next.length === store.slots.length) return false;
-    store.slots = next;
-    if (store.activeId === slotId) store.activeId = null;
+    const idx = store.slots.findIndex(s => s.id === slotId);
+    if (idx < 0) return null;
+    const removed = store.slots[idx];
+    const wasActive = store.activeId === slotId;
+    const prevCare = typeof SJ.careLoad === 'function' ? SJ.careLoad(slotId) : null;
+    store.slots.splice(idx, 1);
+    if (wasActive) store.activeId = null;
     slotsSave(store);
+    try { localStorage.removeItem('aq_care_' + slotId); } catch (_) {}
     if (SJ.getCareSlot?.() === slotId) SJ.setCareSlot?.('default');
     else SJ.renderCare?.();
+    return { removed, idx, wasActive, prevCare };
+  }
+  function renameSlot(slotId, newName) {
+    const clean = String(newName || '').trim().replace(/[<>]/g, '').slice(0, 32);
+    if (!clean) return false;
+    const store = slotsLoad();
+    const hit = store.slots.find(s => s.id === slotId);
+    if (!hit) return false;
+    hit.name = clean;
+    slotsSave(store);
+    SJ.renderCare?.();
     return true;
   }
   function updateSlotsButton() {
     const b = document.getElementById('btnTankSlots');
     if (!b) return;
-    const n = slotsLoad().slots.length;
+    const store = slotsLoad();
+    const n = store.slots.length;
+    const active = store.slots.find(s => s.id === store.activeId);
     const ico = typeof SJ.ic === 'function' ? SJ.ic('layers') : '🐠 ';
-    b.innerHTML = `${ico}<span>${n ? `${L('내 어항', 'My tanks', 'マイ水槽')} (${n})` : L('내 어항', 'My tanks', 'マイ水槽')}</span>`;
-    b.title = L('최대 6개 어항 슬롯 저장·전환·백업', 'Save, switch & back up up to 6 tank slots', '最大6つの水槽スロットを保存・切替・バックアップ');
+    const esc = (s) => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const shortNm = active ? (active.name.length > 10 ? active.name.slice(0, 9) + '…' : active.name) : '';
+    const label = active
+      ? `${esc(shortNm)} (${n})`
+      : (n ? `${L('내 어항', 'My tanks', 'マイ水槽')} (${n})` : L('내 어항', 'My tanks', 'マイ水槽'));
+    b.innerHTML = `${ico}<span>${label}</span>`;
+    b.title = active
+      ? L(`현재 슬롯: ${active.name} · 최대 6개 어항 슬롯 전환·관리`, `Active slot: ${active.name} · Switch & manage up to 6 tank slots`, `使用中スロット: ${active.name}・最大6つの水槽を切替・管理`)
+      : L('최대 6개 어항 슬롯 저장·전환·백업', 'Save, switch & back up up to 6 tank slots', '最大6つの水槽スロットを保存・切替・バックアップ');
   }
   let _slotCompareId = null;
+  let _slotRenameId = null;
   function slotCompareMetrics(data) {
     const preset = TANK_PRESETS.find(t => t.id === data.tankPresetId);
     const w = (preset && preset.id !== 'custom') ? preset.w : (Number(data.customW) || 60);
@@ -211,11 +236,14 @@
       ${cmpHTML}
       <div class="slot-list">
         ${store.slots.length ? store.slots.map(s => `<div class="slot-card${s.id === store.activeId ? ' active' : ''}${s.id === _slotCompareId ? ' comparing' : ''}">
-          <div class="slot-head"><span class="slot-name">${esc(s.name)}</span>${s.id === store.activeId ? `<span class="slot-badge">${L('사용 중', 'Active', '使用中')}</span>` : ''}</div>
+          ${_slotRenameId === s.id
+            ? `<form class="slot-rename-form" data-slot-rename-form="${esc(s.id)}"><input type="text" id="inpSlotRename" maxlength="32" value="${esc(s.name)}" aria-label="${L('새 슬롯 이름', 'New slot name', '新しいスロット名')}"><button type="submit" class="btn btn-teal btn-sm">${L('저장', 'Save', '保存')}</button><button type="button" class="btn btn-sm" data-slot-act="rename-cancel">${L('취소', 'Cancel', 'キャンセル')}</button></form>`
+            : `<div class="slot-head"><span class="slot-name">${esc(s.name)}</span>${s.id === store.activeId ? `<span class="slot-badge">${L('사용 중', 'Active', '使用中')}</span>` : ''}</div>`}
           <div class="slot-meta">${esc(slotSummary(s.data))} · ${esc((s.savedAt || '').slice(0, 10))}</div>
           <div class="slot-acts">
             <button type="button" class="btn btn-teal btn-sm" data-slot-act="load" data-slot-id="${esc(s.id)}">📂 ${L('열기', 'Open', '開く')}</button>
             <button type="button" class="btn btn-sm" data-slot-act="cmp" data-slot-id="${esc(s.id)}">⚖️ ${s.id === _slotCompareId ? L('비교 닫기', 'Hide', '閉じる') : L('비교', 'Compare', '比較')}</button>
+            <button type="button" class="btn btn-sm" data-slot-act="rename" data-slot-id="${esc(s.id)}">✏️ ${L('이름', 'Rename', '名前')}</button>
             <button type="button" class="btn btn-sm" data-slot-act="dup" data-slot-id="${esc(s.id)}" ${store.slots.length >= MAX_SLOTS ? 'disabled' : ''}>⧉ ${L('복제', 'Duplicate', '複製')}</button>
             <button type="button" class="btn btn-danger btn-sm" data-slot-act="del" data-slot-id="${esc(s.id)}">✕ ${L('삭제', 'Delete', '削除')}</button>
           </div>
@@ -267,7 +295,10 @@
       }
       if (act === 'cmp-close') { _slotCompareId = null; renderSlotsModal(); return; }
       if (act === 'cmp') { _slotCompareId = (_slotCompareId === id ? null : id); renderSlotsModal(); return; }
+      if (act === 'rename') { _slotRenameId = (_slotRenameId === id ? null : id); renderSlotsModal(); document.getElementById('inpSlotRename')?.focus(); return; }
+      if (act === 'rename-cancel') { _slotRenameId = null; renderSlotsModal(); return; }
       if (act === 'load') {
+        _slotRenameId = null;
         if (switchToSlot(id)) { m.classList.remove('open'); showToast(L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok'); }
       } else if (act === 'overwrite') {
         const hit = slotsLoad().slots.find(s => s.id === id);
@@ -275,10 +306,43 @@
       } else if (act === 'dup') {
         if (duplicateSlot(id)) { renderSlotsModal(); showToast(L('⧉ 슬롯을 복제했어요', '⧉ Slot duplicated', '⧉ スロットを複製しました'), 'ok'); }
       } else if (act === 'del') {
-        if (deleteSlot(id)) { renderSlotsModal(); showToast(L('🗑️ 슬롯을 삭제했어요', '🗑️ Slot deleted', '🗑️ スロットを削除しました')); }
+        const snap = deleteSlot(id);
+        if (snap) {
+          if (_slotRenameId === id) _slotRenameId = null;
+          renderSlotsModal();
+          showToast(L(`🗑️ "${snap.removed.name}" 슬롯을 삭제했어요`, `🗑️ Deleted slot "${snap.removed.name}"`, `🗑️ 「${snap.removed.name}」スロットを削除しました`), '', {
+            label: L('되돌리기', 'Undo', '元に戻す'),
+            fn: () => {
+              const st = slotsLoad();
+              if (st.slots.length < MAX_SLOTS && !st.slots.some(x => x.id === snap.removed.id)) {
+                st.slots.splice(Math.min(snap.idx, st.slots.length), 0, snap.removed);
+                if (snap.wasActive) st.activeId = snap.removed.id;
+                slotsSave(st);
+                if (snap.prevCare && (snap.prevCare.log?.length || Object.keys(snap.prevCare.every || {}).length)) {
+                  SJ.careSave?.(snap.prevCare, snap.removed.id);
+                }
+                SJ.renderCare?.();
+                renderSlotsModal();
+                showToast(L(`↩ "${snap.removed.name}" 슬롯을 복구했어요`, `↩ Restored slot "${snap.removed.name}"`, `↩ 「${snap.removed.name}」スロットを復元しました`), 'ok');
+              }
+            }
+          });
+        }
       }
     });
     m.addEventListener('submit', (e) => {
+      const rf = e.target.closest('[data-slot-rename-form]');
+      if (rf) {
+        e.preventDefault();
+        const sid = rf.dataset.slotRenameForm;
+        const val = document.getElementById('inpSlotRename')?.value || '';
+        if (renameSlot(sid, val)) {
+          _slotRenameId = null;
+          renderSlotsModal();
+          showToast(L('✏️ 슬롯 이름을 바꿨어요', '✏️ Slot renamed', '✏️ スロット名を変更しました'), 'ok');
+        }
+        return;
+      }
       if (!e.target.closest('[data-slot-create]')) return;
       e.preventDefault();
       const nm = document.getElementById('inpSlotName')?.value || '';
@@ -295,7 +359,7 @@
   }
 
   Object.assign(SJ, {
-    slotsLoad, slotsSave, slotSummary, saveToSlot, switchToSlot, duplicateSlot, deleteSlot,
+    slotsLoad, slotsSave, slotSummary, saveToSlot, switchToSlot, duplicateSlot, deleteSlot, renameSlot,
     slotCompareMetrics, measureLocalStorage, clearTameoPhotos, updateSlotsButton, renderSlotsModal, openSlotsModal, bindSlots, slotsDataOk
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

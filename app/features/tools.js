@@ -613,10 +613,34 @@
   let acclimStep = 0;
   let acclimLeft = ACCLIM_MODES.general.steps[0].sec;
   let acclimRun = false;
+  let acclimEndTs = 0;
   let acclimIv = null;
+  let acclimSound = true;
+
+  function playAcclimChime() {
+    if (!acclimSound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.18 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.32);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + idx * 0.18); osc.stop(now + idx * 0.18 + 0.34);
+      });
+      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 900);
+    } catch (_) {}
+  }
 
   function acclimStop() {
+    if (acclimRun && acclimEndTs) acclimLeft = Math.max(0, Math.ceil((acclimEndTs - Date.now()) / 1000));
     acclimRun = false;
+    acclimEndTs = 0;
     if (acclimIv) { clearInterval(acclimIv); acclimIv = null; }
   }
   function acclimSetMode(mode) {
@@ -667,6 +691,7 @@
           <button type="button" class="btn btn-sm btn-teal" data-acclim-act="toggle">${acclimRun ? `⏸ ${L('일시정지', 'Pause', '一時停止')}` : `▶ ${L('타이머 시작', 'Start timer', 'タイマー開始')}`}</button>
           <button type="button" class="btn btn-sm" data-acclim-act="next">${acclimStep < m.steps.length - 1 ? `⏭ ${L('다음 단계', 'Next step', '次のステップ')}` : `✅ ${L('입수 완료', 'Finish', '完了')}`}</button>
           <button type="button" class="btn btn-sm" data-acclim-act="reset">↺ ${L('처음부터', 'Reset', 'リセット')}</button>
+          <button type="button" class="btn btn-sm" data-acclim-act="sound" aria-pressed="${acclimSound ? 'true' : 'false'}" title="${L('단계 완료 시 알림음 재생', 'Play chime when step finishes', 'ステップ終了時に通知音を鳴らす')}">${acclimSound ? `🔔 ${L('알림음', 'Sound on', '通知音ON')}` : `🔕 ${L('무음', 'Muted', '消音')}`}</button>
         </div>
       </div>
       <div class="acclim-steps">
@@ -686,6 +711,21 @@
   function renderSymptomTab() {
     const cur = SYMPTOMS.find(s => s.id === activeSym) || SYMPTOMS[0];
     const href = `${pagePrefix()}${cur.article}`;
+    const extraBtns = [];
+    if (cur.id === 'ich') {
+      extraBtns.push(`<button type="button" class="btn btn-sm btn-teal" data-tools-tab="calc">🧂 ${L('소금욕·약품 용량 계산', 'Salt & Med Calculator', '塩浴・薬量計算')}</button>`);
+      extraBtns.push(`<button type="button" class="btn btn-sm" data-tool-treat="1">💊 ${L('7일 어항 치료 시작', 'Start 7-day treatment', '7日間治療を開始')}</button>`);
+    } else if (cur.id === 'algae') {
+      extraBtns.push(`<button type="button" class="btn btn-sm btn-teal" data-tool-algae="1">🧽 ${L('유리벽 이끼 청소', 'Scrape Glass Algae', 'コケ掃除')}</button>`);
+      extraBtns.push(`<button type="button" class="btn btn-sm" data-tool-light="1">💡 ${L('조명 시간·밝기 조절', 'Adjust Light Timer', '照明を調整')}</button>`);
+    } else if (cur.id === 'plant_melt') {
+      extraBtns.push(`<button type="button" class="btn btn-sm btn-teal" data-tool-light="1">💡 ${L('조명 시간·밝기 조절', 'Adjust Light Timer', '照明を調整')}</button>`);
+    } else if (cur.id === 'shrimp_death') {
+      extraBtns.push(`<button type="button" class="btn btn-sm btn-teal" data-tool-drip="1">⏱️ ${L('새우 점적 물맞댐 (60분)', 'Shrimp Drip Timer (60m)', 'エビ点滴水合わせ')}</button>`);
+      extraBtns.push(`<button type="button" class="btn btn-sm" data-tools-tab="calc">🧪 ${L('수온·TDS 환수 계산', 'Temp & TDS Calc', '水温・TDS計算')}</button>`);
+    } else {
+      extraBtns.push(`<button type="button" class="btn btn-sm" data-tool-report="1">🩺 ${L('어항 진단 리포트 열기', 'Open Diagnosis Report', '診断レポートを開く')}</button>`);
+    }
     return `<div class="tl-sym-chips">${SYMPTOMS.map(s => `<button type="button" class="tl-chip ${s.id === cur.id ? 'on' : ''}" data-tool-sym="${s.id}">${s.icon} ${esc(loc(s.title))}</button>`).join('')}</div>
       <div class="tl-box" style="margin-top:10px;">
         <h4 style="margin:0 0 6px;">${cur.icon} ${esc(loc(cur.title))}</h4>
@@ -694,8 +734,9 @@
         <div class="tl-sub" style="font-weight:700;margin-top:8px;">${L('오늘 당장 할 일', 'What to do right now', '今すぐやること')}</div>
         <ol class="tl-ul">${loc(cur.actions).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
         <div class="tl-foot-links" style="margin-top:10px;">
-          <a class="btn btn-sm btn-teal" href="${href}" target="_blank" rel="noopener">📖 ${esc(loc(cur.articleLabel))} ›</a>
+          ${extraBtns.join('')}
           <button type="button" class="btn btn-sm" data-tool-wc="1">💧 ${L('지금 수조 50% 환수', 'Run 50% Water Change', '今すぐ50%換水')}</button>
+          <a class="btn btn-sm" href="${href}" target="_blank" rel="noopener">📖 ${esc(loc(cur.articleLabel))} ›</a>
         </div>
       </div>`;
   }
@@ -761,19 +802,22 @@
         const act = aa.dataset.acclimAct;
         if (act === 'reset') { acclimSetMode(acclimMode); renderToolsModal(); return; }
         if (act === 'next') { acclimNextStep(); renderToolsModal(); return; }
+        if (act === 'sound') { acclimSound = !acclimSound; if (acclimSound) playAcclimChime(); renderToolsModal(); return; }
         if (act === 'toggle') {
           if (acclimRun) { acclimStop(); renderToolsModal(); return; }
           if (acclimLeft <= 0) acclimLeft = ACCLIM_MODES[acclimMode].steps[acclimStep].sec;
           acclimRun = true;
+          acclimEndTs = Date.now() + acclimLeft * 1000;
           acclimIv = setInterval(() => {
-            acclimLeft = Math.max(0, acclimLeft - 1);
+            acclimLeft = Math.max(0, Math.ceil((acclimEndTs - Date.now()) / 1000));
             updateAcclimDisplay();
             if (acclimLeft <= 0) {
               acclimStop();
+              playAcclimChime();
               showToast?.(L('🔔 현재 물맞댐 단계 시간이 끝났어요! 다음 단계로 넘어가세요.', '🔔 Step timer finished! Move on to the next step.', '🔔 このステップのタイマー終了！次へ進みましょう。'), 'ok');
               renderToolsModal();
             }
-          }, 1000);
+          }, 500);
           renderToolsModal();
           return;
         }
@@ -788,6 +832,42 @@
       }
       if (e.target.closest('[data-tool-wc]')) {
         SJ.doWaterChange50?.();
+        return;
+      }
+      if (e.target.closest('[data-tool-algae]')) {
+        SJ.scrapeAlgae?.();
+        return;
+      }
+      if (e.target.closest('[data-tool-treat]')) {
+        acclimStop(); m.classList.remove('open');
+        const bt = document.getElementById('btnTreat');
+        if (bt && !bt.hidden) bt.click();
+        else {
+          const prev = state.treatUntil;
+          state.treatUntil = Math.max(state.treatUntil || 0, (state.simDay || 1) + 7);
+          SJ.calculateEcosystem?.(); SJ.updateAllDisplays?.();
+          showToast?.(L('💊 7일간 예방·치료 모드를 켰어요 (매일 수온·수질 관찰, 새우·수초 항은 격리 권장)', '💊 Started 7-day treatment mode (monitor temp & water daily; quarantine shrimp/plants)', '💊 7日間治療モードを開始しました'), 'ok', {
+            label: L('되돌리기', 'Undo', '元に戻す'),
+            fn: () => { state.treatUntil = prev; SJ.calculateEcosystem?.(); SJ.updateAllDisplays?.(); }
+          });
+        }
+        return;
+      }
+      if (e.target.closest('[data-tool-light]')) {
+        acclimStop(); m.classList.remove('open');
+        SJ.openCarePanel?.('lightBar');
+        return;
+      }
+      if (e.target.closest('[data-tool-report]')) {
+        acclimStop(); m.classList.remove('open');
+        const rs = document.getElementById('reportSheet');
+        if (rs) rs.hidden = false;
+        return;
+      }
+      if (e.target.closest('[data-tool-drip]')) {
+        acclimSetMode('drip');
+        activeTab = 'acclimate';
+        renderToolsModal();
         return;
       }
       const addBtn = e.target.closest('[data-tool-add-fish]');

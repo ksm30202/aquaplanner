@@ -3055,7 +3055,7 @@
   function speciesZone(sp) {
     if (!sp) return 'mid';
     if (sp.cat === 'shrimp' || sp.cat === 'axolotl' || sp.cat === 'turtle') return 'bot';
-    if (['cory', 'pleco', 'loach', 'weatherloach', 'gudgeon', 'goby', 'sleeper', 'catfish', 'ray', 'crayfish'].includes(sp.shape)) return 'bot';
+    if (['cory', 'pleco', 'loach', 'weatherloach', 'eel', 'gudgeon', 'goby', 'sleeper', 'catfish', 'ray', 'stingray', 'crayfish'].includes(sp.shape)) return 'bot';
     if (['kr_medaka', 'wn_jp_medaka_youkihi', 'tr_silver_arowana', 'tr_betta', 'tr_betta_plakat', 'tr_betta_albimarginata', 'tr_dwarf_gourami', 'tr_pearl_gourami', 'tr_honey_gourami', 'tr_sparkling_gourami', 'tr_blue_gourami', 'tr_chocolate_gourami', 'kr_paradise_fish', 'tr_zebra_danio', 'tr_leopard_danio', 'tr_white_cloud', 'tr_killi_gardneri', 'wn_us_golden_topminnow', 'tr_endlers_guppy'].includes(sp.id) || sp.shape === 'guppy') return 'top';
     return 'mid';
   }
@@ -3099,8 +3099,10 @@
   function renderZoneBalanceHTML() {
     const z = calcZoneBalance();
     if (!z.total) return '';
+    const fz = state.fishZone || '';
+    const zBtn = (k, lbl) => `<button type="button" class="zb-pill ${fz === k ? 'on' : ''}" data-fish-zone="${k}" title="${L('클릭해 이 수층 생물만 보기', 'Tap to filter this swimming layer', 'タップでこの層の生体を表示')}">${lbl}</button>`;
     return `<div class="zb-card zb-${z.level}">
-      <div class="zb-head"><b>🐟 ${L('상·중·하층 활동 밸런스', 'Swimming Layer Balance', '上・中・下層バランス')}</b><span class="zb-nums">${L(`상 ${z.top} · 중 ${z.mid} · 하 ${z.bot}`, `Top ${z.top} · Mid ${z.mid} · Bot ${z.bot}`, `上${z.top}・中${z.mid}・下${z.bot}`)}</span></div>
+      <div class="zb-head"><b>🐟 ${L('상·중·하층 활동 밸런스', 'Swimming Layer Balance', '上・中・下層バランス')}</b><span class="zb-nums">${zBtn('top', L(`상 ${z.top}`, `Top ${z.top}`, `上${z.top}`))} ${zBtn('mid', L(`중 ${z.mid}`, `Mid ${z.mid}`, `中${z.mid}`))} ${zBtn('bot', L(`하 ${z.bot}`, `Bot ${z.bot}`, `下${z.bot}`))}</span></div>
       <div class="zb-bar" aria-hidden="true">
         ${z.pTop ? `<i class="zb-t" style="width:${z.pTop}%"></i>` : ''}
         ${z.pMid ? `<i class="zb-m" style="width:${z.pMid}%"></i>` : ''}
@@ -3147,6 +3149,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

@@ -463,10 +463,11 @@
         ${renderCompatDetailHTML(sp)}
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap;align-items:center;">
           ${retBtnHTML ? `<span style="margin-right:auto;">${retBtnHTML}</span>` : ''}
+          ${cnt >= 2 ? `<button type="button" class="btn btn-sm" data-modal-fish-zero="${sp.id}" title="${L('이 어종 모두 비우기', 'Clear all of this species', 'すべて外す')}">0</button>` : ''}
           <button type="button" class="btn btn-sm" data-modal-fish-delta="-1" data-modal-fish-id="${sp.id}">－ 1</button>
           <button type="button" class="btn btn-sm sx-m" data-modal-fish-sex="m" data-modal-fish-id="${sp.id}">＋ ♂</button>
           <button type="button" class="btn btn-sm sx-f" data-modal-fish-sex="f" data-modal-fish-id="${sp.id}">＋ ♀</button>
-          ${(sp.schooling || sp.cat === 'shrimp') ? `<button type="button" class="btn btn-sm sx-bulk" data-modal-fish-delta="5" data-modal-fish-id="${sp.id}">＋ 5</button>` : ''}
+          ${(sp.schooling || sp.cat === 'shrimp' || sp.sizeCm <= 5) ? `<button type="button" class="btn btn-sm sx-bulk" data-modal-fish-delta="5" data-modal-fish-id="${sp.id}">＋ 5</button>` : ''}
           <button type="button" class="btn btn-primary btn-sm" data-modal-fish-delta="1" data-modal-fish-id="${sp.id}">＋ 1</button>
         </div>
       `;
@@ -892,6 +893,16 @@
         ['school', `🐟 ${L('군영 어종', 'Schooling', '群泳')}`],
         ['nano', `🫧 ${L('소형(4cm↓)', 'Nano ≤4cm', '小型4cm以下')}`]
       ];
+      const zTags = [
+        ['top', `⬆️ ${L('상층', 'Top', '上層')}`],
+        ['mid', `↔️ ${L('중층', 'Mid', '中層')}`],
+        ['bot', `⬇️ ${L('하층', 'Bottom', '下層')}`]
+      ];
+      const sortLbl = state.fishSort === 'small'
+        ? `📏 ${L('작은 순 ↑', 'Smallest ↑', '小さい順 ↑')}`
+        : state.fishSort === 'large'
+          ? `📏 ${L('큰 순 ↓', 'Largest ↓', '大きい順 ↓')}`
+          : `📏 ${L('크기 정렬', 'Sort size', 'サイズ順')}`;
       const escAttr = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
       container.innerHTML = `
         <div class="filter-bar">
@@ -900,7 +911,7 @@
           <button type="button" class="filter-toggle ${state.fishCompatOnly ? 'on' : ''}" data-fish-compat-toggle="1" aria-pressed="${state.fishCompatOnly ? 'true' : 'false'}">${state.fishCompatOnly ? '✅' : '⬜'} ${L('궁합 맞는 것만', 'Compatible only', '相性◎のみ')}</button>
           <button type="button" class="filter-toggle on" data-tools-open="recommend">✨ ${L('합사 추천', 'Suggest tankmates', '混泳おすすめ')}</button>
         </div>
-        <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button><button type="button" class="q-chip ${state.fishInTankOnly ? 'on' : ''}" data-fish-intank="1">${state.fishInTankOnly ? '✅' : '🐟'} ${L('담은 생물만', 'In tank', '収容中のみ')}</button></div>
+        <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}${zTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishZone === k ? 'on' : ''}" data-fish-zone="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishSort ? 'on' : ''}" data-fish-sort="1">${sortLbl}</button><button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button><button type="button" class="q-chip ${state.fishInTankOnly ? 'on' : ''}" data-fish-intank="1">${state.fishInTankOnly ? '✅' : '🐟'} ${L('담은 생물만', 'In tank', '収容中のみ')}</button></div>
         ${typeof SJ.renderZoneBalanceHTML === 'function' ? SJ.renderZoneBalanceHTML() : ''}
         <div class="search-wrap">
           <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 생물·초성·약어 검색 (예: 안시, 코리, ㄴㅇㅌㅌㄹ, 거북이)...')}" value="${escAttr(state.fishSearch)}">
@@ -1044,6 +1055,7 @@
         if (state.fishTag === 'algae' && !ALGAE_SPECIES.has(sp.id)) return false;
         if (state.fishTag === 'school' && !sp.schooling) return false;
         if (state.fishTag === 'nano' && sp.sizeCm > 4.0) return false;
+        if (state.fishZone && typeof SJ.speciesZone === 'function' && SJ.speciesZone(sp) !== state.fishZone) return false;
         if (state.fishFavOnly && !favFishSet.has(sp.id)) return false;
         if (state.fishInTankOnly && (state.stockCounts[sp.id] || 0) <= 0) return false;
         if (state.fishSearch) {
@@ -1055,11 +1067,13 @@
       })
         .map(sp => ({ sp, compat: checkSpeciesCompat(sp) }))
         .filter(r => !state.fishCompatOnly || r.compat.level === 'ok' || (state.stockCounts[r.sp.id] || 0) > 0);
-      // already in the tank first, then good matches, then the ones to be careful with, the not-recommended last (each keeps the usual order)
+      // already in the tank first, then good matches (or size sort when requested)
       const rank = (r) => (state.stockCounts[r.sp.id] || 0) > 0 ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2);
-      rows.sort((a, b) => rank(a) - rank(b));
+      if (state.fishSort === 'small') rows.sort((a, b) => ((state.stockCounts[b.sp.id] > 0) - (state.stockCounts[a.sp.id] > 0)) || (a.sp.sizeCm - b.sp.sizeCm));
+      else if (state.fishSort === 'large') rows.sort((a, b) => ((state.stockCounts[b.sp.id] > 0) - (state.stockCounts[a.sp.id] > 0)) || (b.sp.sizeCm - a.sp.sizeCm));
+      else rows.sort((a, b) => rank(a) - rank(b));
 
-      listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '') + ':' + !!state.fishFavOnly + ':' + !!state.fishInTankOnly).map(({ sp, compat }) => {
+      listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '') + ':' + (state.fishZone || '') + ':' + (state.fishSort || '') + ':' + !!state.fishFavOnly + ':' + !!state.fishInTankOnly).map(({ sp, compat }) => {
         const count = state.stockCounts[sp.id] || 0;
         const issue = compat.reasons.find(r => r.level === compat.level) || compat.reasons.find(r => r.level === 'info');
         const fav = favFishSet.has(sp.id);
@@ -1801,6 +1815,12 @@
       if (e.target.closest('[data-fish-intank]')) { state.fishInTankOnly = !state.fishInTankOnly; renderControlTab(); return; }
       const fTag = e.target.closest('[data-fish-tag]');
       if (fTag) { state.fishTag = state.fishTag === fTag.dataset.fishTag ? '' : fTag.dataset.fishTag; renderControlTab(); return; }
+      const fZone = e.target.closest('[data-fish-zone]');
+      if (fZone) { state.fishZone = state.fishZone === fZone.dataset.fishZone ? '' : fZone.dataset.fishZone; renderControlTab(); return; }
+      if (e.target.closest('[data-fish-sort]')) {
+        state.fishSort = state.fishSort === 'small' ? 'large' : (state.fishSort === 'large' ? '' : 'small');
+        renderControlTab(); return;
+      }
       const clr = e.target.closest('[data-clear-search]');
       if (clr) {
         if (clr.dataset.clearSearch === 'layout') state.layoutSearch = '';
@@ -1810,7 +1830,7 @@
       }
       if (e.target.closest('[data-reset-filters]')) {
         state.layoutCat = 'all'; state.layoutSearch = ''; state.plantNoCo2Only = false; state.plantLightOkOnly = false; state.layoutFavOnly = false; state.layoutInTankOnly = false;
-        state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = ''; state.fishFavOnly = false; state.fishInTankOnly = false;
+        state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = ''; state.fishZone = ''; state.fishSort = ''; state.fishFavOnly = false; state.fishInTankOnly = false;
         renderControlTab();
         return;
       }
@@ -2011,6 +2031,23 @@
         renderCatalogList();
         if (state.detailOpen) openDetailModal(state.detailOpen.kind, state.detailOpen.id);
         showToast(added ? L('⭐ 찜 목록에 추가했어요', '⭐ Added to favorites', '⭐ お気に入りに追加しました') : L('☆ 찜에서 해제했어요', '☆ Removed from favorites', '☆ お気に入りから外しました'));
+        return;
+      }
+      const mFishZero = e.target.closest('[data-modal-fish-zero]');
+      if (mFishZero) {
+        const id = mFishZero.dataset.modalFishZero;
+        const before = state.stockCounts[id] || 0;
+        if (before > 0) {
+          state.stockCounts[id] = 0;
+          if (state.selectedFishId === id) { state.selectedFishId = null; state.selectedFishKey = null; }
+          recalcAndRenderAll(true);
+          openDetailModal('fish', id);
+          const sp = SPECIES.find(x => x.id === id);
+          showToast(L(`🗑 ${loc(sp?.name)} ${before}마리를 모두 뺐어요`, `🗑 Removed all ${before} ${loc(sp?.name)}`, `🗑 ${loc(sp?.name)} ${before}匹をすべて外しました`), '', {
+            label: L('되돌리기', 'Undo', '元に戻す'),
+            fn: () => { state.stockCounts[id] = before; recalcAndRenderAll(true); if (state.detailOpen?.id === id) openDetailModal('fish', id); showToast(L('↩ 되돌렸습니다', '↩ Restored', '↩ 元に戻しました'), 'ok'); }
+          });
+        }
         return;
       }
       const mFish = e.target.closest('[data-modal-fish-delta]');
@@ -2738,7 +2775,18 @@
       document.body.classList.remove('hdr-open'); window.__syncCompact?.();
     });
     document.getElementById('btnSaveLocal').addEventListener('click', () => {
-      if (saveSetupNow()) { showToast(t('toastSaved')); window.sjTrack?.('tank_save'); }
+      if (saveSetupNow()) {
+        let activeName = '';
+        if (typeof SJ.slotsLoad === 'function' && typeof SJ.saveToSlot === 'function') {
+          const st = SJ.slotsLoad();
+          const hit = st.slots.find(s => s.id === st.activeId);
+          if (hit) { SJ.saveToSlot(hit.name, hit.id); activeName = hit.name; }
+        }
+        showToast(activeName
+          ? L(`💾 저장 완료 · "${activeName}" 슬롯도 함께 갱신했어요`, `💾 Saved · "${activeName}" slot updated too`, `💾 保存完了・「${activeName}」スロットも更新しました`)
+          : t('toastSaved'), 'ok');
+        window.sjTrack?.('tank_save');
+      }
     });
     // auto-save: on/off per browser; while on, changes are written to the same slot as 💾 Save
     document.getElementById('btnAutoSave').addEventListener('click', () => {
