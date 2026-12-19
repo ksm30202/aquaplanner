@@ -1439,6 +1439,51 @@
     const el = document.getElementById('gearGapList');
     if (el) el.innerHTML = renderNeedList(getTankGearGaps());
   }
+  function autoFixAllGearGaps() {
+    const gaps = getTankGearGaps().filter(g => g && g.action && g.action.kind && g.action.id);
+    if (!gaps.length) {
+      showToast(L('✅ 현재 수조에 부족한 장비가 없어요', '✅ No missing equipment detected', '✅ 不足している機材はありません'), 'ok');
+      return 0;
+    }
+    try { SJ.historyCheckpoint?.(); } catch (_) {}
+    const applied = [];
+    const seen = new Set();
+    for (const g of gaps) {
+      const key = `${g.action.kind}:${g.action.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (g.action.kind === 'filter') {
+        const f = FILTERS.find(x => x.id === g.action.id);
+        if (f && !state.selectedFilterIds.includes(f.id)) { state.selectedFilterIds.push(f.id); applied.push(loc(f.name).split(' (')[0].split('（')[0]); }
+      } else if (g.action.kind === 'heater') {
+        const h = HEATERS.find(x => x.id === g.action.id);
+        if (h) { state.heaterId = h.id; applied.push(loc(h.name).split(' (')[0].split('（')[0]); }
+      } else if (g.action.kind === 'light') {
+        const l = LIGHTS.find(x => x.id === g.action.id);
+        if (l) { state.lightId = l.id; applied.push(loc(l.name).split(' (')[0].split('（')[0]); }
+      } else if (g.action.kind === 'air') {
+        const ap = AIR_PUMPS.find(x => x.id === g.action.id);
+        if (ap) { state.airPumpId = ap.id; applied.push(loc(ap.name).split(' (')[0].split('（')[0]); }
+      } else if (g.action.kind === 'co2') {
+        state.co2Mode = g.action.id; applied.push('CO₂');
+      } else if (g.action.kind === 'bask') {
+        const b = BASK_LAMPS.find(x => x.id === g.action.id);
+        if (b) { state.baskLampId = b.id; applied.push(loc(b.name).split(' (')[0].split('（')[0]); }
+      } else if (g.action.kind === 'substrate') {
+        const sb = SUBSTRATES.find(x => x.id === g.action.id);
+        if (sb) { state.substrateId = sb.id; applied.push(loc(sb.name).split(' (')[0].split('（')[0]); }
+      } else {
+        applyGearAction(g.action.kind, g.action.id);
+        applied.push(g.action.kind);
+      }
+    }
+    if (applied.length) {
+      SJ.recalcAndRenderAll(true);
+      try { SJ.historyCheckpoint?.(); } catch (_) {}
+      showToast(L(`✨ 장비 자동 맞춤 완료 (${applied.join(' · ')}) · ↶로 되돌리기`, `✨ Auto-matched gear (${applied.join(' · ')}) · ↶ to undo`, `✨ 機材を自動調整しました（${applied.join('・')}）· ↶で戻す`), 'ok');
+    }
+    return applied.length;
+  }
 
   // small drawing of a tank: front face to scale (w × h) with the depth shown as a receding top
   function tankThumbSVG(tp) {
@@ -2835,6 +2880,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, renderHeatHTML, renderHeaterCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML
+    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, renderHeatHTML, renderHeaterCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

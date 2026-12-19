@@ -337,6 +337,8 @@
     }
 
     listEl.innerHTML = diags.map(d => `<div class="diag-item ${d.level}">${d.text}${d.more || ''}</div>`).join('');
+    const chBox = document.getElementById('chemChartBox');
+    if (chBox && typeof SJ.renderChemChartHTML === 'function') chBox.innerHTML = SJ.renderChemChartHTML();
   }
 
   function renderLogs() {
@@ -736,7 +738,10 @@
         </div>
         `
       };
+      const actionGaps = (typeof SJ.getTankGearGaps === 'function' ? SJ.getTankGearGaps() : []).filter(g => g && g.action && g.action.kind && g.action.id);
+      const autoFixHTML = actionGaps.length ? `<div class="gear-autofix-bar"><span>💡 ${L(`부족한 장비 ${actionGaps.length}건이 감지됐어요`, `${actionGaps.length} equipment gap(s) detected`, `不足機材が${actionGaps.length}件あります`)}</span><button type="button" class="btn btn-teal btn-sm" data-gear-autofix="1">✨ ${L('한 번에 맞추기', 'Auto-fix all', '一括で最適化')}</button></div>` : '';
       container.innerHTML = `
+        ${autoFixHTML}
         ${gearBar}
         ${SECT[state.gearStep]()}
         ${gearNext}
@@ -766,6 +771,7 @@
           <select id="selLayoutCat" class="filter-select">${cats.map(c => `<option value="${c.id}" ${state.layoutCat === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}</select>
           <button type="button" class="filter-toggle ${state.plantNoCo2Only ? 'on' : ''}" data-plant-noco2="1" aria-pressed="${state.plantNoCo2Only ? 'true' : 'false'}">${state.plantNoCo2Only ? '✅' : '🌱'} ${L('CO₂ 불필요', 'No CO₂', 'CO₂不要')}</button>
           <button type="button" class="filter-toggle ${state.plantLightOkOnly ? 'on' : ''}" data-plant-lightok="1" aria-pressed="${state.plantLightOkOnly ? 'true' : 'false'}">${state.plantLightOkOnly ? '✅' : '💡'} ${L('내 조명 적합', 'Fits light', '照明に適合')}</button>
+          <button type="button" class="filter-toggle ${state.layoutFavOnly ? 'on' : ''}" data-layout-fav="1" aria-pressed="${state.layoutFavOnly ? 'true' : 'false'}">${state.layoutFavOnly ? '⭐' : '☆'} ${L('찜', 'Fav', 'お気に入り')}</button>
         </div>
         ${renderLayoutSpaceHTML()}
         <div class="search-wrap">
@@ -801,7 +807,7 @@
           <button type="button" class="filter-toggle ${state.fishCompatOnly ? 'on' : ''}" data-fish-compat-toggle="1" aria-pressed="${state.fishCompatOnly ? 'true' : 'false'}">${state.fishCompatOnly ? '✅' : '⬜'} ${L('궁합 맞는 것만', 'Compatible only', '相性◎のみ')}</button>
           <button type="button" class="filter-toggle on" data-tools-open="recommend">✨ ${L('합사 추천', 'Suggest tankmates', '混泳おすすめ')}</button>
         </div>
-        <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}</div>
+        <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button></div>
         <div class="search-wrap">
           <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${escAttr(state.fishSearch)}">
           <button type="button" class="search-clear" data-clear-search="fish" aria-label="Clear" ${state.fishSearch ? '' : 'hidden'}>✕</button>
@@ -853,9 +859,34 @@
       + `<span class="cp-info">${L(`${catPageCount}개 중 ${a}–${b}`, `${a}–${b} of ${catPageCount}`, `${catPageCount}件中 ${a}–${b}`)}</span>`;
   }
 
+  const FAV_KEY = 'aq_favs';
+  function favLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem(FAV_KEY) || 'null');
+      if (o && typeof o === 'object') {
+        return {
+          fish: Array.isArray(o.fish) ? o.fish.filter(x => typeof x === 'string').slice(0, 150) : [],
+          layout: Array.isArray(o.layout) ? o.layout.filter(x => typeof x === 'string').slice(0, 150) : []
+        };
+      }
+    } catch (_) {}
+    return { fish: [], layout: [] };
+  }
+  function favSave(o) { try { localStorage.setItem(FAV_KEY, JSON.stringify(o)); } catch (_) {} }
+  function isFav(group, id) { return favLoad()[group === 'fish' ? 'fish' : 'layout'].includes(id); }
+  function favToggle(group, id) {
+    const k = group === 'fish' ? 'fish' : 'layout', o = favLoad();
+    const idx = o[k].indexOf(id);
+    if (idx >= 0) o[k].splice(idx, 1); else o[k].unshift(id);
+    favSave(o);
+    return idx < 0;
+  }
+
   function renderCatalogList() {
     const listEl = document.getElementById('catalogList');
     if (!listEl) return;
+    const favs = favLoad();
+    const favFishSet = new Set(favs.fish), favLayoutSet = new Set(favs.layout);
     const emptyHTML = `<div class="diag-item" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>${L('조건에 맞는 항목이 없습니다.', 'No matching items.', '該当する項目がありません。')}</span><button type="button" class="btn btn-sm" data-reset-filters="1">${L('필터 초기화', 'Reset filters', '条件をリセット')}</button></div>`;
     const BEGINNER_SPECIES = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_otocinclus', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
     const ALGAE_SPECIES = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_sae', 'tr_hillstream', 'tr_clown_pleco', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_kr_shrimp', 'sh_nerite', 'sh_horn_snail', 'sh_apple_snail', 'sh_kr_snail', 'sh_kr_mud_snail']);
@@ -869,6 +900,7 @@
         if (state.layoutCat === 'plants' ? item.kind !== 'plant' : state.layoutCat === 'hard' ? item.kind !== 'hardscape' : (state.layoutCat !== 'all' && item.catKey !== state.layoutCat)) return false;
         if (state.plantNoCo2Only && (item.kind !== 'plant' || item.co2Need?.en !== 'Optional')) return false;
         if (state.plantLightOkOnly && (item.kind !== 'plant' || plantLightNeed(item) > tankLv)) return false;
+        if (state.layoutFavOnly && !favLayoutSet.has(item.id)) return false;
         if (state.layoutSearch) {
           const q = state.layoutSearch.toLowerCase();
           const matchAny = [item.name?.ko, item.name?.en, item.name?.ja, item.desc?.ko, item.desc?.en, item.desc?.ja]
@@ -878,7 +910,7 @@
         return true;
       });
 
-      listEl.innerHTML = pageSlice(allEntries, 'layout:' + state.layoutCat + ':' + state.layoutSearch + ':' + !!state.plantNoCo2Only + ':' + !!state.plantLightOkOnly).map(item => {
+      listEl.innerHTML = pageSlice(allEntries, 'layout:' + state.layoutCat + ':' + state.layoutSearch + ':' + !!state.plantNoCo2Only + ':' + !!state.plantLightOkOnly + ':' + !!state.layoutFavOnly).map(item => {
         const count = item.kind === 'hardscape'
           ? state.hardscapeItems.filter(x => x.id === item.id).length
           : (state.plantCounts[item.id] || 0);
@@ -889,12 +921,13 @@
           ? `📏 ${pick} ${fit.cm.w}×${fit.cm.h}cm · pH ${item.phDelta >= 0 ? '+' : ''}${item.phDelta} · ${loc(item.desc)}`
           : `📏 ↕${fit.cm.h}cm · ${loc(item.lightNeed)} · CO₂ ${loc(item.co2Need)}`;
         const issue = fit.reasons.find(r => r.level === fit.level) || fit.reasons.find(r => r.level === 'info');
+        const fav = favLayoutSet.has(item.id);
         return `
           <div class="catalog-item ${count > 0 ? 'has-count' : ''} ${fit.level === 'bad' ? 'compat-bad' : ''} ${isSel ? 'is-selected' : ''}" data-detail-kind="${item.kind}" data-detail-id="${item.id}">
             <div class="item-left">
               <canvas class="item-thumb" width="144" height="114" data-thumb-kind="${item.kind}" data-thumb-id="${item.id}"></canvas>
               <div class="item-info">
-                <div class="item-name">${fit.level === 'ok' ? '' : `<span class="compat-badge ${fit.level}">${FIT_LABEL[fit.level](item.kind)}</span>`}${loc(item.name)}</div>
+                <div class="item-name"><button type="button" class="fav-btn ${fav ? 'on' : ''}" data-fav-group="layout" data-fav-id="${item.id}" aria-pressed="${fav}" title="${L('즐겨찾기(찜)', 'Favorite', 'お気に入り')}">${fav ? '★' : '☆'}</button>${fit.level === 'ok' ? '' : `<span class="compat-badge ${fit.level}">${FIT_LABEL[fit.level](item.kind)}</span>`}${loc(item.name)}</div>
                 <div class="item-spec">${specText}</div>
                 ${issue ? `<div class="item-compat ${issue.level}">${issue.text}</div>` : ''}
               </div>
@@ -914,6 +947,7 @@
         if (state.fishTag === 'algae' && !ALGAE_SPECIES.has(sp.id)) return false;
         if (state.fishTag === 'school' && !sp.schooling) return false;
         if (state.fishTag === 'nano' && sp.sizeCm > 4.0) return false;
+        if (state.fishFavOnly && !favFishSet.has(sp.id)) return false;
         if (state.fishSearch) {
           const q = state.fishSearch.toLowerCase();
           const matchAny = [sp.name?.ko, sp.name?.en, sp.name?.ja].some(str => (str || '').toLowerCase().includes(q));
@@ -927,15 +961,16 @@
       const rank = (r) => (state.stockCounts[r.sp.id] || 0) > 0 ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2);
       rows.sort((a, b) => rank(a) - rank(b));
 
-      listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '')).map(({ sp, compat }) => {
+      listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '') + ':' + !!state.fishFavOnly).map(({ sp, compat }) => {
         const count = state.stockCounts[sp.id] || 0;
         const issue = compat.reasons.find(r => r.level === compat.level) || compat.reasons.find(r => r.level === 'info');
+        const fav = favFishSet.has(sp.id);
         return `
           <div class="catalog-item ${count > 0 ? 'has-count' : ''} ${compat.level === 'bad' ? 'compat-bad' : ''}" data-detail-kind="fish" data-detail-id="${sp.id}">
             <div class="item-left">
               <canvas class="item-thumb" width="144" height="114" data-thumb-kind="fish" data-thumb-id="${sp.id}"></canvas>
               <div class="item-info">
-                <div class="item-name"><span class="compat-badge ${compat.level}">${COMPAT_LABEL[compat.level]()}</span>${loc(sp.name)}</div>
+                <div class="item-name"><button type="button" class="fav-btn ${fav ? 'on' : ''}" data-fav-group="fish" data-fav-id="${sp.id}" aria-pressed="${fav}" title="${L('즐겨찾기(찜)', 'Favorite', 'お気に入り')}">${fav ? '★' : '☆'}</button><span class="compat-badge ${compat.level}">${COMPAT_LABEL[compat.level]()}</span>${loc(sp.name)}</div>
                 <div class="item-spec">${sp.sizeCm}cm · ${sp.temp[0]}~${sp.temp[1]}°C · pH ${sp.ph[0]}~${sp.ph[1]}</div>
                 ${issue ? `<div class="item-compat ${issue.level}">${issue.text}</div>` : ''}
               </div>
@@ -1070,6 +1105,7 @@
     state.selectedUid = null; state.selectedFishId = null;
     state.draggingUid = null;
     state.zoom = 1.0; state.panX = state.panY = 0;
+    state.chemHistory = [];
   }
 
   // start guide over an empty tank: recommended setup / photo / build it yourself
@@ -1199,6 +1235,10 @@
     updateStartOverlay();
     updateExampleBar();
     document.body.classList.toggle('tank-empty', emptyNow);
+    const introMore = document.querySelector('#homeIntro .intro-more');
+    if (introMore && !introMore.dataset.userToggled && !/bot|crawl|spider|slurp|adsbot|google-/i.test(navigator.userAgent || '')) {
+      introMore.open = emptyNow;
+    }
     renderHomeStock();
   }
 
@@ -1370,7 +1410,36 @@
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && (state.selectedUid || state.selectedFishId) && typeof SJ.deleteSelectedItem === 'function') {
         e.preventDefault();
         SJ.deleteSelectedItem();
+      } else if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        toggleKeysHint();
       }
+    });
+
+    function toggleKeysHint() {
+      const old = document.getElementById('keysHintPop');
+      if (old) { old.remove(); return; }
+      const pop = document.createElement('div');
+      pop.id = 'keysHintPop';
+      pop.className = 'keys-pop';
+      pop.setAttribute('role', 'dialog');
+      pop.setAttribute('aria-label', L('키보드 단축키', 'Keyboard shortcuts', 'キーボードショートカット'));
+      const rows = [
+        ['Ctrl+Z / Ctrl+Y', L('실행 취소 / 다시 실행', 'Undo / Redo', '元に戻す / やり直し')],
+        ['Ctrl+D', L('선택한 수초·유목 복제', 'Duplicate selected item', '選択アイテムを複製')],
+        ['Delete / Backspace', L('선택한 개체 삭제', 'Remove selected item', '選択アイテムを削除')],
+        ['← ↑ ↓ → (Shift)', L('1cm (5cm) 미세 이동', 'Nudge 1cm (5cm)', '1cm（5cm）微移動')],
+        ['Esc', L('열린 팝업·모달 닫기', 'Close open popup', 'ポップアップを閉じる')],
+        ['?', L('이 단축키 안내 열기/닫기', 'Toggle this cheat sheet', 'この案内を開閉')]
+      ];
+      pop.innerHTML = `<div class="keys-pop-head"><b>⌨️ ${L('PC 편집 단축키', 'Keyboard shortcuts', 'PC編集ショートカット')}</b><button type="button" class="sel-btn" data-keys-close="1" aria-label="close">✕</button></div>
+        <div class="keys-pop-list">${rows.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>`;
+      pop.addEventListener('click', (ev) => { if (ev.target.closest('[data-keys-close]')) pop.remove(); });
+      document.body.appendChild(pop);
+    }
+    document.getElementById('btnKeysHint')?.addEventListener('click', toggleKeysHint);
+    document.querySelector('#homeIntro .intro-more')?.addEventListener('toggle', (ev) => {
+      if (ev.isTrusted) ev.target.dataset.userToggled = '1';
     });
 
     // Clickable live status chips jump straight to diagnosis (warn/bad) or full tank details (ok)
@@ -1536,10 +1605,21 @@
         renderControlTab();
         return;
       }
+      if (e.target.closest('[data-gear-autofix]')) { SJ.autoFixAllGearGaps?.(); return; }
+      const favBtn = e.target.closest('[data-fav-group]');
+      if (favBtn) {
+        e.stopPropagation();
+        const added = favToggle(favBtn.dataset.favGroup, favBtn.dataset.favId);
+        renderCatalogList();
+        showToast(added ? L('⭐ 찜 목록에 추가했어요', '⭐ Added to favorites', '⭐ お気に入りに追加しました') : L('☆ 찜에서 해제했어요', '☆ Removed from favorites', '☆ お気に入りから外しました'));
+        return;
+      }
       const compatToggle = e.target.closest('[data-fish-compat-toggle]');
       if (compatToggle) { state.fishCompatOnly = !state.fishCompatOnly; renderControlTab(); return; }
       if (e.target.closest('[data-plant-noco2]')) { state.plantNoCo2Only = !state.plantNoCo2Only; renderControlTab(); return; }
       if (e.target.closest('[data-plant-lightok]')) { state.plantLightOkOnly = !state.plantLightOkOnly; renderControlTab(); return; }
+      if (e.target.closest('[data-layout-fav]')) { state.layoutFavOnly = !state.layoutFavOnly; renderControlTab(); return; }
+      if (e.target.closest('[data-fish-fav]')) { state.fishFavOnly = !state.fishFavOnly; renderControlTab(); return; }
       const fTag = e.target.closest('[data-fish-tag]');
       if (fTag) { state.fishTag = state.fishTag === fTag.dataset.fishTag ? '' : fTag.dataset.fishTag; renderControlTab(); return; }
       const clr = e.target.closest('[data-clear-search]');
@@ -1550,8 +1630,8 @@
         return;
       }
       if (e.target.closest('[data-reset-filters]')) {
-        state.layoutCat = 'all'; state.layoutSearch = ''; state.plantNoCo2Only = false; state.plantLightOkOnly = false;
-        state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = '';
+        state.layoutCat = 'all'; state.layoutSearch = ''; state.plantNoCo2Only = false; state.plantLightOkOnly = false; state.layoutFavOnly = false;
+        state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = ''; state.fishFavOnly = false;
         renderControlTab();
         return;
       }
@@ -1910,6 +1990,7 @@
     });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      document.getElementById('keysHintPop')?.remove();
       if (!document.querySelector('.modal-backdrop.open') && !reportSheet.hidden) reportSheet.hidden = true;
     });
     document.getElementById('btnResetDay').addEventListener('click', () => {
@@ -1922,7 +2003,7 @@
       state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
       state.events = []; state._evCounts = {};   // back to set-up day: the record starts over (undo brings it back)
       Object.keys(state.fishAge || {}).forEach(k => { state.fishAge[k] = 0; });
-      state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.filterClog = 0; state.detritus = 0;
+      state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.filterClog = 0; state.detritus = 0; state.chemHistory = [];
       markSetup();
       recalcAndRenderAll(true);
       showToast(L('📅 세팅한 날(Day 1)로 돌렸어요 · 수초·생물은 처음 크기로, 수질은 새 물로', '📅 Back to set-up day (Day 1) · plants and animals at starting size, fresh water', '📅 セットした日（Day 1）に戻しました · 水草・生体は最初の大きさ、水質は新しい水に'), 'ok', {
@@ -2941,6 +3022,6 @@
     updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList,
     renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll,
     renderHomeStock, stagePan, renderPowerHTML, setupData, autoSaveOn, saveSetupNow, exportBackup,
-    buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData
+    buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, favLoad, favSave, favToggle, isFav
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

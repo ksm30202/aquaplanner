@@ -124,13 +124,65 @@
     setTimeout(() => showToast(parts.join('\n'), state.nitrate >= 40 ? 'warn' : 'ok'), 600);
   }
 
+  function recordChemPoint(force = false) {
+    if (!Array.isArray(state.chemHistory)) state.chemHistory = [];
+    const pt = {
+      d: Math.max(1, Math.floor(state.simDay || 1)),
+      nh3: Math.round((state.ammonia || 0) * 100) / 100,
+      no2: Math.round((state.nitrite || 0) * 100) / 100,
+      no3: Math.round((state.nitrate || 0) * 10) / 10,
+      algae: Math.round(state.algaeLevel || 0)
+    };
+    const last = state.chemHistory[state.chemHistory.length - 1];
+    if (last && last.d === pt.d) {
+      if (force) state.chemHistory[state.chemHistory.length - 1] = pt;
+      else state.chemHistory[state.chemHistory.length - 1] = pt;
+    } else {
+      state.chemHistory.push(pt);
+      if (state.chemHistory.length > 30) state.chemHistory.splice(0, state.chemHistory.length - 30);
+    }
+  }
+  function renderChemChartHTML() {
+    const pts = Array.isArray(state.chemHistory) ? state.chemHistory.filter(p => p && Number.isFinite(p.d)) : [];
+    if (pts.length < 2) {
+      return `<div class="chem-chart-empty">📈 ${L('시간을 +24시간 / +7일 돌리면 질소 사이클(NH₃·NO₂·NO₃) 추이 그래프가 그려져요.', 'Advance time (+24h / +7d) to chart the nitrogen cycle (NH₃ · NO₂ · NO₃) curve.', '時間を+24時間/+7日進めると窒素サイクル（NH₃・NO₂・NO₃）推移グラフが表示されます。')}</div>`;
+    }
+    const W = 280, H = 68, pad = 6;
+    const nh3Max = Math.max(0.5, ...pts.map(p => p.nh3 || 0));
+    const no2Max = Math.max(0.5, ...pts.map(p => p.no2 || 0));
+    const no3Max = Math.max(20, ...pts.map(p => p.no3 || 0));
+    const line = (key, maxV, color) => {
+      const coords = pts.map((p, i) => {
+        const x = pad + (i / (pts.length - 1)) * (W - pad * 2);
+        const y = H - pad - (Math.min(maxV, Math.max(0, p[key] || 0)) / maxV) * (H - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      return `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords}"/>`;
+    };
+    return `<div class="chem-chart">
+      <div class="chem-chart-head">
+        <span>📈 ${L(`수질 추이 (Day ${pts[0].d}~${pts[pts.length - 1].d})`, `Water trend (Day ${pts[0].d}–${pts[pts.length - 1].d})`, `水質推移（Day ${pts[0].d}〜${pts[pts.length - 1].d}）`)}</span>
+        <span class="chem-legend"><i style="background:#f87171"></i>NH₃ <i style="background:#fbbf24"></i>NO₂ <i style="background:#38bdf8"></i>NO₃</span>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+        ${line('no3', no3Max, '#38bdf8')}
+        ${line('no2', no2Max, '#fbbf24')}
+        ${line('nh3', nh3Max, '#f87171')}
+      </svg>
+    </div>`;
+  }
   function advanceSimulationHours(hours) {
+    if (!Array.isArray(state.chemHistory) || !state.chemHistory.length) recordChemPoint(true);
     let left = Math.max(0.25, hours);
     while (left > 1e-6) {               // integrate hour by hour so +24h sees day and night
       const s = Math.min(1, left);
+      const prevDay = Math.floor(state.simDay || 1);
       simStepHours(s);
+      if (Math.floor(state.simDay || 1) !== prevDay) recordChemPoint(true);
       left -= s;
     }
+    recordChemPoint(true);
     if (state.realTime) reanchorClock();
     state._pvVer = (state._pvVer || 0) + 1;
     calculateEcosystem();
@@ -1617,6 +1669,6 @@
 
 
   Object.assign(SJ, {
-    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, doWaterChange50, scrapeAlgae, feedFish, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
+    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange50, scrapeAlgae, feedFish, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

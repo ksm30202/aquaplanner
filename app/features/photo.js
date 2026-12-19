@@ -1333,6 +1333,7 @@
       const kind = placedKind(it);
       const def = kind === 'hardscape' ? HARDSCAPES.find(h => h.id === it.id) : PLANTS.find(p => p.id === it.id);
       const size = it.size || 'M';
+      const moreOpen = !!(state._selMore || state._selLayer || state._selNudge || state._selSwap === it.uid);
       bar.hidden = false;
       bar.innerHTML = `
         <span class="sel-name" title="${loc(def?.name)}"><canvas class="sel-thumb" width="80" height="60" data-thumb-kind="${kind === 'hardscape' ? 'hardscape' : 'plant'}" data-thumb-id="${it.id}"></canvas><span class="sel-txt"><span class="sel-l1">${loc(def?.name)}</span><small class="sel-l2">${size} ${getItemCm(it.id, size).w}×${getItemCm(it.id, size).h}cm${it.rot ? ` · ${it.rot}°` : ''}${kind !== 'hardscape' && (it.gr || 1) > 1.02 ? ` · 🌱${Math.round((it.gr || 1) * 100)}%` : ''}</small></span></span>
@@ -1340,18 +1341,21 @@
           const f = checkItemFit(kind, it.id, v.id);
           return `<button type="button" class="sel-btn ${size === v.id ? 'active' : ''} ${f.level === 'bad' ? 'bad' : ''}" data-sel-size="${v.id}" title="${f.cm.w}×${f.cm.h}cm">${v.id}</button>`;
         }).join('')}
-        <button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲</button>
-        <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳</button>
         <button type="button" class="sel-btn ${it.flip ? 'active' : ''}" data-sel-act="flip" title="${L('좌우 반전', 'Mirror', '左右反転')}">⇋</button>
-        <button type="button" class="sel-btn" data-sel-act="multi" title="${L('여러 개 선택해서 같이 옮기기', 'Select several and move them together', '複数選んでまとめて動かす')}">☑</button>
         <button type="button" class="sel-btn" data-sel-act="dup" title="${L('하나 더 (같은 크기·방향으로 옆에)', 'One more (same size and angle, beside it)', 'もう1つ（同じサイズ・向きで隣に）')}">+1</button>
-        <button type="button" class="sel-btn ${state._selSwap === it.uid ? 'active' : ''}" data-sel-act="swap" title="${L('다른 것으로 바꾸기 (자리·크기 그대로)', 'Swap for another (same spot and size)', '別のものに替える（場所・サイズはそのまま）')}">🔁</button>
-        <button type="button" class="sel-btn ${state._selNudge ? 'active' : ''}" data-sel-act="nudge" title="${L('조금씩 옮기기 (1cm)', 'Move a little at a time (1 cm)', '少しずつ動かす（1cm）')}">✥</button>
-        <button type="button" class="sel-btn ${state._selLayer ? 'active' : ''}" data-sel-act="layer" title="${L('앞뒤 순서', 'Front / back order', '前後の順番')}">⧉</button>
         ${kind !== 'hardscape' && (it.gr || 1) > 1.05 ? `<button type="button" class="sel-btn" data-sel-act="trim" title="${L('트리밍 (심었을 때 크기로)', 'Trim back to planting size', 'トリミング（植えたときの大きさへ）')}">✂️</button>` : ''}
+        <button type="button" class="sel-btn sel-more-btn ${moreOpen ? 'active' : ''}" data-sel-act="more" aria-expanded="${moreOpen}" title="${L('회전·교체·순서 등 세부 편집', 'More edit options (rotate, swap, layer)', '回転・入替・順序など詳細編集')}">⋯ ${L('편집', 'Edit', '編集')}</button>
         <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}">ⓘ</button>
         <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('삭제', 'Remove', '削除')}">🗑</button>
         <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>
+        ${moreOpen ? `<span class="sel-adv">
+          <button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲ -15°</button>
+          <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳ +15°</button>
+          <button type="button" class="sel-btn ${state._selSwap === it.uid ? 'active' : ''}" data-sel-act="swap">🔁 ${L('교체', 'Swap', '入替')}</button>
+          <button type="button" class="sel-btn ${state._selNudge ? 'active' : ''}" data-sel-act="nudge">✥ ${L('1cm이동', 'Nudge', '微調整')}</button>
+          <button type="button" class="sel-btn ${state._selLayer ? 'active' : ''}" data-sel-act="layer">⧉ ${L('앞뒤순서', 'Layer', '前後順')}</button>
+          <button type="button" class="sel-btn" data-sel-act="multi">☑ ${L('다중선택', 'Multi', '複数')}</button>
+        </span>` : ''}
         ${state._selLayer ? `<span class="sel-layer">
           <button type="button" class="sel-btn" data-sel-act="zfront">⤒ ${L('맨 앞', 'To front', '最前面')}</button>
           <button type="button" class="sel-btn" data-sel-act="zfwd">↑ ${L('앞으로', 'Forward', '前へ')}</button>
@@ -1510,6 +1514,13 @@
     }
     const swapBtn = e.target.closest('[data-sel-swap]');
     if (swapBtn) { state._selSwapScroll = swapBtn.parentElement.scrollLeft; swapPlaced(it, kind, swapBtn.dataset.selSwap); return; }
+    if (act === 'more') {
+      const next = !(state._selMore || state._selLayer || state._selNudge || state._selSwap === it.uid);
+      state._selMore = next;
+      if (!next) { state._selLayer = false; state._selNudge = false; state._selSwap = null; }
+      renderSelectionBar();
+      return;
+    }
     if (act === 'dup') { duplicatePlaced(it, kind); return; }
     if (act === 'multi') {
       state._multi = true; state.groupUids = [it.uid]; state._selSwap = null; state._selLayer = false;

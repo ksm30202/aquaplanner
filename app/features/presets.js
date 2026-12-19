@@ -167,7 +167,7 @@
     state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
     state.events = []; state._evCounts = {}; addEvent('setup');
     state.pellets = []; state._poops = [];
-    state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0;
+    state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0; state.chemHistory = [];
     state.cycleMaturity = 100;
     state.selectedUid = null; state.selectedFishId = null; state.draggingUid = null; state.zoom = 1.0; state.panX = state.panY = 0; state.previewDays = 0;
     if (photo.proposal) { photo.proposal = null; SJ.renderProposalSheet(); }

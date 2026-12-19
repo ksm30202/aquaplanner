@@ -238,3 +238,53 @@ test('Modular UI split, PWA manifest shortcuts, and offline status notice (r274)
   }
   assert.deepEqual(errors, []);
 });
+
+test('UX & functional upgrades (r275): 2-tier selection bar, auto-fix gear, nitrogen chart, favorites, shortcuts', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Auto-fix gear gaps installs missing filter/heater/light in one click
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = [];
+  SJ.state.heaterId = 'none';
+  SJ.state.stockCounts = { tr_neon: 6 };
+  SJ.recalcAndRenderAll(true);
+  const fixedCount = SJ.autoFixAllGearGaps();
+  assert.ok(fixedCount >= 1, 'autoFixAllGearGaps should fix missing equipment');
+  assert.ok(SJ.state.selectedFilterIds.length >= 1, 'autoFixAllGearGaps should add a suitable filter');
+
+  // 2. Nitrogen cycle SVG chart records daily snapshots & renders valid SVG
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.cycleMaturity = 20;
+  for (let d = 0; d < 5; d++) {
+    SJ.feedFish();
+    SJ.advanceSimulationHours(24);
+  }
+  SJ.recalcAndRenderAll(false);
+  assert.ok((SJ.state.chemHistory || []).length >= 5, 'chemHistory should record daily simulation points');
+  const chartHtml = doc.getElementById('chemChartBox').innerHTML;
+  assert.ok(chartHtml.includes('<svg') && chartHtml.includes('<polyline') && !/NaN/.test(chartHtml), 'Nitrogen chart should render crisp SVG polylines');
+
+  // 3. 2-tier selection bar starts compact with "more" toggle & expands labeled controls
+  SJ.state.selectedUid = SJ.state.plantItems[0].uid;
+  SJ.state._selMore = false;
+  SJ.renderSelectionBar();
+  const compactBar = doc.getElementById('selBar').innerHTML;
+  assert.ok(compactBar.includes('data-sel-act="more"'), 'Compact selection bar should show More Edit toggle');
+  assert.ok(!compactBar.includes('sel-adv'), 'Advanced row should stay collapsed by default');
+  SJ.state._selMore = true;
+  SJ.renderSelectionBar();
+  assert.ok(doc.getElementById('selBar').innerHTML.includes('sel-adv'), 'Expanded selection bar should show labeled advanced controls');
+
+  // 4. Favorites toggle & filter work across fish and layout catalogs
+  assert.equal(SJ.favToggle('fish', 'tr_neon'), true);
+  assert.equal(SJ.isFav('fish', 'tr_neon'), true);
+  SJ.state.mainTab = 'fish'; SJ.state.fishFavOnly = true;
+  SJ.renderControlTab();
+  const favFishHtml = doc.getElementById('catalogList').innerHTML;
+  assert.ok(favFishHtml.includes('tr_neon') && !favFishHtml.includes('tr_betta'), 'Favorites filter should show only favorited species');
+  SJ.state.fishFavOnly = false;
+
+  assert.deepEqual(errors, [], `Unexpected errors during r275 test: ${JSON.stringify(errors)}`);
+});
