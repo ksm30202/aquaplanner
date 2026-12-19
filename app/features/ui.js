@@ -10,13 +10,13 @@
   // =========================================================================
   function applyLanguageStaticLabels() {
     document.documentElement.lang = state.lang;
-    if (renderCare._l !== state.lang) { const first = !renderCare._l; renderCare._l = state.lang; if (first) { initCare(); initFind(); } else { renderCare(); if (document.getElementById('findModal').classList.contains('open')) renderFind(); }
-      document.getElementById('txtHomeFind').textContent = L('🎣 탐어에서 잡은 물고기, 무슨 종일까?', '🎣 Caught a native fish? Find out which', '🎣 ガサガサで採った魚、何の種類？'); document.getElementById('txtHomeFindGo').textContent = L('찾기 ›', 'Find ›', 'さがす ›'); }
+    if (renderCare._l !== state.lang) { const first = !renderCare._l; renderCare._l = state.lang; if (first) { initCare(); initFind(); } else { renderCare(); if (document.getElementById('findModal').classList.contains('open')) renderFind(); } }
     document.getElementById('selLang').value = state.lang;
     document.querySelectorAll('[data-lang-pick]').forEach(b => { const on = b.dataset.langPick === state.lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     document.getElementById('txtBrandTitle').textContent = t('brandTitle');
     document.getElementById('txtBrandSub').textContent = t('brandSub');
     updateSlotsButton();
+    { const hs = document.getElementById('btnHdrShare'); if (hs) hs.textContent = `🔗 ${L('공유', 'Share', '共有')}`; }
     document.getElementById('btnSaveLocal').textContent = t('save');
     document.getElementById('btnLoadLocal').textContent = t('load');
     // wider screens: just the icon (the name shows on hover); the phone ☰ menu shows the words too
@@ -46,12 +46,18 @@
     document.documentElement.lang = state.lang;
     document.getElementById('txtHomePreset').textContent = L('🎯 처음이라 막막하다면? 열대어·토종어·비오톱·거북이항 추천 세팅으로 시작해 보세요', '🎯 Not sure where to start? Try a recommended setup by level', '🎯 何から始めるか迷ったら、経験別おすすめセットから');
     document.getElementById('txtHomePresetGo').textContent = L('보기 ›', 'Open ›', '見る ›');
-    document.getElementById('txtHomeList').textContent = L('🛒 이 수조에 필요한 준비물 목록 · 구매처 검색', '🛒 What this tank needs · find where to buy', '🛒 この水槽に必要なもの一覧・購入先を探す');
-    document.getElementById('txtHomeListGo').textContent = L('보기 ›', 'Open ›', '見る ›');
+    document.getElementById('txtHomeList').textContent = L('준비물 목록', 'Shopping List', '必要なもの');
+    document.getElementById('txtHomeListGo').textContent = L('장비·수초 구매 체크', 'Gear & plant checklist', '機材・水草の購入');
     const th = document.getElementById('txtHomeTools'), thg = document.getElementById('txtHomeToolsGo');
-    if (th) th.textContent = L('🧰 실전 계산기 · 합사 추천 · 응급 진단', '🧰 Fishkeeper toolkit · tankmates · calculators · diagnosis', '🧰 実用計算機・混泳おすすめ・緊急診断');
-    if (thg) thg.textContent = L('열기 ›', 'Open ›', '開く ›');
-    document.getElementById('btnPhoto').title = L('사진으로 레이아웃 (밑그림)', 'Photo → layout (tracing)', '写真からレイアウト（下絵）');
+    if (th) th.textContent = L('계산기 · 응급', 'Toolkit & SOS', '計算機・緊急');
+    if (thg) thg.textContent = L('합사 추천 · 하중 · 소금욕', 'Tankmates · Load · Dosing', '混泳・重量・塩浴');
+    const hf = document.getElementById('txtHomeFind'), hfg = document.getElementById('txtHomeFindGo');
+    if (hf) hf.textContent = L('탐어 물고기 찾기', 'Native Fish ID', '採集魚しらべ');
+    if (hfg) hfg.textContent = L('채집한 토종어 종 판별', 'Identify caught species', '捕まえた魚を判別');
+    const hsh = document.getElementById('txtHomeShare'), hshg = document.getElementById('txtHomeShareGo');
+    if (hsh) hsh.textContent = L('공유 · 스펙카드', 'Share & Card', '共有・カード');
+    if (hshg) hshg.textContent = L('링크 복사 · 카드 이미지', 'Link & spec card PNG', 'リンク・画像保存');
+    { const bp = document.getElementById('btnPhoto'); bp.innerHTML = `📷<span class="vt-lbl">${L('사진', 'Photo', '写真')}</span>`; bp.title = L('사진으로 레이아웃 (밑그림)', 'Photo → layout (tracing)', '写真からレイアウト（下絵）'); bp.setAttribute('aria-label', bp.title); }
     document.getElementById('photoModalTitle').textContent = L('📷 사진으로 레이아웃', '📷 Photo → layout', '📷 写真からレイアウト');
     updateHistoryButtons();
     document.getElementById('txtCanvasHint').textContent = t('canvasHint');
@@ -105,8 +111,8 @@
       vt('btnToggleGrid', '', state.showGrid ? L('눈금 안내 끄기', 'Hide grid', '目盛りを隠す') : L('눈금 안내 켜기', 'Show grid', '目盛りを表示'), state.showGrid, `📐<span class="vt-txt"> ${L('눈금', 'Grid', '目盛り')}</span>`);
       vt('btnZoomOut', '➖', L('축소', 'Zoom out', '縮小'));
       vt('btnZoomIn', '➕', L('확대', 'Zoom in', '拡大'));
-      vt('btnFullTank', '⛶', L('수조 전체 화면으로 보기', 'View the tank full screen', '水槽を全画面で見る'));
-      vt('btnNatural', '🌊', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), SJ.NATURAL);
+      vt('btnFullTank', '', L('수조 전체 화면으로 보기', 'View the tank full screen', '水槽を全画面で見る'), undefined, `⛶<span class="vt-lbl">${L('전체', 'Full', '全画面')}</span>`);
+      vt('btnNatural', '', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), SJ.NATURAL, `🌊<span class="vt-lbl">${L('자연광', 'Natural', '自然光')}</span>`);
       vt('btnNvFull', '🌊', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기', 'Natural live view', 'ナチュラルライブビュー'), SJ.NATURAL);
       vt('btnFsFill', '🖥️', SJ.FS_FILL ? L('수조 전체 보기', 'Show the whole tank', '水槽全体を表示') : L('화면 가득 채우기 (스크린세이버처럼)', 'Fill the screen (like a screen saver)', '画面いっぱいに表示'), SJ.FS_FILL);
       { const fx = document.getElementById('btnFullExit'); fx.title = L('전체 화면 닫기', 'Exit full screen', '全画面を閉じる'); fx.setAttribute('aria-label', fx.title); }
@@ -253,16 +259,20 @@
       const tc = tankClock();
       document.getElementById('simClock').innerHTML = `<span class="rt-dot ${state.realTime && !isTankEmpty() ? '' : 'off'}"></span>Day ${tc.day} · ${String(tc.hh).padStart(2, '0')}:${String(tc.mm).padStart(2, '0')}`;
       document.getElementById('simClock').title = L(`현지 시각 기준${localTZ() ? ` (${localTZ()})` : ''} · 세팅 후 ${state.simDay - 1}일 ${hh}시간 ${mm}분`, `Your local time${localTZ() ? ` (${localTZ()})` : ''} · ${state.simDay - 1} d ${hh} h ${mm} min since set-up`, `現地時刻${localTZ() ? `（${localTZ()}）` : ''} · セットしてから${state.simDay - 1}日${hh}時間${mm}分`) + ' · ' + (state.realTime ? L('실시간으로 흐르는 중', 'running in real time', 'リアルタイムで進行中') : L('버튼으로만 진행', 'advances with the buttons', 'ボタンで進行'));
-      const lv = (v, w, b) => v >= b ? 'bad' : (v >= w ? 'warn' : '');
-      // ammonia / nitrite only appear once they are present, so the line stays short on phones
+      const lv = (v, w, b) => v >= b ? 'bad' : (v >= w ? 'warn' : 'ok');
+      const chip = (txt, tone = '') => `<span class="ts-chip${tone ? ' ' + tone : ''}">${txt}</span>`;
+      // color-coded live pills so temperature, pH, stocking, and water quality changes stand out immediately
       const chem = [];
-      if (state.ammonia >= 0.05) chem.push(`NH₃ <b class="${lv(state.ammonia, 0.25, 1)}">${state.ammonia.toFixed(2)}</b>`);
-      if (state.nitrite >= 0.05) chem.push(`NO₂ <b class="${lv(state.nitrite, 0.25, 1)}">${state.nitrite.toFixed(2)}</b>`);
-      chem.push(`NO₃ <b class="${lv(state.nitrate, 40, 80)}">${Math.round(state.nitrate)}</b>`);
-      chem.push(`${L('이끼', 'Algae', 'コケ')} <b class="${lv(state.algaeLevel, 30, 60)}">${Math.round(state.algaeLevel)}%</b>`);
-      { const nS = sickCount(); if (nS) chem.push(`🤒 <b class="${Object.values(state.fishSick).some(x => x.sev >= 0.6) ? 'bad' : 'warn'}">${nS}</b>`); }
-      if ((state.detritus || 0) >= 15) chem.push(`${L('찌꺼기', 'Waste', '汚れ')} <b class="${lv(state.detritus, 45, 75)}">${Math.round(state.detritus)}%</b>`);
-      document.getElementById('chemSummary').innerHTML = chem.join(' · ');
+      chem.push(chip(`🌡️ ${c.temp}°C`, (c.temp < 14 || c.temp > 31) ? 'warn' : 'ok'));
+      chem.push(chip(`pH ${c.ph}`, (c.ph < 5.5 || c.ph > 8.6) ? 'warn' : 'ok'));
+      if (c.totalFish > 0) chem.push(chip(`${L('수용', 'Stock', '収容')} ${c.stockingPct}%`, lv(c.stockingPct, 80, 105)));
+      if (state.ammonia >= 0.05) chem.push(chip(`NH₃ ${state.ammonia.toFixed(2)}`, lv(state.ammonia, 0.25, 1)));
+      if (state.nitrite >= 0.05) chem.push(chip(`NO₂ ${state.nitrite.toFixed(2)}`, lv(state.nitrite, 0.25, 1)));
+      chem.push(chip(`NO₃ ${Math.round(state.nitrate)}`, lv(state.nitrate, 40, 80)));
+      chem.push(chip(`${L('이끼', 'Algae', 'コケ')} ${Math.round(state.algaeLevel)}%`, lv(state.algaeLevel, 30, 60)));
+      { const nS = sickCount(); if (nS) chem.push(chip(`🤒 ${nS}`, Object.values(state.fishSick).some(x => x.sev >= 0.6) ? 'bad' : 'warn')); }
+      if ((state.detritus || 0) >= 15) chem.push(chip(`${L('찌꺼기', 'Waste', '汚れ')} ${Math.round(state.detritus)}%`, lv(state.detritus, 45, 75)));
+      document.getElementById('chemSummary').innerHTML = chem.join('');
       const dg = state.computed.diagnostics || [];
       const nb = dg.filter(d => d.level === 'bad').length, nw = dg.filter(d => d.level === 'warn').length;
       const rb = document.getElementById('btnReport');
@@ -745,9 +755,14 @@
         <div class="filter-bar">
           <label class="sr-only" for="selLayoutCat">${L('분류', 'Category', '分類')}</label>
           <select id="selLayoutCat" class="filter-select">${cats.map(c => `<option value="${c.id}" ${state.layoutCat === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}</select>
+          <button type="button" class="filter-toggle ${state.plantNoCo2Only ? 'on' : ''}" data-plant-noco2="1" aria-pressed="${state.plantNoCo2Only ? 'true' : 'false'}">${state.plantNoCo2Only ? '✅' : '🌱'} ${L('CO₂ 불필요', 'No CO₂', 'CO₂不要')}</button>
+          <button type="button" class="filter-toggle ${state.plantLightOkOnly ? 'on' : ''}" data-plant-lightok="1" aria-pressed="${state.plantLightOkOnly ? 'true' : 'false'}">${state.plantLightOkOnly ? '✅' : '💡'} ${L('내 조명 적합', 'Fits light', '照明に適合')}</button>
         </div>
         ${renderLayoutSpaceHTML()}
-        <input id="inpLayoutSearch" type="text" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목 · 수석 · 수초 이름 검색...')}" value="${state.layoutSearch}">
+        <div class="search-wrap">
+          <input id="inpLayoutSearch" type="text" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목 · 수석 · 수초 이름 검색...')}" value="${state.layoutSearch}">
+          <button type="button" class="search-clear" data-clear-search="layout" aria-label="Clear" ${state.layoutSearch ? '' : 'hidden'}>✕</button>
+        </div>
         <div id="catalogList" class="catalog-list"></div>
         <nav id="catalogPager" class="cat-pager"></nav>
       `;
@@ -763,6 +778,12 @@
         { id: 'shrimp', label: isEn ? `🦐 Shrimp/Snail (${catCount('shrimp')})` : (isJa ? `🦐 エビ・貝 (${catCount('shrimp')})` : `🦐 새우·달팽이 (${catCount('shrimp')})`) },
         { id: 'turtle', label: `🐢 ${L('거북이', 'Turtles', 'カメ')} (${catCount('turtle')})` }
       ];
+      const fTags = [
+        ['beginner', `⭐ ${L('초보 추천', 'Beginner', '初心者向け')}`],
+        ['algae', `🧹 ${L('이끼 청소', 'Algae eaters', 'コケ取り')}`],
+        ['school', `🐟 ${L('군영 어종', 'Schooling', '群泳')}`],
+        ['nano', `🫧 ${L('소형(4cm↓)', 'Nano ≤4cm', '小型4cm以下')}`]
+      ];
       container.innerHTML = `
         <div class="filter-bar">
           <label class="sr-only" for="selFishCat">${L('분류', 'Category', '分類')}</label>
@@ -770,7 +791,11 @@
           <button type="button" class="filter-toggle ${state.fishCompatOnly ? 'on' : ''}" data-fish-compat-toggle="1" aria-pressed="${state.fishCompatOnly ? 'true' : 'false'}">${state.fishCompatOnly ? '✅' : '⬜'} ${L('궁합 맞는 것만', 'Compatible only', '相性◎のみ')}</button>
           <button type="button" class="filter-toggle on" data-tools-open="recommend">✨ ${L('합사 추천', 'Suggest tankmates', '混泳おすすめ')}</button>
         </div>
-        <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${state.fishSearch}">
+        <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}</div>
+        <div class="search-wrap">
+          <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${state.fishSearch}">
+          <button type="button" class="search-clear" data-clear-search="fish" aria-label="Clear" ${state.fishSearch ? '' : 'hidden'}>✕</button>
+        </div>
         <div id="catalogList" class="catalog-list"></div>
         <nav id="catalogPager" class="cat-pager"></nav>
       `;
@@ -821,14 +846,19 @@
   function renderCatalogList() {
     const listEl = document.getElementById('catalogList');
     if (!listEl) return;
-    const emptyHTML = `<div class="diag-item">${L('조건에 맞는 항목이 없습니다.', 'No matching items.', '該当する項目がありません。')}</div>`;
+    const emptyHTML = `<div class="diag-item" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>${L('조건에 맞는 항목이 없습니다.', 'No matching items.', '該当する項目がありません。')}</span><button type="button" class="btn btn-sm" data-reset-filters="1">${L('필터 초기화', 'Reset filters', '条件をリセット')}</button></div>`;
+    const BEGINNER_SPECIES = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_otocinclus', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
+    const ALGAE_SPECIES = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_sae', 'tr_hillstream', 'tr_clown_pleco', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_kr_shrimp', 'sh_nerite', 'sh_horn_snail', 'sh_apple_snail', 'sh_kr_snail', 'sh_kr_mud_snail']);
 
     if (state.mainTab === 'layout') {
+      const tankLv = lightLevelFor(getLight(), state.lightBrightness);
       const allEntries = [
         ...HARDSCAPES.map(h => ({ ...h, kind: 'hardscape', catKey: h.cat })),
         ...PLANTS.map(p => ({ ...p, kind: 'plant', catKey: p.zone }))
       ].filter(item => {
         if (state.layoutCat === 'plants' ? item.kind !== 'plant' : state.layoutCat === 'hard' ? item.kind !== 'hardscape' : (state.layoutCat !== 'all' && item.catKey !== state.layoutCat)) return false;
+        if (state.plantNoCo2Only && (item.kind !== 'plant' || item.co2Need?.en !== 'Optional')) return false;
+        if (state.plantLightOkOnly && (item.kind !== 'plant' || plantLightNeed(item) > tankLv)) return false;
         if (state.layoutSearch) {
           const q = state.layoutSearch.toLowerCase();
           const matchAny = [item.name?.ko, item.name?.en, item.name?.ja, item.desc?.ko, item.desc?.en, item.desc?.ja]
@@ -838,7 +868,7 @@
         return true;
       });
 
-      listEl.innerHTML = pageSlice(allEntries, 'layout:' + state.layoutCat + ':' + state.layoutSearch).map(item => {
+      listEl.innerHTML = pageSlice(allEntries, 'layout:' + state.layoutCat + ':' + state.layoutSearch + ':' + !!state.plantNoCo2Only + ':' + !!state.plantLightOkOnly).map(item => {
         const count = item.kind === 'hardscape'
           ? state.hardscapeItems.filter(x => x.id === item.id).length
           : (state.plantCounts[item.id] || 0);
@@ -870,6 +900,10 @@
     } else if (state.mainTab === 'fish') {
       const rows = SPECIES.filter(sp => {
         if (state.fishCat !== 'all' && sp.cat !== state.fishCat) return false;
+        if (state.fishTag === 'beginner' && !BEGINNER_SPECIES.has(sp.id)) return false;
+        if (state.fishTag === 'algae' && !ALGAE_SPECIES.has(sp.id)) return false;
+        if (state.fishTag === 'school' && !sp.schooling) return false;
+        if (state.fishTag === 'nano' && sp.sizeCm > 4.0) return false;
         if (state.fishSearch) {
           const q = state.fishSearch.toLowerCase();
           const matchAny = [sp.name?.ko, sp.name?.en, sp.name?.ja].some(str => (str || '').toLowerCase().includes(q));
@@ -883,7 +917,7 @@
       const rank = (r) => (state.stockCounts[r.sp.id] || 0) > 0 ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2);
       rows.sort((a, b) => rank(a) - rank(b));
 
-      listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly).map(({ sp, compat }) => {
+      listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '')).map(({ sp, compat }) => {
         const count = state.stockCounts[sp.id] || 0;
         const issue = compat.reasons.find(r => r.level === compat.level) || compat.reasons.find(r => r.level === 'info');
         return `
@@ -2093,6 +2127,23 @@
       }
       const compatToggle = e.target.closest('[data-fish-compat-toggle]');
       if (compatToggle) { state.fishCompatOnly = !state.fishCompatOnly; renderControlTab(); return; }
+      if (e.target.closest('[data-plant-noco2]')) { state.plantNoCo2Only = !state.plantNoCo2Only; renderControlTab(); return; }
+      if (e.target.closest('[data-plant-lightok]')) { state.plantLightOkOnly = !state.plantLightOkOnly; renderControlTab(); return; }
+      const fTag = e.target.closest('[data-fish-tag]');
+      if (fTag) { state.fishTag = state.fishTag === fTag.dataset.fishTag ? '' : fTag.dataset.fishTag; renderControlTab(); return; }
+      const clr = e.target.closest('[data-clear-search]');
+      if (clr) {
+        if (clr.dataset.clearSearch === 'layout') state.layoutSearch = '';
+        else state.fishSearch = '';
+        renderControlTab();
+        return;
+      }
+      if (e.target.closest('[data-reset-filters]')) {
+        state.layoutCat = 'all'; state.layoutSearch = ''; state.plantNoCo2Only = false; state.plantLightOkOnly = false;
+        state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = '';
+        renderControlTab();
+        return;
+      }
 
       const tankGrpBtn = e.target.closest('[data-tank-group]');
       if (tankGrpBtn) {
@@ -2363,8 +2414,8 @@
       if (e.target.id === 'rngLightBright') { state.lightBrightness = Number(e.target.value); recalcAndRenderAll(false); }
       if (e.target.id === 'rngCo2Bps') { state.co2Bps = Number(e.target.value); recalcAndRenderAll(false); }
       // Search: only refresh the list so the input keeps focus (and Korean IME composition)
-      if (e.target.id === 'inpLayoutSearch') { state.layoutSearch = e.target.value; renderCatalogList(); }
-      if (e.target.id === 'inpFishSearch') { state.fishSearch = e.target.value; renderCatalogList(); }
+      if (e.target.id === 'inpLayoutSearch') { state.layoutSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
+      if (e.target.id === 'inpFishSearch') { state.fishSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
     };
     tabContent.addEventListener('input', handlePanelInput);
 
@@ -3346,6 +3397,13 @@
             <button type="button" class="btn btn-danger btn-sm" data-slot-act="del" data-slot-id="${esc(s.id)}">✕ ${L('삭제', 'Delete', '削除')}</button>
           </div>
         </div>`).join('') : `<div class="slot-empty">${L('여러 어항을 동시에 관리하거나 견적을 비교할 때, 위 버튼으로 현재 어항을 슬롯에 저장해 보세요 (최대 6개).', 'Save up to 6 different tanks here to switch between real tanks or compare layouts.', '最大6つの水槽を保存して、複数の水槽管理やレイアウト比較ができます。')}</div>`}
+      </div>
+      <div class="slot-bk-bar">
+        <span>💾 ${L('다른 기기 이동·안전 보관 (JSON 백업)', 'Move to another device (JSON backup)', '別端末への移行（JSONバックアップ）')}</span>
+        <div class="slot-bk-acts">
+          <button type="button" class="btn btn-sm" data-slot-act="bk-out">📤 ${L('백업 저장', 'Backup', '保存')}</button>
+          <button type="button" class="btn btn-sm" data-slot-act="bk-in">📥 ${L('백업 열기', 'Restore', '復元')}</button>
+        </div>
       </div>`;
   }
   function openSlotsModal() {
@@ -3354,11 +3412,14 @@
   }
   function bindSlots() {
     document.getElementById('btnTankSlots')?.addEventListener('click', openSlotsModal);
+    document.getElementById('btnHdrShare')?.addEventListener('click', openShareModal);
     const m = document.getElementById('slotsModal'); if (!m) return;
     m.addEventListener('click', (e) => {
       if (e.target === m || e.target.closest('[data-slots-close]')) { m.classList.remove('open'); return; }
       const b = e.target.closest('[data-slot-act]'); if (!b) return;
       const act = b.dataset.slotAct, id = b.dataset.slotId;
+      if (act === 'bk-out') { exportBackup(); return; }
+      if (act === 'bk-in') { m.classList.remove('open'); document.getElementById('backupFile')?.click(); return; }
       if (act === 'load') {
         if (switchToSlot(id)) { m.classList.remove('open'); showToast(L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok'); }
       } else if (act === 'overwrite') {

@@ -1,7 +1,7 @@
 // Runtime error guard for sujoda.kr.
 // Visitors see one short, calm notice; first-party details go to GA4 ('app_error') so bugs can be fixed.
 // On a local copy (file://), or with ?debug / localStorage aq_debug=1, the raw message is shown on screen.
-window.APP_VERSION = '2026.12.02-r269';
+window.APP_VERSION = '2026.12.02-r270';
 (() => {
   'use strict';
   let dbg = location.protocol === 'file:' || /[?&]debug\b/.test(location.search);

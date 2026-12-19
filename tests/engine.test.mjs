@@ -283,3 +283,21 @@ test('Enhanced care notebook validates numeric water tests, generates RFC 5545 .
   const card = SJ.buildShareImage();
   assert.ok(card && card.width === 1080 && card.height > 700, 'Spec card should render 1080px tall summary card');
 });
+
+test('Catalog quick filters (plant No-CO2/light fit and fish quick tags) narrow lists cleanly', () => {
+  const { window: win, SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.state.mainTab = 'layout';
+  SJ.state.layoutCat = 'all';
+  SJ.state.plantNoCo2Only = true;
+  SJ.renderControlTab();
+  const listHtml = win.document.getElementById('catalogList').innerHTML;
+  assert.match(listHtml, /data-detail-kind="plant"/);
+  assert.doesNotMatch(listHtml, /data-detail-kind="hardscape"/);
+
+  SJ.state.mainTab = 'fish';
+  SJ.state.fishCat = 'all';
+  SJ.state.fishTag = 'algae';
+  SJ.renderControlTab();
+  const fishHtml = win.document.getElementById('catalogList').innerHTML;
+  assert.match(fishHtml, /tr_otocinclus|sh_amano|sh_nerite/);
+});
