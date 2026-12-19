@@ -12,7 +12,7 @@
   // 🔗 SHARE LINK — the setup travels in the address (#s=...), nothing is uploaded anywhere
   // =========================================================================
   const SHARE_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions',
-    'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump', 'lightSpots', 'airStone'];
+    'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump', 'lightSpots', 'airStone'];
   const r3 = (v) => Math.round((v || 0) * 1000) / 1000;
   function buildSharePayload() {
     const o = { v: 1 };
@@ -174,7 +174,7 @@
       u.searchParams.delete('go'); u.searchParams.delete('preset'); u.searchParams.delete('tool');
       history.replaceState(null, '', u.pathname + u.search + u.hash);
     } catch (_) {}
-    if (tool && ['recommend', 'weight', 'calc', 'symptom'].includes(tool) && typeof SJ.openToolsModal === 'function') {
+    if (tool && ['recommend', 'weight', 'calc', 'acclimate', 'symptom'].includes(tool) && typeof SJ.openToolsModal === 'function') {
       document.querySelector('[data-start="close"]')?.click();
       SJ.openToolsModal(tool);
       return true;
@@ -218,7 +218,7 @@
       const l = Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
       G.push({ k: 'substrate', title: L('바닥재', 'Substrate', '底床'), rows: [{ name: short(loc(sub.name)), q: `${L('어항', 'aquarium', '水槽')} ${short(loc(sub.name))}`, qty: L(`약 ${l}L`, `about ${l} L`, `約${l}L`), id: sub.id, ck: 'substrate' }] });
     }
-    const gearId = (d) => d.type === 'filter' ? d.key : d.key === 'heater' ? getHeater().id : d.key === 'light' ? getLight().id : d.key === 'air' ? getAirPump().id : d.key === 'wave' ? getWavePump().id : d.key === 'bask' ? getBaskLamp().id : d.key;
+    const gearId = (d) => d.type === 'filter' ? d.key : d.key === 'heater' ? getHeater().id : d.key === 'cooler' ? (SJ.getCooler ? SJ.getCooler().id : 'cooler') : d.key === 'light' ? getLight().id : d.key === 'air' ? getAirPump().id : d.key === 'wave' ? getWavePump().id : d.key === 'bask' ? getBaskLamp().id : d.key;
     const gear = getPowerDevices().map(d => ({ name: short(d.name), q: `${L('어항', 'aquarium', '水槽')} ${short(d.name)}`, qty: d.watts ? `${d.watts}W` : '', id: gearId(d), ck: d.type === 'filter' ? 'filter_' + d.ftype : d.type }));
     if (state.co2Mode === 'diy') gear.push({ name: L('자작 CO₂ 세트', 'DIY CO₂ kit', '発酵式CO₂キット'), q: L('어항 자작 CO2 세트', 'aquarium DIY CO2 kit', '水槽 発酵式 CO2 キット'), qty: '', id: 'co2_diy', ck: 'co2' });
     if (gear.length) G.push({ k: 'gear', title: L('장비', 'Equipment', '機材'), rows: gear });

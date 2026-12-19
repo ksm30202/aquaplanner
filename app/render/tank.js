@@ -1909,6 +1909,8 @@
     });
     const heater = getHeater();
     if (heater.watts > 0) list.push({ key: 'heater', type: heater.cooling ? 'chiller' : 'heater', name: loc(heater.name), watts: heatCalc(heater).watts });
+    const cooler = SJ.getCooler ? SJ.getCooler() : null;
+    if (cooler && cooler.id !== 'none' && !heater.cooling) list.push({ key: 'cooler', type: 'chiller', name: loc(cooler.name), watts: cooler.watts });
     const light = getLight();
     if (light.id !== 'off') list.push({ key: 'light', type: 'light', name: loc(light.name), watts: light.watts });
     if (state.co2Mode === 'pressurized') list.push({ key: 'co2', type: 'co2', name: L('CO₂ 솔레노이드 밸브', 'CO₂ solenoid valve', 'CO₂ソレノイドバルブ'), watts: 3 });
@@ -2907,7 +2909,7 @@
   // 10-D. HISTORY (multi-step undo / redo of layout & equipment)
   // =========================================================================
   const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
-    'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp',
+    'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp',
     'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'customW', 'customD', 'customH'];
   const hist = { undo: [], redo: [], last: null };
   const snapLayout = () => JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));

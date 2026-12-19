@@ -2,7 +2,7 @@
 (function (SJ) {
   'use strict';
   const {
-    I18N, SPECIES, WAVE_PUMPS, AIR_PUMPS, BASK_LAMPS, FLOAT_IDS, BASK_IDS, TANK_PRESETS, SUBSTRATES, HEATERS, LIGHTS, HARDSCAPES, PLANTS, FILTERS, FISH_MIN_W, TOP_IDS, SIDE_IDS
+    I18N, SPECIES, WAVE_PUMPS, AIR_PUMPS, BASK_LAMPS, FLOAT_IDS, BASK_IDS, TANK_PRESETS, SUBSTRATES, HEATERS, COOLERS, LIGHTS, HARDSCAPES, PLANTS, FILTERS, FISH_MIN_W, TOP_IDS, SIDE_IDS
   } = SJ;
 
   // =========================================================================
@@ -62,6 +62,7 @@
       sump_outflow: 'right'
     },
     heaterId: 'heater_25',
+    coolerId: 'none',
     lightId: 'wrgb_plant',
     lightBrightness: 80,
     co2Mode: 'diy',
@@ -217,6 +218,9 @@
   function getHeater() {
     return HEATERS.find(h => h.id === state.heaterId) || HEATERS[1];
   }
+  function getCooler() {
+    return (COOLERS || []).find(c => c.id === state.coolerId) || (COOLERS ? COOLERS[0] : { id: 'none', dropC: 0, watts: 0, maxL: 0, evapMult: 1 });
+  }
   // ---- heat balance: the tank loses heat through its glass and surface in proportion to (water − room).
   // A rough estimate (about ±30%): a lid, draughts, the stand and day/night swings all matter.
   // electricity price and currency follow the language: Korea 155 KRW, US average about $0.17, Japan's 31 yen guideline — all per kWh
@@ -248,21 +252,36 @@
     const side = 2 * (d.w + d.d) / 100 * waterM, floor = d.w * d.d / 10000;
     return side * 9 + floor * 2.5 + floor * 12;   // glass walls, bottom on its stand, water surface (some evaporation)
   }
-  // what the chosen temperature gear does in this room: resulting water temperature, the size it needs, and its average draw
-  function heatCalc(h = getHeater()) {
+  // what the chosen temperature gear (heater + optional summer cooler) does in this room
+  function heatCalc(h = getHeater(), c = getCooler()) {
     const room = roomTempC(), ua = tankUA();
-    if (!h.watts) return { room, ua, temp: room, watts: 0, need: 0, avgW: 0, duty: 0 };
+    const d = getTankDims();
+    const surfM2 = (d.w * d.d) / 10000;
+    const netL = Math.max(10, state.computed?.netL || (d.w * d.d * d.h * 0.85 / 1000));
+    const coolerOn = !!(c && c.dropC > 0 && !h.cooling && room >= 24);
+    const coolScale = coolerOn ? Math.min(1, Math.max(0.45, (c.maxL || 60) / Math.max(20, netL))) : 0;
+    const maxDrop = coolerOn ? Number((c.dropC * coolScale).toFixed(1)) : 0;
+    const floorTarget = h.watts && !h.cooling ? h.target : 19;
+    const cooledTemp = coolerOn ? Math.max(floorTarget, Number((room - maxDrop).toFixed(1))) : room;
+    const actualDrop = coolerOn ? Math.max(0, Number((room - cooledTemp).toFixed(1))) : 0;
+    const coolAvgW = (coolerOn && actualDrop > 0.1) ? (c.watts * (c.evapMult > 1.2 ? 0.85 : Math.min(1, actualDrop / Math.max(1, c.dropC)))) : 0;
+    const evapBase = surfM2 * (1.2 + Math.max(0, room - 18) * 0.09);
+    const evapLPerDay = Number((evapBase * (coolerOn && actualDrop > 0.1 ? (c.evapMult || 1) : 1)).toFixed(2));
+    if (!h.watts) {
+      return { room, ua, temp: cooledTemp, watts: 0, need: 0, avgW: coolAvgW, coolAvgW, coolWatts: coolerOn ? c.watts : 0, actualDrop, evapLPerDay, duty: 0 };
+    }
     if (h.cooling) {
       const q = Math.max(0, ua * (room - h.target));                       // heat to pull out
       const want = ua * (Math.max(room, 30) - h.target) / 2 / 0.8;         // sized for a 30°C summer room, COP ≈ 2
       const watts = want <= h.watts ? h.watts : sizeUp(want);
       const avgW = Math.min(watts, q / 2);
-      return { room, ua, temp: Math.min(h.target, room), watts, need: q, avgW, duty: avgW / watts };
+      return { room, ua, temp: Math.min(h.target, room), watts, need: q, avgW, coolAvgW: 0, coolWatts: 0, actualDrop: 0, evapLPerDay, duty: avgW / watts };
     }
     const need = Math.max(0, ua * (h.target - room));
     const watts = sizeUp(ua * (h.target - Math.min(room, 18)) / 0.7);      // sized for an 18°C room (or colder, if yours is) at ≤70% duty
-    const avgW = Math.min(watts, need);
-    return { room, ua, temp: Math.max(h.target, room), watts, need, avgW, duty: avgW / watts };
+    const heatAvgW = Math.min(watts, need);
+    const finalTemp = Math.max(h.target, cooledTemp);
+    return { room, ua, temp: finalTemp, watts, need, avgW: heatAvgW + coolAvgW, heatAvgW, coolAvgW, coolWatts: coolerOn ? c.watts : 0, actualDrop, evapLPerDay, duty: heatAvgW / watts };
   }
   // water temperature some hours after the heater stops (power cut, broken heater)
   function coolAfter(hours, hc = heatCalc()) {
@@ -273,14 +292,21 @@
     const hc = heatCalc();
     return L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.avgW)}W`, `avg ${Math.round(hc.avgW)}W at ${hc.room}°C room temperature`, `室温${hc.room}°Cで平均 ${Math.round(hc.avgW)}W`);
   }
-  function heaterHours() { const hc = heatCalc(); return hc.watts ? 24 * hc.avgW / hc.watts : 0; }
+  function heaterHours() { const hc = heatCalc(); return hc.watts ? 24 * (hc.heatAvgW ?? hc.avgW) / hc.watts : 0; }
   function renderHeatHTML() {
-    const h = getHeater(), hc = heatCalc(h), RATE = powerRate(), won = money;
-    const head = `🌡️ ${L(`실내 ${hc.room}°C → 수온 약 ${hc.temp}°C`, `Room ${hc.room}°C → water about ${hc.temp}°C`, `室温 ${hc.room}°C → 水温 約${hc.temp}°C`)}`;
+    const h = getHeater(), c = getCooler(), hc = heatCalc(h, c), RATE = powerRate(), won = money;
+    const tempDisp = state.lang === 'en' ? `${hc.temp}°C (${Math.round(hc.temp * 9 / 5 + 32)}°F)` : `${hc.temp}°C`;
+    const roomDisp = state.lang === 'en' ? `${hc.room}°C (${Math.round(hc.room * 9 / 5 + 32)}°F)` : `${hc.room}°C`;
+    const head = `🌡️ ${L(`실내 ${roomDisp} → 수온 약 ${tempDisp}`, `Room ${roomDisp} → water ≈ ${tempDisp}`, `室温 ${roomDisp} → 水温 約${tempDisp}`)}${hc.actualDrop > 0 ? ` <span class="cool-pill">❄️ −${hc.actualDrop}°C</span>` : ''}`;
+    const evapDisp = state.lang === 'en' ? `${hc.evapLPerDay} L (${(hc.evapLPerDay / 3.78541).toFixed(2)} gal)` : `${hc.evapLPerDay}L`;
+    const evapLine = `<div class="item-spec">💧 ${L(`예상 일 증발량 약 ${evapDisp}/일${c.evapMult > 1.2 && hc.actualDrop > 0 ? ' (냉각팬 가동 중 — 맹물/정수 보충으로 경도 상승을 막아 주세요)' : ''}`, `Est. evaporation ≈ ${evapDisp}/day${c.evapMult > 1.2 && hc.actualDrop > 0 ? ' (cooling fan active — top off with RO/dechlorinated fresh water)' : ''}`, `予想蒸発量 約${evapDisp}/日${c.evapMult > 1.2 && hc.actualDrop > 0 ? '（冷却ファン稼働中・足し水で硬度上昇を防止）' : ''}`)}</div>`;
+    const summerWarn = (hc.room >= 28 && hc.temp >= 27.5 && c.id === 'none' && !h.cooling)
+      ? `<div class="compat-reason warn" style="margin-top:6px;">☀️ ${L('여름 고수온 주의! 28°C 이상이면 새우·수초·토종어가 위험해집니다. 아래에서 냉각팬이나 냉각기를 선택해 보세요.', 'Summer heat warning! Above 28°C (82°F), shrimp, plants, and cool-water fish face stress. Pick a cooling fan or chiller below.', '夏の猛暑注意！28°C以上ではエビ・水草・日本淡水魚が弱ります。下の冷却ファン・クーラーをお試しください。')}</div>`
+      : '';
     const note = `<div class="item-spec">※ ${L('유리 면적과 온도 차로 어림한 값이에요. 뚜껑 유무·외풍·밤낮 온도 차에 따라 ±30% 정도 달라질 수 있어요.', 'Estimated from glass area and the temperature gap. A lid, draughts and day/night swings can shift it by about ±30%.', 'ガラス面積と温度差からの目安です。フタの有無・すきま風・昼夜の温度差で±30%ほど変わります。')}</div>`;
     if (!h.watts) return `<div class="sub-calc heat-calc"><div class="sub-calc-head">${head}</div>
-      <div class="item-spec">${L('히터가 없으면 수온이 실내 온도를 거의 그대로 따라가요. 겨울밤에 방이 식으면 수온도 같이 내려가요.', 'Without a heater the water follows the room. When the room cools on winter nights, so does the tank.', 'ヒーターがないと水温はほぼ室温どおりになります。冬の夜に部屋が冷えると水温も下がります。')}</div></div>`;
-    const idle = hc.need <= 0;
+      <div class="item-spec">${L('히터가 없으면 수온이 실내 온도를 거의 그대로 따라가요. 겨울밤에 방이 식으면 수온도 같이 내려가요.', 'Without a heater the water follows the room. When the room cools on winter nights, so does the tank.', 'ヒーターがないと水温はほぼ室温どおりになります。冬の夜に部屋が冷えると水温も下がります。')}</div>${evapLine}${summerWarn}</div>`;
+    const idle = hc.need <= 0 && hc.actualDrop <= 0;
     const idleTxt = h.cooling
       ? L('실내가 설정 온도보다 서늘해서 냉각 장비가 쉬어요. 수온은 실내 온도를 따라가요.', 'The room is cooler than the setting, so the chiller rests and the water follows the room.', '室温が設定より低いので冷却機器は休み、水温は室温どおりになります。')
       : L('실내가 설정 온도보다 따뜻해서 히터가 쉬어요. 수온은 실내 온도까지 올라가요.', 'The room is warmer than the setting, so the heater rests and the water rises to room temperature.', '室温が設定より高いのでヒーターは休み、水温は室温まで上がります。');
@@ -289,10 +315,10 @@
       <div class="sub-calc-grid">
         <div><span>${h.cooling ? L('권장 냉각 용량', 'Suggested chiller size', '推奨クーラー容量') : L('권장 히터 용량', 'Suggested heater size', '推奨ヒーター容量')}</span><b>${hc.watts}W</b></div>
         <div><span>${L('평균 소비전력', 'Average draw', '平均消費電力')}</span><b>${Math.round(hc.avgW)}W · ${L('가동률', 'duty', '稼働率')} ${Math.round(hc.duty * 100)}%</b></div>
-        <div><span>${h.cooling ? L('냉각 월 전기세', 'Cooling per month', '冷却の月額電気代') : L('히터 월 전기세', 'Heating per month', 'ヒーターの月額電気代')}</span><b>${L('약 ', '≈ ', '約')}${won(hc.avgW * 24 * 30 / 1000 * RATE)}</b></div>
+        <div><span>${h.cooling ? L('냉각 월 전기세', 'Cooling per month', '冷却の月額電気代') : L('온도제어 월 전기세', 'Temp control / mo', '温度管理の月額電気代')}</span><b>${L('약 ', '≈ ', '約')}${won(hc.avgW * 24 * 30 / 1000 * RATE)}</b></div>
         <div><span>${h.cooling ? L('냉각이 멈추면 6시간 뒤', '6 h after cooling stops', '冷却停止の6時間後') : L('히터가 꺼지면 6시간 뒤', '6 h after the heater stops', 'ヒーター停止の6時間後')}</span><b>${L('약 ', '≈ ', '約')}${c6.toFixed(1)}°C</b></div>
       </div>
-      ${idle ? `<div class="item-spec">${idleTxt}</div>` : ''}${note}</div>`;
+      ${idle ? `<div class="item-spec">${idleTxt}</div>` : ''}${evapLine}${summerWarn}${note}</div>`;
   }
   function renderHeaterCardsHTML() {
     return HEATERS.map(h => `
@@ -302,6 +328,16 @@
                 ${SJ.heaterHintHTML(h)}
               </button>
             `).join('');
+  }
+  function renderCoolerCardsHTML() {
+    if (!COOLERS || getHeater().cooling) return '';
+    return COOLERS.map(c => `
+      <button type="button" class="choice-card ${state.coolerId === c.id ? 'active' : ''}" data-cooler-id="${c.id}">
+        <span class="choice-title">${loc(c.name)}</span>
+        <span class="choice-meta">${c.dropC ? `❄️ −${c.dropC}°C · ${c.watts}W` : L('사용 안 함', 'Off', 'オフ')}</span>
+        <span class="item-spec">${loc(c.desc)}</span>
+      </button>
+    `).join('');
   }
 
   // ceiling track / wire-hung lights: the user picks how many lamps hang (1…LIGHT_SPOTS_MAX); power and light follow the count
@@ -449,9 +485,14 @@
     const temp = heat.temp;
 
     let ph = 7.0 + sub.phDelta;
+    let hardGhDelta = 0;
+    const hardMineralIds = [];
     state.hardscapeItems.forEach(item => {
       const def = HARDSCAPES.find(h => h.id === item.id);
-      if (def) ph += def.phDelta * 0.65;
+      if (def) {
+        ph += def.phDelta * 0.65;
+        if (def.phDelta >= 0.15) { hardGhDelta += def.phDelta * 3.2; hardMineralIds.push(def.id); }
+      }
     });
     const pump = getAirPump();
     const co2Eff = pump.ratedL ? 0.6 : 1;   // bubbles off-gas part of the injected CO₂
@@ -459,8 +500,8 @@
     if (state.co2Mode === 'pressurized') ph -= 0.45 * (state.co2Bps / 1.5) * co2Eff;
     ph = Number(Math.max(5.2, Math.min(8.6, ph)).toFixed(2));
 
-    const gh = Number(Math.max(1.0, Math.min(18.0, 5.0 + sub.ghDelta)).toFixed(1));
-    const kh = Number(Math.max(1.0, Math.min(14.0, 4.0 + sub.ghDelta * 0.6)).toFixed(1));
+    const gh = Number(Math.max(1.0, Math.min(18.0, 5.0 + sub.ghDelta + hardGhDelta)).toFixed(1));
+    const kh = Number(Math.max(1.0, Math.min(14.0, 4.0 + (sub.ghDelta + hardGhDelta) * 0.6)).toFixed(1));
 
     let totalAnimals = 0;
     let totalBioLoad = 0;
@@ -673,15 +714,75 @@
       });
     }
 
-    if (hasBottomDweller && sub.id === 'gravel') {
+    if (hasBottomDweller && (sub.id === 'gravel' || sub.id === 'coral_sand')) {
       diagnostics.push({
         level: 'warn',
         text: state.lang === 'en'
-          ? 'Bottom dweller tip: Fine sand or soil protects barbels of Corydoras & loaches.'
+          ? 'Bottom dweller tip: Coarse gravel or sharp coral sand can wear down Corydoras & loach barbels. Fine sand or soil is gentler.'
           : (state.lang === 'ja'
-            ? '底層魚注意：コリドラスやドジョウのヒゲ保護には細砂やソイルが適しています。'
-            : '저층어 주의: 코리도라스·미꾸리 수염 보호를 위해 고운 모래나 소일을 권장합니다.')
+            ? '底層魚注意：大粒砂利やサンゴ砂はコリドラスやドジョウのヒゲを傷めることがあります。細砂やソイルが適しています。'
+            : '저층어 수염 보호: 굵은 자갈·산호사는 코리도라스·미꾸리 수염을 마모시킬 수 있어요. 고운 강모래나 소일을 권장합니다.')
       });
+    }
+
+    // Real-world aquarist check: plant-eaters / uprooters vs soft plants
+    {
+      const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_crayfish_blue', 'sh_crayfish_red', 'sh_crayfish_cpo', 'sh_kr_crayfish']);
+      const eaters = Object.entries(state.stockCounts).filter(([sid, n]) => n > 0 && PLANT_EATERS.has(sid)).map(([sid]) => loc(SPECIES.find(s => s.id === sid)?.name).split(' (')[0].split('（')[0]);
+      const softPlants = state.plantItems.filter(it => !ATTACHED_PLANTS.has(it.id) && (PLANTS.find(p => p.id === it.id)?.zone !== 'fl'));
+      if (eaters.length && softPlants.length) {
+        diagnostics.push({
+          level: 'warn',
+          text: L(`🌿 수초 훼손 주의: ${eaters.slice(0, 2).join('·')}은(는) 연한 수초를 뜯어먹거나 뿌리를 파헤칠 수 있어요. 아누비아스·자바펀·볼비티스 같은 질긴 활착 수초를 추천합니다.`,
+            `🌿 Plant damage alert: ${eaters.slice(0, 2).join(', ')} often nip or uproot soft stem/carpet plants. Stick to tough rhizome epiphytes like Anubias or Java Fern.`,
+            `🌿 水草食害注意：${eaters.slice(0, 2).join('・')}は柔らかい水草を食べたり掘り返すことがあります。アヌビアスやミクロソリウムなど丈夫な活着水草がおすすめです。`)
+        });
+      }
+    }
+
+    // Real-world aquarist check: shrimplet survival when dwarf shrimp share a tank with fish
+    {
+      const DWARF_SHRIMP = new Set(['sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_crs', 'sh_blue_bolt', 'sh_orange_sunkist', 'sh_kr_shrimp']);
+      const hasDwarfShrimp = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && DWARF_SHRIMP.has(sid));
+      const GENTLE_WITH_FRY = new Set(['tr_otocinclus', 'tr_pygmy_cory', 'tr_cory_hastatus', 'tr_cory_habrosus']);
+      const shrimpletHunters = Object.entries(state.stockCounts).filter(([sid, n]) => {
+        if (n <= 0) return false;
+        const sp = SPECIES.find(s => s.id === sid);
+        return sp && sp.cat !== 'shrimp' && !GENTLE_WITH_FRY.has(sid) && sp.sizeCm >= 3.0;
+      });
+      if (hasDwarfShrimp && shrimpletHunters.length && !hasPredator) {
+        const hasMossCover = state.plantItems.some(it => ['pl_moss', 'pl_christmas_moss', 'pl_weeping_moss', 'pl_fissidens', 'pl_flame_moss', 'pl_pellia', 'pl_subwassertang', 'pl_riccia', 'pl_pearlweed'].includes(it.id))
+          || state.hardscapeItems.some(it => it.id === 'dc_shrimp_tube' || it.id === 'dw_cholla');
+        diagnostics.push({
+          level: hasMossCover ? 'info' : 'warn',
+          text: hasMossCover
+            ? L('🦐 치비(새끼 새우) 생존 팁: 어른 새우는 소형어와 합사되지만 갓 부화한 치비는 먹힐 수 있어요. 모스·은신처가 있어 일부 생존에 도움이 됩니다.',
+              '🦐 Shrimplet tip: Adult dwarf shrimp do fine with nano fish, though tiny shrimplets can still be snacked on. Your moss/shelter gives them fighting cover.',
+              '🦐 稚エビの生存ヒント：大人のエビは小型魚と混泳できますが、稚エビは捕食されやすいです。モスやシェルターがあるため一部は隠れて育ちます。')
+            : L('🦐 치비(새끼 새우) 포식 주의: 성체 새우는 소형어와 합사 가능하지만 치비는 먹혀 번식이 어려워요. 모스(자바/위핑모스)나 새우 토관 은신처를 넣어 주세요.',
+              '🦐 Shrimplet survival warning: Adult shrimp coexist with small fish, but baby shrimplets are easily eaten. Add dense moss or a shrimp tube shelter if you want them to breed.',
+              '🦐 稚エビ捕食注意：成体エビは小型魚と混泳可能ですが、稚エビは食べられ繁殖しにくいです。ウィローモスやエビ用土管を入れて隠れ家を作りましょう。')
+        });
+      }
+    }
+
+    // Real-world aquarist check: GH/KH mineral hardeners (Seiryu stone, Coral sand) vs soft-water species/plants
+    {
+      const SOFT_SPECIES = new Set(['sh_crs', 'sh_blue_bolt', 'tr_apisto_cacatuoides', 'tr_apisto_agassizii', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_discus', 'tr_discus_blue', 'tr_cardinal', 'tr_chocolate_gourami', 'tr_betta_albimarginata']);
+      const softNames = Object.entries(state.stockCounts).filter(([sid, n]) => n > 0 && SOFT_SPECIES.has(sid)).map(([sid]) => loc(SPECIES.find(s => s.id === sid)?.name).split(' (')[0].split('（')[0]);
+      if ((hardMineralIds.length > 0 || sub.id === 'coral_sand') && (softNames.length > 0 || gh >= 8.5)) {
+        const cause = sub.id === 'coral_sand'
+          ? L('산호사', 'coral sand', 'サンゴ砂')
+          : L('청룡석·설산석 등 석회질 수석', 'calcareous stone (e.g. Seiryu / White stone)', '青龍石・雪山石などの石灰質石');
+        if (softNames.length > 0) {
+          diagnostics.push({
+            level: 'warn',
+            text: L(`🧪 경도(GH/KH) 상승 원인: ${cause}이(가) 미네랄을 녹여 경도(GH ${gh} / KH ${kh})와 pH를 올려요. 연수·약산성을 좋아하는 ${softNames.slice(0, 2).join('·')}에는 황호석·화산석·유목이 더 유리합니다.`,
+              `🧪 Hardness (GH/KH) note: ${cause} leaches minerals (GH ${gh} / KH ${kh}), raising pH. Soft-water species like ${softNames.slice(0, 2).join(', ')} prefer inert Ohko/lava rock or driftwood.`,
+              `🧪 硬度(GH/KH)上昇の原因：${cause}がミネラルを溶出し硬度（GH ${gh} / KH ${kh}）とpHを上げます。軟水好みの${softNames.slice(0, 2).join('・')}には黄虎石・溶岩石・流木が向いています。`)
+          });
+        }
+      }
     }
 
     if (hasCrs && !sub.softSoil) {
@@ -2879,8 +2980,162 @@
     </div>`;
   }
 
+  // =========================================================================
+  // 8-B. AQUARIST INTELLIGENCE — Plant Triangle Balance, Zone Balance & Care Roadmap
+  // =========================================================================
+  function calcPlantBalance() {
+    const plantCount = state.plantItems.length;
+    const light = getLight();
+    const lv = SJ.lightLevelFor ? SJ.lightLevelFor(light, state.lightBrightness) : (light.id === 'off' ? 0 : 1);
+    const hours = state.photoLen || 8;
+    const lightScore = light.id === 'off' ? 0 : Math.min(100, Math.round((lv * 26 + (state.lightBrightness || 80) * 0.22) * (hours / 8)));
+    const co2Raw = state.co2Mode === 'pressurized' ? Math.min(100, 58 + (state.co2Bps || 1.5) * 18) : (state.co2Mode === 'diy' ? Math.min(68, 32 + (state.co2Bps || 1.0) * 16) : 12);
+    const airPenalty = getAirPump().ratedL ? 0.65 : 1;
+    const co2Score = Math.round(co2Raw * airPenalty);
+    const sub = getSubstrate();
+    const fertBase = (sub.softSoil ? 32 : 12) + (state.liquidFert ? 45 : 0) + Math.min(25, Math.round((state.nitrate || 0) * 0.9));
+    const fertScore = Math.min(100, fertBase);
+    let status = 'ok', risk = 'none', tip = L('광량·CO₂·영양 균형이 안정적이에요. 현재 점등 시간과 환수 주기를 유지하면 수초가 건강하게 자랍니다.', 'Light, CO₂, and nutrients are well balanced. Keep your current photoperiod and weekly water changes.', '光量・CO₂・栄養のバランスが良好です。今の点灯時間と換水ペースを維持しましょう。');
+    if (plantCount === 0) {
+      status = lightScore >= 55 ? 'warn' : 'ok';
+      risk = lightScore >= 55 ? 'gsa' : 'none';
+      tip = lightScore >= 55
+        ? L('수초 없이 조명이 밝아요 → 유리벽 녹점이끼·갈조가 쉽게 낍니다. 밝기를 40~50%로 낮추거나 점등 시간을 5~6시간으로 줄이세요.', 'Bright light with no plants invites glass algae & diatoms. Dim to 40–50% or shorten photoperiod to 5–6 h.', '水草なしで照明が強めです。ガラス面のコケが出やすいので明るさ40〜50%・5〜6時間に抑えましょう。')
+        : L('수초가 없는 구성입니다. 조명 시간이 너무 길지 않게(5~6시간) 관리하면 이끼를 줄일 수 있어요.', 'No plants placed. Keep lighting modest (5–6 h/day) to minimize algae.', '水草なしのレイアウトです。点灯時間を短め（5〜6時間）にするとコケを抑えられます。');
+    } else if (lightScore >= 68 && co2Score < 42) {
+      status = 'bad'; risk = 'bba';
+      const sugBright = Math.max(45, Math.round((state.lightBrightness || 80) * 0.72 / 5) * 5);
+      tip = L(`광량(${lightScore}) 대비 CO₂(${co2Score})가 크게 부족해요 → 붓이끼(BBA)·실이끼 위험! 밝기를 ${sugBright}%로 낮추거나 점등 6시간, 또는 CO₂ 추가를 권장합니다.`,
+        `High light (${lightScore}) with low CO₂ (${co2Score}) triggers BBA & hair algae! Dim light to ${sugBright}% (6 h/day) or add CO₂.`,
+        `光量(${lightScore})に対してCO₂(${co2Score})が不足→黒ヒゲゴケ・糸状ゴケのリスク！明るさ${sugBright}%・6時間点灯にするかCO₂追加をおすすめします。`);
+    } else if (lightScore >= 60 && fertScore < 35) {
+      status = 'warn'; risk = 'gsa';
+      tip = L('빛은 강한데 양분(액비/소일)이 부족해요 → 잎이 누렇게 녹거나 유리벽 녹점이끼(GSA)가 낄 수 있어요. 수초 액비를 소량 급여해 보세요.',
+        'Strong light with low nutrients can stall leaves and trigger Green Spot Algae (GSA). Dose a light all-in-one fertilizer.',
+        '光が強い割に栄養不足です。下葉の溶けやスポット状コケの原因になるため、少量の液肥添加を検討してください。');
+    } else if (fertScore >= 78 && lightScore < 35) {
+      status = 'warn'; risk = 'diatom';
+      tip = L('영양분은 많은데 조명이 약해 수초가 양분을 다 못 먹어요 → 갈조류·남조류 주의. 액비량을 반으로 줄이거나 환수를 늘려 주세요.',
+        'Nutrients outpace low light — excess nutrients can feed diatoms/algae. Cut fert dose in half or increase water changes.',
+        '栄養過多に対し光量が弱めです。茶ゴケ・藍藻を防ぐため液肥を半分にするか換水を増やしましょう。');
+    } else if (state.algaeLevel >= 40) {
+      status = 'warn'; risk = 'hair';
+      tip = L('수조 내 이끼 지수가 올라가는 중이에요. 점등 1시간 단축 + 환수 30% + 오토싱·야마토새우 투입이 효과적입니다.',
+        'Algae pressure is rising. Trim photoperiod by 1 h, do a 30% water change, and enlist Amano shrimp or Otocinclus.',
+        'コケの勢いが上がっています。点灯1時間短縮＋30%換水＋ヤマトヌマエビやオトシンクルス投入が効果的です。');
+    }
+    return { plantCount, lightScore, co2Score, fertScore, status, risk, tip };
+  }
+
+  function renderPlantBalanceHTML() {
+    const b = calcPlantBalance();
+    const bar = (lbl, val, cls) => `<div class="pb-row"><span>${lbl}</span><div class="pb-track"><i class="${cls}" style="width:${val}%"></i></div><b>${val}</b></div>`;
+    return `<div class="pb-card pb-${b.status}">
+      <div class="pb-head"><b>🌿 ${L('수초 삼각 밸런스 (광량 · CO₂ · 영양)', 'Planted Triangle Balance (Light · CO₂ · Fert)', '水草三角バランス（光量・CO₂・栄養）')}</b><button type="button" class="pb-lnk" data-tools-open="symptom">${L('이끼 5종 진단 ›', '5 Algae Guide ›', 'コケ5種診断 ›')}</button></div>
+      <div class="pb-bars">
+        ${bar(`☀️ ${L('광량', 'Light', '光量')}`, b.lightScore, 'pb-l')}
+        ${bar('🫧 CO₂', b.co2Score, 'pb-c')}
+        ${bar(`🧪 ${L('영양', 'Nutr.', '栄養')}`, b.fertScore, 'pb-f')}
+      </div>
+      <div class="pb-tip">${b.tip}</div>
+    </div>`;
+  }
+
+  function speciesZone(sp) {
+    if (!sp) return 'mid';
+    if (sp.cat === 'shrimp' || sp.cat === 'axolotl' || sp.cat === 'turtle') return 'bot';
+    if (['cory', 'pleco', 'loach', 'weatherloach', 'gudgeon', 'goby', 'sleeper', 'catfish', 'ray', 'crayfish'].includes(sp.shape)) return 'bot';
+    if (['kr_medaka', 'wn_jp_medaka_youkihi', 'tr_silver_arowana', 'tr_betta', 'tr_betta_plakat', 'tr_betta_albimarginata', 'tr_dwarf_gourami', 'tr_pearl_gourami', 'tr_honey_gourami', 'tr_sparkling_gourami', 'tr_blue_gourami', 'tr_chocolate_gourami', 'kr_paradise_fish', 'tr_zebra_danio', 'tr_leopard_danio', 'tr_white_cloud', 'tr_killi_gardneri', 'wn_us_golden_topminnow', 'tr_endlers_guppy'].includes(sp.id) || sp.shape === 'guppy') return 'top';
+    return 'mid';
+  }
+
+  function calcZoneBalance() {
+    let top = 0, mid = 0, bot = 0;
+    Object.entries(state.stockCounts || {}).forEach(([sid, n]) => {
+      if (n <= 0) return;
+      const sp = SPECIES.find(s => s.id === sid);
+      if (!sp) return;
+      const z = speciesZone(sp);
+      if (z === 'top') top += n; else if (z === 'bot') bot += n; else mid += n;
+    });
+    const total = top + mid + bot;
+    const pct = (v) => total ? Math.round((v / total) * 100) : 0;
+    const pTop = pct(top), pMid = pct(mid), pBot = pct(bot);
+    let level = 'ok', tip = '';
+    if (total === 0) {
+      tip = L('생물을 추가하면 상·중·하층 활동 밸런스가 자동으로 표시돼요.', 'Add animals to see top / mid / bottom swimming layer balance.', '生体を追加すると上・中・下層の活動バランスが表示されます。');
+    } else if (pBot >= 75 && total >= 4) {
+      level = 'warn';
+      tip = L(`하층(바닥)에 ${pBot}%가 몰려 있어요. 영역 다툼·먹이 경쟁을 줄이려면 상·중층 어종(테트라·라스보라·메다카 등)을 섞어 보세요.`,
+        `${pBot}% are bottom dwellers. Mix in top/mid swimmers (tetras, rasboras, medaka) to spread activity & feeding.`,
+        `下層に${pBot}%が集中しています。縄張り争いを防ぐため上・中層魚（テトラ・ラスボラ・メダカ等）を混ぜると好バランスです。`);
+    } else if (pTop >= 75 && total >= 4) {
+      level = 'info';
+      tip = L(`상층에 ${pTop}%가 몰려 있어요. 바닥 청소 겸 하층 생물(코리도라스·오토싱·새우)을 조금 더하면 균형이 좋습니다.`,
+        `${pTop}% stay near the surface. Adding a few bottom cleaners (Corydoras, Otocinclus, shrimp) rounds out the tank.`,
+        `上層に${pTop}%が集中しています。底掃除を兼ねてコリドラスやエビを少し加えるとバランスが整います。`);
+    } else if (pMid >= 85 && total >= 5) {
+      level = 'info';
+      tip = L('중층 중심 구성이에요. 바닥 찌꺼기를 챙길 새우·코리도라스나 상층 포인트 어종을 더하면 입체감이 살아납니다.',
+        'Mostly midwater swimmers. Adding bottom scavengers or a surface centerpiece gives great depth.',
+        '中層中心の構成です。底層のエビ・コリドラスや上層の主役魚を加えると立体感が出ます。');
+    } else {
+      tip = L('상·중·하층 활동 공간이 고르게 나뉘어 시야가 시원하고 영역 충돌이 적어요.', 'Nice vertical balance across top, mid, and bottom zones with low crowding.', '上・中・下層にバランス良く分かれ、見栄えも縄張り面も良好です。');
+    }
+    return { total, top, mid, bot, pTop, pMid, pBot, level, tip };
+  }
+
+  function renderZoneBalanceHTML() {
+    const z = calcZoneBalance();
+    if (!z.total) return '';
+    return `<div class="zb-card zb-${z.level}">
+      <div class="zb-head"><b>🐟 ${L('상·중·하층 활동 밸런스', 'Swimming Layer Balance', '上・中・下層バランス')}</b><span class="zb-nums">${L(`상 ${z.top} · 중 ${z.mid} · 하 ${z.bot}`, `Top ${z.top} · Mid ${z.mid} · Bot ${z.bot}`, `上${z.top}・中${z.mid}・下${z.bot}`)}</span></div>
+      <div class="zb-bar" aria-hidden="true">
+        ${z.pTop ? `<i class="zb-t" style="width:${z.pTop}%"></i>` : ''}
+        ${z.pMid ? `<i class="zb-m" style="width:${z.pMid}%"></i>` : ''}
+        ${z.pBot ? `<i class="zb-b" style="width:${z.pBot}%"></i>` : ''}
+      </div>
+      <div class="zb-tip">${z.tip}</div>
+    </div>`;
+  }
+
+  function buildTankCarePlan() {
+    const c = state.computed || {};
+    const netL = Math.max(5, Math.round(c.netL || 30));
+    const stockPct = c.stockingPctAdult || c.stockingPct || 0;
+    const sub = getSubstrate();
+    const z = calcZoneBalance();
+    const wcPct = stockPct >= 95 ? 35 : (stockPct >= 65 ? 30 : 25);
+    const wcL = Math.max(1, Math.round(netL * wcPct / 100));
+    const wcDays = stockPct >= 95 ? 5 : 7;
+    const fTypes = (state.selectedFilterIds || []).map(id => FILTERS.find(f => f.id === id)?.type).filter(Boolean);
+    const hasCanister = fTypes.includes('canister') || fTypes.includes('sump');
+    const hasSponge = fTypes.includes('sponge');
+    const filterDays = hasCanister ? 45 : (hasSponge ? 21 : 28);
+    const filterTip = hasCanister
+      ? L('외부/섬프 여과기: 6~8주마다 프리필터·스펀지만 어항 물로 가볍게 헹구기 (링 여과재는 건드리지 않기)', 'Canister/sump: gently rinse pre-filter/sponge in tank water every 6–8 weeks (keep bio-rings untouched).', '外部・サンプ：6〜8週ごとにスポンジのみ飼育水で軽くすすぐ（生物ろ材は触らない）。')
+      : hasSponge
+        ? L('스펀지 여과기: 2~3주마다 환수한 어항 물에 2~3번만 가볍게 짜주기 (수돗물 금지!)', 'Sponge filter: gently squeeze 2–3 times in siphoned tank water every 2–3 weeks (never tap water!).', 'スポンジフィルター：2〜3週ごとに抜いた飼育水で軽く2〜3回揉み洗い（水道水NG）。')
+        : L('걸이식/측면/상면 여과기: 3~4주마다 스펀지·울솜만 어항 물로 헹구거나 부분 교체', 'HOB/internal/overhead: rinse sponge in tank water every 3–4 weeks; never replace all media at once.', '外掛け・上部：3〜4週ごとにスポンジを飼育水ですすぐ（全交換はNG）。');
+    const feedItems = [];
+    if (z.top > 0) feedItems.push(L('상층용 부상성 소립 사료', 'Floating micro-pellets (top)', '上層用の浮上性小粒エサ'));
+    if (z.mid > 0) feedItems.push(L('중층용 천천히 가라앉는 과립/플레이크', 'Slow-sinking granules/flakes (mid)', '中層用の緩沈下性フード'));
+    if (z.bot > 0) feedItems.push(L('바닥종(코리·안시·새우)용 침강성 와퍼/태블릿', 'Sinking wafers/tablets (bottom/shrimp)', '底層魚・エビ用の沈下性タブレット'));
+    if (!feedItems.length) feedItems.push(L('소형 열대어용 기본 과립 사료 (1일 1~2회, 1분 내 완식량)', 'Basic micro-granules (1–2×/day, eaten in 60 s)', '基本の小粒フード（1日1〜2回、1分で食べ切る量）'));
+    const soilNote = sub.softSoil
+      ? L('소일 초기 암모니아 용출이 있어 첫 2주간은 주 2회 30% 환수가 안전해요.', 'Active aquasoil leaches ammonia initially — do 30% water changes twice a week for the first 2 weeks.', 'ソイルは初期にアンモニアが出やすいため、最初の2週間は週2回30%換水が安全です。')
+      : L('여과기·조명·히터를 켜고 박테리아제를 규정량 투입해 물잡이를 시작하세요.', 'Start filter, light, and heater, and dose nitrifying bacteria to kick off cycling.', 'ろ過・照明・ヒーターを動かし、バクテリア剤を規定量入れて立ち上げ開始。');
+    const roadmap = [
+      { day: 'Day 0', title: L('세팅 & 여과 가동', 'Setup & start filter', 'セット＆ろ過稼働'), desc: soilNote },
+      { day: 'Day 3~7', title: L('백탁·갈조 구간 & 첫 환수', 'Cloudy water / diatoms & 1st change', '白濁・茶ゴケ期＆初回換水'), desc: L(`물 ${wcPct}%(약 ${fmtVol(wcL)}) 환수 + 유리벽 갈조 가볍게 닦기. 아직 생물은 넣지 마세요.`, `Change ${wcPct}% (≈ ${fmtVol(wcL)}) and wipe early diatoms. Hold off on fish.`, `${wcPct}%（約${fmtVol(wcL)}）換水し茶ゴケを軽く拭く。生体はまだ我慢。`) },
+      { day: 'Day 14~21', title: L('청소생물 선발대 입수', 'Add cleanup crew first', 'コケ取り生体を先行導入'), desc: L('암모니아·아질산 0 확인 후 오토싱·야마토새우·생이새우·달팽이 등 이끼 청소팀부터 소량 입수.', 'Once NH₃ & NO₂ read 0, introduce hardy algae eaters (Amano, Nerite, Otocinclus) first.', 'NH₃・NO₂が0を確認後、ヤマトヌマエビ・オトシンクルス等の掃除チームから少量導入。') },
+      { day: 'Day 28+', title: L('메인 어종 분할 입수', 'Staggered main stocking', 'メイン生体を分割導入'), desc: L('전체 목표 마릿수의 30~40%씩 1주 간격으로 나누어 입수하고, 입수 당일엔 물맞댐 후 절식하세요.', 'Add 30–40% of planned fish per week after drip/temp acclimation; skip feeding on day 1.', '予定数の30〜40%ずつ1週間おきに水合わせして導入。導入当日は絶食が安心です。') }
+    ];
+    return { netL, wcPct, wcL, wcDays, filterDays, filterTip, feedItems, roadmap };
+  }
+
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, renderHeatHTML, renderHeaterCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML
+    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

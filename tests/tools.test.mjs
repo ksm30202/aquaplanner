@@ -88,7 +88,7 @@ test('Salt bath, liquid dosing, water-change temperature drop, and TDS dilution 
 
 test('Emergency troubleshooter links only to existing localized articles and renders cleanly', () => {
   const { SJ, errors } = bootAppInVm({ lang: 'ko' });
-  assert.equal(SJ.SYMPTOMS.length, 8);
+  assert.equal(SJ.SYMPTOMS.length, 13);
   for (const sym of SJ.SYMPTOMS) {
     assert.ok(fs.existsSync(path.join(ROOT, sym.article)), `Missing ko article: ${sym.article}`);
     assert.ok(fs.existsSync(path.join(ROOT, 'en', sym.article)), `Missing en article: en/${sym.article}`);

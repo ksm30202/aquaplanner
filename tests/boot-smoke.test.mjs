@@ -397,3 +397,70 @@ test('Full QA audit regressions (r281): share XSS/clamping, single-layer Escape,
   assert.deepEqual(errors, []);
   assert.deepEqual(enApp.errors, []);
 });
+
+test('Aquarist improvements (r282): summer cooler/evap, 4-way compat, plant triangle, 5 algae, care roadmap, acclimation timer & zone balance', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Summer cooling fan drops tank temp in 31°C room & estimates higher evaporation
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.roomTemp = 31;
+  SJ.state.coolerId = 'none';
+  SJ.recalcAndRenderAll(true);
+  const hotTemp = SJ.state.computed.temp;
+  const baseEvap = SJ.state.computed.heat.evapLPerDay;
+  SJ.state.coolerId = 'fan_cross';
+  SJ.recalcAndRenderAll(true);
+  assert.ok(SJ.state.computed.temp < hotTemp, `Crossflow fan should cool water below ${hotTemp}°C (got ${SJ.state.computed.temp}°C)`);
+  assert.ok(SJ.state.computed.heat.evapLPerDay > baseEvap, 'Cooling fan should increase daily evaporation estimate');
+  assert.ok(SJ.renderHeatHTML().includes('❄️'), 'Heat summary should show active cooling drop');
+  assert.ok(SJ.getPowerDevices().some(d => d.key === 'cooler'), 'Active cooler should be counted in power devices');
+
+  // 2. Real-world aquarist 4-way compatibility checks
+  SJ.setEmptyTank();
+  SJ.state.substrateId = 'coral_sand';
+  SJ.state.hardscapeItems.push({ uid: 'hs_s1', id: 'st_seiryu', size: 'M', nx: 0.5, ny: 0.85 });
+  SJ.state.plantItems.push({ uid: 'pl_1', id: 'pl_rotala', size: 'M', nx: 0.4, ny: 0.85 });
+  SJ.state.plantCounts = { pl_rotala: 1 };
+  SJ.state.stockCounts = { tr_goldfish: 1, tr_cory_panda: 3, sh_crs: 5, tr_neon: 6 };
+  SJ.recalcAndRenderAll(true);
+  const diagTxt = SJ.state.computed.diagnostics.map(d => d.text).join('\n');
+  assert.ok(diagTxt.includes('수초 훼손'), 'Goldfish + soft stem plant should trigger plant damage warning');
+  assert.ok(diagTxt.includes('수염 보호'), 'Corydoras + coral sand should trigger barbel protection warning');
+  assert.ok(diagTxt.includes('치비'), 'Dwarf shrimp + small fish should trigger shrimplet survival notice');
+  assert.ok(diagTxt.includes('경도(GH/KH)'), 'Coral sand/Seiryu + CRS should explain GH/KH hardener cause');
+
+  // 3. Planted tank triangle balance detects high light + no CO2 BBA risk
+  SJ.state.lightId = 'ada_solar_rgb';
+  SJ.state.lightBrightness = 100;
+  SJ.state.co2Mode = 'none';
+  SJ.recalcAndRenderAll(true);
+  const pb = SJ.calcPlantBalance();
+  assert.equal(pb.risk, 'bba', 'High light with no CO2 should flag BBA risk');
+  assert.ok(SJ.renderPlantBalanceHTML().includes('수초 삼각 밸런스'));
+
+  // 4. 5 Algae diagnoses in Troubleshoot tab & all articles exist
+  const algaeIds = ['algae_diatom', 'algae_gsa', 'algae_hair', 'algae_bba', 'algae_cyano'];
+  for (const aid of algaeIds) {
+    const sym = SJ.SYMPTOMS.find(s => s.id === aid);
+    assert.ok(sym, `Missing algae diagnosis entry: ${aid}`);
+    assert.ok(fs.existsSync(path.join(ROOT, sym.article)), `Missing article for ${aid}: ${sym.article}`);
+  }
+
+  // 5. Personalized Care Roadmap & Weekly Prescription
+  const plan = SJ.buildTankCarePlan();
+  assert.equal(plan.roadmap.length, 4, 'Care roadmap should cover 4 stages from Day 0 to Day 28+');
+  assert.ok(plan.wcL >= 1 && plan.feedItems.length >= 1, 'Care plan should compute water change volume & feeding mix');
+  SJ.renderCare();
+  assert.ok(doc.getElementById('careCard').innerHTML.includes('data-care-apply-plan="1"'), 'Care card should include 1-click plan apply button');
+
+  // 6. Live Acclimation Timer tab & Swimming Layer Zone Balance
+  SJ.openToolsModal('acclimate');
+  const accHtml = doc.getElementById('toolsBody').innerHTML;
+  assert.ok(accHtml.includes('tlAcclimClock') && accHtml.includes('data-acclim-mode="drip"'), 'Acclimation timer tab should render countdown & drip mode');
+  const zb = SJ.calcZoneBalance();
+  assert.ok(zb.total === 15 && zb.bot > 0 && zb.mid > 0, 'Zone balance should tally stocked animals across layers');
+  assert.ok(SJ.renderZoneBalanceHTML().includes('상·중·하층'), 'Zone balance bar should render cleanly');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r282 test: ${JSON.stringify(errors)}`);
+});

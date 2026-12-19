@@ -370,7 +370,13 @@
 
     listEl.innerHTML = diags.map(d => `<div class="diag-item ${d.level}">${d.text}${d.more || ''}</div>`).join('');
     const chBox = document.getElementById('chemChartBox');
-    if (chBox && typeof SJ.renderChemChartHTML === 'function') chBox.innerHTML = SJ.renderChemChartHTML();
+    if (chBox) {
+      const parts = [];
+      if (typeof SJ.renderChemChartHTML === 'function') parts.push(SJ.renderChemChartHTML());
+      if (state.plantItems.length && typeof SJ.renderPlantBalanceHTML === 'function') parts.push(SJ.renderPlantBalanceHTML());
+      if (typeof SJ.renderZoneBalanceHTML === 'function') parts.push(SJ.renderZoneBalanceHTML());
+      chBox.innerHTML = parts.filter(Boolean).join('');
+    }
   }
 
   function renderLogs() {
@@ -705,12 +711,22 @@
         <div class="section-block">
           <div class="section-label">
             <span>${isEn ? 'Temperature Control' : (isJa ? '水温コントロール' : '수온 제어 (히터 / 냉각기)')}</span>
-            <span id="txtHeatTemp">${state.computed.temp}°C</span>
+            <span id="txtHeatTemp">${fmtTemp(state.computed.temp)}</span>
           </div>
           <div class="grid-2" id="heaterGrid">
             ${renderHeaterCardsHTML()}
           </div>
         </div>
+        ${!getHeater().cooling && typeof SJ.renderCoolerCardsHTML === 'function' ? `
+        <div class="section-block">
+          <div class="section-label">
+            <span>❄️ ${L('여름 냉각팬 · 보조 냉각기', 'Summer Cooling Fan / Chiller', '夏の冷却ファン・補助クーラー')}</span>
+            <span>${SJ.getCooler && SJ.getCooler().id !== 'none' ? `−${SJ.getCooler().dropC}°C · ${SJ.getCooler().watts}W` : L('없음', 'Off', 'なし')}</span>
+          </div>
+          <div class="grid-2" id="coolerGrid">
+            ${SJ.renderCoolerCardsHTML()}
+          </div>
+        </div>` : ''}
         <div class="section-block">
           <div class="section-label"><span>🏠 ${L('실내 온도', 'Room temperature', '室温')}</span><span id="txtRoomTemp">${roomTempC()}°C</span></div>
           <input id="rngRoomTemp" type="range" min="5" max="35" step="1" value="${roomTempC()}" aria-label="${L('실내 온도', 'Room temperature', '室温')}">
@@ -744,6 +760,7 @@
           </div>
           ${gearMoreBtn('light', LIGHTS.length)}
         </div>
+        ${typeof SJ.renderPlantBalanceHTML === 'function' ? SJ.renderPlantBalanceHTML() : ''}
         `,
         co2: () => `
         <div class="section-block">
@@ -768,6 +785,7 @@
             🧪 ${isEn ? 'Liquid Fertilizer' : (isJa ? '液体肥料' : '종합 액체비료')}: ${state.liquidFert ? 'ON' : 'OFF'}
           </button>
         </div>
+        ${typeof SJ.renderPlantBalanceHTML === 'function' ? SJ.renderPlantBalanceHTML() : ''}
         `,
         bask: () => `
         <div class="section-block">
@@ -856,6 +874,7 @@
           <button type="button" class="filter-toggle on" data-tools-open="recommend">✨ ${L('합사 추천', 'Suggest tankmates', '混泳おすすめ')}</button>
         </div>
         <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button></div>
+        ${typeof SJ.renderZoneBalanceHTML === 'function' ? SJ.renderZoneBalanceHTML() : ''}
         <div class="search-wrap">
           <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${escAttr(state.fishSearch)}">
           <button type="button" class="search-clear" data-clear-search="fish" aria-label="Clear" ${state.fishSearch ? '' : 'hidden'}>✕</button>
@@ -1151,6 +1170,7 @@
     state.prevSubstrateId = null;
     state.selectedFilterIds = [];
     state.heaterId = 'none';
+    state.coolerId = 'none';
     state.lightId = 'off';
     state.lightBrightness = 80;
     state.co2Mode = 'none';
@@ -1747,6 +1767,8 @@
       if (roomBtn) { state.roomTemp = Number(roomBtn.dataset.roomTemp); recalcAndRenderAll(true); return; }
       const heaterBtn = e.target.closest('[data-heater-id]');
       if (heaterBtn) { state.heaterId = heaterBtn.dataset.heaterId; recalcAndRenderAll(true); return; }
+      const coolerBtn = e.target.closest('[data-cooler-id]');
+      if (coolerBtn) { state.coolerId = coolerBtn.dataset.coolerId; recalcAndRenderAll(true); return; }
 
       const lightBtn = e.target.closest('[data-light-id]');
       if (lightBtn) { state.lightId = lightBtn.dataset.lightId; state.lightSpots = null; recalcAndRenderAll(true); return; }
@@ -1983,12 +2005,12 @@
         state.roomTemp = Number(e.target.value);
         recalcAndRenderAll(false);
         const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-        set('txtRoomTemp', `${roomTempC()}°C`); set('txtHeatTemp', `${state.computed.temp}°C`);
+        set('txtRoomTemp', `${roomTempC()}°C`); set('txtHeatTemp', fmtTemp(state.computed.temp));
         set('heaterGrid', renderHeaterCardsHTML()); set('heatBox', renderHeatHTML());
         document.querySelectorAll('.room-chip').forEach(b => b.classList.toggle('active', Number(b.dataset.roomTemp) === roomTempC()));
       }
-      if (e.target.id === 'rngLightBright') { state.lightBrightness = Number(e.target.value); recalcAndRenderAll(false); }
-      if (e.target.id === 'rngCo2Bps') { state.co2Bps = Number(e.target.value); recalcAndRenderAll(false); }
+      if (e.target.id === 'rngLightBright') { state.lightBrightness = Number(e.target.value); recalcAndRenderAll(false); const pb = document.querySelector('#tabContent .pb-card'); if (pb && SJ.renderPlantBalanceHTML) pb.outerHTML = SJ.renderPlantBalanceHTML(); }
+      if (e.target.id === 'rngCo2Bps') { state.co2Bps = Number(e.target.value); recalcAndRenderAll(false); const pb = document.querySelector('#tabContent .pb-card'); if (pb && SJ.renderPlantBalanceHTML) pb.outerHTML = SJ.renderPlantBalanceHTML(); }
       // Search: only refresh the list so the input keeps focus (and Korean IME composition)
       if (e.target.id === 'inpLayoutSearch') { state.layoutSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
       if (e.target.id === 'inpFishSearch') { state.fishSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
@@ -2727,7 +2749,7 @@
 
     document.getElementById('btnResetTank').addEventListener('click', () => {
       const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
-        'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'lightId',
+        'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId',
         'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'nightMode', 'lightForceOn', 'lightChosen', 'zoom', 'wavePumpId', 'wavePump'];
       const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
       setEmptyTank();
@@ -2851,7 +2873,7 @@
     return {
             lang: state.lang, tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
             substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, substrateShape: state.substrateShape, substrateShapeCm: state.substrateShapeCm, selectedFilterIds: state.selectedFilterIds,
-            filterPositions: state.filterPositions, heaterId: state.heaterId, lightId: state.lightId, lightBrightness: state.lightBrightness,
+            filterPositions: state.filterPositions, heaterId: state.heaterId, coolerId: state.coolerId, lightId: state.lightId, lightBrightness: state.lightBrightness,
             co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, roomTemp: state.roomTemp, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
             plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightChosen: state.lightChosen, lightForceOn: state.lightForceOn, realMode: state.realMode, autoCare: state.autoCare, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
             ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,

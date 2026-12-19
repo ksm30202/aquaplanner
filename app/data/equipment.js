@@ -88,6 +88,15 @@
     { id: 'chiller_18', name: { ko: '냉각팬/칠러 18°C (우파루파·계류)', en: 'Chiller / Fan 18°C (Axolotl)', ja: '冷却ファン/クーラー 18°C' }, target: 18, watts: 65, cooling: true }
   ];
 
+  // ---- summer cooling fans & chillers (can run alongside a winter heater) ----
+  const COOLERS = [
+    { id: 'none', name: { ko: '냉각팬·쿨러 없음', en: 'No Cooling Fan / Chiller', ja: '冷却ファン・クーラーなし' }, dropC: 0, watts: 0, maxL: 0, evapMult: 1.0, desc: { ko: '실내 온도 그대로 유지', en: 'Follows room temperature', ja: '室温のまま' } },
+    { id: 'fan_1', name: { ko: '수조 냉각팬 1~2구 (소형)', en: 'Clip-on Cooling Fan (1–2 fan)', ja: '水槽用冷却ファン（小型1〜2連）' }, dropC: 2.2, watts: 3, maxL: 55, evapMult: 1.75, desc: { ko: '30~45cm용 · 약 −2°C 기화 냉각 · 증발 보충 필요', en: '30–45cm tanks · ≈ −2°C evaporative cooling', ja: '30〜45cm向け・約−2°C気化冷却・足し水必須' } },
+    { id: 'fan_cross', name: { ko: '크로스플로우/4구 냉각팬 (중대형)', en: 'Crossflow / 4-Fan Cooler', ja: 'クロスフロー／4連冷却ファン' }, dropC: 3.3, watts: 6, maxL: 160, evapMult: 2.35, desc: { ko: '60~90cm용 · 약 −3°C 강하 · 여름 새우·수초 필수', en: '60–90cm tanks · ≈ −3°C drop · great for shrimp & plants', ja: '60〜90cm向け・約−3°C低下・夏のエビ・水草に最適' } },
+    { id: 'chiller_mini', name: { ko: '미니 펠티어 냉각기 (~60L)', en: 'Mini Peltier Chiller (~60L)', ja: 'ミニペルチェ式クーラー（〜60L）' }, dropC: 4.5, watts: 55, maxL: 65, evapMult: 1.05, desc: { ko: '증발 거의 없음 · 소형 새우항·CRS용', en: 'Minimal evaporation · compact shrimp/CRS tanks', ja: '蒸発少なめ・小型エビ・CRS水槽向け' } },
+    { id: 'chiller_comp', name: { ko: '컴프레서 냉각기 / 칠러 (고성능)', en: 'Compressor Aquarium Chiller', ja: 'コンプレッサー式クーラー（高性能）' }, dropC: 7.5, watts: 150, maxL: 320, evapMult: 1.0, desc: { ko: '폭염에도 목표 수온 정밀 유지 · 증발 없음', en: 'Precise cooling in heatwaves · no extra evaporation', ja: '猛暑でも目標水温を精密維持・蒸発なし' } }
+  ];
+
   const LIGHTS = [
     { id: 'off', name: { ko: '조명 OFF', en: 'Light OFF', ja: '照明 OFF' }, watts: 0, color: '#64748b', style: 'off' },
     { id: 'basic_led', name: { ko: '일반 화이트 LED', en: 'Standard White LED', ja: 'スタンダード白色LED' }, watts: 12, color: '#e2e8f0', style: 'bar' },
@@ -155,7 +164,7 @@
     { id: 'bask_mvb', name: { ko: 'UVB 일체형 메탈할라이드 35W', en: 'All-in-one UVB metal halide 35W', ja: 'UVB一体型メタハラ 35W' }, watts: 35, uvb: true, heat: true }
   ];
 
-  const exported = { TANK_PRESETS, SUBSTRATES, FILTERS, CANISTER_INTAKE_OPTS, CANISTER_OUTFLOW_OPTS, HEATERS, LIGHTS, WAVE_PUMPS, AIR_PUMPS, BASK_LAMPS };
+  const exported = { TANK_PRESETS, SUBSTRATES, FILTERS, CANISTER_INTAKE_OPTS, CANISTER_OUTFLOW_OPTS, HEATERS, COOLERS, LIGHTS, WAVE_PUMPS, AIR_PUMPS, BASK_LAMPS };
   Object.assign(SJ, exported);
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;
 })(typeof window !== 'undefined' ? window : globalThis);

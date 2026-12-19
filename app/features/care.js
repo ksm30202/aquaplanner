@@ -120,9 +120,26 @@
     };
     const shown = el.dataset.all === '1' ? c.log : c.log.slice(0, 6);
     const sparks = buildCareSparklines(c.log);
+    const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan() : null;
+    const planHTML = plan ? `<details class="care-plan-fold">
+      <summary>📋 ${L('내 어항 맞춤 물잡이 · 주간 관리 처방전', 'Tailored Cycling Roadmap & Weekly Care Plan', '水槽別 立ち上げ＆週間ケア処方箋')}</summary>
+      <div class="care-plan-body">
+        <div class="care-plan-grid">
+          <div><span>💧 ${L('권장 환수', 'Water change', '推奨換水')}</span><b>${L(`매 ${plan.wcDays}일 · ${plan.wcPct}% (약 ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'})`, `Every ${plan.wcDays}d · ${plan.wcPct}% (≈ ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'})`, `${plan.wcDays}日毎・${plan.wcPct}%（約${plan.wcL}L）`)}</b></div>
+          <div><span>🧰 ${L('여과기 세척', 'Filter rinse', 'ろ過掃除')}</span><b>${L(`${plan.filterDays}일마다`, `Every ${plan.filterDays}d`, `${plan.filterDays}日毎`)}</b></div>
+        </div>
+        <div class="care-plan-line">🍽️ <b>${L('먹이 조합', 'Feeding mix', 'エサ構成')}:</b> ${plan.feedItems.map(esc).join(' + ')}</div>
+        <div class="care-plan-line">🧰 ${esc(plan.filterTip)}</div>
+        <div class="care-road">
+          ${plan.roadmap.map(step => `<div class="care-road-step"><span class="care-road-day">${esc(step.day)}</span><div><b>${esc(step.title)}</b><p>${esc(step.desc)}</p></div></div>`).join('')}
+        </div>
+        <button type="button" class="care-btn care-plan-apply" data-care-apply-plan="1">✅ ${L('권장 환수·여과 주기를 내 수첩에 바로 적용', 'Apply recommended schedule to my notebook', '推奨スケジュールをノートに適用')}</button>
+      </div>
+    </details>` : '';
     el.innerHTML = `<summary><b>${L('📒 실제 어항 관리 수첩', '📒 Care notebook for your real tank', '📒 実際の水槽のお世話ノート')}${curSlot ? ` · ${esc(curSlot.name)}` : ''}</b><span class="care-sum">${sum}</span></summary>
       <div class="care-body">
         ${tabsHTML}
+        ${planHTML}
         <div class="care-note">${L('실제 어항에서 한 일과 수질(pH·NO₃·TDS·수온)을 기록하면 다음 할 날과 추이를 보여드려요. 이 기기에만 저장되고 추천 세팅을 바꿔도 지워지지 않아요.', 'Log maintenance and water tests (pH, NO₃, TDS, temp) to see due dates and trends. Saved locally; switching layouts never erases it.', '実際の水槽のお世話や水質（pH・NO₃・TDS・水温）を記録すると予定日と推移を表示します。端末に保存され設定変更でも消えません。')}</div>
         ${st.map(([t, x]) => `<div class="care-row" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn" data-care-done="${t.k}">${L('오늘 했어요', 'Done today', '今日やりました')}</button>
           <div class="care-last">${x.last ? `<span>${L('마지막', 'Last', '前回')}: ${ago(x.ago)} (${x.last.slice(5).replace('-', '/')})</span><span class="care-chip ${x.tone}">${x.chip}</span>` : `<span>${L('아직 기록이 없어요', 'No record yet', 'まだ記録がありません')}</span>`}
@@ -155,6 +172,16 @@
       else if (del) { const c = careLoad(); c.log.splice(Number(del.dataset.careDel), 1); careSave(c); renderCare(); }
       else if (e.target.closest('[data-care-all]')) { el.dataset.all = '1'; renderCare(); }
       else if (e.target.closest('[data-care-sug]')) { const b = e.target.closest('[data-care-sug]'), c = careLoad(); c.every[b.dataset.careSug] = Number(b.dataset.v); careSave(c); window.sjTrack?.('care_suggest', { kind: b.dataset.careSug }); renderCare(); }
+      else if (e.target.closest('[data-care-apply-plan]')) {
+        const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan() : null;
+        if (!plan) return;
+        const c = careLoad();
+        c.every.wc = plan.wcDays;
+        c.every.filter = plan.filterDays;
+        careSave(c);
+        renderCare();
+        showToast(L(`✅ 환수 ${plan.wcDays}일 / 여과기 ${plan.filterDays}일 주기로 수첩을 맞췄어요`, `✅ Schedule updated: WC every ${plan.wcDays}d, filter every ${plan.filterDays}d`, `✅ 換水${plan.wcDays}日・ろ過${plan.filterDays}日周期に更新しました`), 'ok');
+      }
       else if (e.target.closest('[data-care-ics]')) {
         const curSlot = (typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad().slots : []).find(s => s.id === _careSlotId);
         const ics = buildCareIcs(careLoad(), curSlot ? curSlot.name : '');

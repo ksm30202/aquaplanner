@@ -352,6 +352,86 @@
       article: 'article-water-change.html',
       articleLabel: { ko: '환수 방법과 주기 가이드', en: 'Water change guide', ja: '水換えの方法と頻度ガイド' },
     },
+    {
+      id: 'algae_diatom', icon: '🟤',
+      title: { ko: '이끼: 갈조류 (유리·수초에 갈색 먼지)', en: 'Algae: Brown Diatoms (dusty brown film)', ja: 'コケ：茶ゴケ（ガラス・葉の茶色い膜）' },
+      causes: {
+        ko: ['세팅 초기(1~4주) 규산염(실리카)·불안정한 여과 사이클', '광량이 부족하거나 점등 시간이 지나치게 긴 경우'],
+        en: ['New-tank silicates & immature bio-filter (weeks 1–4)', 'Low light or overly long photoperiod'],
+        ja: ['立ち上げ初期（1〜4週）のケイ酸塩と未熟なろ過', '光量不足または長すぎる点灯時間'],
+      },
+      actions: {
+        ko: ['대부분 세팅 초기 자연 현상입니다. 스크래퍼·스펀지로 닦아내고 30% 환수하세요.', '오토싱·네라이트 달팽이·야마토새우가 갈조류를 매우 잘 먹습니다.', '여과가 안정되는 3~4주가 지나면 자연스럽게 사라집니다.'],
+        en: ['Normal in new tanks: wipe gently off glass/leaves and siphon with a 30% water change.', 'Otocinclus, Nerite snails, and Amano shrimp graze diatoms rapidly.', 'Typically fades naturally once the filter matures around week 4.'],
+        ja: ['立ち上げ初期の自然な現象です。スクレーパーで拭き取り30%換水しましょう。', 'オトシンクルス・石巻貝・ヤマトヌマエビがよく食べます。', 'ろ過が安定する3〜4週間で自然と落ち着きます。'],
+      },
+      article: 'article-algae.html',
+      articleLabel: { ko: '어항 이끼 5종 완전 정복', en: 'Complete aquarium algae guide', ja: '水槽のコケ対策ガイド' },
+    },
+    {
+      id: 'algae_gsa', icon: '🟢',
+      title: { ko: '이끼: 녹점이끼 (유리에 단단한 초록 점)', en: 'Algae: Green Spot Algae (hard green dots)', ja: 'コケ：スポット状コケ（硬い緑の点）' },
+      causes: {
+        ko: ['강한 조명 + 장시간 점등(8시간 초과)', '수초 대비 인산염(PO₄) 부족 또는 CO₂ 부족'],
+        en: ['Strong lighting or long photoperiod (>8 hours)', 'Low phosphate (PO₄) or low CO₂ relative to light'],
+        ja: ['強い照明や8時間超の長時間点灯', '水草に対するリン酸塩(PO₄)・CO₂不足'],
+      },
+      actions: {
+        ko: ['칼날 스크래퍼나 신용카드로 유리벽을 긁어낸 뒤 30% 환수하세요.', '조명 점등 시간을 6~7시간으로 줄이고 밝기를 15~20% 낮추세요.', '수초항이라면 종합 액비를 소량 보충해 수초 성장을 도와주세요.'],
+        en: ['Scrape off glass with a razor/card scraper before a 30% water change.', 'Trim photoperiod to 6–7 h and dim intensity by 15–20%.', 'In planted tanks, dose a balanced all-in-one fertilizer so plants outcompete GSA.'],
+        ja: ['スクレーパーやカードでガラス面を削ぎ落とし、30%換水します。', '点灯時間を6〜7時間・明るさを15〜20%下げてください。', '水草水槽なら総合液肥を少量補い水草の成長を促します。'],
+      },
+      article: 'article-algae.html',
+      articleLabel: { ko: '어항 이끼 원인별 제거법', en: 'Algae removal by type', ja: '種類別コケ除去ガイド' },
+    },
+    {
+      id: 'algae_hair', icon: '🧵',
+      title: { ko: '이끼: 실이끼 (초록 실타래가 엉킴)', en: 'Algae: Green Hair / Thread Algae', ja: 'コケ：糸状ゴケ（緑の糸が絡む）' },
+      causes: {
+        ko: ['광량 과다 + CO₂ 부족 + 질산염/유기물 축적', '수초 밀도가 낮은 상태에서 과도한 비료 투입'],
+        en: ['Too much light paired with low CO₂ and excess nutrients/organics', 'Heavy dosing in a sparsely planted tank'],
+        ja: ['光量過多＋CO₂不足＋有機物・硝酸塩の蓄積', '水草が少ない状態での液肥過多'],
+      },
+      actions: {
+        ko: ['칫솔이나 나무젓가락으로 돌돌 말아 물리적으로 최대한 걷어내세요.', '점등 6시간 단축 + 액비 일시 중단 + 주 2회 30% 환수로 영양 과다를 빼세요.', '야마토새우·시아미즈 알지이터(SAE) 투입이 실이끼 제거에 특효입니다.'],
+        en: ['Twirl and remove strands manually with a clean toothbrush or chopstick.', 'Cut light to 6 h, pause ferts briefly, and do 30% water changes twice a week.', 'Amano shrimp and Siamese Algae Eaters (SAE) actively graze hair algae.'],
+        ja: ['歯ブラシや割り箸で巻き取って物理的に取り除きます。', '点灯6時間に短縮・液肥一時停止・週2回の30%換水を実施。', 'ヤマトヌマエビやサイアミーズフライングフォックスが効果的です。'],
+      },
+      article: 'article-algae.html',
+      articleLabel: { ko: '실이끼·수초항 밸런스 가이드', en: 'Hair algae & planted balance', ja: '糸状ゴケと水草バランス' },
+    },
+    {
+      id: 'algae_bba', icon: '🖤',
+      title: { ko: '이끼: 붓이끼 (유목·잎 끝에 검붉은 털)', en: 'Algae: Black Beard Algae (dark tufts)', ja: 'コケ：黒ヒゲゴケ（流木・葉先の黒い毛）' },
+      causes: {
+        ko: ['CO₂ 농도 급변(들쭉날쭉) 또는 광량 대비 CO₂ 부족', '물살이 강한 출수구 주변 + 여과기 막힘으로 유기물 증가'],
+        en: ['Fluctuating or insufficient CO₂ relative to light', 'High-flow spots plus accumulated organics from clogged filter'],
+        ja: ['CO₂濃度の変動・不足と光量のアンバランス', '強い水流箇所＋フィルター詰まりによる有機物増加'],
+      },
+      actions: {
+        ko: ['이끼가 심한 잎은 과감히 잘라내고, 꺼낼 수 있는 돌·유목은 목초액/구연산 희석액으로 국소 처리하세요.', '여과기 스펀지를 헹궈 유기물을 줄이고, CO₂를 일정하게(타이머 연동) 유지하세요.', '조명 밝기를 20% 낮추고 환수 시 바닥 찌꺼기를 꼼꼼히 사이펀하세요.'],
+        en: ['Trim heavily affected leaves; spot-treat removable rocks/wood outside the tank.', 'Clean clogged filter media to drop organics and stabilize CO₂ timing.', 'Dim light by 20% and siphon detritus thoroughly during weekly changes.'],
+        ja: ['ひどい葉はカットし、取り出せる石・流木は木酢液などで局所処理します。', 'フィルター掃除で有機物を減らし、CO₂添加をタイマーで安定させます。', '照明を20%弱め、底床のゴミを丁寧に吸い出しましょう。'],
+      },
+      article: 'article-algae.html',
+      articleLabel: { ko: '붓이끼(BBA) 집중 퇴치법', en: 'How to beat Black Beard Algae', ja: '黒ヒゲゴケ撃退ガイド' },
+    },
+    {
+      id: 'algae_cyano', icon: '🧪',
+      title: { ko: '이끼: 남조류 (청록색 끈적한 막·비린내)', en: 'Algae: Cyanobacteria (blue-green slime)', ja: 'コケ：藍藻（青緑のぬめり・異臭）' },
+      causes: {
+        ko: ['수류 사각지대(물 정체) + 바닥 유기물 부패', '질산염(NO₃) 고갈 대비 인산염 과다(N:P 불균형)'],
+        en: ['Dead flow zones with decaying organics in the substrate', 'Very low nitrate (NO₃) combined with excess phosphate'],
+        ja: ['水流の淀み（止水域）と底床有機物の腐敗', '硝酸塩不足に対するリン酸塩過多'],
+      },
+      actions: {
+        ko: ['실은 세균(박테리아)입니다! 가는 호스로 청록색 막을 통째로 빨아내고 40% 환수하세요.', '출수구 각도를 조정하거나 수류 모터를 추가해 정체 구간을 없애세요.', '심하면 3일간 완전 암막(빛 차단 + 에어레이션) 후 50% 환수가 매우 효과적입니다.'],
+        en: ['It is actually bacteria! Siphon out every blue-green mat and change 40% water.', 'Eliminate dead spots by re-aiming filter outflow or adding gentle circulation.', 'For severe outbreaks, a 3-day total blackout (with strong aeration) + 50% WC works wonders.'],
+        ja: ['正体は細菌です！細いホースで青緑の膜を丸ごと吸い出し40%換水します。', '排水の向きを変えるか水流ポンプで淀みを解消してください。', 'ひどい場合は3日間の完全遮光（エアレーション強化）＋50%換水が有効です。'],
+      },
+      article: 'article-algae.html',
+      articleLabel: { ko: '남조류 완전 제거 가이드', en: 'Cyanobacteria blackout guide', ja: '藍藻の完全駆除ガイド' },
+    },
   ];
 
   // =========================================================================
@@ -500,6 +580,102 @@
     }
   }
 
+  // =========================================================================
+  // 5. LIVE ACCLIMATION TIMER (Temp + Bag/Drip Step-by-Step Guide)
+  // =========================================================================
+  const ACCLIM_MODES = {
+    general: {
+      name: { ko: '일반 열대어 · 토종어 (~30분)', en: 'General Fish (~30 min)', ja: '一般の熱帯魚・日淡（約30分）' },
+      steps: [
+        { sec: 900, title: { ko: '1단계 · 온도맞댐 (15분)', en: 'Step 1 · Temp Match (15 min)', ja: 'Step 1・温度合わせ（15分）' }, desc: { ko: '어항 조명을 끄고 봉지를 닫은 채 수면에 15분간 띄워 수온을 맞춥니다.', en: 'Turn tank lights off and float the sealed bag for 15 minutes to match temperature.', ja: '照明を消し、袋を閉じたまま水面に15分浮かべて水温を合わせます。' } },
+        { sec: 300, title: { ko: '2단계 · 1차 물맞댐 (5분)', en: 'Step 2 · 1st Water Mix (5 min)', ja: 'Step 2・1回目水合わせ（5分）' }, desc: { ko: '봉지를 열고 어항 물을 종이컵 반 컵(봉지 물의 약 20%) 천천히 부어 5분 기다립니다.', en: 'Open the bag, add ~20% tank water slowly, and wait 5 minutes.', ja: '袋を開け、水槽の水を袋の水の約20%ゆっくり入れて5分待ちます。' } },
+        { sec: 300, title: { ko: '3단계 · 2차 물맞댐 (5분)', en: 'Step 3 · 2nd Water Mix (5 min)', ja: 'Step 3・2回目水合わせ（5分）' }, desc: { ko: '어항 물을 한 번 더 20% 추가하고 호흡·움직임이 안정적인지 관찰합니다.', en: 'Add another 20% tank water and watch for calm breathing and posture.', ja: 'もう一度20%の水槽水を加え、呼吸や動きが落ち着いているか確認します。' } },
+        { sec: 300, title: { ko: '4단계 · 3차 물맞댐 후 입수 (5분)', en: 'Step 4 · Final Mix & Release (5 min)', ja: 'Step 4・最終水合わせ＆導入（5分）' }, desc: { ko: '마지막으로 20% 추가 후 5분 뒤, 봉지 물은 버리고 뜰채로 생물만 조심히 넣으세요.', en: 'Add a final 20%, wait 5 min, then net ONLY the fish into the tank (discard bag water).', ja: '最後に20%足して5分後、袋の水は捨てて網で生体だけをそっと入れます。' } }
+      ]
+    },
+    drip: {
+      name: { ko: '새우 · CRS · 민감 어종 점적 (~60분)', en: 'Shrimp / CRS / Sensitive Drip (~60 min)', ja: 'エビ・CRS・繊細種の点滴法（約60分）' },
+      steps: [
+        { sec: 900, title: { ko: '1단계 · 온도맞댐 (15분)', en: 'Step 1 · Temp Match (15 min)', ja: 'Step 1・温度合わせ（15分）' }, desc: { ko: '조명을 끄고 봉지째 15분 띄워 수온 차이를 없앱니다. (새우는 수온 급변에 매우 약해요)', en: 'Lights off; float the sealed bag for 15 min (shrimp are very sensitive to temp swings).', ja: '消灯し袋ごと15分浮かべ水温を合わせます（エビは急変に弱いです）。' } },
+        { sec: 1350, title: { ko: '2단계 · 점적 전반 (22분 30초)', en: 'Step 2 · Slow Drip Half 1 (22.5 min)', ja: 'Step 2・点滴 前半（22分30秒）' }, desc: { ko: '작은 통에 봉지째 옮긴 뒤, 에어호스+조절밸브로 초당 1~2방울씩 어항 물을 떨어뜨립니다.', en: 'Empty bag into a clean cup/bucket and drip tank water at 1–2 drops/sec via airline tubing.', ja: '容器に移し、エアチューブとコックで1秒1〜2滴ずつ水槽の水を垂らします。' } },
+        { sec: 1350, title: { ko: '3단계 · 점적 후반 · 2배 희석 (22분 30초)', en: 'Step 3 · Slow Drip Half 2 (22.5 min)', ja: 'Step 3・点滴 後半・2倍希釈（22分30秒）' }, desc: { ko: '물이 처음의 2~3배가 될 때까지 천천히 맞춘 뒤, 뜰채로 새우·생물만 옮기고 점적 물은 버리세요.', en: 'Continue until volume doubles/triples, then net ONLY the shrimp/fish into the tank (discard drip water).', ja: '水量が2〜3倍になるまでゆっくり合わせ、網で生体だけを水槽へ移します。' } }
+      ]
+    }
+  };
+  let acclimMode = 'general';
+  let acclimStep = 0;
+  let acclimLeft = ACCLIM_MODES.general.steps[0].sec;
+  let acclimRun = false;
+  let acclimIv = null;
+
+  function acclimStop() {
+    acclimRun = false;
+    if (acclimIv) { clearInterval(acclimIv); acclimIv = null; }
+  }
+  function acclimSetMode(mode) {
+    acclimStop();
+    acclimMode = ACCLIM_MODES[mode] ? mode : 'general';
+    acclimStep = 0;
+    acclimLeft = ACCLIM_MODES[acclimMode].steps[0].sec;
+  }
+  function acclimNextStep() {
+    const steps = ACCLIM_MODES[acclimMode].steps;
+    acclimStop();
+    if (acclimStep < steps.length - 1) {
+      acclimStep++;
+      acclimLeft = steps[acclimStep].sec;
+    } else {
+      acclimLeft = 0;
+      showToast?.(L('🎉 물맞댐 완료! 봉지 물은 버리고 개체만 조심히 넣어 주세요 (24시간 소등·절식 권장)', '🎉 Acclimation complete! Net only the animals in (discard bag water) and keep lights off for 24 h.', '🎉 水合わせ完了！袋の水は捨てて生体だけをそっと入れ、24時間は消灯・絶食が安心です'), 'ok');
+    }
+  }
+  function fmtMmSs(s) {
+    const sec = Math.max(0, Math.floor(s));
+    return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  function updateAcclimDisplay() {
+    const clk = document.getElementById('tlAcclimClock');
+    if (clk) clk.textContent = fmtMmSs(acclimLeft);
+    const bar = document.getElementById('tlAcclimBar');
+    if (bar) {
+      const tot = ACCLIM_MODES[acclimMode].steps[acclimStep].sec || 1;
+      bar.style.width = `${Math.round(((tot - acclimLeft) / tot) * 100)}%`;
+    }
+  }
+  function renderAcclimTab() {
+    const m = ACCLIM_MODES[acclimMode];
+    const cur = m.steps[acclimStep];
+    const tot = cur.sec || 1;
+    const pct = Math.round(((tot - acclimLeft) / tot) * 100);
+    const href = `${pagePrefix()}article-acclimation.html`;
+    return `<div class="tl-sym-chips">
+        ${Object.entries(ACCLIM_MODES).map(([k, v]) => `<button type="button" class="tl-chip ${k === acclimMode ? 'on' : ''}" data-acclim-mode="${k}">${esc(loc(v.name))}</button>`).join('')}
+      </div>
+      <div class="tl-box acclim-card" style="margin-top:10px;">
+        <div class="acclim-step-lbl">${esc(loc(cur.title))}</div>
+        <div id="tlAcclimClock" class="acclim-clock">${fmtMmSs(acclimLeft)}</div>
+        <div class="acclim-track"><i id="tlAcclimBar" style="width:${pct}%"></i></div>
+        <p class="acclim-desc">${esc(loc(cur.desc))}</p>
+        <div class="acclim-acts">
+          <button type="button" class="btn btn-sm btn-teal" data-acclim-act="toggle">${acclimRun ? `⏸ ${L('일시정지', 'Pause', '一時停止')}` : `▶ ${L('타이머 시작', 'Start timer', 'タイマー開始')}`}</button>
+          <button type="button" class="btn btn-sm" data-acclim-act="next">${acclimStep < m.steps.length - 1 ? `⏭ ${L('다음 단계', 'Next step', '次のステップ')}` : `✅ ${L('입수 완료', 'Finish', '完了')}`}</button>
+          <button type="button" class="btn btn-sm" data-acclim-act="reset">↺ ${L('처음부터', 'Reset', 'リセット')}</button>
+        </div>
+      </div>
+      <div class="acclim-steps">
+        ${m.steps.map((st, idx) => `<button type="button" class="acclim-st ${idx === acclimStep ? 'cur' : (idx < acclimStep ? 'done' : '')}" data-acclim-jump="${idx}"><span>${idx < acclimStep ? '✅' : (idx === acclimStep ? '👉' : '○')}</span><b>${esc(loc(st.title))}</b></button>`).join('')}
+      </div>
+      <div class="tl-box tl-warn" style="margin-top:8px;">
+        <b>⚠️ ${L('입수 황금 규칙 3가지', '3 Golden Rules on Arrival', '導入時の3つの鉄則')}</b>
+        <ul class="tl-ul">
+          <li>${L('매장 봉지 물에는 약품·기생충·고농도 암모니아가 섞여 있을 수 있으니 절대 어항에 붓지 마세요.', 'Never pour store bag water into your tank — it may carry meds, parasites, or ammonia.', 'ショップの袋の水は病気やアンモニアの持ち込み防止のため絶対に水槽へ入れないでください。')}</li>
+          <li>${L('입수 직후 12~24시간은 조명을 끄고 먹이를 주지 않아야 스트레스가 확 줄어듭니다.', 'Keep lights off and skip feeding for 12–24 hours after release to cut stress.', '導入後12〜24時間は消灯・絶食するとストレスが大きく減ります。')}</li>
+          <li>${L('새우·CRS·오토싱·안시는 반드시 점적 물맞댐(45~60분)을 권장합니다.', 'Always drip-acclimate shrimp, CRS, Otocinclus, and plecos slowly (45–60 min).', 'エビ・CRS・オトシンクルスは点滴法（45〜60分）を強くおすすめします。')}</li>
+        </ul>
+        <p style="margin:8px 0 0;"><a class="btn btn-sm btn-teal" href="${href}" target="_blank" rel="noopener">📖 ${L('물맞댐 상세 가이드 보기 ›', 'Read full acclimation guide ›', '水合わせ完全ガイド ›')}</a></p>
+      </div>`;
+  }
+
   function renderSymptomTab() {
     const cur = SYMPTOMS.find(s => s.id === activeSym) || SYMPTOMS[0];
     const href = `${pagePrefix()}${cur.article}`;
@@ -517,12 +693,13 @@
   function renderToolsModal() {
     const m = document.getElementById('toolsModal');
     if (!m) return;
-    document.getElementById('txtToolsTitle').textContent = L('🧰 실전 물생활 계산기 · 합사 추천 · 응급 진단', '🧰 Fishkeeper Toolkit · Tankmates · Calculators', '🧰 アクアリウム計算機・混泳おすすめ・緊急診断');
+    document.getElementById('txtToolsTitle').textContent = L('🧰 실전 물생활 계산기 · 합사 추천 · 물맞댐 · 응급 진단', '🧰 Fishkeeper Toolkit · Tankmates · Acclimation · Guides', '🧰 アクアリウム計算機・混泳・水合わせ・緊急診断');
     const tabs = [
       ['recommend', `🐟 ${L('합사 추천', 'Tankmates', '混泳おすすめ')}`],
       ['weight', `⚖️ ${L('총 무게·하중', 'Weight & load', '総重量・耐荷重')}`],
       ['calc', `💊 ${L('소금욕·수온·TDS', 'Salt · Temp · TDS', '塩浴・水温・TDS')}`],
-      ['symptom', `🩺 ${L('응급 진단', 'Troubleshoot', '緊急診断')}`],
+      ['acclimate', `⏱️ ${L('물맞댐 타이머', 'Acclimate', '水合わせ')}`],
+      ['symptom', `🩺 ${L('응급·이끼 진단', 'Troubleshoot', '緊急・コケ診断')}`],
     ];
     document.getElementById('toolsTabs').innerHTML = tabs.map(([id, lbl]) =>
       `<button type="button" class="tl-tab ${id === activeTab ? 'on' : ''}" data-tools-tab="${id}">${lbl}</button>`
@@ -531,12 +708,13 @@
     if (activeTab === 'recommend') body.innerHTML = renderRecommendTab();
     else if (activeTab === 'weight') body.innerHTML = renderWeightTab();
     else if (activeTab === 'calc') { body.innerHTML = renderCalcTab(); updateCalcOutputs(); }
+    else if (activeTab === 'acclimate') body.innerHTML = renderAcclimTab();
     else body.innerHTML = renderSymptomTab();
     document.getElementById('toolsActions').innerHTML = `<button type="button" class="btn btn-sm" data-tools-close="1">${L('닫기', 'Close', '閉じる')}</button>`;
   }
 
   function openToolsModal(tab) {
-    if (tab && ['recommend', 'weight', 'calc', 'symptom'].includes(tab)) activeTab = tab;
+    if (tab && ['recommend', 'weight', 'calc', 'acclimate', 'symptom'].includes(tab)) activeTab = tab;
     renderToolsModal();
     document.getElementById('toolsModal')?.classList.add('open');
     window.sjTrack?.('tools_open', { tab: activeTab });
@@ -553,11 +731,42 @@
     const m = document.getElementById('toolsModal');
     if (!m) return;
     m.addEventListener('click', (e) => {
-      if (e.target === m || e.target.closest('[data-tools-close]')) { m.classList.remove('open'); return; }
+      if (e.target === m || e.target.closest('[data-tools-close]')) { acclimStop(); m.classList.remove('open'); return; }
       const tabBtn = e.target.closest('[data-tools-tab]');
-      if (tabBtn) { activeTab = tabBtn.dataset.toolsTab; renderToolsModal(); return; }
+      if (tabBtn) { if (tabBtn.dataset.toolsTab !== 'acclimate') acclimStop(); activeTab = tabBtn.dataset.toolsTab; renderToolsModal(); return; }
       const symBtn = e.target.closest('[data-tool-sym]');
       if (symBtn) { activeSym = symBtn.dataset.toolSym; renderToolsModal(); return; }
+      const am = e.target.closest('[data-acclim-mode]');
+      if (am) { acclimSetMode(am.dataset.acclimMode); renderToolsModal(); return; }
+      const aj = e.target.closest('[data-acclim-jump]');
+      if (aj) {
+        const idx = Number(aj.dataset.acclimJump);
+        const steps = ACCLIM_MODES[acclimMode].steps;
+        if (idx >= 0 && idx < steps.length) { acclimStop(); acclimStep = idx; acclimLeft = steps[idx].sec; renderToolsModal(); }
+        return;
+      }
+      const aa = e.target.closest('[data-acclim-act]');
+      if (aa) {
+        const act = aa.dataset.acclimAct;
+        if (act === 'reset') { acclimSetMode(acclimMode); renderToolsModal(); return; }
+        if (act === 'next') { acclimNextStep(); renderToolsModal(); return; }
+        if (act === 'toggle') {
+          if (acclimRun) { acclimStop(); renderToolsModal(); return; }
+          if (acclimLeft <= 0) acclimLeft = ACCLIM_MODES[acclimMode].steps[acclimStep].sec;
+          acclimRun = true;
+          acclimIv = setInterval(() => {
+            acclimLeft = Math.max(0, acclimLeft - 1);
+            updateAcclimDisplay();
+            if (acclimLeft <= 0) {
+              acclimStop();
+              showToast?.(L('🔔 현재 물맞댐 단계 시간이 끝났어요! 다음 단계로 넘어가세요.', '🔔 Step timer finished! Move on to the next step.', '🔔 このステップのタイマー終了！次へ進みましょう。'), 'ok');
+              renderToolsModal();
+            }
+          }, 1000);
+          renderToolsModal();
+          return;
+        }
+      }
       const addBtn = e.target.closest('[data-tool-add-fish]');
       if (addBtn) {
         const sid = addBtn.dataset.toolAddFish, n = Math.max(1, Number(addBtn.dataset.toolAddN) || 1);
