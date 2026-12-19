@@ -593,10 +593,14 @@
   const REAL_SWORD = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sword_real.png'], hScale: 1.0, sway: 0.022, sink: 0.03 };
   const REAL_SAG = { kind: 'rosette', count: 2, urls: ['img/sprite/pl_sagittaria_real.png'], hScale: 0.88, sway: 0.03, sink: 0.03 };
   const REAL_CARPET = { kind: 'carpet', urls: ['img/sprite/pl_montecarlo_real.png'], hScale: 0.72 };
+  const REAL_PELLIA = { kind: 'mound', urls: ['img/sprite/pl_pellia_real.png'] };
   const REAL_PLANTS = {
     pl_moss: REAL_MOSS,
     pl_christmas_moss: REAL_MOSS,
     pl_weeping_moss: REAL_MOSS,
+    pl_riccia: { kind: 'mound', urls: ['img/sprite/pl_riccia_real.png'] },
+    pl_pellia: REAL_PELLIA,
+    pl_subwassertang: REAL_PELLIA,
     pl_hornwort: { kind: 'stem', urls: ['img/sprite/pl_hornwort_a_real.webp', 'img/sprite/pl_hornwort_b_real.webp'] },
     pl_salvinia: { kind: 'float', urls: ['img/sprite/pl_salvinia_real.webp'], pad: 0.2 },
     pl_frogbit: { kind: 'float', urls: ['img/sprite/pl_frogbit_real.png'], pad: 0.16 },
@@ -620,12 +624,16 @@
     pl_rotala_rotundifolia: REAL_ROTALA,
     pl_monte: REAL_CARPET,
     pl_cuba: { ...REAL_CARPET, hScale: 0.66 },
-    pl_glosso: { ...REAL_CARPET, hScale: 0.68 }
+    pl_glosso: { ...REAL_CARPET, hScale: 0.68 },
+    pl_hairgrass: { kind: 'carpet', urls: ['img/sprite/pl_hairgrass_real.png'], hScale: 0.92 },
+    pl_hydrocotyle_trip: { kind: 'carpet', urls: ['img/sprite/pl_hydrocotyle_real.png'], hScale: 0.92 },
+    pl_staurogyne: { kind: 'rosette', count: 2, urls: ['img/sprite/pl_staurogyne_real.png'], hScale: 0.92, sway: 0.02, sink: 0.02 }
   };
   const REAL_HARD = { dc_moss_ball: 'img/sprite/dc_moss_ball_real.webp' };
   const REAL_SUB = {
     black_sand: 'img/sprite/sub_black_sand_real.webp',
     river_sand: 'img/sprite/sub_river_sand_real.png',
+    akadama: 'img/sprite/sub_akadama_real.png',
     aqua_soil: 'img/sprite/sub_aqua_soil_real.png',
     adsorp_soil: 'img/sprite/sub_aqua_soil_real.png'
   };
@@ -808,8 +816,8 @@
         const pill = document.createElement('div');
         pill.id = 'devRealBadge';
         pill.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:9990;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(15,23,42,.92);color:#e0f2fe;border:1px solid rgba(56,189,248,.55);font:700 12px/1.2 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(6px)';
-        const pCnt = Object.keys(REAL_PLANTS).length, sCnt = Object.keys(REAL_SUB).length;
-        pill.innerHTML = `<span>🧪 DEV 실사 (${L(`수초 ${pCnt} · 바닥재 ${sCnt}`, `${pCnt} plants · ${sCnt} substrates`, `水草${pCnt}・底床${sCnt}`)})</span><button type="button" style="border:1px solid rgba(148,163,184,.5);background:transparent;color:#fca5a5;border-radius:999px;padding:3px 8px;font:inherit;cursor:pointer">${L('끄기', 'Off', 'オフ')}</button>`;
+        const pCnt = Object.keys(REAL_PLANTS).length, sCnt = Object.keys(REAL_SUB).length, hCnt = Object.keys(REAL_HARD).length;
+        pill.innerHTML = `<span>🧪 DEV 실사 (${L(`수초 ${pCnt}/81 · 바닥재 ${sCnt}/7 · 하드 ${hCnt}/39`, `${pCnt}/81 plants · ${sCnt}/7 sub · ${hCnt}/39 hard`, `水草${pCnt}/81・底床${sCnt}/7・石流木${hCnt}/39`)})</span><button type="button" style="border:1px solid rgba(148,163,184,.5);background:transparent;color:#fca5a5;border-radius:999px;padding:3px 8px;font:inherit;cursor:pointer">${L('끄기', 'Off', 'オフ')}</button>`;
         pill.querySelector('button').addEventListener('click', () => {
           try { localStorage.removeItem('aq_real_dev'); } catch (_) {}
           const u = new URL(location.href); u.searchParams.delete('real'); location.href = u.toString();
@@ -4627,8 +4635,24 @@
     ctx.save();
     const rnd = seededRandom(`${id}|${seed}`);
     LIMB_UNIT = w;
-    if (id.startsWith('tt_') && !WOOD_ART[id]) { drawTurtleHardscape(ctx, id, w, h, rnd); ctx.restore(); return; }   // (a turtle piece with a picture uses the picture)
     const base = h * 0.45;
+    if (!SHAPE_PASS && REAL_FX && REAL_HARD[id] && id !== 'dc_moss_ball') {
+      const rh = typeof REAL_HARD[id] === 'string' ? { url: REAL_HARD[id] } : REAL_HARD[id];
+      const im = realImg(rh.url);
+      if (im) {
+        const asp = im.naturalWidth / im.naturalHeight;
+        let dw = Math.min(w * (rh.wScale ?? 1.0), h * (rh.hScale ?? 0.96) * asp);
+        let dh = dw / asp;
+        if (rh.flip && rnd() < 0.5) ctx.scale(-1, 1);
+        if (rh.shadow !== false) contactShadow(ctx, w, h);
+        ctx.imageSmoothingQuality = 'high';
+        const y0 = rh.float ? -dh / 2 : (base + h * (rh.sink ?? 0.02) - dh);
+        ctx.drawImage(im, -dw / 2, y0, dw, dh);
+        ctx.restore();
+        return;
+      }
+    }
+    if (id.startsWith('tt_') && !WOOD_ART[id]) { drawTurtleHardscape(ctx, id, w, h, rnd); ctx.restore(); return; }   // (a turtle piece with a picture uses the picture)
     const detail = w >= 30;
     const WA = WOOD_ART[id];
     if (WA) {   // as large as fits the piece's box, standing on its base

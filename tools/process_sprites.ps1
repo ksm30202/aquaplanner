@@ -38,7 +38,10 @@ public static class SpriteProcessor {
         int mn = Math.Min(r, Math.Min(g2, b));
         int lum = (r * 30 + g2 * 59 + b * 11) / 100;
         // Pure/near-white low-saturation studio background
-        return lum >= 224 && (mx - mn) <= 32;
+        if (lum >= 224 && (mx - mn) <= 32) return true;
+        // Neutral light-gray floor contact shadow on studio backdrop along lower edge of plants
+        if (mode == "plant" && y >= (int)(H * 0.68) && lum >= 184 && (mx - mn) <= 26) return true;
+        return false;
       };
 
       // BFS flood-fill from borders (all 4 sides for plants; top edge only for substrate strips)
