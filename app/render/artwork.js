@@ -844,7 +844,13 @@
     if (ims.some(im => !im)) return false;
     if (P.tied) realImg(P.tied);   // start loading the tied-on look too
     const rnd = seededRandom(`${id}|${seed}|real`), base = h * 0.46, H = h * 0.92;
-    const flow = SJ.PLANT_FLOW.s, bias = SJ.PLANT_FLOW.bias;
+    const flow = SJ.PLANT_FLOW.s, bias = SJ.PLANT_FLOW.bias, flex = Math.min(1.4, SJ.PLANT_FLOW.flex ?? 1);
+    // dual-harmonic organic underwater current wave (primary sweeping flow + crisp leaf-tip flutter)
+    const wave = (yFrac, amp, spd, ph0) => {
+      const p1 = Math.sin(time * (spd + flow * 1.15) + ph0 - yFrac * 1.9);
+      const p2 = Math.sin(time * (spd * 2.05 + flow * 1.65) + ph0 * 1.7 - yFrac * 3.5);
+      return amp * (1 + 1.65 * flow) * (0.78 * p1 + 0.22 * p2);
+    };
     const rows = (im, dx0, dy0, dw, dh, N, off) => {   // off(f) → sideways shift of the row at height fraction f (0 top … 1 bottom)
       const IW = im.naturalWidth, IH = im.naturalHeight;
       for (let i = 0; i < N; i++) {
@@ -866,7 +872,7 @@
         const flipS = rnd() < 0.5;
         const tr = surfTrail(rnd, x, H, w);
         if (tr) {   // grown past the water line: up to the surface, over, and spreading along it (the photo follows the bend)
-          const P2 = trailPath(x, base, tr, (f, hv) => ({ x: x + Math.sin(time * (1.1 + flow) + ph + f * 2.2) * f * f * w * 0.05, y: base - f * hv }), time, i);
+          const P2 = trailPath(x, base, tr, (f, hv) => ({ x: x + Math.sin(time * (1.45 + flow) + ph + f * 2.5) * f * f * w * 0.09, y: base - f * hv }), time, i);
           const Lt = P2[P2.length - 1].s, IW = im.naturalWidth, IH = im.naturalHeight, M = Math.max(40, Math.round(Lt / 2.5));
           // photo rows along the path at the photo's own scale: the root part, then the middle of the stem repeated, and the tip at the far end
           const tw = ww, natH = Math.min(hh, tw / Math.max(0.15, imgAsp * 0.82)), vBase = Math.max(0.85, 1 - sinkF), rootL = natH * 0.58, tipL = natH * 0.4, band = natH * 0.36;
@@ -893,8 +899,8 @@
         const tierH = Math.min(hh, ww / Math.max(0.12, minAsp));
         const swayFn = (yTop, th) => (f) => {
           const yFrac = Math.max(0, Math.min(1, (base - (yTop + f * th)) / Math.max(1, hh)));
-          const up = Math.pow(yFrac, 1.6);
-          return up * hh * (0.05 * (1 + 2 * flow) * Math.sin(time * (1.1 + flow) + ph - yFrac * 1.3) + bias * 0.5);
+          const up = Math.pow(yFrac, 1.45);
+          return up * hh * (wave(yFrac, 0.088 * flex, 1.45, ph) + bias * 0.62);
         };
         if (hh > tierH * 1.12 && imgAsp >= 0.36) {
           const topY = base - hh + sinkY;
@@ -943,24 +949,25 @@
         const span = Math.min(w * 1.04, Math.max(w * 0.72, (A.hi - A.lo) * 1.06));
         const cx = Math.max(A.lo, Math.min(A.hi, 0));
         const th = Math.min(H * 1.02, span / asp * (P.tied ? 1.12 : 1.0)), N = 28, IW = tim.naturalWidth, IH = tim.naturalHeight;
-        const sw = Math.sin(time * 1.3 + ph) * th * 0.03 * (1 + 2 * flow);
+        const swCol = (u) => th * (0.055 * (1 + 1.8 * flow) * Math.sin(time * (1.55 + flow) + ph + u * 4.5) + bias * 0.14);
+        const liftCol = (u) => th * 0.022 * (1 + flow) * Math.sin(time * (1.85 + flow) + ph + u * 5.2);
         const col = (fn) => { for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N, x0 = cx - span / 2 + u0 * span, x1 = cx - span / 2 + u1 * span; fn(u0, u1, x0, x1, base - 1 + surfAt((x0 + x1) / 2)); } };
         if (P.tied) {   // draping mosses: a thin shaded fringe hangs just below the wood
           ctx.save(); ctx.globalAlpha = 0.82;
-          col((u0, u1, x0, x1, y) => { ctx.save(); ctx.translate(0, y + th * 0.06); ctx.scale(1, -1); ctx.drawImage(tim, u0 * IW, 0, (u1 - u0) * IW + 0.5, IH, x0 - sw * 0.5, -th * 0.32, x1 - x0 + 0.6, th * 0.32); ctx.restore(); });
+          col((u0, u1, x0, x1, y) => { const sw = swCol(u0); ctx.save(); ctx.translate(0, y + th * 0.06); ctx.scale(1, -1); ctx.drawImage(tim, u0 * IW, 0, (u1 - u0) * IW + 0.5, IH, x0 - sw * 0.75, -th * 0.32 + liftCol(u0), x1 - x0 + 0.6, th * 0.32); ctx.restore(); });
           ctx.restore();
         }
         const tuck = P.tied ? 0.28 : 0.1;
-        col((u0, u1, x0, x1, y) => ctx.drawImage(tim, u0 * IW, 0, (u1 - u0) * IW + 0.5, IH, x0 + sw, y + th * tuck - th, x1 - x0 + 0.6, th));
+        col((u0, u1, x0, x1, y) => ctx.drawImage(tim, u0 * IW, 0, (u1 - u0) * IW + 0.5, IH, x0 + swCol(u0), y + th * tuck - th + liftCol(u0), x1 - x0 + 0.6, th));
         return true;
       }
       if (dh < H * 0.68) {   // tall bushy mounds (e.g. pearlweed, upright moss): layer a soft rear crown tier
         const lift = Math.min(dh * 0.58, H * 0.88 - dh);
         ctx.save(); ctx.globalAlpha = 0.92; ctx.scale(-1, 1);
-        rows(im, -dw * 0.46, base - dh * 0.96 - lift, dw * 0.92, dh * 0.98, 16, (f) => Math.pow(1 - f, 2) * dh * (0.05 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph + 1) + bias * 0.35));
+        rows(im, -dw * 0.46, base - dh * 0.96 - lift, dw * 0.92, dh * 0.98, 16, (f) => Math.pow(1 - f, 1.55) * dh * (wave(1 - f, 0.082 * flex, 1.4, ph + 1) + bias * 0.42));
         ctx.restore();
       }
-      rows(im, -dw / 2, base - dh * 0.96, dw, dh, 16, (f) => Math.pow(1 - f, 2) * dh * (0.05 * (1 + 2 * flow) * Math.sin(time * 1.3 + ph) + bias * 0.35));
+      rows(im, -dw / 2, base - dh * 0.96, dw, dh, 16, (f) => Math.pow(1 - f, 1.55) * dh * (wave(1 - f, 0.082 * flex, 1.4, ph) + bias * 0.42));
     } else if (P.kind === 'rosette') {
       const im = ims[0], rt = P.rootTrim || null;
       const srcHFrac = rt ? rt.ySide : 1;
@@ -1033,15 +1040,17 @@
         }
         const IW = im.naturalWidth, IH = im.naturalHeight * srcHFrac, N = 24;
         const fadeStart = rt ? Math.max(0.75, 1 - (rt.fade || 0.08)) : 1;
+        const rosAmp = Math.max(0.044, (P.sway ?? 0.028) * 2.2) * flex;
         for (let k = 0; k < N; k++) {
           const a = k / N, b = (k + 1) / N, mid = (a + b) / 2;
-          const up = Math.pow(1 - mid, 1.8);
-          const shift = up * hh * ((P.sway ?? 0.028) * (1 + 2 * flow) * Math.sin(time * (1.0 + flow * 0.8) + ph - (1 - mid) * 1.1) + bias * 0.32);
+          const up = Math.pow(1 - mid, 1.45);
+          const shift = up * hh * (wave(1 - mid, rosAmp, 1.35, ph) + bias * 0.42);
+          const arcDrop = Math.abs(shift) * 0.07;
           if (rt && mid > fadeStart) {
             const tFade = (mid - fadeStart) / Math.max(0.01, 1 - fadeStart);
             ctx.globalAlpha = Math.max(0.18, 1 - tFade * 0.72);
           }
-          ctx.drawImage(im, 0, a * IH, IW, (b - a) * IH + 0.5, -ww / 2 + shift, -hh + a * hh, ww, (b - a) * hh + 0.6);
+          ctx.drawImage(im, 0, a * IH, IW, (b - a) * IH + 0.5, -ww / 2 + shift, -hh + a * hh + arcDrop, ww, (b - a) * hh + 0.6);
         }
         ctx.restore();
       }
@@ -1054,7 +1063,7 @@
         ctx.save();
         if (alpha < 1) ctx.globalAlpha = alpha;
         if (flip) { ctx.translate(ox, 0); ctx.scale(-1, 1); ctx.translate(-ox, 0); }
-        rows(im, ox - sw / 2, yBottom - sh, sw, sh, 14, (f) => Math.pow(1 - f, 2) * sh * (0.03 * (1 + 2 * flow) * Math.sin(time * 1.2 + ph) + bias * 0.22));
+        rows(im, ox - sw / 2, yBottom - sh, sw, sh, 14, (f) => Math.pow(1 - f, 1.5) * sh * (wave(1 - f, 0.085 * flex, 1.55, ph) + bias * 0.30));
         ctx.restore();
       };
       if (dh1 < targetH * 0.78) {
@@ -1071,8 +1080,10 @@
       let dw = w * 1.06, dh = dw / asp;
       const maxDh = Math.max(h * 1.42, 26);
       if (dh > maxDh) { dh = maxDh; dw = dh * asp; }
-      const top = -h * 0.2 - dh * (P.pad ?? 0.16) + Math.sin(time * 1.2 + ph) * dh * 0.012;
-      rows(im, -dw / 2, top, dw, dh, 24, (f) => { const r = Math.max(0, (f - 0.3) / 0.7); return r * dw * (0.03 * Math.sin(time * 0.9 + ph + f * 2) + bias * 0.12); });
+      const bob = Math.sin(time * 1.55 + ph) * Math.max(1.8, dh * 0.036) + Math.sin(time * 2.9 + ph * 1.3) * Math.max(0.6, dh * 0.012);
+      const drift = Math.sin(time * 0.9 + ph * 0.7) * dw * (0.032 + 0.04 * flow);
+      const top = -h * 0.2 - dh * (P.pad ?? 0.16) + bob;
+      rows(im, -dw / 2 + drift, top, dw, dh, 24, (f) => { const r = Math.max(0, (f - 0.25) / 0.75); return r * dw * (wave(r, 0.095, 1.35, ph) + bias * 0.30); });
     }
     return true;
   }
@@ -1123,10 +1134,30 @@
       if (!IW || !IH) return;
       const dw = w, dh = w * (IH / IW);
       const x0 = -dw * (cfg.ox ?? 0.50), y0 = -dh * (cfg.oy ?? 0.50);
+      const fold = sick ? Math.min(1, 0.35 + (sick.sev || 0)) : 0, am = 1 - 0.72 * fold;
+      const N = 20, uTail = 0.42;
+      const kx = 1 - 0.22 * am * (0.5 + 0.5 * Math.sin(ph)) - 0.08 * fold;
+      const hingeX = x0 + uTail * dw;
+      const xAt = (u) => (u < uTail ? hingeX - (hingeX - (x0 + u * dw)) * kx : x0 + u * dw);
+      const headRecoil = 0.018 * am * dh * Math.sin(ph + 1.1);
       g.save();
       g.imageSmoothingQuality = 'high';
       if (sick) g.globalAlpha *= Math.max(0.65, 1 - 0.3 * (sick.sev || 0.5));
-      g.drawImage(im, 0, 0, IW, IH, x0, y0, dw, dh);
+      for (let i = 0; i < N; i++) {
+        const ua = i / N, ub = (i + 1) / N, uc = (ua + ub) / 2;
+        const dx0 = xAt(ua), dx1 = xAt(ub);
+        const tTail = uc < uTail ? (uTail - uc) / uTail : 0;
+        const tBody = Math.max(0, Math.min(1, (0.82 - uc) / 0.82));
+        const dy = tTail > 0
+          ? 0.095 * am * dh * Math.pow(tTail, 1.35) * Math.sin(ph - 2.6 * tTail) + 0.022 * am * dh * Math.sin(ph - 1.4 * tBody)
+          : 0.024 * am * dh * Math.pow(tBody, 1.4) * Math.sin(ph - 1.5 * tBody) + headRecoil * (1 - tBody);
+        const sy = tTail > 0
+          ? (1 - 0.24 * fold * tTail + 0.11 * am * tTail * Math.sin(ph + 0.85))
+          : (1 + 0.028 * am * Math.sin(ph - uc * 2.2) * (uc > 0.78 ? 0.35 : 1));
+        const rh = dh * sy;
+        const ry = y0 + (dh - rh) * 0.5 + dy;
+        g.drawImage(im, ua * IW, 0, (ub - ua) * IW + 0.6, IH, dx0, ry, (dx1 - dx0) + 0.45, rh);
+      }
       g.restore();
       return;
     }
@@ -1208,7 +1239,8 @@
     SWIM.idle = Math.max(0, 1 - (ent._sn || 0) * 2) > 0.5 ? 1 : 0;   // two looks: hovering (fins up, pectorals rowing) and cruising (fins laid back)
     const spr = swimSprite(lookSp, len, S, frame, ent, sick);
     const OW = spr.width, OH = spr.height, w = OW / S, h = OH / S;
-    const act = 0.3 + 0.7 * Math.min(1.4, ent._sn || 0);          // faster = bigger swings
+    const isSingleReal = !!(REAL_FX && REAL_SPRITES[lookSp.id]?.m?.single);
+    const act = (isSingleReal ? 0.48 : 0.3) + (isSingleReal ? 0.72 : 0.7) * Math.min(1.4, ent._sn || 0);   // faster = bigger swings
     const amp = st.amp * len * act;
     const bend = ent._bend || 0;                                     // C-shape while turning
     const N = Math.max(6, Math.min(28, Math.round(OW / 4)));
@@ -1216,7 +1248,7 @@
     // a fish beats its tail sideways — towards and away from the viewer. From the side that shows as the back of the body
     // shortening and lengthening (each strip is drawn narrower the more it is turned), with only a slight rise and fall.
     // The stiff front (not turned at all) goes down as one piece.
-    const LAT = 7.0, VERT = st.vert ?? 0.3, kk = Math.PI * 2 * st.k, den = 1 - st.start;
+    const LAT = 7.0, VERT = isSingleReal ? Math.max(st.vert ?? 0.3, 0.44) : (st.vert ?? 0.3), kk = Math.PI * 2 * st.k, den = 1 - st.start;
     // neighbouring strips that are turned about as much and sit at the same height go down as one piece
     let xr = w / 2, r1 = -1, r0 = 0, rW = 0, rQ = 0, rC = 0;
     const put = () => { if (r1 >= 0) { ctx.drawImage(spr, r0, 0, r1 - r0, OH, xr - rW - 0.35 / S, -h / 2 + rQ, rW + 0.35 / S, h); xr -= rW; r1 = -1; } };
@@ -1242,9 +1274,98 @@
         const IW = rim.im.naturalWidth, IH = rim.im.naturalHeight;
         const sc = Math.min((w * (rim.cfg.scale ?? 1.08)) / IW, (h * 0.94) / IH);
         const dw = IW * sc, dh = IH * sc;
+        const shape = sp.shape || 'tetra';
         ctx.save();
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(rim.im, 0, 0, IW, IH, -dw / 2, -dh / 2, dw, dh);
+        if (phase) {
+          if (shape === 'turtle') {
+            // underwater glide bob + pitch; upper carapace stays firm while lower webbed limbs row smoothly
+            const bob = Math.sin(phase * 1.1) * dh * 0.045;
+            ctx.translate(0, bob);
+            ctx.rotate(Math.sin(phase * 0.9) * 0.045);
+            const splitV = 0.56;
+            ctx.drawImage(rim.im, 0, 0, IW, IH * splitV, -dw / 2, -dh / 2, dw, dh * splitV + 0.6);
+            const R = 8;
+            for (let k = 0; k < R; k++) {
+              const va = splitV + (1 - splitV) * (k / R), vb = splitV + (1 - splitV) * ((k + 1) / R), vf = (k + 0.5) / R;
+              const strokeX = Math.sin(phase * 1.6 - vf * 1.4) * dw * 0.075 * vf;
+              const strokeY = Math.cos(phase * 1.6 - vf * 1.2) * dh * 0.025 * vf;
+              ctx.drawImage(rim.im, 0, va * IH, IW, (vb - va) * IH + 0.6, -dw / 2 + strokeX, -dh / 2 + va * dh + strokeY, dw, (vb - va) * dh + 0.6);
+            }
+          } else if (shape === 'stingray') {
+            // mesmerizing traveling pectoral disc wave from nose to whip tail
+            const M = 18;
+            for (let i = 0; i < M; i++) {
+              const ua = i / M, ub = (i + 1) / M, uc = (ua + ub) / 2;
+              const tBack = 1 - uc;
+              const dy = Math.sin(phase * 2.1 - tBack * 5.2) * dh * (0.07 + 0.07 * tBack);
+              const sy = 1 + 0.07 * Math.cos(phase * 2.1 - tBack * 4.2);
+              const rh = dh * sy;
+              ctx.drawImage(rim.im, ua * IW, 0, (ub - ua) * IW + 0.6, IH, -dw / 2 + ua * dw, -rh / 2 + dy, (ub - ua) * dw + 0.5, rh);
+            }
+          } else if (shape === 'axolotl') {
+            // salamander tail wave + delicate external gill flutter near the head
+            const M = 18;
+            for (let i = 0; i < M; i++) {
+              const ua = i / M, ub = (i + 1) / M, uc = (ua + ub) / 2;
+              const tTail = uc < 0.50 ? (0.50 - uc) / 0.50 : 0;
+              const isGill = uc > 0.64 && uc < 0.84;
+              const dy = tTail > 0 ? Math.sin(phase * 1.85 - tTail * 3.1) * dh * 0.14 * Math.pow(tTail, 1.3) : 0;
+              const sy = isGill ? (1 + 0.055 * Math.sin(phase * 2.8)) : (1 + 0.03 * tTail * Math.sin(phase * 1.85));
+              const rh = dh * sy;
+              ctx.drawImage(rim.im, ua * IW, 0, (ub - ua) * IW + 0.6, IH, -dw / 2 + ua * dw, -rh / 2 + dy, (ub - ua) * dw + 0.5, rh);
+            }
+          } else if (shape === 'shrimp' || shape === 'crayfish') {
+            // foraging bob + tail fan flutter + delicate front antennae quiver
+            ctx.translate(0, Math.sin(phase * 1.5) * dh * 0.035);
+            ctx.rotate(Math.sin(phase * 1.2) * 0.035);
+            const M = 14;
+            for (let i = 0; i < M; i++) {
+              const ua = i / M, ub = (i + 1) / M, uc = (ua + ub) / 2;
+              let dy = 0, sy = 1;
+              if (uc > 0.72) {
+                const ta = (uc - 0.72) / 0.28;
+                dy = Math.sin(phase * 3.8 + ta * 3.2) * dh * 0.055 * ta;
+              } else if (uc < 0.30) {
+                const tt = (0.30 - uc) / 0.30;
+                dy = Math.sin(phase * 2.3 - tt * 2.4) * dh * 0.065 * tt;
+              } else {
+                sy = 1 + 0.03 * Math.sin(phase * 3.2 + uc * 8);
+              }
+              const rh = dh * sy;
+              ctx.drawImage(rim.im, ua * IW, 0, (ub - ua) * IW + 0.6, IH, -dw / 2 + ua * dw, -rh / 2 + dy, (ub - ua) * dw + 0.5, rh);
+            }
+          } else if (shape === 'snail') {
+            if (sp.id === 'sh_kr_mussel') {
+              const p = 1 + 0.012 * Math.sin(phase * 0.9);
+              ctx.scale(p, 2 - p);
+              ctx.drawImage(rim.im, 0, 0, IW, IH, -dw / 2, -dh / 2, dw, dh);
+            } else {
+              // subtle foot-glide stretch + front tentacle sway
+              const stretch = 1 + 0.028 * Math.sin(phase * 1.35);
+              ctx.scale(stretch, 1 / Math.sqrt(stretch));
+              const M = 10;
+              for (let i = 0; i < M; i++) {
+                const ua = i / M, ub = (i + 1) / M, uc = (ua + ub) / 2;
+                const dy = uc > 0.74 ? Math.sin(phase * 2.4 + uc * 5) * dh * 0.04 * ((uc - 0.74) / 0.26) : 0;
+                ctx.drawImage(rim.im, ua * IW, 0, (ub - ua) * IW + 0.6, IH, -dw / 2 + ua * dw, -dh / 2 + dy, (ub - ua) * dw + 0.5, dh);
+              }
+            }
+          } else if (shape === 'eel') {
+            // full-body serpentine S-wave undulation for kuhli loach / eels
+            const M = 20;
+            for (let i = 0; i < M; i++) {
+              const ua = i / M, ub = (i + 1) / M, uc = (ua + ub) / 2;
+              const tBack = 1 - uc;
+              const dy = Math.sin(phase * 2.2 - tBack * 6.5) * dh * (0.08 + 0.34 * Math.pow(tBack, 1.2));
+              ctx.drawImage(rim.im, ua * IW, 0, (ub - ua) * IW + 0.6, IH, -dw / 2 + ua * dw, -dh / 2 + dy, (ub - ua) * dw + 0.5, dh);
+            }
+          } else {
+            ctx.drawImage(rim.im, 0, 0, IW, IH, -dw / 2, -dh / 2, dw, dh);
+          }
+        } else {
+          ctx.drawImage(rim.im, 0, 0, IW, IH, -dw / 2, -dh / 2, dw, dh);
+        }
         ctx.restore();
         return;
       }

@@ -1296,3 +1296,49 @@ test('User-perspective UX polish (r301): guide.html simulator try links & choseo
 
   assert.equal(errors.length, 0, `Unexpected errors in r301 test: ${JSON.stringify(errors)}`);
 });
+
+test('Photoreal lively motion (r303): single-frame fish, non-swimming creatures, and all 5 plant kinds animate dynamically in ?real=1', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  // Make mock Images resolve synchronously so drawRealPlant / drawRealFish / drawFishIllustration run full animated strip paths
+  win.Image = class MockLoadedImage {
+    constructor() { this.complete = true; this.naturalWidth = 480; this.naturalHeight = 240; }
+    set src(v) { this._src = v; }
+    get src() { return this._src || ''; }
+  };
+  const makeSpyCtx = () => {
+    const base = win.document.createElement('canvas').getContext('2d');
+    const draws = [];
+    const orig = base.drawImage.bind(base);
+    base.drawImage = (...args) => {
+      if (args.length >= 9) draws.push(args.slice(5, 9).map(n => Math.round(n * 100) / 100));
+      return orig(...args);
+    };
+    return { ctx: base, draws };
+  };
+
+  // 1. All 5 photoreal plant kinds animate across time (rows visibly shift between t=0.2 and t=1.7)
+  for (const pid of ['pl_rotala', 'pl_javafern', 'pl_moss', 'pl_marsilea', 'pl_frogbit']) {
+    const a = makeSpyCtx(), b = makeSpyCtx();
+    SJ.drawPlantIllustration(a.ctx, pid, 120, 140, 's1', 0.2);
+    SJ.drawPlantIllustration(b.ctx, pid, 120, 140, 's1', 1.7);
+    assert.ok(a.draws.length >= 10, `${pid} should draw animated photo strips (got ${a.draws.length})`);
+    assert.notDeepEqual(a.draws, b.draws, `${pid} real plant must visibly sway between t=0.2 and t=1.7`);
+  }
+
+  // 2. Non-swimming real creatures (turtle, shrimp, axolotl, stingray, snail, eel) animate dynamically across phase
+  for (const id of ['tt_common_musk', 'sh_amano', 'ax_leucistic', 'tr_motoro_ray', 'sh_apple_snail', 'tr_kuhli']) {
+    const sp = SJ.SPECIES.find(s => s.id === id);
+    const a = makeSpyCtx(), b = makeSpyCtx();
+    SJ.drawFishIllustration(a.ctx, sp, 90, 60, 0.3);
+    SJ.drawFishIllustration(b.ctx, sp, 90, 60, 1.8);
+    assert.ok(a.draws.length >= 8, `${id} should draw multi-strip animated cutout (got ${a.draws.length})`);
+    assert.notDeepEqual(a.draws, b.draws, `${id} real sprite must visibly animate between phase 0.3 and 1.8`);
+  }
+
+  // 3. Swimming single-frame real fish render multi-frame animation with zero errors across diverse presets
+  for (const pid of ['beginner', 'native_riffle', 'turtle_musk']) {
+    SJ.applySetupPreset(pid, true);
+    SJ.recalcAndRenderAll(true);
+  }
+  assert.deepEqual(errors, [], `Unexpected errors in r303 motion test: ${JSON.stringify(errors)}`);
+});

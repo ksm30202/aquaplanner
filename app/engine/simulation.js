@@ -1563,10 +1563,10 @@
       const sp = ent.sp;
       ent.habit = HABIT_BY_SHAPE[sp.shape] || null;
       const stl = SJ.swimStyle(sp);
-      // photo-real multi-layer guppies beat livelier; single-frame sprites keep natural beat rate; sick fish slow down
+      // photo-real multi-layer guppies beat livelier; single-frame fish sprites get a crisp natural 1.25x beat; sick fish slow down
       const rs = SJ.REAL_FX && SJ.REAL_SPRITES[sp.id];
       const rk = rs ? state.fishSick?.[ent.key] : null;
-      const rl = rs ? (rk ? 0.35 + 0.45 * (1 - Math.min(1, rk.sev || 0)) : (rs.m?.single ? 1 : 1.6)) : 1;
+      const rl = rs ? (rk ? 0.35 + 0.45 * (1 - Math.min(1, rk.sev || 0)) : (rs.m?.single ? (stl ? 1.25 : 1.0) : 1.6)) : 1;
       ent.phase += 0.09 * dt * rl * (ent.phaseRate ?? 1) * (ent.wiggle ?? 1) * (stl ? stl.beat * ((rl > 1 ? 0.8 : 0.55) + 0.9 * Math.min(1.4, ent._sn || 0)) : 1);
       if (ent.habit) {
         updateBenthic(ent, env, dt);
