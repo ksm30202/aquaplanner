@@ -47,6 +47,9 @@ test('Developer-only photoreal mode (?real=1 / ?real=0) boots cleanly and all sp
     assert.ok(fs.existsSync(path.join(ROOT, url)), `Missing substrate sprite file: ${url}`);
   }
   const hardIds = new Set(dev.SJ.HARDSCAPES.map(h => h.id));
+  assert.equal(Object.keys(dev.SJ.REAL_SUB).length, 7, 'All 7 non-bare substrates should be covered in REAL_SUB');
+  assert.equal(Object.keys(dev.SJ.REAL_PLANTS).length, dev.SJ.PLANTS.length, 'All 81 plants should be covered in REAL_PLANTS');
+  assert.equal(Object.keys(dev.SJ.REAL_HARD).length, dev.SJ.HARDSCAPES.length, 'All 39 hardscapes should be covered in REAL_HARD');
   for (const [id, entry] of Object.entries(dev.SJ.REAL_HARD)) {
     assert.ok(hardIds.has(id), `REAL_HARD key "${id}" must exist in HARDSCAPES`);
     const url = typeof entry === 'string' ? entry : entry.url;

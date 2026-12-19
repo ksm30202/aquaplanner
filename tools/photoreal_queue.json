@@ -1,21 +1,21 @@
 {
-  "note": "Remaining photoreal sprite queue for developer-only (?real=1) 100% layout rollout. Substrates 7/7 and Plants 81/81 are 100% complete. Only 24 hardscapes remain (2 waves of 3 workers x 4 images).",
+  "note": "Developer-only (?real=1) photoreal layout rollout is 100% COMPLETE: 7/7 substrates, 81/81 plants, 39/39 hardscapes + photoreal in-tank/rim equipment. Strictly developer-only (?real=1) until public launch is requested.",
   "completed": {
     "substrates": ["black_sand", "river_sand", "gravel", "coral_sand", "akadama", "aqua_soil", "adsorp_soil"],
     "plants_count": 81,
+    "hardscapes_count": 39,
     "hardscapes": [
       "dc_moss_ball",
       "dw_branch", "dw_mangrove", "dw_log", "dw_bonsai", "dw_root", "dw_arch", "dw_redmoor", "dw_manzanita", "dw_cholla",
-      "st_seiryu", "st_unam", "st_mountain", "st_slate", "st_petrified"
+      "st_seiryu", "st_unam", "st_mountain", "st_slate", "st_petrified",
+      "st_ohko", "st_lava", "st_river", "st_white",
+      "dc_shrimp_tube", "dc_pleco_cave", "dc_ruin_arch",
+      "bio_catappa", "bio_leaf_litter", "bio_twigs", "bio_roots", "bio_alder_cones", "bio_seed_pods",
+      "bio_gravel_pile", "bio_cobble", "bio_pebbles", "bio_coconut", "bio_reed", "bio_rock_pile", "bio_bamboo",
+      "tt_float_dock", "tt_cork", "tt_topper", "tt_hide"
     ]
   },
   "remaining_substrates": [],
   "remaining_plants": [],
-  "remaining_hardscapes": [
-    "st_ohko", "st_lava", "st_river", "st_white",
-    "dc_shrimp_tube", "dc_pleco_cave", "dc_ruin_arch",
-    "bio_catappa", "bio_leaf_litter", "bio_twigs", "bio_roots", "bio_alder_cones", "bio_seed_pods",
-    "bio_gravel_pile", "bio_cobble", "bio_pebbles", "bio_coconut", "bio_reed", "bio_rock_pile", "bio_bamboo",
-    "tt_float_dock", "tt_cork", "tt_topper", "tt_hide"
-  ]
+  "remaining_hardscapes": []
 }

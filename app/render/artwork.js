@@ -703,7 +703,31 @@
     st_unam: { url: 'img/sprite/st_unam_real.png', flip: true, sink: 0.04, wScale: 1.08, hScale: 0.98 },
     st_mountain: { url: 'img/sprite/st_mountain_real.png', flip: true, sink: 0.04, wScale: 1.06, hScale: 0.98 },
     st_slate: { url: 'img/sprite/st_slate_real.png', flip: true, sink: 0.04, wScale: 1.08, hScale: 0.98 },
-    st_petrified: { url: 'img/sprite/st_petrified_real.png', flip: true, sink: 0.04, wScale: 1.04, hScale: 0.98 }
+    st_petrified: { url: 'img/sprite/st_petrified_real.png', flip: true, sink: 0.04, wScale: 1.04, hScale: 0.98 },
+    st_ohko: { url: 'img/sprite/st_ohko_real.png', flip: true, sink: 0.04, wScale: 1.06, hScale: 0.98 },
+    st_lava: { url: 'img/sprite/st_lava_real.png', flip: true, sink: 0.04, wScale: 1.06, hScale: 0.98 },
+    st_river: { url: 'img/sprite/st_river_real.png', flip: true, sink: 0.05, wScale: 1.12, hScale: 0.96 },
+    st_white: { url: 'img/sprite/st_white_real.png', flip: true, sink: 0.04, wScale: 1.06, hScale: 0.98 },
+    dc_shrimp_tube: { url: 'img/sprite/dc_shrimp_tube_real.png', flip: false, sink: 0.03, wScale: 1.04, hScale: 0.96 },
+    dc_pleco_cave: { url: 'img/sprite/dc_pleco_cave_real.png', flip: true, sink: 0.04, wScale: 1.08, hScale: 0.96 },
+    dc_ruin_arch: { url: 'img/sprite/dc_ruin_arch_real.png', flip: true, sink: 0.03, wScale: 1.08, hScale: 0.98, shadow: false },
+    bio_catappa: { url: 'img/sprite/bio_catappa_real.png', flip: true, sink: 0.04, wScale: 1.16, hScale: 0.96, shadow: false },
+    bio_leaf_litter: { url: 'img/sprite/bio_leaf_litter_real.png', flip: true, sink: 0.04, wScale: 1.18, hScale: 0.96, shadow: false },
+    bio_twigs: { url: 'img/sprite/bio_twigs_real.png', flip: true, sink: 0.04, wScale: 1.16, hScale: 0.98, shadow: false },
+    bio_roots: { url: 'img/sprite/bio_roots_real.png', flip: true, sink: 0.03, wScale: 1.14, hScale: 0.98, shadow: false },
+    bio_alder_cones: { url: 'img/sprite/bio_alder_cones_real.png', flip: true, sink: 0.04, wScale: 1.12, hScale: 0.96, shadow: false },
+    bio_seed_pods: { url: 'img/sprite/bio_seed_pods_real.png', flip: true, sink: 0.04, wScale: 1.14, hScale: 0.96, shadow: false },
+    bio_gravel_pile: { url: 'img/sprite/bio_gravel_pile_real.png', flip: true, sink: 0.05, wScale: 1.16, hScale: 0.96, shadow: false },
+    bio_cobble: { url: 'img/sprite/bio_cobble_real.png', flip: true, sink: 0.05, wScale: 1.14, hScale: 0.96 },
+    bio_pebbles: { url: 'img/sprite/bio_pebbles_real.png', flip: true, sink: 0.05, wScale: 1.18, hScale: 0.96, shadow: false },
+    bio_coconut: { url: 'img/sprite/bio_coconut_real.png', flip: true, sink: 0.04, wScale: 1.08, hScale: 0.96 },
+    bio_reed: { url: 'img/sprite/bio_reed_real.png', flip: true, sink: 0.04, wScale: 1.12, hScale: 0.98, shadow: false },
+    bio_rock_pile: { url: 'img/sprite/bio_rock_pile_real.png', flip: true, sink: 0.04, wScale: 1.14, hScale: 0.98 },
+    bio_bamboo: { url: 'img/sprite/bio_bamboo_real.png', flip: true, sink: 0.04, wScale: 1.12, hScale: 0.98, shadow: false },
+    tt_float_dock: { url: 'img/sprite/tt_float_dock_real.png', flip: false, float: true, wScale: 1.06, hScale: 0.98, shadow: false },
+    tt_cork: { url: 'img/sprite/tt_cork_real.png', flip: true, float: true, wScale: 1.12, hScale: 0.98, shadow: false },
+    tt_topper: { url: 'img/sprite/tt_topper_real.png', flip: false, float: true, wScale: 1.04, hScale: 0.98, shadow: false },
+    tt_hide: { url: 'img/sprite/tt_hide_real.png', flip: true, sink: 0.04, wScale: 1.10, hScale: 0.96 }
   };
   const realHardUrl = (id) => { const rh = REAL_HARD[id]; return rh ? (typeof rh === 'string' ? rh : rh.url) : ''; };
   function realHardWidthFrac(id, w, h) {
