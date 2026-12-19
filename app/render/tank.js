@@ -617,6 +617,8 @@
     const canvas = document.getElementById('aquariumCanvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     // Hi-DPI: backing store = CSS size × devicePixelRatio, drawing stays in CSS px
     const { W, H, dpr } = fitCanvasToDisplay(canvas);
     // skip frames while the collapse/expand animation leaves the canvas too small to lay out

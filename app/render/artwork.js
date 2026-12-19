@@ -869,9 +869,11 @@
     };
     const rows = (im, dx0, dy0, dw, dh, N, off) => {   // off(f) → sideways shift of the row at height fraction f (0 top … 1 bottom)
       const IW = im.naturalWidth, IH = im.naturalHeight;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       for (let i = 0; i < N; i++) {
         const a = i / N, b = (i + 1) / N;
-        ctx.drawImage(im, 0, a * IH, IW, (b - a) * IH + 0.5, dx0 + off((a + b) / 2), dy0 + a * dh, dw, (b - a) * dh + 0.6);
+        ctx.drawImage(im, 0, a * IH, IW, (b - a) * IH + 0.35, dx0 + off((a + b) / 2), dy0 + a * dh, dw, (b - a) * dh + 0.42);
       }
     };
     if (P.kind === 'stem') {
@@ -1162,7 +1164,7 @@
       if (sick) g.globalAlpha *= Math.max(0.65, 1 - 0.3 * (sick.sev || 0.5));
       for (let i = 0; i < N; i++) {
         const ua = i / N, ub = (i + 1) / N, uc = (ua + ub) / 2;
-        const dx0 = xAt(ua), dx1 = xAt(ub), sw = (dx1 - dx0) + 0.45;
+        const dx0 = xAt(ua), dx1 = xAt(ub), sw = (dx1 - dx0) + 0.32;
         const tTail = uc < uTail ? (uTail - uc) / uTail : 0;
         const tBody = Math.max(0, Math.min(1, (0.82 - uc) / 0.82));
         const dy = tTail > 0
@@ -1177,7 +1179,7 @@
           // 3-band 2D fin mesh: solid torso + independent silk-wave dorsal veil + flowing anal & dancing ventral/pelvic fins
           const { vTop, vBot, amp, pelvicU } = lf;
           // 1) middle torso core (anchored seamlessly to both upper & lower fin roots)
-          g.drawImage(im, ua * IW, vTop * IH, (ub - ua) * IW + 0.6, (vBot - vTop) * IH + 0.5, dx0, ry + vTop * rh, sw, (vBot - vTop) * rh + 0.6);
+          g.drawImage(im, ua * IW, vTop * IH, (ub - ua) * IW + 0.35, (vBot - vTop) * IH + 0.35, dx0, ry + vTop * rh, sw, (vBot - vTop) * rh + 0.4);
           // 2) upper dorsal fin veil (0..vTop), masked off past the forehead so eye/brow stay razor crisp
           const dMask = uc < 0.76 ? Math.min(1, (0.76 - uc) / 0.12) : 0;
           const RD = 6;
@@ -1187,7 +1189,7 @@
             const wf = Math.pow(vf, 1.25) * dMask * am * amp;
             const fdx = dw * 0.068 * wf * (0.68 * Math.sin(ph - 0.85 - vf * 2.3 - (1 - uc) * 2.6) + 0.32 * Math.sin(ph * 2 - vf * 3.4));
             const fdy = dh * 0.026 * wf * Math.cos(ph - 0.65 - vf * 2.0 - (1 - uc) * 2.2) + dh * 0.06 * fold * vf * dMask;
-            g.drawImage(im, ua * IW, va * IH, (ub - ua) * IW + 0.6, (vb - va) * IH + 0.6, dx0 + fdx, ry + va * rh + fdy, sw, (vb - va) * rh + 0.65);
+            g.drawImage(im, ua * IW, va * IH, (ub - ua) * IW + 0.35, (vb - va) * IH + 0.35, dx0 + fdx, ry + va * rh + fdy, sw, (vb - va) * rh + 0.4);
           }
           // 3) lower anal curtain + hanging ventral/pelvic fins (vBot..1), with extra independent rowing dance for pelvic fins
           const vMask = uc < 0.88 ? Math.min(1, (0.88 - uc) / 0.10) : 0;
@@ -1201,10 +1203,10 @@
             const pelvDx = dw * 0.092 * wf * pelv * (0.55 * Math.sin(ph + 1.4 - vf * 1.9) + 0.45 * Math.sin(ph * 2 + 0.8 - vf * 2.4));
             const fdx = analDx * (1 - 0.45 * pelv) + pelvDx;
             const fdy = dh * wf * (0.028 * Math.cos(ph + 0.9 - vf * 2.1 - (1 - uc) * 2.2) + 0.026 * pelv * Math.cos(ph * 2 + 1.1 - vf * 2.3)) - dh * 0.05 * fold * vf * vMask;
-            g.drawImage(im, ua * IW, va * IH, (ub - ua) * IW + 0.6, (vb - va) * IH + 0.6, dx0 + fdx, ry + va * rh + fdy, sw, (vb - va) * rh + 0.65);
+            g.drawImage(im, ua * IW, va * IH, (ub - ua) * IW + 0.35, (vb - va) * IH + 0.35, dx0 + fdx, ry + va * rh + fdy, sw, (vb - va) * rh + 0.4);
           }
         } else {
-          g.drawImage(im, ua * IW, 0, (ub - ua) * IW + 0.6, IH, dx0, ry, sw, rh);
+          g.drawImage(im, ua * IW, 0, (ub - ua) * IW + 0.35, IH, dx0, ry, sw, rh);
         }
       }
       g.restore();
@@ -1283,27 +1285,32 @@
   // lay the sprite down in strips displaced by the body wave (in the fish's own facing-right frame)
   function drawSwimming(ctx, ent, lookSp, len, st, sick) {
     const m = ctx.getTransform(); const S = Math.max(0.5, Math.hypot(m.a, m.b));
+    const isReal = !!(REAL_FX && REAL_SPRITES[lookSp.id]);
+    // supersample cached photoreal swim sprites (>=2x) so strip warping stays razor-crisp on both 1x and HiDPI screens
+    const SS = isReal ? Math.min(3.5, Math.max(2.0, S * 1.45)) : Math.min(3.0, Math.max(1.25, S));
     const ph = ((ent.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const frame = Math.round(ph / (Math.PI * 2) * SWIM_FRAMES) % SWIM_FRAMES;
     SWIM.idle = Math.max(0, 1 - (ent._sn || 0) * 2) > 0.5 ? 1 : 0;   // two looks: hovering (fins up, pectorals rowing) and cruising (fins laid back)
-    const spr = swimSprite(lookSp, len, S, frame, ent, sick);
-    const OW = spr.width, OH = spr.height, w = OW / S, h = OH / S;
-    const isSingleReal = !!(REAL_FX && REAL_SPRITES[lookSp.id]?.m?.single);
+    const spr = swimSprite(lookSp, len, SS, frame, ent, sick);
+    const OW = spr.width, OH = spr.height, w = OW / SS, h = OH / SS;
+    const isSingleReal = !!(isReal && REAL_SPRITES[lookSp.id]?.m?.single);
     const act = (isSingleReal ? 0.48 : 0.3) + (isSingleReal ? 0.72 : 0.7) * Math.min(1.4, ent._sn || 0);   // faster = bigger swings
     const amp = st.amp * len * act;
     const bend = ent._bend || 0;                                     // C-shape while turning
-    const N = Math.max(6, Math.min(28, Math.round(OW / 4)));
+    const N = Math.max(6, Math.min(28, Math.round(OW / (isReal ? 5 : 4))));
     const head = 0.5 * len, span = len * 1.25;
     // a fish beats its tail sideways — towards and away from the viewer. From the side that shows as the back of the body
     // shortening and lengthening (each strip is drawn narrower the more it is turned), with only a slight rise and fall.
     // The stiff front (not turned at all) goes down as one piece.
     const LAT = 7.0, VERT = isSingleReal ? Math.max(st.vert ?? 0.3, 0.44) : (st.vert ?? 0.3), kk = Math.PI * 2 * st.k, den = 1 - st.start;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     // neighbouring strips that are turned about as much and sit at the same height go down as one piece
     let xr = w / 2, r1 = -1, r0 = 0, rW = 0, rQ = 0, rC = 0;
-    const put = () => { if (r1 >= 0) { ctx.drawImage(spr, r0, 0, r1 - r0, OH, xr - rW - 0.35 / S, -h / 2 + rQ, rW + 0.35 / S, h); xr -= rW; r1 = -1; } };
+    const put = () => { if (r1 >= 0) { ctx.drawImage(spr, r0, 0, r1 - r0, OH, xr - rW - 0.28 / S, -h / 2 + rQ, rW + 0.28 / S, h); xr -= rW; r1 = -1; } };
     for (let i = N - 1; i >= 0; i--) {
       const sx0 = Math.floor(i * OW / N), sx1 = Math.floor((i + 1) * OW / N);
-      const xl = -w / 2 + (sx0 + sx1) / 2 / S;                       // strip centre, fish frame
+      const xl = -w / 2 + (sx0 + sx1) / 2 / SS;                      // strip centre, fish frame
       const t = Math.max(0, Math.min(1, (head - xl) / span));        // 0 at the nose → 1 at the tail tip
       const u = Math.max(0, (t - st.start) / den), e = Math.pow(u, st.pow), a = kk * t - ent.phase;
       const slope = (u > 0 ? LAT * amp / span * (st.pow * Math.pow(u, st.pow - 1) / den * Math.sin(a) + e * kk * Math.cos(a)) : 0) + bend * 0.5 * t;
@@ -1311,7 +1318,7 @@
       const q = Math.round((VERT * amp * e * Math.sin(a) + bend * len * 0.16 * t * t) * S * 2) / (S * 2);
       if (r1 >= 0 && (cq !== rC || q !== rQ)) put();
       if (r1 < 0) { r1 = sx1; rW = 0; rQ = q; rC = cq; }
-      r0 = sx0; rW += (sx1 - sx0) / S * sc;
+      r0 = sx0; rW += (sx1 - sx0) / SS * sc;
     }
     put();
   }
