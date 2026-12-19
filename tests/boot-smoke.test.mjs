@@ -80,3 +80,38 @@ test('Applying diverse recommended presets and running simulation actions produc
   SJ.recalcAndRenderAll(false);
   assert.deepEqual(errors, [], `Unexpected errors during preset & simulation flow: ${JSON.stringify(errors)}`);
 });
+
+test('QA regressions: search XSS escaping, care notebook backup round-trip, and zero-arg buildCareIcs', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Search inputs escape HTML attribute breakout payloads
+  SJ.state.mainTab = 'layout';
+  SJ.state.layoutSearch = '"><img src=x onerror=alert(1)>';
+  SJ.renderControlTab();
+  const layoutHtml = doc.getElementById('tabContent').innerHTML;
+  assert.ok(!layoutHtml.includes('"><img'), 'layoutSearch must be HTML-attribute escaped');
+  assert.ok(layoutHtml.includes('&quot;&gt;&lt;img'), 'layoutSearch should render escaped entities');
+
+  SJ.state.mainTab = 'fish';
+  SJ.state.fishSearch = '"><svg onload=alert(1)>';
+  SJ.renderControlTab();
+  const fishHtml = doc.getElementById('tabContent').innerHTML;
+  assert.ok(!fishHtml.includes('"><svg'), 'fishSearch must be HTML-attribute escaped');
+
+  // 2. buildCareIcs() works safely without arguments & emits RFC 5545 CRLF
+  const ics = SJ.buildCareIcs();
+  assert.ok(ics.includes('BEGIN:VCALENDAR') && ics.includes('END:VCALENDAR'));
+  assert.ok(ics.includes('\r\n'));
+
+  // 3. Multi-tank slots + care notebook survive full backup export/import round-trip
+  SJ.applySetupPreset('beginner', true);
+  const slot = SJ.saveToSlot('<script>alert(1)</script> 60 어항');
+  assert.ok(slot && !/[<>]/.test(slot.name), 'Slot name must strip angle brackets');
+  SJ.careSave({ log: [{ d: '2026-12-19', k: 'note', ph: 6.8, no3: 10, v: '수질 양호' }, { d: '2026-12-18', k: 'note', ph: 6.8, no3: 10 }], every: { wc: 7, fert: 3, trim: 14 } });
+  const bkText = JSON.stringify(SJ.buildBackupPayload());
+  SJ.setEmptyTank();
+  assert.equal(SJ.importBackupText(bkText), true, 'Backup with slots & care notebook must restore cleanly');
+  assert.equal(SJ.careLoad().every.fert, 3);
+  assert.deepEqual(errors, [], `Unexpected errors during QA regression test: ${JSON.stringify(errors)}`);
+});

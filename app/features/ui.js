@@ -750,6 +750,7 @@
         { id: 'fl', label: `🪷 ${L('부상', 'Float', '浮草')} (${lc('fl')})` },
         { id: 'turtle', label: `🐢 ${L('거북 육지', 'Turtle', 'カメ用')} (${lc('turtle')})` }
       ].filter(c => ['all', 'plants', 'hard'].includes(c.id) || lc(c.id) > 0);
+      const escAttr = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
       container.innerHTML = `
         ${renderCompHTML()}
         <div class="filter-bar">
@@ -760,7 +761,7 @@
         </div>
         ${renderLayoutSpaceHTML()}
         <div class="search-wrap">
-          <input id="inpLayoutSearch" type="text" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목 · 수석 · 수초 이름 검색...')}" value="${state.layoutSearch}">
+          <input id="inpLayoutSearch" type="text" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목 · 수석 · 수초 이름 검색...')}" value="${escAttr(state.layoutSearch)}">
           <button type="button" class="search-clear" data-clear-search="layout" aria-label="Clear" ${state.layoutSearch ? '' : 'hidden'}>✕</button>
         </div>
         <div id="catalogList" class="catalog-list"></div>
@@ -784,6 +785,7 @@
         ['school', `🐟 ${L('군영 어종', 'Schooling', '群泳')}`],
         ['nano', `🫧 ${L('소형(4cm↓)', 'Nano ≤4cm', '小型4cm以下')}`]
       ];
+      const escAttr = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
       container.innerHTML = `
         <div class="filter-bar">
           <label class="sr-only" for="selFishCat">${L('분류', 'Category', '分類')}</label>
@@ -793,7 +795,7 @@
         </div>
         <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}</div>
         <div class="search-wrap">
-          <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${state.fishSearch}">
+          <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 한국 민물고기 · 열대어 · 새우 검색...')}" value="${escAttr(state.fishSearch)}">
           <button type="button" class="search-clear" data-clear-search="fish" aria-label="Clear" ${state.fishSearch ? '' : 'hidden'}>✕</button>
         </div>
         <div id="catalogList" class="catalog-list"></div>
@@ -1546,7 +1548,8 @@
     return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   }
   function careStatus(c, task) {
-    const every = Number(c.every[task.k]) || task.every, last = c.log.find(e => e.k === task.k);
+    const store = (c && typeof c === 'object') ? c : careLoad();
+    const every = Number(store.every?.[task.k]) || task.every, last = (Array.isArray(store.log) ? store.log : []).find(e => e.k === task.k);
     if (!last) return { every, last: null };
     const ago = Math.max(0, careDays(last.d, careToday())), left = every - ago;
     return { every, last: last.d, ago, left, tone: left < 0 ? 'late' : left <= 1 ? 'due' : 'ok',
@@ -1579,7 +1582,7 @@
     }
     return cards.length ? `<div class="care-spark-wrap">${cards.join('')}</div>` : '';
   }
-  function buildCareIcs(c) {
+  function buildCareIcs(c = careLoad()) {
     const today = careToday();
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sujoda//Aquarium Care//EN', 'CALSCALE:GREGORIAN'];
@@ -1615,10 +1618,10 @@
     const fmtEntry = (e) => {
       if (e.k !== 'note') return kindName[e.k] || esc(e.k);
       const nums = [];
-      if (typeof e.ph === 'number') nums.push(`pH ${e.ph}`);
-      if (typeof e.no3 === 'number') nums.push(`NO₃ ${e.no3}`);
-      if (typeof e.tds === 'number') nums.push(`TDS ${e.tds}`);
-      if (typeof e.temp === 'number') nums.push(`${e.temp}°C`);
+      if (Number.isFinite(e.ph)) nums.push(`pH ${e.ph}`);
+      if (Number.isFinite(e.no3)) nums.push(`NO₃ ${e.no3}`);
+      if (Number.isFinite(e.tds)) nums.push(`TDS ${e.tds}`);
+      if (Number.isFinite(e.temp)) nums.push(`${e.temp}°C`);
       const parts = [nums.length ? `🧪 ${nums.join(' · ')}` : '', e.v ? esc(e.v) : ''].filter(Boolean);
       return parts.length ? parts.join(' — ') : '📝';
     };
@@ -1669,7 +1672,7 @@
       e.preventDefault();
       const num = (id, lo, hi) => { const raw = document.getElementById(id)?.value; if (raw == null || raw === '') return undefined; const n = Number(raw); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 10) / 10 : undefined; };
       const ph = num('carePh', 4, 10), no3 = num('careNo3', 0, 200), tds = num('careTds', 0, 2000), temp = num('careTemp', 5, 40);
-      const v = (document.getElementById('careNote')?.value || '').trim().slice(0, 80);
+      const v = (document.getElementById('careNote')?.value || '').trim().replace(/[<>]/g, '').slice(0, 80);
       if (!v && ph === undefined && no3 === undefined && tds === undefined && temp === undefined) return;
       const entry = { d: careToday(), k: 'note' };
       if (v) entry.v = v;
@@ -2499,8 +2502,7 @@
     });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (!reportSheet.hidden) reportSheet.hidden = true;
-      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      if (!document.querySelector('.modal-backdrop.open') && !reportSheet.hidden) reportSheet.hidden = true;
     });
     document.getElementById('btnResetDay').addEventListener('click', () => {
       const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events'];
@@ -3728,7 +3730,7 @@
     const url = `${shareLinkBase()}#s=${await encodeShare(payload)}`;
     let pic = ''; try { const ic = buildShareImage(); if (ic) pic = ic.toDataURL('image/jpeg', 0.82); } catch (_) {}
     body.innerHTML = `${pic ? `<img class="share-img" id="shareImg" alt="${L('내 어항 이미지', 'Picture of my aquarium', '水槽の画像')}" src="${pic}">` : ''}<div class="share-sum">${shareSummary(payload)}</div>
-      <input class="share-url" id="shareUrl" readonly value="${url}">
+      <input class="share-url" id="shareUrl" readonly value="${String(url).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}">
       <p class="share-note">${L('이 링크를 열면 같은 수조·장비·레이아웃·생물 구성이 그대로 열려요. 세팅 정보는 링크 주소 안에만 담기고 서버에 올라가지 않아요. 수질·날짜 같은 진행 상태는 담기지 않아요.', 'Opening this link loads the same tank, equipment, layout and livestock. The setup lives only inside the link and is not uploaded anywhere. Water values and the simulation day are not included.', 'このリンクを開くと、同じ水槽・機材・レイアウト・生体の構成がそのまま開きます。設定はリンクの中だけに入っていて、サーバーには送られません。水質や日付などの進行状況は含まれません。')}</p>`;
     acts.innerHTML = `<button type="button" class="btn btn-sm" data-share-act="close">${L('닫기', 'Close', '閉じる')}</button>
       ${navigator.share ? `<button type="button" class="btn btn-sm" data-share-act="native">📤 ${L('앱으로 보내기', 'Send…', '送る')}</button>` : ''}
