@@ -170,16 +170,16 @@ test('Korean shopping list routes individual Coupang item links, category fallba
   SJ.AFFILIATE.koLinks.cat = { tank: 'https://link.coupang.com/a/CatTank123', substrate: 'https://link.coupang.com/a/CatSub456' };
   SJ.AFFILIATE.koLinks.item = { tank45: 'https://link.coupang.com/a/ItemTank45' };
 
-  // Item link overrides category link
+  // Item link overrides category link (button stays unified "검색 ›" while official disclosure is displayed)
   assert.equal(SJ.buyIsAffiliate('tank', tankRow), true);
   assert.equal(SJ.buySearchUrl(tankRow.q, 'tank', tankRow), 'https://link.coupang.com/a/ItemTank45');
-  assert.equal(SJ.buyLinkLabel('tank', tankRow), '쿠팡 상품 ›');
+  assert.equal(SJ.buyLinkLabel('tank', tankRow), '검색 ›');
 
   // Category link used when item link is absent
   const subRow = groups.find(g => g.k === 'substrate').rows[0];
   assert.equal(SJ.buyIsAffiliate('substrate', subRow), true);
   assert.equal(SJ.buySearchUrl(subRow.q, 'substrate', subRow), 'https://link.coupang.com/a/CatSub456');
-  assert.equal(SJ.buyLinkLabel('substrate', subRow), '쿠팡 ›');
+  assert.equal(SJ.buyLinkLabel('substrate', subRow), '검색 ›');
 
   // Unlinked item stays plain Naver search
   const plantRow = groups.find(g => g.k === 'plant').rows[0];
