@@ -260,7 +260,11 @@
       document.getElementById('simClock').innerHTML = `<span class="rt-dot ${state.realTime && !isTankEmpty() ? '' : 'off'}"></span>Day ${tc.day} · ${String(tc.hh).padStart(2, '0')}:${String(tc.mm).padStart(2, '0')}`;
       document.getElementById('simClock').title = L(`현지 시각 기준${localTZ() ? ` (${localTZ()})` : ''} · 세팅 후 ${state.simDay - 1}일 ${hh}시간 ${mm}분`, `Your local time${localTZ() ? ` (${localTZ()})` : ''} · ${state.simDay - 1} d ${hh} h ${mm} min since set-up`, `現地時刻${localTZ() ? `（${localTZ()}）` : ''} · セットしてから${state.simDay - 1}日${hh}時間${mm}分`) + ' · ' + (state.realTime ? L('실시간으로 흐르는 중', 'running in real time', 'リアルタイムで進行中') : L('버튼으로만 진행', 'advances with the buttons', 'ボタンで進行'));
       const lv = (v, w, b) => v >= b ? 'bad' : (v >= w ? 'warn' : 'ok');
-      const chip = (txt, tone = '') => `<span class="ts-chip${tone ? ' ' + tone : ''}">${txt}</span>`;
+      const chip = (txt, tone = '') => {
+        const go = (tone === 'warn' || tone === 'bad') ? 'report' : 'info';
+        const tip = go === 'report' ? L('클릭해서 진단 리포트 보기', 'Click to open tank diagnosis', 'クリックして診断レポートを見る') : L('클릭해서 수조 상세 보기', 'Click to open tank details', 'クリックして水槽の詳細を見る');
+        return `<button type="button" class="ts-chip${tone ? ' ' + tone : ''}" data-ts-go="${go}" title="${tip}">${txt}</button>`;
+      };
       // color-coded live pills so temperature, pH, stocking, and water quality changes stand out immediately
       const chem = [];
       chem.push(chip(`🌡️ ${c.temp}°C`, (c.temp < 14 || c.temp > 31) ? 'warn' : 'ok'));
@@ -941,6 +945,7 @@
               <div class="counter-sex">
                 <button type="button" class="cnt-btn sx-btn sx-m" data-fish-sex="m" data-fish-id="${sp.id}" title="${L('수컷 1마리 더하기', 'Add a male', 'オスを1匹増やす')}">+♂</button>
                 <button type="button" class="cnt-btn sx-btn sx-f" data-fish-sex="f" data-fish-id="${sp.id}" title="${L('암컷 1마리 더하기', 'Add a female', 'メスを1匹増やす')}">+♀</button>
+                ${(sp.schooling || sp.cat === 'shrimp') ? `<button type="button" class="cnt-btn sx-btn sx-bulk" data-fish-delta="5" data-fish-id="${sp.id}" title="${L('5마리 한 번에 추가', 'Add 5 at once', '5匹まとめて追加')}">+5</button>` : ''}
               </div>
               ${count ? (() => { const c = sexCounts(sp.id); return `<div class="counter-sexn"><span class="sx-m">♂${c.m}</span> <span class="sx-f">♀${c.f}</span></div>`; })() : ''}
             </div>
@@ -1968,10 +1973,24 @@
       top.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     document.addEventListener('keydown', (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
-      e.preventDefault();
-      historyStep(e.shiftKey ? 1 : -1);
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable) return;
+      if (document.querySelector('.modal-backdrop.open')) return;
+      const k = (e.key || '').toLowerCase();
+      if (e.ctrlKey || e.metaKey) {
+        if (k === 'z') { e.preventDefault(); historyStep(e.shiftKey ? 1 : -1); return; }
+        if (k === 'y') { e.preventDefault(); historyStep(1); return; }
+        if (k === 'd' && state.selectedUid && typeof SJ.duplicateSelectedItem === 'function') { e.preventDefault(); SJ.duplicateSelectedItem(); return; }
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && (state.selectedUid || state.selectedFishId) && typeof SJ.deleteSelectedItem === 'function') {
+        e.preventDefault();
+        SJ.deleteSelectedItem();
+      }
+    });
+
+    // Clickable live status chips jump straight to diagnosis (warn/bad) or full tank details (ok)
+    document.getElementById('chemSummary')?.addEventListener('click', (e) => {
+      const ch = e.target.closest('[data-ts-go]'); if (!ch) return;
+      if (ch.dataset.tsGo === 'report') document.getElementById('btnReport')?.click();
+      else document.getElementById('btnTankInfo')?.click();
     });
 
     // photo → layout
@@ -1982,8 +2001,10 @@
       const gb = e.target.closest('[data-preset-group]');
       const cb = e.target.closest('[data-ps-combo]');
       if (cb) { const w = cb.parentElement, o = !w.classList.contains('open'); w.classList.toggle('open', o); cb.setAttribute('aria-expanded', String(o)); return; }
-      if (gb) { SJ.presetGroup = gb.dataset.presetGroup; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
+      if (gb) { SJ.presetGroup = gb.dataset.presetGroup; SJ.presetSize = 'all'; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
       { const w = document.querySelector('#presetBody .ps-groups.open'); if (w) { w.classList.remove('open'); w.querySelector('[data-ps-combo]')?.setAttribute('aria-expanded', 'false'); } }
+      const szb = e.target.closest('[data-preset-size]');
+      if (szb) { SJ.presetSize = szb.dataset.presetSize; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
       const lvb = e.target.closest('[data-preset-level]');
       if (lvb) { SJ.presetLevel = Number(lvb.dataset.presetLevel); document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
       if (e.target.closest('[data-preset-close]')) document.getElementById('presetModal').classList.remove('open');
@@ -3377,6 +3398,7 @@
     if (!b) return;
     const n = slotsLoad().slots.length;
     b.textContent = n ? `🐠 ${L('내 어항', 'My tanks', 'マイ水槽')} (${n})` : `🐠 ${L('내 어항', 'My tanks', 'マイ水槽')}`;
+    b.title = L('최대 6개 어항 슬롯 저장·전환·백업', 'Save, switch & back up up to 6 tank slots', '最大6つの水槽スロットを保存・切替・バックアップ');
   }
   function renderSlotsModal() {
     const body = document.getElementById('slotsBody'); if (!body) return;
@@ -3601,9 +3623,13 @@
     if (!b) return;
     const on = autoSaveOn();
     b.textContent = on ? L('⟳ 자동저장 켬', '⟳ Auto: on', '⟳ 自動: オン') : L('⟳ 자동저장 끔', '⟳ Auto: off', '⟳ 自動: オフ');
-    b.title = L('자동 저장', 'Auto-save', '自動保存');
+    b.title = L('자동 저장 (켜두면 변경 시 자동 보관)', 'Auto-save (automatically keeps changes in this browser)', '自動保存（オンで変更を自動保存）');
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    document.body.classList.toggle('autosave-on', on);
+    const sv = document.getElementById('btnSaveLocal'), ld = document.getElementById('btnLoadLocal');
+    if (sv) sv.title = on ? L('자동저장 켜짐 · 수동 덮어쓰기 (여러 어항은 "내 어항" 이용)', 'Auto-save is on · Manual overwrite (use "My tanks" for multiple tanks)', '自動保存オン · 手動上書き（複数管理は「マイ水槽」）') : L('현재 어항을 이 브라우저에 수동 저장', 'Save current tank manually', '現在の水槽を手動保存');
+    if (ld) ld.title = L('마지막으로 저장한 어항 불러오기', 'Load last saved tank', '前回保存した水槽を読み込む');
   }
   function autoSaveNotesHTML() {
     const notes = [
@@ -3869,33 +3895,74 @@
       'The "Search" links in this list are affiliate links. As an Amazon Associate, sujoda.kr earns from qualifying purchases (your price is the same).',
       'このリストの「探す」リンクはアフィリエイトリンクです。Amazonのアソシエイトとして、sujoda.krは適格販売により収入を得ています（価格は変わりません）。');
   }
-  function openListModal() {
+  const BUY_OWNED_KEY = 'aq_buy_owned';
+  function buyOwnedLoad() {
+    try { const arr = JSON.parse(localStorage.getItem(BUY_OWNED_KEY) || '[]'); if (Array.isArray(arr)) return new Set(arr.filter(x => typeof x === 'string' && x.length <= 80).slice(0, 300)); } catch (_) {}
+    return new Set();
+  }
+  function buyOwnedSave(set) {
+    try { localStorage.setItem(BUY_OWNED_KEY, JSON.stringify([...set].slice(0, 300))); } catch (_) {}
+  }
+  const buyRowKey = (gk, r) => `${gk}:${r.id || r.name}`;
+  function renderListModalBody() {
     const m = document.getElementById('listModal'), G = buyListGroups(), esc = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const owned = buyOwnedLoad();
     const hasAff = G.some(g => g.rows.some(r => buyIsAffiliate(g.k, r)));
+    let total = 0, checked = 0;
+    G.forEach(g => g.rows.forEach(r => { total++; if (owned.has(buyRowKey(g.k, r))) checked++; }));
+    const left = total - checked;
     document.getElementById('txtListTitle').textContent = L('🛒 이 수조 준비물 목록', '🛒 What this tank needs', '🛒 この水槽に必要なもの');
-    document.getElementById('listBody').innerHTML = `<div class="buy-list">${G.map(g => `<h4>${g.title}</h4>${g.rows.map(r => {
+    document.getElementById('listBody').innerHTML = `<div class="buy-prog">
+        <span>${checked ? L(`✅ 보유 체크 ${checked}/${total} · 남은 준비물 <b>${left}개</b>`, `✅ Owned ${checked}/${total} · <b>${left}</b> left to buy`, `✅ 所持チェック ${checked}/${total} · 残り <b>${left}点</b>`) : L(`총 ${total}개 · 이미 가진 품목을 체크해 보세요`, `${total} items · Check off items you already own`, `全${total}点 · すでにお持ちの品をチェックできます`)}</span>
+        ${checked ? `<button type="button" class="buy-clear" data-list-act="clear-owned">${L('체크 해제', 'Uncheck all', 'チェック解除')}</button>` : ''}
+      </div>
+      <div class="buy-list">${G.map(g => `<h4>${g.title}</h4>${g.rows.map(r => {
       const aff = buyIsAffiliate(g.k, r);
       const cpCls = state.lang === 'ko' && aff ? ' class="buy-cp"' : '';
-      return `<div class="buy-row"><span class="nm">${esc(r.name)}</span><span class="qty">${esc(r.qty)}</span><a${cpCls} href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a></div>`;
+      const key = buyRowKey(g.k, r);
+      const isOwned = owned.has(key);
+      return `<div class="buy-row${isOwned ? ' owned' : ''}"><label class="buy-chk-lbl"><input type="checkbox" class="buy-chk" data-buy-chk="${esc(key)}" ${isOwned ? 'checked' : ''}><span class="nm">${esc(r.name)}</span></label><span class="qty">${esc(r.qty)}</span><a${cpCls} href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a></div>`;
     }).join('')}`).join('')}</div>
       <p class="share-note">${state.lang === 'ko' && hasAff ? '"쿠팡 상품"을 누르면 쿠팡 상품 페이지가, "검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.' : L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>${hasAff && buyDisclosure() ? `<p class="share-note buy-aff">${esc(buyDisclosure())}</p>` : ''}`;
     document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
-      <button type="button" class="btn btn-teal btn-sm" data-list-act="copy">📋 ${L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
-    m._text = G.map(g => `[${g.title}]\n${g.rows.map(r => `- ${r.name}${r.qty ? ' ' + r.qty : ''}`).join('\n')}`).join('\n\n');
-    m.classList.add('open');
+      ${checked ? `<button type="button" class="btn btn-sm" data-list-act="copy-all">📋 ${L('전체 복사', 'Copy all', 'すべてコピー')}</button>` : ''}
+      <button type="button" class="btn btn-teal btn-sm" data-list-act="copy">📋 ${checked ? L(`남은 목록 복사 (${left})`, `Copy remaining (${left})`, `残りだけコピー (${left})`) : L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
+    const fmt = (onlyUnchecked) => G.map(g => {
+      const rs = onlyUnchecked ? g.rows.filter(r => !owned.has(buyRowKey(g.k, r))) : g.rows;
+      return rs.length ? `[${g.title}]\n${rs.map(r => `- ${r.name}${r.qty ? ' ' + r.qty : ''}`).join('\n')}` : '';
+    }).filter(Boolean).join('\n\n');
+    m._textAll = fmt(false);
+    m._text = checked ? fmt(true) : m._textAll;
+  }
+  function openListModal() {
+    renderListModalBody();
+    document.getElementById('listModal').classList.add('open');
     window.sjTrack?.('list_open');
   }
   function bindList() {
     document.addEventListener('click', (e) => { if (e.target.closest('[data-list-open]')) openListModal(); });
     const m = document.getElementById('listModal');
+    m.addEventListener('change', (e) => {
+      const chk = e.target.closest('[data-buy-chk]'); if (!chk) return;
+      const owned = buyOwnedLoad();
+      if (chk.checked) owned.add(chk.dataset.buyChk); else owned.delete(chk.dataset.buyChk);
+      buyOwnedSave(owned);
+      renderListModalBody();
+    });
     m.addEventListener('click', async (e) => {
       if (e.target === m) { m.classList.remove('open'); return; }
       const a = e.target.closest('a[data-buy-kind]'); if (a) { window.sjTrack?.('list_search', { kind: a.dataset.buyKind }); return; }
       const act = e.target.closest('[data-list-act]')?.dataset.listAct;
       if (act === 'close') m.classList.remove('open');
-      else if (act === 'copy') {
+      else if (act === 'clear-owned') {
+        buyOwnedSave(new Set());
+        renderListModalBody();
+        showToast(L('보유 체크를 모두 해제했어요', 'Cleared all checkmarks', 'チェックをすべて解除しました'));
+      } else if (act === 'copy' || act === 'copy-all') {
+        const txt = act === 'copy-all' ? m._textAll : m._text;
+        if (!txt) { showToast(L('모든 준비물을 이미 체크했어요!', 'All items are already checked off!', 'すべての品がチェック済みです！'), 'ok'); return; }
         let ok = false;
-        try { await navigator.clipboard.writeText(m._text); ok = true; } catch (_) {}
+        try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) {}
         if (ok) window.sjTrack?.('list_copy');
         showToast(ok ? L('📋 목록을 복사했어요', '📋 List copied', '📋 リストをコピーしました') : L('복사하지 못했어요', 'Could not copy', 'コピーできませんでした'), ok ? 'ok' : 'warn');
       }
@@ -4013,6 +4080,6 @@
   });
 
   Object.assign(SJ, {
-    updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList, renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll, renderHomeStock, stagePan, renderPowerHTML, careLoad, careSave, buildCareIcs, slotsLoad, slotsSave, saveToSlot, switchToSlot, duplicateSlot, deleteSlot, openSlotsModal, buildBackupPayload, backupDataOk, careDataOk, slotsDataOk, importBackupText, buildSharePayload, applySharePayload, encodeShare, decodeShare, buildShareImage, buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure, AFFILIATE, renderPreviewBar, applySavedData
+    updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList, renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll, renderHomeStock, stagePan, renderPowerHTML, careLoad, careSave, buildCareIcs, slotsLoad, slotsSave, saveToSlot, switchToSlot, duplicateSlot, deleteSlot, openSlotsModal, buildBackupPayload, backupDataOk, careDataOk, slotsDataOk, importBackupText, buildSharePayload, applySharePayload, encodeShare, decodeShare, buildShareImage, buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure, buyOwnedLoad, buyOwnedSave, openListModal, AFFILIATE, renderPreviewBar, applySavedData
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

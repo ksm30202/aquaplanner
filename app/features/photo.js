@@ -1582,7 +1582,19 @@
   }
 
 
+  function duplicateSelectedItem() {
+    const it = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
+    if (!it) return null;
+    return duplicatePlaced(it, placedKind(it));
+  }
+  function deleteSelectedItem() {
+    if (!state.selectedUid && !state.selectedFishId) return false;
+    const fakeBtn = { dataset: { selAct: 'delete' }, closest: (sel) => sel === '[data-sel-act]' ? fakeBtn : null };
+    handleSelectionBarClick({ target: fakeBtn });
+    return true;
+  }
+
   Object.assign(SJ, {
-    loadPhotoFile, openPhotoGuide, renderPhotoBar, drawPhotoBackground, handlePhotoAction, drawProposalOverlay, bindCropEvents, renderProposalSheet, renderSelectionBar, placeSelDock, nudgeSelected, endMultiSelect, handleSelectionBarClick
+    loadPhotoFile, openPhotoGuide, renderPhotoBar, drawPhotoBackground, handlePhotoAction, drawProposalOverlay, bindCropEvents, renderProposalSheet, renderSelectionBar, placeSelDock, nudgeSelected, endMultiSelect, handleSelectionBarClick, duplicateSelectedItem, deleteSelectedItem
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

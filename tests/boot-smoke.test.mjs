@@ -115,3 +115,51 @@ test('QA regressions: search XSS escaping, care notebook backup round-trip, and 
   assert.equal(SJ.careLoad().every.fert, 3);
   assert.deepEqual(errors, [], `Unexpected errors during QA regression test: ${JSON.stringify(errors)}`);
 });
+
+test('Usability upgrades (r272): shopping checklist, preset size filter, +5 bulk add, selection shortcuts, clickable status chips', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+  SJ.applySetupPreset('beginner', true);
+  SJ.recalcAndRenderAll(true);
+
+  // 1. Shopping list owned checklist filters copied text to remaining items only
+  SJ.openListModal();
+  const fullText = doc.getElementById('listModal')._textAll;
+  const groups = SJ.buyListGroups();
+  const firstKey = `${groups[0].k}:${groups[0].rows[0].id || groups[0].rows[0].name}`;
+  SJ.buyOwnedSave(new Set([firstKey]));
+  SJ.openListModal();
+  const remText = doc.getElementById('listModal')._text;
+  assert.ok(remText.length < fullText.length, 'Remaining list copy should exclude checked owned items');
+  assert.ok(doc.getElementById('listBody').innerHTML.includes('buy-row owned'), 'Owned item row should have .owned class');
+
+  // 2. Preset size filter narrows SETUP_PRESETS cleanly
+  SJ.presetGroup = 'fish'; SJ.presetLevel = 0; SJ.presetSize = 's';
+  const htmlSmall = SJ.renderPresetModalHTML();
+  assert.ok(htmlSmall.includes('data-preset-size="s"'), 'Preset modal should render size filter chips');
+  SJ.presetSize = 'all';
+
+  // 3. Fish catalog renders +5 bulk add button for schooling & shrimp species
+  SJ.state.mainTab = 'fish'; SJ.state.fishCat = 'all'; SJ.state.fishSearch = '';
+  SJ.renderControlTab();
+  const catHtml = doc.getElementById('catalogList').innerHTML;
+  assert.ok(catHtml.includes('data-fish-delta="5"'), 'Schooling/shrimp rows should expose +5 quick-add button');
+
+  // 4. Canvas selection duplicate & delete helpers work cleanly
+  const beforePlants = SJ.state.plantItems.length;
+  assert.ok(beforePlants > 0);
+  SJ.state.selectedUid = SJ.state.plantItems[0].uid;
+  const dup = SJ.duplicateSelectedItem();
+  assert.ok(dup && SJ.state.plantItems.length === beforePlants + 1, 'duplicateSelectedItem should add a copy');
+  assert.equal(SJ.deleteSelectedItem(), true, 'deleteSelectedItem should remove selected item');
+  assert.equal(SJ.state.plantItems.length, beforePlants, 'Plant count should return to original after delete');
+
+  // 5. Clickable #chemSummary chips emit data-ts-go="info" (healthy) and "report" (crisis)
+  SJ.state.ammonia = 1.5;
+  SJ.recalcAndRenderAll(false);
+  const chemHtml = doc.getElementById('chemSummary').innerHTML;
+  assert.ok(chemHtml.includes('<button') && chemHtml.includes('data-ts-go="report"'), 'Warning/critical status chips should link to report');
+  assert.ok(chemHtml.includes('data-ts-go="info"'), 'Healthy status chips should link to tank details');
+
+  assert.deepEqual(errors, [], `Unexpected errors during r272 usability test: ${JSON.stringify(errors)}`);
+});
