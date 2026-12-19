@@ -1,9 +1,26 @@
 // sw.js — Lightweight offline-ready Service Worker for Sujoda (sujoda.kr)
-const CACHE = 'sujoda-2026.12.02-r293';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/img/logo.svg', '/img/favicon-48.png'];
+const CACHE = 'sujoda-2026.12.02-r294';
+const V = CACHE.slice(7);
+const SHELL = [
+  '/', '/index.html', '/manifest.webmanifest', '/units.js',
+  '/img/logo.svg', '/img/favicon-48.png', '/img/icon-192.png',
+  `/app/styles.css?v=${V}`,
+  `/app/error-guard.js?v=${V}`, `/app/namespace.js?v=${V}`,
+  `/app/data/i18n.js?v=${V}`, `/app/data/equipment.js?v=${V}`, `/app/data/life.js?v=${V}`,
+  `/app/data/presets.js?v=${V}`, `/app/data/coupang.js?v=${V}`,
+  `/app/engine/ecosystem.js?v=${V}`, `/app/engine/simulation.js?v=${V}`,
+  `/app/render/artwork.js?v=${V}`, `/app/render/tank.js?v=${V}`,
+  `/app/features/presets.js?v=${V}`, `/app/features/photo.js?v=${V}`, `/app/features/tools.js?v=${V}`,
+  `/app/features/find.js?v=${V}`, `/app/features/care.js?v=${V}`, `/app/features/slots.js?v=${V}`,
+  `/app/features/share-buy.js?v=${V}`, `/app/features/ui.js?v=${V}`
+];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -33,8 +50,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Same-origin static assets (app/*, img/*): stale-while-revalidate
-  if (url.pathname.startsWith('/app/') || url.pathname.startsWith('/img/')) {
+  // Same-origin static assets (app/*, img/*, units.js): stale-while-revalidate
+  if (url.pathname.startsWith('/app/') || url.pathname.startsWith('/img/') || url.pathname === '/units.js') {
     e.respondWith(
       caches.match(req).then(hit => {
         const net = fetch(req).then(res => {

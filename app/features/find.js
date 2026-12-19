@@ -745,6 +745,12 @@
           </div>
         </div>
         <div class="tm-trips">
+          ${(() => {
+            const pCnt = tData.trips.filter(tr => tr && tr.photo).length;
+            if (!pCnt) return '';
+            const pKb = Math.round(tData.trips.reduce((a, tr) => a + (tr?.photo ? tr.photo.length * 2 : 0), 0) / 1024);
+            return `<div class="tm-storage-bar"><span>📷 ${L(`저장된 현장 사진 ${pCnt}장 (${pKb} KB)`, `${pCnt} saved field photo(s) (${pKb} KB)`, `保存済みの現地写真 ${pCnt}枚 (${pKb} KB)`)}</span><button type="button" class="btn btn-sm" data-tameo-prune-photos="1">🧹 ${L('기록 유지 · 사진만 정리', 'Keep logs · clear photos', '記録を残し写真のみ削除')}</button></div>`;
+          })()}
           ${tData.trips.length ? tData.trips.map((tr, ti) => {
             const sysName = RIVER_INFO[tr.sys] ? RIVER_INFO[tr.sys].name() : L('국내 하천', 'Stream', '河川');
             const keepCnt = (tr.fish || []).filter(f => f.keep).length;
@@ -966,6 +972,11 @@
         return;
       }
       if (e.target.closest('[data-tameo-photo-clear]')) { findState.draft.photo = ''; renderFind(); return; }
+      if (e.target.closest('[data-tameo-prune-photos]')) {
+        const res = typeof SJ.clearTameoPhotos === 'function' ? SJ.clearTameoPhotos() : { count: 0, freedKb: 0 };
+        if (res.count) showToast(L(`🧹 현장 사진 ${res.count}장(${res.freedKb} KB)을 비웠어요 · 출조 기록과 도감은 그대로 유지돼요`, `🧹 Cleared ${res.count} photo(s) (${res.freedKb} KB) · trips & dex kept`, `🧹 写真${res.count}枚(${res.freedKb} KB)を削除しました・記録と図鑑は保持されます`), 'ok');
+        renderFind(); return;
+      }
       if (e.target.closest('[data-tameo-edit-cancel]')) {
         findState.editIdx = -1;
         findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] };

@@ -126,6 +126,56 @@
       gear: [flts[0] ? loc(flts[0].name).split(' (')[0].split('（')[0] : L('여과 없음', 'No filter', 'ろ過なし'), lt ? loc(lt.name).split(' (')[0].split('（')[0] : L('조명 없음', 'No light', '照明なし'), `CO₂ ${co2}`].join(' · ')
     };
   }
+  function measureLocalStorage() {
+    let usedBytes = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const v = k != null ? localStorage.getItem(k) : '';
+        usedBytes += ((k ? k.length : 0) + (v ? v.length : 0)) * 2;
+      }
+    } catch (_) {}
+    let tameoPhotoCount = 0, tameoPhotoBytes = 0;
+    try {
+      const td = typeof SJ.tameoLoad === 'function' ? SJ.tameoLoad() : null;
+      if (td && Array.isArray(td.trips)) {
+        td.trips.forEach(tr => {
+          if (tr && typeof tr.photo === 'string' && tr.photo.length) {
+            tameoPhotoCount++;
+            tameoPhotoBytes += tr.photo.length * 2;
+          }
+        });
+      }
+    } catch (_) {}
+    const quotaBytes = 5 * 1024 * 1024;
+    const pct = Math.min(100, Math.round((usedBytes / quotaBytes) * 1000) / 10);
+    return {
+      usedBytes,
+      usedKb: Math.round(usedBytes / 1024),
+      usedMb: (usedBytes / (1024 * 1024)).toFixed(2),
+      quotaMb: 5,
+      pct,
+      tameoPhotoCount,
+      tameoPhotoKb: Math.round(tameoPhotoBytes / 1024)
+    };
+  }
+  function clearTameoPhotos() {
+    if (typeof SJ.tameoLoad !== 'function' || typeof SJ.tameoSave !== 'function') return { count: 0, freedKb: 0 };
+    const td = SJ.tameoLoad();
+    let count = 0, freedBytes = 0;
+    td.trips = (td.trips || []).map(tr => {
+      if (tr && tr.photo) {
+        count++;
+        freedBytes += tr.photo.length * 2;
+        const copy = { ...tr };
+        delete copy.photo;
+        return copy;
+      }
+      return tr;
+    });
+    if (count > 0) SJ.tameoSave(td);
+    return { count, freedKb: Math.round(freedBytes / 1024) };
+  }
   function renderSlotsModal() {
     const body = document.getElementById('slotsBody'); if (!body) return;
     const store = slotsLoad();
@@ -177,7 +227,17 @@
           <button type="button" class="btn btn-sm" data-slot-act="bk-out">📤 ${L('백업 저장', 'Backup', '保存')}</button>
           <button type="button" class="btn btn-sm" data-slot-act="bk-in">📥 ${L('백업 열기', 'Restore', '復元')}</button>
         </div>
-      </div>`;
+      </div>
+      ${(() => {
+        const st = measureLocalStorage();
+        const tone = st.pct >= 85 ? 'bad' : (st.pct >= 65 ? 'warn' : '');
+        const usedDisp = st.usedKb < 1024 ? `${st.usedKb} KB` : `${st.usedMb} MB`;
+        return `<div class="st-meter">
+          <div class="st-meter-head"><span>📦 ${L('브라우저 저장 공간', 'Browser storage', 'ブラウザ保存容量')}</span><b>${usedDisp} / ${st.quotaMb} MB (${st.pct}%)</b></div>
+          <div class="st-bar ${tone}"><i style="width:${Math.max(2, Math.min(100, st.pct))}%"></i></div>
+          ${st.tameoPhotoCount ? `<div class="st-meter-foot"><span>📷 ${L(`탐어 현장 사진 ${st.tameoPhotoCount}장 (${st.tameoPhotoKb} KB)`, `${st.tameoPhotoCount} field photo(s) (${st.tameoPhotoKb} KB)`, `採集写真 ${st.tameoPhotoCount}枚 (${st.tameoPhotoKb} KB)`)}</span><button type="button" class="btn btn-sm" data-slot-act="prune-photos" title="${L('출조 기록·도감은 유지하고 사진만 지워 용량을 확보합니다', 'Removes only field photos; keeps all trip logs & dex', '記録と図鑑は残し写真のみ削除します')}">🧹 ${L('사진만 정리', 'Clear photos', '写真のみ削除')}</button></div>` : ''}
+        </div>`;
+      })()}`;
   }
   function openSlotsModal() {
     renderSlotsModal();
@@ -199,6 +259,12 @@
       const act = b.dataset.slotAct, id = b.dataset.slotId;
       if (act === 'bk-out') { SJ.exportBackup(); return; }
       if (act === 'bk-in') { m.classList.remove('open'); document.getElementById('backupFile')?.click(); return; }
+      if (act === 'prune-photos') {
+        const res = clearTameoPhotos();
+        renderSlotsModal();
+        if (res.count) showToast(L(`🧹 탐어 사진 ${res.count}장(${res.freedKb} KB)을 정리했어요 · 출조 기록과 도감은 그대로 유지돼요`, `🧹 Cleared ${res.count} field photo(s) (${res.freedKb} KB) · trip logs & dex preserved`, `🧹 採集写真${res.count}枚(${res.freedKb} KB)を整理しました・記録と図鑑は保持されます`), 'ok');
+        return;
+      }
       if (act === 'cmp-close') { _slotCompareId = null; renderSlotsModal(); return; }
       if (act === 'cmp') { _slotCompareId = (_slotCompareId === id ? null : id); renderSlotsModal(); return; }
       if (act === 'load') {
@@ -230,6 +296,6 @@
 
   Object.assign(SJ, {
     slotsLoad, slotsSave, slotSummary, saveToSlot, switchToSlot, duplicateSlot, deleteSlot,
-    slotCompareMetrics, updateSlotsButton, renderSlotsModal, openSlotsModal, bindSlots, slotsDataOk
+    slotCompareMetrics, measureLocalStorage, clearTameoPhotos, updateSlotsButton, renderSlotsModal, openSlotsModal, bindSlots, slotsDataOk
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

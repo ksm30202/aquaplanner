@@ -27,7 +27,7 @@ test('Localized app shells are slim (<60KB), version-stamped, and reference only
   }
 });
 
-test('All 192 content pages use shared versioned app/page.css & app/page.js and page.js has valid syntax', async () => {
+test('All 195 content pages use shared versioned app/page.css & app/page.js and page.js has valid syntax', async () => {
   const vm = await import('node:vm');
   const pageJs = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8');
   new vm.Script(pageJs, { filename: 'app/page.js' });
@@ -45,7 +45,7 @@ test('All 192 content pages use shared versioned app/page.css & app/page.js and 
       assert.ok(!/<style>/i.test(html), `${dir}/${f} should not duplicate inline <style>`);
     }
   }
-  assert.equal(count, 192);
+  assert.equal(count, 195);
 });
 
 test('app/error-guard.js classifies first-party app/*.js errors as ours and third-party scripts as foreign', () => {
@@ -92,7 +92,7 @@ test('AdSense & SEO readiness: bot-safe boot cover, open intro, localized links,
   // 2. Sitemap URLs exist, are indexed, and carry static AdSense head script
   const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
   const locs = [...sm.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
-  assert.equal(locs.length, 84, `Expected 84 high-value URLs in sitemap.xml, got ${locs.length}`);
+  assert.equal(locs.length, 87, `Expected 87 high-value URLs in sitemap.xml, got ${locs.length}`);
   for (const url of locs) {
     assert.ok(!url.includes('fish-'), `fish page should be excluded from sitemap during review: ${url}`);
     let rel = url.replace(/^https:\/\/sujoda\.kr\//, '');
@@ -105,7 +105,7 @@ test('AdSense & SEO readiness: bot-safe boot cover, open intro, localized links,
     assert.ok(head.includes('adsbygoogle.js?client=ca-pub-'), `Indexed sitemap URL missing static AdSense head script: ${rel}`);
   }
 
-  // 3. All 66 article-*.html pages have real images, related guides, and zero broken ../article|fish links
+  // 3. All 69 article-*.html pages have real images, related guides, and zero broken ../article|fish links
   let articleCount = 0;
   for (const dir of ['', 'en', 'ja']) {
     const fullDir = path.join(ROOT, dir);
@@ -128,5 +128,5 @@ test('AdSense & SEO readiness: bot-safe boot cover, open intro, localized links,
       }
     }
   }
-  assert.equal(articleCount, 66);
+  assert.equal(articleCount, 69);
 });

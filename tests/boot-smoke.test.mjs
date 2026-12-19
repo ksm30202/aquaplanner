@@ -911,3 +911,56 @@ test('Cross-feature navigation flows (r292): shop switch, actionable report, tan
 
   assert.deepEqual(errors, [], `Unexpected errors in r292 test: ${JSON.stringify(errors)}`);
 });
+
+test('Optimization & resilience (r294): 100% WebP photoreal sprites, full offline SW precache, storage meter + photo cleanup & tap-water guide', () => {
+  // 1. All photoreal sprites are WebP (zero legacy PNGs remaining in img/sprite)
+  const dev = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  const spriteFiles = fs.readdirSync(path.join(ROOT, 'img/sprite'));
+  assert.equal(spriteFiles.filter(f => f.endsWith('.png')).length, 0, 'All photoreal sprites in img/sprite should be converted to WebP');
+  for (const [, p] of Object.entries(dev.SJ.REAL_PLANTS)) {
+    p.urls.forEach(u => assert.ok(u.endsWith('.webp'), `Plant sprite should be WebP: ${u}`));
+  }
+  for (const [, h] of Object.entries(dev.SJ.REAL_HARD)) {
+    const u = typeof h === 'string' ? h : h.url;
+    assert.ok(u.endsWith('.webp'), `Hardscape sprite should be WebP: ${u}`);
+  }
+  for (const [, u] of Object.entries(dev.SJ.REAL_SUB)) {
+    assert.ok(u.endsWith('.webp'), `Substrate sprite should be WebP: ${u}`);
+  }
+
+  // 2. Service worker precaches all core app scripts & CSS for instant offline Tameo/simulator use
+  const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const core of ['/app/styles.css?v=', '/app/features/find.js?v=', '/app/features/ui.js?v=', '/app/data/life.js?v=', '/units.js']) {
+    assert.ok(swSrc.includes(core), `sw.js SHELL should precache ${core}`);
+  }
+
+  // 3. Browser storage usage meter & Tameo photo cleanup preserve trip logs & 64-species dex
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+  const fakeJpeg = 'data:image/jpeg;base64,' + 'A'.repeat(24000);
+  SJ.tameoSave({
+    trips: [{ id: 'tm_s1', date: '2026-10-01', sys: 'h', place: '홍천강', temp: 19, memo: '사진 정리 테스트', photo: fakeJpeg, fish: [{ id: 'kr_shiri', n: 3, keep: false }] }],
+    dex: ['kr_shiri']
+  });
+  const before = SJ.measureLocalStorage();
+  assert.equal(before.tameoPhotoCount, 1, 'Storage meter should detect 1 attached Tameo photo');
+  assert.ok(before.tameoPhotoKb >= 40, `Storage meter should report photo KB (${before.tameoPhotoKb} KB)`);
+  SJ.openSlotsModal();
+  assert.ok(doc.getElementById('slotsBody').innerHTML.includes('st-meter') && doc.getElementById('slotsBody').innerHTML.includes('prune-photos'), 'Slots modal should display storage meter & photo cleanup button');
+  SJ.openFindTab('log');
+  assert.ok(doc.getElementById('findBody').innerHTML.includes('data-tameo-prune-photos="1"'), 'Tameo Log tab should display photo cleanup bar when photos exist');
+  const cleared = SJ.clearTameoPhotos();
+  assert.equal(cleared.count, 1, 'clearTameoPhotos should clear 1 photo');
+  const afterTrips = SJ.tameoLoad();
+  assert.equal(afterTrips.trips.length, 1, 'Trip log must be preserved after clearing photos');
+  assert.equal(afterTrips.trips[0].memo, '사진 정리 테스트', 'Trip memo must be preserved after clearing photos');
+  assert.equal(afterTrips.trips[0].photo, undefined, 'Trip photo should be removed');
+  assert.deepEqual(afterTrips.dex, ['kr_shiri'], '64-species dex must be preserved');
+  assert.equal(SJ.measureLocalStorage().tameoPhotoCount, 0, 'Photo count should drop to 0 after cleanup');
+
+  // 4. Tap-water guide exists across KO/EN/JA
+  for (const rel of ['article-tap-water.html', 'en/article-tap-water.html', 'ja/article-tap-water.html']) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing tap-water guide: ${rel}`);
+  }
+  assert.deepEqual(errors, [], `Unexpected errors in r294 test: ${JSON.stringify(errors)}`);
+});
