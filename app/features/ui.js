@@ -2890,14 +2890,16 @@
       return true;
     } catch (_) { return false; }
   }
-  // ---- backup file: the saved setup (+ real-tank care notebook + tank slots) written to (and read back from) a file, so a tank survives cleared browser data or a new device
+  // ---- backup file: the saved setup (+ real-tank care notebook + tank slots + tameo field log) written to (and read back from) a file, so a tank survives cleared browser data or a new device
   function buildBackupPayload() {
     const d = new Date();
     const care = SJ.careLoad();
     const slots = SJ.slotsLoad();
+    const tameo = SJ.tameoLoad ? SJ.tameoLoad() : null;
     const payload = { app: 'sujoda', kind: 'tank-backup', format: 1, appVersion: window.APP_VERSION, savedAt: d.toISOString(), data: setupData() };
     if (care.log.length || Object.keys(care.every).length) payload.care = care;
     if (slots.slots.length) payload.slots = slots;
+    if (tameo && (tameo.trips.length || tameo.dex.length)) payload.tameo = tameo;
     return payload;
   }
   function exportBackup() {
@@ -2934,13 +2936,16 @@
     if (!backupDataOk(data)) { showToast(L('⚠️ 수조다 백업 파일이 아니거나 손상된 파일이에요', '⚠️ This is not a Sujoda backup file, or it is damaged', '⚠️ スジョダのバックアップファイルではないか、破損しています'), 'bad'); return false; }
     const hasCare = o.care !== undefined && SJ.careDataOk(o.care);
     const hasSlots = o.slots !== undefined && SJ.slotsDataOk(o.slots);
+    const hasTameo = o.tameo !== undefined && SJ.tameoDataOk && SJ.tameoDataOk(o.tameo);
     const snap = JSON.parse(JSON.stringify(setupData()));
     const prevCare = hasCare ? SJ.careLoad() : null;
     const prevSlots = hasSlots ? SJ.slotsLoad() : null;
+    const prevTameo = hasTameo && SJ.tameoLoad ? SJ.tameoLoad() : null;
     delete data.lang;   // the language stays as the visitor has it now
     applySavedData(data);
     if (hasCare) { SJ.careSave({ log: o.care.log, every: o.care.every || {} }); SJ.renderCare(); }
     if (hasSlots) { SJ.slotsSave(o.slots); }
+    if (hasTameo && SJ.tameoSave) { SJ.tameoSave(o.tameo); SJ.renderFind?.(); }
     evSnap(); state._wasEmpty = false;   // an existing tank with its own day and record, not a new set-up
     state.pellets = []; state._poops = [];
     recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
@@ -2952,6 +2957,7 @@
         delete snap.lang; applySavedData(snap);
         if (prevCare) { SJ.careSave(prevCare); SJ.renderCare(); }
         if (prevSlots) { SJ.slotsSave(prevSlots); }
+        if (prevTameo && SJ.tameoSave) { SJ.tameoSave(prevTameo); SJ.renderFind?.(); }
         evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
         recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
         if (autoSaveOn()) saveSetupNow();

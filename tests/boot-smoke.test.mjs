@@ -464,3 +464,71 @@ test('Aquarist improvements (r282): summer cooler/evap, 4-way compat, plant tria
 
   assert.deepEqual(errors, [], `Unexpected errors in r282 test: ${JSON.stringify(errors)}`);
 });
+
+test('Tameo field-collecting suite (r283): 4 tabs, 64-species dex, PNG card, cafe text, native tank setup, legal guide, pairs & JSON backup', () => {
+  // 1. All 4 tabs render cleanly across KO / EN / JA without undefined/NaN or Korean leaks in EN/JA
+  for (const lang of ['ko', 'en', 'ja']) {
+    const app = bootAppInVm({ lang });
+    for (const tab of ['id', 'log', 'guide', 'prep']) {
+      app.SJ.openFindTab(tab);
+      const html = app.window.document.getElementById('findBody').innerHTML;
+      assert.ok(html.length > 200, `${lang}/${tab} should render substantial content`);
+      assert.ok(!html.includes('undefined') && !html.includes('NaN'), `${lang}/${tab} must not contain undefined/NaN`);
+      if (lang !== 'ko') {
+        assert.ok(!/[가-힣]{3,}/.test(html.replace(/sujoda\.kr/g, '')), `${lang}/${tab} must not leak Korean copy`);
+      }
+    }
+    assert.deepEqual(app.errors, [], `Unexpected errors in ${lang} Tameo tabs`);
+  }
+
+  // 2. Field trip save, dex observation tracking, cafe post copy, PNG card, and native tank 1-click setup
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const sampleTrip = {
+    id: 'tm_test_1',
+    date: '2026-06-14',
+    sys: 'h',
+    place: '가평 조종천',
+    temp: 19.5,
+    fish: [
+      { id: 'kr_shiri', n: 3, keep: true },
+      { id: 'kr_pale_chub', n: 5, keep: false }
+    ]
+  };
+  assert.equal(SJ.tameoDataOk({ trips: [sampleTrip], dex: ['kr_shiri'] }), true);
+  // Reject XSS / invalid species / prototype pollution
+  assert.equal(SJ.tameoDataOk({ trips: [{ ...sampleTrip, place: '<script>x</script>' }], dex: [] }), false);
+  assert.equal(SJ.tameoDataOk({ trips: [sampleTrip], dex: ['not_a_native_fish'] }), false);
+
+  SJ.tameoSave({ trips: [sampleTrip], dex: ['kr_shiri'] });
+  const loaded = SJ.tameoLoad();
+  assert.equal(loaded.trips.length, 1);
+  const obs = SJ.tameoObservedSet(loaded);
+  assert.equal(obs.has('kr_shiri') && obs.has('kr_pale_chub'), true, 'Observed dex should union explicit dex + trip catches');
+
+  const cafeTxt = SJ.buildTameoCafeText(sampleTrip);
+  assert.ok(cafeTxt.includes('가평 조종천') && cafeTxt.includes('쉬리') && cafeTxt.includes('19.5°C'), 'Cafe post text should include trip details');
+
+  const pngCanvas = SJ.buildTameoCardPng(sampleTrip);
+  assert.equal(pngCanvas.width, 1080, 'Tameo PNG report card should be 1080px wide');
+  assert.ok(pngCanvas.height > 350, 'Tameo PNG report card should size dynamically');
+
+  // 3. Apply kept species to Korean native tank preset
+  SJ.setEmptyTank();
+  SJ.applyTameoToTank(sampleTrip);
+  assert.equal(SJ.state.stockCounts.kr_shiri, 3, 'Kept species should load into native tank');
+  assert.equal(SJ.state.stockCounts.kr_pale_chub || 0, 0, 'Released species should be excluded when kept fish exist');
+
+  // 4. JSON backup round-trip preserves Tameo field log & dex
+  const backupJson = JSON.stringify(SJ.buildBackupPayload());
+  const parsed = JSON.parse(backupJson);
+  assert.ok(parsed.tameo && parsed.tameo.trips.length === 1, 'Backup payload should include tameo data');
+  SJ.tameoSave({ trips: [], dex: [] });
+  assert.equal(SJ.tameoLoad().trips.length, 0);
+  assert.equal(win.__importBackup(backupJson), true, 'Backup restore should succeed');
+  assert.equal(SJ.tameoLoad().trips.length, 1, 'Backup restore should recover tameo trips');
+
+  // 5. Reference lists integrity
+  assert.equal(SJ.FIND_PAIRS.length, 6, 'Should include 6 confusing look-alike pairs');
+  assert.equal(SJ.PROTECTED_LIST.length, 16, 'Should include 16 protected/monument species entries');
+  assert.deepEqual(errors, [], `Unexpected errors in r283 test: ${JSON.stringify(errors)}`);
+});
