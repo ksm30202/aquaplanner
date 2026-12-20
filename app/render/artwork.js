@@ -771,8 +771,8 @@
     bio_alder_cones: { url: 'img/sprite/bio_alder_cones_real.webp', flip: true, sink: 0.04, wScale: 1.12, hScale: 0.96, shadow: false },
     bio_seed_pods: { url: 'img/sprite/bio_seed_pods_real.webp', flip: true, sink: 0.04, wScale: 1.14, hScale: 0.96, shadow: false },
     bio_gravel_pile: { url: 'img/sprite/bio_gravel_pile_real.webp', flip: true, sink: 0.05, wScale: 1.16, hScale: 0.96, shadow: false },
-    bio_cobble: { url: 'img/sprite/bio_cobble_real.webp', flip: true, sink: 0.05, wScale: 1.14, hScale: 0.96 },
-    bio_pebbles: { url: 'img/sprite/bio_pebbles_real.webp', flip: true, sink: 0.05, wScale: 1.18, hScale: 0.96, shadow: false },
+    bio_cobble: { url: 'img/sprite/bio_cobble_real.webp', flip: true, sink: 0.05, wScale: 1.18, hScale: 0.98 },
+    bio_pebbles: { url: 'img/sprite/bio_pebbles_real.webp', flip: true, sink: 0.05, wScale: 1.18, hScale: 0.98, shadow: false },
     bio_coconut: { url: 'img/sprite/bio_coconut_real.webp', flip: true, sink: 0.04, wScale: 1.08, hScale: 0.96 },
     bio_reed: { url: 'img/sprite/bio_reed_real.webp', flip: true, sink: 0.04, wScale: 1.12, hScale: 0.98, shadow: false },
     bio_rock_pile: { url: 'img/sprite/bio_rock_pile_real.webp', flip: true, sink: 0.04, wScale: 1.14, hScale: 0.98 },
@@ -784,13 +784,130 @@
   };
   const realHardUrl = (id) => { const rh = REAL_HARD[id]; return rh ? (typeof rh === 'string' ? rh : rh.url) : ''; };
   function realHardWidthFrac(id, w, h) {
-    if (!REAL_FX || !REAL_HARD[id] || id === 'dc_moss_ball') return null;
-    const rh = typeof REAL_HARD[id] === 'string' ? { url: REAL_HARD[id] } : REAL_HARD[id];
-    const im = realImg(rh.url);
-    if (!im) return null;
-    const asp = im.naturalWidth / im.naturalHeight;
-    const dw = Math.min(w * (rh.wScale ?? 1.0), h * (rh.hScale ?? 0.96) * asp);
-    return Math.max(0.45, Math.min(1.22, dw / Math.max(1, w)));
+    const b = hardscapeDrawBox(id, w, h);
+    return b ? Math.max(0.3, Math.min(1.25, b.w / Math.max(1, w))) : null;
+  }
+  // Exact unrotated visual bounding box in (px, centerY) coordinates for any hardscape item
+  function hardscapeDrawBox(id, w, h) {
+    const base = h * 0.45;
+    if (REAL_FX && REAL_HARD[id]) {
+      const rh = typeof REAL_HARD[id] === 'string' ? { url: REAL_HARD[id] } : REAL_HARD[id];
+      const im = realImg(rh.url);
+      if (im) {
+        if (id === 'dc_moss_ball') {
+          const r = Math.min(w, h) * 0.4, dh = 2 * r * im.naturalHeight / im.naturalWidth;
+          return { x: -r, y: base - dh + r * 0.04, w: 2 * r, h: dh };
+        }
+        const asp = im.naturalWidth / im.naturalHeight;
+        const dw = Math.min(w * (rh.wScale ?? 1.0), h * (rh.hScale ?? 0.96) * asp);
+        const dh = dw / asp;
+        const y0 = rh.float ? -dh / 2 : (base + h * (rh.sink ?? 0.02) - dh);
+        return { x: -dw / 2, y: y0, w: dw, h: dh };
+      }
+    }
+    const WA = WOOD_ART[id];
+    if (WA) {
+      const dw = Math.min(w, h * 0.97 * WA.ar), dh = dw / WA.ar, y0 = base + h * 0.015 - dh;
+      return { x: -dw / 2, y: y0, w: dw, h: dh };
+    }
+    if (id === 'dc_moss_ball') {
+      const r = Math.min(w, h) * 0.36, ry = r * 0.94, cy = base - ry;
+      return { x: -r, y: cy - ry, w: 2 * r, h: 2 * ry };
+    }
+    return null;
+  }
+  // Exact unrotated visual bounding box in (px, centerY) coordinates for any placed plant item
+  function plantDrawBox(def, item, w, h, pcm, attached, attachInfo) {
+    const base = h * 0.46, H = h * 0.92;
+    const P = REAL_FX && REAL_PLANTS[def.id];
+    if (P) {
+      const im = realImg(P.urls[0]);
+      if (im) {
+        if (P.kind === 'mound') {
+          const asp = im.naturalWidth / im.naturalHeight;
+          if (attached && attachInfo) {
+            const span = Math.min(w * 1.04, Math.max(w * 0.72, (attachInfo.hi - attachInfo.lo) * 1.06));
+            const cx = Math.max(attachInfo.lo, Math.min(attachInfo.hi, 0));
+            const th = Math.min(H * 1.02, span / asp * (P.tied ? 1.12 : 1.0));
+            const tuck = P.tied ? 0.28 : 0.1;
+            return { x: cx - span / 2, y: base + th * tuck - th, w: span, h: th };
+          }
+          let dw = w * 1.12, dh = dw / asp;
+          if (dh > H * 1.02) { dh = H * 1.02; dw = dh * asp; }
+          const lift = dh < H * 0.68 ? Math.min(dh * 0.58, H * 0.88 - dh) : 0;
+          const top = base - dh * 0.96 - lift, bot = base + dh * 0.04;
+          return { x: -dw / 2, y: top, w: dw, h: Math.max(6, bot - top) };
+        }
+        if (P.kind === 'rosette') {
+          const rt = P.rootTrim || null, srcHFrac = rt ? rt.ySide : 1;
+          const asp = im.naturalWidth / (im.naturalHeight * srcHFrac);
+          const n = attached ? ((attachInfo && attachInfo.hi - attachInfo.lo > w * 0.55) ? 2 : 1) : (P.count || 1);
+          const minAsp = asp * (P.upright ?? 0.78);
+          let hh = H * (P.hScale || 0.92), ww = hh * asp;
+          const maxW = w * (n === 1 ? (P.maxW ?? 1.24) : 0.88);
+          if (ww > maxW) { ww = maxW; hh = Math.min(hh, ww / minAsp); }
+          const totalW = n === 1 ? ww : Math.min(w * 1.22, ww + w * 0.34);
+          const archRatio = rt ? Math.max(0, 1 - rt.yMid / rt.ySide) : 0;
+          const sinkFrac = P.sink ?? (attached ? 0.06 : 0.03);
+          const yBot = base + hh * (attached ? Math.max(sinkFrac, 0.05) + archRatio * 0.42 : sinkFrac);
+          const visBot = rt ? (yBot - hh * archRatio * 0.45) : yBot;
+          const top = yBot - hh;
+          return { x: -totalW / 2, y: top, w: totalW, h: Math.max(6, visBot - top) };
+        }
+        if (P.kind === 'carpet') {
+          const asp = im.naturalWidth / im.naturalHeight;
+          const targetH = H * (P.hScale || 0.84), dw = w * 1.06, dh1 = dw / asp;
+          if (dh1 < targetH * 0.78) {
+            const lift = Math.min(dh1 * 0.58, targetH - dh1);
+            const top = base - lift + dh1 * 0.04 - dh1 * 1.06, bot = base + dh1 * 0.05;
+            return { x: -dw / 2, y: top, w: dw, h: Math.max(6, bot - top) };
+          }
+          const sh = Math.min(targetH * 1.05, dh1 * 1.08);
+          return { x: -dw / 2, y: base + sh * 0.04 - sh, w: dw, h: sh };
+        }
+        if (P.kind === 'float') {
+          const asp = im.naturalWidth / im.naturalHeight;
+          let dw = w * 1.06, dh = dw / asp;
+          const maxDh = Math.max(h * 1.42, 26);
+          if (dh > maxDh) { dh = maxDh; dw = dh * asp; }
+          const top = -h * 0.2 - dh * (P.pad ?? 0.16);
+          return { x: -dw / 2, y: top, w: dw, h: dh };
+        }
+        if (P.kind === 'stem') {
+          const parts = attached ? null : plantClumpParts(def, item, w, h, pcm);
+          const imgAsp = im.naturalWidth / im.naturalHeight;
+          const baseStems = P.stems ?? 3;
+          const sinkF = P.sink ?? 0.01;
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = base + h * sinkF;
+          const addSub = (dx, pw, ph, kCnt) => {
+            const n = baseStems <= 1 ? 1 : (kCnt ? Math.max(1, Math.round(baseStems * 1.6 / kCnt)) : baseStems);
+            const hh = ph * 0.92;
+            const ww = Math.min(hh * imgAsp, pw * (P.maxStemW ?? 0.85));
+            const spread = n <= 1 ? 0 : ((n - 1) / 2) * pw * 0.22;
+            const l = dx - spread - ww * 0.5, r = dx + spread + ww * 0.5;
+            const top = base - hh + hh * sinkF;
+            if (l < minX) minX = l; if (r > maxX) maxX = r;
+            if (top < minY) minY = top;
+          };
+          if (parts) parts.forEach(pt => addSub(pt.dx, pt.w, pt.h, parts.length));
+          else addSub(0, w, h, 0);
+          if (minX < maxX) return { x: minX, y: minY, w: maxX - minX, h: Math.max(8, maxY - minY) };
+        }
+      }
+    }
+    if (def.zone === 'fl') return { x: -w * 0.48, y: -h * 0.32, w: w * 0.96, h: h * 0.78 };
+    const parts = attached ? null : plantClumpParts(def, item, w, h, pcm);
+    if (parts && parts.length) {
+      let minX = Infinity, maxX = -Infinity, maxH = 0;
+      parts.forEach(pt => {
+        const l = pt.dx - pt.w * 0.46, r = pt.dx + pt.w * 0.46;
+        if (l < minX) minX = l; if (r > maxX) maxX = r;
+        if (pt.h > maxH) maxH = pt.h;
+      });
+      const hh = Math.max(8, maxH * 0.94);
+      return { x: minX, y: base - hh, w: Math.max(8, maxX - minX), h: hh + 2 };
+    }
+    return { x: -w * 0.46, y: base - H, w: w * 0.92, h: H + 2 };
   }
   function drawRealThumb(ctx, kind, id, W, H) {
     if (!REAL_FX) return false;
@@ -5586,6 +5703,6 @@
   }
 
   Object.assign(SJ, {
-    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_PLANTS, REAL_HARD, REAL_SUB, REAL_BG, realImg, realHardWidthFrac, drawRealThumb, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
+    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_PLANTS, REAL_HARD, REAL_SUB, REAL_BG, realImg, realHardWidthFrac, hardscapeDrawBox, plantDrawBox, drawRealThumb, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

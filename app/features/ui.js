@@ -2509,9 +2509,9 @@
     const itemsAt = (x, y) => {
       const hits = [];
       (state._itemBounds || []).forEach(bd => {
-        const pad = 6;
+        const padX = Math.max(6, (20 - bd.w) / 2), padY = Math.max(6, (20 - bd.h) / 2);
         const q = toItemLocal(bd, x, y);
-        if (q.x >= bd.x - pad && q.x <= bd.x + bd.w + pad && q.y >= bd.y - pad && q.y <= bd.y + bd.h + pad) hits.push({ uid: bd.uid, area: bd.w * bd.h, dr: bd.drifted ? 1 : 0 });
+        if (q.x >= bd.x - padX && q.x <= bd.x + bd.w + padX && q.y >= bd.y - padY && q.y <= bd.y + bd.h + padY) hits.push({ uid: bd.uid, area: bd.w * bd.h, dr: bd.drifted ? 1 : 0 });
       });
       return hits.sort((a, b) => (a.dr - b.dr) || (a.area - b.area)).map(h => h.uid);   // a floating plant the current carried here comes after what was placed here
     };
@@ -3368,9 +3368,10 @@
       const raw = localStorage.getItem('aquarium_sim_save_v2');
       if (!raw) return false;
       const data = JSON.parse(raw);
+      const pathLang = /^\/(en|ja)(\/|$)/.test(location.pathname) ? location.pathname.slice(1, 3) : null;
       const urlLang = new URLSearchParams(location.search).get('lang');
       let prefLang = null; try { prefLang = localStorage.getItem('aq_lang'); } catch (_) {}
-      if (['ko', 'en', 'ja'].includes(urlLang) || ['ko', 'en', 'ja'].includes(prefLang)) delete data.lang;
+      if (pathLang || ['ko', 'en', 'ja'].includes(urlLang) || ['ko', 'en', 'ja'].includes(prefLang)) delete data.lang;
       applySavedData(data);
       return true;
     } catch (_) { return false; }

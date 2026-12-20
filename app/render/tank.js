@@ -900,9 +900,11 @@
       const rot = side ? 0 : (item.rot || 0) * Math.PI / 180;
       const fx = side ? side : (item.flip ? -1 : 1);
       // real outline of the art, rotated about the base pivot → keep it inside the glass and know when it touches a side wall
-      let wall = null, hullRel = null, edgesRel = null, topsRel = null;
+      let wall = null, hullRel = null, edgesRel = null, topsRel = null, shpHull = null;
+      const hBox = SJ.hardscapeDrawBox ? SJ.hardscapeDrawBox(def.id, itemW, itemH) : null;
       if (!side && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id)) {
         const shp = hardscapeShape(def.id, itemW, itemH, item.uid), hull = shp.hull;
+        shpHull = hull;
         const c = Math.cos(rot), sn = Math.sin(rot), oy = centerY - baseY;
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         hull.forEach(([hx, hy]) => {
@@ -910,6 +912,13 @@
           const X = x * c - y * sn, Y = x * sn + y * c;
           if (X < minX) minX = X; if (X > maxX) maxX = X; if (Y < minY) minY = Y; if (Y > maxY) maxY = Y;
         });
+        if (hBox) {
+          [[hBox.x, hBox.y], [hBox.x + hBox.w, hBox.y], [hBox.x, hBox.y + hBox.h], [hBox.x + hBox.w, hBox.y + hBox.h]].forEach(([hx, hy]) => {
+            const x = hx * fx, y = hy + oy;
+            const X = x * c - y * sn;
+            if (X < minX) minX = X; if (X > maxX) maxX = X;
+          });
+        }
         const lo = tank.x - minX, hi = tank.x + tank.w - maxX;
         px = lo <= hi ? Math.max(lo, Math.min(hi, tank.x + item.nx * tank.w)) : tank.x + tank.w / 2;
         hullRel = hull.map(([hx, hy]) => { const x = hx * fx, y = hy + oy; return [x * c - y * sn, x * sn + y * c]; });
@@ -965,10 +974,22 @@
         ctx.restore();
       }
       });
-      const realBwf = SJ.realHardWidthFrac ? SJ.realHardWidthFrac(def.id, itemW, itemH) : null;
-      const bwf = realBwf ?? (WOOD_ART[def.id] ? Math.min(1, itemH * 0.97 * WOOD_ART[def.id].ar / itemW) : 0.84);   // picture pieces: tappable across the whole picture (branch tips, a small side rock)
+      let bx, by, bw, bh;
+      if (hBox) {
+        bx = px + hBox.x; by = centerY + hBox.y; bw = hBox.w; bh = hBox.h;
+      } else if (shpHull && shpHull.length >= 3) {
+        let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity;
+        shpHull.forEach(([hx, hy]) => {
+          const x0 = hx * fx;
+          if (x0 < mnX) mnX = x0; if (x0 > mxX) mxX = x0;
+          if (hy < mnY) mnY = hy; if (hy > mxY) mxY = hy;
+        });
+        bx = px + mnX; by = centerY + mnY; bw = Math.max(8, mxX - mnX); bh = Math.max(8, mxY - mnY);
+      } else {
+        bx = px - itemW * 0.44; by = centerY - itemH * 0.48; bw = itemW * 0.88; bh = itemH * 0.96;
+      }
       itemBounds.push({
-        uid: item.uid, x: px - itemW * bwf / 2, y: centerY - itemH * 0.5, w: itemW * bwf, h: itemH * 0.97,
+        uid: item.uid, x: bx, y: by, w: bw, h: bh,
         baseX: px, baseY, pivotX: px, pivotY: baseY, rot, wall,
         label: `${loc(def.name)} · ${item.size || 'M'} ${hcm.w}×${hcm.h}cm`
       });
@@ -1141,14 +1162,20 @@
       { const fw = plantFlowAt((px - tank.x) / tank.w, (centerY - itemH * 0.2 - tank.y) / tank.h), fx = plantFlex(def.id), gust = 1 + 0.22 * Math.sin(performance.now() / 1000 * 0.9 + px * 0.045);   // the pull comes in slow gusts
         SJ.PLANT_FLOW = { s: Math.min(1, fw.s * 2.2 * fx), bias: Math.max(-0.55, Math.min(0.55, fw.vx * 1.6 * fx * gust)) * (item.flip ? -1 : 1), flex: fx };
         if (window.__pfDbg) window.__pfDbg[item.uid] = { id: def.id, vx: fw.vx, s: SJ.PLANT_FLOW.s, bias: SJ.PLANT_FLOW.bias, flip: !!item.flip }; }
-      SJ.PLANT_ATTACH = rested ? (item.flip ? { lo: -rested.hi * 0.92, hi: -rested.lo * 0.92, prof: rested.prof ? rested.prof.map(([x, y]) => [-x, y]).reverse() : null, slope: -(rested.slope || 0) } : { lo: rested.lo * 0.92, hi: rested.hi * 0.92, prof: rested.prof, slope: rested.slope || 0 }) : null;
+      const attachInfo = rested ? (item.flip ? { lo: -rested.hi * 0.92, hi: -rested.lo * 0.92, prof: rested.prof ? rested.prof.map(([x, y]) => [-x, y]).reverse() : null, slope: -(rested.slope || 0) } : { lo: rested.lo * 0.92, hi: rested.hi * 0.92, prof: rested.prof, slope: rested.slope || 0 }) : null;
+      SJ.PLANT_ATTACH = attachInfo;
       drawPlantClump(ctx, def, item, itemW, itemH, pcm, !!(rested || SJ.PLANT_ATTACH), performance.now() / 1000);
       SJ.PLANT_ATTACH = null;
       SJ.PLANT_SURF = null;
       SJ.PLANT_FLOW = { s: 0, bias: 0 };
       ctx.restore();
+      const pBox = SJ.plantDrawBox ? SJ.plantDrawBox(def, item, itemW, itemH, pcm, !!(rested || attachInfo), attachInfo) : null;
+      const pbX = pBox ? (px + (item.flip ? -(pBox.x + pBox.w) : pBox.x)) : (px - itemW * 0.48);
+      const pbY = pBox ? (centerY + pBox.y) : (centerY - itemH * (def.zone === 'fl' ? 0.32 : 0.5));
+      const pbW = pBox ? pBox.w : (itemW * 0.96);
+      const pbH = pBox ? pBox.h : (itemH * (def.zone === 'fl' ? 0.78 : 0.97));
       itemBounds.push({
-        uid: item.uid, x: px - itemW * 0.48, y: centerY - itemH * (def.zone === 'fl' ? 0.32 : 0.5), w: itemW * 0.96, h: itemH * (def.zone === 'fl' ? 0.78 : 0.97),
+        uid: item.uid, x: pbX, y: pbY, w: pbW, h: pbH,
         baseX: px, baseY: def.zone === 'fl' ? centerY - itemH * 0.2 : centerY + itemH * 0.46, pivotX: px, pivotY, rot, drifted: def.zone === 'fl' && Math.abs(px - (tank.x + item.nx * tank.w)) > 0.2,
         label: `${loc(def.name)} · ${item.size || 'M'} ↕${pcm.h}cm`
       });
@@ -2955,6 +2982,10 @@
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.stroke();
     ctx.restore();
   }
+  function selPad(b) {
+    const z = state.zoom || 1;
+    return Math.min(4, Math.max(2, Math.min(b.w, b.h) * 0.14)) / z;
+  }
   function drawSelection(ctx, canvasW) {
     drawNewFlash(ctx);
     if (state._multi) {
@@ -2962,10 +2993,11 @@
       (state.groupUids || []).forEach(uid => {
         const b = (state._itemBounds || []).find(x => x.uid === uid);
         if (!b) return;
+        const p = selPad(b);
         ctx.save();
         if (b.rot) { ctx.translate(b.pivotX, b.pivotY); ctx.rotate(b.rot); ctx.translate(-b.pivotX, -b.pivotY); }
-        ctx.fillStyle = 'rgba(94, 234, 212, 0.10)'; ctx.fillRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
-        ctx.strokeStyle = '#5eead4'; ctx.lineWidth = 2 / z; ctx.setLineDash([6 / z, 4 / z]); ctx.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
+        ctx.fillStyle = 'rgba(94, 234, 212, 0.10)'; ctx.fillRect(b.x - p, b.y - p, b.w + p * 2, b.h + p * 2);
+        ctx.strokeStyle = '#5eead4'; ctx.lineWidth = 2 / z; ctx.setLineDash([6 / z, 4 / z]); ctx.strokeRect(b.x - p, b.y - p, b.w + p * 2, b.h + p * 2);
         ctx.restore();
       });
       return;
@@ -2973,7 +3005,7 @@
     if (!state.selectedUid) return;
     const b = (state._itemBounds || []).find(x => x.uid === state.selectedUid);
     if (!b) return;
-    const pad = 4;
+    const pad = selPad(b);
     const x = b.x - pad, y = b.y - pad, w = b.w + pad * 2, h = b.h + pad * 2;
     ctx.save();
     if (b.rot) {
@@ -3112,9 +3144,9 @@
     return { r: 7 / z, off: 18 / z };
   }
   function selectionKnobPos(b) {
-    const k = selectionKnob(b);
+    const k = selectionKnob(b), pad = selPad(b);
     const lx = b.x + b.w / 2 - b.pivotX;
-    const ly = b.y - 4 - k.off - b.pivotY;
+    const ly = b.y - pad - k.off - b.pivotY;
     const r = b.rot || 0;
     return { x: b.pivotX + lx * Math.cos(r) - ly * Math.sin(r), y: b.pivotY + lx * Math.sin(r) + ly * Math.cos(r) };
   }

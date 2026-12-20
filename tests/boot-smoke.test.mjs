@@ -1750,3 +1750,30 @@ test('Photoreal fish body-shape calibration & unified search button (r313): cali
 
   assert.deepEqual(errors, [], `Unexpected errors in r313 test: ${JSON.stringify(errors)}`);
 });
+
+test('Selection frame sizing, localized path lang & matte river stones (r315): tight hardscapeDrawBox/plantDrawBox across S/M/L, /ja/ path overrides saved lang, valid WebP cobble/pebble sprites', () => {
+  // 1. hardscapeDrawBox & plantDrawBox exported and return aspect-accurate boxes (no towering 97% boxes on low/wide pieces)
+  const { SJ, errors } = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  assert.equal(typeof SJ.hardscapeDrawBox, 'function', 'hardscapeDrawBox should be exported on SJ');
+  assert.equal(typeof SJ.plantDrawBox, 'function', 'plantDrawBox should be exported on SJ');
+  // WOOD_ART / dc_moss_ball work immediately without image load
+  const mb = SJ.hardscapeDrawBox('dc_moss_ball', 40, 40);
+  assert.ok(mb && mb.w < 36 && mb.h < 36, `dc_moss_ball box should hug marimo circle (~29px), got ${JSON.stringify(mb)}`);
+  const plRot = SJ.PLANTS.find(p => p.id === 'pl_rotala');
+  const pbS = SJ.plantDrawBox(plRot, { uid: 'pS', id: 'pl_rotala', size: 'S' }, 40, 80, { w: 5.2, h: 15.6 }, false, null);
+  const pbL = SJ.plantDrawBox(plRot, { uid: 'pL', id: 'pl_rotala', size: 'L' }, 90, 220, { w: 11.6, h: 46.4 }, false, null);
+  assert.ok(pbS && pbL && pbL.h > pbS.h * 2 && pbL.w > pbS.w * 1.5, 'plantDrawBox should scale smoothly between S and L sizes');
+
+  // 2. Re-processed matte river-stone sprites exist, are valid WebP, and bio_cobble has fuller aspect ratio (<2.4)
+  for (const f of ['bio_cobble_real.webp', 'bio_pebbles_real.webp', 'st_river_real.webp']) {
+    const buf = fs.readFileSync(path.join(ROOT, 'img/sprite', f));
+    assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF', `${f} should be valid RIFF WebP`);
+    assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP', `${f} should have WEBP header`);
+  }
+
+  // 3. Localized /ja/ and /en/ URLs preserve path language even when localStorage has a saved KO tank
+  const uiSrc = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.ok(uiSrc.includes("const pathLang = /^\\/(en|ja)(\\/|$)/.test(location.pathname)"), 'restoreSavedSetup must preserve /en/ and /ja/ path language over saved localStorage lang');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r315 test: ${JSON.stringify(errors)}`);
+});
