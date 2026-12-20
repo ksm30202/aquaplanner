@@ -548,6 +548,8 @@
   function swimGait(sp) {
     const sh = sp.shape;
     if (sp.id === 'tr_betta') return { turn: 0.62, idle: 0.52, dart: 0.01, slow: true };
+    if (sp.id === 'tr_glass_catfish') return { turn: 0.74, idle: 0.44, dart: 0.03, slow: true };
+    if (sp.id === 'tr_threadfin' || sp.id === 'wn_au_blue_eye') return { turn: 0.88, idle: 0.22, dart: 0.08 };
     if (sh === 'betta' || sh === 'gourami' || sh === 'angel' || sh === 'discus' || sh === 'goldfish' || sh === 'puffer' || sh === 'axolotl') return { turn: 0.72, idle: 0.44, dart: 0.02, slow: true };
     if (sp.flowPref === 'high') return { turn: 1.15, idle: 0.08, dart: 0.24 };
     if (sp.schooling) return { turn: 1.0, idle: 0.12, dart: 0.14 };
@@ -590,19 +592,37 @@
     tr_discus: { scale: 1.02 }, tr_discus_blue: { scale: 1.02 },
     tr_kuhli: { scale: 1.15 }, sh_kr_mussel: { scale: 0.92 }
   };
-  const REAL_LONGFIN_IDS = new Set([
-    'tr_threadfin', 'tr_blueeye', 'wn_au_blue_eye', 'kr_longfin_gudgeon',
-    'tr_apisto_cacatuoides', 'tr_apisto_agassizii', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_ancistrus'
+  const REAL_TAIL_BY_SHAPE = {
+    cichlid: 0.20, perch: 0.20, catfish: 0.20, weatherloach: 0.20, arowana: 0.19, snakehead: 0.19, discus: 0.22,
+    gourami: 0.22, swordtail: 0.32, platy: 0.26, angel: 0.29,
+    tetra: 0.24, barb: 0.24, danio: 0.24, bitterling: 0.24, crucian: 0.24, cory: 0.24, pleco: 0.24, loach: 0.24,
+    gudgeon: 0.24, goby: 0.24, sleeper: 0.24, puffer: 0.24, guppy: 0.24
+  };
+  const REAL_SAIL_TETRA_IDS = new Set([
+    'tr_black_phantom', 'tr_black_skirt', 'tr_bleeding_heart', 'tr_diamond_tetra', 'tr_serpae', 'wn_us_bluenose_shiner'
+  ]);
+  const REAL_DWARF_CICHLID_LONGFIN_IDS = new Set([
+    'tr_apisto_cacatuoides', 'tr_apisto_agassizii', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_bolivian_ram'
   ]);
   const realFishOpts = (sp) => {
     const base = REAL_FISH_SCALE[sp.id] ? { ...REAL_FISH_SCALE[sp.id] } : {};
-    if (sp.id === 'tr_betta') base.longFin = { uTail: 0.35, vTop: 0.35, vBot: 0.59, amp: 1.22, pelvicU: 0.58 };
-    else if (sp.shape === 'betta') base.longFin = { uTail: 0.34, vTop: 0.32, vBot: 0.62, amp: 0.98, pelvicU: 0.56 };
-    else if (sp.shape === 'angel') base.longFin = { uTail: 0.30, vTop: 0.34, vBot: 0.64, amp: 1.05, pelvicU: 0.54 };
-    else if (sp.shape === 'gourami') base.longFin = { uTail: 0.26, vTop: 0.26, vBot: 0.63, amp: 1.08, pelvicU: 0.50 };
-    else if (sp.shape === 'goldfish') base.longFin = { uTail: 0.36, vTop: 0.28, vBot: 0.66, amp: 0.95, pelvicU: 0.54 };
-    else if (sp.id.startsWith('tr_guppy_')) base.longFin = { uTail: 0.40, vTop: 0.35, vBot: 0.61, amp: 0.94, pelvicU: 0.54 };
-    else if (REAL_LONGFIN_IDS.has(sp.id)) base.longFin = { uTail: 0.34, vTop: 0.32, vBot: 0.66, amp: 0.85, pelvicU: 0.56 };
+    base.uTail = REAL_TAIL_BY_SHAPE[sp.shape] ?? 0.24;
+    if (sp.id === 'tr_betta') base.longFin = { uTail: 0.35, vTop: 0.34, vBot: 0.60, amp: 1.22, pelvicU: 0.58 };
+    else if (sp.id === 'tr_betta_plakat') base.longFin = { uTail: 0.27, vTop: 0.28, vBot: 0.64, amp: 0.92, pelvicU: 0.56 };
+    else if (sp.id === 'tr_betta_albimarginata') base.longFin = { uTail: 0.25, vTop: 0.23, vBot: 0.64, amp: 0.78, pelvicU: 0.58 };
+    else if (sp.shape === 'betta') base.longFin = { uTail: 0.28, vTop: 0.28, vBot: 0.64, amp: 0.92, pelvicU: 0.56 };
+    else if (sp.shape === 'angel') base.longFin = { uTail: 0.29, vTop: 0.34, vBot: 0.67, amp: 1.05, pelvicU: 0.50 };
+    else if (sp.shape === 'discus') base.longFin = { uTail: 0.22, vTop: 0.14, vBot: 0.80, amp: 0.88, pelvicU: 0.55 };
+    else if (sp.shape === 'gourami') base.longFin = { uTail: 0.22, vTop: 0.16, vBot: 0.70, amp: 1.02, pelvicU: 0.44 };
+    else if (sp.id === 'tr_ranchu') base.longFin = { uTail: 0.22, vTop: 0, vBot: 0.72, amp: 0.85, pelvicU: 0.45 };
+    else if (sp.shape === 'goldfish') base.longFin = { uTail: 0.35, vTop: 0.26, vBot: 0.70, amp: 0.94, pelvicU: 0.50 };
+    else if (sp.id === 'tr_glass_catfish') base.longFin = { uTail: 0.18, vTop: 0, vBot: 0.62, amp: 1.05, pelvicU: 0.56 };
+    else if (sp.id.startsWith('tr_guppy_')) base.longFin = { uTail: 0.40, vTop: 0.33, vBot: 0.63, amp: 0.94, pelvicU: 0.54 };
+    else if (REAL_SAIL_TETRA_IDS.has(sp.id)) base.longFin = { uTail: 0.22, vTop: 0.32, vBot: 0.68, amp: 0.88, pelvicU: 0.52 };
+    else if (sp.id === 'tr_threadfin' || sp.id === 'wn_au_blue_eye') base.longFin = { uTail: 0.28, vTop: 0.28, vBot: 0.68, amp: 0.96, pelvicU: 0.52 };
+    else if (sp.id === 'tr_blueeye' || sp.id === 'kr_longfin_gudgeon') base.longFin = { uTail: 0.24, vTop: 0.24, vBot: 0.70, amp: 0.85, pelvicU: 0.54 };
+    else if (REAL_DWARF_CICHLID_LONGFIN_IDS.has(sp.id)) base.longFin = { uTail: 0.22, vTop: 0.22, vBot: 0.72, amp: 0.84, pelvicU: 0.52 };
+    else if (sp.id === 'tr_ancistrus') base.longFin = { uTail: 0.28, vTop: 0.24, vBot: 0.74, amp: 0.88, pelvicU: 0.54 };
     return base;
   };
   const REAL_SPRITES = {
@@ -1154,8 +1174,8 @@
       const x0 = -dw * (cfg.ox ?? 0.50), y0 = -dh * (cfg.oy ?? 0.50);
       const fold = sick ? Math.min(1, 0.35 + (sick.sev || 0)) : 0, am = 1 - 0.72 * fold;
       const lf = cfg.longFin || null;
-      const N = 20, uTail = lf ? lf.uTail : 0.42;
-      const kx = 1 - (lf ? 0.25 : 0.22) * am * (0.5 + 0.5 * Math.sin(ph)) - 0.08 * fold;
+      const N = 20, uTail = lf ? lf.uTail : (cfg.uTail ?? 0.24);
+      const kx = 1 - (lf ? 0.24 : 0.20) * am * (0.5 + 0.5 * Math.sin(ph)) - 0.08 * fold;
       const hingeX = x0 + uTail * dw;
       const xAt = (u) => (u < uTail ? hingeX - (hingeX - (x0 + u * dw)) * kx : x0 + u * dw);
       const headRecoil = 0.018 * am * dh * Math.sin(ph + 1.1);
@@ -1180,30 +1200,34 @@
           const { vTop, vBot, amp, pelvicU } = lf;
           // 1) middle torso core (anchored seamlessly to both upper & lower fin roots)
           g.drawImage(im, ua * IW, vTop * IH, (ub - ua) * IW + 0.35, (vBot - vTop) * IH + 0.35, dx0, ry + vTop * rh, sw, (vBot - vTop) * rh + 0.4);
-          // 2) upper dorsal fin veil (0..vTop), masked off past the forehead so eye/brow stay razor crisp
-          const dMask = uc < 0.76 ? Math.min(1, (0.76 - uc) / 0.12) : 0;
-          const RD = 6;
-          for (let k = 0; k < RD; k++) {
-            const va = vTop * (k / RD), vb = vTop * ((k + 1) / RD), vm = (va + vb) / 2;
-            const vf = (vTop - vm) / vTop;
-            const wf = Math.pow(vf, 1.25) * dMask * am * amp;
-            const fdx = dw * 0.068 * wf * (0.68 * Math.sin(ph - 0.85 - vf * 2.3 - (1 - uc) * 2.6) + 0.32 * Math.sin(ph * 2 - vf * 3.4));
-            const fdy = dh * 0.026 * wf * Math.cos(ph - 0.65 - vf * 2.0 - (1 - uc) * 2.2) + dh * 0.06 * fold * vf * dMask;
-            g.drawImage(im, ua * IW, va * IH, (ub - ua) * IW + 0.35, (vb - va) * IH + 0.35, dx0 + fdx, ry + va * rh + fdy, sw, (vb - va) * rh + 0.4);
+          // 2) upper dorsal fin veil (0..vTop), skipped cleanly on dorsal-less species like Ranchu & Glass Catfish
+          if (vTop > 0.01) {
+            const dMask = uc < 0.76 ? Math.min(1, (0.76 - uc) / 0.12) : 0;
+            const RD = 6;
+            for (let k = 0; k < RD; k++) {
+              const va = vTop * (k / RD), vb = vTop * ((k + 1) / RD), vm = (va + vb) / 2;
+              const vf = (vTop - vm) / vTop;
+              const wf = Math.pow(vf, 1.25) * dMask * am * amp;
+              const fdx = dw * 0.068 * wf * (0.68 * Math.sin(ph - 0.85 - vf * 2.3 - (1 - uc) * 2.6) + 0.32 * Math.sin(ph * 2 - vf * 3.4));
+              const fdy = dh * 0.026 * wf * Math.cos(ph - 0.65 - vf * 2.0 - (1 - uc) * 2.2) + dh * 0.06 * fold * vf * dMask;
+              g.drawImage(im, ua * IW, va * IH, (ub - ua) * IW + 0.35, (vb - va) * IH + 0.35, dx0 + fdx, ry + va * rh + fdy, sw, (vb - va) * rh + 0.4);
+            }
           }
           // 3) lower anal curtain + hanging ventral/pelvic fins (vBot..1), with extra independent rowing dance for pelvic fins
-          const vMask = uc < 0.88 ? Math.min(1, (0.88 - uc) / 0.10) : 0;
-          const pelv = uc > pelvicU ? Math.min(1, (uc - pelvicU) / 0.10) : 0;
-          const RV = 8;
-          for (let k = 0; k < RV; k++) {
-            const va = vBot + (1 - vBot) * (k / RV), vb = vBot + (1 - vBot) * ((k + 1) / RV), vm = (va + vb) / 2;
-            const vf = (vm - vBot) / (1 - vBot);
-            const wf = Math.pow(vf, 1.18) * vMask * am * amp;
-            const analDx = dw * 0.072 * wf * (0.65 * Math.sin(ph + 0.75 - vf * 2.5 - (1 - uc) * 2.8) + 0.35 * Math.sin(ph * 2 + 0.4 - vf * 3.6));
-            const pelvDx = dw * 0.092 * wf * pelv * (0.55 * Math.sin(ph + 1.4 - vf * 1.9) + 0.45 * Math.sin(ph * 2 + 0.8 - vf * 2.4));
-            const fdx = analDx * (1 - 0.45 * pelv) + pelvDx;
-            const fdy = dh * wf * (0.028 * Math.cos(ph + 0.9 - vf * 2.1 - (1 - uc) * 2.2) + 0.026 * pelv * Math.cos(ph * 2 + 1.1 - vf * 2.3)) - dh * 0.05 * fold * vf * vMask;
-            g.drawImage(im, ua * IW, va * IH, (ub - ua) * IW + 0.35, (vb - va) * IH + 0.35, dx0 + fdx, ry + va * rh + fdy, sw, (vb - va) * rh + 0.4);
+          if (vBot < 0.99) {
+            const vMask = uc < 0.88 ? Math.min(1, (0.88 - uc) / 0.10) : 0;
+            const pelv = uc > pelvicU ? Math.min(1, (uc - pelvicU) / 0.10) : 0;
+            const RV = 8;
+            for (let k = 0; k < RV; k++) {
+              const va = vBot + (1 - vBot) * (k / RV), vb = vBot + (1 - vBot) * ((k + 1) / RV), vm = (va + vb) / 2;
+              const vf = (vm - vBot) / (1 - vBot);
+              const wf = Math.pow(vf, 1.18) * vMask * am * amp;
+              const analDx = dw * 0.072 * wf * (0.65 * Math.sin(ph + 0.75 - vf * 2.5 - (1 - uc) * 2.8) + 0.35 * Math.sin(ph * 2 + 0.4 - vf * 3.6));
+              const pelvDx = dw * 0.092 * wf * pelv * (0.55 * Math.sin(ph + 1.4 - vf * 1.9) + 0.45 * Math.sin(ph * 2 + 0.8 - vf * 2.4));
+              const fdx = analDx * (1 - 0.45 * pelv) + pelvDx;
+              const fdy = dh * wf * (0.028 * Math.cos(ph + 0.9 - vf * 2.1 - (1 - uc) * 2.2) + 0.026 * pelv * Math.cos(ph * 2 + 1.1 - vf * 2.3)) - dh * 0.05 * fold * vf * vMask;
+              g.drawImage(im, ua * IW, va * IH, (ub - ua) * IW + 0.35, (vb - va) * IH + 0.35, dx0 + fdx, ry + va * rh + fdy, sw, (vb - va) * rh + 0.4);
+            }
           }
         } else {
           g.drawImage(im, ua * IW, 0, (ub - ua) * IW + 0.35, IH, dx0, ry, sw, rh);

@@ -642,6 +642,7 @@
   const findTonesOf = (id) => { findRatioOf(id); return FIND_TONES[id] || ''; };
   function findRatioOf(id) {
     if (FIND_RATIO[id] !== undefined) return FIND_RATIO[id];
+    if (FIND_REAL_SIG[id] && Number.isFinite(FIND_REAL_SIG[id].r)) return (FIND_RATIO[id] = FIND_REAL_SIG[id].r);
     let r = null;
     try { const sp = SPECIES.find(x => x.id === id), c = document.createElement('canvas'); c.width = 300; c.height = 190; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 300, 190);
       x.save(); x.translate(150, 95); drawFishIllustration(x, sp, 250, 150, 0); x.restore(); const a = findAnalyze(c); if (a.ok) { r = a.ratio * 1.4; FIND_TONES[id] = findToneSet(a.col); }   // drawings show spread fins, which make them look about 1.4 times deeper than the body alone

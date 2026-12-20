@@ -3095,6 +3095,7 @@
 
   function speciesZone(sp) {
     if (!sp) return 'mid';
+    if (sp.id === 'tr_glass_catfish') return 'mid';
     if (sp.cat === 'shrimp' || sp.cat === 'axolotl' || sp.cat === 'turtle') return 'bot';
     if (['cory', 'pleco', 'loach', 'weatherloach', 'eel', 'gudgeon', 'goby', 'sleeper', 'catfish', 'ray', 'stingray', 'crayfish'].includes(sp.shape)) return 'bot';
     if (['kr_medaka', 'wn_jp_medaka_youkihi', 'tr_silver_arowana', 'tr_betta', 'tr_betta_plakat', 'tr_betta_albimarginata', 'tr_dwarf_gourami', 'tr_pearl_gourami', 'tr_honey_gourami', 'tr_sparkling_gourami', 'tr_blue_gourami', 'tr_chocolate_gourami', 'kr_paradise_fish', 'tr_zebra_danio', 'tr_leopard_danio', 'tr_white_cloud', 'tr_killi_gardneri', 'wn_us_golden_topminnow', 'tr_endlers_guppy'].includes(sp.id) || sp.shape === 'guppy') return 'top';

@@ -286,7 +286,7 @@
       const sp = SPECIES.find(s => s.id === sid); if (!sp) return;
       for (let i = 0; i < cnt; i++) { const f = fishSizeFrac(sp, state.fishAge?.[`${sid}_${i}`]); load += sp.bioLoad * Math.max(0.03, f * f) * wasteMult(sp); }
       if (sp.shape === 'shrimp' || sp.shape === 'snail') pickers += cnt;
-      const h = HABIT_BY_SHAPE[sp.shape];
+      const h = habitOf(sp);
       if (h === 'cory' || h === 'loach' || h === 'sifter' || h === 'burrower') stirrers += cnt;
     });
     const D = state.detritus || 0;
@@ -363,7 +363,10 @@
     if (id === 'tr_betta') return 0.36;
     if (sh === 'betta') return 0.46;
     if (sh === 'discus' || sh === 'angel') return 0.45;
+    if (id === 'tr_glass_catfish') return 0.58;
     if (sh === 'gourami' || sh === 'goldfish' || sh === 'puffer' || id === 'kr_paradise_fish') return 0.54;
+    if (id === 'tr_threadfin' || id === 'wn_au_blue_eye') return 0.84;
+    if (id === 'kr_medaka' || id === 'wn_jp_medaka_youkihi' || id === 'tr_endlers_guppy' || id === 'wn_us_least_killifish') return 1.0;
     if (id.startsWith('tr_guppy_') || id === 'tr_guppy' || sh === 'guppy' || sh === 'platy' || sh === 'swordtail') return 0.76;
     if (sh === 'cichlid' || sh === 'bitterling' || sh === 'crucian' || sh === 'carp' || sh === 'arowana') return 0.82;
     if (sp.flowPref === 'high' && (sh === 'danio' || sh === 'tetra' || sh === 'barb')) return 1.22;
@@ -403,7 +406,7 @@
     const existingMap = new Map(state.entities.map(e => [e.key, e]));
     state.entities = needed.map(({ key, sp }) => {
       if (existingMap.has(key)) return existingMap.get(key);
-      const isBottom = !!HABIT_BY_SHAPE[sp.shape] && sp.shape !== 'perch';
+      const isBottom = !!habitOf(sp) && sp.shape !== 'perch';
       return {
         key,
         sp,
@@ -880,6 +883,7 @@
     gudgeon: 'sifter', catfish: 'lurker', snakehead: 'lurker', perch: 'ambush', shrimp: 'shrimp',
     crayfish: 'crawler', snail: 'snail', axolotl: 'walker', turtle: 'turtle', stingray: 'sifter'
   };
+  const habitOf = (sp) => (!sp || sp.id === 'tr_glass_catfish') ? null : (HABIT_BY_SHAPE[sp.shape] || null);
   const NOCTURNAL_HABITS = new Set(['sucker', 'burrower', 'lurker', 'crawler', 'loach']);
   const WOOD_ANCHOR = { tt_topper: [-0.14, -0.23], tt_float_dock: [-0.14, -0.42], dw_branch: [-0.08, 0.12], dw_root: [-0.02, -0.32], dw_bonsai: [-0.03, 0.1], dw_arch: [0.0, -0.38], dw_mangrove: [-0.03, 0.0], dw_redmoor: [0.02, -0.05], dw_manzanita: [0.0, -0.08] };
   const CAVE_IDS = new Set(['bio_coconut', 'bio_rock_pile', 'tt_hide', 'dw_log', 'dc_pleco_cave', 'dc_shrimp_tube', 'dw_arch', 'dc_ruin_arch', 'dw_root', 'dw_mangrove', 'dw_cholla']);
@@ -1582,7 +1586,7 @@
   function updateEntities(dt) {
     const env = benthicEnv();
     const floorNy = env.floor;
-    const hasBenthic = state.entities.some(e => HABIT_BY_SHAPE[e.sp.shape]);
+    const hasBenthic = state.entities.some(e => habitOf(e.sp));
 
     state.pellets.forEach(p => {
       const fl = floorNy - terrainNy(p.nx);   // sinks onto the mound where there is one
@@ -1603,7 +1607,7 @@
 
     state.entities.forEach(ent => {
       const sp = ent.sp;
-      ent.habit = HABIT_BY_SHAPE[sp.shape] || null;
+      ent.habit = habitOf(sp);
       const stl = SJ.swimStyle(sp);
       // photo-real multi-layer guppies beat livelier; single-frame fish sprites get a crisp natural 1.25x beat; sick fish slow down
       const rs = SJ.REAL_FX && SJ.REAL_SPRITES[sp.id];

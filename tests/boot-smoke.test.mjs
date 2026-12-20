@@ -1703,3 +1703,50 @@ test('Comprehensive UX & correctness bundle (r311): slot detach/dirty, reset con
 
   assert.deepEqual(errors, [], `Unexpected errors in r311 test: ${JSON.stringify(errors)}`);
 });
+
+test('Photoreal fish body-shape calibration & unified search button (r313): calibrated uTail, dorsal-less Ranchu/GlassCatfish, Discus/SailTetra/Gourami longFin, GlassCatfish mid-water & Tameo photoreal ratio', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  const doc = win.document;
+
+  // 1. Unified search buttons: Coupang & Naver rows share identical button markup (no buy-cp class split) while keeping rel="sponsored"
+  SJ.applySetupPreset('beginner', true);
+  SJ.openListModal();
+  const listHtml = doc.getElementById('listBody').innerHTML;
+  assert.equal(listHtml.includes('class="buy-cp"'), false, 'Coupang and Naver search buttons should share identical styling without buy-cp');
+  assert.ok(listHtml.includes('rel="noopener nofollow sponsored"'), 'Affiliate links must retain sponsored rel attribute');
+  assert.ok(listHtml.includes('class="share-note buy-aff"'), 'Coupang Partners disclosure must stay visible');
+  doc.getElementById('listModal').classList.remove('open');
+
+  // 2. Per-shape uTail calibration: ordinary fish use realistic peduncle uTail (<=0.25), not legacy 0.42
+  assert.ok(SJ.REAL_SPRITES.tr_neon.m.uTail <= 0.25, `Neon Tetra uTail should be <=0.25 (got ${SJ.REAL_SPRITES.tr_neon.m.uTail})`);
+  assert.ok(SJ.REAL_SPRITES.kr_shiri.m.uTail <= 0.25, `Shiri uTail should be <=0.25 (got ${SJ.REAL_SPRITES.kr_shiri.m.uTail})`);
+  assert.equal(SJ.REAL_SPRITES.tr_guppy_blue_grass.m.longFin.uTail, 0.40, 'Fancy delta-tail guppy keeps uTail=0.40');
+  assert.equal(SJ.REAL_SPRITES.tr_betta.m.longFin.uTail, 0.35, 'Halfmoon Betta keeps uTail=0.35');
+
+  // 3. Dorsal-less Ranchu (vTop=0) & Glass Catfish (vTop=0), plus calibrated Gourami/Discus/WildBetta/SailTetra longFin
+  assert.equal(SJ.REAL_SPRITES.tr_ranchu.m.longFin.vTop, 0, 'Ranchu has no dorsal fin so vTop must be 0');
+  assert.equal(SJ.REAL_SPRITES.tr_ranchu.m.longFin.uTail, 0.22, 'Ranchu tail peduncle calibrated to 0.22');
+  assert.equal(SJ.REAL_SPRITES.tr_glass_catfish.m.longFin.vTop, 0, 'Glass Catfish has no dorsal fin so vTop must be 0');
+  assert.ok(SJ.REAL_SPRITES.tr_discus.m.longFin && SJ.REAL_SPRITES.tr_discus.m.longFin.uTail === 0.22, 'Discus gets calibrated longFin with uTail=0.22');
+  assert.ok(SJ.REAL_SPRITES.tr_dwarf_gourami.m.longFin.vTop <= 0.18 && SJ.REAL_SPRITES.tr_dwarf_gourami.m.longFin.vBot >= 0.68, 'Gourami longFin preserves solid oval body');
+  assert.ok(SJ.REAL_SPRITES.tr_betta_albimarginata.m.longFin.uTail <= 0.26 && SJ.REAL_SPRITES.tr_betta_albimarginata.m.longFin.vTop <= 0.25, 'Wild Betta uses slim short-fin bounds');
+  assert.ok(SJ.REAL_SPRITES.tr_black_phantom.m.longFin && SJ.REAL_SPRITES.wn_us_bluenose_shiner.m.longFin && SJ.REAL_SPRITES.tr_bolivian_ram.m.longFin, 'Sail-fin tetras, Bluenose Shiner & Bolivian Ram should have longFin enabled');
+
+  // 4. Glass Catfish mid-water zone/habit + slender surface minnow & sail-fin speed tuning
+  const spOf = (id) => SJ.SPECIES.find(s => s.id === id);
+  assert.equal(SJ.speciesZone(spOf('tr_glass_catfish')), 'mid', 'Glass Catfish must be classified as mid-water, not bottom');
+  SJ.state.stockCounts = { tr_glass_catfish: 3, tr_ranchu: 1, tr_discus: 1, tr_black_phantom: 2 };
+  SJ.syncEntitiesWithStock();
+  SJ.updateEntities(1);
+  const gcEnt = SJ.state.entities.find(e => e.sp.id === 'tr_glass_catfish');
+  assert.equal(gcEnt.habit, null, 'Glass Catfish must not inherit bottom catfish lurker habit');
+  assert.ok(SJ.speciesSpeedMult(spOf('kr_medaka')) >= 0.95 && SJ.speciesSpeedMult(spOf('tr_endlers_guppy')) >= 0.95, 'Slender surface minnows (Medaka/Endlers) should swim brisker than delta-tail guppies');
+  assert.ok(SJ.speciesSpeedMult(spOf('tr_threadfin')) < 0.95 && SJ.speciesSpeedMult(spOf('tr_glass_catfish')) <= 0.62, 'Threadfin & Glass Catfish speeds match graceful body morphology');
+
+  // 5. Tameo findScore ratio aligns with photoreal FIND_REAL_SIG.r (Shiri real ratio ~3.55 fits)
+  const shiriSigR = SJ.FIND_REAL_SIG.kr_shiri.r;
+  const sc = SJ.findScore('kr_shiri', { ratio: shiriSigR });
+  assert.ok(sc.why.some(([k, ok]) => k === 'ratio' && ok === true), `Shiri at photoreal ratio ${shiriSigR} must pass ratio check`);
+
+  assert.deepEqual(errors, [], `Unexpected errors in r313 test: ${JSON.stringify(errors)}`);
+});
