@@ -786,7 +786,7 @@
       }
     }
 
-    if (state.showGrid) {
+    if (state.showGrid && !state._cleanCapture) {
       ctx.strokeStyle = SJ.NATURAL ? 'rgba(186, 230, 253, 0.14)' : 'rgba(148, 163, 184, 0.10)';
       ctx.lineWidth = 1;
       for (let gx = 1; gx < 6; gx++) {
@@ -3240,6 +3240,13 @@
   const hist = { undo: [], redo: [], last: null };
   const snapLayout = () => JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
 
+  function historyReset() {
+    hist.undo = [];
+    hist.redo = [];
+    hist.last = snapLayout();
+    updateHistoryButtons();
+  }
+
   function historyCheckpoint() {
     const cur = snapLayout();
     if (hist.last === null) { hist.last = cur; updateHistoryButtons(); return; }
@@ -3305,6 +3312,6 @@
   }
 
   Object.assign(SJ, {
-    get2DTankBounds, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyCheckpoint, historyStep, updateHistoryButtons, findFreeNx
+    get2DTankBounds, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyReset, historyCheckpoint, historyStep, updateHistoryButtons, findFreeNx
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

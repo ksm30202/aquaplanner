@@ -207,7 +207,12 @@
     }
     const yes = document.createElement('button'); yes.type = 'button'; yes.dataset.rc = 'yes'; yes.className = 'rc-btn rc-yes';
     yes.textContent = kind === 'reset' ? L('바로 초기화', 'Reset', 'そのままリセット') : L('바로 바꾸기', 'Replace', 'そのまま置換');
-    const close = () => { bd.remove(); document.removeEventListener('keydown', onKey, true); };
+    const prevFocus = document.activeElement;
+    const close = () => {
+      bd.remove();
+      document.removeEventListener('keydown', onKey, true);
+      if (prevFocus && prevFocus.isConnected && typeof prevFocus.focus === 'function') prevFocus.focus({ preventScroll: true });
+    };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     no.addEventListener('click', close);
     if (bk) bk.addEventListener('click', () => {

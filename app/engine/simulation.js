@@ -229,7 +229,7 @@
 
     // nitrifying bacteria need weeks, not days: ~4–5 weeks in a typical stocked tank (bigger filters a bit faster),
     // and they only grow on what feeds them (fish waste, food, rotting mulm or ammonia already in the water)
-    const cycleFood = (Number(state.computed.totalBioLoad) || 0) > 0 || state.pellets.length || (state.detritus || 0) > 1 || state.ammonia > 0.02 ? 1 : 0.2;
+    const cycleFood = (Number(state.computed.totalBioLoad) || 0) > 0 || state.pellets.length || (state.detritus || 0) > 1 || state.ammonia > 0.02 || state.nitrite > 0.02 ? 1 : 0.2;
     const cycleGain = step * (0.13 + Math.min(0.06, (state.computed.bioCapacity || 0) * 0.0006)) * cycleFood;
     state.cycleMaturity = Math.min(100, Number((state.cycleMaturity + cycleGain).toFixed(3)));   // hourly gains are small: rounding to 0.1 would skew the speed
 
@@ -261,7 +261,8 @@
     const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0) ? state.plantItems.reduce((a, it) => a + (it.gr || 1), 0) : 0;   // grown plants take up more nutrients
     if (lit) growPlants(step);
     // filter media clogs with waste and leftover food: ~6 weeks to badly clogged in a normally stocked tank
-    if (state.selectedFilterIds.length) state.filterClog = Math.min(1, (state.filterClog || 0) + step / 24 * (1 / 42) * (0.5 + Math.min(1.5, (state.computed.simLoadPct ?? state.computed.stockingPct ?? 0) / 100) + leftoverCount * 0.05) + wk.toFilter * 0.0004);
+    const clogBase = (bioLoadVal > 0 || leftoverCount > 0 || (state.detritus || 0) >= 1) ? 0.5 : 0.05;
+    if (state.selectedFilterIds.length) state.filterClog = Math.min(1, (state.filterClog || 0) + step / 24 * (1 / 42) * (clogBase + Math.min(1.5, (state.computed.simLoadPct ?? state.computed.stockingPct ?? 0) / 100) + leftoverCount * 0.05) + wk.toFilter * 0.0004);
     if (state.fishAge) Object.keys(state.fishAge).forEach(k => {
       const a0 = state.fishAge[k]; if (!(a0 < 99999)) return;
       const a1 = state.fishAge[k] = Math.round((a0 + step / 24) * 100) / 100;
@@ -1026,7 +1027,7 @@
       ent.tilt *= Math.max(0, 1 - 0.14 * dt);
     }
     ent.nx = clampN(ent.nx + mx, 0.012, 0.988);
-    ent.ny = clampN(ent.ny + my, 0.02, 0.985);
+    ent.ny = clampN(ent.ny + my, ent.onRamp ? -0.5 : 0.02, 0.985);
     if (Math.abs(mx) > 0.00025) ent.facing = mx > 0 ? 1 : -1;
     return false;
   }
@@ -1400,7 +1401,7 @@
         }
         if (ent.mode === 'basking') {
           ent.surface = 'rock';
-          if (ent.timer <= 0 || !env.lit) {
+          if (ent.timer <= 0 || !env.baskLit) {
             const back = (ent.baskPath || []).slice(0, -1).reverse();
             if (back.length) { ent.mode = 'descend'; ent.onRamp = true; ent.path = back.slice(1); ent.tx = back[0][0]; ent.ty = back[0][1]; }
             else { ent.mode = 'swim'; ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 0.3, 0.06, 0.94); ent.ty = surfNy() + 0.1 + Math.random() * Math.max(0.05, floor - surfNy() - 0.2); }

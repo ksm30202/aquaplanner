@@ -1036,7 +1036,28 @@
   }
 
   const TAMEO_DRAFT_KEY = 'aq_tameo_draft_v1';
-  const blankDraft = (sys = 'h') => ({ date: todayIso(), sys, place: '', temp: '', memo: '', photo: '', fish: [] });
+  const curTempUnit = () => (state.lang === 'en' ? 'F' : 'C');
+  const blankDraft = (sys = 'h') => ({ date: todayIso(), sys, place: '', temp: '', tempUnit: curTempUnit(), memo: '', photo: '', fish: [] });
+  function syncDraftTempUnit() {
+    const dr = findState.draft;
+    if (!dr) return;
+    const want = curTempUnit();
+    const had = dr.tempUnit === 'F' || dr.tempUnit === 'C' ? dr.tempUnit : want;
+    if (had !== want && dr.temp !== '' && dr.temp != null) {
+      const n = Number(dr.temp);
+      if (Number.isFinite(n)) {
+        dr.temp = String(want === 'F' ? Math.round((n * 9 / 5 + 32) * 10) / 10 : Math.round(((n - 32) * 5 / 9) * 10) / 10);
+      }
+    }
+    dr.tempUnit = want;
+  }
+  const findBoxGeo = (b, r) => ({ cx: (b.x0 + b.x1) / 2 * r.width, cy: (b.y0 + b.y1) / 2 * r.height, hw: (b.x1 - b.x0) / 2 * r.width, hh: (b.y1 - b.y0) / 2 * r.height, a: b.a || 0 });
+  const rotShouldBeIn = (b, r) => {
+    if (!r || !r.width || !r.height) return b.x1 > 0.88;
+    const G = findBoxGeo(b, r);
+    const hx = G.cx + (G.hw + 21) * Math.cos(G.a), hy = G.cy + (G.hw + 21) * Math.sin(G.a);
+    return hx < 14 || hx > r.width - 14 || hy < 14 || hy > r.height - 14;
+  };
   function saveDraft() {
     try {
       const d = findState.draft || blankDraft();
@@ -1059,10 +1080,12 @@
           sys: RIVER_INFO[d.sys] ? d.sys : 'h',
           place: String(d.place || '').slice(0, 40),
           temp: String(d.temp ?? '').slice(0, 8),
+          tempUnit: d.tempUnit === 'F' || d.tempUnit === 'C' ? d.tempUnit : curTempUnit(),
           memo: String(d.memo || '').slice(0, 120),
           photo: typeof d.photo === 'string' && d.photo.startsWith('data:image/') ? d.photo : '',
           fish: Array.isArray(d.fish) ? d.fish.filter(f => f && ALL_FIND_SET.has(f.id)).map(f => ({ id: f.id, n: Math.max(1, Math.min(99, Number(f.n) || 1)), keep: !!f.keep })) : []
         };
+        syncDraftTempUnit();
       }
     } catch (_) {}
   }
@@ -1070,6 +1093,9 @@
   loadDraft();
   function renderFind() {
     const body = document.getElementById('findBody'); if (!body) return;
+    const prevUnit = findState.draft?.tempUnit;
+    syncDraftTempUnit();
+    if (prevUnit && prevUnit !== findState.draft?.tempUnit) saveDraft();
     const tData = tameoLoad();
     if (findState.editId) {
       findState.editIdx = (tData.trips || []).findIndex(t => t && t.id === findState.editId);
@@ -1326,6 +1352,15 @@
       <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
     SJ.drawAllThumbnails(body);
     drawProtectedThumbnails(body);
+    if (bxs) {
+      const syncRotIn = () => {
+        const cropEl = document.getElementById('findCrop'), boxEl = document.getElementById('findBox');
+        if (cropEl && boxEl) boxEl.classList.toggle('rot-in', rotShouldBeIn(bxs, cropEl.getBoundingClientRect()));
+      };
+      syncRotIn();
+      const imEl = document.getElementById('findImg');
+      if (imEl && !imEl.complete) imEl.addEventListener('load', syncRotIn, { once: true });
+    }
     // a new photo: analyse it once it has loaded, fill in what the visitor has not answered, and sort again
     const im = document.getElementById('findImg');
     if (im && (!findState.an || findState.an.url !== findState.url)) {
@@ -1572,7 +1607,7 @@
           findState.editIdx = ti;
           findState.editId = tr.id || null;
           const editTemp = tr.temp != null ? String(state.lang === 'en' ? Math.round((tr.temp * 9 / 5 + 32) * 10) / 10 : tr.temp) : '';
-          findState.draft = { date: tr.date || todayIso(), sys: tr.sys || 'h', place: tr.place || '', temp: editTemp, memo: tr.memo || '', photo: tr.photo || '', fish: (tr.fish || []).map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
+          findState.draft = { date: tr.date || todayIso(), sys: tr.sys || 'h', place: tr.place || '', temp: editTemp, tempUnit: curTempUnit(), memo: tr.memo || '', photo: tr.photo || '', fish: (tr.fish || []).map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
           saveDraft();
           renderFind();
           const card = m.querySelector('.modal-card'); if (card) card.scrollTop = 0;
@@ -1729,19 +1764,13 @@
       }
       if (e.target.id === 'tmDate') { findState.draft.date = e.target.value; saveDraft(); }
       if (e.target.id === 'tmPlace') { findState.draft.place = e.target.value; saveDraft(); }
-      if (e.target.id === 'tmTemp') { findState.draft.temp = e.target.value; saveDraft(); }
+      if (e.target.id === 'tmTemp') { findState.draft.temp = e.target.value; findState.draft.tempUnit = curTempUnit(); saveDraft(); }
       if (e.target.id === 'tmMemo') { findState.draft.memo = e.target.value; saveDraft(); }
     });
     // touching the photo puts a frame on it (around the fish already found, if the touch is on it); corners resize, the inside moves; only the frame is measured
     let fd = null; const c01 = (v) => Math.max(0, Math.min(1, v));
     const at = (e, w) => { const r = w.getBoundingClientRect(); return [c01((e.clientX - r.left) / r.width), c01((e.clientY - r.top) / r.height)]; };
-    const geo = (b, r) => ({ cx: (b.x0 + b.x1) / 2 * r.width, cy: (b.y0 + b.y1) / 2 * r.height, hw: (b.x1 - b.x0) / 2 * r.width, hh: (b.y1 - b.y0) / 2 * r.height, a: b.a || 0 });
-    const rotShouldBeIn = (b, r) => {
-      if (!r || !r.width || !r.height) return b.x1 > 0.88;
-      const G = geo(b, r);
-      const hx = G.cx + (G.hw + 21) * Math.cos(G.a), hy = G.cy + (G.hw + 21) * Math.sin(G.a);
-      return hx < 14 || hx > r.width - 14 || hy < 14 || hy > r.height - 14;
-    };
+    const geo = findBoxGeo;
     const showBox = (w, b) => { let el = document.getElementById('findBox'); if (!el) { el = document.createElement('div'); el.id = 'findBox'; el.className = 'find-box'; el.innerHTML = '<i></i><i></i><i></i><i></i><i class="rot"></i>'; w.appendChild(el); }
       el.classList.toggle('rot-in', rotShouldBeIn(b, w.getBoundingClientRect()));
       el.style.left = b.x0 * 100 + '%'; el.style.top = b.y0 * 100 + '%'; el.style.width = (b.x1 - b.x0) * 100 + '%'; el.style.height = (b.y1 - b.y0) * 100 + '%'; el.style.transform = 'rotate(' + (b.a || 0) + 'rad)'; };

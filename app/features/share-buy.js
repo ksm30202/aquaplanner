@@ -145,12 +145,15 @@
         band?.classList.remove('collapsed');
         void src.offsetHeight;
       }
+      const prevZoom = state.zoom, prevPanX = state.panX, prevPanY = state.panY;
+      state.zoom = 1; state.panX = 0; state.panY = 0;
       state._cleanCapture = true;
       try { SJ.drawAquarium2DScene(); } catch (_) {}
       const snap = document.createElement('canvas');
       snap.width = src.width; snap.height = src.height;
       try { snap.getContext('2d').drawImage(src, 0, 0); } catch (_) {}
       state._cleanCapture = false;
+      state.zoom = prevZoom; state.panX = prevPanX; state.panY = prevPanY;
       if (wasCollapsed) {
         state.tankCollapsed = true;
         band?.classList.add('collapsed');
@@ -678,10 +681,17 @@
     const m = document.getElementById('listModal');
     m.addEventListener('change', (e) => {
       const chk = e.target.closest('[data-buy-chk]'); if (!chk) return;
+      const key = chk.dataset.buyChk;
+      const allKeys = Array.from(m.querySelectorAll('[data-buy-chk]')).map(el => el.dataset.buyChk);
+      const prevIdx = allKeys.indexOf(key);
       const owned = buyOwnedLoad();
-      if (chk.checked) owned.add(chk.dataset.buyChk); else owned.delete(chk.dataset.buyChk);
+      if (chk.checked) owned.add(key); else owned.delete(key);
       buyOwnedSave(owned);
       renderListModalBody();
+      const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : key.replace(/["\\]/g, '\\$&');
+      const next = m.querySelector(`[data-buy-chk="${esc}"]`)
+        || Array.from(m.querySelectorAll('[data-buy-chk]'))[Math.min(Math.max(0, prevIdx), Math.max(0, m.querySelectorAll('[data-buy-chk]').length - 1))];
+      next?.focus?.();
     });
     m.addEventListener('click', async (e) => {
       if (e.target === m) { m.classList.remove('open'); return; }

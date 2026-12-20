@@ -183,10 +183,11 @@
   let _carePrevLang = null;
   function renderCare(opts = {}) {
     const el = document.getElementById('careCard'); if (!el) return;
-    if (opts.clearForm) _careEditIdx = -1;
+    if (typeof opts.editIdx === 'number') _careEditIdx = opts.editIdx;
+    else if (opts.clearForm) _careEditIdx = -1;
+    const planOpen = !!el.querySelector?.('.care-plan-fold')?.open;
     const preserve = opts.clearForm ? null : {
       lang: _carePrevLang || state.lang,
-      planOpen: !!el.querySelector?.('.care-plan-fold')?.open,
       vals: Object.fromEntries(['carePh', 'careNo3', 'careTds', 'careTemp', 'careNh3', 'careNo2', 'careKind', 'careDate', 'careNote']
         .map(id => [id, document.getElementById(id)?.value]).filter(([, v]) => v !== undefined))
     };
@@ -237,7 +238,7 @@
     const sparks = buildCareSparklines(c.log);
     const slotData = careSlotTankData();
     const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(slotData) : null;
-    const planHTML = plan ? `<details class="care-plan-fold"${preserve?.planOpen ? ' open' : ''}>
+    const planHTML = plan ? `<details class="care-plan-fold"${planOpen ? ' open' : ''}>
       <summary>📋 ${L('내 어항 맞춤 물잡이 · 주간 관리 처방전', 'Tailored Cycling Roadmap & Weekly Care Plan', '水槽別 立ち上げ＆週間ケア処方箋')}</summary>
       <div class="care-plan-body">
         <div class="care-plan-grid">
@@ -307,6 +308,7 @@
       c.log.unshift(entry);
       c.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
       c.log.length = Math.min(c.log.length, 200);
+      if (slotId === _careSlotId) _careEditIdx = -1;
       const saved = careSave(c, slotId);
       if (saved) renderCare({ clearForm });
       return saved;
@@ -330,10 +332,7 @@
         const idx = Number(editBtn.dataset.careEdit), c = careLoad();
         const item = c.log[idx];
         if (!item) return;
-        _careEditIdx = idx;
-        renderCare({ clearForm: true });
-        _careEditIdx = idx;
-        renderCare();
+        renderCare({ clearForm: true, editIdx: idx });
         const setV = (id, v) => { const inp = document.getElementById(id); if (inp && v != null) inp.value = String(v); };
         setV('careKind', item.k || 'note');
         setV('careDate', item.d || careToday());
@@ -381,6 +380,7 @@
           fn: () => {
             const cur = careLoad(slotSnap);
             cur.log.splice(Math.min(idx, cur.log.length), 0, removed);
+            if (slotSnap === _careSlotId) _careEditIdx = -1;
             careSave(cur, slotSnap);
             renderCare();
             showToast(L('↩ 관리 기록을 복구했어요', '↩ Care entry restored', '↩ 記録を復元しました'), 'ok');
@@ -413,7 +413,10 @@
     el.addEventListener('toggle', () => {
       if (!el.open) return;
       const ov = getCareOverdueSummary();
-      if (_careSlotId === 'default' && ov.late.length > 0 && !ov.lateSlots.has('default')) _careSlotId = ov.late[0].slotId;
+      if (_careSlotId === 'default' && ov.late.length > 0 && !ov.lateSlots.has('default')) {
+        _careSlotId = ov.late[0].slotId;
+        _careEditIdx = -1;
+      }
       renderCare();
     });   // refresh on open & auto-focus overdue slot only from default tab (never hijack an active tank slot)
     el.addEventListener('submit', (e) => {

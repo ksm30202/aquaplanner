@@ -200,7 +200,7 @@
   function calcLiquidDose(liters, mlPerUnit, unitLiters) {
     const Ltr = Math.max(0, Number(liters) || 0);
     const rate = Math.max(0, Number(mlPerUnit) || 0);
-    const unit = Math.max(1, Number(unitLiters) || 10);
+    const unit = Math.max(0.01, Number(unitLiters) || 10);
     const ml = Math.round((Ltr / unit) * rate * 100) / 100;
     const drops = Math.round(ml * 20);
     return { ml, drops };
@@ -221,10 +221,10 @@
     const absD = Math.abs(deltaC);
     const level = absD <= 1.5 ? 'ok' : absD <= 3.0 ? 'warn' : 'bad';
     const note = level === 'ok'
-      ? L('안전한 수온 변화 범위(±1.5°C 이내)예요.', 'Within a safe temperature swing (±1.5°C).', '安全な水温変化の範囲（±1.5°C以内）です。')
+      ? L('안전한 수온 변화 범위(±1.5°C 이내)예요.', 'Within a safe temperature swing (±2.7°F / ±1.5°C).', '安全な水温変化の範囲（±1.5°C以内）です。')
       : level === 'warn'
-        ? L('수온 차가 조금 커요. 천천히 붓거나 미지근한 물을 살짝 섞어 1.5°C 이내로 맞춰 주세요.', 'Noticeable swing — pour slowly or temper the new water within 1.5°C.', '水温差がやや大きめです。ぬるま湯を足して±1.5°C以内に合わせてください。')
-        : L('수온 쇼크·백점병 위험이 높아요! 반드시 온수를 섞어 어항 수온과 ±1~2°C 이내로 맞춘 뒤 환수하세요.', 'High shock / ich risk! Always temper the new water within 1–2°C of the tank first.', '温度ショック・白点病の危険が高いです！必ず水温を±1〜2°C以内に合わせてから換水してください。');
+        ? L('수온 차가 조금 커요. 천천히 붓거나 미지근한 물을 살짝 섞어 1.5°C 이내로 맞춰 주세요.', 'Noticeable swing — pour slowly or temper the new water within 2.7°F (1.5°C).', '水温差がやや大きめです。ぬるま湯を足して±1.5°C以内に合わせてください。')
+        : L('수온 쇼크·백점병 위험이 높아요! 반드시 온수를 섞어 어항 수온과 ±1~2°C 이내로 맞춘 뒤 환수하세요.', 'High shock / ich risk! Always temper the new water within 2–3.5°F (1–2°C) of the tank first.', '温度ショック・白点病の危険が高いです！必ず水温を±1〜2°C以内に合わせてから換水してください。');
     return { ok: true, afterC, deltaC, level, note };
   }
 
@@ -240,11 +240,12 @@
     if (cold < 0 || cold > 45 || hot > 90 || tgt < 0 || tgt > 45) {
       return { ok: false, note: L('수온은 냉수 0~45°C, 온수 90°C 이하 범위로 입력해 주세요.', 'Enter cold tap 32–113°F (0–45°C) and hot tap ≤ 194°F (90°C).', '冷水は0〜45°C、お湯は90°C以下の範囲で入力してください。') };
     }
+    const fmtT = (c) => state.lang === 'en' ? `${r1(c * 9 / 5 + 32)}°F` : `${r1(c)}°C`;
     if (tgt < cold) {
-      return { ok: false, note: L(`목표 수온(${tgt}°C)이 냉수(${cold}°C)보다 낮아요. 얼음팩이나 쿨링팬으로 식혀 주세요.`, `Target (${tgt}°C) is cooler than cold tap (${cold}°C).`, `目標水温(${tgt}°C)が冷水(${cold}°C)より低いです。`) };
+      return { ok: false, note: L(`목표 수온(${fmtT(tgt)})이 냉수(${fmtT(cold)})보다 낮아요. 얼음팩이나 쿨링팬으로 식혀 주세요.`, `Target (${fmtT(tgt)}) is cooler than cold tap (${fmtT(cold)}).`, `目標水温(${fmtT(tgt)})が冷水(${fmtT(cold)})より低いです。`) };
     }
     if (tgt > hot) {
-      return { ok: false, note: L(`목표 수온(${tgt}°C)이 온수(${hot}°C)보다 높아요. 온수 온도를 높여 주세요.`, `Target (${tgt}°C) is warmer than hot tap (${hot}°C).`, `目標水温(${tgt}°C)がお湯(${hot}°C)より高いです。`) };
+      return { ok: false, note: L(`목표 수온(${fmtT(tgt)})이 온수(${fmtT(hot)})보다 높아요. 온수 온도를 높여 주세요.`, `Target (${fmtT(tgt)}) is warmer than hot tap (${fmtT(hot)}).`, `目標水温(${fmtT(tgt)})がお湯(${fmtT(hot)})より高いです。`) };
     }
     const fracHot = (tgt - cold) / (hot - cold);
     const hotL = Math.round(vol * fracHot * 100) / 100;
@@ -641,13 +642,13 @@
           <label>${isEn ? 'New water (°F)' : L('새 물 수온 (°C)', 'New water (°C)', '新水 (°C)')}<input id="tlNewC" type="number" min="${isEn ? 32 : 0}" max="${isEn ? 122 : 50}" step="any" value="${isEn ? 64 : 18}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
           <label>${L('환수 비율 (%)', 'Change (%)', '換水率 (%)')}<input id="tlWcPct" type="number" min="1" max="100" step="5" value="30"></label>
         </div>
-        <div id="tlWcOut" class="tl-box"></div>
+        <div id="tlWcOut" class="tl-box" data-nounit></div>
         <div class="tl-form-row tri" style="margin-top:8px;">
           <label>${isEn ? 'Bucket (gal)' : L('환수통 용량 (L)', 'Bucket (L)', 'バケツ (L)')}<input id="tlMixVol" type="number" min="0.1" max="200" step="any" value="${mixDef}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
           <label>${isEn ? 'Cold tap (°F)' : L('냉수 수온 (°C)', 'Cold tap (°C)', '冷水 (°C)')}<input id="tlMixCold" type="number" min="${isEn ? 32 : 0}" max="${isEn ? 113 : 45}" step="any" value="${isEn ? 54 : 12}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
           <label>${isEn ? 'Hot tap (°F)' : L('온수 수온 (°C)', 'Hot tap (°C)', 'お湯 (°C)')}<input id="tlMixHot" type="number" min="${isEn ? 41 : 5}" max="${isEn ? 194 : 90}" step="any" value="${isEn ? 118 : 48}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
         </div>
-        <div id="tlMixOut" class="tl-box"></div>
+        <div id="tlMixOut" class="tl-box" data-nounit></div>
       </div>
       <div class="tl-sec">
         <h4>💧 ${L('TDS 목표 환수량 계산 (RO수·새우항)', 'TDS target dilution calculator', 'TDS目標の換水量計算')}</h4>

@@ -1255,7 +1255,14 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
   body.compact .view-tools { gap: 4px; }
   body.compact .view-tools > .canvas-hint { flex: 0 0 auto; margin-right: auto; overflow: visible; padding: 0; border: 0; background: none; }   /* the light badge is never cut; spare room goes between it and the buttons on the right */
   body.compact .view-tools > #btnMoreTools { white-space: nowrap; }
-  @media (max-width: 340px) { body.compact .view-tools > #btnMoreTools .mt-txt { display: none; } }
+  @media (max-width: 380px) {
+    body.compact .view-tools { gap: 3px; }
+    body.compact .view-tools > .vt-keep { min-width: 30px; padding: 3px 4px; }
+    body.compact .view-tools > #btnFullTank { min-width: 32px; padding: 3px 5px; }
+    body.compact .view-tools > #btnMoreTools { padding: 3px 6px; font-size: 11.5px; }
+    body.compact .view-tools #lightStatusBadge { padding: 3px 5px; font-size: 11px; }
+  }
+  @media (max-width: 350px) { body.compact .view-tools > #btnMoreTools .mt-txt { display: none; } }
   /* what is in the tank: one line with counts; the chips open on tap */
   body.compact .hs-toggle { flex: 1 1 auto; cursor: pointer; min-height: 30px; align-items: center; overflow: hidden; }
   body.compact .hs-toggle .hs-caret { display: inline; color: var(--muted); font-size: 12px; flex-shrink: 0; }
@@ -2939,6 +2946,8 @@ body.tank-full .acclim-float-pill { z-index: 410; bottom: calc(74px + env(safe-a
   body.compact:not(.stock-open) .hs-toggle .hs-sum { font-size: 11px; }
   .hs-share { font-size: 11px; padding: 4px 8px; }
 }
+.care-log > div.care-editing { background: rgba(56, 189, 248, 0.14); border-radius: 8px; outline: 1px solid rgba(56, 189, 248, 0.45); padding-left: 4px; padding-right: 4px; }
+:root[data-theme="light"] .care-log > div.care-editing { background: rgba(2, 132, 199, 0.1); outline-color: rgba(2, 132, 199, 0.45); }
 .acclim-float-pill.done { border-color: rgba(251, 191, 36, 0.75); background: rgba(180, 83, 9, 0.92); color: #fef3c7; }
 :root[data-theme="light"] .acclim-float-pill.done { background: #fffbeb; color: #b45309; border-color: rgba(217, 119, 6, 0.55); }
 

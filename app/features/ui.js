@@ -62,7 +62,12 @@
     ['btnBackupOut', 'btnBackupIn'].forEach((id, i) => { const t = i ? L('백업 파일 열기', 'Open a backup file', 'バックアップファイルを開く') : L('백업 파일로 저장', 'Save a backup file', 'バックアップファイルを保存'); const e = document.getElementById(id); e.title = t; e.setAttribute('aria-label', t); });
     document.getElementById('btnResetTank').innerHTML = `${ic('reset')}<span>${L('초기화', 'Reset', '初期化')}</span>`;
     document.getElementById('txtStageTitle').textContent = t('stageTitle');
-    document.getElementById('btnCollapseTank').innerHTML = state.tankCollapsed ? `${ic('down')}<span>${L('수조 펼치기', 'Show tank', '水槽を表示')}</span>` : `${ic('up')}<span>${L('수조 접기', 'Hide tank', '水槽を隠す')}</span>`;
+    const colBtn = document.getElementById('btnCollapseTank');
+    const colLbl = state.tankCollapsed ? L('수조 펼치기', 'Show tank', '水槽を表示') : L('수조 접기', 'Hide tank', '水槽を隠す');
+    colBtn.innerHTML = state.tankCollapsed ? `${ic('down')}<span>${colLbl}</span>` : `${ic('up')}<span>${colLbl}</span>`;
+    colBtn.title = colLbl;
+    colBtn.setAttribute('aria-label', colLbl);
+    colBtn.setAttribute('aria-expanded', state.tankCollapsed ? 'false' : 'true');
     // footer links open the content pages in the current language (KO at the root, EN/JA in sub-folders)
     const pageDir = state.lang === 'ko' ? '' : `${state.lang}/`;
     [['lnkGuide', 'guide.html', '생물·수초 도감', 'Species & Plant Guide', '生体・水草図鑑'],
@@ -1282,6 +1287,8 @@
     state.selectedUid = null; state.selectedFishId = null;
     state.draggingUid = null;
     state.zoom = 1.0; state.panX = state.panY = 0;
+    state.tankCollapsed = false;
+    document.getElementById('pinnedTankBand')?.classList.remove('collapsed');
     state.chemHistory = [];
   }
 
@@ -1319,8 +1326,17 @@
   // It stays "the example" — not auto-saved, with a line under the tank for swapping it — until the visitor changes something in it.
   let exampleSig = null;
   function exampleSigNow() {
-    return JSON.stringify([state.tankPresetId, state.customW, state.customD, state.customH, state.substrateId, state.selectedFilterIds, state.heaterId, state.lightId, state.co2Mode, state.lightChosen, state.nightMode, state.lightForceOn, state.lightBrightness, state.waterLevel,
-      state.hardscapeItems.map(i => [i.id, i.size, i.nx, i.ny]), state.plantItems.map(i => [i.id, i.nx, i.ny]), state.stockCounts]);
+    return JSON.stringify([
+      state.tankPresetId, state.customW, state.customD, state.customH,
+      state.substrateId, state.substrateDepthCm, state.substrateSlopeCm, state.substrateShape, state.substrateShapeCm,
+      state.selectedFilterIds, state.filterPositions, state.heaterId, state.coolerId,
+      state.lightId, state.lightSpots, state.lightChosen, state.nightMode, state.lightForceOn, state.lightBrightness,
+      state.co2Mode, state.co2Bps, state.airPumpId, state.airStone, state.wavePumpId, state.wavePump,
+      state.baskLampId, state.waterLevel, state.roomTemp, state.liquidFert,
+      state.hardscapeItems.map(i => [i.id, i.size, i.nx, i.ny, i.rot || 0, i.flip ? 1 : 0, i.z || 0]),
+      state.plantItems.map(i => [i.id, i.size, i.nx, i.ny, i.rot || 0, i.flip ? 1 : 0, i.z || 0]),
+      state.stockCounts
+    ]);
   }
   function isExampleTank() {
     if (exampleSig && exampleSig !== exampleSigNow()) exampleSig = null;
@@ -1601,9 +1617,13 @@
       if (document.getElementById('slotsModal')?.classList.contains('open')) SJ.openSlotsModal?.();
       if (document.getElementById('listModal')?.classList.contains('open')) SJ.openListModal?.();
       if (document.getElementById('detailModal')?.classList.contains('open') && state.detailOpen) openDetailModal(state.detailOpen.kind, state.detailOpen.id);
-      if (document.getElementById('shareModal')?.classList.contains('open')) SJ.openShareModal?.();
+      const sm = document.getElementById('shareModal');
+      if (sm?.classList.contains('open')) {
+        if (sm.dataset.mode === 'in' && sm._payload && typeof SJ.openImportModal === 'function') SJ.openImportModal(sm._payload);
+        else SJ.openShareModal?.();
+      }
       if (document.getElementById('summaryModal')?.classList.contains('open')) {
-        const sb = document.getElementById('summaryBox');
+        const sb = document.getElementById('summaryPre');
         if (sb) sb.textContent = buildSummaryText();
       }
     });
@@ -2160,7 +2180,10 @@
       document.getElementById('tankInfoModal').classList.remove('open');
       if (document.body.classList.contains('tank-full')) {
         const dest = b.dataset.ovGo;
-        fsOpen(dest === 'fish' ? 'fish' : (['tank', 'substrate', 'gear', 'plants', 'hardscape'].includes(dest) ? dest : 'plants'));
+        const fsDest = dest === 'fish' ? 'fish'
+          : (dest === 'hardscape' ? 'decor'
+            : (['substrate', 'gear', 'plants', 'decor'].includes(dest) ? dest : 'plants'));
+        fsOpen(fsDest);
         return;
       }
       if (b.dataset.ovGo === 'fish') openShop('fish', 'fish'); else openShop('layout', b.dataset.ovGo);
@@ -2611,10 +2634,13 @@
     // ---- ⛶ full-screen tank view (real full screen where the browser allows it, otherwise a fixed overlay)
     const setTankFull = (on) => {
       if (document.body.classList.contains('tank-full') === on) return;
+      const cvEl = document.getElementById('aquariumCanvas');
+      let restoreTrans = null;
       if (on) {
-        if (state.tankCollapsed) {
+        if (state.tankCollapsed || document.getElementById('pinnedTankBand')?.classList.contains('collapsed')) {
           state._preFsCollapsed = true;
           state.tankCollapsed = false;
+          if (cvEl) { restoreTrans = cvEl.style.transition; cvEl.style.transition = 'none'; }
           document.getElementById('pinnedTankBand')?.classList.remove('collapsed');
         }
         state._preFsZoom = { zoom: state.zoom || 1, panX: state.panX || 0, panY: state.panY || 0 };
@@ -2631,6 +2657,7 @@
         }
       }
       document.body.classList.toggle('tank-full', on);
+      if (restoreTrans !== null && cvEl) { void cvEl.offsetHeight; drawAquarium2DScene(); cvEl.style.transition = restoreTrans; }
       state._fullOrient = on ? fullOrient() : null;
       state._fsEdit = false;   // full screen opens for watching; opening a tab's sheet shows the whole tank for setting up
       fsWake();
@@ -2876,7 +2903,10 @@
         }
         state.dragOffset = { dx: it.nx - pt.nx, dy: it.ny - pt.ny };
       } else if ((!e.touches || e.touches.length === 1) && (state.zoom || 1) > 1.01) {
-        const q = stageLocal(e);
+        const tPt = e.touches ? e.touches[0] : e;
+        if (!tPt) return;
+        const q = stageLocal(tPt);
+        if (!Number.isFinite(q.x) || !Number.isFinite(q.y)) return;
         state._zoomPanDrag = { x: q.x, y: q.y, px: state.panX || 0, py: state.panY || 0 };
         canvas.style.cursor = 'grabbing';
         if (e.cancelable) e.preventDefault();
@@ -2886,7 +2916,10 @@
     const moveDrag = (e) => {
       if (state._zoomPanDrag) {
         if (e.cancelable) e.preventDefault();
-        const q = stageLocal(e), g = state._zoomPanDrag;
+        const tPt = e.touches ? e.touches[0] : e;
+        if (!tPt) return;
+        const q = stageLocal(tPt), g = state._zoomPanDrag;
+        if (!Number.isFinite(q.x) || !Number.isFinite(q.y)) return;
         state.panX = g.px + (q.x - g.x);
         state.panY = g.py + (q.y - g.y);
         stagePan(canvas.offsetWidth, canvas.offsetHeight);
@@ -3422,8 +3455,9 @@
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') {
+      const rc = document.getElementById('replaceConfirm');
       const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
-      const topModal = openModals.find(x => x.classList.contains('on-top')) || openModals[openModals.length - 1];
+      const topModal = rc || openModals.find(x => x.classList.contains('on-top')) || openModals[openModals.length - 1];
       if (!topModal) return;
       const focusables = getModalFocusables(topModal);
       if (!focusables.length) return;

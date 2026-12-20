@@ -324,12 +324,15 @@
       ? L('실내가 설정 온도보다 서늘해서 냉각 장비가 쉬어요. 수온은 실내 온도를 따라가요.', 'The room is cooler than the setting, so the chiller rests and the water follows the room.', '室温が設定より低いので冷却機器は休み、水温は室温どおりになります。')
       : L('실내가 설정 온도보다 따뜻해서 히터가 쉬어요. 수온은 실내 온도까지 올라가요.', 'The room is warmer than the setting, so the heater rests and the water rises to room temperature.', '室温が設定より高いのでヒーターは休み、水温は室温まで上がります。');
     const c6 = coolAfter(6, hc);
+    const coolOnly = !h.cooling && hc.coolAvgW > 0.1 && (hc.heatAvgW || 0) <= 0.1;
+    const dispDuty = coolOnly && hc.coolWatts ? Math.min(1, hc.coolAvgW / hc.coolWatts) : hc.duty;
+    const isCoolMode = h.cooling || coolOnly;
     return `<div class="sub-calc heat-calc"><div class="sub-calc-head">${head}</div>
       <div class="sub-calc-grid">
         <div><span>${h.cooling ? L('권장 냉각 용량', 'Suggested chiller size', '推奨クーラー容量') : L('권장 히터 용량', 'Suggested heater size', '推奨ヒーター容量')}</span><b>${hc.watts}W</b></div>
-        <div><span>${L('평균 소비전력', 'Average draw', '平均消費電力')}</span><b>${Math.round(hc.avgW)}W · ${L('가동률', 'duty', '稼働率')} ${Math.round(hc.duty * 100)}%</b></div>
-        <div><span>${h.cooling ? L('냉각 월 전기세', 'Cooling per month', '冷却の月額電気代') : L('온도제어 월 전기세', 'Temp control / mo', '温度管理の月額電気代')}</span><b>${L('약 ', '≈ ', '約')}${won(hc.avgW * 24 * 30 / 1000 * RATE)}</b></div>
-        <div><span>${h.cooling ? L('냉각이 멈추면 6시간 뒤', '6 h after cooling stops', '冷却停止の6時間後') : L('히터가 꺼지면 6시간 뒤', '6 h after the heater stops', 'ヒーター停止の6時間後')}</span><b>${L('약 ', '≈ ', '約')}${fmtTemp(Number(c6.toFixed(1)))}</b></div>
+        <div><span>${L('평균 소비전력', 'Average draw', '平均消費電力')}</span><b>${Math.round(hc.avgW)}W · ${L('가동률', 'duty', '稼働率')} ${Math.round(dispDuty * 100)}%</b></div>
+        <div><span>${isCoolMode ? L('냉각 월 전기세', 'Cooling per month', '冷却の月額電気代') : L('온도제어 월 전기세', 'Temp control / mo', '温度管理の月額電気代')}</span><b>${L('약 ', '≈ ', '約')}${won(hc.avgW * 24 * 30 / 1000 * RATE)}</b></div>
+        <div><span>${isCoolMode ? L('냉각이 멈추면 6시간 뒤', '6 h after cooling stops', '冷却停止の6時間後') : L('히터가 꺼지면 6시간 뒤', '6 h after the heater stops', 'ヒーター停止の6時間後')}</span><b>${L('약 ', '≈ ', '約')}${fmtTemp(Number(c6.toFixed(1)))}</b></div>
       </div>
       ${idle ? `<div class="item-spec">${idleTxt}</div>` : ''}${evapLine}${summerWarn}${note}</div>`;
   }
@@ -540,7 +543,7 @@
       totalAnimals += count;
       for (let i = 0; i < count; i++) { const f = fishSizeFrac(sp, state.fishAge?.[`${sid}_${i}`]); totalBioLoad += sp.bioLoad * Math.max(0.03, f * f); stockNow += stockLoad(sp) * Math.max(0.03, f * f); }
       totalBioLoadAdult += sp.bioLoad * count; stockAdult += stockLoad(sp) * count;
-      if (sp.diet === 'carnivore' && sp.sizeCm >= 10) hasPredator = true;
+      if (isPredatorSp(sp) || sp.shape === 'angel') hasPredator = true;
       if (sp.sizeCm <= 4.5 && (sp.cat === 'tropical' || sp.cat === 'shrimp' || sp.id === 'kr_medaka')) hasSmallPrey = true;
       if (sp.cat === 'axolotl') hasAxolotl = true;
       if (sp.id === 'sh_crs' || sp.id === 'sh_blue_bolt') hasCrs = true;
@@ -706,7 +709,7 @@
       }
     });
     // summer: without a chiller the water follows the room; Korean rooms reach ~29°C without air conditioning
-    if (!getHeater().cooling && roomTempC() < 27) {
+    if (!getHeater().cooling && getCooler().id === 'none' && roomTempC() < 27) {
       const cold = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)).filter(sp => sp && sp.temp[1] <= 23 && sp.cat !== 'turtle');   // true cold-water animals (stream minnows, torrent catfish, axolotl)
       if (cold.length && temp <= Math.min(...cold.map(sp => sp.temp[1]))) {   // already too warm: the per-species line says so
         const top = Math.min(...cold.map(sp => sp.temp[1])), names = cold.sort((a, b) => a.temp[1] - b.temp[1]).slice(0, 3).map(sp => loc(sp.name).split(' (')[0]).join('·');
@@ -1141,6 +1144,18 @@
 
   function heaterNeed(ranges, heating) {
     if (!heating) {
+      const noHeat = HEATERS[0];
+      const curH = getHeater();
+      if (noHeat && curH.id !== noHeat.id && !curH.cooling) {
+        const tNoHeat = heatCalc(noHeat, getCooler()).temp;
+        if (ranges.every(([lo, hi]) => tNoHeat >= lo && tNoHeat <= hi)) {
+          return {
+            level: 'bad',
+            text: L(`히터 끄기 필요 → ${loc(noHeat.name)}`, `Turn off heater → ${loc(noHeat.name)}`, `ヒーターを切る → ${loc(noHeat.name)}`),
+            action: { kind: 'heater', id: noHeat.id }
+          };
+        }
+      }
       const cl = suggestCoolerFor(ranges);
       if (cl && cl.id !== state.coolerId) {
         return {
@@ -1458,7 +1473,9 @@
       const cl = (COOLERS || []).find(x => x.id === id); if (!cl) return;
       state.coolerId = id;
       const curH = getHeater();
-      if (curH.cooling) state.heaterId = 'none';
+      const stockMaxT = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)?.temp?.[1]).filter(Number.isFinite);
+      const minMaxT = stockMaxT.length ? Math.min(...stockMaxT) : Infinity;
+      if (curH.cooling || (!curH.cooling && curH.watts > 0 && curH.target > minMaxT)) state.heaterId = 'none';
       name = loc(cl.name);
     } else if (kind === 'filter') {
       const f = FILTERS.find(x => x.id === id); if (!f) return;
@@ -1614,7 +1631,10 @@
         const cl = (COOLERS || []).find(x => x.id === g.action.id);
         if (cl) {
           state.coolerId = cl.id;
-          if (getHeater().cooling) state.heaterId = 'none';
+          const curH = getHeater();
+          const stockMaxT = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)?.temp?.[1]).filter(Number.isFinite);
+          const minMaxT = stockMaxT.length ? Math.min(...stockMaxT) : Infinity;
+          if (curH.cooling || (!curH.cooling && curH.watts > 0 && curH.target > minMaxT)) state.heaterId = 'none';
           applied.push(loc(cl.name).split(' (')[0].split('（')[0]);
         }
       } else if (g.action.kind === 'light') {
@@ -1632,9 +1652,9 @@
         const sb = SUBSTRATES.find(x => x.id === g.action.id);
         if (sb) { state.substrateId = sb.id; applied.push(loc(sb.name).split(' (')[0].split('（')[0]); }
       } else if (g.action.kind === 'dock') {
-        const dk = HARDSCAPE.find(x => x.id === g.action.id);
-        if (dk && !state.hardscapeItems.some(x => x.id === dk.id)) {
-          SJ.addHardscapeItem?.(dk.id, { silent: true });
+        const dk = HARDSCAPES.find(x => x.id === g.action.id);
+        if (dk && !hasBaskSpot()) {
+          state.hardscapeItems.push({ uid: nextUid('hs'), id: dk.id, size: 'M', nx: SJ.findFreeNx('hardscape', dk.id, 'M'), ny: FLOAT_IDS.has(dk.id) ? 0.15 : 0.85 });
           applied.push(loc(dk.name).split(' (')[0].split('（')[0]);
         }
       } else if (g.action.kind === 'water') {
@@ -2464,7 +2484,7 @@
   function getFootprintPct(extraArea = 0) {
     const { dims } = getTankSpace();
     let area = extraArea;
-    state.hardscapeItems.forEach(it => { if (FLOOR_LITTER.has(it.id)) return; const cm = getItemCm(it.id, it.size); area += cm.w * cm.d; });
+    state.hardscapeItems.forEach(it => { if (FLOOR_LITTER.has(it.id) || BASK_IDS.has(it.id)) return; const cm = getItemCm(it.id, it.size); area += cm.w * cm.d; });
     return Math.round((area / (dims.w * dims.d)) * 100);
   }
 
@@ -2503,7 +2523,7 @@
       } else if (cm.h > waterH * 0.85) {
         add('info', L('수면 가까이까지 올라옴', 'Reaches near the surface', '水面近くまで届く'));
       }
-      const fp = getFootprintPct(FLOOR_LITTER.has(id) ? 0 : cm.w * cm.d);
+      const fp = getFootprintPct((FLOOR_LITTER.has(id) || BASK_IDS.has(id)) ? 0 : cm.w * cm.d);
       if (fp > 75) add('warn', L(`추가 시 바닥 점유 ${fp}% → 헤엄칠 공간 부족`, `Floor ${fp}% covered after adding → little swim space`, `追加で床占有 ${fp}% → 遊泳スペース不足`));
     } else {
       const def = PLANTS.find(p => p.id === id);
@@ -2519,7 +2539,8 @@
       }
       if (def?.co2Need?.ko === '필수' && state.co2Mode === 'none') add('warn', L('CO₂ 공급 필수', 'CO₂ required', 'CO₂必須'));
       const light = getLight();
-      if (def?.lightNeed?.ko === '고광' && (light.id === 'off' || light.watts < 20)) add('warn', L('고광량 조명 필요', 'Needs strong light', '強い照明が必要'));
+      const effLv = typeof SJ.lightLevelFor === 'function' ? SJ.lightLevelFor(light, state.lightBrightness) : (light.id === 'off' ? 0 : (light.watts < 20 ? 1 : 3));
+      if (def?.lightNeed?.ko === '고광' && effLv < 3) add('warn', L('고광량 조명 필요', 'Needs strong light', '強い照明が必要'));
     }
     const level = reasons.some(r => r.level === 'bad') ? 'bad' : (reasons.some(r => r.level === 'warn') ? 'warn' : 'ok');
     return { level, reasons, cm };
@@ -2556,7 +2577,7 @@
   function renderLayoutSpaceHTML() {
     const { dims, waterH } = getTankSpace();
     const fp = getFootprintPct();
-    const misfit = state.hardscapeItems.filter(it => checkItemFit(it.id, it.size).level === 'bad').length;
+    const misfit = state.hardscapeItems.filter(it => checkItemFit('hardscape', it.id, it.size).level === 'bad').length;
     return `<div class="shop-summary">📏 ${L('수조', 'Tank', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm · ${L('수심', 'Water', '水深')} ~${waterH}cm · ${L('바닥 점유', 'Floor used', '床占有')} <span style="${fp > 75 ? 'color:var(--c-amber);font-weight:700;' : ''}">${fp}%</span>${misfit ? ` · <span style="color:var(--c-bad);font-weight:700;">⛔ ${L(`안 들어가는 구조물 ${misfit}개`, `${misfit} item(s) don't fit`, `入らない素材 ${misfit}個`)}</span>` : ''}</div>`;
   }
 

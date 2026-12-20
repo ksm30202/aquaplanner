@@ -118,7 +118,7 @@
     evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
     SJ.syncWiringAuto?.();
     SJ.recalcAndRenderAll(true); renderSelectionBar(); SJ.renderLogs();
-    try { historyCheckpoint(); } catch (_) {}
+    try { (SJ.historyReset || historyCheckpoint)(); } catch (_) {}
     if (SJ.autoSaveOn()) SJ.saveSetupNow();
     store.activeId = target.id;
     slotsSave(store);
@@ -417,6 +417,7 @@
       })()}`;
   }
   function openSlotsModal() {
+    _slotRenameId = null;
     renderSlotsModal();
     document.getElementById('slotsModal')?.classList.add('open');
   }
@@ -430,12 +431,20 @@
     });
     document.getElementById('btnHdrShare')?.addEventListener('click', (...a) => SJ.openShareModal(...a));
     const m = document.getElementById('slotsModal'); if (!m) return;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && m.classList.contains('open') && _slotRenameId) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        _slotRenameId = null;
+        renderSlotsModal();
+      }
+    }, true);
     m.addEventListener('click', (e) => {
-      if (e.target === m || e.target.closest('[data-slots-close]')) { m.classList.remove('open'); return; }
+      if (e.target === m || e.target.closest('[data-slots-close]')) { _slotRenameId = null; m.classList.remove('open'); return; }
       const b = e.target.closest('[data-slot-act]'); if (!b) return;
       const act = b.dataset.slotAct, id = b.dataset.slotId;
       if (act === 'bk-out') { SJ.exportBackup(); return; }
-      if (act === 'bk-in') { m.classList.remove('open'); document.getElementById('backupFile')?.click(); return; }
+      if (act === 'bk-in') { _slotRenameId = null; m.classList.remove('open'); const inp = document.getElementById('backupFile'); if (inp) { inp.value = ''; inp.click(); } return; }
       if (act === 'prune-photos') {
         const res = clearTameoPhotos();
         renderSlotsModal();

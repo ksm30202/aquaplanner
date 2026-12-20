@@ -2417,3 +2417,93 @@ test('r323 30-item user-audit sweep: basking-only turtle lamp, monotonic cold-wa
   assert.deepEqual(errors, [], `Unexpected errors in r323 test: ${JSON.stringify(errors)}`);
   assert.deepEqual(enEnv.errors, [], `Unexpected EN errors in r323 test: ${JSON.stringify(enEnv.errors)}`);
 });
+
+test('r324 28-item audit regressions: turtle auto-fix & topper climb, cold-water heater-off, predation & layout fit, fishless cycle Stage 2, liquid dose <1L, EN tap mix, slot history reset, guide thumbs & SEO/PWA', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+
+  // 1. autoFixAllGearGaps turtle dock must NOT throw ReferenceError and must add dock + basking lamp + lower water
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.stockCounts = { tt_common_musk: 1 };
+  SJ.state.waterLevel = 1;
+  SJ.state.baskLampId = 'none';
+  SJ.state.hardscapeItems = [];
+  SJ.calculateEcosystem();
+  assert.doesNotThrow(() => SJ.autoFixAllGearGaps(), 'autoFixAllGearGaps must not throw ReferenceError on turtle dock');
+  assert.ok(SJ.state.hardscapeItems.some(h => ['tt_float_dock', 'tt_topper', 'tt_cork'].includes(h.id)), 'autoFixAllGearGaps must add a basking dock');
+
+  // 2. Cold-water tank with active heater: autoFixAllGearGaps turns off heater when cooler or room temp applies
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'ht_100';
+  SJ.state.coolerId = 'none';
+  SJ.state.roomTemp = 20;
+  SJ.state.stockCounts = { ax_leucistic: 1 };
+  SJ.calculateEcosystem();
+  SJ.autoFixAllGearGaps();
+  assert.equal(SJ.state.heaterId, 'none', 'Cold-water auto-fix must turn off conflicting heater instead of leaving heater fighting chiller/room');
+
+  // 3. Predation check covers omnivorous turtles & large angelfish; renderLayoutSpaceHTML passes hardscape kind
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank30';
+  SJ.state.stockCounts = { tt_common_musk: 1, sh_cherry: 5 };
+  SJ.state.hardscapeItems = [{ uid: 'h1', id: 'dw_arch', nx: 0.5, size: 'L', rot: 0, flip: false, z: 0 }];
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.text.includes('포식') || d.text.includes('먹')), 'Turtle + cherry shrimp must trigger predation diagnostic');
+  const spaceHtml = SJ.renderLayoutSpaceHTML();
+  assert.ok(spaceHtml.includes('안 들어가는 구조물 1개'), `Oversized hardscape should warn in layout space HTML (got: ${spaceHtml})`);
+
+  // 4. Fishless Stage 2 nitrite cycle progresses without 5x stall and keeps clog low
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.cycleMaturity = 35;
+  SJ.state.ammonia = 0;
+  SJ.state.nitrite = 2.0;
+  SJ.state.filterClog = 0;
+  SJ.calculateEcosystem();
+  SJ.advanceSimulationHours(24);
+  assert.ok(SJ.state.cycleMaturity >= 38, `Fishless Stage 2 nitrite cycling should advance >=3% per day (got ${SJ.state.cycleMaturity})`);
+  assert.ok(SJ.state.filterClog < 0.2, `Empty fishless tank should have minimal filter clog per day (got ${SJ.state.filterClog})`);
+
+  // 5. calcLiquidDose supports sub-1L unitLiters & EN calcTapMix formats clean °F (no raw float)
+  const dose = SJ.calcLiquidDose(10, 1, 0.5);
+  assert.equal(dose.ml, 20, 'calcLiquidDose(10, 1, 0.5) must return 20 mL (not clamp unitLiters to 1)');
+  const enEnv = bootAppInVm({ lang: 'en', pathname: '/en/index.html' });
+  const mixErr = enEnv.SJ.calcTapMix(5, 24.444444444444443, 26.666666666666668, 48);
+  assert.equal(mixErr.ok, false);
+  assert.ok(mixErr.note.includes('°F') && !mixErr.note.includes('24.44444'), `EN calcTapMix error must show rounded °F (got: ${mixErr.note})`);
+  enEnv.SJ.openToolsModal('calc');
+  const enDoc = enEnv.window.document;
+  const enToolsHtml = enDoc.getElementById('toolsBody').innerHTML;
+  assert.ok(enToolsHtml.includes('id="tlWcOut" class="tl-box" data-nounit'), '#tlWcOut must have data-nounit');
+  assert.ok(enToolsHtml.includes('id="tlMixOut" class="tl-box" data-nounit'), '#tlMixOut must have data-nounit');
+
+  // 6. switchToSlot resets undo history so Ctrl+Z cannot overwrite Slot B with Slot A
+  SJ.applySetupPreset('beginner', true);
+  const slotA = SJ.saveToSlot('Slot A');
+  SJ.applySetupPreset('betta', true);
+  const slotB = SJ.saveToSlot('Slot B');
+  SJ.switchToSlot(slotA.id);
+  SJ.switchToSlot(slotB.id);
+  const beforeUndo = JSON.stringify(SJ.state.stockCounts);
+  SJ.historyStep(-1);
+  assert.equal(JSON.stringify(SJ.state.stockCounts), beforeUndo, 'Undo immediately after switchToSlot must NOT revert to previous slot');
+
+  // 7. All 17 guide hardscape thumbnails exist, EN/JA pages link localized manifests, sitemap has x-default on all URLs
+  const guideHtml = fs.readFileSync(path.join(ROOT, 'guide.html'), 'utf8');
+  const imgRefs = [...new Set([...guideHtml.matchAll(/img\/([a-z0-9_-]+\.(?:jpg|jpeg|png|webp))/gi)].map(m => m[1]))];
+  const missingImgs = imgRefs.filter(f => !fs.existsSync(path.join(ROOT, 'img', f)));
+  assert.deepEqual(missingImgs, [], `Guide HTML must have 0 missing images (missing: ${missingImgs.join(', ')})`);
+  const enAbout = fs.readFileSync(path.join(ROOT, 'en/about.html'), 'utf8');
+  assert.ok(enAbout.includes('/en/manifest.webmanifest') && enAbout.includes('226 species'), 'en/about.html must link /en/manifest.webmanifest and list 226 species');
+  const jaGuide = fs.readFileSync(path.join(ROOT, 'ja/guide.html'), 'utf8');
+  assert.ok(jaGuide.includes('/ja/manifest.webmanifest'), 'ja/guide.html must link /ja/manifest.webmanifest');
+  const sitemap = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
+  const urls = sitemap.match(/<url>[\s\S]*?<\/url>/g) || [];
+  assert.ok(urls.length >= 87 && urls.every(u => u.includes('hreflang="x-default"')), 'Every sitemap.xml <url> must include hreflang="x-default"');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r324 test: ${JSON.stringify(errors)}`);
+  assert.deepEqual(enEnv.errors, [], `Unexpected EN errors in r324 test: ${JSON.stringify(enEnv.errors)}`);
+});

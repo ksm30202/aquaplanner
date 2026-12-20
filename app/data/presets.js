@@ -117,9 +117,9 @@
       desc: { ko: '아피스토는 알과 새끼를 부부가 지키는 모습을 볼 수 있는 소형 시클리드예요. 흡착소일로 낮은 pH의 연수를 만들고, 은신처와 산란 동굴을 여러 개 둬 수컷 1 : 암컷 2로 길러요.', en: 'Apistogramma pairs guard their eggs and young — great to watch. Adsorbing soil makes soft, low-pH water; several caves and hides suit one male with two females.', ja: 'アピストは卵と稚魚をペアで守る姿が見られる小型シクリッド。吸着系ソイルで低pHの軟水にし、隠れ家と産卵用の洞窟を複数置いて オス1：メス2で。' },
       tips: { ko: ['RO수를 섞어 경도를 낮추면 산란이 잘 돼요', '알몬드 잎·낙엽을 넣으면 물이 갈색으로 물들어요(pH도 조금 내려가요)', '치어에게는 브라인슈림프 유생을'], en: ['Mixing in RO water lowers hardness and helps spawning', 'Catappa leaves and leaf litter stain the water brown (and lower pH a little)', 'Feed fry newly hatched brine shrimp'], ja: ['RO水を混ぜて硬度を下げると産卵しやすい', 'マジックリーフや落ち葉を入れると水が茶色に染まります（pHも少し下がります）', '稚魚にはブラインシュリンプ幼生を'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'adsorp_soil', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
-      hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'S', 0.52], ['dw_mangrove', 'M', 0.72], ['bio_coconut', 'S', 0.88], ['bio_pebbles', 'S', 0.24]],
+      hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'S', 0.52], ['dw_mangrove', 'M', 0.72], ['bio_coconut', 'S', 0.88], ['bio_catappa', 'S', 0.32], ['bio_pebbles', 'S', 0.24]],
       plants: [['pl_javafern', 'M', 0.14], ['pl_crypto_parva', 'S', 0.28, 0.44], ['pl_bolbitis', 'M', 0.88], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.5]],
-      fish: { tr_apisto_agassizii: 3, tr_pygmy_cory: 6 }
+      fish: { tr_apisto_agassizii: 3, tr_cardinal: 6 }
     },
     {
       id: 'advanced_wildbetta', icon: '🍃', color: '#f472b6', stars: 4,
@@ -241,7 +241,7 @@
       tips: { ko: ['레인보우피시는 넓게 헤엄치니 가운데를 비워 두세요', '수컷끼리 지느러미를 펼쳐 과시하는 건 정상이에요', '20°C 아래로 내려가지 않게 겨울에는 히터를 켜요'], en: ['Rainbowfish need swimming room — keep the middle open', 'Males flaring at each other is normal display', 'Run the heater in winter so it stays above 20°C'], ja: ['レインボーフィッシュは広く泳ぐので中央を空けます', 'オス同士がヒレを広げて誇示するのは正常です', '冬は20°Cを下回らないようヒーターを'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 85, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: true },
       hard: [['dw_root', 'M', 0.76], ['st_river', 'M', 0.2], ['st_river', 'S', 0.3], ['st_seiryu', 'S', 0.62]],
-      plants: [['pl_vallisneria', 'M', 0.03, 0.14], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_blyxa', 'S', 0.4, 0.5], ['pl_hornwort', 'M', 0.64]],
+      plants: [['pl_vallisneria', 'M', 0.03, 0.14], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_crypto_green', 'M', 0.4, 0.5], ['pl_hornwort', 'M', 0.64]],
       fish: { wn_au_murray_rainbow: 6, wn_au_blue_eye: 8 }
     },
     // ---- biotope: one natural habitat each
