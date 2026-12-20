@@ -480,10 +480,9 @@
       <div class="buy-budget"><span>💰 ${checked ? L('남은 예상 예산', 'Est. remaining budget', '残りの推定予算') : L('초기 예상 예산 (참고)', 'Est. setup budget (rough)', '初期予算の目安（参考）')}</span><b>${esc(budget.text)}</b><small>${L('생물 제외 · 브랜드별 차이 큼', 'Excl. livestock · varies by brand', '生体別・ブランドにより変動')}</small></div>
       <div class="buy-list">${visibleGroups.length ? visibleGroups.map(g => `<h4>${g.title}</h4>${g.rows.map(r => {
       const aff = buyIsAffiliate(g.k, r);
-      const cpCls = state.lang === 'ko' && aff ? ' class="buy-cp"' : '';
       const key = buyRowKey(g.k, r);
       const isOwned = owned.has(key);
-      return `<div class="buy-row${isOwned ? ' owned' : ''}"><label class="buy-chk-lbl"><input type="checkbox" class="buy-chk" data-buy-chk="${esc(key)}" ${isOwned ? 'checked' : ''}><span class="nm">${esc(r.name)}</span></label><span class="qty">${esc(r.qty)}</span><a${cpCls} href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a></div>`;
+      return `<div class="buy-row${isOwned ? ' owned' : ''}"><label class="buy-chk-lbl"><input type="checkbox" class="buy-chk" data-buy-chk="${esc(key)}" ${isOwned ? 'checked' : ''}><span class="nm">${esc(r.name)}</span></label><span class="qty">${esc(r.qty)}</span><a href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a></div>`;
     }).join('')}`).join('') : `<div class="slot-empty">🎉 ${L('모든 준비물을 보유 체크했어요!', 'All items are checked off as owned!', 'すべての準備品が所持済みです！')}</div>`}</div>
       <p class="share-note">${L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>${hasAff && buyDisclosure() ? `<p class="share-note buy-aff">${esc(buyDisclosure())}</p>` : ''}`;
     document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>

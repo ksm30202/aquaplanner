@@ -1565,8 +1565,8 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
 .buy-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
 .buy-row .nm { flex: 1; min-width: 0; }
 .buy-row .qty { color: var(--muted); white-space: nowrap; font-size: 12px; }
-.buy-row a { color: var(--teal); white-space: nowrap; text-decoration: none; font-weight: 700; font-size: 12px; padding: 4px 6px; }
-.buy-row a.buy-cp { color: #fda4af; background: rgba(225, 29, 72, 0.14); border: 1px solid rgba(251, 113, 133, 0.35); border-radius: 8px; padding: 3px 8px; }
+.buy-row a { color: var(--teal); background: rgba(45, 212, 191, 0.12); border: 1px solid rgba(45, 212, 191, 0.32); border-radius: 8px; white-space: nowrap; text-decoration: none; font-weight: 700; font-size: 12px; padding: 3px 8px; }
+.buy-row a:hover { background: rgba(45, 212, 191, 0.2); border-color: rgba(45, 212, 191, 0.52); }
 /* ===== Fishkeeper Toolkit & Weight Card ===== */
 .wt-card { margin: 10px 0 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.55); font-size: 12.5px; }
 .wt-card.wt-warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); }
@@ -2245,7 +2245,7 @@ body.sel-docked .sel-dock:not(.top) ~ .toast { bottom: calc(var(--sel-h, 90px) +
 :root[data-theme="light"] .sx-f { color: #9d174d; }
 :root[data-theme="light"] .event-box .ev-day { color: #075985; }
 :root[data-theme="light"] .light-seg button.on { color: #5c4300; background: rgba(250, 204, 21, 0.24); border-color: #b58a00; }
-:root[data-theme="light"] .buy-row a.buy-cp { color: #be123c; background: rgba(225, 29, 72, 0.08); border-color: rgba(190, 18, 60, 0.32); }
+:root[data-theme="light"] .buy-row a { color: #0f766e; background: rgba(15, 118, 110, 0.08); border-color: rgba(15, 118, 110, 0.28); }
 :root[data-theme="light"] .wt-card, :root[data-theme="light"] .tl-box, :root[data-theme="light"] .tl-rec-row, :root[data-theme="light"] .tl-kv { background: #f8fafc; }
 :root[data-theme="light"] .wt-card.wt-warn, :root[data-theme="light"] .tl-box.tl-warn { background: #fffbeb; border-color: rgba(180, 83, 9, 0.35); }
 :root[data-theme="light"] .wt-card.wt-bad, :root[data-theme="light"] .tl-box.tl-bad { background: #fef2f2; border-color: rgba(185, 28, 28, 0.35); }
