@@ -306,19 +306,27 @@
     else if (state.cycleMaturity < 100) state.ammonia = Math.max(state.ammonia, 2);   // fishless cycle: keep the bacteria fed
     if (state.simDay % 7 === 0) { waterChangeCore(); state._autoWc = (state._autoWc || 0) + 1; }
   }
-  function doWaterChange50() {
-    waterChangeCore();
+  function doWaterChange(pct = 0.5) {
+    const p = Math.max(0.1, Math.min(0.8, Number(pct) || 0.5));
+    const pInt = Math.round(p * 100);
+    waterChangeCore(p);
     calculateEcosystem();
     SJ.updateAllDisplays();
-    addLog(t('toastWaterChange'), 'toastWaterChange');
-    showToast(t('toastWaterChange'));
+    const msg = pInt === 50
+      ? t('toastWaterChange')
+      : L(`💧 물 ${pInt}% 부분 환수를 완료했어요`, `💧 Completed ${pInt}% water change`, `💧 ${pInt}%の部分換水を完了しました`);
+    addLog(msg, pInt === 50 ? 'toastWaterChange' : undefined);
+    showToast(msg);
   }
-  function waterChangeCore() {
-    state.detritus = Number(((state.detritus || 0) * 0.4).toFixed(2));   // siphon the substrate while draining
-    state.ammonia = Number((state.ammonia * 0.5).toFixed(3));
-    state.nitrite = Number((state.nitrite * 0.5).toFixed(3));
-    state.nitrate = Number((state.nitrate * 0.5).toFixed(1));
-    state.algaeLevel = Number(Math.max(0, state.algaeLevel - 10).toFixed(1));
+  function doWaterChange50() { doWaterChange(0.5); }
+  function waterChangeCore(pct = 0.5) {
+    const p = Math.max(0.1, Math.min(0.8, Number(pct) || 0.5));
+    const keep = 1 - p;
+    state.detritus = Number(((state.detritus || 0) * Math.max(0.2, 1 - p * 1.2)).toFixed(2));   // siphon the substrate while draining
+    state.ammonia = Number((state.ammonia * keep).toFixed(3));
+    state.nitrite = Number((state.nitrite * keep).toFixed(3));
+    state.nitrate = Number((state.nitrate * keep).toFixed(1));
+    state.algaeLevel = Number(Math.max(0, state.algaeLevel - Math.round(p * 20)).toFixed(1));
     state.pellets = []; state._poops = [];
   }
 
@@ -1756,6 +1764,6 @@
 
 
   Object.assign(SJ, {
-    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
+    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

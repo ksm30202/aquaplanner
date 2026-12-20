@@ -129,6 +129,8 @@
       return { groups, remainPct: Math.round(remainPct), usedAdultPct: Math.round(usedAdultPct), full: true };
     }
 
+    const SOLITARY_IDS = new Set(['tr_betta', 'tr_betta_plakat', 'tr_redtail_shark']);
+    const isSolitary = (sp) => SOLITARY_IDS.has(sp.id) || sp.cat === 'turtle' || sp.cat === 'axolotl' || sp.shape === 'crayfish';
     for (const sp of SPECIES) {
       if ((state.stockCounts?.[sp.id] || 0) > 0) continue;
       if (isTurtleSp(sp) && !allowTurtle) continue;
@@ -137,14 +139,16 @@
       const compat = checkSpeciesCompat(sp);
       if (!compat || compat.level !== 'ok') continue;
 
-      const bio = Math.max(0.4, Number(sp.bioLoad) || 1.5);
+      const bio = Math.max(0.4, typeof SJ.stockLoad === 'function' ? SJ.stockLoad(sp) : (Number(sp.bioLoad) || 1.5));
       const maxFit = Math.floor(((remainPct / 100) * cap) / bio);
-      const minNeed = sp.schooling ? 5 : 1;
+      const minNeed = sp.schooling ? 6 : 1;
       if (maxFit < minNeed) continue;
 
-      const recCount = sp.schooling
-        ? Math.min(maxFit, Math.max(5, Math.min(8, maxFit)))
-        : (isInvert(sp) ? Math.min(maxFit, 5) : Math.min(maxFit, 2));
+      const recCount = isSolitary(sp)
+        ? 1
+        : (sp.schooling
+          ? Math.min(maxFit, Math.max(6, Math.min(8, maxFit)))
+          : (isInvert(sp) ? Math.min(maxFit, 5) : Math.min(maxFit, 2)));
 
       const tempMid = (sp.temp[0] + sp.temp[1]) / 2;
       const score = Math.abs(tempMid - curTemp) * 2 + (sp.sizeCm > 10 ? 4 : 0) + (sp.cat === 'world' ? 2 : 0);
@@ -528,6 +532,12 @@
   function renderCalcTab() {
     const netL = Math.max(1, r1((state.computed || {}).netL || 40));
     const tankC = r1((state.computed || {}).temp || 25);
+    let lastTds = 260;
+    try {
+      const cLog = typeof SJ.careLoad === 'function' ? (SJ.careLoad().log || []) : [];
+      const hit = cLog.find(e => typeof e.tds === 'number' && Number.isFinite(e.tds));
+      if (hit) lastTds = Math.round(hit.tds);
+    } catch (_) {}
     const volChips = [
       [netL, `${L('현재 어항', 'This tank', '今の水槽')} ${netL}L`],
       [2, `2L (${L('소형 격리통', 'Small tub', '小隔離')})`],
@@ -540,7 +550,7 @@
         <h4>🧂 ${L('소금욕 · 약품 투여량 계산', 'Salt bath & liquid dosing', '塩浴・液体添加量の計算')}</h4>
         <div class="tl-sym-chips" style="margin-bottom:6px;">${volChips.map(([v, lb], i) => `<button type="button" class="tl-chip ${i === 0 ? 'on' : ''}" data-calc-vol="${v}">${lb}</button>`).join('')}</div>
         <div class="tl-form-row">
-          <label>${L('실수량 (L)', 'Real volume (L)', '実水量 (L)')}<input id="tlVol" type="number" min="1" max="5000" step="1" value="${netL}"></label>
+          <label>${L('약욕·격리 수량 (L)', 'Bath / tub volume (L)', '薬浴・隔離水量 (L)')}<input id="tlVol" type="number" min="1" max="5000" step="1" value="${netL}"></label>
           <label>${L('소금 농도 (%)', 'Salt level (%)', '塩分濃度 (%)')}<select id="tlSaltPct">
             <option value="0.1">0.1% (${L('순한 회복', 'Mild', '軽め')})</option>
             <option value="0.3" selected>0.3% (${L('일반 백점·지느러미', 'Standard 0.3%', '標準 0.3%')})</option>
@@ -565,8 +575,11 @@
       </div>
       <div class="tl-sec">
         <h4>💧 ${L('TDS 목표 환수량 계산 (RO수·새우항)', 'TDS target dilution calculator', 'TDS目標の換水量計算')}</h4>
-        <div class="tl-form-row tri">
-          <label>${L('현재 TDS', 'Current TDS', '現在 TDS')}<input id="tlCurTds" type="number" min="0" max="2000" step="10" value="260"></label>
+        <div class="tl-form-row">
+          <label>${L('메인 어항 실수량 (L)', 'Main tank net volume (L)', 'メイン水槽の実水量 (L)')}<input id="tlTdsVol" type="number" min="1" max="5000" step="1" value="${netL}"></label>
+          <label>${L('현재 TDS', 'Current TDS', '現在 TDS')}<input id="tlCurTds" type="number" min="0" max="2000" step="10" value="${lastTds}"></label>
+        </div>
+        <div class="tl-form-row" style="margin-top:6px;">
           <label>${L('목표 TDS', 'Target TDS', '目標 TDS')}<input id="tlTgtTds" type="number" min="0" max="2000" step="10" value="180"></label>
           <label>${L('새 물 TDS (RO=0)', 'New TDS (RO=0)', '新水 TDS')}<input id="tlNewTds" type="number" min="0" max="2000" step="10" value="0"></label>
         </div>
@@ -605,7 +618,8 @@
     }
     const tdsOut = document.getElementById('tlTdsOut');
     if (tdsOut) {
-      const r = calcTdsMix(document.getElementById('tlCurTds')?.value, document.getElementById('tlTgtTds')?.value, document.getElementById('tlNewTds')?.value, vol);
+      const tdsVol = Number(document.getElementById('tlTdsVol')?.value) || vol;
+      const r = calcTdsMix(document.getElementById('tlCurTds')?.value, document.getElementById('tlTgtTds')?.value, document.getElementById('tlNewTds')?.value, tdsVol);
       if (!r.ok) {
         tdsOut.innerHTML = `<span class="tl-sub">${esc(r.reason)}</span>`;
       } else {
@@ -666,11 +680,32 @@
     } catch (_) {}
   }
 
+  function updateAcclimPill() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const modalOpen = !!document.getElementById('toolsModal')?.classList.contains('open');
+    const showPill = acclimRun && (!modalOpen || activeTab !== 'acclimate');
+    let pill = document.getElementById('acclimFloatPill');
+    if (!showPill) {
+      if (pill) pill.remove();
+      return;
+    }
+    if (!pill) {
+      pill = document.createElement('button');
+      pill.id = 'acclimFloatPill';
+      pill.type = 'button';
+      pill.className = 'acclim-float-pill';
+      pill.addEventListener('click', () => openToolsModal('acclimate'));
+      document.body.appendChild(pill);
+    }
+    pill.textContent = `⏱️ ${fmtMmSs(acclimLeft)} · ${L('물맞댐 진행 중', 'Acclimating', '水合わせ中')}`;
+    pill.title = L('클릭해 물맞댐 타이머로 돌아가기', 'Click to return to Acclimation Timer', 'タップして水合わせタイマーへ戻る');
+  }
   function acclimStop() {
     if (acclimRun && acclimEndTs) acclimLeft = Math.max(0, Math.ceil((acclimEndTs - Date.now()) / 1000));
     acclimRun = false;
     acclimEndTs = 0;
     if (acclimIv) { clearInterval(acclimIv); acclimIv = null; }
+    updateAcclimPill();
   }
   function acclimSetMode(mode) {
     acclimStop();
@@ -701,6 +736,7 @@
       const tot = ACCLIM_MODES[acclimMode].steps[acclimStep].sec || 1;
       bar.style.width = `${Math.round(((tot - acclimLeft) / tot) * 100)}%`;
     }
+    updateAcclimPill();
   }
   function renderAcclimTab() {
     const m = ACCLIM_MODES[acclimMode];
@@ -744,7 +780,7 @@
     if (cur.id === 'ich') {
       extraBtns.push(`<button type="button" class="btn btn-sm btn-teal" data-tools-tab="calc">🧂 ${L('소금욕·약품 용량 계산', 'Salt & Med Calculator', '塩浴・薬量計算')}</button>`);
       extraBtns.push(`<button type="button" class="btn btn-sm" data-tool-treat="1">💊 ${L('7일 어항 치료 시작', 'Start 7-day treatment', '7日間治療を開始')}</button>`);
-    } else if (cur.id === 'algae') {
+    } else if (cur.id.startsWith('algae')) {
       extraBtns.push(`<button type="button" class="btn btn-sm btn-teal" data-tool-algae="1">🧽 ${L('유리벽 이끼 청소', 'Scrape Glass Algae', 'コケ掃除')}</button>`);
       extraBtns.push(`<button type="button" class="btn btn-sm" data-tool-light="1">💡 ${L('조명 시간·밝기 조절', 'Adjust Light Timer', '照明を調整')}</button>`);
     } else if (cur.id === 'plant_melt') {
@@ -755,6 +791,16 @@
     } else {
       extraBtns.push(`<button type="button" class="btn btn-sm" data-tool-report="1">🩺 ${L('어항 진단 리포트 열기', 'Open Diagnosis Report', '診断レポートを開く')}</button>`);
     }
+    const wcPctForSym = cur.id === 'plant_melt' ? 0
+      : cur.id === 'shrimp_death' ? 0.2
+      : (cur.id.startsWith('algae') || cur.id === 'cloudy' || cur.id === 'foam') ? 0.3
+      : 0.5;
+    const wcPctInt = Math.round(wcPctForSym * 100);
+    const wcBtnHTML = wcPctForSym > 0
+      ? `<button type="button" class="btn btn-sm" data-tool-wc="${wcPctForSym}">💧 ${cur.id === 'shrimp_death'
+        ? L(`지금 수조 ${wcPctInt}% 소량 환수`, `Run ${wcPctInt}% Gentle WC`, `今すぐ${wcPctInt}%少量換水`)
+        : L(`지금 수조 ${wcPctInt}% 환수`, `Run ${wcPctInt}% Water Change`, `今すぐ${wcPctInt}%換水`)}</button>`
+      : '';
     return `<div class="tl-sym-chips">${SYMPTOMS.map(s => `<button type="button" class="tl-chip ${s.id === cur.id ? 'on' : ''}" data-tool-sym="${s.id}">${s.icon} ${esc(loc(s.title))}</button>`).join('')}</div>
       <div class="tl-box" style="margin-top:10px;">
         <h4 style="margin:0 0 6px;">${cur.icon} ${esc(loc(cur.title))}</h4>
@@ -764,7 +810,7 @@
         <ol class="tl-ul">${loc(cur.actions).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
         <div class="tl-foot-links" style="margin-top:10px;">
           ${extraBtns.join('')}
-          <button type="button" class="btn btn-sm" data-tool-wc="1">💧 ${L('지금 수조 50% 환수', 'Run 50% Water Change', '今すぐ50%換水')}</button>
+          ${wcBtnHTML}
           <a class="btn btn-sm" href="${href}" target="_blank" rel="noopener">📖 ${esc(loc(cur.articleLabel))} ›</a>
         </div>
       </div>`;
@@ -797,6 +843,7 @@
     if (tab && ['recommend', 'weight', 'calc', 'acclimate', 'symptom'].includes(tab)) activeTab = tab;
     renderToolsModal();
     document.getElementById('toolsModal')?.classList.add('open');
+    updateAcclimPill();
     window.sjTrack?.('tools_open', { tab: activeTab });
   }
 
@@ -812,9 +859,9 @@
     const m = document.getElementById('toolsModal');
     if (!m) return;
     m.addEventListener('click', (e) => {
-      if (e.target === m || e.target.closest('[data-tools-close]')) { acclimStop(); m.classList.remove('open'); return; }
+      if (e.target === m || e.target.closest('[data-tools-close]')) { m.classList.remove('open'); updateAcclimPill(); return; }
       const tabBtn = e.target.closest('[data-tools-tab]');
-      if (tabBtn) { if (tabBtn.dataset.toolsTab !== 'acclimate') acclimStop(); activeTab = tabBtn.dataset.toolsTab; renderToolsModal(); return; }
+      if (tabBtn) { activeTab = tabBtn.dataset.toolsTab; renderToolsModal(); updateAcclimPill(); return; }
       const symBtn = e.target.closest('[data-tool-sym]');
       if (symBtn) { activeSym = symBtn.dataset.toolSym; renderToolsModal(); return; }
       const rfBtn = e.target.closest('[data-rec-filter]');
@@ -858,19 +905,23 @@
             }
           }, 500);
           renderToolsModal();
+          updateAcclimPill();
           return;
         }
       }
       const detBtn = e.target.closest('[data-tool-detail]');
       if (detBtn) {
         const sid = detBtn.dataset.toolDetail;
-        acclimStop();
         m.classList.remove('open');
+        updateAcclimPill();
         SJ.openDetailModal?.('fish', sid, { returnTo: 'tools' });
         return;
       }
-      if (e.target.closest('[data-tool-wc]')) {
-        SJ.doWaterChange50?.();
+      const wcBtn = e.target.closest('[data-tool-wc]');
+      if (wcBtn) {
+        const pct = Number(wcBtn.dataset.toolWc);
+        if (pct > 0 && pct <= 0.8 && typeof SJ.doWaterChange === 'function') SJ.doWaterChange(pct);
+        else SJ.doWaterChange50?.();
         return;
       }
       if (e.target.closest('[data-tool-algae]')) {
@@ -878,7 +929,7 @@
         return;
       }
       if (e.target.closest('[data-tool-treat]')) {
-        acclimStop(); m.classList.remove('open');
+        m.classList.remove('open'); updateAcclimPill();
         const bt = document.getElementById('btnTreat');
         if (bt && !bt.hidden) bt.click();
         else {
@@ -893,12 +944,12 @@
         return;
       }
       if (e.target.closest('[data-tool-light]')) {
-        acclimStop(); m.classList.remove('open');
+        m.classList.remove('open'); updateAcclimPill();
         SJ.openCarePanel?.('lightBar');
         return;
       }
       if (e.target.closest('[data-tool-report]')) {
-        acclimStop(); m.classList.remove('open');
+        m.classList.remove('open'); updateAcclimPill();
         const rs = document.getElementById('reportSheet');
         if (rs) rs.hidden = false;
         return;

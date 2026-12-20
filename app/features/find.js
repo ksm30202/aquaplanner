@@ -859,22 +859,31 @@
     return lines.join('\n');
   }
 
+  function isImageLikeFile(file) {
+    if (!file) return false;
+    if (/^image\//i.test(file.type || '')) return true;
+    return /\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || '');
+  }
+  function compressImageEl(img) {
+    try {
+      if (!img || !img.naturalWidth || !img.naturalHeight) return '';
+      const maxW = 480, maxH = 360;
+      const sc = Math.min(1, maxW / Math.max(1, img.naturalWidth), maxH / Math.max(1, img.naturalHeight));
+      const w = Math.max(16, Math.round(img.naturalWidth * sc)), h = Math.max(16, Math.round(img.naturalHeight * sc));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      let dataUrl = cv.toDataURL('image/jpeg', 0.72);
+      if (dataUrl.length > 75000) dataUrl = cv.toDataURL('image/jpeg', 0.55);
+      return dataUrl.length <= 95000 ? dataUrl : '';
+    } catch (_) { return ''; }
+  }
   function compressTameoPhoto(file, cb) {
-    if (!file || !/^image\//.test(file.type)) { cb(''); return; }
+    if (!isImageLikeFile(file)) { cb(''); return; }
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      try {
-        const maxW = 480, maxH = 360;
-        const sc = Math.min(1, maxW / Math.max(1, img.naturalWidth), maxH / Math.max(1, img.naturalHeight));
-        const w = Math.max(16, Math.round(img.naturalWidth * sc)), h = Math.max(16, Math.round(img.naturalHeight * sc));
-        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-        const ctx = cv.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        let dataUrl = cv.toDataURL('image/jpeg', 0.72);
-        if (dataUrl.length > 75000) dataUrl = cv.toDataURL('image/jpeg', 0.55);
-        cb(dataUrl.length <= 95000 ? dataUrl : '');
-      } catch (_) { cb(''); }
+      try { cb(compressImageEl(img)); }
       finally { try { URL.revokeObjectURL(url); } catch (_) {} }
     };
     img.onerror = () => { try { URL.revokeObjectURL(url); } catch (_) {} cb(''); };
@@ -985,9 +994,10 @@
     const tData = tameoLoad();
     const obsSet = tameoObservedSet(tData);
     document.getElementById('findTitle').textContent = L('🎣 한국 민물고기 탐어 · 동정 · 도감', '🎣 Native Fish Finder · Field Log · Guide', '🎣 韓国淡水魚 採集・同定・図鑑');
+    const draftCnt = (findState.draft.fish || []).length;
     const tabsBar = `<div class="find-tabs" role="tablist">
       <button type="button" role="tab" class="find-tab ${findState.tab === 'id' ? 'on' : ''}" data-find-tab="id">🔍 ${L('종 동정·수계', 'Identify', '種同定・水系')}</button>
-      <button type="button" role="tab" class="find-tab ${findState.tab === 'log' ? 'on' : ''}" data-find-tab="log">📓 ${L(`탐어 일지 (${obsSet.size}/64)`, `Field Log (${obsSet.size}/64)`, `採集日誌 (${obsSet.size}/64)`)}</button>
+      <button type="button" role="tab" class="find-tab ${findState.tab === 'log' ? 'on' : ''}" data-find-tab="log">📓 ${L(`탐어 일지 (${obsSet.size}/64)`, `Field Log (${obsSet.size}/64)`, `採集日誌 (${obsSet.size}/64)`)}${draftCnt ? ` <span class="tm-draft-pill">+${draftCnt}</span>` : ''}</button>
       <button type="button" role="tab" class="find-tab ${findState.tab === 'guide' ? 'on' : ''}" data-find-tab="guide">🚨 ${L('보호종·금어기', 'Protected', '保護種・禁漁期')}</button>
       <button type="button" role="tab" class="find-tab ${findState.tab === 'prep' ? 'on' : ''}" data-find-tab="prep">🎒 ${L('준비물·운반', 'Prep', '持ち物・運搬')}</button>
     </div>`;
@@ -1162,10 +1172,18 @@
       if (onlyRH) curRanked = curRanked.filter(r => !r.out && r.n === r.m);
       else if (!g && !curQ) curRanked = curRanked.slice(0, 12);
       if (!(g || nAns || curQ)) return '';
+      const protLookAlikeFor = (sid) => {
+        for (const p of FIND_PAIRS) {
+          if (p.a.id === sid && p.b.protected) return { pair: p, prot: p.b };
+          if (p.b.id === sid && p.a.protected) return { pair: p, prot: p.a };
+        }
+        return null;
+      };
       return `<b id="findListHead">${curQ ? L(`"${esc(findState.idQ.trim())}" 검색 결과 ${curRanked.length}종`, `${curRanked.length} matches for "${esc(findState.idQ.trim())}"`, `「${esc(findState.idQ.trim())}」の検索結果 ${curRanked.length}種`) : g ? L(`${no}${g.name()} 후보 ${curRanked.length}종`, `${no}${g.name()}: ${curRanked.length} candidates`, `${no}${g.name()} の候補 ${curRanked.length}種`) : onlyRH ? L(`선택한 수계·포인트 출현 어종 ${curRanked.length}종`, `${curRanked.length} species in selected river & habitat`, `選択した水系・ポイントの出現魚種 ${curRanked.length}種`) : L(`${no}64종 가운데 잘 맞는 ${curRanked.length}종`, `${no}The ${curRanked.length} best fits among all 64`, `${no}64種のうちよく合う${curRanked.length}種`)}</b>
         ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
-        <div class="find-list">${curRanked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id);
+        <div class="find-list">${curRanked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id); const protLA = protLookAlikeFor(id);
           return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.sim != null ? `<span class="find-tag">📷 ${L(`실사 닮음 ${r.sim}%`, `Visual ${r.sim}%`, `実写類似 ${r.sim}%`)}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''} ${seen ? `<span class="find-tag seen">✓ ${L('관찰됨', 'Observed', '観察済')}</span>` : ''}
+            ${protLA ? `<div class="fc-prot-alert"><button type="button" class="find-chip find-prot-chip" data-find-pair-jump="${protLA.pair.k}">🚨 ${L(`보호종(${protLA.prot.name()}) 혼동 주의 · 1:1 비교 ›`, `Protected look-alike (${protLA.prot.name()}) · Compare ›`, `保護種（${protLA.prot.name()}）と混同注意・比較 ›`)}</button></div>` : ''}
             ${r.m ? `<div class="fc-why" aria-label="${L('맞는 항목과 다른 항목', 'What fits and what does not', '合う項目と違う項目')}">${r.why.map(([wk, ok]) => `<span class="${ok ? 'ok' : 'no'}" data-why="${wk}">${ok ? '✓' : '✗'} ${FIND_WHY[wk]()}</span>`).join('')}</div>` : ''}
             <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링 사진 ↗', 'Naturing ↗', '実物写真 ↗')}</a><button type="button" class="find-chip" data-find-log-add="${id}">＋ ${L('탐어 기록', 'Log catch', '採集記録')}</button><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '水槽に入れると？ ›')}</button></div></div></div>`; }).join('') || `<div class="find-note">${L('일치하는 어종이 없습니다.', 'No matching species.', '一致する魚種がありません。')}</div>`}</div>
         <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>`;
@@ -1226,7 +1244,15 @@
         delete findState.q.sig;
         if (a.ok) { if (a.fin) findState.q.fin = 'w'; findState.q.ratio = a.ratio; if (a.sig) findState.q.sig = a.sig; if (a.pat && !findState.q.pat) { findState.q.pat = a.pat; findState.autoPat = true; } if (a.tone && !findState.q.col) { findState.q.col = a.tone; findState.autoCol = true; } } else delete findState.q.ratio;
         window.sjTrack?.('find_photo', { ok: a.ok ? 1 : 0, box: findState.box ? 1 : 0 }); renderFind(); };
-      if (im.complete && im.naturalWidth) run(); else im.addEventListener('load', run, { once: true });
+      const onErr = () => {
+        if (findState.url !== url) return;
+        try { URL.revokeObjectURL(url); } catch (_) {}
+        findState.url = null; findState.an = null; findState.box = null;
+        showToast(L('사진을 열지 못했어요. iPhone HEIC 파일이라면 JPG/PNG로 저장하거나 스크린샷을 올려 주세요', 'Could not open this image. If it is an HEIC file, convert to JPG/PNG or upload a screenshot', '画像を読み込めませんでした。HEIC形式の場合はJPG/PNGに変換してお試しください'), 'warn');
+        renderFind();
+      };
+      if (im.complete && im.naturalWidth) run();
+      else { im.addEventListener('load', run, { once: true }); im.addEventListener('error', onErr, { once: true }); }
     }
   }
   function initFind() {
@@ -1235,6 +1261,13 @@
     m.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-find-tab]');
       if (tabBtn) { findState.tab = tabBtn.dataset.findTab; renderFind(); return; }
+      const pairJump = e.target.closest('[data-find-pair-jump]');
+      if (pairJump) {
+        findState.pair = pairJump.dataset.findPairJump;
+        renderFind();
+        m.querySelector('.tm-pairs-wrap')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        return;
+      }
       const pairBtn = e.target.closest('[data-find-pair]');
       if (pairBtn) { findState.pair = findState.pair === pairBtn.dataset.findPair ? null : pairBtn.dataset.findPair; renderFind(); return; }
       const logAdd = e.target.closest('[data-find-log-add]');
@@ -1245,9 +1278,12 @@
           if (ex) ex.n = Math.min(99, ex.n + 1);
           else findState.draft.fish.push({ id: sid, n: 1, keep: false });
           if (findState.q.sys) findState.draft.sys = findState.q.sys;
-          const d = tameoLoad();
-          if (!d.dex.includes(sid)) { d.dex.push(sid); tameoSave(d); }
-          showToast(L(`📓 탐어 일지 초안에 담았어요! [탐어 일지] 탭에서 저장·카드 출력할 수 있어요`, `📓 Added to your trip draft! Open the Field Log tab to save or export card.`, `📓 採集日誌の下書きに追加しました！`), 'ok');
+          if (!findState.draft.photo) {
+            const im = document.getElementById('findImg');
+            const carried = compressImageEl(im);
+            if (carried) findState.draft.photo = carried;
+          }
+          showToast(L(`📓 탐어 일지 초안에 담았어요! [탐어 일지] 탭에서 저장하면 도감에도 반영돼요`, `📓 Added to your trip draft! Save it in the Field Log tab to stamp your dex.`, `📓 採集日誌の下書きに追加しました！保存すると図鑑にも反映されます`), 'ok');
           renderFind();
         }
         return;
@@ -1271,7 +1307,21 @@
         return;
       }
       const dtog = e.target.closest('[data-tameo-draft-toggle]');
-      if (dtog) { const f = findState.draft.fish[Number(dtog.dataset.tameoDraftToggle)]; if (f) { f.keep = !f.keep; renderFind(); } return; }
+      if (dtog) {
+        const f = findState.draft.fish[Number(dtog.dataset.tameoDraftToggle)];
+        if (f) {
+          f.keep = !f.keep;
+          if (f.keep) {
+            const hitPair = FIND_PAIRS.find(p => (p.a.id === f.id && p.b.protected) || (p.b.id === f.id && p.a.protected));
+            if (hitPair) {
+              const pName = (hitPair.a.protected ? hitPair.a : hitPair.b).name();
+              showToast(L(`🚨 보호종(${pName})과 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${pName}! Release if not 100% certain`, `🚨 保護種（${pName}）に似た種です！確信が持てない場合は放流してください`), 'warn');
+            }
+          }
+          renderFind();
+        }
+        return;
+      }
       const ddel = e.target.closest('[data-tameo-draft-del]');
       if (ddel) { findState.draft.fish.splice(Number(ddel.dataset.tameoDraftDel), 1); renderFind(); return; }
       if (e.target.closest('[data-find-clear-idq]')) {
@@ -1345,6 +1395,7 @@
         const wasEdit = findState.editIdx >= 0 && findState.editIdx < d.trips.length;
         if (wasEdit) d.trips[findState.editIdx] = rec;
         else d.trips.unshift(rec);
+        d.trips.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
         dr.fish.forEach(f => { if (!d.dex.includes(f.id)) d.dex.push(f.id); });
         tameoSave(d);
         findState.editIdx = -1;
@@ -1508,9 +1559,11 @@
       if (e.target.id === 'tmSys') { findState.draft.sys = e.target.value; return; }
       if (e.target.id === 'tmPhoto') {
         const f = e.target.files && e.target.files[0];
-        if (!f || !/^image\//.test(f.type)) return;
+        e.target.value = '';
+        if (!f) return;
+        if (!isImageLikeFile(f)) { showToast(L('이미지 파일(JPG·PNG·WebP)을 선택해 주세요', 'Please choose an image file (JPG, PNG, WebP)', '画像ファイル（JPG・PNG・WebP）を選んでください'), 'warn'); return; }
         compressTameoPhoto(f, (dataUrl) => {
-          if (!dataUrl) { showToast(L('사진을 불러오지 못했어요', 'Could not load photo', '写真を読み込めませんでした'), 'warn'); return; }
+          if (!dataUrl) { showToast(L('사진을 불러오지 못했어요 (HEIC 파일은 JPG/PNG로 변환해 올려 주세요)', 'Could not load photo (convert HEIC to JPG/PNG if needed)', '写真を読み込めませんでした'), 'warn'); return; }
           findState.draft.photo = dataUrl;
           renderFind();
         });
@@ -1521,7 +1574,11 @@
         if (e.target.checked) s.add(k); else s.delete(k);
         prepSave(s); renderFind(); return;
       }
-      if (e.target.id !== 'findFile') return; const f = e.target.files && e.target.files[0]; if (!f || !/^image\//.test(f.type)) return;
+      if (e.target.id !== 'findFile') return;
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      if (!isImageLikeFile(f)) { showToast(L('이미지 파일(JPG·PNG·WebP)을 선택해 주세요', 'Please choose an image file (JPG, PNG, WebP)', '画像ファイル（JPG・PNG・WebP）を選んでください'), 'warn'); return; }
       if (findState.url) URL.revokeObjectURL(findState.url); findState.url = URL.createObjectURL(f); findState.an = null; findState.box = null; findState.more = undefined; delete findState.q.ratio; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); });
   }
 

@@ -1100,6 +1100,16 @@
     return HEATERS.find(h => ranges.every(r => fits(h, r))) || HEATERS.find(h => fits(h, ranges[0])) || null;
   }
 
+  function suggestCoolerFor(ranges) {
+    const list = (COOLERS || []).filter(c => c && c.id !== 'none');
+    if (!list.length) return null;
+    const curH = getHeater();
+    const maxHi = Math.min(...ranges.map(r => r[1]));
+    const hBase = (!curH.cooling && curH.watts > 0 && curH.target <= maxHi) ? curH : HEATERS[0];
+    const fits = (c, r) => { const T = heatCalc(hBase, c).temp; return T >= r[0] && T <= r[1]; };
+    return list.find(c => ranges.every(r => fits(c, r))) || list.find(c => fits(c, ranges[0])) || null;
+  }
+
   function suggestFilter(minLph, minBio) {
     return FILTERS
       .filter(f => !state.selectedFilterIds.includes(f.id) && f.lph >= minLph && f.bio >= minBio)
@@ -1107,6 +1117,16 @@
   }
 
   function heaterNeed(ranges, heating) {
+    if (!heating) {
+      const cl = suggestCoolerFor(ranges);
+      if (cl && cl.id !== state.coolerId) {
+        return {
+          level: 'bad',
+          text: L(`냉각 장비 필요 → ${loc(cl.name)}`, `Cooling needed → ${loc(cl.name)}`, `冷却機器が必要 → ${loc(cl.name)}`),
+          action: { kind: 'cooler', id: cl.id }
+        };
+      }
+    }
     const h = suggestHeaterFor(ranges);
     if (!h || h.id === state.heaterId) {
       return { level: 'bad', text: L('맞는 수온 장비가 없음 → 합사 조합 재검토', 'No heater fits everyone → rethink the mix', '全員に合う水温機器なし → 組み合わせを再検討'), action: null };
@@ -1267,7 +1287,7 @@
   }
 
   // ---- "apply recommended conditions": search gear/tank/substrate options that clear a species' warnings ----
-  const FIX_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'heaterId', 'substrateId', 'co2Mode', 'airPumpId', 'baskLampId', 'waterLevel', 'selectedFilterIds'];
+  const FIX_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'heaterId', 'coolerId', 'substrateId', 'co2Mode', 'airPumpId', 'baskLampId', 'waterLevel', 'selectedFilterIds'];
   const UNFIXABLE_RX = /잡아먹|싸움|지느러미|합사|겹치지 않음|단독|집게|잡힐|복어|무리 생활|사냥|생태계교란|eat|fight|nip|alone|crayfish|shared temperature|Social|hunt|invasive|捕食|争|ヒレ|混泳|重なり|単独|ザリガニ|フグ|群れ|狩|撹乱/i;
 
   function fixScore(sp, selfOnly) {
@@ -1305,6 +1325,7 @@
     };
     const opts = {
       heaterId: HEATERS.map(h => h.id),
+      coolerId: (COOLERS || [{ id: 'none' }]).map(c => c.id),
       substrateId: SUBSTRATES.map(s => s.id),
       co2Mode: ['none', 'diy', 'pressurized'],
       airPumpId: ['none', ...AIR_PUMPS.filter(p => p.id !== 'none' && !p.kind).map(p => p.id)],
@@ -1319,7 +1340,7 @@
     let best = total();
     for (let pass = 0; pass < 3; pass++) {
       let improved = false;
-      ['tankPresetId', 'heaterId', 'substrateId', 'co2Mode', 'selectedFilterIds', 'airPumpId', 'baskLampId', 'waterLevel'].forEach(k => {
+      ['tankPresetId', 'heaterId', 'coolerId', 'substrateId', 'co2Mode', 'selectedFilterIds', 'airPumpId', 'baskLampId', 'waterLevel'].forEach(k => {
         opts[k].forEach(v => {
           const keep = cur[k];
           cur[k] = v; restore(cur);
@@ -1340,6 +1361,7 @@
     const nm = (arr, id) => loc(arr.find(x => x.id === id)?.name).split(' (')[0].split('（')[0];
     if (cur.tankPresetId !== orig.tankPresetId) changes.push({ icon: '📏', label: L('수조', 'Tank', '水槽'), to: nm(TANK_PRESETS, cur.tankPresetId) + ' ' + (() => { const t = TANK_PRESETS.find(x => x.id === cur.tankPresetId); return t ? `${t.w}×${t.d}×${t.h}` : ''; })() });
     if (cur.heaterId !== orig.heaterId) changes.push({ icon: '🌡️', label: L('히터·냉각', 'Heater/Chiller', 'ヒーター・冷却'), to: loc(HEATERS.find(x => x.id === cur.heaterId)?.name) });
+    if (cur.coolerId !== orig.coolerId) changes.push({ icon: '❄️', label: L('여름 냉각', 'Summer cooling', '夏場冷却'), to: loc((COOLERS || []).find(x => x.id === cur.coolerId)?.name) });
     if (cur.substrateId !== orig.substrateId) changes.push({ icon: '🟫', label: L('바닥재', 'Substrate', '底床'), to: nm(SUBSTRATES, cur.substrateId) });
     if (cur.co2Mode !== orig.co2Mode) changes.push({ icon: '🫧', label: 'CO₂', to: { none: L('없음', 'None', 'なし'), diy: L('자작', 'DIY', '発酵式'), pressurized: L('고압', 'Pressurised', '添加式') }[cur.co2Mode] });
     if (JSON.stringify(cur.selectedFilterIds) !== JSON.stringify(orig.selectedFilterIds)) changes.push({ icon: '🧽', label: L('여과기', 'Filter', 'ろ過器'), to: cur.selectedFilterIds.map(id => nm(FILTERS, id)).join(' + ') || L('없음', 'None', 'なし') });
@@ -1409,6 +1431,12 @@
     if (kind === 'heater') {
       const h = HEATERS.find(x => x.id === id); if (!h) return;
       state.heaterId = id; name = loc(h.name);
+    } else if (kind === 'cooler') {
+      const cl = (COOLERS || []).find(x => x.id === id); if (!cl) return;
+      state.coolerId = id;
+      const curH = getHeater();
+      if (curH.cooling) state.heaterId = 'none';
+      name = loc(cl.name);
     } else if (kind === 'filter') {
       const f = FILTERS.find(x => x.id === id); if (!f) return;
       if (!state.selectedFilterIds.includes(id)) state.selectedFilterIds.push(id);
@@ -1559,6 +1587,13 @@
       } else if (g.action.kind === 'heater') {
         const h = HEATERS.find(x => x.id === g.action.id);
         if (h) { state.heaterId = h.id; applied.push(loc(h.name).split(' (')[0].split('（')[0]); }
+      } else if (g.action.kind === 'cooler') {
+        const cl = (COOLERS || []).find(x => x.id === g.action.id);
+        if (cl) {
+          state.coolerId = cl.id;
+          if (getHeater().cooling) state.heaterId = 'none';
+          applied.push(loc(cl.name).split(' (')[0].split('（')[0]);
+        }
       } else if (g.action.kind === 'light') {
         const l = LIGHTS.find(x => x.id === g.action.id);
         if (l) { state.lightId = l.id; applied.push(loc(l.name).split(' (')[0].split('（')[0]); }
@@ -3118,16 +3153,43 @@
     </div>`;
   }
 
-  function buildTankCarePlan() {
-    const c = state.computed || {};
-    const netL = Math.max(5, Math.round(c.netL || 30));
-    const stockPct = c.stockingPctAdult || c.stockingPct || 0;
-    const sub = getSubstrate();
-    const z = calcZoneBalance();
+  function buildTankCarePlan(slotData = null) {
+    let netL, stockPct, sub, z, fTypes;
+    if (slotData && typeof slotData === 'object') {
+      const preset = TANK_PRESETS.find(t => t.id === slotData.tankPresetId);
+      const w = (preset && preset.id !== 'custom') ? preset.w : (Number(slotData.customW) || 60);
+      const d = (preset && preset.id !== 'custom') ? preset.d : (Number(slotData.customD) || 30);
+      const h = (preset && preset.id !== 'custom') ? preset.h : (Number(slotData.customH) || 36);
+      const wl = Number(slotData.waterLevel ?? 1);
+      const subCm = slotData.substrateId === 'bare' ? 0 : (Number(slotData.substrateDepthCm) || 0);
+      netL = Math.max(5, Math.round((w * d * h * wl - w * d * subCm) / 1000));
+      sub = SUBSTRATES.find(x => x.id === slotData.substrateId) || SUBSTRATES[0];
+      const sc = slotData.stockCounts || {};
+      let load = 0, top = 0, mid = 0, bot = 0;
+      for (const [id, n] of Object.entries(sc)) {
+        if (!(Number(n) > 0)) continue;
+        const sp = SPECIES.find(s => s.id === id);
+        if (!sp) continue;
+        load += stockLoad(sp) * Number(n);
+        const zn = speciesZone(sp);
+        if (zn === 'top') top += Number(n); else if (zn === 'mid') mid += Number(n); else bot += Number(n);
+      }
+      const fBio = (slotData.selectedFilterIds || []).reduce((a, fid) => a + (FILTERS.find(f => f.id === fid)?.bio || 0), 0);
+      const cap = Math.max(1, stockRoomWater(netL) + Math.min(stockRoomFilterMax(netL), fBio * 0.45));
+      stockPct = Math.round((load / cap) * 100);
+      z = { top, mid, bot };
+      fTypes = (slotData.selectedFilterIds || []).map(id => FILTERS.find(f => f.id === id)?.type).filter(Boolean);
+    } else {
+      const c = state.computed || {};
+      netL = Math.max(5, Math.round(c.netL || 30));
+      stockPct = c.stockingPctAdult || c.stockingPct || 0;
+      sub = getSubstrate();
+      z = calcZoneBalance();
+      fTypes = (state.selectedFilterIds || []).map(id => FILTERS.find(f => f.id === id)?.type).filter(Boolean);
+    }
     const wcPct = stockPct >= 95 ? 35 : (stockPct >= 65 ? 30 : 25);
     const wcL = Math.max(1, Math.round(netL * wcPct / 100));
     const wcDays = stockPct >= 95 ? 5 : 7;
-    const fTypes = (state.selectedFilterIds || []).map(id => FILTERS.find(f => f.id === id)?.type).filter(Boolean);
     const hasCanister = fTypes.includes('canister') || fTypes.includes('sump');
     const hasSponge = fTypes.includes('sponge');
     const filterDays = hasCanister ? 45 : (hasSponge ? 21 : 28);
@@ -3155,6 +3217,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

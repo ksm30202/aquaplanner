@@ -24,15 +24,18 @@
     const sub = SUBSTRATES.find(x => x.id === p.cfg.substrateId);
     const co2 = { none: L('CO₂ 없음', 'No CO₂', 'CO₂なし'), diy: L('자작 CO₂', 'DIY CO₂', '発酵式CO₂'), pressurized: L('고압 CO₂', 'Pressurised CO₂', '添加式CO₂') }[p.cfg.co2Mode];
     const fishN = Object.values(p.fish).reduce((a, b) => a + b, 0);
-    const kwh = (
+    const pw = typeof SJ.estimatePowerForSetup === 'function' ? SJ.estimatePowerForSetup(p.cfg) : null;
+    const kwh = pw ? pw.kwh : (
       flts.reduce((a, x) => a + (x.watts || 0), 0) * 24
       + (lt?.watts || 0) * 8 * ((p.cfg.lightBrightness ?? 100) / 100)
-      + (ht && ht.id !== 'none' ? (Number(p.cfg.heaterWatts) || ht.watts || 0) * 5.5 : 0)
+      + (ht && ht.id !== 'none' ? (ht.watts || 0) * 6 : 0)
       + (bk && bk.id !== 'none' ? (bk.watts || 0) * 8 : 0)
     ) * 30 / 1000;
-    const estPower = (typeof SJ.money === 'function' && typeof SJ.powerRate === 'function')
-      ? `${SJ.money(kwh * SJ.powerRate())}/${L('월', 'mo', '月')}`
-      : '';
+    const estPower = pw && pw.cost ? `${pw.cost}/${L('월', 'mo', '月')}` : (
+      (typeof SJ.money === 'function' && typeof SJ.powerRate === 'function')
+        ? `${SJ.money(kwh * SJ.powerRate())}/${L('월', 'mo', '月')}`
+        : ''
+    );
     const netVol = typeof SJ.fmtVol === 'function' ? SJ.fmtVol(netL) : `${netL}L`;
     const bask = loc(bk?.name);
     const heater = loc(ht?.name);
@@ -78,7 +81,17 @@
     const sizeCount = (k) => k === 'all' ? byLevel.length : byLevel.filter(p => presetSizeBucket(p) === k).length;
     const list = SJ.presetSize && SJ.presetSize !== 'all' ? byLevel.filter(p => presetSizeBucket(p) === SJ.presetSize) : byLevel;
     const ids = (p) => [...new Set([...p.hard.map(h => 'hardscape:' + h[0]), ...p.plants.map(x => 'plant:' + x[0]), ...Object.keys(p.fish).map(id => 'fish:' + id)])];
-    return `${q ? `<div class="ps-search-note">${L(`전체 30종 중 "${escQ}" 검색 결과 ${list.length}개`, `${list.length} matches across all 30 setups for "${escQ}"`, `全30セット中「${escQ}」の一致 ${list.length}件`)}</div>` : ''}
+    const itemShortName = (kind, id) => {
+      const def = kind === 'fish'
+        ? (SJ.SPECIES || []).find(x => x.id === id)
+        : kind === 'plant'
+          ? (PLANTS || []).find(x => x.id === id)
+          : (SJ.HARDSCAPES || []).find(x => x.id === id);
+      return def ? loc(def.name).split(' (')[0].split('（')[0].trim() : id;
+    };
+    const escAttr = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const totalPresets = SETUP_PRESETS.length;
+    return `${q ? `<div class="ps-search-note">${L(`전체 ${totalPresets}종 중 "${escQ}" 검색 결과 ${list.length}개`, `${list.length} matches across all ${totalPresets} setups for "${escQ}"`, `全${totalPresets}セット中「${escQ}」の一致 ${list.length}件`)}</div>` : ''}
       <div class="ps-top-row">
         ${(() => { const cur = PRESET_GROUPS.find(g => g.id === SJ.presetGroup) || PRESET_GROUPS[0], n = (id) => SETUP_PRESETS.filter(p => (p.group || 'fish') === id).length, unit = L('개', '', '件');
           return `<div class="ps-groups">
@@ -105,7 +118,8 @@
           <div class="ps-spec">
             <span>📏 ${s.tank}</span><span>💧 ${s.netVol}</span><span>🧽 ${s.filter}</span>${p.group === 'turtle' ? `<span>☀️ ${s.bask}</span>` : `<span>💡 ${s.light}</span>`}<span>🟫 ${s.sub} ${p.cfg.substrateDepthCm}cm</span>${p.group === 'turtle' ? `<span>🌡️ ${s.heater}</span>` : `<span>🫧 ${s.co2}</span>`}${s.estPower ? `<span>⚡ ~${s.estPower}</span>` : ''}
           </div>
-          <div class="ps-thumbs">${ids(p).map(k => { const [kind, id] = k.split(':'); return `<canvas class="pa-thumb" width="102" height="81" data-thumb-kind="${kind}" data-thumb-id="${id}"></canvas>`; }).join('')}</div>
+          <div class="ps-thumbs">${ids(p).map(k => { const [kind, id] = k.split(':'); const nm = itemShortName(kind, id); return `<canvas class="pa-thumb" width="102" height="81" data-thumb-kind="${kind}" data-thumb-id="${id}" data-detail-kind="${kind}" data-detail-id="${id}" title="${escAttr(nm)}" role="button" tabindex="0" aria-label="${escAttr(nm)}"></canvas>`; }).join('')}</div>
+          <div class="ps-roster">${Object.entries(p.fish || {}).filter(([, n]) => n > 0).map(([fid, n]) => `<button type="button" class="ps-chip ps-chip-fish" data-detail-kind="fish" data-detail-id="${fid}">🐟 ${escAttr(itemShortName('fish', fid))} ×${n}</button>`).join('')}${[...new Set((p.plants || []).map(x => x[0]))].slice(0, 5).map(pid => `<button type="button" class="ps-chip ps-chip-plant" data-detail-kind="plant" data-detail-id="${pid}">🌿 ${escAttr(itemShortName('plant', pid))}</button>`).join('')}${[...new Set((p.plants || []).map(x => x[0]))].length > 5 ? `<span class="ps-chip-more">+${[...new Set((p.plants || []).map(x => x[0]))].length - 5}</span>` : ''}</div>
           <div class="ps-count">${L(`구조물 ${s.hardN} · 수초 ${s.plantN} · 생물 ${s.fishN}마리`, `${s.hardN} hardscape · ${s.plantN} plants · ${s.fishN} animals`, `レイアウト素材 ${s.hardN}・水草 ${s.plantN}・生体 ${s.fishN}匹`)}</div>
           <ul class="ps-tips">${loc(p.tips).map(x => `<li>${x}</li>`).join('')}</ul>
           <button type="button" class="btn btn-teal btn-sm ps-apply" data-preset-apply="${p.id}">${L('이 세팅 적용', 'Apply this setup', 'このセットを適用')}</button>
@@ -151,36 +165,47 @@
   // a recommended setup / layout template replaces the tank (and so the auto-saved one): ask first when it holds the visitor's own work
   function confirmReplace(kind, go) {
     const own = kind === 'layout' ? (state.plantItems.length || state.hardscapeItems.length) : !SJ.isTankEmpty();
-    if (!own || state._presetSig === tankSig()) { go(); return; }
+    if (!own || (kind !== 'reset' && state._presetSig === tankSig())) { go(); return; }
     const old = document.getElementById('replaceConfirm'); if (old) old.remove();
     const bd = document.createElement('div'); bd.id = 'replaceConfirm'; bd.className = 'rc-bd'; bd.setAttribute('role', 'alertdialog'); bd.setAttribute('aria-modal', 'true');
     const card = document.createElement('div'); card.className = 'rc-card';
     const h = document.createElement('div'); h.className = 'rc-title';
-    h.textContent = kind === 'layout' ? L('⚠️ 지금 레이아웃이 바뀌어요', '⚠️ This replaces your layout', '⚠️ 今のレイアウトが置き換わります') : L('⚠️ 지금 어항이 바뀌어요', '⚠️ This replaces your tank', '⚠️ 今の水槽が置き換わります');
+    h.textContent = kind === 'layout'
+      ? L('⚠️ 지금 레이아웃이 바뀌어요', '⚠️ This replaces your layout', '⚠️ 今のレイアウトが置き換わります')
+      : kind === 'reset'
+        ? L('⚠️ 지금 어항을 초기화할까요?', '⚠️ Reset this tank?', '⚠️ 今の水槽をリセットしますか？')
+        : L('⚠️ 지금 어항이 바뀌어요', '⚠️ This replaces your tank', '⚠️ 今の水槽が置き換わります');
     const t = document.createElement('div'); t.id = 'replaceConfirmText'; t.className = 'rc-body';
     t.textContent = kind === 'layout'
       ? L('지금 심어 둔 수초와 돌·유목 배치가 이 구도로 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 물고기와 장비는 그대로예요. 적용한 뒤 ↶ 로 되돌릴 수 있어요.', 'The plants, rocks and wood you placed are replaced by this layout, and so is the auto-saved tank. Fish and equipment stay. You can undo with ↶ afterwards.', '植えた水草と石・流木の配置がこの構図に置き換わり、自動保存された水槽も一緒に変わります。魚と機材はそのままです。適用後は ↶ で元に戻せます。')
-      : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
+      : kind === 'reset'
+        ? L('현재 수조의 레이아웃·생물·장비·시뮬레이션 기록이 모두 비워집니다. 계속 진행하기 전에 내 어항 슬롯에 백업해 둘 수 있어요.', 'Your layout, livestock, equipment, and simulation log will be cleared. You can back up this tank to a slot before resetting.', '現在のレイアウト・生体・機材・シミュレーション記録がすべてクリアされます。リセット前にマイ水槽スロットへ保存できます。')
+        : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
     const row = document.createElement('div'); row.className = 'rc-row';
     const no = document.createElement('button'); no.type = 'button'; no.dataset.rc = 'no'; no.className = 'rc-btn rc-no'; no.textContent = L('취소', 'Cancel', 'キャンセル');
     const bk = typeof SJ.saveToSlot === 'function' ? document.createElement('button') : null;
     if (bk) {
       bk.type = 'button'; bk.dataset.rc = 'backup'; bk.className = 'rc-btn rc-bk';
-      bk.textContent = L('💾 슬롯 백업 후 바꾸기', '💾 Save to slot & replace', '💾 スロット保存して置換');
+      bk.textContent = kind === 'reset'
+        ? L('💾 슬롯 백업 후 초기화', '💾 Save to slot & reset', '💾 スロット保存してリセット')
+        : L('💾 슬롯 백업 후 바꾸기', '💾 Save to slot & replace', '💾 スロット保存して置換');
     }
-    const yes = document.createElement('button'); yes.type = 'button'; yes.dataset.rc = 'yes'; yes.className = 'rc-btn rc-yes'; yes.textContent = L('바로 바꾸기', 'Replace', 'そのまま置換');
+    const yes = document.createElement('button'); yes.type = 'button'; yes.dataset.rc = 'yes'; yes.className = 'rc-btn rc-yes';
+    yes.textContent = kind === 'reset' ? L('바로 초기화', 'Reset', 'そのままリセット') : L('바로 바꾸기', 'Replace', 'そのまま置換');
     const close = () => { bd.remove(); document.removeEventListener('keydown', onKey, true); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     no.addEventListener('click', close);
     if (bk) bk.addEventListener('click', () => {
-      const saved = SJ.saveToSlot('');
+      const saved = SJ.saveToSlot('', null, { activate: false });
       if (!saved) {
         showToast(L('슬롯이 가득 찼어요(6/6). 내 어항에서 하나 비운 뒤 다시 시도해 주세요', 'Slots are full (6/6). Free one in My tanks first', 'スロットが満杯(6/6)です。マイ水槽で1つ削除してください'), 'warn');
         return;
       }
       close();
       go();
-      showToast(L(`💾 "${saved.name}" 슬롯에 백업하고 새 세팅을 열었어요`, `💾 Backed up to "${saved.name}" & applied`, `💾 「${saved.name}」に保存して適用しました`), 'ok');
+      showToast(kind === 'reset'
+        ? L(`💾 "${saved.name}" 슬롯에 백업하고 어항을 초기화했어요`, `💾 Backed up to "${saved.name}" & reset`, `💾 「${saved.name}」に保存してリセットしました`)
+        : L(`💾 "${saved.name}" 슬롯에 백업하고 새 세팅을 열었어요`, `💾 Backed up to "${saved.name}" & applied`, `💾 「${saved.name}」に保存して適用しました`), 'ok');
     });
     yes.addEventListener('click', () => { close(); go(); });
     bd.addEventListener('click', (e) => { if (e.target === bd) close(); });
@@ -192,6 +217,7 @@
     if (!quiet) window.sjTrack?.('preset_apply', { preset: String(id) });
     const p = SETUP_PRESETS.find(x => x.id === id);
     if (!p) return;
+    SJ.detachActiveSlot?.();
     historyCheckpoint();
     state.baskLampId = 'none';
     state.coolerId = 'none';

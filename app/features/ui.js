@@ -233,7 +233,6 @@
     document.getElementById('txtAutoSaveTitle').textContent = L('⟳ 자동 저장 켜기', '⟳ Turn on auto-save', '⟳ 自動保存をオン');
     document.getElementById('btnAutoSaveCancel').textContent = L('취소', 'Cancel', 'キャンセル');
     document.getElementById('btnAutoSaveOn').textContent = L('주의 사항 확인, 켜기', 'Got it, turn on', '確認してオン');
-    document.getElementById('btnPhoto').textContent = L('📷 사진', '📷 Photo', '📷 写真');
     ['btnUndo', 'btnRedo', 'btnPhoto'].forEach(id => { const el = document.getElementById(id); if (el && el.title) el.setAttribute('aria-label', el.title); });
     document.getElementById('txtTankInfoTitle').textContent = L('📐 어항 상세 정보', '📐 Tank Details', '📐 水槽の詳細');
     document.getElementById('btnCloseTankInfo').textContent = t('close');
@@ -378,6 +377,8 @@
       if (gaps.length) acts.push(`<button type="button" class="btn btn-teal btn-sm" data-report-act="autofix">✨ ${L(`부족 장비 맞추기 (${gaps.length})`, `Auto-fix gear (${gaps.length})`, `不足機材を自動設定 (${gaps.length})`)}</button>`);
       if (state.ammonia >= 0.25 || state.nitrite >= 0.25 || state.nitrate >= 40) acts.push(`<button type="button" class="btn btn-sm" data-report-act="wc">💧 ${L('50% 환수 실행', '50% Water change', '50%換水を実行')}</button>`);
       if ((state.algaeLevel || 0) >= 30) acts.push(`<button type="button" class="btn btn-sm" data-report-act="algae">🧽 ${L('이끼 청소', 'Clean algae', 'コケ掃除')}</button>`);
+      if ((state.filterClog || 0) >= 0.45) acts.push(`<button type="button" class="btn btn-sm" data-report-act="filter">🧰 ${L('여과기 청소', 'Rinse filter', 'ろ過器掃除')}</button>`);
+      if (plantsNeedingTrim().length > 0) acts.push(`<button type="button" class="btn btn-sm" data-report-act="trim">✂️ ${L('수초 트리밍', 'Trim plants', '水草トリミング')}</button>`);
       if (sickCount() > 0) acts.push(`<button type="button" class="btn btn-sm" data-report-act="treat">💊 ${L('질병 치료', 'Treat fish', '治療を開始')}</button>`);
       if (badCount > 0 || warnCount > 0 || (state.algaeLevel || 0) >= 30 || sickCount() > 0) {
         acts.push(`<button type="button" class="btn btn-sm" data-report-act="symptom">🩺 ${L('응급·이끼 처방 ›', 'Troubleshoot guide ›', '緊急・コケ処方 ›')}</button>`);
@@ -414,7 +415,9 @@
       ? `<button type="button" class="btn btn-sm" data-detail-return="find">← ${L('탐어로 돌아가기', 'Back to Field Guide', '採集ガイドへ戻る')}</button>`
       : (state._detailReturn === 'tools'
         ? `<button type="button" class="btn btn-sm" data-detail-return="tools">← ${L('합사 추천으로 돌아가기', 'Back to Tankmates', '混泳おすすめへ戻る')}</button>`
-        : '');
+        : (state._detailReturn === 'preset'
+          ? `<button type="button" class="btn btn-sm" data-detail-return="preset">← ${L('추천 세팅으로 돌아가기', 'Back to Setups', 'おすすめセットへ戻る')}</button>`
+          : ''));
 
     const isEn = state.lang === 'en';
     const isJa = state.lang === 'ja';
@@ -1549,7 +1552,14 @@
         return;
       }
       const rs = document.getElementById('reportSheet');
-      if (rs && !rs.hidden) { rs.hidden = true; }
+      if (rs && !rs.hidden) { rs.hidden = true; return; }
+      const openCare = CARE_PANELS.map(id => document.getElementById(id)).find(el => el && !el.hidden);
+      if (openCare) { openCarePanel(null); return; }
+      if (state._multi) { endMultiSelect(); renderSelectionBar(); return; }
+      if (state.selectedUid || state.selectedFishId) {
+        state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null;
+        renderSelectionBar(); renderHomeStock(true);
+      }
     });
     document.addEventListener('keydown', (e) => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable) return;
@@ -1606,6 +1616,12 @@
     document.getElementById('presetModal').addEventListener('click', (e) => {
       const a = e.target.closest('[data-preset-apply]');
       if (a) { const pid = a.dataset.presetApply; confirmReplace('tank', () => applySetupPreset(pid)); return; }
+      const det = e.target.closest('[data-detail-kind]');
+      if (det) {
+        document.getElementById('presetModal').classList.remove('open');
+        openDetailModal(det.dataset.detailKind, det.dataset.detailId, { returnTo: 'preset' });
+        return;
+      }
       const gb = e.target.closest('[data-preset-group]');
       const cb = e.target.closest('[data-ps-combo]');
       if (cb) { const w = cb.parentElement, o = !w.classList.contains('open'); w.classList.toggle('open', o); cb.setAttribute('aria-expanded', String(o)); return; }
@@ -2007,6 +2023,7 @@
         document.getElementById('detailModal').classList.remove('open');
         if (dest === 'find') { SJ.renderFind?.(); document.getElementById('findModal')?.classList.add('open'); }
         else if (dest === 'tools') { SJ.openToolsModal?.('recommend'); }
+        else if (dest === 'preset') { document.getElementById('presetModal')?.classList.add('open'); }
         return;
       }
       const pickBtn = e.target.closest('[data-pick-size]');
@@ -2241,6 +2258,8 @@
         if (act === 'autofix') { SJ.autoFixAllGearGaps?.(); }
         else if (act === 'wc') { doWaterChange50(); }
         else if (act === 'algae') { scrapeAlgae(); }
+        else if (act === 'filter') { document.getElementById('btnFilterClean')?.click(); }
+        else if (act === 'trim') { document.getElementById('btnTrim')?.click(); }
         else if (act === 'treat') { document.getElementById('btnTreat')?.click(); }
         else if (act === 'symptom') { reportSheet.hidden = true; SJ.openToolsModal?.('symptom'); }
         else if (act === 'info') { reportSheet.hidden = true; document.getElementById('btnTankInfo')?.click(); }
@@ -2274,7 +2293,11 @@
       updateAllDisplays();
     });
 
-    document.getElementById('btnWaterChange').addEventListener('click', doWaterChange50);
+    document.getElementById('btnWaterChange').addEventListener('click', () => {
+      const sel = document.getElementById('selWcPct');
+      const pct = sel ? Number(sel.value) || 0.5 : 0.5;
+      if (typeof SJ.doWaterChange === 'function') SJ.doWaterChange(pct); else doWaterChange50();
+    });
     document.getElementById('btnBacteria').addEventListener('click', () => {
       state.cycleMaturity = Math.min(100, state.cycleMaturity + 35);
       state.ammonia = Number((state.ammonia * 0.65).toFixed(3));
@@ -2593,11 +2616,25 @@
           FLOAT_DRIFT.delete(uid);
         }
         state.dragOffset = { dx: it.nx - pt.nx, dy: it.ny - pt.ny };
+      } else if (!e.touches && (state.zoom || 1) > 1.01) {
+        const q = stageLocal(e);
+        state._zoomPanDrag = { x: q.x, y: q.y, px: state.panX || 0, py: state.panY || 0 };
+        canvas.style.cursor = 'grabbing';
+        if (e.cancelable) e.preventDefault();
       }
     };
 
     const moveDrag = (e) => {
+      if (state._zoomPanDrag) {
+        if (e.cancelable) e.preventDefault();
+        const q = stageLocal(e), g = state._zoomPanDrag;
+        state.panX = g.px + (q.x - g.x);
+        state.panY = g.py + (q.y - g.y);
+        stagePan(canvas.offsetWidth, canvas.offsetHeight);
+        return;
+      }
       if (state._tapCycle) { const q = getCanvasXY(e), t = state._tapCycle; t.moved = Math.max(t.moved, Math.hypot(q.x - t.x, q.y - t.y)); }
+      if (state._zoomPanDrag) { state._zoomPanDrag = null; canvas.style.cursor = ''; return; }
       if (state._fsPanDrag) {
         if (e.cancelable) e.preventDefault();
         const g = state._fsPanDrag, { x, y } = getCanvasXY(e);
@@ -2637,7 +2674,7 @@
         if (!e.touches && e.target === canvas && !state.tankCollapsed) {
           const { x, y } = getCanvasXY(e);
           const hitItem = findItemAt(x, y);
-          canvas.style.cursor = hitItem ? 'grab' : (findFishAt(x, y) ? 'pointer' : '');
+          canvas.style.cursor = hitItem ? 'grab' : (findFishAt(x, y) ? 'pointer' : ((state.zoom || 1) > 1.01 ? 'grab' : ''));
         }
         return;
       }
@@ -2654,6 +2691,7 @@
     };
 
     const endDrag = () => {
+      if (state._zoomPanDrag) { state._zoomPanDrag = null; canvas.style.cursor = ''; return; }
       if (state._fsPanDrag) {
         const g = state._fsPanDrag;
         state._fsPanDrag = null;
@@ -2937,27 +2975,37 @@
     });
 
     document.getElementById('btnResetTank').addEventListener('click', () => {
-      const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
-        'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId',
-        'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'nightMode', 'lightForceOn', 'lightChosen', 'zoom', 'wavePumpId', 'wavePump'];
-      const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
-      setEmptyTank();
-      startDismissed = false;
-      syncWiringAuto();
-      renderSelectionBar();
-      recalcAndRenderAll(true);
-      addLog(t('toastReset'), 'toastReset');
-      showToast(t('toastReset'), '', {
-        label: L('되돌리기', 'Undo', '元に戻す'),
-        fn: () => {
-          Object.assign(state, snap);
-          evSnap(); state._wasEmpty = false;   // an undone reset is the same tank, not a new set-up (keeps its day and record)
-          state.pellets = []; state._poops = [];
-          recalcAndRenderAll(true);
-          renderSelectionBar();
-          showToast(L('↩ 초기화 전 상태로 되돌렸습니다', '↩ Tank restored', '↩ リセット前に戻しました'), 'ok');
-        }
-      });
+      const doReset = () => {
+        const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
+          'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId',
+          'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'nightMode', 'lightForceOn', 'lightChosen', 'zoom', 'wavePumpId', 'wavePump'];
+        const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
+        const prevActiveId = SJ.slotsLoad?.().activeId || null;
+        SJ.detachActiveSlot?.();
+        setEmptyTank();
+        startDismissed = false;
+        syncWiringAuto();
+        renderSelectionBar();
+        recalcAndRenderAll(true);
+        addLog(t('toastReset'), 'toastReset');
+        showToast(t('toastReset'), '', {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => {
+            Object.assign(state, snap);
+            if (prevActiveId && typeof SJ.slotsLoad === 'function' && typeof SJ.slotsSave === 'function') {
+              const st = SJ.slotsLoad();
+              if (st.slots.some(s => s.id === prevActiveId)) { st.activeId = prevActiveId; SJ.slotsSave(st); }
+            }
+            evSnap(); state._wasEmpty = false;   // an undone reset is the same tank, not a new set-up (keeps its day and record)
+            state.pellets = []; state._poops = [];
+            recalcAndRenderAll(true);
+            renderSelectionBar();
+            showToast(L('↩ 초기화 전 상태로 되돌렸습니다', '↩ Tank restored', '↩ リセット前に戻しました'), 'ok');
+          }
+        });
+      };
+      if (!isTankEmpty() && typeof confirmReplace === 'function') confirmReplace('reset', doReset);
+      else doReset();
     });
 
     window.addEventListener('resize', () => {
@@ -3097,6 +3145,8 @@
       if (Object.keys(careBySlot).length) payload.careBySlot = careBySlot;
     }
     if (tameo && (tameo.trips.length || tameo.dex.length)) payload.tameo = tameo;
+    const buyOwned = SJ.buyOwnedExportAll ? SJ.buyOwnedExportAll() : null;
+    if (buyOwned && Object.keys(buyOwned).length) payload.buyOwned = buyOwned;
     return payload;
   }
   function exportBackup() {
@@ -3134,6 +3184,7 @@
     const hasCare = o.care !== undefined && SJ.careDataOk(o.care);
     const hasSlots = o.slots !== undefined && SJ.slotsDataOk(o.slots);
     const hasTameo = o.tameo !== undefined && SJ.tameoDataOk && SJ.tameoDataOk(o.tameo);
+    const hasBuyOwned = o.buyOwned && typeof o.buyOwned === 'object' && !Array.isArray(o.buyOwned) && typeof SJ.buyOwnedImportAll === 'function';
     const validCareBySlot = {};
     if (o.careBySlot && typeof o.careBySlot === 'object' && !Array.isArray(o.careBySlot)) {
       const BAD_K = new Set(['__proto__', 'constructor', 'prototype']);
@@ -3147,6 +3198,7 @@
     const prevSlots = hasSlots ? SJ.slotsLoad() : null;
     const prevCareBySlot = hasCareBySlot ? Object.fromEntries(Object.keys(validCareBySlot).map(sid => [sid, SJ.careLoad(sid)])) : null;
     const prevTameo = hasTameo && SJ.tameoLoad ? SJ.tameoLoad() : null;
+    const prevBuyOwned = hasBuyOwned && SJ.buyOwnedExportAll ? SJ.buyOwnedExportAll() : null;
     delete data.lang;   // the language stays as the visitor has it now
     applySavedData(data);
     if (hasSlots) { SJ.slotsSave(o.slots); }
@@ -3156,6 +3208,7 @@
     }
     if (hasCare || hasCareBySlot || hasSlots) SJ.renderCare();
     if (hasTameo && SJ.tameoSave) { SJ.tameoSave(o.tameo); SJ.renderFind?.(); }
+    if (hasBuyOwned) { SJ.buyOwnedImportAll(o.buyOwned); }
     evSnap(); state._wasEmpty = false;   // an existing tank with its own day and record, not a new set-up
     state.pellets = []; state._poops = [];
     recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
@@ -3172,6 +3225,7 @@
         }
         if (prevCare || prevCareBySlot || prevSlots) SJ.renderCare();
         if (prevTameo && SJ.tameoSave) { SJ.tameoSave(prevTameo); SJ.renderFind?.(); }
+        if (prevBuyOwned && SJ.buyOwnedImportAll) { SJ.buyOwnedImportAll(prevBuyOwned); }
         evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
         recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
         if (autoSaveOn()) saveSetupNow();

@@ -33,19 +33,50 @@
     const d = getTankDims();
     return L(`${d.w}cm 어항`, `${d.w}cm Tank`, `${d.w}cm水槽`);
   }
-  function saveToSlot(name, slotId = null) {
+  function detachActiveSlot() {
+    const store = slotsLoad();
+    if (!store.activeId) return false;
+    store.activeId = null;
+    slotsSave(store);
+    return true;
+  }
+  const DIRTY_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
+    'selectedFilterIds', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'baskLampId', 'waterLevel', 'roomTemp',
+    'liquidFert', 'stockCounts', 'hardscapeItems', 'plantItems'];
+  const normSnap = (d) => {
+    if (!d || typeof d !== 'object') return '';
+    const o = {};
+    DIRTY_KEYS.forEach(k => {
+      if (k === 'stockCounts') {
+        o[k] = Object.entries(d.stockCounts || {}).filter(([, n]) => Number(n) > 0).sort((a, b) => a[0].localeCompare(b[0]));
+      } else if (k === 'hardscapeItems' || k === 'plantItems') {
+        o[k] = (d[k] || []).map(it => [it.id, it.size || 'M', Math.round((it.nx || 0) * 100), Math.round((it.ny || 0) * 100), it.rot || 0, it.flip ? 1 : 0]).sort();
+      } else {
+        o[k] = d[k] ?? null;
+      }
+    });
+    return JSON.stringify(o);
+  };
+  function isActiveSlotDirty(store = slotsLoad()) {
+    if (!store.activeId) return false;
+    const active = store.slots.find(s => s.id === store.activeId);
+    if (!active || typeof SJ.setupData !== 'function') return false;
+    try { return normSnap(SJ.setupData()) !== normSnap(active.data); } catch (_) { return false; }
+  }
+  function saveToSlot(name, slotId = null, opts = {}) {
+    const activate = opts && opts.activate === false ? false : true;
     const store = slotsLoad();
     const cleanName = String(name || '').trim().replace(/[<>]/g, '').slice(0, 32) || defaultSlotName();
     const snap = JSON.parse(JSON.stringify(SJ.setupData()));
     const now = new Date().toISOString();
     if (slotId) {
       const hit = store.slots.find(s => s.id === slotId);
-      if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; store.activeId = hit.id; slotsSave(store); return hit; }
+      if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; if (activate) store.activeId = hit.id; slotsSave(store); return hit; }
     }
     if (store.slots.length >= MAX_SLOTS) return null;
     const item = { id: 'sl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: cleanName, savedAt: now, data: snap };
     store.slots.unshift(item);
-    store.activeId = item.id;
+    if (activate) store.activeId = item.id;
     slotsSave(store);
     return item;
   }
@@ -112,6 +143,7 @@
     const store = slotsLoad();
     const n = store.slots.length;
     const active = store.slots.find(s => s.id === store.activeId);
+    const activeDirty = active ? isActiveSlotDirty(store) : false;
     const ico = typeof SJ.ic === 'function' ? SJ.ic('layers') : '🐠 ';
     const esc = (s) => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const shortNm = active ? (active.name.length > 10 ? active.name.slice(0, 9) + '…' : active.name) : '';
@@ -125,30 +157,63 @@
   }
   let _slotCompareId = null;
   let _slotRenameId = null;
-  function slotCompareMetrics(data) {
+  function estimatePowerForSetup(data) {
     const preset = TANK_PRESETS.find(t => t.id === data.tankPresetId);
     const w = (preset && preset.id !== 'custom') ? preset.w : (Number(data.customW) || 60);
     const d = (preset && preset.id !== 'custom') ? preset.d : (Number(data.customD) || 30);
     const h = (preset && preset.id !== 'custom') ? preset.h : (Number(data.customH) || 36);
     const wl = Number(data.waterLevel ?? 1);
-    const grossL = Math.round((w * d * h) / 1000 * 10) / 10;
     const subCm = data.substrateId === 'bare' ? 0 : (Number(data.substrateDepthCm) || 0);
+    const grossL = (w * d * h) / 1000;
     const netL = Math.max(1, Math.round((grossL * wl - (w * d * subCm) / 1000) * 10) / 10);
-    const glassMm = w >= 120 ? 10 : (w >= 90 ? 8 : (w >= 60 ? 6 : 5));
-    const areaM2 = (w * d + 2 * (w * h + d * h)) / 10000;
-    const estKg = Math.round((netL + areaM2 * glassMm * 2.5 + (w * d * subCm / 1000) * 1.45 + ((data.hardscapeItems || []).length * 1.1) + 2) * 10) / 10;
     const flts = (data.selectedFilterIds || []).map(id => FILTERS.find(f => f.id === id)).filter(Boolean);
     const lt = LIGHTS.find(l => l.id === data.lightId);
     const ht = SJ.HEATERS?.find(x => x.id === data.heaterId);
-    const watts = flts.reduce((a, f) => a + (f.watts || 0), 0) + (lt?.watts || 0) + (ht?.watts ? Math.round((Number(data.heaterWatts) || ht.watts) * 0.28) : 0);
-    const kwh = (flts.reduce((a, f) => a + (f.watts || 0), 0) * 24 + (lt?.watts || 0) * 8 + (ht?.watts ? (Number(data.heaterWatts) || ht.watts) * 6 : 0)) * 30 / 1000;
-    const cost = money(kwh * powerRate());
+    const clr = (SJ.COOLERS || []).find(x => x.id === data.coolerId);
+    const ap = (SJ.AIR_PUMPS || []).find(x => x.id === data.airPumpId);
+    const wv = (SJ.WAVE_PUMPS || []).find(x => x.id === data.wavePumpId);
+    const bk = (SJ.BASK_LAMPS || []).find(x => x.id === (data.baskLampId || 'none'));
+    const bright = Math.max(0, Math.min(100, Number(data.lightBrightness ?? 100))) / 100;
+    const fltW = flts.reduce((a, f) => a + (f.watts || 0), 0);
+    const ltW = (lt && lt.id !== 'off' ? (lt.watts || 0) : 0) * bright;
+    // Heater wattage scales gently with net volume when catalog watts are nominal (mirrors heatCalc logic)
+    const htNomW = (ht && ht.id !== 'none' && ht.watts > 0) ? (ht.cooling ? ht.watts : Math.max(ht.watts, Math.min(300, Math.round(netL * 1.1 / 25) * 25 || ht.watts))) : 0;
+    const htDuty = (ht && ht.cooling) ? 0.35 : 0.25;
+    const clrW = (clr && clr.id !== 'none' && !(ht && ht.cooling)) ? (clr.watts || 0) : 0;
+    const clrDuty = clr && clr.id === 'chiller_comp' ? 0.35 : (clrW ? 0.5 : 0);
+    const apW = (ap && ap.id !== 'none') ? (ap.watts || 0) : 0;
+    const wvW = (wv && wv.id !== 'none') ? (wv.watts || 0) : 0;
+    const bkW = (bk && bk.id !== 'none') ? (bk.watts || 0) : 0;
+    const co2W = data.co2Mode === 'pressurized' ? 3 : 0;
+    const avgWatts = Math.round(fltW + apW + wvW + (ltW * 8 / 24) + (bkW * 8 / 24) + (co2W * 8 / 24) + (htNomW * htDuty) + (clrW * clrDuty));
+    const kwh = (
+      (fltW + apW + wvW) * 24
+      + (ltW + bkW + co2W) * 8
+      + htNomW * (24 * htDuty)
+      + clrW * (24 * clrDuty)
+    ) * 30 / 1000;
+    const cost = (typeof money === 'function' && typeof powerRate === 'function') ? money(kwh * powerRate()) : '';
+    return { w, d, h, grossL, netL, flts, lt, ht, clr, ap, wv, bk, watts: avgWatts, kwh, cost };
+  }
+  function slotCompareMetrics(data) {
+    const pw = estimatePowerForSetup(data);
+    const { w, d, h, netL, flts, lt, clr, watts, cost } = pw;
+    const subCm = data.substrateId === 'bare' ? 0 : (Number(data.substrateDepthCm) || 0);
+    const glassMm = w >= 120 ? 10 : (w >= 90 ? 8 : (w >= 60 ? 6 : 5));
+    const areaM2 = (w * d + 2 * (w * h + d * h)) / 10000;
+    const estKg = Math.round((netL + areaM2 * glassMm * 2.5 + (w * d * subCm / 1000) * 1.45 + ((data.hardscapeItems || []).length * 1.1) + 2) * 10) / 10;
     const nFish = Object.values(data.stockCounts || {}).reduce((a, n) => a + (Number(n) > 0 ? Number(n) : 0), 0);
     const nPl = (data.plantItems || []).length;
     const co2 = { none: L('없음', 'None', 'なし'), diy: L('자작', 'DIY', '発酵'), pressurized: L('고압', 'Press.', '添加') }[data.co2Mode || 'none'] || L('없음', 'None', 'なし');
+    const gearParts = [
+      flts[0] ? loc(flts[0].name).split(' (')[0].split('（')[0] : L('여과 없음', 'No filter', 'ろ過なし'),
+      lt ? loc(lt.name).split(' (')[0].split('（')[0] : L('조명 없음', 'No light', '照明なし'),
+      `CO₂ ${co2}`
+    ];
+    if (clr && clr.id !== 'none') gearParts.push(`❄️ ${loc(clr.name).split(' (')[0].split('（')[0]}`);
     return {
       dims: `${w}×${d}×${h}cm`, netL, estKg, nFish, nPl, watts, cost,
-      gear: [flts[0] ? loc(flts[0].name).split(' (')[0].split('（')[0] : L('여과 없음', 'No filter', 'ろ過なし'), lt ? loc(lt.name).split(' (')[0].split('（')[0] : L('조명 없음', 'No light', '照明なし'), `CO₂ ${co2}`].join(' · ')
+      gear: gearParts.join(' · ')
     };
   }
   function measureLocalStorage() {
@@ -206,6 +271,7 @@
     const store = slotsLoad();
     const esc = (s) => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const active = store.slots.find(s => s.id === store.activeId);
+    const activeDirty = active ? isActiveSlotDirty(store) : false;
     const cmpSlot = _slotCompareId ? store.slots.find(s => s.id === _slotCompareId) : null;
     if (!cmpSlot) _slotCompareId = null;
     const cmpHTML = (() => {
@@ -238,10 +304,12 @@
         ${store.slots.length ? store.slots.map(s => `<div class="slot-card${s.id === store.activeId ? ' active' : ''}${s.id === _slotCompareId ? ' comparing' : ''}">
           ${_slotRenameId === s.id
             ? `<form class="slot-rename-form" data-slot-rename-form="${esc(s.id)}"><input type="text" id="inpSlotRename" maxlength="32" value="${esc(s.name)}" aria-label="${L('새 슬롯 이름', 'New slot name', '新しいスロット名')}"><button type="submit" class="btn btn-teal btn-sm">${L('저장', 'Save', '保存')}</button><button type="button" class="btn btn-sm" data-slot-act="rename-cancel">${L('취소', 'Cancel', 'キャンセル')}</button></form>`
-            : `<div class="slot-head"><span class="slot-name">${esc(s.name)}</span>${s.id === store.activeId ? `<span class="slot-badge">${L('사용 중', 'Active', '使用中')}</span>` : ''}</div>`}
+            : `<div class="slot-head"><span class="slot-name">${esc(s.name)}</span>${s.id === store.activeId ? `<span class="slot-badge">${L('사용 중', 'Active', '使用中')}</span>${activeDirty ? `<span class="slot-badge dirty">● ${L('미저장 변경', 'Unsaved edits', '未保存の変更')}</span>` : ''}` : ''}</div>`}
           <div class="slot-meta">${esc(slotSummary(s.data))} · ${esc((s.savedAt || '').slice(0, 10))}</div>
           <div class="slot-acts">
-            <button type="button" class="btn btn-teal btn-sm" data-slot-act="load" data-slot-id="${esc(s.id)}">📂 ${L('열기', 'Open', '開く')}</button>
+            ${s.id === store.activeId
+              ? `<button type="button" class="btn btn-teal btn-sm" data-slot-act="overwrite" data-slot-id="${esc(s.id)}">💾 ${L('갱신', 'Update', '上書き')}</button>${activeDirty ? `<button type="button" class="btn btn-sm" data-slot-act="revert" data-slot-id="${esc(s.id)}">↩ ${L('되돌리기', 'Revert', '元に戻す')}</button>` : ''}`
+              : `<button type="button" class="btn btn-teal btn-sm" data-slot-act="load" data-slot-id="${esc(s.id)}">📂 ${L('열기', 'Open', '開く')}</button>`}
             <button type="button" class="btn btn-sm" data-slot-act="cmp" data-slot-id="${esc(s.id)}">⚖️ ${s.id === _slotCompareId ? L('비교 닫기', 'Hide', '閉じる') : L('비교', 'Compare', '比較')}</button>
             <button type="button" class="btn btn-sm" data-slot-act="rename" data-slot-id="${esc(s.id)}">✏️ ${L('이름', 'Rename', '名前')}</button>
             <button type="button" class="btn btn-sm" data-slot-act="dup" data-slot-id="${esc(s.id)}" ${store.slots.length >= MAX_SLOTS ? 'disabled' : ''}>⧉ ${L('복제', 'Duplicate', '複製')}</button>
@@ -299,7 +367,18 @@
       if (act === 'rename-cancel') { _slotRenameId = null; renderSlotsModal(); return; }
       if (act === 'load') {
         _slotRenameId = null;
-        if (switchToSlot(id)) { m.classList.remove('open'); showToast(L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok'); }
+        const doSwitch = () => {
+          if (switchToSlot(id)) { m.classList.remove('open'); showToast(L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok'); }
+        };
+        const stNow = slotsLoad();
+        if (!stNow.activeId && typeof SJ.isTankEmpty === 'function' && !SJ.isTankEmpty() && typeof SJ.confirmReplace === 'function') {
+          SJ.confirmReplace('tank', doSwitch);
+        } else {
+          doSwitch();
+        }
+      } else if (act === 'revert') {
+        _slotRenameId = null;
+        if (switchToSlot(id)) { m.classList.remove('open'); showToast(L('↩ 저장된 슬롯 상태로 되돌렸어요', '↩ Reverted to saved slot', '↩ 保存済みスロットに戻しました'), 'ok'); }
       } else if (act === 'overwrite') {
         const hit = slotsLoad().slots.find(s => s.id === id);
         if (hit) { saveToSlot(hit.name, id); renderSlotsModal(); showToast(L('💾 현재 슬롯에 저장했어요', '💾 Active slot updated', '💾 現在のスロットを更新しました'), 'ok'); }
@@ -359,7 +438,7 @@
   }
 
   Object.assign(SJ, {
-    slotsLoad, slotsSave, slotSummary, saveToSlot, switchToSlot, duplicateSlot, deleteSlot, renameSlot,
+    slotsLoad, slotsSave, slotSummary, saveToSlot, detachActiveSlot, isActiveSlotDirty, estimatePowerForSetup, switchToSlot, duplicateSlot, deleteSlot, renameSlot,
     slotCompareMetrics, measureLocalStorage, clearTameoPhotos, updateSlotsButton, renderSlotsModal, openSlotsModal, bindSlots, slotsDataOk
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

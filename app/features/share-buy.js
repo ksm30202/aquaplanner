@@ -68,6 +68,7 @@
       if (typeof a[7] === 'number' && Number.isFinite(a[7])) it.z = a[7];
       return it;
     };
+    SJ.detachActiveSlot?.();
     SJ.setEmptyTank();
     SHARE_KEYS.forEach(k => { if (o[k] !== undefined) state[k] = JSON.parse(JSON.stringify(o[k])); });
     state.customW = Math.round(clampNum(state.customW, 15, 250, 60));
@@ -76,7 +77,7 @@
     state.substrateDepthCm = clampNum(state.substrateDepthCm, 0, 15, 4);
     state.lightBrightness = clampNum(state.lightBrightness, 0, 100, 80);
     state.roomTemp = clampNum(state.roomTemp, 5, 38, 22);
-    state.waterLevel = clampNum(state.waterLevel, 0.25, 0.96, 0.9);
+    state.waterLevel = clampNum(state.waterLevel, 0.4, 1.0, 1.0);
     state.hardscapeItems = (Array.isArray(o.h) ? o.h : []).filter(a => Array.isArray(a) && HARDSCAPES.some(h => h.id === a[0])).map(unpack('hs'));
     state.plantItems = (Array.isArray(o.p) ? o.p : []).filter(a => Array.isArray(a) && PLANTS.some(p => p.id === a[0])).map(unpack('pl'));
     state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
@@ -87,8 +88,31 @@
     SJ.recalcAndRenderAll(true);
   }
   // the tank as one picture: the view as it is now, then size, animals and plants in words, and the site's name
-  function buildShareImage() {
-    const src = document.getElementById('aquariumCanvas'); if (!src || !src.width || !src.height) return null;
+  function captureCleanTankCanvas(src) {
+    if (typeof SJ.drawTank === 'function') {
+      state._cleanCapture = true;
+      try { SJ.drawTank(); } catch (_) {}
+      const snap = document.createElement('canvas');
+      snap.width = src.width; snap.height = src.height;
+      try { snap.getContext('2d').drawImage(src, 0, 0); } catch (_) {}
+      state._cleanCapture = false;
+      try { SJ.drawTank(); } catch (_) {}
+      return snap;
+    }
+    return src;
+  }
+  function buildShareImage(opts = {}) {
+    const srcRaw = document.getElementById('aquariumCanvas'); if (!srcRaw || !srcRaw.width || !srcRaw.height) return null;
+    const src = captureCleanTankCanvas(srcRaw);
+    if (opts && opts.cleanOnly) {
+      const c = document.createElement('canvas');
+      c.width = src.width; c.height = src.height;
+      const x = c.getContext('2d');
+      x.fillStyle = '#0b1730'; x.fillRect(0, 0, c.width, c.height);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(src, 0, 0);
+      return c;
+    }
     const W = 1080, P = 44, tw = W - 2 * P, th = Math.round(tw * src.height / src.width), d = getTankDims();
     const short = (id) => loc(SPECIES.find(x => x.id === id)?.name || {}).split(' (')[0].split('（')[0];
     const fish = Object.entries(state.stockCounts || {}).filter(([id, n]) => n > 0 && SPECIES.some(x => x.id === id)).sort((a, b) => b[1] - a[1]);
@@ -99,10 +123,13 @@
     const subNm = loc(getSubstrate().name).split(' (')[0].split('（')[0];
     const filtNm = (state.selectedFilterIds || []).map(id => loc(FILTERS.find(f => f.id === id)?.name || {}).split(' (')[0].split('（')[0]).filter(Boolean).slice(0, 2).join(' + ') || L('무여과', 'No filter', 'ろ過なし');
     const lightNm = loc(getLight().name).split(' (')[0].split('（')[0];
+    const ht = getHeater();
+    const htNm = ht && ht.id !== 'none' ? ` · ${ht.cooling ? '❄️' : '🔥'} ${loc(ht.name).split(' (')[0].split('（')[0]}` : '';
     const clr = typeof SJ.getCooler === 'function' ? SJ.getCooler() : null;
-    const clrNm = clr && clr.id !== 'none' ? ` · ❄️ ${loc(clr.name).split(' (')[0].split('（')[0]}` : '';
+    const clrNm = clr && clr.id !== 'none' && !(ht && ht.cooling) ? ` · ❄️ ${loc(clr.name).split(' (')[0].split('（')[0]}` : '';
+    const co2Nm = state.co2Mode === 'pressurized' ? ` · 🫧 ${L('고압 CO₂', 'CO₂', '添加CO₂')}` : (state.co2Mode === 'diy' ? ` · 🫧 ${L('자작 CO₂', 'DIY CO₂', '発酵CO₂')}` : '');
     const comp = state.computed || {};
-    const specLine = `🧰 ${subNm} · ${filtNm} · ${lightNm}${clrNm}`;
+    const specLine = `🧰 ${subNm} · ${filtNm} · ${lightNm}${htNm}${clrNm}${co2Nm}`;
     const chemLine = `💧 ${fmtTemp(comp.temp ?? 25)} · pH ${comp.ph ?? 7.0} · GH ${comp.gh ?? 5.0} · ${L('월 전기세', 'Est. power', '電気代')} ${monthlyCostText()}`;
     const H = P + 70 + 18 + th + 30 + 78 + 44 + (rows ? 20 + rows * 44 : 0) + (plLine ? 42 : 0) + 34 + 40 + P;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -110,7 +137,8 @@
     const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1730'); bg.addColorStop(1, '#0a2238'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
     let y = P; x.textBaseline = 'top';
     const actSlot = typeof SJ.slotsLoad === 'function' ? (() => { const st = SJ.slotsLoad(); return st.slots.find(s => s.id === st.activeId); })() : null;
-    const cardTitle = actSlot ? `${actSlot.name}` : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック');
+    const customTitle = opts && typeof opts.title === 'string' ? opts.title.trim() : '';
+    const cardTitle = customTitle || (actSlot ? `${actSlot.name}` : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック'));
     x.fillStyle = '#f1f5f9'; x.font = F(44, 800); x.fillText(cardTitle.length > 18 ? cardTitle.slice(0, 17) + '…' : cardTitle, P, y);
     const lit = (state.computed && state.computed.netL) || Math.round(d.w * d.d * d.h / 1000);   // the same water volume the tank's own label shows
     x.fillStyle = '#93c5fd'; x.font = F(30, 600); x.textAlign = 'right'; x.fillText(`${d.w}×${d.d}×${d.h}cm · ${fmtVol(lit)}`, W - P, y + 12); x.textAlign = 'left';
@@ -146,9 +174,15 @@
     if (empty) { showToast(L('먼저 수초나 생물을 넣어 어항을 꾸며 주세요', 'Add some plants or livestock first', 'まず水草や生体を入れてください'), 'warn'); return; }
     const payload = buildSharePayload();
     const url = `${shareLinkBase()}#s=${await encodeShare(payload)}`;
-    let pic = ''; try { const ic = buildShareImage(); if (ic) pic = ic.toDataURL('image/jpeg', 0.82); } catch (_) {}
-    body.innerHTML = `${pic ? `<img class="share-img" id="shareImg" alt="${L('내 어항 이미지', 'Picture of my aquarium', '水槽の画像')}" src="${pic}">` : ''}<div class="share-sum">${shareSummary(payload)}</div>
-      <input class="share-url" id="shareUrl" readonly value="${String(url).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))}">
+    const actSlot = typeof SJ.slotsLoad === 'function' ? (() => { const st = SJ.slotsLoad(); return st.slots.find(s => s.id === st.activeId); })() : null;
+    const defaultTitle = actSlot ? actSlot.name : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック');
+    const escA = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    m._imgOpts = { title: defaultTitle, cleanOnly: false };
+    let pic = ''; try { const ic = buildShareImage(m._imgOpts); if (ic) pic = ic.toDataURL('image/jpeg', 0.82); } catch (_) {}
+    body.innerHTML = `${pic ? `<img class="share-img" id="shareImg" alt="${L('내 어항 이미지', 'Picture of my aquarium', '水槽の画像')}" src="${pic}">` : ''}
+      ${pic ? `<div class="share-img-opts"><input type="text" id="shareCardTitle" maxlength="24" value="${escA(defaultTitle)}" placeholder="${L('카드 제목 (선택)', 'Card title (optional)', 'カードタイトル')}" aria-label="${L('스펙 카드 제목', 'Spec card title', 'スペックカード名')}"><label class="share-clean-lbl"><input type="checkbox" id="shareCleanOnly"><span>${L('어항 사진만', 'Tank only', '水槽のみ')}</span></label></div>` : ''}
+      <div class="share-sum">${shareSummary(payload)}</div>
+      <input class="share-url" id="shareUrl" readonly value="${escA(url)}">
       <p class="share-note">${L('이 링크를 열면 같은 수조·장비·레이아웃·생물 구성이 그대로 열려요. 세팅 정보는 링크 주소 안에만 담기고 서버에 올라가지 않아요. 수질·날짜 같은 진행 상태는 담기지 않아요.', 'Opening this link loads the same tank, equipment, layout and livestock. The setup lives only inside the link and is not uploaded anywhere. Water values and the simulation day are not included.', 'このリンクを開くと、同じ水槽・機材・レイアウト・生体の構成がそのまま開きます。設定はリンクの中だけに入っていて、サーバーには送られません。水質や日付などの進行状況は含まれません。')}</p>`;
     acts.innerHTML = `<button type="button" class="btn btn-sm" data-share-act="close">${L('닫기', 'Close', '閉じる')}</button>
       ${navigator.share ? `<button type="button" class="btn btn-sm" data-share-act="native">📤 ${L('앱으로 보내기', 'Send…', '送る')}</button>` : ''}
@@ -220,13 +254,25 @@
   function buyListGroups() {
     const short = (n) => String(n).split(' (')[0].split('（')[0].trim();
     const dims = getTankDims(), sub = getSubstrate(), G = [];
-    G.push({ k: 'tank', title: L('수조', 'Tank', '水槽'), rows: [{ name: `${L('수조', 'Aquarium', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm`, q: `${L('어항', 'aquarium tank', '水槽')} ${dims.w}cm`, qty: '', id: state.tankPresetId || 'tank', ck: 'tank' }] });
+    const tankRowKey = state.tankPresetId === 'custom' ? `custom:${dims.w}x${dims.d}x${dims.h}` : (state.tankPresetId || 'tank');
+    G.push({ k: 'tank', title: L('수조', 'Tank', '水槽'), rows: [{ name: `${L('수조', 'Aquarium', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm`, q: `${L('어항', 'aquarium tank', '水槽')} ${dims.w}cm`, qty: '', id: state.tankPresetId || 'tank', rowKey: tankRowKey, ck: 'tank' }] });
     if (sub.id !== 'bare') {
-      const l = Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
-      G.push({ k: 'substrate', title: L('바닥재', 'Substrate', '底床'), rows: [{ name: short(loc(sub.name)), q: `${L('어항', 'aquarium', '水槽')} ${short(loc(sub.name))}`, qty: L(`약 ${l}L`, `about ${l} L`, `約${l}L`), id: sub.id, ck: 'substrate' }] });
+      const sc = typeof SJ.substrateCalc === 'function' ? SJ.substrateCalc() : null;
+      const needL = sc ? Math.max(1, Math.round(sc.needL * 10) / 10) : Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
+      const planRows = sc && sc.plan && Array.isArray(sc.plan.plan) ? sc.plan.plan : [];
+      const packTxt = planRows.length ? ` (${planRows.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join('+')})` : '';
+      const qtyTxt = sc && sc.cfg.unit === 'kg'
+        ? L(`약 ${Math.round(sc.kg * 10) / 10}kg${packTxt}`, `~${Math.round(sc.kg * 10) / 10} kg${packTxt}`, `約${Math.round(sc.kg * 10) / 10}kg${packTxt}`)
+        : L(`약 ${needL}L${packTxt}`, `~${needL} L${packTxt}`, `約${needL}L${packTxt}`);
+      G.push({ k: 'substrate', title: L('바닥재', 'Substrate', '底床'), rows: [{ name: short(loc(sub.name)), q: `${L('어항', 'aquarium', '水槽')} ${short(loc(sub.name))}`, qty: qtyTxt, needL, id: sub.id, ck: 'substrate' }] });
     }
     const gearId = (d) => d.type === 'filter' ? d.key : d.key === 'heater' ? getHeater().id : d.key === 'cooler' ? (SJ.getCooler ? SJ.getCooler().id : 'cooler') : d.key === 'light' ? getLight().id : d.key === 'air' ? getAirPump().id : d.key === 'wave' ? getWavePump().id : d.key === 'bask' ? getBaskLamp().id : d.key;
-    const gear = getPowerDevices().map(d => ({ name: short(d.name), q: `${L('어항', 'aquarium', '水槽')} ${short(d.name)}`, qty: d.watts ? `${d.watts}W` : '', id: gearId(d), ck: d.type === 'filter' ? 'filter_' + d.ftype : d.type }));
+    const gear = getPowerDevices().map(d => {
+      let dispName = short(d.name);
+      if (d.key === 'co2') dispName = L('고압 CO₂ 세트 (실린더·레귤레이터·확산기)', 'Pressurised CO₂ kit (cylinder · regulator · diffuser)', '添加式CO₂セット（ボンベ・レギュレーター・拡散器）');
+      else if (d.ftype === 'sponge' && state.airPumpId === 'none') dispName += L(' (+기포기 필요)', ' (+air pump req.)', '（+エアポンプ必要）');
+      return { name: dispName, q: `${L('어항', 'aquarium', '水槽')} ${short(d.name)}`, qty: d.watts ? `${d.watts}W` : '', id: gearId(d), ck: d.type === 'filter' ? 'filter_' + d.ftype : d.type };
+    });
     if (state.co2Mode === 'diy') gear.push({ name: L('자작 CO₂ 세트', 'DIY CO₂ kit', '発酵式CO₂キット'), q: L('어항 자작 CO2 세트', 'aquarium DIY CO2 kit', '水槽 発酵式 CO2 キット'), qty: '', id: 'co2_diy', ck: 'co2' });
     if (gear.length) G.push({ k: 'gear', title: L('장비', 'Equipment', '機材'), rows: gear });
     const count = (items, defs, k, title, word, ckOf = () => k) => {
@@ -303,14 +349,59 @@
       'このリストの「探す」リンクはアフィリエイトリンクです。Amazonのアソシエイトとして、sujoda.krは適格販売により収入を得ています（価格は変わりません）。');
   }
   const BUY_OWNED_KEY = 'aq_buy_owned';
-  function buyOwnedLoad() {
-    try { const arr = JSON.parse(localStorage.getItem(BUY_OWNED_KEY) || '[]'); if (Array.isArray(arr)) return new Set(arr.filter(x => typeof x === 'string' && x.length <= 80).slice(0, 300)); } catch (_) {}
-    return new Set();
+  const BUY_OWNED_V2_KEY = 'aq_buy_owned_v2';
+  function currentBuySlotId() {
+    try { return (typeof SJ.slotsLoad === 'function' && SJ.slotsLoad().activeId) || 'default'; } catch (_) { return 'default'; }
   }
-  function buyOwnedSave(set) {
-    try { localStorage.setItem(BUY_OWNED_KEY, JSON.stringify([...set].slice(0, 300))); } catch (_) {}
+  function buyOwnedLoadAll() {
+    let map = {};
+    try {
+      const raw = JSON.parse(localStorage.getItem(BUY_OWNED_V2_KEY) || 'null');
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        for (const [sid, arr] of Object.entries(raw)) {
+          if (Array.isArray(arr)) map[sid] = arr.filter(x => typeof x === 'string' && x.length <= 80).slice(0, 300);
+        }
+      }
+    } catch (_) {}
+    if (!map.default) {
+      try {
+        const legacy = JSON.parse(localStorage.getItem(BUY_OWNED_KEY) || '[]');
+        if (Array.isArray(legacy) && legacy.length) map.default = legacy.filter(x => typeof x === 'string' && x.length <= 80).slice(0, 300);
+      } catch (_) {}
+    }
+    return map;
   }
-  const buyRowKey = (gk, r) => `${gk}:${r.id || r.name}`;
+  function buyOwnedLoad(slotId = currentBuySlotId()) {
+    const map = buyOwnedLoadAll();
+    return new Set(map[slotId] || []);
+  }
+  function buyOwnedSave(set, slotId = currentBuySlotId()) {
+    const arr = [...set].filter(x => typeof x === 'string' && x.length <= 80).slice(0, 300);
+    const map = buyOwnedLoadAll();
+    map[slotId] = arr;
+    try { localStorage.setItem(BUY_OWNED_V2_KEY, JSON.stringify(map)); } catch (_) {}
+    if (slotId === 'default') { try { localStorage.setItem(BUY_OWNED_KEY, JSON.stringify(arr)); } catch (_) {} }
+  }
+  function buyOwnedExportAll() {
+    const map = buyOwnedLoadAll();
+    const out = {};
+    for (const [k, v] of Object.entries(map)) { if (v && v.length) out[k] = v; }
+    return out;
+  }
+  function buyOwnedImportAll(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+    const BAD = new Set(['__proto__', 'constructor', 'prototype']);
+    const clean = {};
+    for (const [sid, arr] of Object.entries(obj)) {
+      if (!BAD.has(sid) && /^[A-Za-z0-9_-]{1,40}$/.test(sid) && Array.isArray(arr)) {
+        clean[sid] = arr.filter(x => typeof x === 'string' && x.length <= 80 && !/[<>]/.test(x)).slice(0, 300);
+      }
+    }
+    try { localStorage.setItem(BUY_OWNED_V2_KEY, JSON.stringify(clean)); } catch (_) {}
+    if (clean.default) { try { localStorage.setItem(BUY_OWNED_KEY, JSON.stringify(clean.default)); } catch (_) {} }
+    return true;
+  }
+  const buyRowKey = (gk, r) => `${gk}:${r.rowKey || r.id || r.name}`;
   // Rough indicative setup budget (KRW base, converted cleanly for EN/JA), excluding items checked as owned
   function buyBudgetRange(G, owned = new Set()) {
     const dims = getTankDims();
@@ -327,8 +418,8 @@
           else if (dims.w <= 100) add(140000, 260000);
           else add(260000, 480000);
         } else if (g.k === 'substrate') {
-          const l = Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
-          add(Math.max(8000, l * 2500), Math.max(15000, l * 4500));
+          const l = r.needL || Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
+          add(Math.max(8000, Math.round(l * 2500)), Math.max(15000, Math.round(l * 4500)));
         } else if (g.k === 'gear') {
           const ck = r.ck || '';
           if (ck.startsWith('filter_canister') || ck.startsWith('filter_sump')) add(70000, 160000);
@@ -445,6 +536,9 @@
         if (!txt) { showToast(L('모든 준비물을 이미 체크했어요!', 'All items are already checked off!', 'すべての品がチェック済みです！'), 'ok'); return; }
         let ok = false;
         try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) {}
+        if (!ok) {
+          try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = !!document.execCommand?.('copy'); ta.remove(); } catch (_) {}
+        }
         if (ok) window.sjTrack?.('list_copy');
         showToast(ok ? L('📋 목록을 복사했어요', '📋 List copied', '📋 リストをコピーしました') : L('복사하지 못했어요', 'Could not copy', 'コピーできませんでした'), ok ? 'ok' : 'warn');
       }
@@ -458,6 +552,16 @@
       openShareModal();
     });
     const m = document.getElementById('shareModal');
+    const refreshSharePreview = () => {
+      const tInp = document.getElementById('shareCardTitle');
+      const cChk = document.getElementById('shareCleanOnly');
+      m._imgOpts = { title: tInp ? tInp.value : '', cleanOnly: !!(cChk && cChk.checked) };
+      if (tInp) tInp.disabled = m._imgOpts.cleanOnly;
+      const img = document.getElementById('shareImg');
+      if (img) { try { const ic = buildShareImage(m._imgOpts); if (ic) img.src = ic.toDataURL('image/jpeg', 0.82); } catch (_) {} }
+    };
+    m.addEventListener('input', (e) => { if (e.target && e.target.id === 'shareCardTitle') refreshSharePreview(); });
+    m.addEventListener('change', (e) => { if (e.target && e.target.id === 'shareCleanOnly') refreshSharePreview(); });
     m.addEventListener('click', async (e) => {
       if (e.target === m) { m.classList.remove('open'); return; }
       const act = e.target.closest('[data-share-act]')?.dataset.shareAct;
@@ -468,7 +572,7 @@
       else if (act === 'native') { try { await navigator.share({ title: L('수조다 어항 세팅', 'Sujoda aquarium setup', 'スジョダの水槽設定'), text: L('내 어항 세팅을 수조다에서 확인해 보세요', 'Have a look at my aquarium setup on Sujoda', 'スジョダで私の水槽設定を見てみてください'), url: m._url }); } catch (_) {} }
       else if (act === 'image') {
         // a phone hands the picture to its share sheet (save to photos, send to an app); elsewhere it is downloaded
-        let c = null; try { c = buildShareImage(); } catch (_) {}
+        let c = null; try { c = buildShareImage(m._imgOpts || {}); } catch (_) {}
         const blob = c ? await new Promise(res => { try { c.toBlob(res, 'image/png'); } catch (_) { res(null); } }) : null;
         if (!blob) { showToast(L('이미지를 만들지 못했어요. 위 그림을 길게 눌러 저장해 주세요', 'Could not make the picture. Long-press the image above to save it', '画像を作れませんでした。上の画像を長押しして保存してください'), 'warn'); return; }
         let sent = false;
@@ -500,6 +604,6 @@
     buildSharePayload, applySharePayload, encodeShare, decodeShare, buildShareImage,
     openShareModal, openImportModal, handleGoLinkOnLoad, handleFishLinkOnLoad, handleSharedLinkOnLoad,
     buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure,
-    buyOwnedLoad, buyOwnedSave, buyBudgetRange, openListModal, bindList, bindShare, AFFILIATE
+    buyOwnedLoad, buyOwnedSave, buyOwnedExportAll, buyOwnedImportAll, buyBudgetRange, openListModal, bindList, bindShare, AFFILIATE
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

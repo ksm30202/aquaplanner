@@ -879,7 +879,7 @@
     }
 
     photo._tank = { w: tank.w, h: tank.h };
-    SJ.drawPhotoBackground(ctx, tank);
+    if (!state._cleanCapture) SJ.drawPhotoBackground(ctx, tank);
 
     const tankDimsCm = getTankDims();
     const itemBounds = [];
@@ -1251,9 +1251,11 @@
     ctx.strokeRect(tank.x, tank.y, tank.w, tank.h);
     drawEquipmentOutside(ctx, tank, H);
     drawBaskLampFixture(ctx, tank);
-    SJ.drawProposalOverlay(ctx, tank);
-    drawCompGuide(ctx, tank);
-    drawSelection(ctx, W);
+    if (!state._cleanCapture) {
+      SJ.drawProposalOverlay(ctx, tank);
+      drawCompGuide(ctx, tank);
+      drawSelection(ctx, W);
+    }
 
     const dims = getTankDims();
     // size label sits just under the tank (right-aligned) so it never covers the filter, pipes or heater
@@ -3132,7 +3134,7 @@
   // 10-D. HISTORY (multi-step undo / redo of layout & equipment)
   // =========================================================================
   const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
-    'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp',
+    'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
     'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'customW', 'customD', 'customH'];
   const hist = { undo: [], redo: [], last: null };
   const snapLayout = () => JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));

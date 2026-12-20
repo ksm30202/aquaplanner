@@ -906,7 +906,7 @@ test('Cross-feature navigation flows (r292): shop switch, actionable report, tan
   SJ.openToolsModal('calc');
   assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tools-tab="acclimate"'), 'Calc tab should link directly to Acclimation timer');
   SJ.openToolsModal('symptom');
-  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tool-wc="1"'), 'Symptom tab should include 1-click 50% water change action');
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tool-wc='), 'Symptom tab should include 1-click symptom-aware water change action');
   doc.getElementById('toolsModal').classList.remove('open');
 
   // 6. Care Notebook auto-focuses overdue slot tank when opened
@@ -1563,6 +1563,7 @@ test('Photoreal 64-species visual similarity & species swimming speed tuning (r3
   eDanio.nx = 0.5; eDanio.ny = 0.5; eDanio.angle = 0; eDanio.hT = 0; eDanio.gv = 1; eDanio.gG = 1; eDanio.gT = 500;
   let distBetta = 0, distDanio = 0;
   for (let i = 0; i < 60; i++) {
+    eBetta.hT = 0; eDanio.hT = 0;
     const bx0 = eBetta.nx, by0 = eBetta.ny, dx0 = eDanio.nx, dy0 = eDanio.ny;
     SJ.updateEntities(1);
     distBetta += Math.hypot(eBetta.nx - bx0, eBetta.ny - by0);
@@ -1571,4 +1572,134 @@ test('Photoreal 64-species visual similarity & species swimming speed tuning (r3
   assert.ok(distBetta < distDanio * 0.5, `Betta displacement (${distBetta.toFixed(4)}) should be well under half of Danio (${distDanio.toFixed(4)})`);
 
   assert.deepEqual(errors, [], `Unexpected errors in r308 test: ${JSON.stringify(errors)}`);
+});
+
+test('Comprehensive UX & correctness bundle (r311): slot detach/dirty, reset confirm, 100% share waterLevel, per-slot owned, care slot targets/28d/NH3, solitary rec=1, cooler auto-fix, algae5 & shrimp 20% WC, tameo protected alerts & multi-delete', async () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Backup-and-replace detaches activeId so next slot switch NEVER overwrites the backup slot
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.stockCounts = { tr_neon: 12 };
+  const bak = SJ.saveToSlot('내 백업 어항', null, { activate: false });
+  assert.ok(bak && SJ.slotsLoad().activeId === null, 'Backup save with activate:false must not attach activeId');
+  SJ.applySetupPreset('betta', true);
+  assert.equal(SJ.slotsLoad().activeId, null, 'applySetupPreset must keep activeId detached');
+  SJ.switchToSlot(bak.id);
+  assert.equal(SJ.state.stockCounts.tr_neon, 12, 'Switching to backup slot must restore original 12 neons intact');
+  // Dirty detection when editing active slot
+  SJ.state.stockCounts.tr_neon = 15;
+  assert.equal(SJ.isActiveSlotDirty(), true, 'Editing active slot should flag dirty state');
+  SJ.renderSlotsModal();
+  const slotsHtml = doc.getElementById('slotsBody').innerHTML;
+  assert.ok(slotsHtml.includes('미저장 변경') && slotsHtml.includes('data-slot-act="revert"'), 'Active dirty slot should show unsaved badge & revert action');
+
+  // 2. Shared setup preserves 100% waterLevel (no 96% clamp) & detaches active slot
+  SJ.state.waterLevel = 1.0;
+  const payload = SJ.buildSharePayload();
+  SJ.applySharePayload(payload);
+  assert.equal(SJ.state.waterLevel, 1.0, 'applySharePayload must preserve 100% water level instead of clamping to 96%');
+  assert.equal(SJ.slotsLoad().activeId, null, 'applySharePayload must detach activeId');
+
+  // 3. Shopping list uses substrateCalc packs, full CO2 kit label, per-slot owned isolation & JSON backup round-trip
+  SJ.state.co2Mode = 'pressurized';
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.state.airPumpId = 'none';
+  SJ.recalcAndRenderAll(true);
+  const groups = SJ.buyListGroups();
+  const subRow = groups.find(g => g.k === 'substrate')?.rows[0];
+  const gearRows = groups.find(g => g.k === 'gear')?.rows || [];
+  assert.ok(subRow && subRow.qty.includes('('), `Substrate row should include pack breakdown (got ${subRow?.qty})`);
+  assert.ok(gearRows.some(r => r.id === 'co2' && r.name.includes('실린더')), 'Pressurized CO2 should clearly label full kit');
+  assert.ok(gearRows.some(r => r.id === 'sponge_twin' && r.name.includes('기포기 필요')), 'Sponge filter with no air pump should warn air pump needed');
+  const slA = SJ.saveToSlot('슬롯A');
+  SJ.buyOwnedSave(new Set(['tank:std60']), slA.id);
+  const slB = SJ.saveToSlot('슬롯B');
+  assert.equal(SJ.buyOwnedLoad(slB.id).has('tank:std60'), false, 'Owned checklist must be isolated per slot');
+  const bk = SJ.buildBackupPayload();
+  assert.ok(bk.buyOwned && bk.buyOwned[slA.id]?.includes('tank:std60'), 'JSON backup must include per-slot buyOwned');
+
+  // 4. Preset cards expose clickable species & plant roster chips
+  SJ.openPresetModal();
+  const psHtml = doc.getElementById('presetBody').innerHTML;
+  assert.ok(psHtml.includes('class="ps-roster"') && psHtml.includes('data-detail-kind="fish"'), 'Preset cards should render clickable species/plant roster chips');
+  doc.getElementById('presetModal').classList.remove('open');
+
+  // 5. Care Notebook: 28-day filter option, per-slot ICS UID, NH3/NO2 schema validation
+  SJ.setCareSlot(slA.id);
+  SJ.careSave({ log: [{ d: '2026-10-10', k: 'note', nh3: 0, no2: 0.05, ph: 6.8 }], every: { wc: 7, filter: 28, fert: 3 } }, slA.id);
+  assert.equal(SJ.careDataOk(SJ.careLoad(slA.id)), true, 'careDataOk should accept nh3 & no2 measurements');
+  SJ.renderCare();
+  const careHtml = doc.getElementById('careCard').innerHTML;
+  assert.ok(careHtml.includes('value="28" selected'), 'Filter interval dropdown should support 28 days cleanly');
+  assert.ok(careHtml.includes('id="careNh3"') && careHtml.includes('id="careNo2"') && careHtml.includes('id="careDate"'), 'Care form should expose NH3, NO2 and date inputs');
+  const icsA = SJ.buildCareIcs(SJ.careLoad(slA.id), '슬롯A', slA.id);
+  assert.ok(icsA.includes(`UID:sujoda-${slA.id}-wc-`) && icsA.includes(`UID:sujoda-${slA.id}-fert-`), 'ICS should scope UID by slotId and include active fert task');
+
+  // 6. Reverse Tankmate Recommender caps solitary fighting species at 1 & respects stockLoad
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.stockCounts = {};
+  SJ.recalcAndRenderAll(true);
+  const rec = SJ.recommendTankmates(20, 'all');
+  const allRec = [...rec.groups.swim, ...rec.groups.bottom, ...rec.groups.algae];
+  for (const item of allRec) {
+    if (['tr_betta', 'tr_betta_plakat', 'tr_redtail_shark'].includes(item.sp.id) || item.sp.shape === 'crayfish') {
+      assert.equal(item.recCount, 1, `Solitary species ${item.sp.id} must be recommended as 1, not ${item.recCount}`);
+    }
+    if (item.sp.schooling) {
+      assert.ok(item.recCount >= 6, `Schooling species ${item.sp.id} should recommend 6+ (got ${item.recCount})`);
+    }
+  }
+
+  // 7. Summer cooler auto-fix: warm room + CRS shrimp recommends dedicated COOLERS instead of failing/18C chiller
+  SJ.state.tankPresetId = 'nano30';
+  SJ.state.roomTemp = 28;
+  SJ.state.heaterId = 'none';
+  SJ.state.coolerId = 'none';
+  SJ.state.stockCounts = { sh_crs: 8 };
+  SJ.recalcAndRenderAll(true);
+  const gaps = SJ.getTankGearGaps();
+  assert.ok(gaps.some(g => g.action && g.action.kind === 'cooler'), 'Warm room + CRS shrimp should surface a dedicated cooler auto-fix action');
+  SJ.autoFixAllGearGaps();
+  assert.notEqual(SJ.state.coolerId, 'none', 'autoFixAllGearGaps should apply dedicated summer cooler');
+
+  // 8. Emergency Troubleshooter: 5 algae subtypes expose scrape/light actions & shrimp_death uses 20% gentle WC
+  SJ.openToolsModal('symptom');
+  const tm = doc.getElementById('toolsModal');
+  tm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tool-sym]' ? { dataset: { toolSym: 'algae_bba' } } : null } });
+  const bbaHtml = doc.getElementById('toolsBody').innerHTML;
+  assert.ok(bbaHtml.includes('data-tool-algae="1"') && bbaHtml.includes('data-tool-light="1"') && bbaHtml.includes('data-tool-wc="0.3"'), 'Algae subtype (BBA) should show scrape, light & 30% WC buttons');
+  tm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tool-sym]' ? { dataset: { toolSym: 'shrimp_death' } } : null } });
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tool-wc="0.2"'), 'Shrimp death should offer 20% gentle WC, not 50%');
+  tm.classList.remove('open');
+
+  // 9. Partial water change works at 20% (retains 80% nitrate)
+  SJ.state.nitrate = 40;
+  SJ.doWaterChange(0.2);
+  assert.equal(SJ.state.nitrate, 32, '20% partial water change should reduce nitrate 40 -> 32');
+
+  // 10. Tameo photo/search results show per-species protected look-alike alerts even without picking a shape group
+  SJ.openFindTab('id');
+  const fm = doc.getElementById('findModal');
+  fm.dispatchEvent({ type: 'input', target: { id: 'tmIdSearch', value: '돌고기' } });
+  const idHtml = doc.getElementById('findBody').innerHTML;
+  assert.ok(idHtml.includes('data-find-pair-jump="gudgeon"'), 'Dolgogi result card should show direct protected look-alike warning & 1:1 compare chip');
+  fm.classList.remove('open');
+
+  // 11. Multi-select keyboard delete removes selected group items
+  SJ.applySetupPreset('beginner', true);
+  const beforeHard = SJ.state.hardscapeItems.length;
+  assert.ok(beforeHard >= 1);
+  SJ.state._multi = true;
+  SJ.state.groupUids = [SJ.state.hardscapeItems[0].uid];
+  SJ.state.selectedUid = SJ.state.hardscapeItems[0].uid;
+  assert.equal(SJ.deleteSelectedItem(), true, 'deleteSelectedItem should work in multi-select mode');
+  assert.equal(SJ.state.hardscapeItems.length, beforeHard - 1, 'Multi-select delete should remove grouped item');
+
+  // 12. Shared power estimator accounts for cooler & air pump
+  const pBase = SJ.estimatePowerForSetup({ tankPresetId: 'std60', selectedFilterIds: ['canister_small'], lightId: 'led_mid', lightBrightness: 100, heaterId: 'none', coolerId: 'none', airPumpId: 'none', co2Mode: 'none' });
+  const pCool = SJ.estimatePowerForSetup({ tankPresetId: 'std60', selectedFilterIds: ['canister_small'], lightId: 'led_mid', lightBrightness: 100, heaterId: 'none', coolerId: 'chiller_comp', airPumpId: 'air_mid', co2Mode: 'pressurized' });
+  assert.ok(pCool.watts > pBase.watts + 40 && pCool.kwh > pBase.kwh, 'Power estimator should reflect chiller, air pump and CO2');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r311 test: ${JSON.stringify(errors)}`);
 });

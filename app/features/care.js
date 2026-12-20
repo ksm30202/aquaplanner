@@ -16,7 +16,7 @@
   }
   const CARE_TASKS = [
     { k: 'wc', icon: '💧', name: () => L('환수', 'Water change', '水換え'), every: 7, opts: [3, 5, 7, 10, 14, 21] },
-    { k: 'filter', icon: '🧰', name: () => L('여과기 청소', 'Filter cleaning', 'フィルター掃除'), every: 30, opts: [14, 21, 30, 45, 60, 90] },
+    { k: 'filter', icon: '🧰', name: () => L('여과기 청소', 'Filter cleaning', 'フィルター掃除'), every: 30, opts: [14, 21, 28, 30, 45, 60, 90] },
     { k: 'fert', icon: '🧪', name: () => L('액비 투여', 'Liquid fertilizer', '液肥投与'), every: 3, opts: [1, 2, 3, 5, 7, 14] },
     { k: 'trim', icon: '✂️', name: () => L('수초 트리밍', 'Plant trimming', '水草トリミング'), every: 14, opts: [7, 14, 21, 30, 45] }
   ];
@@ -39,15 +39,41 @@
     return { every, last: last.d, ago, left, tone: left < 0 ? 'late' : left <= 1 ? 'due' : 'ok',
       chip: left < 0 ? L(`${-left}일 지남`, `${-left} d overdue`, `${-left}日超過`) : left === 0 ? L('오늘 할 날', 'due today', '今日が予定日') : L(`${left}일 남음`, `${left} d left`, `あと${left}日`) };
   }
-  // a suggested interval from the tank laid out on screen: the fuller it is once the animals are grown, the shorter the interval
+  function careSlotTankData(slotId = _careSlotId) {
+    if (!slotId || slotId === 'default' || typeof SJ.slotsLoad !== 'function') return null;
+    const st = SJ.slotsLoad();
+    if (st.activeId === slotId) return null; // active slot is already loaded on screen
+    const hit = st.slots.find(s => s.id === slotId);
+    return hit && hit.data ? hit.data : null;
+  }
+  // a suggested interval from the tank laid out on screen (or the selected slot's saved tank)
   function careSuggest(k) {
     if (k !== 'wc' && k !== 'filter') return null;
-    const p = SJ.isTankEmpty() ? 0 : Number((state.computed || {}).stockingPctAdult);
+    const slotData = careSlotTankData();
+    let p = 0;
+    if (slotData) {
+      const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(slotData) : null;
+      const sc = slotData.stockCounts || {};
+      const hasStock = Object.values(sc).some(n => Number(n) > 0);
+      if (!hasStock || !plan) return null;
+      const netL = Math.max(5, plan.netL || 30);
+      const load = Object.entries(sc).reduce((a, [id, n]) => {
+        const sp = (SJ.SPECIES || []).find(s => s.id === id);
+        return a + (sp && Number(n) > 0 ? (typeof SJ.stockLoad === 'function' ? SJ.stockLoad(sp) : sp.bioLoad) * Number(n) : 0);
+      }, 0);
+      const fBio = (slotData.selectedFilterIds || []).reduce((a, fid) => a + ((SJ.FILTERS || []).find(f => f.id === fid)?.bio || 0), 0);
+      const cap = Math.max(1, netL * 0.38 * Math.max(0.55, Math.min(1, 0.55 + netL / 90)) + Math.min(netL * 0.3, fBio * 0.45));
+      p = (load / cap) * 100;
+    } else {
+      p = SJ.isTankEmpty() ? 0 : Number((state.computed || {}).stockingPctAdult);
+    }
     if (!(p > 0)) return null;
     return { pct: Math.round(p), every: k === 'wc' ? (p > 100 ? 3 : p > 80 ? 5 : p > 40 ? 7 : 10) : (p > 100 ? 21 : p > 50 ? 30 : 45) };
   }
   function careMetricTargets() {
-    const stocked = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0)
+    const slotData = careSlotTankData();
+    const sc = slotData ? (slotData.stockCounts || {}) : (state.stockCounts || {});
+    const stocked = Object.entries(sc).filter(([, n]) => n > 0)
       .map(([id]) => (SJ.SPECIES || []).find(s => s.id === id)).filter(Boolean);
     let phLo = 6.5, phHi = 7.5, tLo = 22, tHi = 26;
     if (stocked.length) {
@@ -88,12 +114,14 @@
     }
     return cards.length ? `<div class="care-spark-wrap">${cards.join('')}</div>` : '';
   }
-  function buildCareIcs(c = careLoad(), tankLabel = '') {
+  function buildCareIcs(c = careLoad(), tankLabel = '', slotId = _careSlotId) {
     const today = careToday();
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sujoda//Aquarium Care//EN', 'CALSCALE:GREGORIAN'];
     const tag = tankLabel ? `${L('수조다', 'Sujoda', 'スジョダ')} · ${tankLabel}` : L('수조다', 'Sujoda', 'スジョダ');
-    for (const task of CARE_TASKS.slice(0, 2)) {
+    const uidScope = String(slotId || 'default').replace(/[^A-Za-z0-9_-]/g, '') || 'default';
+    const tasksToExport = CARE_TASKS.filter((task, idx) => idx < 2 || (c && ((c.every && c.every[task.k]) || (Array.isArray(c.log) && c.log.some(e => e.k === task.k)))));
+    for (const task of tasksToExport) {
       const st = careStatus(c, task);
       const nextYmd = st.last ? careAddDays(st.last, st.every) : careAddDays(today, st.every);
       const dtStart = nextYmd.replace(/-/g, '') + 'T090000';
@@ -101,7 +129,7 @@
       const title = `[${tag}] ${task.icon} ${task.name()}`;
       lines.push(
         'BEGIN:VEVENT',
-        `UID:sujoda-${task.k}-${nextYmd}@sujoda.kr`,
+        `UID:sujoda-${uidScope}-${task.k}-${nextYmd}@sujoda.kr`,
         `DTSTAMP:${stamp}`,
         `DTSTART:${dtStart}`,
         `DTEND:${dtEnd}`,
@@ -162,6 +190,8 @@
     const fmtEntry = (e) => {
       if (e.k !== 'note') return kindName[e.k] || esc(e.k);
       const nums = [];
+      if (Number.isFinite(e.nh3)) nums.push(`NH₃ ${e.nh3}`);
+      if (Number.isFinite(e.no2)) nums.push(`NO₂ ${e.no2}`);
       if (Number.isFinite(e.ph)) nums.push(`pH ${e.ph}`);
       if (Number.isFinite(e.no3)) nums.push(`NO₃ ${e.no3}`);
       if (Number.isFinite(e.tds)) nums.push(`TDS ${e.tds}`);
@@ -171,7 +201,8 @@
     };
     const shown = el.dataset.all === '1' ? c.log : c.log.slice(0, 6);
     const sparks = buildCareSparklines(c.log);
-    const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan() : null;
+    const slotData = careSlotTankData();
+    const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(slotData) : null;
     const planHTML = plan ? `<details class="care-plan-fold">
       <summary>📋 ${L('내 어항 맞춤 물잡이 · 주간 관리 처방전', 'Tailored Cycling Roadmap & Weekly Care Plan', '水槽別 立ち上げ＆週間ケア処方箋')}</summary>
       <div class="care-plan-body">
@@ -192,10 +223,10 @@
         ${tabsHTML}
         ${planHTML}
         <div class="care-note">${L('실제 어항에서 한 일과 수질(pH·NO₃·TDS·수온)을 기록하면 다음 할 날과 추이를 보여드려요. 이 기기에만 저장되고 추천 세팅을 바꿔도 지워지지 않아요.', 'Log maintenance and water tests (pH, NO₃, TDS, temp) to see due dates and trends. Saved locally; switching layouts never erases it.', '実際の水槽のお世話や水質（pH・NO₃・TDS・水温）を記録すると予定日と推移を表示します。端末に保存され設定変更でも消えません。')}</div>
-        ${st.map(([t, x]) => `<div class="care-row ${x.tone === 'late' ? 'is-late' : (x.tone === 'due' ? 'is-due' : '')}" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn" data-care-done="${t.k}">${L('오늘 했어요', 'Done today', '今日やりました')}</button>
+        ${st.map(([t, x]) => { const opts = t.opts.includes(x.every) ? t.opts : [...t.opts, x.every].sort((a, b) => a - b); return `<div class="care-row ${x.tone === 'late' ? 'is-late' : (x.tone === 'due' ? 'is-due' : '')}" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn" data-care-done="${t.k}">${L('오늘 했어요', 'Done today', '今日やりました')}</button>
           <div class="care-last">${x.last ? `<span>${L('마지막', 'Last', '前回')}: ${ago(x.ago)} (${x.last.slice(5).replace('-', '/')})</span><span class="care-chip ${x.tone}">${x.chip}</span>` : `<span>${L('아직 기록이 없어요', 'No record yet', 'まだ記録がありません')}</span>`}
-            <label>${L('주기', 'Every', '間隔')} <select data-care-every="${t.k}">${t.opts.map(n => `<option value="${n}" ${n === x.every ? 'selected' : ''}>${L(`${n}일`, `${n} d`, `${n}日`)}</option>`).join('')}</select></label></div>
-          ${(() => { const g = careSuggest(t.k); return g && g.every !== x.every ? `<div class="care-sug" data-care-sug-row="${t.k}">💡 ${L(`화면의 어항과 같다면(다 자랐을 때 수용률 ${g.pct}%) ${g.every}일마다를 추천해요`, `If your tank is like the one on screen (${g.pct}% stocked when grown), every ${g.every} d is suggested`, `画面の水槽と同じなら（成長時の収容率${g.pct}%）${g.every}日ごとがおすすめです`)} <button type="button" class="care-btn" data-care-sug="${t.k}" data-v="${g.every}">${L('적용', 'Use', '適用')}</button></div>` : ''; })()}</div>`).join('')}
+            <label>${L('주기', 'Every', '間隔')} <select data-care-every="${t.k}">${opts.map(n => `<option value="${n}" ${n === x.every ? 'selected' : ''}>${L(`${n}일`, `${n} d`, `${n}日`)}</option>`).join('')}</select></label></div>
+          ${(() => { const g = careSuggest(t.k); return g && g.every !== x.every ? `<div class="care-sug" data-care-sug-row="${t.k}">💡 ${L(`이 어항 기준(성어 수용률 ${g.pct}%) ${g.every}일마다를 추천해요`, `Based on this tank (${g.pct}% stocked when grown), every ${g.every} d is suggested`, `この水槽基準（成長時収容率${g.pct}%）${g.every}日ごとがおすすめです`)} <button type="button" class="care-btn" data-care-sug="${t.k}" data-v="${g.every}">${L('적용', 'Use', '適用')}</button></div>` : ''; })()}</div>`; }).join('')}
         ${sparks}
         <form data-care-form="1">
           <div class="care-water-grid">
@@ -203,8 +234,10 @@
             <input id="careNo3" type="number" step="1" min="0" max="200" placeholder="NO₃ ppm" aria-label="NO3">
             <input id="careTds" type="number" step="1" min="0" max="2000" placeholder="TDS ppm" aria-label="TDS">
             <input id="careTemp" type="number" step="0.1" min="5" max="40" placeholder="${L('수온 °C', 'Temp °C', '水温 °C')}" aria-label="Temp">
+            <input id="careNh3" type="number" step="0.05" min="0" max="10" placeholder="NH₃ ppm" aria-label="NH3">
+            <input id="careNo2" type="number" step="0.05" min="0" max="10" placeholder="NO₂ ppm" aria-label="NO2">
           </div>
-          <div class="care-add" style="margin-top:6px;"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (예: 환수 30%, 모스 트리밍)', 'Note (e.g. 30% WC, moss trim)', 'メモ（例: 30%換水・トリミング）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${L('기록', 'Add', '記録')}</button></div>
+          <div class="care-add" style="margin-top:6px;"><input id="careDate" type="date" value="${careToday()}" max="${careToday()}" aria-label="${L('기록 날짜', 'Log date', '記録日')}"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (예: 환수 30%, 모스 트리밍)', 'Note (e.g. 30% WC, moss trim)', 'メモ（例: 30%換水・トリミング）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${L('기록', 'Add', '記録')}</button></div>
         </form>
         ${c.log.length ? `<div class="care-log">${shown.map((e) => `<div><time>${esc(e.d.slice(5).replace('-', '/'))}</time><span>${fmtEntry(e)}</span><button type="button" data-care-del="${c.log.indexOf(e)}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>`).join('')}</div>` : ''}
         ${c.log.length > 6 && el.dataset.all !== '1' ? `<button type="button" class="care-btn" data-care-all="1" style="justify-self:start">${L(`기록 ${c.log.length}개 모두 보기`, `Show all ${c.log.length} entries`, `記録${c.log.length}件をすべて表示`)}</button>` : ''}
@@ -214,7 +247,14 @@
   function initCare() {
     const el = document.getElementById('careCard'); if (!el) return;
     const esc = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-    const add = (entry) => { const c = careLoad(); c.log.unshift(entry); c.log.length = Math.min(c.log.length, 200); careSave(c); renderCare(); };
+    const add = (entry) => {
+      const c = careLoad();
+      c.log.unshift(entry);
+      c.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
+      c.log.length = Math.min(c.log.length, 200);
+      careSave(c);
+      renderCare();
+    };
     el.addEventListener('click', (e) => {
       const sw = e.target.closest('[data-care-slot]');
       if (sw) { setCareSlot(sw.dataset.careSlot); return; }
@@ -239,7 +279,7 @@
       else if (e.target.closest('[data-care-all]')) { el.dataset.all = '1'; renderCare(); }
       else if (e.target.closest('[data-care-sug]')) { const b = e.target.closest('[data-care-sug]'), c = careLoad(); c.every[b.dataset.careSug] = Number(b.dataset.v); careSave(c); window.sjTrack?.('care_suggest', { kind: b.dataset.careSug }); renderCare(); }
       else if (e.target.closest('[data-care-apply-plan]')) {
-        const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan() : null;
+        const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(careSlotTankData()) : null;
         if (!plan) return;
         const c = careLoad();
         c.every.wc = plan.wcDays;
@@ -250,10 +290,11 @@
       }
       else if (e.target.closest('[data-care-ics]')) {
         const curSlot = (typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad().slots : []).find(s => s.id === _careSlotId);
-        const ics = buildCareIcs(careLoad(), curSlot ? curSlot.name : '');
+        const ics = buildCareIcs(careLoad(), curSlot ? curSlot.name : '', _careSlotId);
+        const slug = curSlot ? curSlot.name.replace(/[^\w가-힣ぁ-んァ-ヶ一-龥-]+/g, '_').slice(0, 20) : '';
         const u = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-        const a = document.createElement('a'); a.href = u; a.download = 'sujoda-care.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
-        showToast(L('📅 캘린더 파일(.ics)을 저장했어요 — 열면 폰 캘린더에 등록돼요', '📅 Saved sujoda-care.ics — open it to add reminders', '📅 カレンダーファイル(.ics)を保存しました'), 'ok');
+        const a = document.createElement('a'); a.href = u; a.download = slug ? `sujoda-care-${slug}.ics` : 'sujoda-care.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+        showToast(L('📅 캘린더 파일(.ics)을 저장했어요 — 열면 폰 캘린더에 등록돼요', '📅 Saved calendar (.ics) — open it to add reminders', '📅 カレンダーファイル(.ics)を保存しました'), 'ok');
         window.sjTrack?.('care_ics');
       }
     });
@@ -266,16 +307,20 @@
     });   // refresh on open & jump straight to the most overdue slot tank if another slot is late
     el.addEventListener('submit', (e) => {
       e.preventDefault();
-      const num = (id, lo, hi) => { const raw = document.getElementById(id)?.value; if (raw == null || raw === '') return undefined; const n = Number(raw); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 10) / 10 : undefined; };
-      const ph = num('carePh', 4, 10), no3 = num('careNo3', 0, 200), tds = num('careTds', 0, 2000), temp = num('careTemp', 5, 40);
+      const num = (id, lo, hi, dec = 1) => { const raw = document.getElementById(id)?.value; if (raw == null || raw === '') return undefined; const n = Number(raw); const m = Math.pow(10, dec); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * m) / m : undefined; };
+      const ph = num('carePh', 4, 10), no3 = num('careNo3', 0, 200), tds = num('careTds', 0, 2000), temp = num('careTemp', 5, 40), nh3 = num('careNh3', 0, 10, 2), no2 = num('careNo2', 0, 10, 2);
+      const rawDate = (document.getElementById('careDate')?.value || '').trim();
+      const dStr = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : careToday();
       const v = (document.getElementById('careNote')?.value || '').trim().replace(/[<>]/g, '').slice(0, 80);
-      if (!v && ph === undefined && no3 === undefined && tds === undefined && temp === undefined) return;
-      const entry = { d: careToday(), k: 'note' };
+      if (!v && ph === undefined && no3 === undefined && tds === undefined && temp === undefined && nh3 === undefined && no2 === undefined) return;
+      const entry = { d: dStr, k: 'note' };
       if (v) entry.v = v;
       if (ph !== undefined) entry.ph = ph;
       if (no3 !== undefined) entry.no3 = no3;
       if (tds !== undefined) entry.tds = tds;
       if (temp !== undefined) entry.temp = temp;
+      if (nh3 !== undefined) entry.nh3 = nh3;
+      if (no2 !== undefined) entry.no2 = no2;
       add(entry);
       window.sjTrack?.('care_log', { kind: 'note' });
       showToast(L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました'), 'ok');
@@ -289,7 +334,7 @@
     if (!keys.every(k => (k === 'log' || k === 'every') && !BAD.has(k))) return false;
     if (!Array.isArray(care.log) || care.log.length > 200) return false;
     const DATE = /^\d{4}-\d{2}-\d{2}$/, KIND = /^(?:wc|filter|fert|trim|note)$/;
-    const NUMK = new Set(['ph', 'no3', 'tds', 'temp']);
+    const NUMK = new Set(['ph', 'no3', 'tds', 'temp', 'nh3', 'no2']);
     for (const e of care.log) {
       if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
       const ek = Object.keys(e);

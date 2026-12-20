@@ -281,11 +281,13 @@
       const w = Math.max(20, Math.min(200, Number(document.getElementById('inpPhotoTankW')?.value) || 0));
       const sg = photo.sizeSuggest;
       if (!w || !sg) return;
+      SJ.historyCheckpoint?.();
       state.tankPresetId = 'custom';
       state.customW = Math.round(w);
       state.customH = Math.max(20, Math.min(100, Math.round(w / sg.ratio)));
       state.customD = Math.max(15, Math.min(100, Number(state.customD) || Math.round(w / 2)));
       SJ.recalcAndRenderAll(true);
+      SJ.historyCheckpoint?.();
       renderPhotoBar();
       showToast(L(`📏 ${state.customW}×${state.customD}×${state.customH}cm 로 맞췄어요`, `📏 Tank set to ${state.customW}×${state.customD}×${state.customH} cm`, `📏 ${state.customW}×${state.customD}×${state.customH}cm に合わせました`), 'ok');
       return;
@@ -983,6 +985,7 @@
   function applyPhotoProposal(replace) {
     const pr = photo.proposal;
     if (!pr) return;
+    SJ.historyCheckpoint?.();
     const picked = pr.items.filter((_, i) => pr.on[i]);
     if (replace) {
       state.hardscapeItems = [];
@@ -1008,11 +1011,15 @@
     photo.showProposal = false;
     photo.opacity = Math.min(photo.opacity, 0.35);   // keep the photo faintly visible for comparison
     SJ.recalcAndRenderAll(true);
+    SJ.historyCheckpoint?.();
     renderSelectionBar();
     renderPhotoBar();
     renderProposalSheet();
     const fishN = fishPicked.reduce((a, f) => a + f.count, 0);
-    showToast(L(`✅ ${picked.length}개 배치${fishN ? ` · 물고기 ${fishN}마리 입수` : ''} · ↶ 로 되돌릴 수 있어요`, `✅ Placed ${picked.length} items${fishN ? ` · added ${fishN} fish` : ''} · ↶ to undo`, `✅ ${picked.length}個配置${fishN ? `・魚${fishN}匹を追加` : ''} · ↶ で元に戻せます`), 'ok');
+    showToast(L(`✅ ${picked.length}개 배치${fishN ? ` · 물고기 ${fishN}마리 입수` : ''} · ↶ 로 되돌릴 수 있어요`, `✅ Placed ${picked.length} items${fishN ? ` · added ${fishN} fish` : ''} · ↶ to undo`, `✅ ${picked.length}個配置${fishN ? `・魚${fishN}匹を追加` : ''} · ↶ で元に戻せます`), 'ok', {
+      label: L('되돌리기', 'Undo', '元に戻す'),
+      fn: () => { SJ.historyStep?.(-1); }
+    });
   }
 
   // white balance (grey-world) + brightness stretch, in place, so warm/dim photos classify like neutral ones
@@ -1216,8 +1223,10 @@
     return { ratio, ranked };
   }
   function applyTankSize(id, quiet) {
+    SJ.historyCheckpoint?.();
     state.tankPresetId = id;
     SJ.recalcAndRenderAll(true);
+    SJ.historyCheckpoint?.();
     renderPhotoBar();
     if (!quiet) { const tp = TANK_PRESETS.find(t => t.id === id); showToast(L(`📏 ${loc(tp.name)} 로 바꿨어요`, `📏 Tank set to ${loc(tp.name)}`, `📏 ${loc(tp.name)} に変更しました`), 'ok'); }
   }
@@ -1606,8 +1615,9 @@
     return duplicatePlaced(it, placedKind(it));
   }
   function deleteSelectedItem() {
-    if (!state.selectedUid && !state.selectedFishId) return false;
-    const fakeBtn = { dataset: { selAct: 'delete' }, closest: (sel) => sel === '[data-sel-act]' ? fakeBtn : null };
+    if (!state.selectedUid && !state.selectedFishId && !(state._multi && (state.groupUids || []).length)) return false;
+    const act = state._multi ? 'mdel' : 'delete';
+    const fakeBtn = { dataset: { selAct: act }, closest: (sel) => sel === '[data-sel-act]' ? fakeBtn : null };
     handleSelectionBarClick({ target: fakeBtn });
     return true;
   }
