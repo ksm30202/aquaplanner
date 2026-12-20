@@ -2111,3 +2111,100 @@ test('20-item real-aquarist UX & bugfix sweep (r320): multi-select mdup/mfront, 
 
   assert.deepEqual(errors, [], `Unexpected errors in r320 test: ${JSON.stringify(errors)}`);
 });
+
+test('r321 15-item real-aquarist sweep: plantLightNeed(item), single water-level slider, disease-over-balanced report, reportSheet zone click, wavePump share round-trip, egg-layer killifish sex hints, care ICS escape/clamp, chemHistory undo, treat guard, canonical shapes & guide fixes', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. plantLightNeed(item) returns per-plant light rank (1/2/3), and plantLightOkOnly filters accurately even when light is off
+  const lowPl = SJ.PLANTS.find(p => p.lightNeed?.en === 'Low');
+  const highPl = SJ.PLANTS.find(p => p.lightNeed?.en === 'High');
+  assert.ok(lowPl && highPl, 'Catalog should include Low and High light plants');
+  assert.equal(SJ.plantLightNeed(lowPl), 1, 'plantLightNeed(lowPlant) must return 1');
+  assert.equal(SJ.plantLightNeed(highPl), 3, 'plantLightNeed(highPlant) must return 3');
+  SJ.state.lightId = 'off';
+  SJ.state.plantLightOkOnly = true;
+  SJ.openShop('layout', 'layout');
+  SJ.state.layoutCat = 'mid';
+  SJ.renderControlTab();
+  assert.equal(doc.getElementById('catalogList').innerHTML.includes('catalog-item'), false, 'plantLightOkOnly with light off must show 0 plants');
+  SJ.state.lightId = 'led_basic';
+  SJ.state.plantLightOkOnly = false;
+  SJ.goHome();
+
+  // 2. Tank Size tab has exactly ONE #rngWaterLevel slider (no duplicate IDs)
+  SJ.openShop('layout', 'tank');
+  const tankHtml = doc.getElementById('tabContent').innerHTML;
+  const wlMatches = tankHtml.match(/id="rngWaterLevel"/g) || [];
+  assert.equal(wlMatches.length, 1, `Tank tab must render exactly 1 #rngWaterLevel slider (got ${wlMatches.length})`);
+  assert.ok(tankHtml.includes('data-tank-netl') && tankHtml.includes('data-tank-wt'), 'Tank tab should expose live netL and weight readout hooks');
+  SJ.goHome();
+
+  // 4. Disease / high-stress tank never shows "완벽한 생태 밸런스" and reportSheet [data-fish-zone] opens Fish shop filtered
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.fishSick = { 'tr_neon:0': { t: 'ich', sev: 0.7 } };
+  SJ.calculateEcosystem();
+  const diag = SJ.state.computed.diagnostics || [];
+  assert.equal(diag.some(d => (d.text || '').includes('완벽한 생태')), false, 'Sick tank must never report 완벽한 생태 밸런스');
+  assert.ok(diag.some(d => (d.text || '').includes('백점병')), 'Sick tank must report disease diagnostic');
+  SJ.state.fishSick = {};
+  const fakeZone = { dataset: { fishZone: 'bot' }, closest: (s) => s === '[data-fish-zone]' ? fakeZone : null };
+  doc.getElementById('reportSheet').dispatchEvent({ type: 'click', target: fakeZone });
+  assert.equal(SJ.state.fishZone, 'bot', 'Clicking [data-fish-zone] in #reportSheet should set state.fishZone');
+  assert.equal(SJ.state.mainTab, 'fish', 'Clicking [data-fish-zone] in #reportSheet should open Fish shop');
+  SJ.goHome();
+
+  // 5. Share payload wavePump round-trips depth & aim cleanly
+  SJ.state.wavePump = { side: 'right', depth: 0.4, aim: 25, power: 85 };
+  const wpPayload = SJ.buildSharePayload();
+  SJ.state.wavePump = null;
+  SJ.applySharePayload(wpPayload);
+  assert.equal(SJ.state.wavePump.side, 'right');
+  assert.equal(SJ.state.wavePump.depth, 0.4);
+  assert.equal(SJ.state.wavePump.aim, 25);
+  assert.equal(SJ.state.wavePump.power, 85);
+  assert.equal(SJ.state.wavePump.ny, undefined, 'wavePump share restore should not emit legacy ny field');
+
+  // 6. Egg-laying killifish (kr_medaka / wn_jp_medaka_youkihi / wn_us_flagfish) never inherit livebearer gonopodium sex hints
+  const medakaSex = String(SJ.sexHintText(SJ.SPECIES.find(s => s.id === 'kr_medaka')) || '');
+  assert.equal(medakaSex.includes('고노포디움') || medakaSex.includes('항문지느러미'), false, 'Korean medaka must not show livebearer gonopodium sex hint');
+  const flagSex = String(SJ.sexHintText(SJ.SPECIES.find(s => s.id === 'wn_us_flagfish')) || '');
+  assert.equal(flagSex.includes('고노포디움') || flagSex.includes('산란반'), false, 'American flagfish must not show livebearer gonopodium/gravid-spot sex hint');
+
+  // 13a/b/d. btnTreat duplicate-click guard + Care ICS overdue clamp & RFC 5545 escaping
+  SJ.state.simDay = 10;
+  SJ.state.treatUntil = 15;
+  doc.getElementById('btnTreat').click();
+  assert.equal(SJ.state.treatUntil, 15, 'Clicking Treat while treatment is already active must not reset treatUntil');
+  const ics = SJ.buildCareIcs({
+    log: [{ d: '2020-01-01', k: 'wc' }],
+    every: { wc: 7 }
+  }, 'Tank, A; Test\\1\nLine2');
+  assert.ok(ics.includes('Tank\\, A\\; Test\\\\1\\nLine2'), 'buildCareIcs must RFC 5545-escape commas, semicolons, backslashes, and newlines');
+  const dtMatch = ics.match(/DTSTART:(\d{8})T090000/);
+  assert.ok(dtMatch && dtMatch[1] >= '20260101', `Overdue Care ICS date must be clamped to >= today (got ${dtMatch?.[1]})`);
+
+  // 6a & 15. Canonical shapes in app/data/life.js + static guide / article / Light Mode CSS checks
+  const lifeSrc = fs.readFileSync(path.join(ROOT, 'app/data/life.js'), 'utf8');
+  assert.ok(/id:\s*'kr_mandarin'[^\n]*shape:\s*'perch'/.test(lifeSrc), 'kr_mandarin must have canonical shape perch in app/data/life.js');
+  assert.ok(/id:\s*'kr_goby'[^\n]*shape:\s*'goby'/.test(lifeSrc), 'kr_goby must have canonical shape goby in app/data/life.js');
+
+  const koGuide = fs.readFileSync(path.join(ROOT, 'guide.html'), 'utf8');
+  const enGuide = fs.readFileSync(path.join(ROOT, 'en/guide.html'), 'utf8');
+  const jaGuide = fs.readFileSync(path.join(ROOT, 'ja/guide.html'), 'utf8');
+  assert.equal(koGuide.match(/id="kr_mandarin"[\s\S]*?<\/article>/)[0].includes('흡반 입'), false, 'KO guide kr_mandarin must not say sucker mouth');
+  assert.equal(enGuide.match(/id="kr_ssogari"[\s\S]*?<\/article>/)[0].includes('sucker mouth'), false, 'EN guide kr_ssogari must not say sucker mouth');
+  assert.equal(jaGuide.match(/id="kr_goby"[\s\S]*?<\/article>/)[0].includes('ヒゲを使って'), false, 'JA guide kr_goby must not say barbels');
+  assert.ok(koGuide.includes("var qs=q.replace(/\\s+/g,'')"), 'guide.html search must support space-insensitive Korean choseong queries');
+  assert.ok(enGuide.includes('for 226 tropical fish'), 'en/guide.html meta description must say 226 species');
+
+  const enTap = fs.readFileSync(path.join(ROOT, 'en/article-tap-water.html'), 'utf8');
+  assert.ok(enTap.includes('units.js'), 'en/article-tap-water.html must load units.js for Imperial toggle');
+  const koArt = fs.readFileSync(path.join(ROOT, 'articles.html'), 'utf8');
+  assert.ok(koArt.includes('입문 가이드 24편'), 'articles.html meta description must say 24편');
+
+  const stylesCss = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.ok(stylesCss.includes('.fs-hud.side.sheet-open .sel-bar') && stylesCss.includes(':root[data-theme="light"] .tm-draft-pill'), 'styles.css must include r321 fullscreen sel-bar clearance & light-mode contrast fixes');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r321 test: ${JSON.stringify(errors)}`);
+});

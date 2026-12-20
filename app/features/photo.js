@@ -278,9 +278,10 @@
       return;
     }
     if (act === 'size-custom') {
-      const w = Math.max(20, Math.min(200, Number(document.getElementById('inpPhotoTankW')?.value) || 0));
+      const rawW = Number(document.getElementById('inpPhotoTankW')?.value);
       const sg = photo.sizeSuggest;
-      if (!w || !sg) return;
+      if (!Number.isFinite(rawW) || rawW <= 0 || !sg) return;
+      const w = Math.max(20, Math.min(200, rawW));
       SJ.historyCheckpoint?.();
       state.tankPresetId = 'custom';
       state.customW = Math.round(w);
@@ -936,12 +937,12 @@
       if (!gObj) { gObj = { id: it.id, kind: it.kind, size: it.size, g: it.g, idx: [] }; groups.push(gObj); }
       gObj.idx.push(i);
     });
-    const nOn = pr.on.filter(Boolean).length + (pr.fishOn || []).filter(Boolean).length;
+    const sub = pr.subGuess ? SUBSTRATES.find(s => s.id === pr.subGuess) : null;
+    const nOn = pr.on.filter(Boolean).length + (pr.fishOn || []).filter(Boolean).length + (sub && pr.useSub ? 1 : 0);
     const fishChips = (pr.fish || []).map((f, i) => {
       const sp = SPECIES.find(x => x.id === f.id);
       return `<span class="pa-fish"><label class="pa-chip ${pr.fishOn[i] ? 'on' : ''}" style="--pa:#38bdf8"><input type="checkbox" data-pa-fish="${i}" ${pr.fishOn[i] ? 'checked' : ''}><canvas class="pa-thumb" width="102" height="81" data-thumb-kind="fish" data-thumb-id="${f.id}"></canvas>${loc(sp?.name).split(' (')[0].split('（')[0]} <small>×${f.count}</small></label><button type="button" class="pa-cnt" data-photo-act="fish-dec:${i}" aria-label="-1">−</button><button type="button" class="pa-cnt" data-photo-act="fish-inc:${i}" aria-label="+1">+</button></span>`;
     }).join('');
-    const sub = pr.subGuess ? SUBSTRATES.find(s => s.id === pr.subGuess) : null;
     return `<div class="pa-box">
       <div class="pa-head"><b>🤖 ${L('자동 배치 제안', 'Suggested layout', '自動レイアウト提案')}</b><span>${L(`${nOn}개 선택`, `${nOn} selected`, `${nOn}個選択`)}</span></div>
       <div class="pa-list">
@@ -1003,7 +1004,7 @@
     if (pr.useSub && pr.subGuess) state.substrateId = pr.subGuess;
     const fishPicked = (pr.fish || []).filter((_, i) => pr.fishOn && pr.fishOn[i]);
     if (fishPicked.length) {
-      if (replace) state.stockCounts = {};
+      if (replace) { state.stockCounts = {}; state.fishAge = {}; state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; }
       fishPicked.forEach(f => { state.stockCounts[f.id] = (state.stockCounts[f.id] || 0) + f.count; });
     }
     state.selectedUid = null;
@@ -1154,6 +1155,7 @@
   function bindCropEvents() {
     const cv = document.getElementById('cropCanvas');
     const start = (e) => {
+      if (!photo.img || !crop.rect || !crop.scale) return;
       const p = cropPointer(e), r = crop.rect, tol = 22 / crop.scale;
       const corners = { nw: [r.x, r.y], ne: [r.x + r.w, r.y], sw: [r.x, r.y + r.h], se: [r.x + r.w, r.y + r.h] };
       let mode = null;
@@ -1164,7 +1166,7 @@
       if (e.cancelable) e.preventDefault();
     };
     const move = (e) => {
-      if (!crop.drag) return;
+      if (!crop.drag || !photo.img || !crop.scale) return;
       if (e.cancelable) e.preventDefault();
       const p = cropPointer(e), { mode, p0, r0 } = crop.drag, img = photo.img;
       const dx = p.x - p0.x, dy = p.y - p0.y, MIN = Math.min(img.width, img.height) * 0.08;
@@ -1182,7 +1184,8 @@
     };
     const end = () => { crop.drag = null; };
     cv.addEventListener('mousedown', start); window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
-    cv.addEventListener('touchstart', start, { passive: false }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', end);
+    cv.addEventListener('touchstart', start, { passive: false }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
+    window.addEventListener('resize', () => { if (document.getElementById('cropModal')?.classList.contains('open')) drawCropCanvas(); });
     document.getElementById('btnCropAuto').addEventListener('click', () => { crop.rect = suggestTankRect(photo.img); crop.touched = false; drawCropCanvas(); });
     document.getElementById('btnCropFull').addEventListener('click', () => { crop.rect = { x: 0, y: 0, w: photo.img.width, h: photo.img.height, src: 'full' }; crop.touched = false; drawCropCanvas(); });
     document.getElementById('btnCropCancel').addEventListener('click', closeCropModal);

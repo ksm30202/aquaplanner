@@ -1356,12 +1356,14 @@
   };
   // intake hugs its side wall; the outlet sits beside it on the same side, or hugs the opposite wall when it is on the other side
   const canisterPipeX = (tank, pos) => {
+    const inRearL = pos.intake === 'rear_left', inRearR = pos.intake === 'rear_right';
     const inR = pos.intake.includes('right');
-    const outR = pos.outflow.startsWith('right') || pos.outflow === 'rear_right_front';
-    return {
-      intakeX: inR ? tank.x + tank.w - 14 : tank.x + 14,
-      outX: inR === outR ? (outR ? tank.x + tank.w - 32 : tank.x + 32) : (outR ? tank.x + tank.w - 12 : tank.x + 12)
-    };
+    const outRearL = pos.outflow === 'rear_left_front', outRearR = pos.outflow === 'rear_right_front';
+    const outR = pos.outflow.startsWith('right') || outRearR;
+    const intakeX = inRearL ? tank.x + tank.w * 0.25 : (inRearR ? tank.x + tank.w * 0.75 : (inR ? tank.x + tank.w - 14 : tank.x + 14));
+    let outX = outRearL ? tank.x + tank.w * 0.25 : (outRearR ? tank.x + tank.w * 0.75 : (inR === outR ? (outR ? tank.x + tank.w - 32 : tank.x + 32) : (outR ? tank.x + tank.w - 12 : tank.x + 12)));
+    if (Math.abs(outX - intakeX) < 12) outX += outX > tank.x + tank.w * 0.5 ? -16 : 16;
+    return { intakeX, outX };
   };
   // x ranges already taken by in-tank equipment (pipes, overflow box, nozzles, ramp foot) — the heater keeps clear of them
   function equipBusyXs(tank, withWave = true) {
@@ -1434,7 +1436,7 @@
       if (f.type === 'canister') {
         const pos = P[fid] || { intake: 'left_back', outflow: 'left_to_right' };
         if (pos.outflow === 'left_to_right' || pos.outflow === 'right_to_left') add({ fid, nx: pos.outflow === 'left_to_right' ? 0.03 : 0.97, ny: CANISTER_OUT_NY[pos.h] || 0.14, dx: pos.outflow === 'left_to_right' ? 1 : -1, lph, reachCm: jet });
-        else add({ fid, nx: pos.outflow === 'rear_left_front' ? 0.25 : 0.75, ny: 0.14, dx: 0, lph, reachCm: stir });   // sprays from the back glass to the front
+        else add({ fid, nx: pos.outflow === 'rear_left_front' ? 0.25 : 0.75, ny: CANISTER_OUT_NY[pos.h] || 0.14, dx: 0, lph, reachCm: stir });   // sprays from the back glass to the front
       } else if (f.type === 'internal') {
         const l = (P.internal_pos || 'right_to_left').startsWith('left');
         add({ fid, nx: l ? 0.04 : 0.96, ny: (CANISTER_OUT_NY[P.internal_h] || 0.14) + 0.06, dx: l ? 1 : -1, lph, reachCm: jet });
@@ -2703,8 +2705,14 @@
     const wpl = (l.watts * (b / 100)) / Math.max(1, state.computed.netL || 1);
     return wpl < 0.25 ? 1 : (wpl < 0.55 ? 2 : 3);
   }
-  function plantLightNeed() {
+  function plantLightNeed(item) {
     const rank = { '저광': 1, '중광': 2, '고광': 3 };
+    if (item && typeof item === 'object') {
+      const k = item.lightNeed?.ko || '';
+      if (k) return rank[k] || 2;
+      const en = item.lightNeed?.en || '';
+      return en === 'Low' ? 1 : (en === 'High' ? 3 : 2);
+    }
     return (state.plantItems || []).reduce((m, it) => Math.max(m, rank[PLANTS.find(p => p.id === it.id)?.lightNeed?.ko] || 0), 0);
   }
   function stockTempRange() {
@@ -2859,8 +2867,8 @@
       ctx.font = 'bold 13px sans-serif';
       ctx.fillText('NO FILTER / STAGNANT FLOW', bx + 18, by + bh / 2);
       summaryEl.textContent = state.lang === 'en'
-        ? '⚠️ No filter active. Add a filter in Tab ②.'
-        : (state.lang === 'ja' ? '⚠️ ろ過器が選択されていません。②タブで追加してください。' : '⚠️ 여과기가 선택되지 않아 수류가 정체되어 있습니다.');
+        ? '⚠️ No filter active. Add a filter in Tab ③ Gear.'
+        : (state.lang === 'ja' ? '⚠️ ろ過器が選択されていません。③機器タブで追加してください。' : '⚠️ 여과기가 선택되지 않아 수류가 정체되어 있습니다.');
       return;
     }
 

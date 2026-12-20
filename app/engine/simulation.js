@@ -758,23 +758,28 @@
     const c = (sh) => Math.round(((x >> sh) & 255) * (1 - k) + ((y >> sh) & 255) * k).toString(16).padStart(2, '0');
     return '#' + c(16) + c(8) + c(0);
   }
+  const EGG_KILLI_IDS = new Set(['kr_medaka', 'wn_jp_medaka_youkihi', 'wn_us_flagfish']);
   function sexTraits(sp, sex, adult, preg) {
     const f = sex === 'f', id = sp.id, sh = sp.shape;
+    const isMedaka = id === 'kr_medaka' || id === 'wn_jp_medaka_youkihi';
+    const isEggKilli = EGG_KILLI_IDS.has(id);
     const T = { prof: null, color: null, fin: null, marks: null, scale: 1, male: !f && adult };
     const base = sp.prof ? Object.assign({}, SJ.FISH_PROFILES[sh], sp.prof) : SJ.FISH_PROFILES[sh];
     const P = (o) => { T.prof = Object.assign({}, base, o); };
     const gravid = f && preg != null ? preg : null;
     if (!adult) {                                   // young of the showy species are all plain like females
-      if (sh === 'guppy' && id !== 'kr_medaka') { P({ depth: 0.3, tail: 'round', tailLen: 0.26, dorsal: 0.35 }); T.color = mixGrey(sp.color, 0.65); T.fin = mixGrey(sp.finColor, 0.55); T.plain = true; }
+      if (sh === 'guppy' && !isEggKilli) { P({ depth: 0.3, tail: 'round', tailLen: 0.26, dorsal: 0.35 }); T.color = mixGrey(sp.color, 0.65); T.fin = mixGrey(sp.finColor, 0.55); T.plain = true; }
       else if (sh === 'betta') { P({ tail: 'round', tailLen: 0.3, dorsal: 0.45, anal: 0.5, dorsalLong: false }); T.color = mixGrey(sp.color, 0.35); }
       return T;
     }
-    if (sh === 'guppy' && id !== 'kr_medaka') {
+    if (sh === 'guppy' && !isEggKilli) {
       if (f) { P({ depth: Math.max(0.32, base.depth), belly: 1.12 + (gravid || 0) * 0.15, tail: 'round', tailLen: 0.26, dorsal: 0.35, anal: 0.25 }); T.color = sp.femaleColor || mixGrey(sp.color, 0.7); T.fin = mixGrey(sp.finColor, 0.6); T.scale = 1.0; T.plain = !['tr_guppy_koi', 'tr_guppy_monkey_banana', 'tr_guppy_tuxedo', 'tr_guppy_tuxedo_blue'].includes(sp.id); /* these markings show on females too */ T.marks = { gravid }; }
       else { T.scale = 0.85; T.marks = { gono: true }; }
-    } else if (id === 'kr_medaka') {
+    } else if (isMedaka) {
       if (f) { P({ anal: 0.22, belly: 1.1 }); } else P({ anal: 0.45, dorsal: 0.6, analLong: true });
-    } else if (sh === 'platy' || sh === 'swordtail') {
+    } else if (id === 'wn_us_flagfish') {
+      if (f) { T.color = mixGrey(sp.color, 0.25); P({ belly: 1.1 }); } else { T.scale = 1.05; }
+    } else if ((sh === 'platy' || sh === 'swordtail') && !isEggKilli) {
       if (f) { P({ depth: base.depth + 0.05, belly: 1.15 + (gravid || 0) * 0.15, tail: 'round' }); T.scale = 1.1; T.marks = { gravid }; }
       else T.marks = { gono: true };
     } else if (sh === 'betta') {
@@ -818,8 +823,9 @@
   }
   function sexHintText(sp) {
     const id = sp.id, sh = sp.shape;
-    if (sh === 'guppy' && id !== 'kr_medaka') return L('수컷은 작고 꼬리가 크고 화려하며, 뒷지느러미가 가늘고 뾰족한 생식지느러미예요. 암컷은 더 크고 수수한 회색빛에 꼬리가 짧고, 임신하면 배 뒤쪽에 검은 임신 반점이 커져요.', 'Males are small with big, showy tails and a slim pointed gonopodium. Females are bigger and plain grey with short tails; a dark gravid spot grows behind the belly when pregnant.', 'オスは小さく尾が大きく派手で、尻ビレが細く尖ったゴノポディウム。メスは大きく地味な灰色で尾が短く、妊娠すると腹の後ろの黒い妊娠斑が大きくなります。');
-    if (id === 'kr_medaka') return L('수컷은 등지느러미와 뒷지느러미가 크고 길어요. 암컷은 뒷지느러미가 작고 배가 둥글어요.', 'Males have larger dorsal and anal fins; females have a small anal fin and a rounder belly.', 'オスは背ビレと尻ビレが大きく長く、メスは尻ビレが小さくお腹が丸いです。');
+    if (id === 'kr_medaka' || id === 'wn_jp_medaka_youkihi') return L('난생 송사리류예요. 수컷은 등지느러미에 홈이 있고 뒷지느러미가 크고 길며, 암컷은 뒷지느러미가 작고 배가 둥글며 알을 배에 달고 다녀요.', 'Egg-laying ricefish: males have a notched dorsal fin and larger anal fin; females have a smaller anal fin and rounder belly.', '卵生メダカ類です。オスは背ビレに切れ込みがあり尻ビレが大きく長く、メスは尻ビレが小さくお腹が丸いです。');
+    if (id === 'wn_us_flagfish') return L('난생 송사리류예요. 수컷은 몸 옆의 붉은·청록 줄무늬 발색이 선명하고 지느러미가 화려하며, 암컷은 수수하고 등지느러미 뒤쪽에 검은 점이 뚜렷해요.', 'Egg-laying killifish: males show vivid red and iridescent blue-green stripes; females are paler with a distinct dark spot on the rear dorsal fin.', '卵生メダカ類です。オスは赤と青緑の縞模様が鮮やかで、メスは淡色で背ビレ後方に黒い斑点が目立ちます。');
+    if (sh === 'guppy') return L('수컷은 작고 꼬리가 크고 화려하며, 뒷지느러미가 가늘고 뾰족한 생식지느러미예요. 암컷은 더 크고 수수한 회색빛에 꼬리가 짧고, 임신하면 배 뒤쪽에 검은 임신 반점이 커져요.', 'Males are small with big, showy tails and a slim pointed gonopodium. Females are bigger and plain grey with short tails; a dark gravid spot grows behind the belly when pregnant.', 'オスは小さく尾が大きく派手で、尻ビレが細く尖ったゴノポディウム。メスは大きく地味な灰色で尾が短く、妊娠すると腹の後ろの黒い妊娠斑が大きくなります。');
     if (sh === 'platy' || sh === 'swordtail') return L(`수컷은 뒷지느러미가 가늘고 뾰족한 생식지느러미${sh === 'swordtail' ? '이고 꼬리 아래에 칼(소드)이 있어요' : '예요'}. 암컷은 더 크고 배가 둥글며 부채 모양 뒷지느러미, 임신하면 검은 반점이 보여요.`, `Males have a slim pointed gonopodium${sh === 'swordtail' ? ' and a sword on the tail' : ''}. Females are bigger and rounder with a fan-shaped anal fin and a gravid spot when pregnant.`, `オスは細く尖ったゴノポディウム${sh === 'swordtail' ? 'で尾の下に剣があります' : 'です'}。メスは大きく丸く扇形の尻ビレで、妊娠すると黒い斑点が見えます。`);
     if (sh === 'betta') return L('수컷은 지느러미가 길게 늘어지고 색이 진해요. 암컷은 지느러미가 짧고, 배 아래에 흰 산란관 점이 보여요.', 'Males have long flowing fins and deeper colour; females have short fins and a white egg spot under the belly.', 'オスはヒレが長く色が濃く、メスはヒレが短くお腹に白い産卵管の点があります。');
     if (sh === 'gourami') return L(`수컷은 색이 진하고 등지느러미가 길어요${id === 'tr_pearl_gourami' ? '(번식기엔 목이 붉어짐)' : id === 'tr_honey_gourami' ? '(목·배가 검게 짙어짐)' : ''}. 암컷은 은회색으로 수수해요.`, `Males are more colourful with a longer dorsal fin${id === 'tr_pearl_gourami' ? ' (red throat when breeding)' : id === 'tr_honey_gourami' ? ' (dark throat and belly)' : ''}; females are a plain silvery grey.`, `オスは色が濃く背ビレが長い${id === 'tr_pearl_gourami' ? '（繁殖期は喉が赤い）' : id === 'tr_honey_gourami' ? '（喉と腹が黒い）' : ''}。メスは地味な銀灰色です。`);

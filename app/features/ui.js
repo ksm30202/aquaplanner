@@ -593,12 +593,7 @@
     syncWiringAuto();
 
     if (state.mainTab === 'tank') {
-      container.innerHTML = renderTankSizeHTML() + `
-        <div class="section-block">
-          <div class="section-label"><span>💧 ${L('물 높이 (수위)', 'Water level', '水位')}</span><span id="txtWaterLevel">${Math.round((state.waterLevel ?? 1) * 100)}%</span></div>
-          <input id="rngWaterLevel" type="range" min="40" max="100" step="5" value="${Math.round((state.waterLevel ?? 1) * 100)}">
-          <div class="item-spec">${L('물고기 수조는 보통 가득(100%), 거북이 수조는 육지를 물 위로 내고 탈출을 막으려고 60~75% 정도로 채워요.', 'Fish tanks are usually full; turtle tanks are often filled 60–75% so the land sits above water and turtles cannot climb out.', '魚の水槽は満水、カメの水槽は陸地を水上に出し脱走を防ぐため60〜75%程度。')}</div>
-        </div>` + renderTankAdviceHTML();
+      container.innerHTML = renderTankSizeHTML() + renderTankAdviceHTML();
       mountFlowDiagram();
       return;
     }
@@ -1016,7 +1011,7 @@
       ].filter(item => {
         if (state.layoutCat === 'plants' ? item.kind !== 'plant' : state.layoutCat === 'hard' ? item.kind !== 'hardscape' : (state.layoutCat !== 'all' && item.catKey !== state.layoutCat)) return false;
         if (!isHardCat && state.plantNoCo2Only && (item.kind !== 'plant' || item.co2Need?.en !== 'Optional')) return false;
-        if (!isHardCat && state.plantLightOkOnly && (item.kind !== 'plant' || plantLightNeed(item) > tankLv)) return false;
+        if (!isHardCat && state.plantLightOkOnly && (item.kind !== 'plant' || tankLv <= 0 || plantLightNeed(item) > tankLv)) return false;
         if (state.layoutFavOnly && !favLayoutSet.has(item.id)) return false;
         if (state.layoutInTankOnly) {
           const cnt = item.kind === 'hardscape' ? state.hardscapeItems.filter(x => x.id === item.id).length : (state.plantCounts[item.id] || 0);
@@ -2186,10 +2181,15 @@
       }
       if (e.target.id === 'selFishCat') { state.fishCat = e.target.value; renderControlTab(); return; }
       if (e.target.id === 'selLayoutCat') { state.layoutCat = e.target.value; renderControlTab(); return; }
-      if (e.target.id === 'inpCustomW') { state.customW = Math.max(10, Number(e.target.value) || 20); recalcAndRenderAll(false); }
-      if (e.target.id === 'inpCustomD') { state.customD = Math.max(10, Number(e.target.value) || 15); recalcAndRenderAll(false); }
-      if (e.target.id === 'inpCustomH') { state.customH = Math.max(10, Number(e.target.value) || 20); recalcAndRenderAll(false); }
+      if (e.target.id === 'inpCustomW') { state.customW = Math.max(20, Math.min(200, Number(e.target.value) || 20)); recalcAndRenderAll(false); }
+      if (e.target.id === 'inpCustomD') { state.customD = Math.max(15, Math.min(100, Number(e.target.value) || 15)); recalcAndRenderAll(false); }
+      if (e.target.id === 'inpCustomH') { state.customH = Math.max(20, Math.min(100, Number(e.target.value) || 20)); recalcAndRenderAll(false); }
       if (['inpCustomW', 'inpCustomD', 'inpCustomH'].includes(e.target.id)) {
+        document.querySelectorAll('[data-tank-netl]').forEach(el => { el.textContent = `${state.computed.netL}L`; });
+        if (typeof SJ.calcTankWeight === 'function') {
+          const wt = SJ.calcTankWeight();
+          document.querySelectorAll('[data-tank-wt]').forEach(el => { el.textContent = fmtKg(wt.totalKg); });
+        }
         const adv = document.querySelector('.tank-advice');
         if (adv) adv.outerHTML = renderTankAdviceHTML();
       }
@@ -2207,10 +2207,16 @@
         const lab = e.target.previousElementSibling?.lastElementChild;
         if (lab) lab.textContent = `${e.target.value} cm`;
       }
-      if (e.target.id === 'rngWaterLevel') {
+      if (e.target.id === 'rngWaterLevel' || e.target.dataset?.waterLevelInput) {
         state.waterLevel = Number(e.target.value) / 100;
         recalcAndRenderAll(false);
-        const lab = document.getElementById('txtWaterLevel'); if (lab) lab.textContent = `${e.target.value}%`;
+        document.querySelectorAll('[data-water-level-txt], #txtWaterLevel').forEach(el => { el.textContent = `${e.target.value}%`; });
+        document.querySelectorAll('[data-water-level-input]').forEach(el => { if (el !== e.target) el.value = e.target.value; });
+        document.querySelectorAll('[data-tank-netl]').forEach(el => { el.textContent = `${state.computed.netL}L`; });
+        if (typeof SJ.calcTankWeight === 'function') {
+          const wt = SJ.calcTankWeight();
+          document.querySelectorAll('[data-tank-wt]').forEach(el => { el.textContent = fmtKg(wt.totalKg); });
+        }
       }
       if (e.target.id === 'rngRoomTemp') {
         state.roomTemp = Number(e.target.value);
@@ -2218,10 +2224,21 @@
         const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
         set('txtRoomTemp', `${roomTempC()}°C`); set('txtHeatTemp', fmtTemp(state.computed.temp));
         set('heaterGrid', renderHeaterCardsHTML()); set('heatBox', renderHeatHTML());
+        if (SJ.renderCoolerCardsHTML) set('coolerGrid', SJ.renderCoolerCardsHTML());
         document.querySelectorAll('.room-chip').forEach(b => b.classList.toggle('active', Number(b.dataset.roomTemp) === roomTempC()));
       }
-      if (e.target.id === 'rngLightBright') { state.lightBrightness = Number(e.target.value); recalcAndRenderAll(false); const pb = document.querySelector('#tabContent .pb-card'); if (pb && SJ.renderPlantBalanceHTML) pb.outerHTML = SJ.renderPlantBalanceHTML(); }
-      if (e.target.id === 'rngCo2Bps') { state.co2Bps = Number(e.target.value); recalcAndRenderAll(false); const pb = document.querySelector('#tabContent .pb-card'); if (pb && SJ.renderPlantBalanceHTML) pb.outerHTML = SJ.renderPlantBalanceHTML(); }
+      if (e.target.id === 'rngLightBright') {
+        state.lightBrightness = Number(e.target.value);
+        recalcAndRenderAll(false);
+        const b = e.target.previousElementSibling?.querySelector?.('b'); if (b) b.textContent = `${state.lightBrightness}%`;
+        const pb = document.querySelector('#tabContent .pb-card'); if (pb && SJ.renderPlantBalanceHTML) pb.outerHTML = SJ.renderPlantBalanceHTML();
+      }
+      if (e.target.id === 'rngCo2Bps') {
+        state.co2Bps = Number(e.target.value);
+        recalcAndRenderAll(false);
+        const b = e.target.previousElementSibling?.querySelector?.('b'); if (b) b.textContent = `${state.co2Bps} bps`;
+        const pb = document.querySelector('#tabContent .pb-card'); if (pb && SJ.renderPlantBalanceHTML) pb.outerHTML = SJ.renderPlantBalanceHTML();
+      }
       // Search: only refresh the list so the input keeps focus (and Korean IME composition)
       if (e.target.id === 'inpLayoutSearch') { state.layoutSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
       if (e.target.id === 'inpFishSearch') { state.fishSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
@@ -2241,7 +2258,7 @@
       if (e.target.id === 'selInternalH') { state.filterPositions.internal_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       if (e.target.id === 'selSumpH') { state.filterPositions.sump_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) renderControlTab();
+      if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngWaterLevel', 'inpCustomW', 'inpCustomD', 'inpCustomH', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) renderControlTab();
     });
 
     const toggleTimeBar = (open) => {
@@ -2305,6 +2322,15 @@
     reportSheet.addEventListener('click', (e) => {
       if (e.target.closest('[data-report-close]')) reportSheet.hidden = true;
       if (e.target.closest('[data-ev-more]')) { state._evShow = (state._evShow || 30) + 50; renderEvents(); }
+      const zb = e.target.closest('[data-fish-zone]');
+      if (zb) {
+        const z = zb.dataset.fishZone || '';
+        state.fishZone = state.fishZone === z ? '' : z;
+        reportSheet.hidden = true;
+        if (document.body.classList.contains('tank-full')) fsOpen('fish');
+        else openShop('fish', 'fish');
+        return;
+      }
       const ra = e.target.closest('[data-report-act]');
       if (ra) {
         const act = ra.dataset.reportAct;
@@ -2319,7 +2345,7 @@
       }
     });
     document.getElementById('btnResetDay').addEventListener('click', () => {
-      const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events'];
+      const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'chemHistory'];
       const prev = JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k => [k, state[k]]))));
       // back to the day the tank was set up: plants to planting size (runner plantlets removed), animals young again, fresh water
       state.plantItems = state.plantItems.filter(it => !it.kid).map(it => Object.assign(it, { gr: 1, rd: 0 }));
@@ -2371,6 +2397,11 @@
     document.getElementById('btnTreat').addEventListener('click', () => {
       const S = state.fishSick || {}; const types = [...new Set(Object.values(S).map(x => x.t))];
       if (!types.length) return;
+      if ((state.treatUntil || 0) >= state.simDay) {
+        const rem = Math.max(1, Math.ceil(state.treatUntil - state.simDay));
+        showToast(L(`💊 이미 치료가 진행 중이에요 (앞으로 약 ${rem}일 남음 · 수질과 수온을 유지해 주세요)`, `💊 Treatment is already active (~${rem} d remaining — keep water clean & temp steady)`, `💊 すでに治療中です（残り約${rem}日・水質と水温を保ってください）`), 'ok');
+        return;
+      }
       const prev = { treatUntil: state.treatUntil };
       state.treatUntil = state.simDay + 7;
       addEvent('treat');
@@ -2415,10 +2446,16 @@
       const go = e.target.closest('[data-pv-go]');
       if (go) {
         const dest = go.dataset.pvGo;
-        document.getElementById('previewBar').hidden = true; state.previewDays = 0;
-        if (dest === 'light') { openShop('layout', 'gear'); state.gearStep = 'light'; renderControlTab(); }
-        else if (dest === 'co2') { openShop('layout', 'gear'); state.gearStep = 'co2'; renderControlTab(); }
-        else if (dest === 'tank') { openShop('layout', 'tank'); }
+        openCarePanel(null); state.previewDays = 0;
+        const inFs = document.body.classList.contains('tank-full');
+        if (dest === 'light' || dest === 'co2') {
+          state.gearStep = dest;
+          if (inFs) { fsOpen('gear'); renderControlTab(); }
+          else { openShop('layout', 'gear'); renderControlTab(); }
+        } else if (dest === 'tank') {
+          if (inFs) setTankFull(false);
+          openShop('layout', 'tank');
+        }
         updateAllDisplays();
         return;
       }
@@ -2502,6 +2539,8 @@
     });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !document.body.classList.contains('tank-full') || document.querySelector('#keysHintPop, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+      if (state._multi || state.selectedUid || state.selectedFishId || document.body.classList.contains('care-panel')) return;
+      e.stopImmediatePropagation();
       if (SJ.fsTab) fsClose(); else setTankFull(false);
     }, true);   // capture: decide before a popup's own Esc handler closes it
     document.getElementById('fsHud').addEventListener('click', (e) => {
@@ -2546,11 +2585,17 @@
     });
     document.getElementById('rngLightQuick').addEventListener('input', (e) => {
       state.lightBrightness = Number(e.target.value);
+      state._pvVer = (state._pvVer || 0) + 1;
       calculateEcosystem(); updateAllDisplays();
     });
     // remember whether the wiring guide is unfolded (toggle events don't bubble, so listen in the capture phase)
     document.getElementById('tabContent').addEventListener('toggle', (e) => { if (e.target.classList?.contains('wiring-fold')) state.wiringOpen = e.target.open; }, true);
-    document.getElementById('btnLightGear').addEventListener('click', () => { openCarePanel(null); openShop('layout', 'gear'); state.gearStep = 'light'; renderControlTab(); });
+    document.getElementById('btnLightGear').addEventListener('click', () => {
+      openCarePanel(null);
+      state.gearStep = 'light';
+      if (document.body.classList.contains('tank-full')) { fsOpen('gear'); renderControlTab(); }
+      else { openShop('layout', 'gear'); renderControlTab(); }
+    });
 
     document.getElementById('btnToggleGrid').addEventListener('click', (e) => {
       state.showGrid = !state.showGrid;
@@ -2675,7 +2720,7 @@
           FLOAT_DRIFT.delete(uid);
         }
         state.dragOffset = { dx: it.nx - pt.nx, dy: it.ny - pt.ny };
-      } else if (!e.touches && (state.zoom || 1) > 1.01) {
+      } else if ((!e.touches || e.touches.length === 1) && (state.zoom || 1) > 1.01) {
         const q = stageLocal(e);
         state._zoomPanDrag = { x: q.x, y: q.y, px: state.panX || 0, py: state.panY || 0 };
         canvas.style.cursor = 'grabbing';
@@ -2693,7 +2738,6 @@
         return;
       }
       if (state._tapCycle) { const q = getCanvasXY(e), t = state._tapCycle; t.moved = Math.max(t.moved, Math.hypot(q.x - t.x, q.y - t.y)); }
-      if (state._zoomPanDrag) { state._zoomPanDrag = null; canvas.style.cursor = ''; return; }
       if (state._fsPanDrag) {
         if (e.cancelable) e.preventDefault();
         const g = state._fsPanDrag, { x, y } = getCanvasXY(e);
@@ -2762,7 +2806,7 @@
         state._fsPanDrag = null;
         if (g.moved < 5) {   // a tap, not a drag: on an animal it shows who it is, elsewhere it puts the card away
           if (g.fid) { state.selectedUid = null; state.selectedFishId = g.fid; state.selectedFishKey = g.key; renderSelectionBar(); renderHomeStock(true); }
-          else if (state.selectedFishId) { state.selectedFishId = null; state.selectedFishKey = null; renderSelectionBar(); renderHomeStock(true); }
+          else if (state.selectedFishId || state.selectedUid) { state.selectedFishId = null; state.selectedFishKey = null; state.selectedUid = null; renderSelectionBar(); renderHomeStock(true); }
         } else if (state._fsPad && state._fsPad.fill) FS_PAN.hold = performance.now() + 6000;
         return;
       }
@@ -2866,8 +2910,10 @@
     }, { passive: true });
     canvas.addEventListener('touchmove', moveDrag, { passive: false });
     canvas.addEventListener('touchend', endDrag);
+    canvas.addEventListener('touchcancel', endDrag);
     canvas.addEventListener('touchend', () => { state._touchTs = Date.now(); });
     canvas.addEventListener('wheel', (e) => {
+      if (pinchOff()) return;
       e.preventDefault();
       // about the pointer: the spot under it stays put
       const W = canvas.offsetWidth, H = canvas.offsetHeight, q = stageLocal(e), z0 = state.zoom || 1, pn = stagePan(W, H), wx = (q.x - W / 2 - pn.x) / z0 + W / 2, wy = (q.y - H / 2 - pn.y) / z0 + H / 2;

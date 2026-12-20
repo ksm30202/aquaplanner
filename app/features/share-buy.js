@@ -110,10 +110,10 @@
     if (isPlainObj(o.wavePump)) {
       const wp = cleanObj(o.wavePump);
       state.wavePump = {
-        side: wp.side === 'left' ? 'left' : 'right',
-        ny: clampNum(wp.ny, 0.12, 0.85, 0.34),
-        power: clampNum(wp.power, 20, 100, 70),
-        mode: ['steady', 'pulse', 'random'].includes(wp.mode) ? wp.mode : 'steady'
+        side: wp.side === 'right' ? 'right' : 'left',
+        depth: clampNum(wp.depth ?? wp.ny, 0.1, 0.9, 0.35),
+        aim: clampNum(wp.aim, -30, 45, 10),
+        power: clampNum(wp.power, 20, 100, 70)
       };
     }
     if (o.lightSpots === null || (typeof o.lightSpots === 'number' && Number.isFinite(o.lightSpots))) {

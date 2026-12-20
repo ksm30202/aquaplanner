@@ -307,7 +307,7 @@
     const evapDisp = state.lang === 'en' ? `${hc.evapLPerDay} L (${(hc.evapLPerDay / 3.78541).toFixed(2)} gal)` : `${hc.evapLPerDay}L`;
     const evapLine = `<div class="item-spec">💧 ${L(`예상 일 증발량 약 ${evapDisp}/일${c.evapMult > 1.2 && hc.actualDrop > 0 ? ' (냉각팬 가동 중 — 맹물/정수 보충으로 경도 상승을 막아 주세요)' : ''}`, `Est. evaporation ≈ ${evapDisp}/day${c.evapMult > 1.2 && hc.actualDrop > 0 ? ' (cooling fan active — top off with RO/dechlorinated fresh water)' : ''}`, `予想蒸発量 約${evapDisp}/日${c.evapMult > 1.2 && hc.actualDrop > 0 ? '（冷却ファン稼働中・足し水で硬度上昇を防止）' : ''}`)}</div>`;
     const summerWarn = (hc.room >= 28 && hc.temp >= 27.5 && c.id === 'none' && !h.cooling)
-      ? `<div class="compat-reason warn" style="margin-top:6px;">☀️ ${L('여름 고수온 주의! 28°C 이상이면 새우·수초·토종어가 위험해집니다. 아래에서 냉각팬이나 냉각기를 선택해 보세요.', 'Summer heat warning! Above 28°C (82°F), shrimp, plants, and cool-water fish face stress. Pick a cooling fan or chiller below.', '夏の猛暑注意！28°C以上ではエビ・水草・日本淡水魚が弱ります。下の冷却ファン・クーラーをお試しください。')}</div>`
+      ? `<div class="compat-reason warn" style="margin-top:6px;">☀️ ${L('여름 고수온 주의! 28°C 이상이면 새우·수초·토종어가 위험해집니다. 위에서 냉각팬이나 냉각기를 선택해 보세요.', 'Summer heat warning! Above 28°C (82°F), shrimp, plants, and cool-water fish face stress. Pick a cooling fan or chiller above.', '夏の猛暑注意！28°C以上ではエビ・水草・日本淡水魚が弱ります。上の冷却ファン・クーラーをお試しください。')}</div>`
       : '';
     const note = `<div class="item-spec">※ ${L('유리 면적과 온도 차로 어림한 값이에요. 뚜껑 유무·외풍·밤낮 온도 차에 따라 ±30% 정도 달라질 수 있어요.', 'Estimated from glass area and the temperature gap. A lid, draughts and day/night swings can shift it by about ±30%.', 'ガラス面積と温度差からの目安です。フタの有無・すきま風・昼夜の温度差で±30%ほど変わります。')}</div>`;
     if (!h.watts) return `<div class="sub-calc heat-calc"><div class="sub-calc-head">${head}</div>
@@ -845,16 +845,6 @@
       });
     }
 
-    if (diagnostics.length === 0) {
-      diagnostics.push({
-        level: 'ok',
-        text: state.lang === 'en'
-          ? 'Balanced ecosystem! Temperature, pH, dissolved oxygen, flow, and tankmates are in good shape.'
-          : (state.lang === 'ja'
-            ? '生態バランス良好！水温・pH・溶存酸素・水流・混泳条件が安定しています。'
-            : '완벽한 생태 밸런스! 수온, pH, 용존산소, 여과 순환 및 생물 합사 조건이 안정적입니다.')
-      });
-    }
     // sickness
     {
       const S = state.fishSick || {}, keys = Object.keys(S);
@@ -874,6 +864,16 @@
         const ts = SJ.tankStress();
         if (ts.s >= 0.35) diagnostics.push({ level: 'warn', text: L(`😰 물고기 스트레스가 높아 병에 걸리기 쉬워요(${ts.why.join('·')}). 원인을 먼저 해결하세요.`, `😰 Fish are stressed and likely to fall sick (${ts.why.join(', ')}). Fix the cause first.`, `😰 魚のストレスが高く病気になりやすい状態です（${ts.why.join('・')}）。原因を先に解決してください。`) });
       }
+    }
+    if (diagnostics.length === 0) {
+      diagnostics.push({
+        level: 'ok',
+        text: state.lang === 'en'
+          ? 'Balanced ecosystem! Temperature, pH, dissolved oxygen, flow, and tankmates are in good shape.'
+          : (state.lang === 'ja'
+            ? '生態バランス良好！水温・pH・溶存酸素・水流・混泳条件が安定しています。'
+            : '완벽한 생태 밸런스! 수온, pH, 용존산소, 여과 순환 및 생물 합사 조건이 안정적입니다.')
+      });
     }
     // breeding: which pairs can breed now, and what is stopping the others
     if (state.breeding !== false) Object.entries(state.stockCounts).forEach(([sid, cnt]) => {
@@ -1653,7 +1653,7 @@
       <div class="section-block">
         <div class="section-label">
           <span>${isEn ? 'Tank Dimensions' : (isJa ? '水槽サイズ選択' : '어항 규격 선택')}</span>
-          <span>${isEn ? 'Net' : (isJa ? '実水量' : '실수량')} ${state.computed.netL}L</span>
+          <span>${isEn ? 'Net' : (isJa ? '実水量' : '실수량')} <b data-tank-netl="1">${state.computed.netL}L</b></span>
         </div>
         ${(() => {
           const cur = TANK_PRESETS.find(x => x.id === state.tankPresetId);
@@ -1686,10 +1686,11 @@
         ` : ''}
         <div class="section-label" style="font-size:11.5px;margin-top:10px;">
           <span>💧 ${L('수위 (물 채우는 높이 · 점프 방지 / 거북이항 조절)', 'Water level (jump guard / turtle tanks)', '水位（飛び出し防止・カメ水槽調整）')}</span>
-          <span id="txtWaterLevel">${Math.round((state.waterLevel ?? 1) * 100)}%</span>
+          <span id="txtWaterLevel" data-water-level-txt="1">${Math.round((state.waterLevel ?? 1) * 100)}%</span>
         </div>
-        <input id="rngWaterLevel" type="range" min="40" max="100" step="5" value="${Math.round((state.waterLevel ?? 1) * 100)}" aria-label="${L('수위', 'Water level', '水位')}">
-        ${typeof SJ.calcTankWeight === 'function' ? (() => { const wt = SJ.calcTankWeight(); return `<div class="shop-summary" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;"><span>⚖️ ${L('만수 시 예상 총 무게', 'Est. filled weight', '満水時の予想総重量')}: <b>${fmtKg(wt.totalKg)}</b></span><button type="button" class="btn btn-sm" data-tools-open="weight">${L('하중·받침대 확인 ›', 'Check load safety ›', '耐荷重チェック ›')}</button></div>`; })() : ''}
+        <input id="rngWaterLevel" data-water-level-input="1" type="range" min="40" max="100" step="5" value="${Math.round((state.waterLevel ?? 1) * 100)}" aria-label="${L('수위', 'Water level', '水位')}">
+        <div class="item-spec" style="margin-top:4px;">${L('물고기 수조는 보통 가득(100%), 거북이 수조는 육지를 물 위로 내고 탈출을 막으려고 60~75% 정도로 채워요.', 'Fish tanks are usually full; turtle tanks are often filled 60–75% so the land sits above water and turtles cannot climb out.', '魚の水槽は満水、カメの水槽は陸地を水上に出し脱走を防ぐため60〜75%程度。')}</div>
+        ${typeof SJ.calcTankWeight === 'function' ? (() => { const wt = SJ.calcTankWeight(); return `<div class="shop-summary" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;"><span>⚖️ ${L('만수 시 예상 총 무게', 'Est. filled weight', '満水時の予想総重量')}: <b data-tank-wt="1">${fmtKg(wt.totalKg)}</b></span><button type="button" class="btn btn-sm" data-tools-open="weight">${L('하중·받침대 확인 ›', 'Check load safety ›', '耐荷重チェック ›')}</button></div>`; })() : ''}
       </div>`;
   }
 
@@ -2067,6 +2068,8 @@
     fsLayout(); renderFsHud();
   }
   function fsClose() {
+    const wasCare = SJ.fsTab === 'care';
+    if (wasCare && typeof SJ.openCarePanel === 'function') SJ.openCarePanel(null);
     fsRestore(fsMovedSheet);
     SJ.fsTab = null;
     const sh = document.getElementById('fsSheet'); if (sh) sh.hidden = true;
@@ -2074,6 +2077,7 @@
     fsLayout(); renderFsHud();
   }
   function fsEnter() {
+    state._preFsView = state.view;
     const hud = document.getElementById('fsHud');
     hud.hidden = false;
     fsMove(document.getElementById('selBar'), hud, fsMovedHud);
@@ -2085,6 +2089,8 @@
     fsRestore(fsMovedHud);
     document.getElementById('fsHud').hidden = true;
     state._fsPad = null;
+    if (state._preFsView !== 'shop' && state.view === 'shop') goHome();
+    state._preFsView = null;
     requestAnimationFrame(SJ.placeSelDock);   // back in the floating card, placed for the normal layout
   }
 

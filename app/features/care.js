@@ -130,12 +130,15 @@
     const tag = tankLabel ? `${L('수조다', 'Sujoda', 'スジョダ')} · ${tankLabel}` : L('수조다', 'Sujoda', 'スジョダ');
     const uidScope = String(slotId || 'default').replace(/[^A-Za-z0-9_-]/g, '') || 'default';
     const tasksToExport = CARE_TASKS.filter((task, idx) => idx < 2 || (c && ((c.every && c.every[task.k]) || (Array.isArray(c.log) && c.log.some(e => e.k === task.k)))));
+    const icsEsc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
     for (const task of tasksToExport) {
       const st = careStatus(c, task);
-      const nextYmd = st.last ? careAddDays(st.last, st.every) : careAddDays(today, st.every);
+      const rawNext = st.last ? careAddDays(st.last, st.every) : careAddDays(today, st.every);
+      const nextYmd = rawNext < today ? today : rawNext;
       const dtStart = nextYmd.replace(/-/g, '') + 'T090000';
       const dtEnd = nextYmd.replace(/-/g, '') + 'T093000';
-      const title = `[${tag}] ${task.icon} ${task.name()}`;
+      const title = icsEsc(`[${tag}] ${task.icon} ${task.name()}`);
+      const desc = icsEsc(L('수조다 실제 어항 관리 수첩에서 생성된 반복 일정 (https://sujoda.kr)', 'Recurring schedule from Sujoda Care Notebook (https://sujoda.kr)', 'スジョダお世話ノートから作成された定期予定 (https://sujoda.kr)'));
       lines.push(
         'BEGIN:VEVENT',
         `UID:sujoda-${uidScope}-${task.k}-${nextYmd}@sujoda.kr`,
@@ -144,7 +147,7 @@
         `DTEND:${dtEnd}`,
         `RRULE:FREQ=DAILY;INTERVAL=${st.every}`,
         `SUMMARY:${title}`,
-        `DESCRIPTION:${L('수조다 실제 어항 관리 수첩에서 생성된 반복 일정 (https://sujoda.kr)', 'Recurring schedule from Sujoda Care Notebook (https://sujoda.kr)', 'スジョダお世話ノートから作成された定期予定 (https://sujoda.kr)')}`,
+        `DESCRIPTION:${desc}`,
         'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'END:VALARM',
         'END:VEVENT'
       );

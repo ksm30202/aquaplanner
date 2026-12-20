@@ -1,5 +1,5 @@
 // sw.js — Lightweight offline-ready Service Worker for Sujoda (sujoda.kr)
-const CACHE = 'sujoda-2026.12.02-r320';
+const CACHE = 'sujoda-2026.12.02-r321';
 const V = CACHE.slice(7);
 const SHELL = [
   '/', '/index.html', '/en/', '/en/index.html', '/ja/', '/ja/index.html',
