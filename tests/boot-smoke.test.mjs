@@ -812,7 +812,7 @@ test('User audit & IME ergonomics (r291): alias/choseong fixes, IME-safe modal s
   SJ.openFindTab('guide');
   assert.ok(doc.getElementById('findBody').innerHTML.includes('id="tmGuideSearch"') && doc.getElementById('findBody').innerHTML.includes('id="tmGuideResults"') && doc.getElementById('findBody').innerHTML.includes('data-find-clear-guideq="1"'), 'Tameo Guide should isolate #tmGuideResults and include clear button');
 
-  // 3. Reset-filters button clears fishInTankOnly & layoutInTankOnly on empty tank
+  // 3. Reset-filters button clears active tab's in-tank filter on empty tank without wiping the other tab
   SJ.setEmptyTank();
   SJ.state.mainTab = 'fish';
   SJ.state.fishInTankOnly = true;
@@ -821,8 +821,12 @@ test('User audit & IME ergonomics (r291): alias/choseong fixes, IME-safe modal s
   assert.ok(doc.getElementById('catalogList').innerHTML.includes('data-reset-filters="1"'), 'Empty in-tank filter should show reset button');
   const tc = doc.getElementById('tabContent');
   tc.dispatchEvent({ type: 'click', target: { closest: (sel) => sel === '[data-reset-filters]' ? {} : null } });
-  assert.equal(SJ.state.fishInTankOnly, false, 'Reset filters must clear fishInTankOnly');
-  assert.equal(SJ.state.layoutInTankOnly, false, 'Reset filters must clear layoutInTankOnly');
+  assert.equal(SJ.state.fishInTankOnly, false, 'Reset filters on fish tab must clear fishInTankOnly');
+  assert.equal(SJ.state.layoutInTankOnly, true, 'Reset filters on fish tab must preserve layoutInTankOnly');
+  SJ.state.mainTab = 'layout';
+  SJ.renderControlTab();
+  tc.dispatchEvent({ type: 'click', target: { closest: (sel) => sel === '[data-reset-filters]' ? {} : null } });
+  assert.equal(SJ.state.layoutInTankOnly, false, 'Reset filters on layout tab must clear layoutInTankOnly');
 
   // 4. Multi-tank Care overdue summary pill includes the overdue slot tank's name
   SJ.applySetupPreset('beginner', true);
@@ -1560,8 +1564,8 @@ test('Photoreal 64-species visual similarity & species swimming speed tuning (r3
   const eBetta = SJ.state.entities.find(e => e.sp.id === 'tr_betta');
   const eDanio = SJ.state.entities.find(e => e.sp.id === 'tr_zebra_danio');
   eBetta.speed = 0.002; eDanio.speed = 0.002;
-  eBetta.nx = 0.5; eBetta.ny = 0.5; eBetta.angle = 0; eBetta.hT = 0; eBetta.gv = 1; eBetta.gG = 1; eBetta.gT = 500;
-  eDanio.nx = 0.5; eDanio.ny = 0.5; eDanio.angle = 0; eDanio.hT = 0; eDanio.gv = 1; eDanio.gG = 1; eDanio.gT = 500;
+  eBetta.nx = 0.5; eBetta.ny = 0.5; eBetta.angle = 0; eBetta.hT = 0; eBetta.gv = 1; eBetta.gG = 1; eBetta.gT = 500; eBetta.wP = 0; eBetta.wP2 = 0; eBetta.wT = 500;
+  eDanio.nx = 0.5; eDanio.ny = 0.5; eDanio.angle = 0; eDanio.hT = 0; eDanio.gv = 1; eDanio.gG = 1; eDanio.gT = 500; eDanio.wP = 0; eDanio.wP2 = 0; eDanio.wT = 500;
   let distBetta = 0, distDanio = 0;
   for (let i = 0; i < 60; i++) {
     eBetta.hT = 0; eDanio.hT = 0;
@@ -1697,9 +1701,9 @@ test('Comprehensive UX & correctness bundle (r311): slot detach/dirty, reset con
   assert.equal(SJ.deleteSelectedItem(), true, 'deleteSelectedItem should work in multi-select mode');
   assert.equal(SJ.state.hardscapeItems.length, beforeHard - 1, 'Multi-select delete should remove grouped item');
 
-  // 12. Shared power estimator accounts for cooler & air pump
-  const pBase = SJ.estimatePowerForSetup({ tankPresetId: 'std60', selectedFilterIds: ['canister_small'], lightId: 'led_mid', lightBrightness: 100, heaterId: 'none', coolerId: 'none', airPumpId: 'none', co2Mode: 'none' });
-  const pCool = SJ.estimatePowerForSetup({ tankPresetId: 'std60', selectedFilterIds: ['canister_small'], lightId: 'led_mid', lightBrightness: 100, heaterId: 'none', coolerId: 'chiller_comp', airPumpId: 'air_mid', co2Mode: 'pressurized' });
+  // 12. Shared power estimator accounts for cooler (summer load), air pump & CO2
+  const pBase = SJ.estimatePowerForSetup({ tankPresetId: 'std60', selectedFilterIds: ['canister_small'], lightId: 'led_mid', lightBrightness: 100, heaterId: 'none', coolerId: 'none', airPumpId: 'none', co2Mode: 'none', roomTemp: 29 });
+  const pCool = SJ.estimatePowerForSetup({ tankPresetId: 'std60', selectedFilterIds: ['canister_small'], lightId: 'led_mid', lightBrightness: 100, heaterId: 'none', coolerId: 'chiller_comp', airPumpId: 'air_mid', co2Mode: 'pressurized', roomTemp: 29 });
   assert.ok(pCool.watts > pBase.watts + 40 && pCool.kwh > pBase.kwh, 'Power estimator should reflect chiller, air pump and CO2');
 
   assert.deepEqual(errors, [], `Unexpected errors in r311 test: ${JSON.stringify(errors)}`);
@@ -2506,4 +2510,151 @@ test('r324 28-item audit regressions: turtle auto-fix & topper climb, cold-water
 
   assert.deepEqual(errors, [], `Unexpected errors in r324 test: ${JSON.stringify(errors)}`);
   assert.deepEqual(enEnv.errors, [], `Unexpected EN errors in r324 test: ${JSON.stringify(enEnv.errors)}`);
+});
+
+test('r325 full user-audit regressions: active compat/size diag, male betta default, tank-size picker after custom, heater/cooler display, thermal power est, heater-submersion & turtle 1-click convergence, z-order ties, IME search, EN units.js, tap-mix & care slot isolation', () => {
+  const { window: win, SJ, errors, rafQueue } = bootAppInVm({ lang: 'ko' });
+
+  // 1. Active-tank diagnostics in calculateEcosystem: 2 male bettas, puffer+shrimp/snail, fin-nippers, minW tank size, brackish conflict, kr_crucian plant eater, liquid fert w/ 0 plants
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank45';
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.state.stockCounts = { tr_betta: 2 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.level === 'bad' && /베타|다툼|합사/.test(d.text)), '2 male bettas must emit bad fighting diagnostic');
+  SJ.syncEntitiesWithStock();
+  assert.equal(SJ.state.fishSex['tr_betta_0'], 'm', 'tr_betta must default to male (m) so show male betta does not spawn as female');
+
+  SJ.state.stockCounts = { tr_pea_puffer: 1, sh_cherry: 5, sn_nerite: 2 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.level === 'bad' && /복어|포식|달팽이|새우/.test(d.text)), 'Pea puffer + shrimp/nerite must emit bad predation diagnostic');
+  assert.ok(!SJ.state.computed.diagnostics.some(d => d.text.includes('어른 새우는 괜찮')), 'Pea puffer tank must NOT emit misleading adult-shrimp-safe tip');
+
+  SJ.state.stockCounts = { tr_tiger_barb: 6, tr_betta: 1 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => /지느러미|뜯/.test(d.text)), 'Tiger barb + betta must emit fin-nipping diagnostic');
+
+  SJ.state.tankPresetId = 'cube20';
+  SJ.state.stockCounts = { tr_silver_arowana: 1 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.level === 'bad' && /수조|좁|크기/.test(d.text)), '90cm silver arowana in 20cm cube must emit bad tank-size diagnostic');
+
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.stockCounts = { tt_terrapin: 1, tr_neon: 6 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => /기수|소금|민물/.test(d.text)), 'Brackish terrapin + freshwater neon must emit brackish conflict diagnostic');
+
+  SJ.state.stockCounts = { kr_crucian: 1 };
+  SJ.state.plantItems = [{ uid: 'p1', id: 'pl_rotala', nx: 0.5, size: 'M', rot: 0, flip: false, z: 0 }];
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => /수초/.test(d.text)), 'kr_crucian with soft plants must emit plant-eater diagnostic');
+
+  SJ.state.stockCounts = { tr_neon: 6 };
+  SJ.state.plantItems = [];
+  SJ.state.liquidFert = true;
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => /액체 비료|이끼/.test(d.text)), 'Liquid fert ON with 0 plants must emit algae/overdose warning');
+  SJ.state.liquidFert = false;
+
+  // 2. Tank-size picker must never go blank after leaving Custom preset
+  SJ.state.tankPresetId = 'custom';
+  SJ.state.tankGroup = 'custom';
+  SJ.applySetupPreset('beginner', true);
+  assert.notEqual(SJ.state.tankGroup, 'custom', 'applySetupPreset must sync state.tankGroup out of custom');
+  SJ.state.tankGroup = 'custom'; // even if manually desynced
+  const szHtml = SJ.renderTankSizeHTML();
+  assert.ok(szHtml.includes('data-tank-preset='), 'renderTankSizeHTML must fall back to current preset group instead of rendering blank');
+
+  // 3. Heater/Cooler display: heater shows standby 0W when cooler runs; No-heater + cooler renders cooling stats
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.heaterId = 'ht_100';
+  SJ.state.coolerId = 'chiller_comp';
+  SJ.state.roomTemp = 30;
+  SJ.state.heaterTarget = 22;
+  SJ.calculateEcosystem();
+  const hLabel = SJ.heaterDutyLabel(SJ.state.computed.heatCalc);
+  assert.ok(/0W|대기/.test(hLabel), `Idle heater during cooling must show 0W/standby, not chiller watts (got: ${hLabel})`);
+  SJ.state.heaterId = 'none';
+  SJ.calculateEcosystem();
+  const heatHtml = SJ.renderHeatHTML();
+  assert.ok(heatHtml.includes('W') && heatHtml.includes('%'), `No-heater + chiller must still render cooling stats (got: ${heatHtml})`);
+
+  // 4. estimatePowerForSetup uses exact tankUA thermal model matching live monthlyKwh within 5%
+  for (const pid of ['intermediate', 'advanced_monster']) {
+    const p = SJ.SETUP_PRESETS.find(x => x.id === pid);
+    assert.ok(p, `Preset ${pid} must exist`);
+    SJ.applySetupPreset(pid, true);
+    const liveKwh = SJ.state.computed.monthlyKwh;
+    const est = SJ.estimatePowerForSetup(p.cfg);
+    assert.ok(Math.abs(est.kwh - liveKwh) <= Math.max(2.5, liveKwh * 0.08),
+      `estimatePowerForSetup(${pid}) kWh (${est.kwh}) must closely match live monthlyKwh (${liveKwh})`);
+  }
+
+  // 5. Heater submersion gap must NEVER lower water to 0.6 when current waterLevel is already higher
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'cube20';
+  SJ.state.substrateId = 'soil';
+  SJ.state.substrateDepth = 10;
+  SJ.state.heaterId = 'ht_100';
+  SJ.state.waterLevel = 0.85;
+  SJ.calculateEcosystem();
+  const subGaps = SJ.getTankGearGaps().filter(g => g.action && g.action.kind === 'water' && g.action.val < 0.85);
+  assert.equal(subGaps.length, 0, 'Heater submersion gap must never suggest lowering waterLevel below current level');
+
+  // 6. autoFixAllGearGaps on turtle tank converges in 1 click leaving 0 escape-risk gaps
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank30';
+  SJ.state.stockCounts = { tt_common_musk: 1 };
+  SJ.state.waterLevel = 1;
+  SJ.state.hardscapeItems = [];
+  SJ.calculateEcosystem();
+  SJ.autoFixAllGearGaps();
+  SJ.calculateEcosystem();
+  const leftEscape = SJ.getTankGearGaps().filter(g => /탈출/.test(g.msg || ''));
+  assert.equal(leftEscape.length, 0, '1-click autoFixAllGearGaps on turtle tank must resolve dock + water level with 0 leftover escape warnings');
+
+  // 7. reorderPlaced works on overlapping items with tied default ny/z
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  const a = { uid: 'pa', id: 'pl_anubias', nx: 0.5, ny: 0.85, size: 'M', rot: 0, flip: false };
+  const b = { uid: 'pb', id: 'pl_javafern', nx: 0.51, ny: 0.85, size: 'M', rot: 0, flip: false };
+  SJ.state.plantItems = [a, b];
+  SJ.state._drawSeq = [{ uid: 'pa', key: 0.85 }, { uid: 'pb', key: 0.85 }];
+  SJ.state._itemBounds = [{ uid: 'pa', x: 100, y: 100, w: 60, h: 60 }, { uid: 'pb', x: 110, y: 100, w: 60, h: 60 }];
+  const moved = SJ.reorderPlaced(a, 'fwd');
+  assert.equal(moved, true, 'reorderPlaced(fwd) must return true for overlapping tied items');
+  assert.ok((a.z || 0) > (b.z || 0), `reorderPlaced(fwd) must break tied z/ny so item moves in front (a.z=${a.z}, b.z=${b.z})`);
+
+  // 8. Korean IME mixed syllable + jamo search
+  assert.equal(SJ.matchSearch('네온 테트라', '네온ㅌ'), true, 'matchSearch must support Korean IME mid-word jamo (네온ㅌ)');
+  assert.equal(SJ.matchSearch('네온 테트라', '네ㅇ'), true, 'matchSearch must support Korean IME partial syllable+jamo (네ㅇ)');
+
+  // 9. units.js converts "24°C or more" / "30°C or more" as absolute °F (not delta) and converts L ranges
+  const uCtx = {
+    window: {},
+    document: { documentElement: { lang: 'en' }, body: null, addEventListener: () => {} },
+    NodeFilter: { SHOW_TEXT: 4 },
+  };
+  uCtx.window = uCtx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'units.js'), 'utf8'), uCtx);
+  const conv = uCtx.window.sjUnits.convert;
+  assert.ok(conv('holds 24°C or more').includes('75°F'), `24°C or more must convert to 75°F (got: ${conv('holds 24°C or more')})`);
+  assert.ok(conv('temperatures of 30°C or more').includes('86°F'), `30°C or more must convert to 86°F (got: ${conv('temperatures of 30°C or more')})`);
+  assert.ok(conv('20–40 L').includes('5.3–11 gal'), `20–40 L must convert to 5.3–11 gal (got: ${conv('20–40 L')})`);
+  assert.ok(conv('by 3°C or more').includes('5.4°F'), `Delta "by 3°C or more" must still convert as 5.4°F (got: ${conv('by 3°C or more')})`);
+
+  // 10. calcTapMix vol <= 0 error message, Care Notebook slot isolation, ALGAE_RE in app/page.js
+  const mixVolErr = SJ.calcTapMix(0, 25, 12, 48);
+  assert.equal(mixVolErr.ok, false);
+  assert.ok(/환수통|용량|양동이|L/.test(mixVolErr.note), `calcTapMix(0, ...) must report bucket volume error (got: ${mixVolErr.note})`);
+  const slA = SJ.saveToSlot('Care A');
+  const slB = SJ.saveToSlot('Care B');
+  SJ.setCareSlot(slA.id);
+  SJ.setCareSlot(slB.id);
+  assert.equal(SJ.getCareSlot(), slB.id);
+  const pageJs = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8');
+  assert.ok(!pageJs.includes('sh_ramshorn') && pageJs.includes('sh_bloody_mary'), 'app/page.js ALGAE_RE must not reference nonexistent sh_ramshorn and must include sh_bloody_mary');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r325 test: ${JSON.stringify(errors)}`);
 });

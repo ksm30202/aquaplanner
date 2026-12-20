@@ -91,6 +91,21 @@
         if (choHay === null) choHay = toChoseong(haystack);
         if (choHay.includes(tok)) continue;
         if (tok.length >= 2 && SEARCH_ALIAS_ENTRIES.some(([, kCho, vals]) => (kCho === tok || kCho.startsWith(tok)) && vals.some(v => normHay.includes(v)))) continue;
+      } else if (/[ㄱ-ㅎ]/.test(tok)) {
+        // Mid-IME Korean typing (e.g. "네온ㅌ"): match completed syllables directly and trailing/mixed jamo by choseong
+        if (choHay === null) choHay = toChoseong(haystack);
+        let matched = false;
+        const n = normHay.length, m = tok.length;
+        for (let i = 0; i <= n - m; i++) {
+          let ok = true;
+          for (let j = 0; j < m; j++) {
+            const c = tok[j];
+            if (c >= 'ㄱ' && c <= 'ㅎ') { if (choHay[i + j] !== c) { ok = false; break; } }
+            else if (normHay[i + j] !== c) { ok = false; break; }
+          }
+          if (ok) { matched = true; break; }
+        }
+        if (matched) continue;
       }
       return false;
     }

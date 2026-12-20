@@ -145,15 +145,15 @@
         band?.classList.remove('collapsed');
         void src.offsetHeight;
       }
-      const prevZoom = state.zoom, prevPanX = state.panX, prevPanY = state.panY;
-      state.zoom = 1; state.panX = 0; state.panY = 0;
+      const prevZoom = state.zoom, prevPanX = state.panX, prevPanY = state.panY, prevWiring = state.wiringMode;
+      state.zoom = 1; state.panX = 0; state.panY = 0; state.wiringMode = 'off';
       state._cleanCapture = true;
       try { SJ.drawAquarium2DScene(); } catch (_) {}
       const snap = document.createElement('canvas');
       snap.width = src.width; snap.height = src.height;
       try { snap.getContext('2d').drawImage(src, 0, 0); } catch (_) {}
       state._cleanCapture = false;
-      state.zoom = prevZoom; state.panX = prevPanX; state.panY = prevPanY;
+      state.zoom = prevZoom; state.panX = prevPanX; state.panY = prevPanY; state.wiringMode = prevWiring;
       if (wasCollapsed) {
         state.tankCollapsed = true;
         band?.classList.add('collapsed');
@@ -276,7 +276,9 @@
     document.getElementById('txtShareTitle').textContent = L('🔗 공유받은 어항 세팅', '🔗 Shared aquarium setup', '🔗 共有された水槽設定');
     document.getElementById('shareBody').innerHTML = `<div class="share-sum">${shareSummary(o)}</div>
       <p class="share-note">${hasOwn
-        ? L('지금 화면의 어항이 이 세팅으로 바뀌며 자동 저장도 덮어써져요. 내 어항을 안전하게 남겨 두려면 "슬롯 백업 후 열기"를 눌러 주세요.', 'This will replace your current tank on screen and overwrite auto-save. Tap "Backup to slot & open" to keep your current tank safe.', '今の水槽はこの設定に置き換わり、自動保存も上書きされます。今の水槽を残すには「スロットに退避して開く」を押してください。')
+        ? (canBackup
+          ? L('지금 화면의 어항이 이 세팅으로 바뀌며 자동 저장도 덮어써져요. 내 어항을 안전하게 남겨 두려면 "슬롯 백업 후 열기"를 눌러 주세요.', 'This will replace your current tank on screen and overwrite auto-save. Tap "Backup to slot & open" to keep your current tank safe.', '今の水槽はこの設定に置き換わり、自動保存も上書きされます。今の水槽を残すには「スロットに退避して開く」を押してください。')
+          : L('지금 화면의 어항이 이 세팅으로 바뀌며 자동 저장도 덮어써져요. 슬롯(6/6)이 가득 찼지만, 연 직후 ↶ 되돌리기로 이전 어항으로 돌아올 수 있어요.', 'This replaces your current tank and auto-save. Your slots (6/6) are full, but you can still tap ↶ Undo right after opening.', '今の水槽と自動保存が置き換わります。スロット(6/6)が満杯ですが、開いた直後に↶元に戻すで戻せます。'))
         : L('공유받은 세팅으로 어항을 바로 열어요.', 'Open this shared aquarium setup right away.', '共有された設定ですぐに水槽を開きます。')}</p>`;
     document.getElementById('shareActions').innerHTML = `<button type="button" class="btn btn-sm" data-share-act="close">${L('내 세팅 유지', 'Keep mine', '自分の設定のまま')}</button>
       ${canBackup ? `<button type="button" class="btn btn-sm" data-share-act="import-backup">💾 ${L('슬롯 백업 후 열기', 'Backup to slot & open', 'スロットに退避して開く')}</button>` : ''}
@@ -531,7 +533,11 @@
     }
     if (state.lang === 'ja') {
       const a = Math.max(500, Math.round(lo * 0.11 / 500) * 500), b = Math.max(a + 500, Math.round(hi * 0.11 / 500) * 500);
-      return b >= 10000 ? `約${(a / 10000).toFixed(1)}〜${(b / 10000).toFixed(1)}万` : `約${a.toLocaleString()}〜${b.toLocaleString()}円`;
+      if (b >= 10000) {
+        const aM = Number((a / 10000).toFixed(1)), bM = Math.max(Number((aM + 0.1).toFixed(1)), Number((b / 10000).toFixed(1)));
+        return `約${aM.toFixed(1)}〜${bM.toFixed(1)}万`;
+      }
+      return `約${a.toLocaleString()}〜${b.toLocaleString()}円`;
     }
     if (hi >= 10000) {
       const a = Math.round(lo / 1000) / 10, b = Math.round(hi / 1000) / 10;
@@ -568,7 +574,11 @@
       }
       if (state.lang === 'ja') {
         const a = Math.max(500, Math.round(lo * 0.11 / 500) * 500), b = Math.max(a + 500, Math.round(hi * 0.11 / 500) * 500);
-        return b >= 10000 ? `約${(a / 10000).toFixed(1)}〜${(b / 10000).toFixed(1)}万円` : `約${a.toLocaleString()}〜${b.toLocaleString()}円`;
+        if (b >= 10000) {
+          const aM = Number((a / 10000).toFixed(1)), bM = Math.max(Number((aM + 0.1).toFixed(1)), Number((b / 10000).toFixed(1)));
+          return `約${aM.toFixed(1)}〜${bM.toFixed(1)}万円`;
+        }
+        return `約${a.toLocaleString()}〜${b.toLocaleString()}円`;
       }
       if (hi < 10000) return `약 ${Math.max(1, Math.round(lo / 1000))}~${Math.max(2, Math.round(hi / 1000))}천 원`;
       const a = Math.max(1, Math.round(lo / 10000)), b = Math.max(a + 1, Math.round(hi / 10000));
@@ -655,8 +665,8 @@
     document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
       <button type="button" class="btn btn-sm" data-slots-open="1">🐠 ${L('슬롯 저장', 'Save slot', 'スロット保存')}</button>
       <button type="button" class="btn btn-sm" data-share-open="1">🔗 ${L('공유', 'Share', '共有')}</button>
-      ${checked ? `<button type="button" class="btn btn-sm" data-list-act="copy-all">📋 ${L('전체 복사', 'Copy all', 'すべてコピー')}</button>` : ''}
-      <button type="button" class="btn btn-teal btn-sm" data-list-act="copy">📋 ${checked ? L(`남은 목록 복사 (${left})`, `Copy remaining (${left})`, `残りだけコピー (${left})`) : L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
+      ${checked ? `<button type="button" class="btn ${left === 0 ? 'btn-teal ' : ''}btn-sm" data-list-act="copy-all">📋 ${L('전체 복사', 'Copy all', 'すべてコピー')}</button>` : ''}
+      <button type="button" class="btn ${left > 0 ? 'btn-teal ' : ''}btn-sm" data-list-act="copy" ${checked && left === 0 ? 'disabled' : ''}>📋 ${checked ? L(`남은 목록 복사 (${left})`, `Copy remaining (${left})`, `残りだけコピー (${left})`) : L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
     const bl = m?.querySelector?.('.buy-list');
     if (bl && prevScroll > 0) bl.scrollTop = prevScroll;
     const fmt = (onlyUnchecked) => G.map(g => {
@@ -676,6 +686,7 @@
       if (!e.target.closest('[data-list-open]')) return;
       document.getElementById('tankInfoModal')?.classList.remove('open');
       document.getElementById('toolsModal')?.classList.remove('open');
+      SJ.updateAcclimPill?.();
       openListModal();
     });
     const m = document.getElementById('listModal');
@@ -690,7 +701,8 @@
       renderListModalBody();
       const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : key.replace(/["\\]/g, '\\$&');
       const next = m.querySelector(`[data-buy-chk="${esc}"]`)
-        || Array.from(m.querySelectorAll('[data-buy-chk]'))[Math.min(Math.max(0, prevIdx), Math.max(0, m.querySelectorAll('[data-buy-chk]').length - 1))];
+        || Array.from(m.querySelectorAll('[data-buy-chk]'))[Math.min(Math.max(0, prevIdx), Math.max(0, m.querySelectorAll('[data-buy-chk]').length - 1))]
+        || m.querySelector('[data-list-act="toggle-hide-owned"], [data-list-act="close"]');
       next?.focus?.();
     });
     m.addEventListener('click', async (e) => {
@@ -701,12 +713,14 @@
       else if (act === 'toggle-hide-owned') {
         _hideOwned = !_hideOwned;
         renderListModalBody();
+        m.querySelector('[data-list-act="toggle-hide-owned"]')?.focus?.();
       } else if (act === 'clear-owned') {
         const prevOwned = buyOwnedLoad();
         const prevHide = _hideOwned;
         _hideOwned = false;
         buyOwnedSave(new Set());
         renderListModalBody();
+        m.querySelector('[data-buy-chk], [data-list-act="close"]')?.focus?.();
         showToast(L('보유 체크를 모두 해제했어요', 'Cleared all checkmarks', 'チェックをすべて解除しました'), '', prevOwned.size ? {
           label: L('되돌리기', 'Undo', '元に戻す'),
           fn: () => {
@@ -783,6 +797,8 @@
       }
       else if (act === 'native') { try { await navigator.share({ title: L('수조다 어항 세팅', 'Sujoda aquarium setup', 'スジョダの水槽設定'), text: L('내 어항 세팅을 수조다에서 확인해 보세요', 'Have a look at my aquarium setup on Sujoda', 'スジョダで私の水槽設定を見てみてください'), url: m._url }); } catch (_) {} }
       else if (act === 'image') {
+        clearTimeout(_titleTimer);
+        refreshSharePreview();
         // a phone hands the picture to its share sheet (save to photos, send to an app); elsewhere it is downloaded
         let c = null; try { c = buildShareImage(m._imgOpts || {}); } catch (_) {}
         const blob = c ? await new Promise(res => { try { c.toBlob(res, 'image/png'); } catch (_) { res(null); } }) : null;

@@ -317,7 +317,7 @@
       if (!(cnt > 0)) return;
       const sp = SPECIES.find(s => s.id === sid); if (!sp) return;
       for (let i = 0; i < cnt; i++) { const f = fishSizeFrac(sp, state.fishAge?.[`${sid}_${i}`]); load += sp.bioLoad * Math.max(0.03, f * f) * wasteMult(sp); }
-      if (sp.shape === 'shrimp' || sp.shape === 'snail') pickers += cnt;
+      if ((sp.shape === 'shrimp' || sp.shape === 'snail') && sp.id !== 'sh_kr_mussel') pickers += cnt;
       const h = habitOf(sp);
       if (h === 'cory' || h === 'loach' || h === 'sifter' || h === 'burrower') stirrers += cnt;
     });
@@ -331,13 +331,19 @@
     return { rot, toFilter };
   }
 
-  // 🤖 auto care while time runs: food once a day, a 50% water change every 7th day
+  // 🤖 auto care while time runs: food once a day, a weekly water change (20% for shrimp-only, 50% otherwise; fishless cycling only changes when NO3 > 40 and before re-dosing NH3)
   function autoCareDay(batch = false) {
     if (!state.autoCare) return;
-    if (Object.values(state.stockCounts).some(n => n > 0)) {
+    const activeEntries = Object.entries(state.stockCounts).filter(([, n]) => n > 0);
+    const hasStock = activeEntries.length > 0;
+    const allShrimp = hasStock && activeEntries.every(([sid]) => { const sp = SPECIES.find(x => x.id === sid); return sp && sp.shape === 'shrimp'; });
+    if (state.simDay % 7 === 0) {
+      if (hasStock) { waterChangeCore(allShrimp ? 0.2 : 0.5); state._autoWc = (state._autoWc || 0) + 1; }
+      else if ((state.nitrate || 0) > 40) { waterChangeCore(0.5); state._autoWc = (state._autoWc || 0) + 1; }
+    }
+    if (hasStock) {
       if (!batch) addPellets();   // interactive steps drop visual pellets for fish to eat; multi-day fast-forwards model normal eaten meals without rotting leftover pellets
     } else if (state.cycleMaturity < 100) state.ammonia = Math.max(state.ammonia, 2);   // fishless cycle: keep the bacteria fed
-    if (state.simDay % 7 === 0) { waterChangeCore(); state._autoWc = (state._autoWc || 0) + 1; }
   }
   function doWaterChange(pct = 0.5) {
     const p = Math.max(0.1, Math.min(0.8, Number(pct) || 0.5));
@@ -440,10 +446,11 @@
     Object.entries(state.stockCounts).forEach(([sid, count]) => {
       let m = 0, f = 0;
       for (let i = 0; i < count; i++) { const x = state.fishSex[`${sid}_${i}`]; if (x === 'm') m++; else if (x === 'f') f++; }
+      const maleOnly = sid === 'tr_betta' || sid === 'tr_betta_plakat';
       for (let i = 0; i < count; i++) {
         const k = `${sid}_${i}`;
         if (state.fishSex[k]) continue;
-        const x = m < f ? 'm' : (f < m ? 'f' : (i % 2 ? 'm' : 'f'));   // keep each species close to 1:1
+        const x = maleOnly ? 'm' : (m < f ? 'm' : (f < m ? 'f' : (i % 2 ? 'm' : 'f')));   // keep each species close to 1:1 (except explicitly male betta entries)
         state.fishSex[k] = x; if (x === 'm') m++; else f++;
       }
     });
@@ -1095,7 +1102,7 @@
     const fadeOut = (min) => { ent.alpha = Math.max(min, ent.alpha - 0.02 * dt); };
 
     // Sunk food: bottom feeders come for it (lurkers only at night, ambushers ignore it)
-    const canFeed = !['ambush'].includes(h) && !(h === 'lurker' && env.lit);
+    const canFeed = !['ambush'].includes(h) && !(h === 'lurker' && env.lit) && ent.sp.id !== 'sh_kr_mussel';
     const pellet = canFeed && ent.mode !== 'gulp' && ent.mode !== 'breathe' ? nearestSunkPellet(ent, env, h === 'snail' ? 0.25 : 0.55) : null;
     if (pellet) {
       ent.mode = 'feed';
@@ -1110,7 +1117,7 @@
         ent.mode = 'pause';
         ent.timer = 0.5;
       }
-    } else if ((h === 'shrimp' || h === 'snail') && ent.mode !== 'gulp' && (ent.poop || (ent.poopLook = (ent.poopLook ?? 0) - dt) < 0 && (ent.poop = nearestPoop(ent, h === 'snail' ? 0.12 : 0.25)))) {
+    } else if ((h === 'shrimp' || (h === 'snail' && ent.sp.id !== 'sh_kr_mussel')) && ent.mode !== 'gulp' && (ent.poop || (ent.poopLook = (ent.poopLook ?? 0) - dt) < 0 && (ent.poop = nearestPoop(ent, h === 'snail' ? 0.12 : 0.25)))) {
       // picking over a fresh dropping
       const q = ent.poop;
       if (!state._poops.includes(q) || q.life <= 0) { ent.poop = null; ent.poopLook = 120; }

@@ -296,7 +296,10 @@
   }
   function heaterDutyLabel() {
     const hc = heatCalc();
-    return L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.avgW)}W`, `avg ${Math.round(hc.avgW)}W at ${fmtTemp(hc.room)} room temp`, `室温${hc.room}°Cで平均 ${Math.round(hc.avgW)}W`);
+    const hw = hc.heatAvgW ?? hc.avgW;
+    return hw > 0.1
+      ? L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hw)}W`, `avg ${Math.round(hw)}W at ${fmtTemp(hc.room)} room temp`, `室温${hc.room}°Cで平均 ${Math.round(hw)}W`)
+      : L(`실내 ${hc.room}°C 대기 중 (평균 0W)`, `standby at ${fmtTemp(hc.room)} (avg 0W)`, `室温${hc.room}°C待機中（平均0W）`);
   }
   function coolerHours(hc = heatCalc()) { return hc.coolWatts ? 24 * (hc.coolAvgW || 0) / hc.coolWatts : 0; }
   function coolerDutyLabel(hc = heatCalc()) {
@@ -317,19 +320,21 @@
       ? `<div class="compat-reason warn" style="margin-top:6px;">☀️ ${L('여름 고수온 주의! 28°C 이상이면 새우·수초·토종어가 위험해집니다. 위에서 냉각팬이나 냉각기를 선택해 보세요.', 'Summer heat warning! Above 28°C (82°F), shrimp, plants, and cool-water fish face stress. Pick a cooling fan or chiller above.', '夏の猛暑注意！28°C以上ではエビ・水草・日本淡水魚が弱ります。上の冷却ファン・クーラーをお試しください。')}</div>`
       : '';
     const note = `<div class="item-spec">※ ${L('유리 면적과 온도 차로 어림한 값이에요. 뚜껑 유무·외풍·밤낮 온도 차에 따라 ±30% 정도 달라질 수 있어요.', 'Estimated from glass area and the temperature gap. A lid, draughts and day/night swings can shift it by about ±30%.', 'ガラス面積と温度差からの目安です。フタの有無・すきま風・昼夜の温度差で±30%ほど変わります。')}</div>`;
-    if (!h.watts) return `<div class="sub-calc heat-calc"><div class="sub-calc-head">${head}</div>
+    if (!h.watts && !hc.coolWatts) return `<div class="sub-calc heat-calc"><div class="sub-calc-head">${head}</div>
       <div class="item-spec">${L('히터가 없으면 수온이 실내 온도를 거의 그대로 따라가요. 겨울밤에 방이 식으면 수온도 같이 내려가요.', 'Without a heater the water follows the room. When the room cools on winter nights, so does the tank.', 'ヒーターがないと水温はほぼ室温どおりになります。冬の夜に部屋が冷えると水温も下がります。')}</div>${evapLine}${summerWarn}</div>`;
     const idle = hc.need <= 0 && hc.actualDrop <= 0;
     const idleTxt = h.cooling
       ? L('실내가 설정 온도보다 서늘해서 냉각 장비가 쉬어요. 수온은 실내 온도를 따라가요.', 'The room is cooler than the setting, so the chiller rests and the water follows the room.', '室温が設定より低いので冷却機器は休み、水温は室温どおりになります。')
-      : L('실내가 설정 온도보다 따뜻해서 히터가 쉬어요. 수온은 실내 온도까지 올라가요.', 'The room is warmer than the setting, so the heater rests and the water rises to room temperature.', '室温が設定より高いのでヒーターは休み、水温は室温まで上がります。');
+      : (!h.watts
+        ? L('실내가 설정 기준보다 서늘해서 냉각 장비가 대기 중이에요.', 'The room is cool enough that the cooler is on standby.', '室温が十分低いため冷却機器は待機中です。')
+        : L('실내가 설정 온도보다 따뜻해서 히터가 쉬어요. 수온은 실내 온도까지 올라가요.', 'The room is warmer than the setting, so the heater rests and the water rises to room temperature.', '室温が設定より高いのでヒーターは休み、水温は室温まで上がります。'));
     const c6 = coolAfter(6, hc);
     const coolOnly = !h.cooling && hc.coolAvgW > 0.1 && (hc.heatAvgW || 0) <= 0.1;
-    const dispDuty = coolOnly && hc.coolWatts ? Math.min(1, hc.coolAvgW / hc.coolWatts) : hc.duty;
-    const isCoolMode = h.cooling || coolOnly;
+    const dispDuty = (coolOnly || !h.watts) && hc.coolWatts ? Math.min(1, hc.coolAvgW / hc.coolWatts) : hc.duty;
+    const isCoolMode = h.cooling || coolOnly || (!h.watts && hc.coolWatts > 0);
     return `<div class="sub-calc heat-calc"><div class="sub-calc-head">${head}</div>
       <div class="sub-calc-grid">
-        <div><span>${h.cooling ? L('권장 냉각 용량', 'Suggested chiller size', '推奨クーラー容量') : L('권장 히터 용량', 'Suggested heater size', '推奨ヒーター容量')}</span><b>${hc.watts}W</b></div>
+        <div><span>${isCoolMode ? L('냉각 장비 용량', 'Cooler rating', '冷却機器容量') : L('권장 히터 용량', 'Suggested heater size', '推奨ヒーター容量')}</span><b>${isCoolMode && !h.cooling ? hc.coolWatts : hc.watts}W</b></div>
         <div><span>${L('평균 소비전력', 'Average draw', '平均消費電力')}</span><b>${Math.round(hc.avgW)}W · ${L('가동률', 'duty', '稼働率')} ${Math.round(dispDuty * 100)}%</b></div>
         <div><span>${isCoolMode ? L('냉각 월 전기세', 'Cooling per month', '冷却の月額電気代') : L('온도제어 월 전기세', 'Temp control / mo', '温度管理の月額電気代')}</span><b>${L('약 ', '≈ ', '約')}${won(hc.avgW * 24 * 30 / 1000 * RATE)}</b></div>
         <div><span>${isCoolMode ? L('냉각이 멈추면 6시간 뒤', '6 h after cooling stops', '冷却停止の6時間後') : L('히터가 꺼지면 6시간 뒤', '6 h after the heater stops', 'ヒーター停止の6時間後')}</span><b>${L('약 ', '≈ ', '約')}${fmtTemp(Number(c6.toFixed(1)))}</b></div>
@@ -411,7 +416,25 @@
     }
     el.classList.add('show');
     clearTimeout(el._timer);
-    el._timer = setTimeout(() => el.classList.remove('show'), action ? 5000 : (tone === 'warn' || tone === 'bad' ? 3400 : 2200));
+    const dur = action ? 5000 : (tone === 'warn' || tone === 'bad' ? 3400 : 2200);
+    el._remMs = dur;
+    el._startedAt = Date.now();
+    const startTimer = (ms) => {
+      clearTimeout(el._timer);
+      el._startedAt = Date.now();
+      el._remMs = Math.max(400, ms);
+      el._timer = setTimeout(() => el.classList.remove('show'), el._remMs);
+    };
+    if (!el._pauseBound && typeof el.addEventListener === 'function') {
+      el._pauseBound = true;
+      const pause = () => { if (!el.classList.contains('show')) return; clearTimeout(el._timer); el._remMs = Math.max(800, (el._remMs || 2000) - (Date.now() - (el._startedAt || Date.now()))); };
+      const resume = () => { if (!el.classList.contains('show')) return; startTimer(el._remMs || 1500); };
+      el.addEventListener('mouseenter', pause);
+      el.addEventListener('focusin', pause);
+      el.addEventListener('mouseleave', resume);
+      el.addEventListener('focusout', resume);
+    }
+    startTimer(dur);
   }
 
   // Feedback after adding/removing layout pieces or livestock
@@ -487,9 +510,11 @@
     let totalFlowLph = 0;
     let bioCapacity = 0;
     let filterWatts = 0;
+    const activeFilters = [];
     state.selectedFilterIds.forEach(fid => {
       const f = FILTERS.find(x => x.id === fid);
       if (f) {
+        activeFilters.push(f);
         totalFlowLph += f.lph;
         bioCapacity += f.bio;
         filterWatts += f.watts;
@@ -518,7 +543,8 @@
       }
     });
     const pump = getAirPump();
-    const co2Eff = pump.ratedL ? 0.6 : 1;   // bubbles off-gas part of the injected CO₂
+    const hasSpongeFilter = activeFilters.some(f => f.type === 'sponge');
+    const co2Eff = pump.ratedL ? 0.6 : (hasSpongeFilter ? 0.8 : 1);   // bubbles off-gas part of the injected CO₂
     if (state.co2Mode === 'diy') ph -= 0.25 * (state.co2Bps / 1.5) * co2Eff;
     if (state.co2Mode === 'pressurized') ph -= 0.45 * (state.co2Bps / 1.5) * co2Eff;
     ph = Number(Math.max(5.2, Math.min(8.6, ph)).toFixed(2));
@@ -574,14 +600,15 @@
     const tempO2Offset = (25 - temp) * 0.12;
     const fishO2Consume = totalBioLoad * 0.045;
 
+    const spongeAeration = hasSpongeFilter ? 0.8 : 0;
     const dissolvedO2 = Number(
-      Math.max(2.0, Math.min(10.8, 6.4 + surfaceAgitation + aerationO2Of(pump, netL) + plantO2 + tempO2Offset - co2O2Penalty * co2Eff - fishO2Consume)).toFixed(1)
+      Math.max(2.0, Math.min(10.8, 6.4 + surfaceAgitation + Math.max(aerationO2Of(pump, netL), spongeAeration) + plantO2 + tempO2Offset - co2O2Penalty * co2Eff - fishO2Consume)).toFixed(1)
     );
     state.dissolvedO2 = dissolvedO2;
 
     const lightEffectiveWatts = isLightActuallyOn ? (light.watts * (state.lightBrightness / 100)) : 0;
     const co2Watts = state.co2Mode === 'pressurized' ? 3 : 0;
-    const totalWatts = Math.round(filterWatts + pump.watts + waveWatts + heat.avgW + lightEffectiveWatts + co2Watts + (isBaskLampOn ? baskW : 0));
+    const totalWatts = Math.round(filterWatts + pump.watts + waveWatts + heat.avgW + lightEffectiveWatts + (isLightActuallyOn ? co2Watts : 0) + (isBaskLampOn ? baskW : 0));
     const monthlyKwh = (((filterWatts + pump.watts + waveWatts) * 24 + heat.avgW * 24 + light.watts * (state.lightBrightness / 100) * 8 + co2Watts * 8 + baskW * 10) * 30) / 1000;
     const monthlyCostWon = Math.round(monthlyKwh * 155);
 
@@ -696,7 +723,8 @@
               : `${spName}: 적정 pH(${sp.ph[0]}~${sp.ph[1]}) 범위와 차이가 있습니다 (현재 pH ${ph}).`)
         });
       }
-      if (sp.flowPref === 'low' && circTurnover > 9.5) {
+      const onlySponge = activeFilters.length > 0 && activeFilters.every(f => f.type === 'sponge') && !waveLph;
+      if (sp.flowPref === 'low' && circTurnover > (onlySponge ? 28 : 9.5)) {
         const waveNote = waveLph > 0 ? L(' (수류모터 포함)', ' (incl. wave pump)', '（水流ポンプ込み）') : '';
         diagnostics.push({
           level: 'warn',
@@ -707,7 +735,59 @@
               : `${spName}: 수류가 너무 강합니다(회전율 ${circTurnover.toFixed(1)}x/h${waveNote}). 출수구 방향이나 수류모터를 조절하세요.`)
         });
       }
+      const recW = FISH_MIN_W[sp.id], minW = Math.round(sp.sizeCm * (isTurtleSp(sp) ? 4 : 3.5));
+      if (recW && dims.w < recW * 0.65) {
+        diagnostics.push({
+          level: dims.w < recW * 0.45 ? 'bad' : 'warn',
+          text: L(`📏 ${spName}: 수조가 너무 작습니다 (현재 가로 ${dims.w}cm · 권장 ${recW}cm 이상).`, `📏 ${spName}: Tank is too small (${dims.w}cm wide · ${recW}cm+ recommended).`, `📏 ${spName}：水槽が小さすぎます（現在幅${dims.w}cm・推奨${recW}cm以上）。`)
+        });
+      } else if (!recW && dims.w < minW) {
+        diagnostics.push({
+          level: dims.w < minW * 0.7 ? 'bad' : 'warn',
+          text: L(`📏 ${spName}: 수조가 작습니다 (현재 가로 ${dims.w}cm · 최소 ${minW}cm 이상 권장).`, `📏 ${spName}: Tank is too small (${dims.w}cm wide · ${minW}cm+ recommended).`, `📏 ${spName}：水槽が小さいです（現在幅${dims.w}cm・幅${minW}cm以上推奨）。`)
+        });
+      }
     });
+    // Active-tank pairwise compatibility hazards (mirroring checkSpeciesCompat so active tanks never go silent)
+    {
+      const activeList = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([sid, n]) => ({ sp: SPECIES.find(x => x.id === sid), n })).filter(o => o.sp);
+      const joinNames = (arr) => arr.slice(0, 3).map(o => loc(o.sp.name).split(' (')[0]).join('·');
+      const maleBettas = activeList.filter(o => o.sp.id === 'tr_betta' || o.sp.id === 'tr_betta_plakat');
+      const maleBettaSum = maleBettas.reduce((a, o) => a + o.n, 0);
+      if (maleBettaSum >= 2) {
+        diagnostics.push({ level: 'bad', text: L('⚔️ 수컷 베타 합사 위험: 수컷 베타끼리는 심하게 싸워 다치거나 죽을 수 있어요 (1수조 1마리만).', '⚔️ Male Betta conflict: Male bettas fight fiercely — keep only one per tank.', '⚔️ オスのベタ混泳危険：オス同士は激しく争います（1水槽1匹まで）。') });
+      }
+      const hasPuffer = activeList.some(o => o.sp.shape === 'puffer');
+      const hasShrimpOrSnail = activeList.some(o => o.sp.shape === 'shrimp' || o.sp.shape === 'snail');
+      if (hasPuffer && hasShrimpOrSnail) {
+        diagnostics.push({ level: 'bad', text: L('🐡 복어 포식 위험: 복어류는 새우와 달팽이를 껍질째 잡아먹습니다.', '🐡 Puffer predation: Puffers eat shrimp and snails.', '🐡 フグ捕食注意：フグ類はエビや貝を食べます。') });
+      }
+      const SNAIL_EATERS = new Set(['tr_clown_loach', 'tr_yoyo', 'tr_zebra_loach', 'tr_dwarf_chain_loach']);
+      if (activeList.some(o => SNAIL_EATERS.has(o.sp.id)) && activeList.some(o => o.sp.shape === 'snail')) {
+        diagnostics.push({ level: 'warn', text: L('🐌 로치 달팽이 포식 주의: 보티아 로치류는 달팽이를 잡아먹을 수 있습니다.', '🐌 Loach vs snails: Botia loaches actively hunt snails.', '🐌 ローチの貝食害注意：ボーシャ系ローチは貝を食べます。') });
+      }
+      const isFinNipperD = (s) => ['tr_tiger_barb', 'tr_serpae', 'tr_black_skirt'].includes(s.id) || s.shape === 'puffer';
+      const isLongFinD = (s) => ['betta', 'angel', 'gourami', 'discus'].includes(s.shape) || s.id === 'tr_goldfish' || (s.shape === 'guppy' && s.id !== 'kr_medaka' && s.id !== 'tr_endlers_guppy');
+      const nippers = activeList.filter(o => isFinNipperD(o.sp)), longFins = activeList.filter(o => isLongFinD(o.sp));
+      if (nippers.length && longFins.length) {
+        diagnostics.push({ level: 'warn', text: L(`✂️ 지느러미 뜯기 주의: ${joinNames(nippers)}가 ${joinNames(longFins)}의 긴 지느러미를 뜯을 수 있습니다.`, `✂️ Fin-nipping risk: ${joinNames(nippers)} may nip ${joinNames(longFins)}'s long fins.`, `✂️ ヒレかじり注意：${joinNames(nippers)}が${joinNames(longFins)}のヒレをかじる恐れ。`) });
+      }
+      const isBettaRivalD = (s) => (s.shape === 'guppy' && s.id !== 'kr_medaka' && s.id !== 'wn_jp_medaka_youkihi') || s.shape === 'gourami' || s.shape === 'angel';
+      const bettaRivals = activeList.filter(o => isBettaRivalD(o.sp));
+      if (maleBettaSum >= 1 && bettaRivals.length) {
+        diagnostics.push({ level: 'warn', text: L(`⚔️ 베타 공격 주의: 수컷 베타가 화려한 ${joinNames(bettaRivals)}을(를) 경쟁자로 여겨 공격할 수 있습니다.`, `⚔️ Betta aggression: Male betta may attack showy ${joinNames(bettaRivals)} as rivals.`, `⚔️ ベタ攻撃注意：オスのベタが派手な${joinNames(bettaRivals)}を攻撃する恐れ。`) });
+      }
+      if ((state.stockCounts.tr_redtail_shark || 0) >= 2) {
+        diagnostics.push({ level: 'bad', text: L('⚔️ 레드테일 블랙샤크 영역 다툼: 동종끼리 심하게 싸워 1마리만 길러야 합니다.', '⚔️ Red-tailed Black Shark conflict: Keep only one — conspecifics fight fiercely.', '⚔️ レッドテールブラックシャーク縄張り争い：1匹のみ飼育してください。') });
+      }
+      if (activeList.some(o => o.sp.shape === 'crayfish') && activeList.some(o => o.sp.shape === 'shrimp' || isBottomDwellerSp(o.sp))) {
+        diagnostics.push({ level: 'warn', text: L('🦞 가재 포식 주의: 가재가 새우나 저층어를 집게로 잡을 수 있습니다.', '🦞 Crayfish hazard: Crayfish may pinch or catch shrimp and bottom dwellers.', '🦞 ザリガニ注意：エビや底層魚をハサミで捕まえる恐れ。') });
+      }
+      const brackishList = activeList.filter(o => o.sp.brackish);
+      if (brackishList.length && (activeList.some(o => !o.sp.brackish) || state.plantItems.length > 0)) {
+        diagnostics.push({ level: 'warn', text: L(`🧂 기수·담수 충돌: ${joinNames(brackishList)}은(는) 기수(약간 짠물)를 선호해 일반 담수 생물·수초와 수질이 맞지 않습니다.`, `🧂 Brackish mismatch: ${joinNames(brackishList)} prefers brackish water, conflicting with freshwater tankmates/plants.`, `🧂 汽水・淡水の不一致：${joinNames(brackishList)}は汽水を好むため淡水生体・水草と合いません。`) });
+      }
+    }
     // summer: without a chiller the water follows the room; Korean rooms reach ~29°C without air conditioning
     if (!getHeater().cooling && getCooler().id === 'none' && roomTempC() < 27) {
       const cold = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)).filter(sp => sp && sp.temp[1] <= 23 && sp.cat !== 'turtle');   // true cold-water animals (stream minnows, torrent catfish, axolotl)
@@ -752,7 +832,7 @@
 
     // Real-world aquarist check: plant-eaters / uprooters vs soft plants
     {
-      const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
+      const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'kr_crucian', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
       const eaters = Object.entries(state.stockCounts).filter(([sid, n]) => n > 0 && (PLANT_EATERS.has(sid) || SPECIES.find(s => s.id === sid)?.shape === 'crayfish')).map(([sid]) => loc(SPECIES.find(s => s.id === sid)?.name).split(' (')[0].split('（')[0]);
       const softPlants = state.plantItems.filter(it => !ATTACHED_PLANTS.has(it.id) && (PLANTS.find(p => p.id === it.id)?.zone !== 'fl'));
       if (eaters.length && softPlants.length) {
@@ -775,7 +855,7 @@
         const sp = SPECIES.find(s => s.id === sid);
         return sp && sp.cat !== 'shrimp' && !GENTLE_WITH_FRY.has(sid) && sp.sizeCm >= 3.0;
       });
-      if (hasDwarfShrimp && shrimpletHunters.length && !hasPredator) {
+      if (hasDwarfShrimp && shrimpletHunters.length && !hasPredator && !Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(s => s.id === sid)?.shape === 'puffer')) {
         const hasMossCover = state.plantItems.some(it => ['pl_moss', 'pl_christmas_moss', 'pl_weeping_moss', 'pl_fissidens', 'pl_flame_moss', 'pl_pellia', 'pl_subwassertang', 'pl_riccia', 'pl_pearlweed'].includes(it.id))
           || state.hardscapeItems.some(it => it.id === 'dc_shrimp_tube' || it.id === 'dw_cholla');
         diagnostics.push({
@@ -821,10 +901,19 @@
       });
     }
 
-    if (pump.ratedL && state.co2Mode !== 'none') {
+    if (plantCount === 0 && state.liquidFert) {
       diagnostics.push({
         level: 'warn',
-        text: L('기포기가 CO₂를 날려 이탄 효율이 떨어집니다. 소등 시간에만 기포기를 켜세요.', 'The air pump strips CO₂ — run it only while the lights are off.', 'エアポンプがCO₂を飛ばしています。消灯中のみ稼働させてください。')
+        text: L('🧪 수초 없이 액비를 투여 중입니다 — 수초가 없으면 양분이 고스란히 이끼 먹이가 되니 액비를 꺼 주세요.', '🧪 Liquid fertilizer is ON with no plants — excess nutrients will only feed algae. Turn fertilizer off.', '🧪 水草なしで液肥がオンです — 余分な栄養がコケの原因になるためオフにしてください。')
+      });
+    }
+
+    if ((pump.ratedL || hasSpongeFilter) && state.co2Mode !== 'none') {
+      diagnostics.push({
+        level: pump.ratedL ? 'warn' : 'info',
+        text: pump.ratedL
+          ? L('기포기가 CO₂를 날려 이탄 효율이 떨어집니다. 소등 시간에만 기포기를 켜세요.', 'The air pump strips CO₂ — run it only while the lights are off.', 'エアポンプがCO₂を飛ばしています。消灯中のみ稼働させてください。')
+          : L('스펀지 여과기의 기포가 CO₂ 일부를 날릴 수 있습니다. 고광량 수초항은 외부·걸이식 여과기가 유리해요.', 'Sponge filter bubbles off-gas some CO₂ — canister or HOB filters hold CO₂ better in planted tanks.', 'スポンジフィルターの気泡でCO₂が一部逃げます。水草水槽は外部・外掛け式が有利です。')
       });
     }
 
@@ -951,7 +1040,7 @@
   const isPredatorSp = (s) => (s.diet === 'carnivore' && s.sizeCm >= 10) || s.cat === 'axolotl' || s.cat === 'turtle';
   const isPreySp = (s) => s.sizeCm <= 4.5 && s.shape !== 'snail';
   const isFishSp = (s) => s.cat !== 'axolotl' && s.cat !== 'turtle' && !['shrimp', 'crayfish', 'snail'].includes(s.shape);
-  const isBottomDwellerSp = (s) => ['cory', 'loach', 'eel', 'goby', 'sleeper', 'weatherloach', 'gudgeon'].includes(s.shape);
+  const isBottomDwellerSp = (s) => ['cory', 'loach', 'eel', 'goby', 'sleeper', 'weatherloach', 'gudgeon', 'stingray'].includes(s.shape);
   const isSoftWaterShrimp = (s) => s.id === 'sh_crs' || s.id === 'sh_blue_bolt';
 
   function getOtherStock(excludeId) {
@@ -1051,6 +1140,13 @@
       const n = others.filter(o => isFinNipper(o.sp));
       if (n.length) add('warn', L(`${joinNames(n)}가 지느러미를 뜯을 수 있음`, `${joinNames(n)} may nip its fins`, `${joinNames(n)}にヒレをかじられる恐れ`));
     }
+    const SNAIL_EATERS_C = new Set(['tr_clown_loach', 'tr_yoyo', 'tr_zebra_loach', 'tr_dwarf_chain_loach']);
+    if (SNAIL_EATERS_C.has(sp.id) && others.some(o => o.sp.shape === 'snail')) {
+      add('warn', L('달팽이를 잡아먹는 습성이 있음', 'Hunts and eats snails', '貝を食べる習性があります'));
+    }
+    if (sp.shape === 'snail' && others.some(o => SNAIL_EATERS_C.has(o.sp.id))) {
+      add('warn', L('보티아 로치류에게 잡아먹힐 수 있음', 'May be eaten by Botia loaches', 'ローチ類に食べられる恐れ'));
+    }
     if (sp.shape === 'puffer' && others.some(o => ['shrimp', 'snail'].includes(o.sp.shape))) {
       add('bad', L('새우·달팽이를 잡아먹음', 'Eats shrimp & snails', 'エビ・貝を食べる'));
     }
@@ -1078,16 +1174,21 @@
     // shrimp are food to most fish that can fit one in their mouth: bigger fish and meat-eaters (plant-eaters, corydoras and kuhli loaches leave them alone)
     const eatsShrimp = (s) => isFishSp(s) && s.shape !== 'puffer' && s.shape !== 'cory' && s.id !== 'tr_kuhli' && s.diet !== 'herbivore' && (s.sizeCm > 5.5 || s.diet === 'carnivore');
     const shrimpCovered = (f, sh) => isPredatorSp(f) && isPreySp(sh) && f.sizeCm >= sh.sizeCm * 2.5;   // already reported above as 'may eat'
+    const isLargeSafeShrimp = (f, sh) => sh.sizeCm >= 4 && f.sizeCm < sh.sizeCm * 2.5 && f.diet !== 'carnivore';
+    const NO_FW_SHRIMPLETS = new Set(['sh_amano', 'sh_pinocchio']);
     if (sp.shape === 'shrimp') {
-      const ft = others.filter(o => eatsShrimp(o.sp) && !shrimpCovered(o.sp, sp));
-      if (ft.length) add('warn', L(`${joinNames(ft)}에게 잡아먹힐 수 있음 (특히 어린 새우) — 모스·은신처를 넉넉히`, `${joinNames(ft)} may eat it (the young above all) — give plenty of moss and cover`, `${joinNames(ft)}に食べられる恐れ（特に稚エビ）— モスや隠れ家をたっぷり`));
+      const ft = others.filter(o => eatsShrimp(o.sp) && !shrimpCovered(o.sp, sp) && !isLargeSafeShrimp(o.sp, sp));
+      if (ft.length) add('warn', NO_FW_SHRIMPLETS.has(sp.id)
+        ? L(`${joinNames(ft)}에게 공격받거나 잡아먹힐 수 있음 — 은신처를 넉넉히`, `${joinNames(ft)} may attack or eat it — provide plenty of cover`, `${joinNames(ft)}に襲われる恐れ — 隠れ家をたっぷり`)
+        : L(`${joinNames(ft)}에게 잡아먹힐 수 있음 (특히 어린 새우) — 모스·은신처를 넉넉히`, `${joinNames(ft)} may eat it (the young above all) — give plenty of moss and cover`, `${joinNames(ft)}に食べられる恐れ（特に稚エビ）— モスや隠れ家をたっぷり`));
     }
     if (eatsShrimp(sp)) {
-      const sh = others.filter(o => o.sp.shape === 'shrimp' && !shrimpCovered(sp, o.sp));
+      const sh = others.filter(o => o.sp.shape === 'shrimp' && !shrimpCovered(sp, o.sp) && !isLargeSafeShrimp(sp, o.sp));
       if (sh.length) add('warn', L(`${joinNames(sh)}을(를) 잡아먹을 수 있음 (특히 어린 새우)`, `May eat ${joinNames(sh)} (the young above all)`, `${joinNames(sh)}を食べる恐れ（特に稚エビ）`));
     }
 
-    if (sp.flowPref === 'low' && (c.circTurnover ?? c.turnover) > 9.5) {
+    const onlySpongeC = state.selectedFilterIds.length > 0 && state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge') && !(c.waveLph > 0);
+    if (sp.flowPref === 'low' && (c.circTurnover ?? c.turnover) > (onlySpongeC ? 28 : 9.5)) {
       add('warn', L(`약한 수류 선호 · 현재 수류 ${c.circTurnover ?? c.turnover}회/h로 강함${c.waveLph ? ' (수류 모터 포함 · 세기를 낮추거나 방향을 바꿔 보세요)' : ''}`, `Prefers gentle flow · circulation ${c.circTurnover ?? c.turnover}x/h${c.waveLph ? ' (incl. the pump — turn it down or re-aim it)' : ''}`, `弱い水流を好む · 現在の水流 ${c.circTurnover ?? c.turnover}回/h`));
     }
     if (sp.flowPref === 'high' && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6) {
@@ -1095,7 +1196,7 @@
     }
 
     if (sp.cat === 'axolotl' && sub.id === 'gravel') add('bad', L('굵은 자갈 삼킴 위험 (장폐색)', 'Coarse gravel impaction risk', '大粒砂利の誤飲リスク'));
-    if (isBottomDwellerSp(sp) && sub.id === 'gravel') add('warn', L('굵은 자갈은 수염을 다치게 할 수 있음', 'Coarse gravel can damage barbels', '大粒砂利でヒゲを傷める恐れ'));
+    if (isBottomDwellerSp(sp) && (sub.id === 'gravel' || sub.id === 'coral_sand')) add('warn', L('굵은 자갈·산호사는 수염이나 배를 다치게 할 수 있음', 'Coarse gravel or sharp coral sand can hurt barbels or bellies', '大粒砂利やサンゴ砂はヒゲや腹を傷める恐れ'));
     if (isSoftWaterShrimp(sp) && !sub.softSoil) add('warn', L('약산성 연수 소일 필요', 'Needs soft acidic soil', '弱酸性軟水ソイルが必要'));
 
     // tank length: where a recommended minimum is known for the species (FISH_MIN_W), a tank under about two thirds of it is a caution and under 45% of it too small (the figures are a comfortable ideal, so a little under is let through);
@@ -1112,7 +1213,9 @@
     if (after > 110) add('bad', L(`1마리 추가 시 수용률 ${after}% (과밀)`, `Stocking ${after}% after adding one`, `1匹追加で収容率 ${after}%（過密）`));
     else if (after > 100) add('warn', L(`1마리 추가 시 수용률 ${after}%`, `Stocking ${after}% after adding one`, `1匹追加で収容率 ${after}%`));
 
-    const cur = state.stockCounts[sp.id] || 0;
+    const cur = sp.shape === 'cory'
+      ? Object.entries(state.stockCounts).reduce((a, [id, n]) => a + (n > 0 && SPECIES.find(x => x.id === id)?.shape === 'cory' ? n : 0), 0)
+      : (state.stockCounts[sp.id] || 0);
     if (sp.schooling && cur < 6) {
       add('info', L(`무리 생활: 6마리 이상 권장 (현재 ${cur})`, `Social: keep 6+ (now ${cur})`, `群れで飼育：6匹以上推奨（現在 ${cur}）`));
     }
@@ -1218,7 +1321,7 @@
       if (n) needs.push(n);
     }
     if (((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp)) / (c.effectiveCapacity || 1) > 1.0) needs.push(bioNeed((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp), 'warn'));
-    if ((sp.cat === 'axolotl' || isBottomDwellerSp(sp)) && sub.id === 'gravel') {
+    if ((sp.cat === 'axolotl' && sub.id === 'gravel') || (isBottomDwellerSp(sp) && (sub.id === 'gravel' || sub.id === 'coral_sand'))) {
       needs.push({ level: sp.cat === 'axolotl' ? 'bad' : 'warn', text: L('바닥재 교체 → 강모래/슈가샌드', 'Switch substrate → River/Sugar Sand', '底床変更 → 川砂・シュガーサンド'), action: { kind: 'substrate', id: 'river_sand' } });
     }
     if (isSoftWaterShrimp(sp) && !sub.softSoil) {
@@ -1254,11 +1357,19 @@
       gaps.push({ ...n, text: L(`${joinNames(outTemp)}에 맞지 않는 수온 (${c.temp}°C) · `, `Temp ${c.temp}°C doesn't suit ${joinNames(outTemp)} · `, `${joinNames(outTemp)}に合わない水温（${c.temp}°C）· `) + n.text });
     }
     if (c.dissolvedO2 < 5.5) {
-      gaps.push({
-        level: 'warn',
-        text: L(`용존산소 ${c.dissolvedO2}mg/L 낮음 → 기포기 추천`, `Low DO ${c.dissolvedO2}mg/L → add an air pump`, `溶存酸素 ${c.dissolvedO2}mg/L 低下 → エアポンプ推奨`) + (state.airPumpId === 'none' && bestAirPumpFor(c.netL) ? ` → ${loc(bestAirPumpFor(c.netL).name)}` : ''),
-        action: state.airPumpId === 'none' && bestAirPumpFor(c.netL) ? { kind: 'air', id: bestAirPumpFor(c.netL).id } : null
-      });
+      if (state.co2Mode !== 'none') {
+        gaps.push({
+          level: 'warn',
+          text: L(`용존산소 ${c.dissolvedO2}mg/L 낮음 · CO₂ 사용 중엔 소등 시 기포기 타이머 가동 또는 이탄량 낮추기`, `Low DO ${c.dissolvedO2}mg/L · with CO₂, run an air stone at night or lower CO₂ bps`, `溶存酸素 ${c.dissolvedO2}mg/L 低下 · CO₂使用中は消灯時エアレーションか添加量を下げて`),
+          action: null
+        });
+      } else {
+        gaps.push({
+          level: 'warn',
+          text: L(`용존산소 ${c.dissolvedO2}mg/L 낮음 → 기포기 추천`, `Low DO ${c.dissolvedO2}mg/L → add an air pump`, `溶存酸素 ${c.dissolvedO2}mg/L 低下 → エアポンプ推奨`) + (state.airPumpId === 'none' && bestAirPumpFor(c.netL) ? ` → ${loc(bestAirPumpFor(c.netL).name)}` : ''),
+          action: state.airPumpId === 'none' && bestAirPumpFor(c.netL) ? { kind: 'air', id: bestAirPumpFor(c.netL).id } : null
+        });
+      }
     }
     if (state.plantItems.length > 0 && getLight().id === 'off') {
       gaps.push({ level: 'warn', text: L('수초가 있지만 조명이 없음', 'Plants but no light', '水草があるのに照明なし'), action: { kind: 'light', id: 'wrgb_plant' } });
@@ -1272,7 +1383,18 @@
     gaps.push(...turtleNeeds(turtleStock()));
     if (getHeater().watts > 0 && !getHeater().cooling) {
       const hs = SJ.heaterSpec();
-      if (!hs.fits) gaps.push({ level: 'bad', text: L('🔥 수위가 너무 낮아 히터가 물에 다 잠기지 않아요 (물 밖 가열 시 파손 위험) → 수위를 올리세요', '🔥 Water too low to submerge the heater (it can crack heating in air) → raise the water', '🔥 水位が低くヒーターが水没しません（空焚きで破損の危険）→ 水位を上げて'), action: { kind: 'water', id: '0.6' } });
+      if (!hs.fits) {
+        const dimsH = getTankDims().h, subD = getSubstrate().id === 'bare' ? 0 : (state.substrateDepthCm || 0);
+        const needLvl = Math.min(1, Math.max(0.6, Math.ceil(((subD + 6.5) / Math.max(1, dimsH * 0.92)) * 20) / 20));
+        const canRaise = needLvl > (state.waterLevel ?? 1) + 0.01;
+        gaps.push({
+          level: 'bad',
+          text: canRaise
+            ? L(`🔥 수위가 너무 낮아 히터가 물에 다 잠기지 않아요 (물 밖 가열 시 파손 위험) → 수위 ${Math.round(needLvl * 100)}%로 올리기`, `🔥 Water too low to submerge the heater (it can crack heating in air) → raise water to ${Math.round(needLvl * 100)}%`, `🔥 水位が低くヒーターが水没しません（空焚きで破損の危険）→ 水位${Math.round(needLvl * 100)}%へ`)
+            : L('🔥 바닥재가 두껍거나 수조가 낮아 히터가 완전히 잠기지 않아요 → 바닥재 두께를 줄이거나 미니 히터로 바꿔 주세요', '🔥 Too shallow for the heater even at current water level → reduce substrate depth or use a shorter heater', '🔥 底床が厚いか水槽が浅くヒーターが水没しません → 底床を薄くするか小型ヒーターへ'),
+          action: canRaise ? { kind: 'water', id: String(needLvl) } : null
+        });
+      }
       else if (hs.flat) gaps.push({ level: 'info', text: L('🔥 수위가 낮아 히터를 눕혀서 설치했어요 — 완전 수중형 히터를 쓰고 물 밖으로 나오지 않게 해 주세요', '🔥 Shallow water: heater laid flat — use a fully submersible heater and keep it under water', '🔥 水位が低いのでヒーターを横置き — 完全水中型を使い水面から出ないように'), action: null });
     }
     if (!gaps.length) gaps.push({ level: 'ok', text: L('필요한 장비가 모두 갖춰져 있습니다 👍', 'All required equipment is in place 👍', '必要な機器はすべて揃っています 👍'), action: null });
@@ -1325,7 +1447,7 @@
   }
 
   // ---- "apply recommended conditions": search gear/tank/substrate options that clear a species' warnings ----
-  const FIX_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'heaterId', 'coolerId', 'substrateId', 'co2Mode', 'airPumpId', 'baskLampId', 'waterLevel', 'selectedFilterIds'];
+  const FIX_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'heaterId', 'coolerId', 'substrateId', 'co2Mode', 'airPumpId', 'wavePumpId', 'baskLampId', 'waterLevel', 'selectedFilterIds'];
   const UNFIXABLE_RX = /잡아먹|싸움|지느러미|합사|겹치지 않음|단독|집게|잡힐|복어|무리 생활|사냥|생태계교란|eat|fight|nip|alone|crayfish|shared temperature|Social|hunt|invasive|捕食|争|ヒレ|混泳|重なり|単独|ザリガニ|フグ|群れ|狩|撹乱/i;
 
   function fixScore(sp, selfOnly) {
@@ -1367,6 +1489,7 @@
       substrateId: SUBSTRATES.map(s => s.id),
       co2Mode: ['none', 'diy', 'pressurized'],
       airPumpId: ['none', ...AIR_PUMPS.filter(p => p.id !== 'none' && !p.kind).map(p => p.id)],
+      wavePumpId: orig.wavePumpId && orig.wavePumpId !== 'none' ? ['none', orig.wavePumpId] : [orig.wavePumpId || 'none'],
       baskLampId: BASK_LAMPS.map(b => b.id),
       waterLevel: [0.8, 1, 0.9, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5],
       selectedFilterIds: [orig.selectedFilterIds, ...FILTERS.map(f => [f.id]), ...FILTERS.filter(f => !orig.selectedFilterIds.includes(f.id)).map(f => [...orig.selectedFilterIds, f.id])],
@@ -1378,7 +1501,7 @@
     let best = total();
     for (let pass = 0; pass < 3; pass++) {
       let improved = false;
-      ['tankPresetId', 'heaterId', 'coolerId', 'substrateId', 'co2Mode', 'selectedFilterIds', 'airPumpId', 'baskLampId', 'waterLevel'].forEach(k => {
+      ['tankPresetId', 'heaterId', 'coolerId', 'substrateId', 'co2Mode', 'selectedFilterIds', 'airPumpId', 'wavePumpId', 'baskLampId', 'waterLevel'].forEach(k => {
         opts[k].forEach(v => {
           const keep = cur[k];
           cur[k] = v; restore(cur);
@@ -1404,6 +1527,7 @@
     if (cur.co2Mode !== orig.co2Mode) changes.push({ icon: '🫧', label: 'CO₂', to: { none: L('없음', 'None', 'なし'), diy: L('자작', 'DIY', '発酵式'), pressurized: L('고압', 'Pressurised', '添加式') }[cur.co2Mode] });
     if (JSON.stringify(cur.selectedFilterIds) !== JSON.stringify(orig.selectedFilterIds)) changes.push({ icon: '🧽', label: L('여과기', 'Filter', 'ろ過器'), to: cur.selectedFilterIds.map(id => nm(FILTERS, id)).join(' + ') || L('없음', 'None', 'なし') });
     if (cur.airPumpId !== orig.airPumpId) changes.push({ icon: '💨', label: L('기포기', 'Air pump', 'エアポンプ'), to: nm(AIR_PUMPS, cur.airPumpId) });
+    if (cur.wavePumpId !== orig.wavePumpId) changes.push({ icon: '🌊', label: L('수류모터', 'Wave pump', '水流ポンプ'), to: nm(WAVE_PUMPS, cur.wavePumpId) });
     if (cur.baskLampId !== orig.baskLampId) changes.push({ icon: '☀️', label: L('거북 램프', 'Turtle lamp', 'カメ用ランプ'), to: loc(BASK_LAMPS.find(b => b.id === cur.baskLampId)?.name) });
     if ((cur.waterLevel ?? 1) !== (orig.waterLevel ?? 1)) changes.push({ icon: '💧', label: L('수위', 'Water level', '水位'), to: `${Math.round((cur.waterLevel ?? 1) * 100)}%` });
     if (addDock) changes.push({ icon: '🐢', label: L('일광욕 자리', 'Basking spot', 'バスキング場所'), to: L('부상형 거북 섬 추가', 'Add floating dock', '浮島を追加') });
@@ -1609,68 +1733,73 @@
     if (el) el.innerHTML = renderNeedList(getTankGearGaps());
   }
   function autoFixAllGearGaps() {
-    const gaps = getTankGearGaps().filter(g => g && g.action && g.action.kind && g.action.id);
-    if (!gaps.length) {
+    const applied = [];
+    const seen = new Set();
+    let checkpointed = false;
+    for (let pass = 0; pass < 2; pass++) {
+      const gaps = getTankGearGaps().filter(g => g && g.action && g.action.kind && g.action.id);
+      if (!gaps.length) break;
+      if (!checkpointed) { try { SJ.historyCheckpoint?.(); } catch (_) {} checkpointed = true; }
+      let passCount = 0;
+      for (const g of gaps) {
+        const key = `${g.action.kind}:${g.action.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (g.action.kind === 'filter') {
+          const f = FILTERS.find(x => x.id === g.action.id);
+          if (f && !state.selectedFilterIds.includes(f.id)) { state.selectedFilterIds.push(f.id); applied.push(loc(f.name).split(' (')[0].split('（')[0]); passCount++; }
+        } else if (g.action.kind === 'heater') {
+          const h = HEATERS.find(x => x.id === g.action.id);
+          if (h) { state.heaterId = h.id; applied.push(loc(h.name).split(' (')[0].split('（')[0]); passCount++; }
+        } else if (g.action.kind === 'cooler') {
+          const cl = (COOLERS || []).find(x => x.id === g.action.id);
+          if (cl) {
+            state.coolerId = cl.id;
+            const curH = getHeater();
+            const stockMaxT = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)?.temp?.[1]).filter(Number.isFinite);
+            const minMaxT = stockMaxT.length ? Math.min(...stockMaxT) : Infinity;
+            if (curH.cooling || (!curH.cooling && curH.watts > 0 && curH.target > minMaxT)) state.heaterId = 'none';
+            applied.push(loc(cl.name).split(' (')[0].split('（')[0]); passCount++;
+          }
+        } else if (g.action.kind === 'light') {
+          const l = LIGHTS.find(x => x.id === g.action.id);
+          if (l) { state.lightId = l.id; applied.push(loc(l.name).split(' (')[0].split('（')[0]); passCount++; }
+        } else if (g.action.kind === 'air') {
+          const ap = AIR_PUMPS.find(x => x.id === g.action.id);
+          if (ap) { state.airPumpId = ap.id; applied.push(loc(ap.name).split(' (')[0].split('（')[0]); passCount++; }
+        } else if (g.action.kind === 'co2') {
+          state.co2Mode = g.action.id; applied.push('CO₂'); passCount++;
+        } else if (g.action.kind === 'bask') {
+          const b = BASK_LAMPS.find(x => x.id === g.action.id);
+          if (b) { state.baskLampId = b.id; applied.push(loc(b.name).split(' (')[0].split('（')[0]); passCount++; }
+        } else if (g.action.kind === 'substrate') {
+          const sb = SUBSTRATES.find(x => x.id === g.action.id);
+          if (sb) { state.substrateId = sb.id; applied.push(loc(sb.name).split(' (')[0].split('（')[0]); passCount++; }
+        } else if (g.action.kind === 'dock') {
+          const dk = HARDSCAPES.find(x => x.id === g.action.id);
+          if (dk && !hasBaskSpot()) {
+            state.hardscapeItems.push({ uid: nextUid('hs'), id: dk.id, size: 'M', nx: SJ.findFreeNx('hardscape', dk.id, 'M'), ny: FLOAT_IDS.has(dk.id) ? 0.15 : 0.85 });
+            applied.push(loc(dk.name).split(' (')[0].split('（')[0]); passCount++;
+          }
+        } else if (g.action.kind === 'water') {
+          const lv = Math.max(0.4, Math.min(1, Number(g.action.id) || 0.8));
+          state.waterLevel = lv;
+          applied.push(L(`수위 ${Math.round(lv * 100)}%`, `Water ${Math.round(lv * 100)}%`, `水位${Math.round(lv * 100)}%`)); passCount++;
+        } else {
+          applyGearAction(g.action.kind, g.action.id);
+          applied.push(g.action.kind); passCount++;
+        }
+      }
+      if (!passCount) break;
+      calculateEcosystem();
+    }
+    if (!applied.length) {
       showToast(L('✅ 현재 수조에 부족한 장비가 없어요', '✅ No missing equipment detected', '✅ 不足している機材はありません'), 'ok');
       return 0;
     }
+    SJ.recalcAndRenderAll(true);
     try { SJ.historyCheckpoint?.(); } catch (_) {}
-    const applied = [];
-    const seen = new Set();
-    for (const g of gaps) {
-      const key = `${g.action.kind}:${g.action.id}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      if (g.action.kind === 'filter') {
-        const f = FILTERS.find(x => x.id === g.action.id);
-        if (f && !state.selectedFilterIds.includes(f.id)) { state.selectedFilterIds.push(f.id); applied.push(loc(f.name).split(' (')[0].split('（')[0]); }
-      } else if (g.action.kind === 'heater') {
-        const h = HEATERS.find(x => x.id === g.action.id);
-        if (h) { state.heaterId = h.id; applied.push(loc(h.name).split(' (')[0].split('（')[0]); }
-      } else if (g.action.kind === 'cooler') {
-        const cl = (COOLERS || []).find(x => x.id === g.action.id);
-        if (cl) {
-          state.coolerId = cl.id;
-          const curH = getHeater();
-          const stockMaxT = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)?.temp?.[1]).filter(Number.isFinite);
-          const minMaxT = stockMaxT.length ? Math.min(...stockMaxT) : Infinity;
-          if (curH.cooling || (!curH.cooling && curH.watts > 0 && curH.target > minMaxT)) state.heaterId = 'none';
-          applied.push(loc(cl.name).split(' (')[0].split('（')[0]);
-        }
-      } else if (g.action.kind === 'light') {
-        const l = LIGHTS.find(x => x.id === g.action.id);
-        if (l) { state.lightId = l.id; applied.push(loc(l.name).split(' (')[0].split('（')[0]); }
-      } else if (g.action.kind === 'air') {
-        const ap = AIR_PUMPS.find(x => x.id === g.action.id);
-        if (ap) { state.airPumpId = ap.id; applied.push(loc(ap.name).split(' (')[0].split('（')[0]); }
-      } else if (g.action.kind === 'co2') {
-        state.co2Mode = g.action.id; applied.push('CO₂');
-      } else if (g.action.kind === 'bask') {
-        const b = BASK_LAMPS.find(x => x.id === g.action.id);
-        if (b) { state.baskLampId = b.id; applied.push(loc(b.name).split(' (')[0].split('（')[0]); }
-      } else if (g.action.kind === 'substrate') {
-        const sb = SUBSTRATES.find(x => x.id === g.action.id);
-        if (sb) { state.substrateId = sb.id; applied.push(loc(sb.name).split(' (')[0].split('（')[0]); }
-      } else if (g.action.kind === 'dock') {
-        const dk = HARDSCAPES.find(x => x.id === g.action.id);
-        if (dk && !hasBaskSpot()) {
-          state.hardscapeItems.push({ uid: nextUid('hs'), id: dk.id, size: 'M', nx: SJ.findFreeNx('hardscape', dk.id, 'M'), ny: FLOAT_IDS.has(dk.id) ? 0.15 : 0.85 });
-          applied.push(loc(dk.name).split(' (')[0].split('（')[0]);
-        }
-      } else if (g.action.kind === 'water') {
-        const lv = Math.max(0.4, Math.min(1, Number(g.action.id) || 0.8));
-        state.waterLevel = lv;
-        applied.push(L(`수위 ${Math.round(lv * 100)}%`, `Water ${Math.round(lv * 100)}%`, `水位${Math.round(lv * 100)}%`));
-      } else {
-        applyGearAction(g.action.kind, g.action.id);
-        applied.push(g.action.kind);
-      }
-    }
-    if (applied.length) {
-      SJ.recalcAndRenderAll(true);
-      try { SJ.historyCheckpoint?.(); } catch (_) {}
-      showToast(L(`✨ 장비 자동 맞춤 완료 (${applied.join(' · ')}) · ↶로 되돌리기`, `✨ Auto-matched gear (${applied.join(' · ')}) · ↶ to undo`, `✨ 機材を自動調整しました（${applied.join('・')}）· ↶で戻す`), 'ok');
-    }
+    showToast(L(`✨ 장비 자동 맞춤 완료 (${applied.join(' · ')}) · ↶로 되돌리기`, `✨ Auto-matched gear (${applied.join(' · ')}) · ↶ to undo`, `✨ 機材を自動調整しました（${applied.join('・')}）· ↶で戻す`), 'ok');
     return applied.length;
   }
 
@@ -1699,7 +1828,8 @@
         </div>
         ${(() => {
           const cur = TANK_PRESETS.find(x => x.id === state.tankPresetId);
-          const grp = state.tankGroup || cur?.group || 'std';
+          const rawGrp = state.tankGroup || cur?.group || 'std';
+          const grp = (rawGrp === 'custom' && state.tankPresetId !== 'custom') ? (cur?.group || 'std') : rawGrp;
           const groups = [['cube', L('🧊 큐브', '🧊 Cube', '🧊 キューブ')], ['std', L('▭ 표준(자)', '▭ Standard', '▭ 規格')], ['wide', L('⬛ 광폭', '⬛ Wide', '⬛ ワイド')], ['slim', L('▯ 슬림', '▯ Slim', '▯ スリム')], ['custom', L('✏️ 직접 입력', '✏️ Custom', '✏️ 自由入力')]];
           const note = { cube: L('가로·깊이가 같은 정사각 바닥 · 하이·초하이는 높이를 키워 유경초·물고기 상하 공간에 여유', 'Square footprint · high and super-high cubes add height for stem plants and vertical swimming room', '幅と奥行が同じ正方形 · ハイ・スーパーハイは高さを増やし有茎草や上下の遊泳スペースに余裕'),
             std: L('1자=30cm, 2자=60cm… 가장 흔한 직사각형 규격', '1 ja = 30 cm, 2 ja = 60 cm… the most common rectangular sizes', '1尺=30cm、2尺=60cm…最も一般的な長方形'),
@@ -2097,8 +2227,17 @@
     set('fsSheetTitle', t ? `${t.ic} ${t.label()}` : '');
     document.getElementById('fsSheetClose').setAttribute('aria-label', L('닫기', 'Close', '閉じる'));
   }
-  function fsOpen(id) {
-    if (SJ.fsTab === id) { fsClose(); return; }
+  function fsOpen(id, opts = {}) {
+    if (SJ.fsTab === id) {
+      if (opts && opts.toggle) { fsClose(); return; }
+      if (id === 'plants' || id === 'decor') state.layoutCat = id === 'plants' ? 'plants' : 'hard';
+      if (id !== 'care') {
+        if (id === 'fish') openShop('fish', 'fish');
+        else openShop('layout', (id === 'plants' || id === 'decor') ? 'layout' : id);
+      }
+      renderFsHud();
+      return;
+    }
     fsRestore(fsMovedSheet);
     SJ.fsTab = id;
     const body = document.getElementById('fsSheetBody');
@@ -2227,7 +2366,16 @@
     let j = -1;
     for (let k = i + dir; k >= 0 && k < seq.length; k += dir) if (hit(seq[k])) { j = k; break; }
     if (j < 0) return false;
-    const a = seq[j].key, nb = seq[j + dir], b = nb ? nb.key : a + dir;
+    // Normalize tied draw keys across all placed items so stepping past a neighbor with the same ny always advances z-order
+    const hasTie = seq.some((e, idx) => idx > 0 && Math.abs(e.key - seq[idx - 1].key) < 1e-6);
+    if (hasTie) {
+      seq.forEach((e, idx) => {
+        const obj = state.hardscapeItems.find(x => x.uid === e.uid) || state.plantItems.find(x => x.uid === e.uid);
+        if (obj) obj.z = idx * 10;
+        e.key = idx * 10;
+      });
+    }
+    const a = seq[j].key, nb = seq[j + dir], b = nb ? nb.key : a + dir * 10;
     it.z = (a + b) / 2;
     return true;
   }
@@ -2516,6 +2664,8 @@
         else if (cm.h > innerH) add('warn', L(`높이 ${cm.h}cm로 수조 높이에 거의 닿아요 → 물을 조금 낮게 채우거나 작은 크기`, `${cm.h}cm tall — nearly the tank height; lower the water or pick a smaller size`, `高さ${cm.h}cm — 水位を下げるか小さいサイズに`));
         else if (cm.h >= waterH) add('info', L(`수면 위로 ${r1(cm.h - waterH)}cm 올라와 일광욕 자리가 돼요`, `${r1(cm.h - waterH)}cm above water — a basking ledge`, `水面上に${r1(cm.h - waterH)}cm出てバスキング場所に`));
         else add('warn', L(`수면까지 ${r1(waterH - cm.h)}cm 모자라요 → 더 큰 크기 또는 물 높이 낮추기`, `${r1(waterH - cm.h)}cm short of the surface → bigger size or lower water`, `水面まで${r1(waterH - cm.h)}cm足りない → 大きいサイズか水位を下げる`));
+      } else if (id === 'bio_reed' || id === 'bio_bamboo') {
+        if (cm.h > waterH) add('info', L(`수면 위로 ${r1(cm.h - waterH)}cm 뻗어 나오는 수상 연출 소재`, `Emergent stem rising ${r1(cm.h - waterH)}cm above water`, `水面上に${r1(cm.h - waterH)}cm伸びる抽水演出素材`));
       } else if (cm.h > innerH) {
         add('bad', L(`높이 ${cm.h}cm → 수조 밖으로 ${r1(cm.h - innerH)}cm 튀어나옴 (덮개·조명 간섭)`, `Height ${cm.h}cm sticks ${r1(cm.h - innerH)}cm out of the tank`, `高さ ${cm.h}cm → 水槽から${r1(cm.h - innerH)}cmはみ出す`));
       } else if (cm.h > waterH) {
@@ -3127,21 +3277,24 @@
     const plantCount = state.plantItems.length;
     const light = getLight();
     const lv = SJ.lightLevelFor ? SJ.lightLevelFor(light, state.lightBrightness) : (light.id === 'off' ? 0 : 1);
-    const hours = state.photoLen || 8;
+    const hours = SJ.PHOTO_LEN || 8;
     const lightScore = light.id === 'off' ? 0 : Math.min(100, Math.round((lv * 26 + (state.lightBrightness || 80) * 0.22) * (hours / 8)));
     const co2Raw = state.co2Mode === 'pressurized' ? Math.min(100, 58 + (state.co2Bps || 1.5) * 18) : (state.co2Mode === 'diy' ? Math.min(68, 32 + (state.co2Bps || 1.0) * 16) : 12);
-    const airPenalty = getAirPump().ratedL ? 0.65 : 1;
+    const hasSpF = (state.selectedFilterIds || []).some(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
+    const airPenalty = getAirPump().ratedL ? 0.65 : (hasSpF ? 0.82 : 1);
     const co2Score = Math.round(co2Raw * airPenalty);
     const sub = getSubstrate();
     const fertBase = (sub.softSoil ? 32 : 12) + (state.liquidFert ? 45 : 0) + Math.min(25, Math.round((state.nitrate || 0) * 0.9));
     const fertScore = Math.min(100, fertBase);
     let status = 'ok', risk = 'none', tip = L('광량·CO₂·영양 균형이 안정적이에요. 현재 점등 시간과 환수 주기를 유지하면 수초가 건강하게 자랍니다.', 'Light, CO₂, and nutrients are well balanced. Keep your current photoperiod and weekly water changes.', '光量・CO₂・栄養のバランスが良好です。今の点灯時間と換水ペースを維持しましょう。');
     if (plantCount === 0) {
-      status = lightScore >= 55 ? 'warn' : 'ok';
-      risk = lightScore >= 55 ? 'gsa' : 'none';
-      tip = lightScore >= 55
-        ? L('수초 없이 조명이 밝아요 → 유리벽 녹점이끼·갈조가 쉽게 낍니다. 조명 밝기를 40~50%로 낮추거나 야간 소등을 챙겨 주세요.', 'Bright light with no plants invites glass algae & diatoms. Dim brightness to 40–50% and avoid leaving lights on extra hours.', '水草なしで照明が強めです。ガラス面のコケが出やすいので明るさを40〜50%に下げましょう。')
-        : L('수초가 없는 구성입니다. 조명을 너무 강하게 켜지 않으면 이끼를 줄일 수 있어요.', 'No plants placed. Keep lighting brightness modest to minimize algae.', '水草なしのレイアウトです。照明を控えめにするとコケを抑えられます。');
+      status = (state.liquidFert || lightScore >= 55) ? 'warn' : 'ok';
+      risk = state.liquidFert ? 'diatom' : (lightScore >= 55 ? 'gsa' : 'none');
+      tip = state.liquidFert
+        ? L('수초가 없는데 액비가 켜져 있어요 → 남은 양분이 이끼만 키우니 액비를 꺼 주세요.', 'Liquid fertilizer is ON with no plants — excess nutrients only fuel algae. Turn fertilizer off.', '水草がないのに液肥がオンです — 余分な栄養がコケを育てるためオフにしましょう。')
+        : (lightScore >= 55
+          ? L('수초 없이 조명이 밝아요 → 유리벽 녹점이끼·갈조가 쉽게 낍니다. 조명 밝기를 40~50%로 낮추거나 야간 소등을 챙겨 주세요.', 'Bright light with no plants invites glass algae & diatoms. Dim brightness to 40–50% and avoid leaving lights on extra hours.', '水草なしで照明が強めです。ガラス面のコケが出やすいので明るさを40〜50%に下げましょう。')
+          : L('수초가 없는 구성입니다. 조명을 너무 강하게 켜지 않으면 이끼를 줄일 수 있어요.', 'No plants placed. Keep lighting brightness modest to minimize algae.', '水草なしのレイアウトです。照明を控えめにするとコケを抑えられます。'));
     } else if (lightScore >= 68 && co2Score < 42) {
       status = 'bad'; risk = 'bba';
       const sugBright = Math.max(45, Math.round((state.lightBrightness || 80) * 0.72 / 5) * 5);
@@ -3251,7 +3404,7 @@
       const h = (preset && preset.id !== 'custom') ? preset.h : (Number(slotData.customH) || 36);
       const wl = Number(slotData.waterLevel ?? 1);
       const subCm = slotData.substrateId === 'bare' ? 0 : (Number(slotData.substrateDepthCm) || 0);
-      netL = Math.max(5, Math.round((w * d * h * wl - w * d * subCm) / 1000));
+      netL = Math.max(5, Math.round((w * d * h * 0.92 * wl - w * d * subCm) / 1000));
       sub = SUBSTRATES.find(x => x.id === slotData.substrateId) || SUBSTRATES[0];
       const sc = slotData.stockCounts || {};
       let load = 0, top = 0, mid = 0, bot = 0;

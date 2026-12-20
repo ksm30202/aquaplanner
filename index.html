@@ -43,7 +43,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { home: '', shop: '' };
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r324" />
+  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r325" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -426,7 +426,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r324</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r325</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -464,7 +464,7 @@
   <!-- Photo guide (shown before choosing a file) -->
   <div id="photoGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="photoGuideTitle">
     <div class="modal-card">
-      <div class="card-title" style="margin-bottom:0;"><span id="photoGuideTitle">📷 사진으로 레이아웃 만들기</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="photoGuideTitle">📷 사진으로 레이아웃 만들기</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" data-pg-act="close" aria-label="Close">✕</button></div>
       <div id="photoGuideBody"></div>
     </div>
   </div>
@@ -472,7 +472,7 @@
   <!-- Tank-area picker for photo analysis -->
   <div id="cropModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
     <div class="modal-card">
-      <div class="card-title" style="margin-bottom:0;"><span id="cropTitle">📐 사진에서 수조 영역 지정</span></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="cropTitle">📐 사진에서 수조 영역 지정</span><button type="button" class="btn btn-sm modal-x" data-crop-close="1" aria-label="Close">✕</button></div>
       <p id="cropHint" class="crop-hint"></p>
       <div class="crop-wrap"><canvas id="cropCanvas"></canvas></div>
       <div class="photo-actions">
@@ -641,24 +641,24 @@
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="app/error-guard.js?v=2026.12.02-r324"></script>
-  <script defer src="app/namespace.js?v=2026.12.02-r324"></script>
-  <script defer src="app/data/i18n.js?v=2026.12.02-r324"></script>
-  <script defer src="app/data/equipment.js?v=2026.12.02-r324"></script>
-  <script defer src="app/data/life.js?v=2026.12.02-r324"></script>
-  <script defer src="app/data/presets.js?v=2026.12.02-r324"></script>
-  <script defer src="app/data/coupang.js?v=2026.12.02-r324"></script>
-  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r324"></script>
-  <script defer src="app/engine/simulation.js?v=2026.12.02-r324"></script>
-  <script defer src="app/render/artwork.js?v=2026.12.02-r324"></script>
-  <script defer src="app/render/tank.js?v=2026.12.02-r324"></script>
-  <script defer src="app/features/presets.js?v=2026.12.02-r324"></script>
-  <script defer src="app/features/photo.js?v=2026.12.02-r324"></script>
-  <script defer src="app/features/tools.js?v=2026.12.02-r324"></script>
-  <script defer src="app/features/find.js?v=2026.12.02-r324"></script>
-  <script defer src="app/features/care.js?v=2026.12.02-r324"></script>
-  <script defer src="app/features/slots.js?v=2026.12.02-r324"></script>
-  <script defer src="app/features/share-buy.js?v=2026.12.02-r324"></script>
-  <script defer src="app/features/ui.js?v=2026.12.02-r324"></script>
+  <script defer src="app/error-guard.js?v=2026.12.02-r325"></script>
+  <script defer src="app/namespace.js?v=2026.12.02-r325"></script>
+  <script defer src="app/data/i18n.js?v=2026.12.02-r325"></script>
+  <script defer src="app/data/equipment.js?v=2026.12.02-r325"></script>
+  <script defer src="app/data/life.js?v=2026.12.02-r325"></script>
+  <script defer src="app/data/presets.js?v=2026.12.02-r325"></script>
+  <script defer src="app/data/coupang.js?v=2026.12.02-r325"></script>
+  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r325"></script>
+  <script defer src="app/engine/simulation.js?v=2026.12.02-r325"></script>
+  <script defer src="app/render/artwork.js?v=2026.12.02-r325"></script>
+  <script defer src="app/render/tank.js?v=2026.12.02-r325"></script>
+  <script defer src="app/features/presets.js?v=2026.12.02-r325"></script>
+  <script defer src="app/features/photo.js?v=2026.12.02-r325"></script>
+  <script defer src="app/features/tools.js?v=2026.12.02-r325"></script>
+  <script defer src="app/features/find.js?v=2026.12.02-r325"></script>
+  <script defer src="app/features/care.js?v=2026.12.02-r325"></script>
+  <script defer src="app/features/slots.js?v=2026.12.02-r325"></script>
+  <script defer src="app/features/share-buy.js?v=2026.12.02-r325"></script>
+  <script defer src="app/features/ui.js?v=2026.12.02-r325"></script>
 </body>
 </html>

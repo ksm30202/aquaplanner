@@ -21,13 +21,16 @@
     tOne: new RegExp('(-?\\d+(?:\\.\\d+)?)\\s*°C' + END, 'g'),
     cmRange: new RegExp(N + DASH + N + '\\s*cm' + END, 'g'),
     cmOne: new RegExp(N + '\\s*cm' + END, 'g'),
+    flowRange: new RegExp(NC + DASH + NC + '\\s*L/h(?![A-Za-z0-9]|\\s*\\()', 'g'),
     flow: new RegExp(NC + '\\s*L/h(?![A-Za-z0-9]|\\s*\\()', 'g'),
+    litreRange: new RegExp(NC + DASH + NC + '\\s*(?:L|litres?|liters?)' + END, 'g'),
     litre: new RegExp(NC + '\\s*(?:L|litres?|liters?)' + END, 'g'),
+    kgRange: new RegExp(NC + DASH + NC + '\\s*kg' + END, 'g'),
     kg: new RegExp(NC + '\\s*kg' + END, 'g')
   };
-  var BEFORE = /(?:\bby|±|\+|\u2212|\bwithin|\bevery|\bof)\s*(?:about\s*|around\s*|~\s*)?$/i;
+  var BEFORE = /(?:\bby|±|\+|\u2212|\bwithin|\bevery|\b(?:difference|gap|swing|drop|rise|change|shift)\s+of)\s*(?:about\s*|around\s*|~\s*)?$/i;
   var MINUS_PRE = /\u2212\s*$/;
-  var AFTER = /^\s*(?:lower|higher|colder|warmer|cooler|hotter|difference|gap|swing|drop|rise|change|step|a day|per\b|more\b|less\b|or more|or less|at a time|above|below)/i;
+  var AFTER = /^\s*(?:lower|higher|colder|warmer|cooler|hotter|difference|gap|swing|drop|rise|change|step|a day|per\b|more\b|less\b|at a time)/i;
   function convert(t) {
     if (!HINT.test(t)) return t;
     return t
@@ -44,8 +47,11 @@
       })
       .replace(RX.cmRange, function (m, a, b) { return m + ' (' + inch(a) + '–' + inch(b) + ' in)'; })
       .replace(RX.cmOne, function (m, a) { return m + ' (' + inch(a) + ' in)'; })
+      .replace(RX.flowRange, function (m, a, b) { return m + ' (' + big(num(a) / 3.785) + '–' + big(num(b) / 3.785) + ' GPH)'; })
       .replace(RX.flow, function (m, a) { return m + ' (' + big(num(a) / 3.785) + ' GPH)'; })
+      .replace(RX.litreRange, function (m, a, b) { return m + ' (' + gal(a) + '–' + gal(b) + ' gal)'; })
       .replace(RX.litre, function (m, a) { return m + ' (' + gal(a) + ' gal)'; })
+      .replace(RX.kgRange, function (m, a, b) { return m + ' (' + r(num(a) * 2.2046) + '–' + r(num(b) * 2.2046) + ' lb)'; })
       .replace(RX.kg, function (m, a) { return m + ' (' + r(num(a) * 2.2046) + ' lb)'; });
   }
   function fixText(n) {

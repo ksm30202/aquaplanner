@@ -1257,7 +1257,9 @@
     state.detritus = 0;
     state.simDay = 1;
     state.simHour = 0;
+    state.cycleMaturity = 100;
     state.tankPresetId = 'tank60';
+    state.tankGroup = 'std';
     state.customW = 60; state.customD = 30; state.customH = 36;
     state.substrateId = 'bare';
     state.substrateDepthCm = 5;
@@ -1284,11 +1286,13 @@
     state.wiringMode = 'off';
     state.wiringAuto = false;
     state.wiringUserOff = false;
-    state.selectedUid = null; state.selectedFishId = null;
-    state.draggingUid = null;
+    state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null;
+    state.draggingUid = null; state._multi = false; state.groupUids = [];
     state.zoom = 1.0; state.panX = state.panY = 0;
     state.tankCollapsed = false;
     document.getElementById('pinnedTankBand')?.classList.remove('collapsed');
+    if (photo.proposal) { photo.proposal = null; photo.showProposal = false; SJ.renderProposalSheet?.(); }
+    const rs = document.getElementById('reportSheet'); if (rs) rs.hidden = true;
     state.chemHistory = [];
   }
 
@@ -1325,6 +1329,7 @@
   // First visit (nothing saved): instead of an empty tank and a card to choose from, a finished example tank is shown at once.
   // It stays "the example" — not auto-saved, with a line under the tank for swapping it — until the visitor changes something in it.
   let exampleSig = null;
+  SJ.clearExampleFlag = () => { exampleSig = null; };
   function exampleSigNow() {
     return JSON.stringify([
       state.tankPresetId, state.customW, state.customD, state.customH,
@@ -1626,6 +1631,10 @@
         const sb = document.getElementById('summaryPre');
         if (sb) sb.textContent = buildSummaryText();
       }
+      if (photo.proposal) SJ.renderProposalSheet?.();
+      if (document.getElementById('keysHintPop')) { document.getElementById('keysHintPop').remove(); toggleKeysHint(); }
+      if (document.getElementById('autoSaveModal')?.classList.contains('open')) document.getElementById('btnAutoSave')?.click();
+      document.title = L('수조다 — 어항 레이아웃·물고기 합사·수질 시뮬레이터', 'Sujoda — Aquarium Layout, Compatibility & Ecosystem Simulator', 'Sujoda — 水槽レイアウト・混泳・水質シミュレーター');
     });
 
     // undo / redo
@@ -1644,7 +1653,7 @@
         const top = open.find(m => m.classList.contains('on-top')) || open[open.length - 1];
         if (top.id === 'presetModal') {
           const psDrop = top.querySelector?.('.ps-groups.open');
-          if (psDrop) { psDrop.classList.remove('open'); return; }
+          if (psDrop) { psDrop.classList.remove('open'); psDrop.querySelector?.('[data-ps-combo]')?.setAttribute('aria-expanded', 'false'); return; }
         }
         if (top.id === 'cropModal') { document.getElementById('btnCropCancel')?.click(); return; }
         top.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -1668,7 +1677,7 @@
     });
     document.addEventListener('keydown', (e) => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable) return;
-      if (document.querySelector('.modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+      if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
       const k = (e.key || '').toLowerCase();
       if (e.ctrlKey || e.metaKey) {
         if (k === 'z') { e.preventDefault(); historyStep(e.shiftKey ? 1 : -1); return; }
@@ -1695,10 +1704,16 @@
 
     function toggleKeysHint() {
       const old = document.getElementById('keysHintPop');
-      if (old) { old.remove(); return; }
+      if (old) {
+        const prev = old._prevFocus;
+        old.remove();
+        if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
+        return;
+      }
       const pop = document.createElement('div');
       pop.id = 'keysHintPop';
       pop.className = 'keys-pop';
+      pop._prevFocus = document.activeElement;
       pop.setAttribute('role', 'dialog');
       pop.setAttribute('aria-label', L('키보드 단축키', 'Keyboard shortcuts', 'キーボードショートカット'));
       const rows = [
@@ -1714,8 +1729,15 @@
       ];
       pop.innerHTML = `<div class="keys-pop-head"><b>⌨️ ${L('PC 편집 단축키', 'Keyboard shortcuts', 'PC編集ショートカット')}</b><button type="button" class="sel-btn" data-keys-close="1" aria-label="close">✕</button></div>
         <div class="keys-pop-list">${rows.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>`;
-      pop.addEventListener('click', (ev) => { if (ev.target.closest('[data-keys-close]')) pop.remove(); });
+      pop.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-keys-close]')) {
+          const prev = pop._prevFocus;
+          pop.remove();
+          if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
+        }
+      });
       document.body.appendChild(pop);
+      pop.querySelector('[data-keys-close]')?.focus?.({ preventScroll: true });
     }
     document.getElementById('btnKeysHint')?.addEventListener('click', toggleKeysHint);
     document.querySelector('#homeIntro .intro-more')?.addEventListener('toggle', (ev) => {
@@ -1853,7 +1875,14 @@
       photo[k] = v;
       if (photo.proposal && (k === 'zoom' || k === 'ox' || k === 'oy')) {
         photo.proposal = null; photo.showProposal = false;
-        renderProposalSheet(); renderPhotoBar();
+        photo._barNeedsRefresh = true;
+        renderProposalSheet();
+      }
+    });
+    document.getElementById('photoBar').addEventListener('change', (e) => {
+      if (e.target.dataset.photoRng && photo._barNeedsRefresh) {
+        photo._barNeedsRefresh = false;
+        renderPhotoBar();
       }
     });
 
@@ -1963,14 +1992,19 @@
       }
       const clr = e.target.closest('[data-clear-search]');
       if (clr) {
-        if (clr.dataset.clearSearch === 'layout') state.layoutSearch = '';
+        const isLay = clr.dataset.clearSearch === 'layout';
+        if (isLay) state.layoutSearch = '';
         else state.fishSearch = '';
         renderControlTab();
+        document.getElementById(isLay ? 'inpLayoutSearch' : 'inpFishSearch')?.focus?.();
         return;
       }
       if (e.target.closest('[data-reset-filters]')) {
-        state.layoutCat = 'all'; state.layoutSearch = ''; state.plantNoCo2Only = false; state.plantLightOkOnly = false; state.layoutFavOnly = false; state.layoutInTankOnly = false;
-        state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = ''; state.fishZone = ''; state.fishSort = ''; state.fishFavOnly = false; state.fishInTankOnly = false;
+        if (state.mainTab === 'fish') {
+          state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = ''; state.fishZone = ''; state.fishSort = ''; state.fishFavOnly = false; state.fishInTankOnly = false;
+        } else {
+          state.layoutCat = 'all'; state.layoutSearch = ''; state.plantNoCo2Only = false; state.plantLightOkOnly = false; state.layoutFavOnly = false; state.layoutInTankOnly = false;
+        }
         renderControlTab();
         return;
       }
@@ -2199,7 +2233,7 @@
         document.getElementById('detailModal').classList.remove('open');
         if (dest === 'find') { SJ.renderFind?.(); document.getElementById('findModal')?.classList.add('open'); }
         else if (dest === 'tools') { SJ.openToolsModal?.('recommend'); }
-        else if (dest === 'preset') { document.getElementById('presetModal')?.classList.add('open'); }
+        else if (dest === 'preset') { openPresetModal(); }
         return;
       }
       const pickBtn = e.target.closest('[data-pick-size]');
@@ -2568,8 +2602,16 @@
         `💊 7日間治療します · ${steps.join(' / ')}。実際は薬の説明書に従い、エビ・貝・水草がいる場合は隔離水槽で。（ゲーム用の簡易モデルで診断ではありません）`), 'ok', { label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { Object.assign(state, prev); calculateEcosystem(); updateAllDisplays(); } });
     });
     document.getElementById('btnFilterClean').addEventListener('click', () => {
-      const prev = { filterClog: state.filterClog, cycleMaturity: state.cycleMaturity };
+      if (!(state.selectedFilterIds || []).length) {
+        showToast(L('여과기가 설치되어 있지 않아요', 'No filter is installed', 'ろ過器が設置されていません'), 'warn');
+        return;
+      }
       const clog = Math.round((state.filterClog || 0) * 100);
+      if (clog < 5) {
+        showToast(L(`✨ 여과재가 아직 깨끗해요 (막힘 ${clog}%) — 굳이 헹구지 않아도 됩니다`, `✨ Filter media is still clean (${clog}% clog) — no rinse needed yet`, `✨ ろ材はまだきれいです（詰まり${clog}%）— 今はすすがなくて大丈夫です`), 'ok');
+        return;
+      }
+      const prev = { filterClog: state.filterClog, cycleMaturity: state.cycleMaturity };
       state.filterClog = 0;
       state.cycleMaturity = Math.max(0, state.cycleMaturity - (clog >= 30 ? 4 : 1));   // rinsing in tank water keeps most of the bacteria
       calculateEcosystem(); updateAllDisplays();
@@ -2626,7 +2668,7 @@
       fsQuietT = setTimeout(() => {
         if (!document.body.classList.contains('tank-full') || state._fsEdit || SJ.fsTab || state._fsPanDrag) return;
         if (!document.getElementById('startOverlay').hidden) return;
-        if (document.querySelector('.modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+        if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
         document.body.classList.add('fs-quiet');
       }, 5000);
     };
@@ -2645,6 +2687,8 @@
         }
         state._preFsZoom = { zoom: state.zoom || 1, panX: state.panX || 0, panY: state.panY || 0 };
         state.zoom = 1; state.panX = 0; state.panY = 0;
+        const pa = document.getElementById('paSheet'); if (pa) pa.hidden = true;
+        const rs = document.getElementById('reportSheet'); if (rs) rs.hidden = true;
       } else {
         if (state._preFsZoom) {
           state.zoom = state._preFsZoom.zoom; state.panX = state._preFsZoom.panX; state.panY = state._preFsZoom.panY;
@@ -2719,14 +2763,14 @@
       setTankFull(false);
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !document.body.classList.contains('tank-full') || document.querySelector('#keysHintPop, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+      if (e.key !== 'Escape' || !document.body.classList.contains('tank-full') || document.querySelector('#replaceConfirm, #keysHintPop, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
       if (state._multi || state.selectedUid || state.selectedFishId || document.body.classList.contains('care-panel')) return;
       e.stopImmediatePropagation();
       if (SJ.fsTab) fsClose(); else setTankFull(false);
     }, true);   // capture: decide before a popup's own Esc handler closes it
     document.getElementById('fsHud').addEventListener('click', (e) => {
       const tb = e.target.closest('[data-fs-tab]');
-      if (tb) { fsOpen(tb.dataset.fsTab); return; }
+      if (tb) { fsOpen(tb.dataset.fsTab, { toggle: true }); return; }
       const a = e.target.closest('[data-fs-act]');
       if (!a) return;
       const k = a.dataset.fsAct;
@@ -3052,7 +3096,7 @@
         if (!d || e.ctrlKey || e.metaKey || e.altKey || !state.selectedUid) return;
         const ae = document.activeElement;
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(ae?.tagName || '') || ae?.isContentEditable) return;
-        if (document.querySelector('.modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+        if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
         if (nudgeSelected(d[0], d[1], e.shiftKey)) e.preventDefault();
       });
     }
@@ -3111,6 +3155,11 @@
       const zr = document.getElementById('btnZoomReset'); if (zr) zr.textContent = `${Math.round(state.zoom * 100)}%`;
     }, { passive: false });
 
+    document.querySelector('.header-actions')?.addEventListener('click', (e) => {
+      if (document.body.classList.contains('hdr-open') && e.target.closest('button')) {
+        document.body.classList.remove('hdr-open'); window.__syncCompact?.();
+      }
+    });
     document.getElementById('btnBackupOut').addEventListener('click', () => { try { exportBackup(); } catch (_) {} });
     document.getElementById('btnBackupIn').addEventListener('click', () => { const f = document.getElementById('backupFile'); f.value = ''; f.click(); });
     document.getElementById('lnkBackupOut').addEventListener('click', () => document.getElementById('btnBackupOut').click());
@@ -3305,8 +3354,8 @@
 
     document.getElementById('btnResetTank').addEventListener('click', () => {
       const doReset = () => {
-        const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'simDay', 'simHour',
-          'tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId',
+        const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'filterClog', 'chemHistory', 'cycleMaturity', 'simDay', 'simHour',
+          'tankPresetId', 'tankGroup', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId',
           'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'nightMode', 'lightForceOn', 'lightChosen', 'zoom', 'wavePumpId', 'wavePump'];
         const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
         const prevActiveId = SJ.slotsLoad?.().activeId || null;
@@ -3425,6 +3474,13 @@
   const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   const getModalFocusables = (bd) => Array.from(bd.querySelectorAll?.(FOCUSABLE_SEL) || []).filter(el => !el.hidden && el.offsetParent !== null);
   new MutationObserver(muts => {
+    let handedOffFocus = null;
+    muts.forEach(m => {
+      const el = m.target;
+      if (!el.classList || !el.classList.contains('modal-backdrop')) return;
+      const wasOpen = (m.oldValue || '').split(' ').includes('open');
+      if (wasOpen && !el.classList.contains('open') && el._prevFocus) handedOffFocus = el._prevFocus;
+    });
     muts.forEach(m => {
       const el = m.target;
       if (!el.classList || !el.classList.contains('modal-backdrop')) return;
@@ -3434,7 +3490,10 @@
         document.querySelectorAll('.modal-backdrop.on-top').forEach(x => x.classList.remove('on-top'));
         el.classList.add('on-top');
         const active = document.activeElement;
-        el._prevFocus = (active && active !== document.body && !el.contains(active)) ? active : null;
+        const activeInClosedModal = active && active.closest?.('.modal-backdrop:not(.open)');
+        el._prevFocus = (activeInClosedModal && handedOffFocus)
+          ? handedOffFocus
+          : ((active && active !== document.body && !el.contains(active) && !activeInClosedModal) ? active : (handedOffFocus || null));
         const card = el.querySelector?.('.modal-card');
         if (card) card.scrollTop = 0;
         setTimeout(() => {
@@ -3751,8 +3810,11 @@
     Object.assign(state, {
       coolerId: 'none', wavePumpId: 'none', baskLampId: 'none',
       substrateShape: 'flat', substrateShapeCm: 0, substrateSlopeCm: 0,
-      waterLevel: 1, zoom: 1, panX: 0, panY: 0, tankCollapsed: false
+      waterLevel: 1, zoom: 1, panX: 0, panY: 0, tankCollapsed: false,
+      selectedUid: null, selectedFishId: null, selectedFishKey: null, draggingUid: null, _multi: false, groupUids: []
     }, data);
+    state.tankGroup = state.tankPresetId === 'custom' ? 'custom' : (TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || null);
+    if (photo.proposal) { photo.proposal = null; photo.showProposal = false; SJ.renderProposalSheet?.(); }
     document.getElementById('pinnedTankBand')?.classList.toggle('collapsed', !!state.tankCollapsed);
     if (!Array.isArray(state.chemHistory)) state.chemHistory = [];
     if (!data.fishAge) { state.fishAge = {}; state._legacyAdult = true; }
@@ -3868,7 +3930,7 @@
         const docEl = document.documentElement || {};
         const sh = docEl.scrollHeight || 0, ch = window.innerHeight || 0;
         const sy = window.scrollY ?? docEl.scrollTop ?? 0;
-        const modalOpen = !!document.querySelector?.('.modal-backdrop.open');
+        const modalOpen = !!document.querySelector?.('#replaceConfirm, .modal-backdrop.open');
         const full = document.body?.classList?.contains('tank-full');
         const show = !modalOpen && !full && sh > ch + 260 && sy > 180;
         pageFab.wrap.classList.toggle('show', show);

@@ -12,7 +12,7 @@
   function getCareSlot() { return _careSlotId; }
   function setCareSlot(slotId) {
     _careSlotId = (!slotId || slotId === 'default') ? 'default' : String(slotId);
-    renderCare();
+    renderCare({ clearForm: true });
   }
   const CARE_TASKS = [
     { k: 'wc', icon: '💧', name: () => L('환수', 'Water change', '水換え'), every: 7, opts: [3, 5, 7, 10, 14, 21] },
@@ -90,12 +90,13 @@
       const tpL = Math.max(...stocked.map(s => s.temp[0])), tpH = Math.min(...stocked.map(s => s.temp[1]));
       if (tpL <= tpH) { tLo = tpL; tHi = tpH; }
     }
+    const sep = state.lang === 'en' ? '–' : '~';
     return {
-      ph: { lo: phLo, hi: phHi, txt: `${phLo}~${phHi}` },
+      ph: { lo: phLo, hi: phHi, txt: `${phLo}${sep}${phHi}` },
       nh3: { lo: 0, hi: 0.05, txt: '≤0.05ppm' },
       no2: { lo: 0, hi: 0.05, txt: '≤0.05ppm' },
       no3: { lo: 0, hi: 20, txt: '≤20ppm' },
-      tds: { lo: 80, hi: 300, txt: '80~300' },
+      tds: { lo: 80, hi: 300, txt: `80${sep}300` },
       temp: { lo: tLo, hi: tHi, txt: state.lang === 'en' ? `${Math.round(tLo * 9 / 5 + 32)}–${Math.round(tHi * 9 / 5 + 32)}°F` : `${tLo}~${tHi}°C` }
     };
   }
@@ -242,7 +243,7 @@
       <summary>📋 ${L('내 어항 맞춤 물잡이 · 주간 관리 처방전', 'Tailored Cycling Roadmap & Weekly Care Plan', '水槽別 立ち上げ＆週間ケア処方箋')}</summary>
       <div class="care-plan-body">
         <div class="care-plan-grid">
-          <div><span>💧 ${L('권장 환수', 'Water change', '推奨換水')}</span><b>${L(`매 ${plan.wcDays}일 · ${plan.wcPct}% (약 ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'})`, `Every ${plan.wcDays}d · ${plan.wcPct}% (≈ ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'})`, `${plan.wcDays}日毎・${plan.wcPct}%（約${plan.wcL}L）`)}</b></div>
+          <div><span>💧 ${L('권장 환수', 'Water change', '推奨換水')}</span><b>${L(`매 ${plan.wcDays}일 · ${plan.wcPct}% (약 ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'})`, `Every ${plan.wcDays}d · ${plan.wcPct}% · ≈ ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'}`, `${plan.wcDays}日毎・${plan.wcPct}%（約${plan.wcL}L）`)}</b></div>
           <div><span>🧰 ${L('여과기 세척', 'Filter rinse', 'ろ過掃除')}</span><b>${L(`${plan.filterDays}일마다`, `Every ${plan.filterDays}d`, `${plan.filterDays}日毎`)}</b></div>
         </div>
         <div class="care-plan-line">🍽️ <b>${L('먹이 조합', 'Feeding mix', 'エサ構成')}:</b> ${plan.feedItems.map(esc).join(' + ')}</div>
@@ -308,9 +309,10 @@
       c.log.unshift(entry);
       c.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
       c.log.length = Math.min(c.log.length, 200);
-      if (slotId === _careSlotId) _careEditIdx = -1;
+      const wasEditing = slotId === _careSlotId && _careEditIdx >= 0;
+      if (wasEditing) _careEditIdx = -1;
       const saved = careSave(c, slotId);
-      if (saved) renderCare({ clearForm });
+      if (saved) renderCare({ clearForm: clearForm || wasEditing });
       return saved;
     };
     SJ.careQuickLog = (kind, note) => {
@@ -319,8 +321,15 @@
       const targetSlot = st.activeId || _careSlotId || 'default';
       _careSlotId = targetSlot;
       const hitSlot = st.slots.find(s => s.id === targetSlot);
-      const entry = { d: careToday(), k };
-      if (note) entry.v = String(note).replace(/[<>]/g, '').slice(0, 80);
+      const cleanNote = note ? String(note).replace(/[<>]/g, '').slice(0, 80) : '';
+      const today = careToday();
+      const existing = careLoad(targetSlot);
+      if (existing.log.some(x => x.d === today && x.k === k && (x.v || '') === cleanNote)) {
+        showToast?.(L('오늘은 이미 같은 내용으로 기록했어요', 'Already logged today', '今日はすでに同じ内容で記録済みです'));
+        return false;
+      }
+      const entry = { d: today, k };
+      if (cleanNote) entry.v = cleanNote;
       const ok = add(entry, targetSlot);
       return ok ? { ok: true, slotId: targetSlot, tankName: hitSlot ? hitSlot.name : L('기본 어항', 'Main tank', 'メイン水槽') } : false;
     };

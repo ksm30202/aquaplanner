@@ -1018,7 +1018,7 @@
       }
       itemBounds.push({
         uid: item.uid, x: bx, y: by, w: bw, h: bh,
-        baseX: px, baseY, pivotX: px, pivotY: baseY, rot, wall, noRot: SIDE_IDS.has(def.id),
+        baseX: px, baseY, pivotX: px, pivotY: baseY, rot, wall, noRot: SIDE_IDS.has(def.id) || def.id === 'tt_cork' || TOP_IDS.has(def.id),
         label: `${loc(def.name)} · ${item.size || 'M'} ${hcm.w}×${hcm.h}cm`
       });
       // perch point: solid items use their top; branchy wood uses a point on an actual limb
@@ -1277,7 +1277,7 @@
       else { drawFishIllustration(ctx, look.sp, fishLen, fishLen * 3, ent.phase); if (sk) drawSickMarks(ctx, ent.key, fishLen, sk); }
       ctx.restore();
       fishHits.push({ id: ent.sp.id, key: ent.key, x: px, y: py - by * lift, r: Math.max(fishLen * 0.55, 12) });
-      if (state.selectedFishId === ent.sp.id) {
+      if (!state._cleanCapture && state.selectedFishId === ent.sp.id) {
         ctx.save();
         const me = state.selectedFishKey === ent.key;
         ctx.strokeStyle = me ? '#fde047' : '#fbbf24'; ctx.lineWidth = me ? 2.4 : 1.6; ctx.setLineDash(me ? [] : [4, 3]);
@@ -1330,7 +1330,7 @@
     ctx.fillText(dimTxt, lx, ly + 6.8);
     ctx.textBaseline = 'alphabetic';
     }
-    if (state.previewDays) {
+    if (!state._cleanCapture && state.previewDays) {
       const pv = { 7: L('1주 후', '1 week later', '1週間後'), 30: L('1개월 후', '1 month later', '1か月後'), 90: L('3개월 후', '3 months later', '3か月後'), 180: L('6개월 후', '6 months later', '6か月後') }[state.previewDays] || '';
       const txt = `📅 ${pv} ${L('미리보기', 'preview', 'プレビュー')}`;
       ctx.font = '700 11px sans-serif';
@@ -3235,7 +3235,7 @@
   // =========================================================================
   const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'fishSex', 'fishAge', 'fishBorn', 'fishSick', 'fishPreg',
     'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
-    'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
+    'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'nightMode', 'lightForceOn', 'lightChosen', 'photoStart', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
     'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'customW', 'customD', 'customH'];
   const hist = { undo: [], redo: [], last: null };
   const snapLayout = () => JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
@@ -3271,6 +3271,11 @@
     Object.assign(state, JSON.parse(snap));
     hist.last = snap;
     if (state.selectedUid && !findPlacedItem(state.selectedUid)) state.selectedUid = null;
+    if (state.selectedFishId && !(state.stockCounts[state.selectedFishId] > 0)) { state.selectedFishId = null; state.selectedFishKey = null; }
+    else if (state.selectedFishKey && state.selectedFishId) {
+      const idx = Number(String(state.selectedFishKey).split('_').pop());
+      if (Number.isFinite(idx) && idx >= (state.stockCounts[state.selectedFishId] || 0)) state.selectedFishKey = `${state.selectedFishId}_0`;
+    }
     state.draggingUid = null;
     state.rotatingUid = null;
     SJ.recalcAndRenderAll(true);

@@ -206,7 +206,7 @@
       en: '🧪 Check compatibility in simulator →',
       ja: '🧪 シミュレーターで混泳チェック →'
     })[lg] || '🧪 Try in simulator →';
-    var ALGAE_RE = /^(tr_otocinclus|tr_ancistrus|tr_clown_pleco|tr_hillstream|tr_sae|sh_amano|sh_cherry|sh_yellow|sh_blue_velvet|sh_crs|sh_blue_bolt|sh_kr_shrimp|sh_nerite|sh_horn_snail|sh_apple_snail|sh_ramshorn|sh_kr_snail|sh_kr_mud_snail)$/;
+    var ALGAE_RE = /^(tr_otocinclus|tr_ancistrus|tr_clown_pleco|tr_hillstream|tr_sae|sh_amano|sh_cherry|sh_yellow|sh_blue_velvet|sh_bloody_mary|sh_orange_sunkist|sh_pinocchio|sh_crs|sh_blue_bolt|sh_kr_shrimp|sh_nerite|sh_horn_snail|sh_apple_snail|sh_kr_snail|sh_kr_mud_snail)$/;
     var EPIPHYTE_RE = /^(pl_anubias|pl_anubias_barteri|pl_buce|pl_javafern|pl_javafern_windelov|pl_moss|pl_christmas_moss|pl_riccia|pl_anubias_petite|pl_pellia|pl_fissidens|pl_flame_moss|pl_hygro_pinnatifida|pl_bolbitis|pl_javafern_narrow|pl_javafern_trident|pl_buce_red|pl_anubias_coffeefolia|pl_weeping_moss|pl_subwassertang)$/;
 
     listEl.querySelectorAll('.g').forEach(function (c) {

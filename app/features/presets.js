@@ -40,7 +40,8 @@
     const bask = loc(bk?.name);
     const heater = loc(ht?.name);
     const customDim = state.lang === 'en' ? `${w}×${d}×${h}cm (${Math.round(w / 2.54)}×${Math.round(d / 2.54)}×${Math.round(h / 2.54)}")` : `${w}×${d}×${h}cm`;
-    return { bask, heater, netVol, estPower, tank: p.cfg.tankPresetId === 'custom' ? customDim : loc(tk?.name), filter: loc(f?.name), light: loc(lt?.name), sub: loc(sub?.name).split(' (')[0].split('（')[0], co2, fishN, plantN: presetPlantRows(p).length, hardN: p.hard.length };
+    const filter = flts.map(x => loc(x.name)).join(' + ');
+    return { bask, heater, netVol, estPower, tank: p.cfg.tankPresetId === 'custom' ? customDim : loc(tk?.name), filter, light: loc(lt?.name), sub: loc(sub?.name).split(' (')[0].split('（')[0], co2, fishN, plantN: presetPlantRows(p).length, hardN: p.hard.length };
   }
 
   SJ.presetGroup = 'fish';
@@ -170,8 +171,15 @@
   }
   // what the tank holds, in short: used to tell whether the visitor changed anything since a setup or template was applied
   function tankSig() {
-    const it = (a) => (a || []).map(x => [x.id, x.size, Math.round((x.nx || 0) * 100)].join(':')).sort().join(',');
-    return [state.tankPresetId, state.substrateId, (state.selectedFilterIds || []).join('+'), Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([k, n]) => k + n).sort().join(','), it(state.plantItems), it(state.hardscapeItems)].join('|');
+    const it = (a) => (a || []).map(x => [x.id, x.size || 'M', Math.round((x.nx || 0) * 100), Math.round((x.ny || 0) * 100), Math.round((x.rot || 0) * 10), x.flip ? 1 : 0, x.z ?? ''].join(':')).sort().join(',');
+    return [
+      state.tankPresetId, state.customW, state.customD, state.customH,
+      state.substrateId, state.substrateDepthCm, state.substrateSlopeCm, state.substrateShape, state.substrateShapeCm,
+      (state.selectedFilterIds || []).join('+'), state.heaterId, state.coolerId, state.lightId, state.lightBrightness,
+      state.co2Mode, state.co2Bps, state.airPumpId, state.wavePumpId, state.baskLampId, state.waterLevel, state.roomTemp, state.liquidFert ? 1 : 0,
+      Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([k, n]) => k + n).sort().join(','),
+      it(state.plantItems), it(state.hardscapeItems)
+    ].join('|');
   }
   // a recommended setup / layout template replaces the tank (and so the auto-saved one): ask first when it holds the visitor's own work
   function confirmReplace(kind, go) {
@@ -213,12 +221,12 @@
       document.removeEventListener('keydown', onKey, true);
       if (prevFocus && prevFocus.isConnected && typeof prevFocus.focus === 'function') prevFocus.focus({ preventScroll: true });
     };
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.stopPropagation(); close(); } };
     no.addEventListener('click', close);
     if (bk) bk.addEventListener('click', () => {
       const saved = SJ.saveToSlot('', null, { activate: false });
       if (!saved) {
-        showToast(L('슬롯이 가득 찼어요(6/6). 내 어항에서 하나 비운 뒤 다시 시도해 주세요', 'Slots are full (6/6). Free one in My tanks first', 'スロットが満杯(6/6)です。マイ水槽で1つ削除してください'), 'warn');
+        if (SJ.saveToSlot._lastErr !== 'quota') showToast(L('슬롯이 가득 찼어요(6/6). 내 어항에서 하나 비운 뒤 다시 시도해 주세요', 'Slots are full (6/6). Free one in My tanks first', 'スロットが満杯(6/6)です。マイ水槽で1つ削除してください'), 'warn');
         return;
       }
       if (kind !== 'layout') SJ.detachActiveSlot?.();
@@ -248,6 +256,7 @@
     state.substrateShape = 'flat'; state.substrateShapeCm = 0; state.substrateSlopeCm = 0;
     state.roomTemp = 21; state.nightMode = false; state.lightForceOn = false; state.filterClog = 0;
     Object.assign(state, JSON.parse(JSON.stringify(p.cfg)));
+    state.tankGroup = state.tankPresetId === 'custom' ? 'custom' : (TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || null);
     state.prevSubstrateId = null;
     state.hardscapeItems = p.hard.map(([hid, size, nx, ny]) => ({ uid: nextUid('hs'), id: hid, size, nx, ny: ny ?? (FLOAT_IDS.has(hid) ? 0.15 : 0.85) }));
     state.plantItems = presetPlantRows(p).map(([pid, size, nx]) => ({ uid: nextUid('pl'), id: pid, size, nx, ny: PLANTS.find(x => x.id === pid)?.zone === 'fl' ? 0.12 : 0.88 }));
@@ -261,7 +270,7 @@
     state.pellets = []; state._poops = [];
     state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0; state.chemHistory = [];
     state.cycleMaturity = 100;
-    state.selectedUid = null; state.selectedFishId = null; state.draggingUid = null; state.zoom = 1.0; state.panX = state.panY = 0; state.previewDays = 0;
+    state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; state.draggingUid = null; state.zoom = 1.0; state.panX = state.panY = 0; state.previewDays = 0;
     if (photo.proposal) { photo.proposal = null; SJ.renderProposalSheet(); }
     if (typeof syncWiringAuto === 'function') syncWiringAuto();
     SJ.recalcAndRenderAll(true);

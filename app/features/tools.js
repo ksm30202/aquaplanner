@@ -83,7 +83,7 @@
     const w = calcTankWeight();
     const sc = w.subCalc;
     const bagTxt = sc && sc.plan
-      ? `${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')} (${r1(sc.plan.total)}${sc.cfg.unit})`
+      ? `${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')} · ${r1(sc.plan.total)}${sc.cfg.unit}`
       : '';
     box.innerHTML = `<div class="wt-card wt-${w.level}">
       <div class="wt-head">
@@ -92,7 +92,7 @@
       </div>
       <div class="wt-parts">
         <span>💧 ${L('물', 'Water', '水')} ${w.waterKg}kg</span>
-        <span>🪟 ${L('유리', 'Glass', 'ガラス')}(${w.glassMm}T) ${w.glassKg}kg</span>
+        <span>🪟 ${L(`유리(${w.glassMm}T)`, `Glass (${w.glassMm}mm)`, `ガラス(${w.glassMm}mm)`)} ${w.glassKg}kg</span>
         <span>🟫 ${L('바닥재', 'Substrate', '底床')} ${w.subKg}kg${bagTxt ? ` · ${esc(bagTxt)}` : ''}</span>
         <span>🪨 ${L('구조물·장비', 'Decor & gear', '素材・機材')} ${w.decorKg}kg</span>
       </div>
@@ -104,7 +104,7 @@
   // =========================================================================
   // 2. REVERSE TANKMATE RECOMMENDER (LIVE COMPATIBILITY & HEADROOM)
   // =========================================================================
-  const ALGAE_IDS = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_clown_pleco', 'tr_hillstream', 'tr_sae', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_crs', 'sh_blue_bolt', 'sh_kr_shrimp', 'sh_nerite', 'sh_horn_snail', 'sh_apple_snail', 'sh_ramshorn', 'sh_kr_snail', 'sh_kr_mud_snail']);
+  const ALGAE_IDS = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_clown_pleco', 'tr_hillstream', 'tr_sae', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_bloody_mary', 'sh_orange_sunkist', 'sh_pinocchio', 'sh_crs', 'sh_blue_bolt', 'sh_kr_shrimp', 'sh_nerite', 'sh_horn_snail', 'sh_apple_snail', 'sh_kr_snail', 'sh_kr_mud_snail']);
   const BEGINNER_REC_IDS = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_pygmy_cory', 'tr_otocinclus', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
   const BOTTOM_SHAPES = new Set(['cory', 'loach', 'weatherloach', 'gudgeon', 'goby', 'catfish', 'sleeper', 'pleco']);
   const isShrimpSafeSp = (sp) => {
@@ -151,7 +151,7 @@
           : (isInvert(sp) ? Math.min(maxFit, 5) : Math.min(maxFit, 2)));
 
       const tempMid = (sp.temp[0] + sp.temp[1]) / 2;
-      const score = Math.abs(tempMid - curTemp) * 2 + (sp.sizeCm > 10 ? 4 : 0) + (sp.cat === 'world' ? 2 : 0);
+      const score = Math.abs(tempMid - curTemp) * 2 + (sp.sizeCm > 10 ? 4 : 0) + (sp.cat === 'world_native' ? 2 : 0);
 
       const entry = { sp, recCount, score };
       if (ALGAE_IDS.has(sp.id) || (isInvert(sp) && sp.shape !== 'crayfish') || sp.diet === 'herbivore') {
@@ -234,7 +234,10 @@
       return { ok: false, note: L('환수통 용량·목표 수온·냉수·온수 온도를 모두 입력해 주세요.', 'Enter bucket volume, target, cold, and hot water temperatures.', 'バケツ容量・目標水温・冷水・お湯の温度をすべて入力してください。') };
     }
     const vol = Number(bucketL), tgt = Number(targetC), cold = Number(coldC), hot = Number(hotC);
-    if (!Number.isFinite(vol) || vol <= 0 || !Number.isFinite(tgt) || !Number.isFinite(cold) || !Number.isFinite(hot) || hot <= cold) {
+    if (!Number.isFinite(vol) || vol <= 0) {
+      return { ok: false, note: L('환수통 용량은 0보다 크게 입력해 주세요.', 'Enter a positive bucket volume.', 'バケツ容量は0より大きく入力してください。') };
+    }
+    if (!Number.isFinite(tgt) || !Number.isFinite(cold) || !Number.isFinite(hot) || hot <= cold) {
       return { ok: false, note: L('온수 온도가 냉수 온도보다 높아야 배합을 계산할 수 있어요.', 'Hot water must be warmer than cold water.', 'お湯の温度は冷水より高く入力してください。') };
     }
     if (cold < 0 || cold > 45 || hot > 90 || tgt < 0 || tgt > 45) {
@@ -341,7 +344,7 @@
       },
       actions: {
         ko: ['수온을 하루 1~2°C씩 천천히 28°C 안팎까지 올려 주세요(냉수어·새우 제외).', '위 "💊 소금욕·수온·TDS" 탭에서 실수량에 맞는 0.3% 소금욕 또는 전용 약품 용량을 계산하세요.', '수초·새우·코리도라스가 있으면 본항 대신 격리항에서 약욕하는 것이 안전합니다.'],
-        en: ['Raise temperature gently (1–2°C/day) toward ~28°C if all species tolerate it.', 'Use the Dosing tab above to calculate a 0.3% salt bath or dedicated ich medication.', 'Quarantine before medicating if the tank has shrimp, snails, plants or scaleless fish.'],
+        en: ['Raise temperature gently (2–3.5°F / 1–2°C per day) toward ~28°C if all species tolerate it.', 'Use the Dosing tab above to calculate a 0.3% salt bath or dedicated ich medication.', 'Quarantine before medicating if the tank has shrimp, snails, plants or scaleless fish.'],
         ja: ['対応魚種であれば1日1〜2°Cずつ28°C前後までゆっくり加温します。', '上の「塩浴・計算」タブで実水量に合う0.3%塩浴や専用薬の量を計算してください。', 'エビ・水草・コリドラスがいる場合は隔離容器での治療が安全です。'],
       },
       article: 'article-disease.html',
@@ -536,7 +539,7 @@
           <div class="tl-rec-row">
             <div class="tl-rec-info">
               <b>${esc(loc(sp.name))}</b>
-              <small>${sp.sizeCm}cm · ${spTemp(sp)} · pH ${sp.ph[0]}~${sp.ph[1]}</small>
+              <small>${sp.sizeCm}cm · ${spTemp(sp)} · pH ${sp.ph[0]}${state.lang === 'en' ? '–' : '~'}${sp.ph[1]}</small>
             </div>
             <div class="tl-rec-acts">
               <button type="button" class="btn btn-sm" data-tool-detail="${esc(sp.id)}">🔍 ${L('상세', 'Info', '詳細')}</button>
@@ -590,7 +593,7 @@
     } catch (_) {}
     calcTargetMain = true;
     const wc30 = Math.max(1, r1(netL * 0.3));
-    const defTgtTds = lastTds > 200 ? 180 : Math.max(50, Math.round((lastTds * 0.7) / 10) * 10);
+    const defTgtTds = lastTds > 200 ? 180 : (lastTds > 10 ? Math.max(0, Math.round((lastTds * 0.7) / 10) * 10) : 100);
     const volChips = isEn
       ? [
         [toGal(netL), `This tank ${toGal(netL)} gal`, 1],
@@ -818,7 +821,7 @@
         if (rem > 0) { acclimLeft = rem; acclimEndTs = Number(o.endTs); acclimRun = true; }
         else { acclimLeft = 0; acclimEndTs = 0; acclimRun = false; acclimWaitingNext = true; }
       } else {
-        acclimLeft = Math.max(0, Math.min(steps[acclimStep].sec, Number(o.left) ?? steps[acclimStep].sec));
+        acclimLeft = Math.max(0, Math.min(steps[acclimStep].sec, Number.isFinite(Number(o.left)) ? Number(o.left) : steps[acclimStep].sec));
       }
     } catch (_) {}
   }
@@ -989,6 +992,7 @@
     }
     const wcPctForSym = cur.id === 'plant_melt' ? 0
       : cur.id === 'shrimp_death' ? 0.2
+      : cur.id === 'gasp' ? 0.35
       : (cur.id.startsWith('algae') || cur.id === 'cloudy' || cur.id === 'foam') ? 0.3
       : 0.5;
     const wcPctInt = Math.round(wcPctForSym * 100);
@@ -1109,7 +1113,10 @@
               acclimWaitingNext = true;
               acclimStop();
               playAcclimChime();
-              showToast?.(L('🔔 현재 물맞댐 단계 시간이 끝났어요! 다음 단계로 넘어가세요.', '🔔 Step timer finished! Move on to the next step.', '🔔 このステップのタイマー終了！次へ進みましょう。'), 'ok');
+              const isLastStep = acclimStep >= ACCLIM_MODES[acclimMode].steps.length - 1;
+              showToast?.(isLastStep
+                ? L('🎉 마지막 물맞댐 단계 시간이 끝났어요! 이제 생물을 본항에 입수해 주세요.', '🎉 Final acclimation step finished! You can now release the livestock into the tank.', '🎉 最終ステップ終了！生体を水槽へ導入してください。')
+                : L('🔔 현재 물맞댐 단계 시간이 끝났어요! 다음 단계로 넘어가세요.', '🔔 Step timer finished! Move on to the next step.', '🔔 このステップのタイマー終了！次へ進みましょう。'), 'ok');
               if (activeTab === 'acclimate') renderToolsModal();
               updateAcclimPill();
             }
@@ -1194,7 +1201,7 @@
         return;
       }
       if (e.target.closest('[data-tool-drip]')) {
-        acclimSetMode('drip');
+        if (!acclimRun && acclimStep === 0 && !acclimWaitingNext && !acclimDone) acclimSetMode('drip');
         activeTab = 'acclimate';
         renderToolsModal();
         return;

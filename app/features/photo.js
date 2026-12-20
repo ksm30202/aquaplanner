@@ -962,7 +962,7 @@
       </div>
       <div class="pa-note">${L('※ 사진 색·모양으로 추정한 결과예요. 수초·물고기 종류는 비슷한 것으로 대신하고, 물고기 수는 겹치거나 가려지면 달라질 수 있어요. 적용 후 드래그·크기·회전으로 다듬으세요.', '※ Estimated from colour and shape. Plant and fish species are approximations; fish counts can be off when fish overlap or hide. Fine-tune after applying.', '※ 色と形から推定した結果です。水草・魚の種類は近いもので代用し、魚の数は重なりや隠れで変わることがあります。適用後に調整してください。')}</div>
       <div class="pa-actions">
-        <button type="button" class="btn btn-teal btn-sm" data-photo-act="pa-replace" ${nOn ? '' : 'disabled'}>${L('기존 배치 바꾸기', 'Replace layout', '置き換える')}</button>
+        <button type="button" class="btn btn-teal btn-sm" data-photo-act="pa-replace" ${nOn ? '' : 'disabled'}>${(pr.fish || []).some((_, i) => pr.fishOn && pr.fishOn[i]) ? L('기존 배치·생물 바꾸기', 'Replace layout & fish', '配置・生体を置き換える') : L('기존 배치 바꾸기', 'Replace layout', '置き換える')}</button>
         <button type="button" class="btn btn-sm" data-photo-act="pa-add" ${nOn ? '' : 'disabled'}>${L('기존에 추가', 'Add to layout', '追加する')}</button>
         <button type="button" class="btn btn-sm" data-photo-act="pa-cancel">${L('취소', 'Cancel', 'キャンセル')}</button>
       </div>
@@ -1165,19 +1165,34 @@
   }
   function bindCropEvents() {
     const cv = document.getElementById('cropCanvas');
+    const wrap = cv?.closest?.('.crop-wrap') || cv;
+    const hitMode = (p, r) => {
+      const tol = 24 / crop.scale;
+      const corners = [['nw', r.x, r.y], ['ne', r.x + r.w, r.y], ['sw', r.x, r.y + r.h], ['se', r.x + r.w, r.y + r.h]];
+      let best = null, bestD = tol;
+      for (const [k, cx, cy] of corners) {
+        const d = Math.hypot(p.x - cx, p.y - cy);
+        if (d < bestD) { bestD = d; best = k; }
+      }
+      if (best) return best;
+      return (p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) ? 'move' : null;
+    };
     const start = (e) => {
       if (!photo.img || !crop.rect || !crop.scale) return;
-      const p = cropPointer(e), r = crop.rect, tol = 22 / crop.scale;
-      const corners = { nw: [r.x, r.y], ne: [r.x + r.w, r.y], sw: [r.x, r.y + r.h], se: [r.x + r.w, r.y + r.h] };
-      let mode = null;
-      Object.entries(corners).forEach(([k, [cx, cy]]) => { if (!mode && Math.hypot(p.x - cx, p.y - cy) < tol) mode = k; });
-      if (!mode && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) mode = 'move';
+      const p = cropPointer(e), mode = hitMode(p, crop.rect);
       if (!mode) return;
-      crop.drag = { mode, p0: p, r0: { ...r } };
+      crop.drag = { mode, p0: p, r0: { ...crop.rect } };
       if (e.cancelable) e.preventDefault();
     };
     const move = (e) => {
-      if (!crop.drag || !photo.img || !crop.scale) return;
+      if (!photo.img || !crop.scale) return;
+      if (!crop.drag) {
+        if (e.target === cv && crop.rect) {
+          const hm = hitMode(cropPointer(e), crop.rect);
+          cv.style.cursor = hm === 'nw' || hm === 'se' ? 'nwse-resize' : (hm === 'ne' || hm === 'sw' ? 'nesw-resize' : (hm === 'move' ? 'move' : 'default'));
+        }
+        return;
+      }
       if (e.cancelable) e.preventDefault();
       const p = cropPointer(e), { mode, p0, r0 } = crop.drag, img = photo.img;
       const dx = p.x - p0.x, dy = p.y - p0.y, MIN = Math.min(img.width, img.height) * 0.08;
@@ -1194,12 +1209,13 @@
       drawCropCanvas();
     };
     const end = () => { crop.drag = null; };
-    cv.addEventListener('mousedown', start); window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
-    cv.addEventListener('touchstart', start, { passive: false }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
+    wrap.addEventListener('mousedown', start); window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+    wrap.addEventListener('touchstart', start, { passive: false }); wrap.addEventListener('touchmove', move, { passive: false }); wrap.addEventListener('touchend', end); wrap.addEventListener('touchcancel', end);
     window.addEventListener('resize', () => { if (document.getElementById('cropModal')?.classList.contains('open')) drawCropCanvas(); });
     document.getElementById('btnCropAuto').addEventListener('click', () => { crop.rect = suggestTankRect(photo.img); crop.touched = false; drawCropCanvas(); });
     document.getElementById('btnCropFull').addEventListener('click', () => { crop.rect = { x: 0, y: 0, w: photo.img.width, h: photo.img.height, src: 'full' }; crop.touched = false; drawCropCanvas(); });
     document.getElementById('btnCropCancel').addEventListener('click', closeCropModal);
+    document.querySelector('#cropModal [data-crop-close]')?.addEventListener('click', closeCropModal);
     document.getElementById('btnCropOk').addEventListener('click', () => {
       trackOnce('photo_tank', {});
       photo.crop = { ...crop.rect };
@@ -1239,6 +1255,7 @@
   function applyTankSize(id, quiet) {
     SJ.historyCheckpoint?.();
     state.tankPresetId = id;
+    state.tankGroup = id === 'custom' ? 'custom' : (TANK_PRESETS.find(t => t.id === id)?.group || null);
     SJ.recalcAndRenderAll(true);
     SJ.historyCheckpoint?.();
     renderPhotoBar();
@@ -1267,8 +1284,10 @@
     const sh = document.getElementById('paSheet');
     if (!sh) return;
     if (!photo.proposal) { sh.hidden = true; sh.innerHTML = ''; return; }
+    const prevScroll = sh.scrollTop || 0;
     sh.hidden = false;
     sh.innerHTML = renderProposalHTML();
+    sh.scrollTop = prevScroll;
     SJ.drawAllThumbnails();
     drawSubstrateSwatches();
   }
@@ -1536,7 +1555,8 @@
         const baseZ = mact === 'mfront' ? maxKey + 1 : minKey - 1;
         historyCheckpoint();
         let ord = 0;
-        all.forEach((x) => { if (G.has(x.uid)) { x.z = baseZ + (mact === 'mfront' ? ord * 0.01 : -ord * 0.01); ord++; } });
+        const ordered = mact === 'mback' ? [...all].reverse() : all;
+        ordered.forEach((x) => { if (G.has(x.uid)) { x.z = baseZ + (mact === 'mfront' ? ord * 0.01 : -ord * 0.01); ord++; } });
         SJ.recalcAndRenderAll(true); historyCheckpoint();
         showToast(mact === 'mfront' ? L(`⤒ ${G.size}개를 맨 앞으로 보냈어요`, `⤒ Brought ${G.size} to front`, `⤒ ${G.size}個を最前面へ`) : L(`⤓ ${G.size}개를 맨 뒤로 보냈어요`, `⤓ Sent ${G.size} to back`, `⤓ ${G.size}個を最背面へ`), 'ok');
       } else if (mact === 'mdel') {
@@ -1547,7 +1567,10 @@
         state.hardscapeItems = state.hardscapeItems.filter(x => !G.has(x.uid));
         state.selectedUid = null; endMultiSelect();
         SJ.recalcAndRenderAll(true); historyCheckpoint();
-        showToast(L(`🗑 ${n}개를 뺐어요 · ↶로 되돌리기`, `🗑 Removed ${n} · ↶ to undo`, `🗑 ${n}個を外しました · ↶で元に戻す`));
+        showToast(L(`🗑 ${n}개를 뺐어요 · ↶로 되돌리기`, `🗑 Removed ${n} · ↶ to undo`, `🗑 ${n}個を外しました · ↶で元に戻す`), '', {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => { SJ.historyStep?.(-1); }
+        });
       }
       return;
     }

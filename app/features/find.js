@@ -1025,6 +1025,7 @@
       state.stockCounts = {};
       targets.forEach(f => { state.stockCounts[f.id] = (state.stockCounts[f.id] || 0) + Math.min(30, Math.max(1, f.n || 1)); });
       SJ.notifyFishChange?.();
+      SJ.syncWiringAuto?.();
       SJ.recalcAndRenderAll?.(true);
       SJ.historyCheckpoint?.();
       document.getElementById('findModal')?.classList.remove('open');
@@ -1418,10 +1419,10 @@
       if (logAdd) {
         const sid = logAdd.dataset.findLogAdd;
         if (ALL_FIND_SET.has(sid)) {
-          const ex = findState.draft.fish.find(f => f.id === sid);
+          const ex = findState.draft.fish.find(f => f.id === sid && !f.keep);
           if (ex) ex.n = Math.min(99, ex.n + 1);
           else findState.draft.fish.push({ id: sid, n: 1, keep: false });
-          if (findState.q.sys) findState.draft.sys = findState.q.sys;
+          if (findState.q.sys && findState.editIdx < 0 && findState.draft.fish.length <= 1) findState.draft.sys = findState.q.sys;
           if (!findState.draft.photo) {
             const im = document.getElementById('findImg');
             const carried = compressImageEl(im);
@@ -1808,6 +1809,10 @@
     }, true);
     m.addEventListener('pointerup', fend); m.addEventListener('pointercancel', fend);
     m.addEventListener('change', (e) => {
+      if (e.target.id === 'tmDate') { findState.draft.date = e.target.value; saveDraft(); return; }
+      if (e.target.id === 'tmPlace') { findState.draft.place = e.target.value; saveDraft(); return; }
+      if (e.target.id === 'tmTemp') { findState.draft.temp = e.target.value; findState.draft.tempUnit = curTempUnit(); saveDraft(); return; }
+      if (e.target.id === 'tmMemo') { findState.draft.memo = e.target.value; saveDraft(); return; }
       if (e.target.id === 'tmSys') { findState.draft.sys = e.target.value; saveDraft(); renderFind(); return; }
       if (e.target.id === 'tmPhoto') {
         const f = e.target.files && e.target.files[0];

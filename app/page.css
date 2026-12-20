@@ -120,6 +120,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 .gc-chip.on{background:rgba(14,165,233,.22);border-color:#38bdf8;color:#e0f2fe}
 .gc-reset{border-style:dashed}
 .guide-try-lnk{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(45,212,191,.42);background:rgba(20,184,166,.14);color:#5eead4;font-size:12.5px;font-weight:700;text-decoration:none}
+@media (max-width:600px){.guide-try-lnk{font-size:11px;padding:4px 7px;line-height:1.25}}
 .guide-try-lnk:hover{background:rgba(20,184,166,.24);color:#ccfbf1}
 :root[data-theme="light"] .guide-try-lnk{background:#f0fdfa;border-color:#0f766e;color:#0f766e}
 :root[data-theme="light"] .guide-try-lnk:hover{background:#ccfbf1}
