@@ -4,7 +4,7 @@
   'use strict';
   var SKIP = 'script,style,textarea,input,select,option,code,pre,[data-nounit]';
   // places too small for a second unit keep the metric value only
-  var COMPACT = '.fs-chip,.fs-bar,.gear-step,.kpi-value,.sim-clock,.choice-card .choice-title,.room-chip,.fish-chip,.sz-chip';
+  var COMPACT = '.fs-chip,.fs-bar,.fs-info,.gc-chip,.gear-step,.kpi-value,.sim-clock,.choice-card .choice-title,.room-chip,.fish-chip,.sz-chip';
   var HINT = /°C|\d\s*cm|\d\s*L\b|\d\s*lit(?:re|er)s?\b|\d\s*kg\b/;
   function isEn() { return (document.documentElement.lang || '').slice(0, 2).toLowerCase() === 'en'; }
   function num(s) { return parseFloat(String(s).replace(/,/g, '')); }
@@ -25,19 +25,22 @@
     litre: new RegExp(NC + '\\s*(?:L|litres?|liters?)' + END, 'g'),
     kg: new RegExp(NC + '\\s*kg' + END, 'g')
   };
-  var BEFORE = /(?:\bby|±|\+|\bwithin|\bevery|\bof)\s*(?:about\s*|around\s*|~\s*)?$/i;
+  var BEFORE = /(?:\bby|±|\+|\u2212|\bwithin|\bevery|\bof)\s*(?:about\s*|around\s*|~\s*)?$/i;
+  var MINUS_PRE = /\u2212\s*$/;
   var AFTER = /^\s*(?:lower|higher|colder|warmer|cooler|hotter|difference|gap|swing|drop|rise|change|step|a day|per\b|more\b|less\b|or more|or less|at a time|above|below)/i;
   function convert(t) {
     if (!HINT.test(t)) return t;
     return t
       .replace(RX.dims, function (m, a, b, c) { return m + ' (' + inch(a) + ' × ' + inch(b) + (c ? ' × ' + inch(c) : '') + ' in)'; })
       .replace(RX.tRange, function (m, a, b, off, all) {
-        var d = BEFORE.test(all.slice(0, off)) || AFTER.test(all.slice(off + m.length));
-        return m + ' (' + (d ? stepF(a) + '–' + stepF(b) : degF(a) + '–' + degF(b)) + '°F)';
+        var pre = all.slice(0, off);
+        var d = BEFORE.test(pre) || AFTER.test(all.slice(off + m.length));
+        return m + ' (' + (d ? (MINUS_PRE.test(pre) ? '\u2212' : '') + stepF(a) + '–' + stepF(b) : degF(a) + '–' + degF(b)) + '°F)';
       })
       .replace(RX.tOne, function (m, a, off, all) {
-        var d = BEFORE.test(all.slice(0, off)) || AFTER.test(all.slice(off + m.length));
-        return m + ' (' + (d ? stepF(a) : degF(a)) + '°F)';
+        var pre = all.slice(0, off);
+        var d = BEFORE.test(pre) || AFTER.test(all.slice(off + m.length));
+        return m + ' (' + (d ? (MINUS_PRE.test(pre) ? '\u2212' : '') + stepF(a) : degF(a)) + '°F)';
       })
       .replace(RX.cmRange, function (m, a, b) { return m + ' (' + inch(a) + '–' + inch(b) + ' in)'; })
       .replace(RX.cmOne, function (m, a) { return m + ' (' + inch(a) + ' in)'; })

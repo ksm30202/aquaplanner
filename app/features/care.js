@@ -51,13 +51,13 @@
     const hit = st.slots.find(s => s.id === slotId);
     return hit && hit.data ? hit.data : null;
   }
-  // a suggested interval from the tank laid out on screen (or the selected slot's saved tank)
+  // a suggested interval from the tank laid out on screen (or the selected slot's saved tank) — unified with buildTankCarePlan
   function careSuggest(k) {
     if (k !== 'wc' && k !== 'filter') return null;
     const slotData = careSlotTankData();
+    const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(slotData) : null;
     let p = 0;
     if (slotData) {
-      const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(slotData) : null;
       const sc = slotData.stockCounts || {};
       const hasStock = Object.values(sc).some(n => Number(n) > 0);
       if (!hasStock || !plan) return null;
@@ -73,7 +73,10 @@
       p = SJ.isTankEmpty() ? 0 : Number((state.computed || {}).stockingPctAdult);
     }
     if (!(p > 0)) return null;
-    return { pct: Math.round(p), every: k === 'wc' ? (p > 100 ? 3 : p > 80 ? 5 : p > 40 ? 7 : 10) : (p > 100 ? 21 : p > 50 ? 30 : 45) };
+    const every = plan
+      ? (k === 'wc' ? plan.wcDays : plan.filterDays)
+      : (k === 'wc' ? (p > 100 ? 3 : p > 80 ? 5 : p > 40 ? 7 : 10) : (p > 100 ? 21 : p > 50 ? 30 : 45));
+    return { pct: Math.round(p), every };
   }
   function careMetricTargets() {
     const slotData = careSlotTankData();
@@ -93,7 +96,7 @@
       no2: { lo: 0, hi: 0.05, txt: '≤0.05ppm' },
       no3: { lo: 0, hi: 20, txt: '≤20ppm' },
       tds: { lo: 80, hi: 300, txt: '80~300' },
-      temp: { lo: tLo, hi: tHi, txt: `${tLo}~${tHi}°C` }
+      temp: { lo: tLo, hi: tHi, txt: state.lang === 'en' ? `${Math.round(tLo * 9 / 5 + 32)}–${Math.round(tHi * 9 / 5 + 32)}°F` : `${tLo}~${tHi}°C` }
     };
   }
   function buildCareSparklines(log) {
@@ -119,7 +122,8 @@
       const last = vals[vals.length - 1];
       const ok = last >= m.ref.lo && last <= m.ref.hi;
       const statusTxt = ok ? L('안정', 'OK', '良好') : (last > m.ref.hi ? L('높음', 'High', '高め') : L('낮음', 'Low', '低め'));
-      cards.push(`<div class="care-spark ${ok ? 'ok' : 'warn'}"><div class="care-spark-head"><span>${m.label}</span><b>${last}${m.unit}</b></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect x="0" y="${bandTop.toFixed(1)}" width="${W}" height="${bandH.toFixed(1)}" fill="${m.color}" fill-opacity="0.14"/><line x1="0" y1="${bandTop.toFixed(1)}" x2="${W}" y2="${bandTop.toFixed(1)}" stroke="${m.color}" stroke-opacity="0.45" stroke-dasharray="2 2" stroke-width="1"/><polyline fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/></svg><div class="care-spark-ref"><span>${L('권장', 'Target', '目安')} ${m.ref.txt}</span><b class="${ok ? 'ok' : 'warn'}">${statusTxt}</b></div></div>`);
+      const valDisp = (m.key === 'temp' && state.lang === 'en') ? `${(last * 9 / 5 + 32).toFixed(1)}°F` : `${last}${m.unit}`;
+      cards.push(`<div class="care-spark ${ok ? 'ok' : 'warn'}"><div class="care-spark-head"><span>${m.label}</span><b>${valDisp}</b></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect x="0" y="${bandTop.toFixed(1)}" width="${W}" height="${bandH.toFixed(1)}" fill="${m.color}" fill-opacity="0.14"/><line x1="0" y1="${bandTop.toFixed(1)}" x2="${W}" y2="${bandTop.toFixed(1)}" stroke="${m.color}" stroke-opacity="0.45" stroke-dasharray="2 2" stroke-width="1"/><polyline fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/></svg><div class="care-spark-ref"><span>${L('권장', 'Target', '目安')} ${m.ref.txt}</span><b class="${ok ? 'ok' : 'warn'}">${statusTxt}</b></div></div>`);
     }
     return cards.length ? `<div class="care-spark-wrap">${cards.join('')}</div>` : '';
   }
@@ -141,7 +145,7 @@
       const desc = icsEsc(L('수조다 실제 어항 관리 수첩에서 생성된 반복 일정 (https://sujoda.kr)', 'Recurring schedule from Sujoda Care Notebook (https://sujoda.kr)', 'スジョダお世話ノートから作成された定期予定 (https://sujoda.kr)'));
       lines.push(
         'BEGIN:VEVENT',
-        `UID:sujoda-${uidScope}-${task.k}-${nextYmd}@sujoda.kr`,
+        `UID:sujoda-${uidScope}-${task.k}@sujoda.kr`,
         `DTSTAMP:${stamp}`,
         `DTSTART:${dtStart}`,
         `DTEND:${dtEnd}`,
@@ -175,8 +179,13 @@
     late.sort((a, b) => b.days - a.days);
     return { late, due, lateSlots };
   }
-  function renderCare() {
+  function renderCare(opts = {}) {
     const el = document.getElementById('careCard'); if (!el) return;
+    const preserve = opts.clearForm ? null : {
+      planOpen: !!el.querySelector?.('.care-plan-fold')?.open,
+      vals: Object.fromEntries(['carePh', 'careNo3', 'careTds', 'careTemp', 'careNh3', 'careNo2', 'careKind', 'careDate', 'careNote']
+        .map(id => [id, document.getElementById(id)?.value]).filter(([, v]) => v !== undefined))
+    };
     const esc = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const slots = typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad().slots : [];
     if (_careSlotId !== 'default' && !slots.some(s => s.id === _careSlotId)) _careSlotId = 'default';
@@ -199,14 +208,21 @@
         : '';
     const sum = ovBadge || (st.some(([, x]) => x.last) ? st.filter(([, x]) => x.last).slice(0, 2).map(([t, x]) => `<span class="care-chip ${x.tone}">${t.icon} ${x.chip}</span>`).join('') : L('환수·청소·수질 기록하고 다음 할 날 알림받기', 'log water changes & tests, see what is due', '水換え・掃除・水質を記録して予定を確認'));
     const kindName = { wc: L('💧 환수', '💧 Water change', '💧 水換え'), filter: L('🧰 여과기 청소', '🧰 Filter cleaning', '🧰 フィルター掃除'), fert: L('🧪 액비 투여', '🧪 Liquid fert', '🧪 液肥投与'), trim: L('✂️ 수초 트리밍', '✂️ Trimming', '✂️ トリミング'), note: '📝' };
+    const tg = careMetricTargets();
+    const fmtMetric = (lbl, val, ref, critical = false) => {
+      const bad = val < ref.lo || val > ref.hi;
+      if (!bad) return lbl;
+      const cls = critical || (ref.hi > 0 && val >= ref.hi * 2) ? 'care-val-bad' : 'care-val-warn';
+      return `<b class="${cls}">${lbl} ⚠️</b>`;
+    };
     const fmtEntry = (e) => {
       const nums = [];
-      if (Number.isFinite(e.nh3)) nums.push(`NH₃ ${e.nh3}`);
-      if (Number.isFinite(e.no2)) nums.push(`NO₂ ${e.no2}`);
-      if (Number.isFinite(e.ph)) nums.push(`pH ${e.ph}`);
-      if (Number.isFinite(e.no3)) nums.push(`NO₃ ${e.no3}`);
-      if (Number.isFinite(e.tds)) nums.push(`TDS ${e.tds}`);
-      if (Number.isFinite(e.temp)) nums.push(`${e.temp}°C`);
+      if (Number.isFinite(e.nh3)) nums.push(fmtMetric(`NH₃ ${e.nh3}`, e.nh3, tg.nh3, e.nh3 > 0.05));
+      if (Number.isFinite(e.no2)) nums.push(fmtMetric(`NO₂ ${e.no2}`, e.no2, tg.no2, e.no2 > 0.05));
+      if (Number.isFinite(e.ph)) nums.push(fmtMetric(`pH ${e.ph}`, e.ph, tg.ph));
+      if (Number.isFinite(e.no3)) nums.push(fmtMetric(`NO₃ ${e.no3}`, e.no3, tg.no3, e.no3 >= 40));
+      if (Number.isFinite(e.tds)) nums.push(fmtMetric(`TDS ${e.tds}`, e.tds, tg.tds));
+      if (Number.isFinite(e.temp)) nums.push(fmtMetric(typeof SJ.fmtTemp === 'function' ? SJ.fmtTemp(e.temp) : `${e.temp}°C`, e.temp, tg.temp));
       const head = e.k !== 'note' ? (kindName[e.k] || esc(e.k)) : '';
       const detail = [nums.length ? `🧪 ${nums.join(' · ')}` : '', e.v ? esc(e.v) : ''].filter(Boolean).join(' — ');
       if (head && detail) return `${head} · ${detail}`;
@@ -216,7 +232,7 @@
     const sparks = buildCareSparklines(c.log);
     const slotData = careSlotTankData();
     const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(slotData) : null;
-    const planHTML = plan ? `<details class="care-plan-fold">
+    const planHTML = plan ? `<details class="care-plan-fold"${preserve?.planOpen ? ' open' : ''}>
       <summary>📋 ${L('내 어항 맞춤 물잡이 · 주간 관리 처방전', 'Tailored Cycling Roadmap & Weekly Care Plan', '水槽別 立ち上げ＆週間ケア処方箋')}</summary>
       <div class="care-plan-body">
         <div class="care-plan-grid">
@@ -231,55 +247,82 @@
         <button type="button" class="care-btn care-plan-apply" data-care-apply-plan="1">✅ ${L('권장 환수·여과 주기를 내 수첩에 바로 적용', 'Apply recommended schedule to my notebook', '推奨スケジュールをノートに適用')}</button>
       </div>
     </details>` : '';
+    const todayStr = careToday();
+    const isEn = state.lang === 'en';
     el.innerHTML = `<summary><b>${L('📒 실제 어항 관리 수첩', '📒 Care notebook for your real tank', '📒 実際の水槽のお世話ノート')}${curSlot ? ` · ${esc(curSlot.name)}` : ''}</b><span class="care-sum">${sum}</span></summary>
       <div class="care-body">
         ${tabsHTML}
         ${planHTML}
         <div class="care-note">${L('실제 어항에서 한 일과 수질(pH·NO₃·TDS·수온)을 기록하면 다음 할 날과 추이를 보여드려요. 이 기기에만 저장되고 추천 세팅을 바꿔도 지워지지 않아요.', 'Log maintenance and water tests (pH, NO₃, TDS, temp) to see due dates and trends. Saved locally; switching layouts never erases it.', '実際の水槽のお世話や水質（pH・NO₃・TDS・水温）を記録すると予定日と推移を表示します。端末に保存され設定変更でも消えません。')}</div>
-        ${st.map(([t, x]) => { const opts = t.opts.includes(x.every) ? t.opts : [...t.opts, x.every].sort((a, b) => a - b); return `<div class="care-row ${x.tone === 'late' ? 'is-late' : (x.tone === 'due' ? 'is-due' : '')}" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn" data-care-done="${t.k}">${L('오늘 했어요', 'Done today', '今日やりました')}</button>
+        ${st.map(([t, x]) => { const doneToday = x.last === todayStr; const opts = t.opts.includes(x.every) ? t.opts : [...t.opts, x.every].sort((a, b) => a - b); return `<div class="care-row ${x.tone === 'late' ? 'is-late' : (x.tone === 'due' ? 'is-due' : '')}" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn${doneToday ? ' ok' : ''}" data-care-done="${t.k}">${doneToday ? L('✓ 오늘 완료', '✓ Done today', '✓ 今日完了') : L('오늘 했어요', 'Done today', '今日やりました')}</button>
           <div class="care-last">${x.last ? `<span>${L('마지막', 'Last', '前回')}: ${ago(x.ago)} (${x.last.slice(5).replace('-', '/')})</span><span class="care-chip ${x.tone}">${x.chip}</span>` : `<span>${L('아직 기록이 없어요', 'No record yet', 'まだ記録がありません')}</span>`}
             <label>${L('주기', 'Every', '間隔')} <select data-care-every="${t.k}">${opts.map(n => `<option value="${n}" ${n === x.every ? 'selected' : ''}>${L(`${n}일`, `${n} d`, `${n}日`)}</option>`).join('')}</select></label></div>
           ${(() => { const g = careSuggest(t.k); return g && g.every !== x.every ? `<div class="care-sug" data-care-sug-row="${t.k}">💡 ${L(`이 어항 기준(성어 수용률 ${g.pct}%) ${g.every}일마다를 추천해요`, `Based on this tank (${g.pct}% stocked when grown), every ${g.every} d is suggested`, `この水槽基準（成長時収容率${g.pct}%）${g.every}日ごとがおすすめです`)} <button type="button" class="care-btn" data-care-sug="${t.k}" data-v="${g.every}">${L('적용', 'Use', '適用')}</button></div>` : ''; })()}</div>`; }).join('')}
         ${sparks}
         <form data-care-form="1">
           <div class="care-water-grid">
-            <input id="carePh" type="number" step="0.1" min="4" max="10" placeholder="pH" aria-label="pH">
-            <input id="careNo3" type="number" step="1" min="0" max="200" placeholder="NO₃ ppm" aria-label="NO3">
-            <input id="careTds" type="number" step="1" min="0" max="2000" placeholder="TDS ppm" aria-label="TDS">
-            <input id="careTemp" type="number" step="0.1" min="5" max="40" placeholder="${L('수온 °C', 'Temp °C', '水温 °C')}" aria-label="Temp">
-            <input id="careNh3" type="number" step="0.05" min="0" max="10" placeholder="NH₃ ppm" aria-label="NH3">
-            <input id="careNo2" type="number" step="0.05" min="0" max="10" placeholder="NO₂ ppm" aria-label="NO2">
+            <input id="carePh" type="number" step="any" min="4" max="10" placeholder="pH" aria-label="pH">
+            <input id="careNo3" type="number" step="any" min="0" max="200" placeholder="NO₃ ppm" aria-label="NO3">
+            <input id="careTds" type="number" step="any" min="0" max="2000" placeholder="TDS ppm" aria-label="TDS">
+            <input id="careTemp" type="number" step="any" min="${isEn ? 41 : 5}" max="${isEn ? 104 : 40}" placeholder="${isEn ? 'Temp °F' : L('수온 °C', 'Temp °F', '水温 °C')}" aria-label="Temp">
+            <input id="careNh3" type="number" step="any" min="0" max="10" placeholder="NH₃ ppm" aria-label="NH3">
+            <input id="careNo2" type="number" step="any" min="0" max="10" placeholder="NO₂ ppm" aria-label="NO2">
           </div>
-          <div class="care-add" style="margin-top:6px;"><select id="careKind" aria-label="${L('기록 종류', 'Entry type', '記録の種類')}"><option value="note">📝 ${L('수질·메모', 'Test / Note', '水質・メモ')}</option><option value="wc">💧 ${L('환수', 'Water change', '水換え')}</option><option value="filter">🧰 ${L('여과기 청소', 'Filter clean', 'ろ過掃除')}</option><option value="fert">🧪 ${L('액비', 'Fert', '液肥')}</option><option value="trim">✂️ ${L('트리밍', 'Trim', 'トリミング')}</option></select><input id="careDate" type="date" value="${careToday()}" max="${careToday()}" aria-label="${L('기록 날짜', 'Log date', '記録日')}"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (선택 · 예: 환수 30%, 모스 트리밍)', 'Note (optional · e.g. 30% WC)', 'メモ（任意・例: 30%換水）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${L('기록', 'Add', '記録')}</button></div>
+          <div class="care-add" style="margin-top:6px;"><select id="careKind" aria-label="${L('기록 종류', 'Entry type', '記録の種類')}"><option value="note">📝 ${L('수질·메모', 'Test / Note', '水質・メモ')}</option><option value="wc">💧 ${L('환수', 'Water change', '水換え')}</option><option value="filter">🧰 ${L('여과기 청소', 'Filter clean', 'ろ過掃除')}</option><option value="fert">🧪 ${L('액비', 'Fert', '液肥')}</option><option value="trim">✂️ ${L('트리밍', 'Trim', 'トリミング')}</option></select><input id="careDate" type="date" value="${todayStr}" max="${todayStr}" aria-label="${L('기록 날짜', 'Log date', '記録日')}"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (선택 · 예: 환수 30%, 모스 트리밍)', 'Note (optional · e.g. 30% WC)', 'メモ（任意・例: 30%換水）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${L('기록', 'Add', '記録')}</button></div>
         </form>
         ${c.log.length ? `<div class="care-log">${shown.map((e) => `<div><time>${esc(e.d.slice(5).replace('-', '/'))}</time><span>${fmtEntry(e)}</span><button type="button" data-care-del="${c.log.indexOf(e)}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>`).join('')}</div>` : ''}
-        ${c.log.length > 6 && el.dataset.all !== '1' ? `<button type="button" class="care-btn" data-care-all="1" style="justify-self:start">${L(`기록 ${c.log.length}개 모두 보기`, `Show all ${c.log.length} entries`, `記録${c.log.length}件をすべて表示`)}</button>` : ''}
+        ${c.log.length > 6 ? (el.dataset.all !== '1' ? `<button type="button" class="care-btn" data-care-all="1" style="justify-self:start">${L(`기록 ${c.log.length}개 모두 보기`, `Show all ${c.log.length} entries`, `記録${c.log.length}件をすべて表示`)}</button>` : `<button type="button" class="care-btn" data-care-all="0" style="justify-self:start">${L('최근 6개만 보기', 'Show fewer', '最新6件のみ表示')}</button>`) : ''}
         <div class="care-ics-bar"><span>📅 ${L('환수·여과기 청소 반복 알림을 폰 캘린더에 등록', 'Add recurring water-change & filter reminders to your calendar', '水換え・掃除の定期リマインダーをカレンダーに登録')}</span><button type="button" class="care-btn" data-care-ics="1">📅 ${L('캘린더(.ics)', 'Calendar (.ics)', 'カレンダー(.ics)')}</button></div>
       </div>`;
+    if (preserve && preserve.vals) {
+      Object.entries(preserve.vals).forEach(([id, v]) => {
+        const inp = document.getElementById(id);
+        if (inp && v !== '' && id !== 'careDate') inp.value = v;
+      });
+    }
   }
   function initCare() {
     const el = document.getElementById('careCard'); if (!el) return;
-    const esc = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-    const add = (entry) => {
-      const c = careLoad();
+    const add = (entry, slotId = _careSlotId, clearForm = false) => {
+      const c = careLoad(slotId);
       c.log.unshift(entry);
       c.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
       c.log.length = Math.min(c.log.length, 200);
-      const saved = careSave(c);
-      if (saved) renderCare();
+      const saved = careSave(c, slotId);
+      if (saved) renderCare({ clearForm });
       return saved;
     };
     SJ.careQuickLog = (kind, note) => {
       const k = ['note', 'wc', 'filter', 'fert', 'trim'].includes(kind) ? kind : 'wc';
+      const st = typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad() : { activeId: null, slots: [] };
+      const targetSlot = st.activeId || _careSlotId || 'default';
+      _careSlotId = targetSlot;
+      const hitSlot = st.slots.find(s => s.id === targetSlot);
       const entry = { d: careToday(), k };
       if (note) entry.v = String(note).replace(/[<>]/g, '').slice(0, 80);
-      return add(entry);
+      const ok = add(entry, targetSlot);
+      return ok ? { ok: true, slotId: targetSlot, tankName: hitSlot ? hitSlot.name : L('기본 어항', 'Main tank', 'メイン水槽') } : false;
     };
     el.addEventListener('click', (e) => {
       const sw = e.target.closest('[data-care-slot]');
       if (sw) { setCareSlot(sw.dataset.careSlot); return; }
       const done = e.target.closest('[data-care-done]'), del = e.target.closest('[data-care-del]');
-      if (done) { const k = done.dataset.careDone, c = careLoad(); if (c.log.some(x => x.k === k && x.d === careToday())) { showToast(L('오늘은 이미 기록했어요', 'Already logged today', '今日はすでに記録済みです')); return; } if (add({ d: careToday(), k })) { window.sjTrack?.('care_log', { kind: k }); showToast(L('✅ 기록했어요', '✅ Logged', '✅ 記録しました'), 'ok'); } }
+      if (done) {
+        const k = done.dataset.careDone, slotSnap = _careSlotId, c = careLoad(slotSnap);
+        if (c.log.some(x => x.k === k && x.d === careToday())) { showToast(L('오늘은 이미 기록했어요', 'Already logged today', '今日はすでに記録済みです')); return; }
+        const entry = { d: careToday(), k };
+        if (add(entry, slotSnap)) {
+          window.sjTrack?.('care_log', { kind: k });
+          showToast(L('✅ 기록했어요', '✅ Logged', '✅ 記録しました'), 'ok', {
+            label: L('되돌리기', 'Undo', '元に戻す'),
+            fn: () => {
+              const cur = careLoad(slotSnap);
+              const idx = cur.log.findIndex(x => x.k === k && x.d === entry.d && !x.v);
+              if (idx >= 0) { cur.log.splice(idx, 1); careSave(cur, slotSnap); renderCare(); showToast(L('↩ 기록을 취소했어요', '↩ Undid log entry', '↩ 記録を取り消しました'), 'ok'); }
+            }
+          });
+        }
+      }
       else if (del) {
         const idx = Number(del.dataset.careDel), slotSnap = _careSlotId, c = careLoad(slotSnap);
         const removed = c.log[idx];
@@ -296,7 +339,7 @@
           }
         });
       }
-      else if (e.target.closest('[data-care-all]')) { el.dataset.all = '1'; renderCare(); }
+      else if (e.target.closest('[data-care-all]')) { el.dataset.all = e.target.closest('[data-care-all]').dataset.careAll; renderCare(); }
       else if (e.target.closest('[data-care-sug]')) { const b = e.target.closest('[data-care-sug]'), c = careLoad(); c.every[b.dataset.careSug] = Number(b.dataset.v); careSave(c); window.sjTrack?.('care_suggest', { kind: b.dataset.careSug }); renderCare(); }
       else if (e.target.closest('[data-care-apply-plan]')) {
         const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(careSlotTankData()) : null;
@@ -322,13 +365,36 @@
     el.addEventListener('toggle', () => {
       if (!el.open) return;
       const ov = getCareOverdueSummary();
-      if (ov.late.length > 0 && !ov.lateSlots.has(_careSlotId)) _careSlotId = ov.late[0].slotId;
+      if (_careSlotId === 'default' && ov.late.length > 0 && !ov.lateSlots.has('default')) _careSlotId = ov.late[0].slotId;
       renderCare();
-    });   // refresh on open & jump straight to the most overdue slot tank if another slot is late
+    });   // refresh on open & auto-focus overdue slot only from default tab (never hijack an active tank slot)
     el.addEventListener('submit', (e) => {
       e.preventDefault();
-      const num = (id, lo, hi, dec = 1) => { const raw = document.getElementById(id)?.value; if (raw == null || raw === '') return undefined; const n = Number(raw); const m = Math.pow(10, dec); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * m) / m : undefined; };
-      const ph = num('carePh', 4, 10), no3 = num('careNo3', 0, 200), tds = num('careTds', 0, 2000), temp = num('careTemp', 5, 40), nh3 = num('careNh3', 0, 10, 2), no2 = num('careNo2', 0, 10, 2);
+      let badField = '';
+      const num = (id, lo, hi, dec = 1, label = id) => {
+        const raw = document.getElementById(id)?.value;
+        if (raw == null || raw === '') return undefined;
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n < lo || n > hi) { badField = `${label} (${lo}–${hi})`; return undefined; }
+        const m = Math.pow(10, dec);
+        return Math.round(n * m) / m;
+      };
+      const ph = num('carePh', 4, 10, 2, 'pH');
+      const no3 = num('careNo3', 0, 200, 1, 'NO₃');
+      const tds = num('careTds', 0, 2000, 0, 'TDS');
+      let temp;
+      if (state.lang === 'en') {
+        const tf = num('careTemp', 41, 104, 1, 'Temp °F');
+        if (tf !== undefined) temp = Math.round(((tf - 32) * 5 / 9) * 10) / 10;
+      } else {
+        temp = num('careTemp', 5, 40, 1, L('수온', 'Temp', '水温'));
+      }
+      const nh3 = num('careNh3', 0, 10, 2, 'NH₃');
+      const no2 = num('careNo2', 0, 10, 2, 'NO₂');
+      if (badField) {
+        showToast(L(`⚠️ ${badField} 범위 안의 숫자를 입력해 주세요`, `⚠️ Please enter a value within ${badField}`, `⚠️ ${badField}の範囲内で入力してください`), 'warn');
+        return;
+      }
       const rawDate = (document.getElementById('careDate')?.value || '').trim();
       const dStr = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : careToday();
       const rawKind = (document.getElementById('careKind')?.value || 'note').trim();
@@ -343,7 +409,7 @@
       if (temp !== undefined) entry.temp = temp;
       if (nh3 !== undefined) entry.nh3 = nh3;
       if (no2 !== undefined) entry.no2 = no2;
-      if (add(entry)) {
+      if (add(entry, _careSlotId, true)) {
         window.sjTrack?.('care_log', { kind });
         showToast(kind === 'note' ? L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました') : L(`✅ ${dStr.slice(5).replace('-', '/')} 관리 기록을 저장했어요`, `✅ Logged for ${dStr}`, `✅ ${dStr.slice(5).replace('-', '/')}の記録を保存しました`), 'ok');
       }

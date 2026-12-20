@@ -290,13 +290,13 @@
   }
   function heaterDutyLabel() {
     const hc = heatCalc();
-    return L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.avgW)}W`, `avg ${Math.round(hc.avgW)}W at ${hc.room}°C room temperature`, `室温${hc.room}°Cで平均 ${Math.round(hc.avgW)}W`);
+    return L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.avgW)}W`, `avg ${Math.round(hc.avgW)}W at ${fmtTemp(hc.room)} room temp`, `室温${hc.room}°Cで平均 ${Math.round(hc.avgW)}W`);
   }
   function coolerHours(hc = heatCalc()) { return hc.coolWatts ? 24 * (hc.coolAvgW || 0) / hc.coolWatts : 0; }
   function coolerDutyLabel(hc = heatCalc()) {
     return hc.coolAvgW > 0.1
-      ? L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.coolAvgW)}W`, `avg ${Math.round(hc.coolAvgW)}W at ${hc.room}°C room temperature`, `室温${hc.room}°Cで平均 ${Math.round(hc.coolAvgW)}W`)
-      : L(`실내 ${hc.room}°C 대기 중 (24°C↑ 가동)`, `standby at ${hc.room}°C (runs at 24°C+)`, `室温${hc.room}°C待機中（24°C以上で稼働）`);
+      ? L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.coolAvgW)}W`, `avg ${Math.round(hc.coolAvgW)}W at ${fmtTemp(hc.room)} room temp`, `室温${hc.room}°Cで平均 ${Math.round(hc.coolAvgW)}W`)
+      : L(`실내 ${hc.room}°C 대기 중 (24°C↑ 가동)`, `standby at ${fmtTemp(hc.room)} (runs at 24°C / 75°F+)`, `室温${hc.room}°C待機中（24°C以上で稼働）`);
   }
   function heaterHours() { const hc = heatCalc(); return hc.watts ? 24 * (hc.heatAvgW ?? hc.avgW) / hc.watts : 0; }
   function renderHeatHTML() {
@@ -322,7 +322,7 @@
         <div><span>${h.cooling ? L('권장 냉각 용량', 'Suggested chiller size', '推奨クーラー容量') : L('권장 히터 용량', 'Suggested heater size', '推奨ヒーター容量')}</span><b>${hc.watts}W</b></div>
         <div><span>${L('평균 소비전력', 'Average draw', '平均消費電力')}</span><b>${Math.round(hc.avgW)}W · ${L('가동률', 'duty', '稼働率')} ${Math.round(hc.duty * 100)}%</b></div>
         <div><span>${h.cooling ? L('냉각 월 전기세', 'Cooling per month', '冷却の月額電気代') : L('온도제어 월 전기세', 'Temp control / mo', '温度管理の月額電気代')}</span><b>${L('약 ', '≈ ', '約')}${won(hc.avgW * 24 * 30 / 1000 * RATE)}</b></div>
-        <div><span>${h.cooling ? L('냉각이 멈추면 6시간 뒤', '6 h after cooling stops', '冷却停止の6時間後') : L('히터가 꺼지면 6시간 뒤', '6 h after the heater stops', 'ヒーター停止の6時間後')}</span><b>${L('약 ', '≈ ', '約')}${c6.toFixed(1)}°C</b></div>
+        <div><span>${h.cooling ? L('냉각이 멈추면 6시간 뒤', '6 h after cooling stops', '冷却停止の6時間後') : L('히터가 꺼지면 6시간 뒤', '6 h after the heater stops', 'ヒーター停止の6時間後')}</span><b>${L('약 ', '≈ ', '約')}${fmtTemp(Number(c6.toFixed(1)))}</b></div>
       </div>
       ${idle ? `<div class="item-spec">${idleTxt}</div>` : ''}${evapLine}${summerWarn}${note}</div>`;
   }
@@ -1653,7 +1653,7 @@
       <div class="section-block">
         <div class="section-label">
           <span>${isEn ? 'Tank Dimensions' : (isJa ? '水槽サイズ選択' : '어항 규격 선택')}</span>
-          <span>${isEn ? 'Net' : (isJa ? '実水量' : '실수량')} <b data-tank-netl="1">${state.computed.netL}L</b></span>
+          <span>${isEn ? 'Net' : (isJa ? '実水量' : '실수량')} <b data-tank-netl="1">${fmtVol(state.computed.netL)}</b></span>
         </div>
         ${(() => {
           const cur = TANK_PRESETS.find(x => x.id === state.tankPresetId);
@@ -1717,11 +1717,14 @@
     const sub = getSubstrate();
     const short = (o) => loc(o?.name).split(' (')[0].split('（')[0];
     const filters = state.selectedFilterIds.map(id => short(FILTERS.find(f => f.id === id))).join(' + ') || L('없음', 'None', 'なし');
-    const heater = loc(HEATERS.find(h => h.id === state.heaterId)?.name);
-    const cooler = loc((SJ.COOLERS || []).find(cl => cl.id === (state.coolerId || 'none'))?.name) || L('없음', 'None', 'なし');
+    const htObj = HEATERS.find(h => h.id === state.heaterId);
+    const heater = loc(htObj?.name);
+    const cooler = htObj?.cooling ? L('칠러 겸용', 'Built-in chiller', 'クーラー兼用') : (loc((SJ.COOLERS || []).find(cl => cl.id === (state.coolerId || 'none'))?.name) || L('없음', 'None', 'なし'));
     const light = state.lightId === 'off' ? L('없음', 'None', 'なし') : `${short(LIGHTS.find(l => l.id === state.lightId))} · ${state.lightBrightness}%`;
     const co2 = { none: L('없음', 'None', 'なし'), diy: L('자작', 'DIY', '発酵式'), pressurized: L('고압', 'Pressurised', '添加式') }[state.co2Mode] + (state.co2Mode !== 'none' ? ` · ${state.co2Bps} bps` : '');
     const air = state.airPumpId === 'none' ? L('없음', 'None', 'なし') : short(AIR_PUMPS.find(a => a.id === state.airPumpId));
+    const wave = state.wavePumpId && state.wavePumpId !== 'none' ? short(WAVE_PUMPS.find(w => w.id === state.wavePumpId)) : '';
+    const bask = state.baskLampId && state.baskLampId !== 'none' ? short(BASK_LAMPS.find(b => b.id === state.baskLampId)) : '';
     const group = (arr) => { const m = {}; arr.forEach(it => { m[it.id] = (m[it.id] || 0) + 1; }); return Object.entries(m); };
     const chip = (kind, id, name, n) => `<span class="ov-chip"><canvas class="pa-thumb" width="102" height="81" data-thumb-kind="${kind}" data-thumb-id="${id}"></canvas>${name}${n > 1 || kind === 'fish' ? ` <small>×${n}</small>` : ''}${kind === 'fish' ? (() => { const c = SJ.sexCounts(id); return ` <small class="ov-sex"><span class="sx-m">♂${c.m}</span> <span class="sx-f">♀${c.f}</span>${c.fry ? ` · 🐣${c.fry}` : ''}</small>`; })() : ''}</span>`;
     const hard = group(state.hardscapeItems).map(([id, n]) => chip('hardscape', id, short(HARDSCAPES.find(h => h.id === id)), n)).join('');
@@ -1732,7 +1735,7 @@
     return `<div class="ov-box">
       <div class="ov-title">${L('🗂️ 현재 수조 세팅 요약', '🗂️ Current setup at a glance', '🗂️ 現在の水槽セット概要')}</div>
       <div class="ov-grid">
-        <div><span>📏 ${L('수조', 'Tank', '水槽')}</span><b>${dims.w}×${dims.d}×${dims.h}cm · ${c.netL}L</b></div>
+        <div><span>📏 ${L('수조', 'Tank', '水槽')}</span><b>${dims.w}×${dims.d}×${dims.h}cm · ${fmtVol(c.netL)}</b></div>
         <div><span>🟫 ${L('바닥재', 'Substrate', '底床')}</span><b>${sub.id === 'bare' ? L('없음', 'None', 'なし') : `${short(sub)} ${state.substrateDepthCm}cm`}</b></div>
         <div><span>🧽 ${L('여과기', 'Filter', 'ろ過器')}</span><b>${filters}</b></div>
         <div><span>🌡️ ${L('히터', 'Heater', 'ヒーター')}</span><b>${heater}</b></div>
@@ -1740,6 +1743,8 @@
         <div><span>💡 ${L('조명', 'Light', '照明')}</span><b>${light}</b></div>
         <div><span>🫧 CO₂</span><b>${co2}</b></div>
         <div><span>💨 ${L('기포기', 'Air pump', 'エアポンプ')}</span><b>${air}</b></div>
+        ${wave ? `<div><span>🌊 ${L('수류모터', 'Wave pump', '水流ポンプ')}</span><b>${wave}</b></div>` : ''}
+        ${bask ? `<div><span>☀️ ${L('일광욕등', 'Basking lamp', 'バスキング')}</span><b>${bask}</b></div>` : ''}
         <div><span>🧪 ${L('액비', 'Fertiliser', '液肥')}</span><b>${state.liquidFert ? 'ON' : 'OFF'}</b></div>
       </div>
       <div class="ov-sec">🪨 ${L(`구조물 ${nHard}개`, `Hardscape ${nHard}`, `レイアウト素材 ${nHard}`)}</div>
@@ -1813,7 +1818,7 @@
       const c = state.computed;
       const gaps = getTankGearGaps().filter(g => g.level !== 'ok');
       noticeEl.innerHTML = `
-        <div class="shop-summary">${L('현재 수조', 'Current tank', '現在の水槽')}: ${c.temp}°C · pH ${c.ph} · ${c.turnover}x/h · ${L('수용률', 'Stocking', '収容率')} ${c.stockingPct}% (${c.totalAnimals})</div>
+        <div class="shop-summary">${L('현재 수조', 'Current tank', '現在の水槽')}: ${fmtTemp(c.temp)} · pH ${c.ph} · ${c.turnover}x/h · ${L('수용률', 'Stocking', '収容率')} ${c.stockingPct}% (${c.totalAnimals})</div>
         ${renderNeedList(gaps)}`;
     } else {
       noticeEl.innerHTML = '';
@@ -1863,7 +1868,10 @@
     if (e.target.closest('[data-guide-done]')) {
       state.guided = false;
       goHome();
-      showToast(L('🎉 완성! +24시간으로 시간을 넘기며 수질 변화를 확인해 보세요', '🎉 Done! Use +24h to watch the water change', '🎉 完成！+24時間で水質の変化を確かめましょう'), 'ok');
+      showToast(L('🎉 완성! 🧪 시뮬레이션 → ⏱️ 시간(+1일)으로 수질 변화를 확인해 보세요', '🎉 Done! Open 🧪 Simulate → ⏱️ Time (+1 day) to watch water changes', '🎉 完成！🧪 シミュ → ⏱️ 時間(+1日)で水質の変化を確かめましょう'), 'ok', {
+        label: L('⏱️ 시간 열기', '⏱️ Open Time', '⏱️ 時間を開く'),
+        fn: () => { document.body.classList.add('tools-open'); window.__syncCompact?.(); openCarePanel('timeBar'); }
+      });
     }
   }
 
@@ -2102,7 +2110,7 @@
     else if (mode === 'fish') state.mainTab = 'fish';
     else {
       const remembered = state._lastLayoutTab;
-      if (remembered && ['tank', 'gear', 'layout'].includes(remembered)) state.mainTab = remembered;
+      if (remembered && ['tank', 'substrate', 'gear', 'layout'].includes(remembered)) state.mainTab = remembered;
       else if (typeof SJ.isTankEmpty === 'function' && !SJ.isTankEmpty()) state.mainTab = 'layout';
       else { state.mainTab = 'tank'; state.tankGroup = 'cube'; }
     }

@@ -34,18 +34,18 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
   </script>
-  <link rel="stylesheet" href="app/page.css?v=2026.12.02-r321" />
+  <link rel="stylesheet" href="app/page.css?v=2026.12.02-r322" />
   <script defer src="stats.js"></script>
 </head>
 <body>
 <header class="site"><div class="in"><a class="brand" href="index.html"><img class="brand-logo" src="img/logo.svg" alt="" width="24" height="24">수조다<span class="brand-tag">어항 시뮬레이터</span></a><div class="langsw" role="group" aria-label="Language"><select class="lang-sel" aria-label="Language" onchange="try{localStorage.setItem('aq_lang',this.options[this.selectedIndex].dataset.l)}catch(e){}location.href=this.value"><option value="guide.html" data-l="ko" selected>🇰🇷 KO</option><option value="en/guide.html" data-l="en">🇺🇸 EN</option><option value="ja/guide.html" data-l="ja">🇯🇵 JA</option></select><span class="sr-only"><a href="guide.html" hreflang="ko" lang="ko" class="on">한국어</a><a href="en/guide.html" hreflang="en" lang="en">English</a><a href="ja/guide.html" hreflang="ja" lang="ja">日本語</a></span><button type="button" class="theme-btn" data-theme-toggle aria-label="theme">☀️</button></div><nav><a href="index.html">시뮬레이터</a><a href="guide.html" class="on">생물·수초 도감</a><a href="articles.html">어항 가이드</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a></nav></div></header>
 <main>
 <h1>생물·수초 도감</h1>
-<p class="lead">시뮬레이터에 들어 있는 생물 226종, 수초 81종, 유목·돌·장식 22종의 기본 사육 정보입니다. 수온·pH·크기는 일반적으로 알려진 범위를 기준으로 했으며, 개체와 환경에 따라 다를 수 있습니다. 그림은 시뮬레이터 속 일러스트입니다. <a href="about.html#sources">자료 출처와 기준 →</a></p>
+<p class="lead">시뮬레이터에 들어 있는 생물 226종, 수초 81종, 유목·돌·장식 39종의 기본 사육 정보입니다. 수온·pH·크기는 일반적으로 알려진 범위를 기준으로 했으며, 개체와 환경에 따라 다를 수 있습니다. 그림은 시뮬레이터 속 일러스트입니다. <a href="about.html#sources">자료 출처와 기준 →</a></p>
 <a class="cta" href="index.html">🐠 시뮬레이터에서 합사 궁합 바로 확인하기</a>
 <details class="howto"><summary>카드 읽는 법</summary><p><b>생활층</b>은 주로 머무는 높이입니다. 바닥층 생물이 많으면 바닥 면적과 은신처가, 중층 생물이 많으면 헤엄칠 공간이 중요해집니다. <b>수류</b>는 여과기 출수 세기를 정할 때 참고하세요. 수온과 pH가 겹치는 구간이 넓을수록 함께 기르기 쉽습니다.</p><p>수초의 전경·중경·후경은 심는 위치(앞·가운데·뒤)이고, 부상 수초는 수면에 떠서 자랍니다. CO₂ 요구가 '필수'인 수초는 이탄 장비 없이는 잘 자라지 않습니다. 유목은 탄닌으로 pH를 조금 낮추고, 일부 돌은 경도를 올립니다.</p></details>
 <div id="guideTools" class="guide-tools" hidden>
-  <div class="gtabs"><button type="button" class="gt on" data-cat="all">전체 <small>329</small></button><button type="button" class="gt" data-cat="native">한국 토종어 <small>64</small></button><button type="button" class="gt" data-cat="world_native">해외 토종어 <small>19</small></button><button type="button" class="gt" data-cat="tropical">열대어 <small>113</small></button><button type="button" class="gt" data-cat="axolotl">우파루파 <small>4</small></button><button type="button" class="gt" data-cat="shrimp">새우·가재·달팽이 <small>20</small></button><button type="button" class="gt" data-cat="turtle">거북이 <small>6</small></button><button type="button" class="gt" data-cat="plant">수초 <small>81</small></button><button type="button" class="gt" data-cat="hardscape">유목·돌·장식 <small>22</small></button></div>
+  <div class="gtabs"><button type="button" class="gt on" data-cat="all">전체 <small>346</small></button><button type="button" class="gt" data-cat="native">한국 토종어 <small>64</small></button><button type="button" class="gt" data-cat="world_native">해외 토종어 <small>19</small></button><button type="button" class="gt" data-cat="tropical">열대어 <small>113</small></button><button type="button" class="gt" data-cat="axolotl">우파루파 <small>4</small></button><button type="button" class="gt" data-cat="shrimp">새우·가재·달팽이 <small>20</small></button><button type="button" class="gt" data-cat="turtle">거북이 <small>6</small></button><button type="button" class="gt" data-cat="plant">수초 <small>81</small></button><button type="button" class="gt" data-cat="hardscape">유목·돌·장식 <small>39</small></button></div>
   <input id="gSearch" type="search" placeholder="🔍 이름으로 검색 (예: 네온, 코리, 모스)" aria-label="도감 검색">
   <div id="gInfo" class="muted"></div>
 </div>
@@ -2061,6 +2061,74 @@
 <img src="img/tt_hide.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="거북 반원 은신처 일러스트">
 <h2>거북 반원 은신처</h2><div class="en">Turtle Half-log Hide · 거북 육지</div>
 <span class="tag">거북 육지</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">바닥에서 쉬는 사향거북류가 좋아하는 은신처</p></article>
+<article class="card g" id="dw_redmoor" data-cat="hardscape" data-q="레드무어 우드 (잔가지 덤불) red moor wood レッドムーアウッド">
+<img src="img/dw_redmoor.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="레드무어 우드 (잔가지 덤불) 일러스트">
+<h2>레드무어 우드 (잔가지 덤불)</h2><div class="en">Red Moor Wood · 유목</div>
+<span class="tag">유목</span><span class="tag">pH -0.1</span><p class="muted" style="margin:4px 0 0">붉은갈색 가는 가지가 덤불처럼 뒤엉켜 뻗음 · 처음엔 갈색 물이 우러남</p></article>
+<article class="card g" id="dw_manzanita" data-cat="hardscape" data-q="만자니타 브랜치 (나무형) manzanita branch マンザニータ">
+<img src="img/dw_manzanita.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="만자니타 브랜치 (나무형) 일러스트">
+<h2>만자니타 브랜치 (나무형)</h2><div class="en">Manzanita Branch · 유목</div>
+<span class="tag">유목</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">매끈한 적갈색 줄기가 갈라져 나무 모양 수관을 이룸 · 단단하고 물이 덜 우러남</p></article>
+<article class="card g" id="dw_cholla" data-cat="hardscape" data-q="콜라 우드 (선인장 목질) cholla wood チョーヤウッド">
+<img src="img/dw_cholla.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="콜라 우드 (선인장 목질) 일러스트">
+<h2>콜라 우드 (선인장 목질)</h2><div class="en">Cholla Wood · 유목</div>
+<span class="tag">유목</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">구멍 뚫린 속 빈 막대 · 새우·플레코가 갉고 숨는 자리</p></article>
+<article class="card g" id="st_petrified" data-cat="hardscape" data-q="규화목 (목화석) petrified wood stone 珪化木">
+<img src="img/st_petrified.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="규화목 (목화석) 일러스트">
+<h2>규화목 (목화석)</h2><div class="en">Petrified Wood Stone · 돌·수석</div>
+<span class="tag">돌·수석</span><span class="tag">pH +0.05</span><p class="muted" style="margin:4px 0 0">나무결이 그대로 굳은 붉은갈색 돌 · 유목과 잘 어울림</p></article>
+<article class="card g" id="bio_catappa" data-cat="hardscape" data-q="알몬드 잎 (카타파 잎) catappa (indian almond) leaves マジックリーフ（アーモンドの葉）">
+<img src="img/bio_catappa.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="알몬드 잎 (카타파 잎) 일러스트">
+<h2>알몬드 잎 (카타파 잎)</h2><div class="en">Catappa (Indian Almond) Leaves · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><span class="tag">pH -0.1</span><p class="muted" style="margin:4px 0 0">물을 연한 갈색으로 물들이고 pH를 조금 낮춰요 · 새우·베타 수조의 단골</p></article>
+<article class="card g" id="bio_leaf_litter" data-cat="hardscape" data-q="참나무 낙엽 더미 oak leaf litter ナラの落ち葉">
+<img src="img/bio_leaf_litter.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="참나무 낙엽 더미 일러스트">
+<h2>참나무 낙엽 더미</h2><div class="en">Oak Leaf Litter · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><span class="tag">pH -0.15</span><p class="muted" style="margin:4px 0 0">바닥에 쌓인 낙엽층 · 치어와 새우의 은신처, 블랙워터 비오톱의 기본</p></article>
+<article class="card g" id="bio_twigs" data-cat="hardscape" data-q="잔가지 묶음 twig bundle 小枝の束">
+<img src="img/bio_twigs.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="잔가지 묶음 일러스트">
+<h2>잔가지 묶음</h2><div class="en">Twig Bundle · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">물에 떨어진 가는 나뭇가지 · 강가·둠벙 바닥의 느낌</p></article>
+<article class="card g" id="bio_roots" data-cat="hardscape" data-q="잔뿌리 덤불 (뿌리 뭉치) fine root tangle 細根の茂み（根株）">
+<img src="img/bio_roots.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="잔뿌리 덤불 (뿌리 뭉치) 일러스트">
+<h2>잔뿌리 덤불 (뿌리 뭉치)</h2><div class="en">Fine Root Tangle · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><span class="tag">pH -0.1</span><p class="muted" style="margin:4px 0 0">물가에서 씻겨 나온 뿌리 뭉치 · 가는 뿌리 사이에 작은 물고기가 숨어요</p></article>
+<article class="card g" id="bio_alder_cones" data-cat="hardscape" data-q="오리나무 열매 (알더콘) alder cones ヤシャブシの実（アルダーコーン）">
+<img src="img/bio_alder_cones.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="오리나무 열매 (알더콘) 일러스트">
+<h2>오리나무 열매 (알더콘)</h2><div class="en">Alder Cones · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><span class="tag">pH -0.1</span><p class="muted" style="margin:4px 0 0">작은 솔방울 모양 열매 · 타닌이 나와 새우항에 좋아요</p></article>
+<article class="card g" id="bio_seed_pods" data-cat="hardscape" data-q="씨앗 꼬투리 (보타니컬) seed pods (botanicals) 種のさや（ボタニカル）">
+<img src="img/bio_seed_pods.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="씨앗 꼬투리 (보타니컬) 일러스트">
+<h2>씨앗 꼬투리 (보타니컬)</h2><div class="en">Seed Pods (Botanicals) · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">배 모양의 마른 꼬투리 · 아피스토·새우가 안에 들어가요</p></article>
+<article class="card g" id="bio_gravel_pile" data-cat="hardscape" data-q="자갈 무더기 gravel heap 砂利の山">
+<img src="img/bio_gravel_pile.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="자갈 무더기 일러스트">
+<h2>자갈 무더기</h2><div class="en">Gravel Heap · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><p class="muted" style="margin:4px 0 0">굵고 잔 자갈이 섞여 쌓인 여울 바닥</p></article>
+<article class="card g" id="bio_cobble" data-cat="hardscape" data-q="호박돌 (큰 강돌) river cobbles 玉石（大きな川石）">
+<img src="img/bio_cobble.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="호박돌 (큰 강돌) 일러스트">
+<h2>호박돌 (큰 강돌)</h2><div class="en">River Cobbles · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><span class="tag">pH +0.05</span><p class="muted" style="margin:4px 0 0">물살에 닳은 크고 둥근 돌 · 계류 물고기가 뒤에서 쉬어요</p></article>
+<article class="card g" id="bio_pebbles" data-cat="hardscape" data-q="흩뿌린 조약돌 scattered pebbles 散らした小石">
+<img src="img/bio_pebbles.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="흩뿌린 조약돌 일러스트">
+<h2>흩뿌린 조약돌</h2><div class="en">Scattered Pebbles · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><p class="muted" style="margin:4px 0 0">모래 위에 드문드문 놓인 작은 돌 · 여백을 자연스럽게</p></article>
+<article class="card g" id="bio_coconut" data-cat="hardscape" data-q="코코넛 껍질 은신처 coconut shell cave ココナッツシェルター">
+<img src="img/bio_coconut.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="코코넛 껍질 은신처 일러스트">
+<h2>코코넛 껍질 은신처</h2><div class="en">Coconut Shell Cave · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><p class="muted" style="margin:4px 0 0">반으로 자른 코코넛 껍질 · 아피스토·안시의 산란 동굴</p></article>
+<article class="card g" id="bio_reed" data-cat="hardscape" data-q="마른 갈대 줄기 dry reed stems 枯れたヨシの茎">
+<img src="img/bio_reed.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="마른 갈대 줄기 일러스트">
+<h2>마른 갈대 줄기</h2><div class="en">Dry Reed Stems · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><p class="muted" style="margin:4px 0 0">겨울 둠벙의 꺾인 갈대 · 송사리·붕어 수조의 배경</p></article>
+<article class="card g" id="bio_rock_pile" data-cat="hardscape" data-q="쌓은 돌무더기 (틈새 동굴) stacked rock pile (with crevices) 積み石（すき間の洞窟）">
+<img src="img/bio_rock_pile.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="쌓은 돌무더기 (틈새 동굴) 일러스트">
+<h2>쌓은 돌무더기 (틈새 동굴)</h2><div class="en">Stacked Rock Pile (with crevices) · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><span class="tag">pH +0.1</span><p class="muted" style="margin:4px 0 0">둥근 돌을 쌓아 만든 틈새 · 말라위·탕가니카 시클리드의 영역과 은신처</p></article>
+<article class="card g" id="bio_bamboo" data-cat="hardscape" data-q="대나무 줄기 bamboo culms 竹の茎">
+<img src="img/bio_bamboo.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="대나무 줄기 일러스트">
+<h2>대나무 줄기</h2><div class="en">Bamboo Culms · 비오톱 소재</div>
+<span class="tag">비오톱 소재</span><p class="muted" style="margin:4px 0 0">물에 잠긴 대나무 숲 · 동남아 늪·강가 비오톱의 세로선</p></article>
 </div>
 <nav id="pager" class="pager" aria-label="페이지"></nav>
 <div class="ad-slot" hidden></div>
@@ -2076,7 +2144,7 @@
   stick(); window.addEventListener('resize', stick);
   function list(){ var qs=q.replace(/\s+/g,''); return cards.filter(function(c){ return (cat==='all'||c.dataset.cat===cat) && (!q||c.dataset.q.indexOf(q)>=0||(qs&&c.dataset.q.replace(/\s+/g,'').indexOf(qs)>=0)||c.textContent.toLowerCase().indexOf(q)>=0) && (!window.__guideCond||window.__guideCond(c)); }); }
   window.__guideRefresh = function(){ page=1; render(false); };
-  function render(scroll){
+  function render(scroll, keepHash){
     var L = list(), pages = Math.max(1, Math.ceil(L.length/PER)); if(page>pages) page=pages;
     cards.forEach(function(c){ c.hidden = true; });
     L.slice((page-1)*PER, page*PER).forEach(function(c){ c.hidden = false; });
@@ -2086,7 +2154,7 @@
     for(var i=from;i<=to;i++) h += '<button type="button" data-p="'+i+'"'+(i===page?' class="on" aria-current="page"':'')+'>'+i+'</button>';
     h += '<button type="button" data-p="'+(page+1)+'"'+(page>=pages?' disabled':'')+'>'+NEXT+'</button>';
     pager.innerHTML = pages>1 ? h : '';
-    history.replaceState(null,'', '#'+(cat!=='all'?'cat='+cat+'&':'')+'p='+page);
+    if(!keepHash) history.replaceState(null,'', '#'+(cat!=='all'?'cat='+cat+'&':'')+'p='+page);
     if(scroll){ var y = document.getElementById('guideList').getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - document.querySelector('header.site').getBoundingClientRect().height - 8; scrollTo({top:y, behavior:'smooth'}); }
   }
   document.querySelectorAll('.gt').forEach(function(b){ b.addEventListener('click', function(){
@@ -2096,7 +2164,7 @@
   // deep links: #<id> opens the page holding that card; #cat=..&p=..
   var h = location.hash.slice(1);
   if (h && document.getElementById(h) && document.getElementById(h).classList.contains('g')) {
-    var idx = cards.indexOf(document.getElementById(h)); page = Math.floor(idx/PER)+1; render(false);
+    var idx = cards.indexOf(document.getElementById(h)); page = Math.floor(idx/PER)+1; render(false, true);
     var el=document.getElementById(h); setTimeout(function(){ scrollTo({top: el.getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - document.querySelector('header.site').getBoundingClientRect().height - 8}); el.style.outline='2px solid #22d3ee'; }, 50);
   } else {
     h.split('&').forEach(function(kv){ var a=kv.split('='); if(a[0]==='cat'&&document.querySelector('.gt[data-cat="'+a[1]+'"]')){cat=a[1];} if(a[0]==='p') page=+a[1]||1; });
@@ -2107,6 +2175,6 @@
 </script>
 </main>
 <footer class="site"><b>수조다</b> — 어항 시뮬레이터 · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="index.html">시뮬레이터</a><a href="guide.html">생물·수초 도감</a><a href="articles.html">어항 가이드</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a></nav></footer>
-<script defer src="app/page.js?v=2026.12.02-r321"></script>
+<script defer src="app/page.js?v=2026.12.02-r322"></script>
 </body>
 </html>

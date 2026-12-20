@@ -107,7 +107,7 @@
       tips: { ko: ['주 2~3회 30~50% 대량 환수', '전용 햄버그·냉동 먹이를 하루 3~4번 나눠서', '바닥에 남은 먹이는 바로 빼 주세요'], en: ['Change 30–50% of the water 2–3 times a week', 'Discus beef-heart mix or frozen food, 3–4 small meals a day', 'Siphon leftovers off the bare bottom right away'], ja: ['週2〜3回 30〜50%の大量換水', '専用ハンバーグ・冷凍餌を1日3〜4回に分けて', '底に残った餌はすぐ取り除く'] },
       cfg: { tankPresetId: 'tank120', substrateId: 'bare', substrateDepthCm: 0, substrateSlopeCm: 0, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_28', lightId: 'ada_solar_rgb', lightBrightness: 45, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair2000sb', liquidFert: false },
       hard: [['dw_root', 'L', 0.618], ['dw_branch', 'M', 0.2]],
-      plants: [['pl_javafern', 'M', 0.2], ['pl_anubias', 'M', 0.41], ['pl_anubias_barteri', 'M', 0.5], ['pl_javafern_windelov', 'M', 0.74], ['pl_echinodorus_ozelot', 'M', 0.9]],
+      plants: [['pl_javafern', 'M', 0.2], ['pl_anubias', 'M', 0.41], ['pl_anubias_barteri', 'M', 0.5], ['pl_javafern_windelov', 'M', 0.74], ['pl_bolbitis', 'M', 0.9]],
       fish: { tr_discus: 6, tr_cory_sterbai: 6 }
     },
     {

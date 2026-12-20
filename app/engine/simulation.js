@@ -18,7 +18,12 @@
   const lightHourAt = (e) => (((state.setupClockH || 0) + e) % 24 + 24) % 24;
   // the tank's clock in the visitor's own local time (their device's time zone): Day 1 is the set-up date,
   // a new day starts at local midnight, and the time of day is the real local time while real time runs
-  const tankClock = (extraH = 0) => { const abs = (state.setupClockH || 0) + tankHours() + extraH; const h = ((abs % 24) + 24) % 24; return { day: Math.floor(abs / 24) + 1, h, hh: Math.floor(h), mm: Math.floor((h - Math.floor(h)) * 60) }; };
+  const tankClock = (extraH = 0) => {
+    const th = tankHours() + extraH;
+    const abs = (state.setupClockH || 0) + th;
+    const h = ((abs % 24) + 24) % 24;
+    return { day: Math.max(1, Math.floor(th / 24) + 1), h, hh: Math.floor(h), mm: Math.floor((h - Math.floor(h)) * 60) };
+  };
   const localTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; } };
   const syncPhoto = () => { SJ.PHOTO_ON = [8, 10, 12, 14].includes(state.photoStart) ? state.photoStart : 10; SJ.PHOTO_OFF = SJ.PHOTO_ON + PHOTO_LEN; };
   // ⏱️ real time: the tank clock follows the wall clock while the page is open and catches up after a visit
@@ -167,10 +172,11 @@
       }).join(' ');
       return `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords}"/>`;
     };
+    const lastPt = pts[pts.length - 1];
     return `<div class="chem-chart">
       <div class="chem-chart-head">
-        <span>📈 ${L(`수질 추이 (Day ${pts[0].d}~${pts[pts.length - 1].d})`, `Water trend (Day ${pts[0].d}–${pts[pts.length - 1].d})`, `水質推移（Day ${pts[0].d}〜${pts[pts.length - 1].d}）`)}</span>
-        <span class="chem-legend"><i style="background:#f87171"></i>NH₃ <i style="background:#fbbf24"></i>NO₂ <i style="background:#38bdf8"></i>NO₃</span>
+        <span>📈 ${L(`수질 추이 (Day ${pts[0].d}~${lastPt.d})`, `Water trend (Day ${pts[0].d}–${lastPt.d})`, `水質推移（Day ${pts[0].d}〜${lastPt.d}）`)}</span>
+        <span class="chem-legend"><i style="background:#f87171"></i>NH₃ ${lastPt.nh3} <i style="background:#fbbf24"></i>NO₂ ${lastPt.no2} <i style="background:#38bdf8"></i>NO₃ ${Math.round(lastPt.no3)}</span>
       </div>
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
         <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
@@ -195,7 +201,13 @@
       left -= s;
     }
     recordChemPoint(true);
-    if (state.realTime) reanchorClock();
+    if (state.realTime && hours < 24) {
+      state.realTime = false;
+      state.lastRealTs = Date.now();
+      showToast(L(`⏩ +${hours}시간 진행 · 수동 조절을 위해 실시간 시계를 잠시 멈췄어요`, `⏩ +${hours}h advanced · Live clock paused so you can step manually`, `⏩ +${hours}時間進行・手動操作のためリアルタイム時計を一時停止しました`), '');
+    } else if (state.realTime) {
+      reanchorClock();
+    }
     state._pvVer = (state._pvVer || 0) + 1;
     calculateEcosystem();
     SJ.updateAllDisplays();
@@ -275,8 +287,11 @@
     Object.entries(state.stockCounts).forEach(([id, cnt]) => {
       if (cnt <= 0) return;
       if (id === 'tr_otocinclus' || id === 'tr_ancistrus' || id === 'sh_amano' || id === 'tr_sae') grazers += cnt * 1.0;
-      else if (id === 'sh_nerite' || id === 'sh_horn_snail' || id === 'sh_apple_snail' || id === 'sh_kr_snail') grazers += cnt * 0.8;
-      else if (id.startsWith('sh_')) grazers += cnt * 0.3;
+      else if (id === 'tr_hillstream' || id === 'tr_clown_pleco' || id === 'sh_nerite' || id === 'sh_horn_snail' || id === 'sh_apple_snail' || id === 'sh_kr_snail') grazers += cnt * 0.8;
+      else if (id.startsWith('sh_')) {
+        const sp = SPECIES.find(x => x.id === id);
+        if (sp && sp.shape !== 'crayfish' && id !== 'sh_kr_mussel' && id !== 'sh_kr_river_prawn') grazers += cnt * 0.3;
+      }
     });
     const A = state.algaeLevel;
     const grazing = (grazers / Math.max(1, netL / 30)) * 0.9 * (A / (A + 12)) * step;
@@ -532,7 +547,7 @@
     if (state.ammonia >= 0.25 || state.nitrite >= 0.25 || state.nitrate >= 50) out.push(L('수질이 나빠요', 'water quality is poor', '水質が悪いです'));
     if (rule.soft && !getSubstrate().softSoil) out.push(L('약산성 소일이 필요해요', 'needs soft acidic soil', '弱酸性ソイルが必要です'));
     if (rule.calm && (env.turnover > 7 || state._wave)) out.push(L('물살이 세서 거품집이 흩어져요', 'the current breaks up the bubble nest', '水流が強く泡巣が壊れます'));
-    if (rule.cave && !(state._hardNorm || []).some(x => x.cave)) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
+    if (rule.cave && !(state.hardscapeItems || []).some(it => CAVE_IDS.has(it.id))) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
     if (n >= rule.cap) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
     if ((env.stockingPct || 0) >= 130) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));
     if (Object.keys(state.fishSick || {}).some(k => k.startsWith(sp.id + '_'))) out.push(L('병든 개체가 있어요', 'some are sick', '病気の個体がいます'));

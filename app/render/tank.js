@@ -1315,7 +1315,9 @@
     const dims = getTankDims();
     // size label sits just under the tank (right-aligned) so it never covers the filter, pipes or heater
     if (state.wiringMode === 'off' && !state._fsPad) {   // (the full-screen info card shows it instead)
-    const dimTxt = `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L` + (state.lang === 'en' ? ` (${Math.round(state.computed.netL / 3.785)} gal)` : '');   // drawn text: units.js cannot reach it
+    const dimTxt = state.lang === 'en'
+      ? `${dims.w}×${dims.d}×${dims.h}cm (${Math.round(dims.w / 2.54)}×${Math.round(dims.d / 2.54)}×${Math.round(dims.h / 2.54)}") · ${state.computed.netL}L (${Math.round(state.computed.netL / 3.785)} gal)`
+      : `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L`;   // drawn text: units.js cannot reach it
     ctx.font = '600 10px sans-serif';
     const tw = ctx.measureText(dimTxt).width;
     const lx = tank.x + tank.w - tw - 10, ly = tank.y + tank.h + 2;
@@ -2159,7 +2161,9 @@
     state.selectedFilterIds.forEach(fid => {
       const f = FILTERS.find(x => x.id === fid);
       if (!f) return;
-      list.push({ key: fid, type: 'filter', fi: f.type === 'sponge' ? 0 : fi++, ftype: f.type, name: loc(f.name) + (f.type === 'sponge' ? L(' (에어펌프)', ' (air pump)', '（エアポンプ）') : ''), watts: f.watts });
+      const fn = loc(f.name);
+      const hasAirTag = /\+기포기|\+Air|エア付/i.test(fn);
+      list.push({ key: fid, type: 'filter', fi: f.type === 'sponge' ? 0 : fi++, ftype: f.type, name: fn + (f.type === 'sponge' && !hasAirTag ? L(' (에어펌프)', ' (air pump)', '（エアポンプ）') : ''), watts: f.watts });
     });
     const heater = getHeater();
     if (heater.watts > 0) list.push({ key: 'heater', type: heater.cooling ? 'chiller' : 'heater', name: loc(heater.name), watts: heatCalc(heater).watts });
@@ -2724,6 +2728,7 @@
     none: () => L('토종어·금붕어·송사리', 'Native fish, goldfish, medaka', '日本の淡水魚・金魚・メダカ'),
     heater_25: () => L('열대어 일반·새우', 'Most tropical fish, shrimp', '一般的な熱帯魚・エビ'),
     heater_27: () => L('고온성 열대어·치료', 'Warm-water tropicals, treatment', '高温性の熱帯魚・治療'),
+    heater_28: () => L('디스커스·라미레지·고수온 열대어', 'Discus, ram cichlids, warm tropicals', 'ディスカス・ラミレジィ・高水温熱帯魚'),
     chiller_18: () => L('우파루파·계류어', 'Axolotls, stream fish', 'ウーパールーパー・渓流魚')
   };
   function heaterHintHTML(h) {
@@ -3120,7 +3125,9 @@
         const dims = getTankDims();
         const xCm = Math.round((it.nx || 0) * dims.w);
         const yCm = Math.max(0, Math.round((1 - (it.ny || 0)) * dims.h));
-        const txt = `📏 X ${xCm}cm · H ${yCm}cm`;
+        const txt = state.lang === 'en'
+          ? `📏 X ${xCm}cm (${(xCm / 2.54).toFixed(1)}") · H ${yCm}cm (${(yCm / 2.54).toFixed(1)}")`
+          : `📏 X ${xCm}cm · H ${yCm}cm`;
         ctx.save();
         ctx.font = `800 ${11 / z}px system-ui, sans-serif`;
         const tw = ctx.measureText(txt).width, bw = tw + 12 / z, bh = 18 / z;
@@ -3174,7 +3181,8 @@
         ctx.beginPath(); ctx.moveTo(wx, midY); ctx.lineTo(ex, midY); ctx.stroke();
         ctx.setLineDash([]);
         [wx, ex].forEach(x0 => { ctx.beginPath(); ctx.moveTo(x0, midY - 4 / z); ctx.lineTo(x0, midY + 4 / z); ctx.stroke(); });
-        const txt = `${gap < 10 ? gap.toFixed(1) : Math.round(gap)}cm`;
+        const gStr = gap < 10 ? gap.toFixed(1) : Math.round(gap);
+        const txt = state.lang === 'en' ? `${gStr}cm (${(gap / 2.54).toFixed(1)}")` : `${gStr}cm`;
         tag(txt, sd === 'L' ? wx + 4 / z : wx - 4 / z, midY - 12 / z, sd === 'R');
       }
     });
@@ -3208,7 +3216,8 @@
   // =========================================================================
   // 10-D. HISTORY (multi-step undo / redo of layout & equipment)
   // =========================================================================
-  const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
+  const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'fishSex', 'fishAge', 'fishBorn', 'fishSick', 'fishPreg',
+    'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
     'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
     'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'customW', 'customD', 'customH'];
   const hist = { undo: [], redo: [], last: null };

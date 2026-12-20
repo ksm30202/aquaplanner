@@ -1,5 +1,5 @@
 // sw.js — Lightweight offline-ready Service Worker for Sujoda (sujoda.kr)
-const CACHE = 'sujoda-2026.12.02-r321';
+const CACHE = 'sujoda-2026.12.02-r322';
 const V = CACHE.slice(7);
 const SHELL = [
   '/', '/index.html', '/en/', '/en/index.html', '/ja/', '/ja/index.html',
@@ -59,7 +59,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Same-origin static assets (app/*, img/*, units.js): stale-while-revalidate
-  if (url.pathname.startsWith('/app/') || url.pathname.startsWith('/img/') || url.pathname === '/units.js') {
+  if (url.pathname.startsWith('/app/') || url.pathname.startsWith('/img/') || url.pathname === '/units.js' || url.pathname === '/manifest.webmanifest') {
     e.respondWith(
       caches.match(req).then(hit => {
         const net = fetch(req).then(res => {

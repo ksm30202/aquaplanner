@@ -15,7 +15,7 @@
     const h = p.cfg.tankPresetId === 'custom' ? (Number(p.cfg.customH) || 36) : (tk?.h || 36);
     const wl = Number(p.cfg.waterLevel ?? 1);
     const subCm = p.cfg.substrateId === 'bare' ? 0 : (Number(p.cfg.substrateDepthCm) || 0);
-    const netL = Math.max(1, Math.round((w * d * h * wl - w * d * subCm) / 1000));
+    const netL = Math.max(1, Math.round((w * d * h * 0.92 * wl - w * d * subCm) / 1000));
     const flts = (p.cfg.selectedFilterIds || []).map(id => FILTERS.find(x => x.id === id)).filter(Boolean);
     const f = flts[0];
     const lt = LIGHTS.find(x => x.id === p.cfg.lightId);
@@ -29,7 +29,7 @@
       flts.reduce((a, x) => a + (x.watts || 0), 0) * 24
       + (lt?.watts || 0) * 8 * ((p.cfg.lightBrightness ?? 100) / 100)
       + (ht && ht.id !== 'none' ? (ht.watts || 0) * 6 : 0)
-      + (bk && bk.id !== 'none' ? (bk.watts || 0) * 8 : 0)
+      + (bk && bk.id !== 'none' ? (bk.watts || 0) * 10 : 0)
     ) * 30 / 1000;
     const estPower = pw && pw.cost ? `${pw.cost}/${L('월', 'mo', '月')}` : (
       (typeof SJ.money === 'function' && typeof SJ.powerRate === 'function')
@@ -39,7 +39,8 @@
     const netVol = typeof SJ.fmtVol === 'function' ? SJ.fmtVol(netL) : `${netL}L`;
     const bask = loc(bk?.name);
     const heater = loc(ht?.name);
-    return { bask, heater, netVol, estPower, tank: p.cfg.tankPresetId === 'custom' ? `${w}×${d}×${h}cm` : loc(tk?.name), filter: loc(f?.name), light: loc(lt?.name), sub: loc(sub?.name).split(' (')[0].split('（')[0], co2, fishN, plantN: presetPlantRows(p).length, hardN: p.hard.length };
+    const customDim = state.lang === 'en' ? `${w}×${d}×${h}cm (${Math.round(w / 2.54)}×${Math.round(d / 2.54)}×${Math.round(h / 2.54)}")` : `${w}×${d}×${h}cm`;
+    return { bask, heater, netVol, estPower, tank: p.cfg.tankPresetId === 'custom' ? customDim : loc(tk?.name), filter: loc(f?.name), light: loc(lt?.name), sub: loc(sub?.name).split(' (')[0].split('（')[0], co2, fishN, plantN: presetPlantRows(p).length, hardN: p.hard.length };
   }
 
   SJ.presetGroup = 'fish';
@@ -126,7 +127,7 @@
           <div class="ps-title">${loc(p.title)}</div>
           <div class="ps-desc">${loc(p.desc)}</div>
           <div class="ps-spec">
-            <span>📏 ${s.tank}</span><span>💧 ${s.netVol}</span><span>🧽 ${s.filter}</span>${p.group === 'turtle' ? `<span>☀️ ${s.bask}</span>` : `<span>💡 ${s.light}</span>`}<span>🟫 ${s.sub} ${p.cfg.substrateDepthCm}cm</span>${p.group === 'turtle' ? `<span>🌡️ ${s.heater}</span>` : `<span>🫧 ${s.co2}</span>`}${s.estPower ? `<span>⚡ ~${s.estPower}</span>` : ''}
+            <span>📏 ${s.tank}</span><span>💧 ${s.netVol}</span><span>🧽 ${s.filter}</span>${p.group === 'turtle' ? `<span>☀️ ${s.bask}</span>` : `<span>💡 ${s.light}</span>`}<span>🟫 ${s.sub}${p.cfg.substrateId === 'bare' ? '' : ` ${p.cfg.substrateDepthCm}cm`}</span>${s.heater ? `<span>🌡️ ${s.heater}</span>` : ''}${p.cfg.co2Mode && p.cfg.co2Mode !== 'none' ? `<span>🫧 ${s.co2}</span>` : ''}${s.estPower ? `<span>⚡ ~${s.estPower}</span>` : ''}
           </div>
           <div class="ps-thumbs">${ids(p).map(k => { const [kind, id] = k.split(':'); const nm = itemShortName(kind, id); return `<canvas class="pa-thumb" width="102" height="81" data-thumb-kind="${kind}" data-thumb-id="${id}" data-detail-kind="${kind}" data-detail-id="${id}" title="${escAttr(nm)}" role="button" tabindex="0" aria-label="${escAttr(nm)}"></canvas>`; }).join('')}</div>
           <div class="ps-roster">${Object.entries(p.fish || {}).filter(([, n]) => n > 0).map(([fid, n]) => `<button type="button" class="ps-chip ps-chip-fish" data-detail-kind="fish" data-detail-id="${fid}">🐟 ${escAttr(itemShortName('fish', fid))} ×${n}</button>`).join('')}${[...new Set((p.plants || []).map(x => x[0]))].slice(0, 5).map(pid => `<button type="button" class="ps-chip ps-chip-plant" data-detail-kind="plant" data-detail-id="${pid}">🌿 ${escAttr(itemShortName('plant', pid))}</button>`).join('')}${[...new Set((p.plants || []).map(x => x[0]))].length > 5 ? `<span class="ps-chip-more">+${[...new Set((p.plants || []).map(x => x[0]))].length - 5}</span>` : ''}</div>
@@ -184,13 +185,17 @@
       ? L('⚠️ 지금 레이아웃이 바뀌어요', '⚠️ This replaces your layout', '⚠️ 今のレイアウトが置き換わります')
       : kind === 'reset'
         ? L('⚠️ 지금 어항을 초기화할까요?', '⚠️ Reset this tank?', '⚠️ 今の水槽をリセットしますか？')
-        : L('⚠️ 지금 어항이 바뀌어요', '⚠️ This replaces your tank', '⚠️ 今の水槽が置き換わります');
+        : kind === 'slot'
+          ? L('⚠️ 저장된 슬롯으로 바꿀까요?', '⚠️ Switch to this saved slot?', '⚠️ 保存スロットに切り替えますか？')
+          : L('⚠️ 지금 어항이 바뀌어요', '⚠️ This replaces your tank', '⚠️ 今の水槽が置き換わります');
     const t = document.createElement('div'); t.id = 'replaceConfirmText'; t.className = 'rc-body';
     t.textContent = kind === 'layout'
       ? L('지금 심어 둔 수초와 돌·유목 배치가 이 구도로 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 물고기와 장비는 그대로예요. 적용한 뒤 ↶ 로 되돌릴 수 있어요.', 'The plants, rocks and wood you placed are replaced by this layout, and so is the auto-saved tank. Fish and equipment stay. You can undo with ↶ afterwards.', '植えた水草と石・流木の配置がこの構図に置き換わり、自動保存された水槽も一緒に変わります。魚と機材はそのままです。適用後は ↶ で元に戻せます。')
       : kind === 'reset'
         ? L('현재 수조의 레이아웃·생물·장비·시뮬레이션 기록이 모두 비워집니다. 계속 진행하기 전에 내 어항 슬롯에 백업해 둘 수 있어요.', 'Your layout, livestock, equipment, and simulation log will be cleared. You can back up this tank to a slot before resetting.', '現在のレイアウト・生体・機材・シミュレーション記録がすべてクリアされます。リセット前にマイ水槽スロットへ保存できます。')
-        : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
+        : kind === 'slot'
+          ? L('현재 작업 중인 어항이 선택한 저장 슬롯의 어항으로 바뀝니다. 지금 어항을 먼저 다른 슬롯에 백업해 두고 열 수도 있어요.', 'Your current unsaved tank will be replaced by the selected slot. You can back up this tank to a new slot before switching.', '現在編集中の水槽が選択したスロットに切り替わります。今の水槽を別スロットへ保存してから開くこともできます。')
+          : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
     const row = document.createElement('div'); row.className = 'rc-row';
     const no = document.createElement('button'); no.type = 'button'; no.dataset.rc = 'no'; no.className = 'rc-btn rc-no'; no.textContent = L('취소', 'Cancel', 'キャンセル');
     const bk = typeof SJ.saveToSlot === 'function' ? document.createElement('button') : null;

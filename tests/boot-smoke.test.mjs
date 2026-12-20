@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { bootAppInVm, ROOT } from './helpers/runtime-harness.mjs';
 
 for (const lang of ['ko', 'en', 'ja']) {
@@ -1634,7 +1635,7 @@ test('Comprehensive UX & correctness bundle (r311): slot detach/dirty, reset con
   assert.ok(careHtml.includes('value="28" selected'), 'Filter interval dropdown should support 28 days cleanly');
   assert.ok(careHtml.includes('id="careNh3"') && careHtml.includes('id="careNo2"') && careHtml.includes('id="careDate"'), 'Care form should expose NH3, NO2 and date inputs');
   const icsA = SJ.buildCareIcs(SJ.careLoad(slA.id), '슬롯A', slA.id);
-  assert.ok(icsA.includes(`UID:sujoda-${slA.id}-wc-`) && icsA.includes(`UID:sujoda-${slA.id}-fert-`), 'ICS should scope UID by slotId and include active fert task');
+  assert.ok(icsA.includes(`UID:sujoda-${slA.id}-wc@sujoda.kr`) && icsA.includes(`UID:sujoda-${slA.id}-fert@sujoda.kr`), 'ICS should scope UID by slotId and include active fert task');
 
   // 6. Reverse Tankmate Recommender caps solitary fighting species at 1 & respects stockLoad
   SJ.applySetupPreset('beginner', true);
@@ -2207,4 +2208,118 @@ test('r321 15-item real-aquarist sweep: plantLightNeed(item), single water-level
   assert.ok(stylesCss.includes('.fs-hud.side.sheet-open .sel-bar') && stylesCss.includes(':root[data-theme="light"] .tm-draft-pill'), 'styles.css must include r321 fullscreen sel-bar clearance & light-mode contrast fixes');
 
   assert.deepEqual(errors, [], `Unexpected errors in r321 test: ${JSON.stringify(errors)}`);
+});
+
+test('r322 30-item user-audit sweep: dark color-scheme, fullscreen care sheet & zoom reset, species-aware temp/pH chips, slot isolation & care sync, clock Day alignment, chiller_18 budget & cooler clear, units.js minus delta, tools calc empty guards & timer finish, care plan/step-any/ICS UID, tameo ghost-dex/EN prep & 346 guide cards', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. CSS checks: color-scheme: dark, fullscreen care sheet visible, valid acclim pill font & z-index
+  const stylesCss = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.ok(stylesCss.includes('color-scheme: dark;'), 'Dark mode :root must set color-scheme: dark');
+  assert.ok(stylesCss.includes('.fs-sheet-body .tank-actions { display: grid !important;'), 'Fullscreen Care sheet must keep .tank-actions visible');
+  assert.equal(stylesCss.includes('font: 700 13px/1.2 inherit;'), false, 'Invalid CSS font shorthand with inherit must be removed');
+  assert.ok(stylesCss.includes('body.tank-full .acclim-float-pill { z-index: 410;'), 'Acclim float pill must layer above fullscreen canvas');
+
+  // 2. Live status chips evaluate against stocked species temp/pH ranges
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.stockCounts = { tr_discus: 4 }; // Discus needs 27-30°C
+  SJ.state.heaterId = 'none'; SJ.state.roomTemp = 20;
+  SJ.recalcAndRenderAll(false);
+  const chemHtml = doc.getElementById('chemSummary').innerHTML;
+  assert.ok(chemHtml.includes('ts-chip bad') || chemHtml.includes('ts-chip warn'), 'Temp chip must warn/alert when Discus are at 20°C');
+
+  // 3. Home stock header exposes Specs (📋 상세) button directly
+  assert.ok(doc.getElementById('homeStock').innerHTML.includes('data-hs-info="1"'), '#homeStock header must expose 1-tap Specs button');
+
+  // 4. HEATER_USE includes heater_28 & setEmptyTank resets substrate terrain + wavePump
+  SJ.setEmptyTank();
+  SJ.recalcAndRenderAll(false);
+  const h28 = SJ.HEATERS.find(h => h.id === 'heater_28');
+  assert.ok(SJ.heaterHintHTML(h28).includes('디스커스'), 'heater_28 must have a localized HEATER_USE hint');
+  SJ.state.substrateDepthCm = 9; SJ.state.substrateShape = 'island'; SJ.state.wavePump.power = 95;
+  SJ.setEmptyTank();
+  assert.equal(SJ.state.substrateDepthCm, 5);
+  assert.equal(SJ.state.substrateShape, 'flat');
+  assert.equal(SJ.state.wavePump.power, 70);
+
+  // 5. Simulation clock Day stays aligned with simDay & +1h pauses realTime so clock visibly advances
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.realTime = true;
+  SJ.state.setupClockH = 23.5;
+  const hBefore = SJ.tankClock().h;
+  SJ.advanceSimulationHours(1);
+  assert.equal(SJ.tankClock().day, 1, 'Advancing +1h from Day 1 23:30 must keep tankClock().day === 1 aligned with simDay');
+  assert.equal(SJ.state.realTime, false, 'Manual +1h step should pause realTime so clock visibly moves');
+  assert.notEqual(Math.round(SJ.tankClock().h), Math.round(hBefore), 'Manual +1h should visibly advance tankClock hour');
+
+  // 6. Multi-tank slot isolation: detachActiveSlot resets careSlot to default, switchToSlot clears zoom/selection
+  const sA = SJ.saveToSlot('슬롯A');
+  assert.equal(SJ.getCareSlot(), sA.id);
+  SJ.state.zoom = 1.8; SJ.state.selectedUid = SJ.state.hardscapeItems[0]?.uid || null;
+  const sB = SJ.saveToSlot('슬롯B');
+  SJ.switchToSlot(sA.id);
+  assert.equal(SJ.state.zoom, 1, 'switchToSlot must reset zoom to 1');
+  assert.equal(SJ.state.selectedUid, null, 'switchToSlot must clear selectedUid');
+  SJ.detachActiveSlot();
+  assert.equal(SJ.getCareSlot(), 'default', 'detachActiveSlot must reset Care Notebook slot to default');
+
+  // 7. Budget: chiller_18 priced as chiller (not cheap heater) & ignores hidden coolerId; JSON backup preserves favs
+  const bChiller = SJ.estimateSetupBudget({ tankPresetId: 'tank60', heaterId: 'chiller_18', coolerId: 'chiller_comp', selectedFilterIds: ['eheim_2217'], lightId: 'basic_led' });
+  const bChillerClean = SJ.estimateSetupBudget({ tankPresetId: 'tank60', heaterId: 'chiller_18', coolerId: 'none', selectedFilterIds: ['eheim_2217'], lightId: 'basic_led' });
+  assert.equal(bChiller, bChillerClean, 'estimateSetupBudget must not double-count hidden coolerId when chiller_18 is selected');
+  SJ.favToggle('fish', 'tr_neon');
+  const bk = SJ.buildBackupPayload();
+  assert.ok(bk.favs && bk.favs.fish.includes('tr_neon'), 'JSON backup payload must include aq_favs');
+
+  // 8. Tools: calcTapMix / calcTdsMix reject empty strings & recommendTankmates caps nano capacity realistically
+  assert.equal(SJ.calcTapMix(10, 25, '', 48).ok, false, 'calcTapMix must reject empty cold water input');
+  assert.equal(SJ.calcTdsMix(250, '', 0, 40).ok, false, 'calcTdsMix must reject empty target TDS');
+  assert.equal(SJ.calcTdsMix(250, -10, 0, 40).ok, false, 'calcTdsMix must reject negative TDS');
+  assert.equal(SJ.calcSaltDose(2, 0.3, false).warnings.length, 0, 'Quarantine tub (isMainTank=false) must not show main-tank plant/shrimp warnings');
+
+  // 9. Care Notebook: stable ICS UID (no date suffix) & single-entry inline warning highlight
+  const ics = SJ.buildCareIcs({ log: [{ d: '2026-12-20', k: 'wc' }], every: { wc: 7 } }, 'TestTank', 'sl_1');
+  assert.ok(ics.includes('UID:sujoda-sl_1-wc@sujoda.kr'), 'Care ICS UID must be stable across interval edits');
+  SJ.setCareSlot('default');
+  SJ.careSave({ log: [{ d: '2026-12-20', k: 'note', nh3: 0.5 }], every: {} }, 'default');
+  SJ.renderCare();
+  assert.ok(doc.getElementById('careCard').innerHTML.includes('care-val-bad'), 'Single water test with NH3=0.5 must render inline danger highlight');
+
+  // 10. Tameo: saving a trip does NOT pollute manual d.dex (no ghost stamps on delete), and EN prep uses English queries
+  SJ.tameoSave({ trips: [], dex: [] });
+  SJ.openFindTab('log');
+  const fm = doc.getElementById('findModal');
+  // Add a fish to draft & save via click
+  const spPick = doc.getElementById('tmSpPick');
+  if (spPick) { spPick.value = 'kr_shiri'; }
+  fm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tameo-draft-add]' ? {} : null } });
+  fm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tameo-save]' ? {} : null } });
+  const afterSave = SJ.tameoLoad();
+  assert.equal(afterSave.trips.length, 1);
+  assert.equal(afterSave.dex.length, 0, 'Saving a Tameo trip must not duplicate species into manual d.dex');
+  assert.equal(SJ.tameoObservedSet(afterSave).has('kr_shiri'), true, 'tameoObservedSet still derives stamp from trip');
+  fm.classList.remove('open');
+
+  // 11. EN units.js converts Unicode minus cooling deltas as Δ°F (not absolute °F) & static guides have all 346 cards + deep-link preservation
+  const enEnv = bootAppInVm({ lang: 'en', pathname: '/en/index.html' });
+  enEnv.SJ.openFindTab('prep');
+  const prepHtml = enEnv.window.document.getElementById('findBody').innerHTML;
+  assert.equal(prepHtml.includes(encodeURIComponent('탐어 족대')), false, 'EN Tameo Prep Amazon links must not contain Korean Hangul');
+  const unitsSrc = fs.readFileSync(path.join(ROOT, 'units.js'), 'utf8');
+  const uCtx = { window: {}, document: { documentElement: { lang: 'en' }, body: null, addEventListener: () => {} } };
+  vm.runInNewContext(unitsSrc, uCtx);
+  const convDelta = uCtx.window.sjUnits.convert('❄️ −2.2°C · 3W');
+  assert.ok(convDelta.includes('−4°F'), `units.js must convert −2.2°C as cooling delta −4°F (got ${convDelta})`);
+  assert.equal(convDelta.includes('36°F'), false, 'units.js must never mis-convert −2.2°C as 36°F');
+
+  for (const gf of ['guide.html', 'en/guide.html', 'ja/guide.html']) {
+    const gs = fs.readFileSync(path.join(ROOT, gf), 'utf8');
+    assert.equal((gs.match(/<article class="card g"/g) || []).length, 346, `${gf} must contain all 346 cards (226 species + 81 plants + 39 hardscapes)`);
+    assert.ok(gs.includes('id="dw_redmoor"') && gs.includes('id="bio_catappa"'), `${gf} must include biotope/driftwood hardscape cards`);
+    assert.ok(gs.includes('render(false, true)'), `${gf} must preserve deep-link hash on initial load`);
+  }
+
+  assert.deepEqual(errors, [], `Unexpected errors in r322 test: ${JSON.stringify(errors)}`);
+  assert.deepEqual(enEnv.errors, [], `Unexpected EN errors in r322 test: ${JSON.stringify(enEnv.errors)}`);
 });

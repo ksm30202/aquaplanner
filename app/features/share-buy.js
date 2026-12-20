@@ -125,19 +125,26 @@
     state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
     state.stockCounts = Object.fromEntries(Object.entries(o.stockCounts || {}).filter(([id, n]) => Number(n) > 0 && SPECIES.some(s => s.id === id)).map(([id, n]) => [id, Math.min(200, Math.max(1, Math.round(Number(n))))]));
     state.cycleMaturity = 100;   // a shared setup opens as a settled (cycled) tank
-    state.selectedUid = null; state.selectedFishId = null;
+    state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; state.draggingUid = null;
+    state.previewDays = 0; state.zoom = 1; state.panX = 0; state.panY = 0;
     state.pellets = []; state._poops = [];
+    SJ.markSetup?.();
+    SJ.syncWiringAuto?.();
     SJ.recalcAndRenderAll(true);
+    SJ.renderSelectionBar?.();
   }
   // the tank as one picture: the view as it is now, then size, animals and plants in words, and the site's name
   function captureCleanTankCanvas(src) {
     if (typeof SJ.drawAquarium2DScene === 'function') {
+      const wasCollapsed = !!state.tankCollapsed;
+      if (wasCollapsed) state.tankCollapsed = false;
       state._cleanCapture = true;
       try { SJ.drawAquarium2DScene(); } catch (_) {}
       const snap = document.createElement('canvas');
       snap.width = src.width; snap.height = src.height;
       try { snap.getContext('2d').drawImage(src, 0, 0); } catch (_) {}
       state._cleanCapture = false;
+      if (wasCollapsed) state.tankCollapsed = true;
       try { SJ.drawAquarium2DScene(); } catch (_) {}
       return snap;
     }
@@ -170,25 +177,32 @@
     const clr = typeof SJ.getCooler === 'function' ? SJ.getCooler() : null;
     const clrNm = clr && clr.id !== 'none' && !(ht && ht.cooling) ? ` · ❄️ ${loc(clr.name).split(' (')[0].split('（')[0]}` : '';
     const co2Nm = state.co2Mode === 'pressurized' ? ` · 🫧 ${L('고압 CO₂', 'CO₂', '添加CO₂')}` : (state.co2Mode === 'diy' ? ` · 🫧 ${L('자작 CO₂', 'DIY CO₂', '発酵CO₂')}` : '');
+    const wv = getWavePump();
+    const wvNm = wv && wv.id !== 'none' ? ` · 🌊 ${loc(wv.name).split(' (')[0].split('（')[0]}` : '';
+    const bl = getBaskLamp();
+    const blNm = bl && bl.watts > 0 ? ` · ☀️ ${loc(bl.name).split(' (')[0].split('（')[0]}` : '';
     const comp = state.computed || {};
-    const specLine = `🧰 ${subNm} · ${filtNm} · ${lightNm}${htNm}${clrNm}${co2Nm}`;
+    const specLine = `🧰 ${subNm} · ${filtNm} · ${lightNm}${htNm}${clrNm}${co2Nm}${wvNm}${blNm}`;
     const chemLine = `💧 ${fmtTemp(comp.temp ?? 25)} · pH ${comp.ph ?? 7.0} · GH ${comp.gh ?? 5.0} · ${L('월 전기세', 'Est. power', '電気代')} ${monthlyCostText()}`;
     const H = P + 70 + 18 + th + 30 + 78 + 44 + (rows ? 20 + rows * 44 : 0) + (plLine ? 42 : 0) + 34 + 40 + P;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const F = (px, w = 700) => `${w} ${px}px system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic', sans-serif`;
     const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1730'); bg.addColorStop(1, '#0a2238'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
     let y = P; x.textBaseline = 'top';
+    const trunc = (txt, maxW) => { let t = txt; while (t.length > 2 && x.measureText(t).width > maxW) t = t.slice(0, -2) + '…'; return t; };
     const actSlot = typeof SJ.slotsLoad === 'function' ? (() => { const st = SJ.slotsLoad(); return st.slots.find(s => s.id === st.activeId); })() : null;
     const customTitle = opts && typeof opts.title === 'string' ? opts.title.trim() : '';
     const cardTitle = customTitle || (actSlot ? `${actSlot.name}` : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック'));
-    x.fillStyle = '#f1f5f9'; x.font = F(44, 800); x.fillText(cardTitle.length > 18 ? cardTitle.slice(0, 17) + '…' : cardTitle, P, y);
     const lit = (state.computed && state.computed.netL) || Math.round(d.w * d.d * d.h / 1000);   // the same water volume the tank's own label shows
-    x.fillStyle = '#93c5fd'; x.font = F(30, 600); x.textAlign = 'right'; x.fillText(`${d.w}×${d.d}×${d.h}cm · ${fmtVol(lit)}`, W - P, y + 12); x.textAlign = 'left';
+    const dimsTxt = `${d.w}×${d.d}×${d.h}cm · ${fmtVol(lit)}`;
+    x.font = F(30, 600);
+    const dimsW = x.measureText(dimsTxt).width;
+    x.fillStyle = '#93c5fd'; x.textAlign = 'right'; x.fillText(dimsTxt, W - P, y + 12); x.textAlign = 'left';
+    x.fillStyle = '#f1f5f9'; x.font = F(44, 800); x.fillText(trunc(cardTitle, Math.max(220, tw - dimsW - 24)), P, y);
     y += 70 + 18;
     x.save(); const r = 22; x.beginPath(); x.moveTo(P + r, y); x.arcTo(P + tw, y, P + tw, y + th, r); x.arcTo(P + tw, y + th, P, y + th, r); x.arcTo(P, y + th, P, y, r); x.arcTo(P, y, P + tw, y, r); x.closePath(); x.clip();
     x.fillStyle = '#123a5c'; x.fillRect(P, y, tw, th); x.imageSmoothingQuality = 'high'; x.drawImage(src, P, y, tw, th); x.restore();
     y += th + 30;
-    const trunc = (txt, maxW) => { let t = txt; while (t.length > 2 && x.measureText(t).width > maxW) t = t.slice(0, -2) + '…'; return t; };
     x.fillStyle = 'rgba(15, 23, 42, 0.72)'; x.beginPath(); if (x.roundRect) x.roundRect(P, y, tw, 72, 14); else x.rect(P, y, tw, 72); x.fill();
     x.strokeStyle = 'rgba(56, 189, 248, 0.28)'; x.lineWidth = 1.5; x.stroke();
     x.fillStyle = '#bae6fd'; x.font = F(23, 600); x.fillText(trunc(specLine, tw - 36), P + 18, y + 12);
@@ -274,7 +288,7 @@
       return true;
     }
     if (go === 'find') { document.querySelector('[data-start="close"]')?.click(); window.sjTrack?.('find_open', { from: 'link' }); SJ.renderFind(); document.getElementById('findModal')?.classList.add('open'); return true; }
-    if (go && PRESET_GROUPS.some(g => g.id === go)) { SJ.presetGroup = go; SJ.presetLevel = 0; SJ.presetSize = 'all'; openPresetModal(); return true; }
+    if (go && PRESET_GROUPS.some(g => g.id === go)) { SJ.presetGroup = go; SJ.presetQuery = ''; SJ.presetLevel = 0; SJ.presetSize = 'all'; openPresetModal(); return true; }
     return false;
   }
   function handleFishLinkOnLoad() {
@@ -316,9 +330,13 @@
     const gearId = (d) => d.type === 'filter' ? d.key : d.key === 'heater' ? getHeater().id : d.key === 'cooler' ? (SJ.getCooler ? SJ.getCooler().id : 'cooler') : d.key === 'light' ? getLight().id : d.key === 'air' ? getAirPump().id : d.key === 'wave' ? getWavePump().id : d.key === 'bask' ? getBaskLamp().id : d.key;
     const gear = getPowerDevices().map(d => {
       let dispName = short(d.name);
-      if (d.key === 'co2') dispName = L('고압 CO₂ 세트 (실린더·레귤레이터·확산기)', 'Pressurised CO₂ kit (cylinder · regulator · diffuser)', '添加式CO₂セット（ボンベ・レギュレーター・拡散器）');
+      let qStr = `${L('어항', 'aquarium', '水槽')} ${short(d.name)}`;
+      if (d.key === 'co2') {
+        dispName = L('고압 CO₂ 세트 (실린더·레귤레이터·확산기)', 'Pressurised CO₂ kit (cylinder · regulator · diffuser)', '添加式CO₂セット（ボンベ・レギュレーター・拡散器）');
+        qStr = L('어항 고압 CO2 세트', 'aquarium pressurized CO2 kit', '水槽 CO2 添加セット');
+      }
       else if (d.ftype === 'sponge' && state.airPumpId === 'none') dispName += L(' (+기포기 필요)', ' (+air pump req.)', '（+エアポンプ必要）');
-      return { name: dispName, q: `${L('어항', 'aquarium', '水槽')} ${short(d.name)}`, qty: d.watts ? `${d.watts}W` : '', id: gearId(d), ck: d.type === 'filter' ? 'filter_' + d.ftype : d.type };
+      return { name: dispName, q: qStr, qty: d.watts ? `${d.watts}W` : '', id: gearId(d), ck: d.type === 'filter' ? 'filter_' + d.ftype : d.type };
     });
     if (state.co2Mode === 'diy') gear.push({ name: L('자작 CO₂ 세트', 'DIY CO₂ kit', '発酵式CO₂キット'), q: L('어항 자작 CO2 세트', 'aquarium DIY CO2 kit', '水槽 発酵式 CO2 キット'), qty: '', id: 'co2_diy', ck: 'co2' });
     if (gear.length) G.push({ k: 'gear', title: L('장비', 'Equipment', '機材'), rows: gear });
@@ -445,7 +463,7 @@
       }
     }
     try { localStorage.setItem(BUY_OWNED_V2_KEY, JSON.stringify(clean)); } catch (_) {}
-    if (clean.default) { try { localStorage.setItem(BUY_OWNED_KEY, JSON.stringify(clean.default)); } catch (_) {} }
+    try { localStorage.setItem(BUY_OWNED_KEY, JSON.stringify(clean.default || [])); } catch (_) {}
     return true;
   }
   const buyRowKey = (gk, r) => `${gk}:${r.rowKey || r.id || r.name}`;
@@ -496,19 +514,20 @@
     if (hi >= 10000) {
       const a = Math.round(lo / 1000) / 10, b = Math.round(hi / 1000) / 10;
       const fmtMan = (v) => (v % 1 === 0 ? String(v) : v.toFixed(1));
-      return `~${fmtMan(Math.max(0.5, a))}~${fmtMan(Math.max(a + 0.5, b))}만`;
+      return `${fmtMan(Math.max(0.5, a))}~${fmtMan(Math.max(a + 0.5, b))}만`;
     }
-    return `~${Math.round(lo / 1000)}~${Math.round(hi / 1000)}천`;
+    return `${Math.round(lo / 1000)}~${Math.round(hi / 1000)}천`;
   }
   // Rough indicative setup budget (KRW base, converted cleanly for EN/JA), excluding items checked as owned
   function buyBudgetRange(G, owned = new Set()) {
     const dims = getTankDims();
-    let krwLo = 0, krwHi = 0;
+    let krwLo = 0, krwHi = 0, stockLeft = 0;
     const byGroup = {};
     for (const g of G) {
       let gLo = 0, gHi = 0;
       for (const r of g.rows) {
         if (owned.has(buyRowKey(g.k, r))) continue;
+        if (g.k === 'stock') stockLeft++;
         const [lo, hi] = buyRowBudgetKrw(g.k, r, dims);
         gLo += lo; gHi += hi;
       }
@@ -516,15 +535,20 @@
       byGroup[g.k] = { krwLo: gLo, krwHi: gHi, text: formatBudgetCompact(gLo, gHi) };
     }
     const fmt = (lo, hi) => {
-      if (hi <= 0) return L('0원 (모두 보유)', '$0 (all owned)', '0円（すべて所持）');
+      if (hi <= 0) {
+        return stockLeft > 0
+          ? L('장비·용품 보유 완료 (생물 별도)', 'Gear all owned (excl. livestock)', '用品すべて所持（生体別）')
+          : L('0원 (모두 보유)', '$0 (all owned)', '0円（すべて所持）');
+      }
       if (state.lang === 'en') {
-        const a = Math.max(5, Math.round(lo / 1350 / 5) * 5), b = Math.max(a + 5, Math.round(hi / 1350 / 5) * 5);
+        const a = Math.max(3, Math.round(lo / 1350 / 5) * 5 || Math.round(lo / 1350)), b = Math.max(a + 3, Math.round(hi / 1350 / 5) * 5 || Math.round(hi / 1350));
         return `~$${a.toLocaleString()}–$${b.toLocaleString()}`;
       }
       if (state.lang === 'ja') {
-        const a = Math.max(1000, Math.round(lo * 0.11 / 1000) * 1000), b = Math.max(a + 1000, Math.round(hi * 0.11 / 1000) * 1000);
-        return `約${(a / 10000).toFixed(1)}〜${(b / 10000).toFixed(1)}万円`;
+        const a = Math.max(500, Math.round(lo * 0.11 / 500) * 500), b = Math.max(a + 500, Math.round(hi * 0.11 / 500) * 500);
+        return b >= 10000 ? `約${(a / 10000).toFixed(1)}〜${(b / 10000).toFixed(1)}万円` : `約${a.toLocaleString()}〜${b.toLocaleString()}円`;
       }
+      if (hi < 10000) return `약 ${Math.max(1, Math.round(lo / 1000))}~${Math.max(2, Math.round(hi / 1000))}천 원`;
       const a = Math.max(1, Math.round(lo / 10000)), b = Math.max(a + 1, Math.round(hi / 10000));
       return `약 ${a}~${b}만 원`;
     };
@@ -549,8 +573,9 @@
       add(buyRowBudgetKrw('gear', { id: fid, ck }, dims));
     });
     if (data.lightId && data.lightId !== 'off') add(buyRowBudgetKrw('gear', { id: data.lightId, ck: 'light' }, dims));
-    if (data.heaterId && data.heaterId !== 'none') add(buyRowBudgetKrw('gear', { id: data.heaterId, ck: 'heater' }, dims));
-    if (data.coolerId && data.coolerId !== 'none') add(buyRowBudgetKrw('gear', { id: data.coolerId, ck: 'chiller' }, dims));
+    const htDef = (SJ.HEATERS || []).find(h => h.id === data.heaterId);
+    if (data.heaterId && data.heaterId !== 'none') add(buyRowBudgetKrw('gear', { id: data.heaterId, ck: htDef?.cooling ? 'chiller' : 'heater' }, dims));
+    if (data.coolerId && data.coolerId !== 'none' && !htDef?.cooling) add(buyRowBudgetKrw('gear', { id: data.coolerId, ck: 'chiller' }, dims));
     if (data.co2Mode && data.co2Mode !== 'none') add(buyRowBudgetKrw('gear', { id: data.co2Mode === 'diy' ? 'co2_diy' : 'co2_press', ck: 'co2' }, dims));
     if (data.airPumpId && data.airPumpId !== 'none') add(buyRowBudgetKrw('gear', { id: data.airPumpId, ck: 'air' }, dims));
     if (data.wavePumpId && data.wavePumpId !== 'none') add(buyRowBudgetKrw('gear', { id: data.wavePumpId, ck: 'wave' }, dims));
@@ -559,7 +584,8 @@
     if (hsN) add(buyRowBudgetKrw('hardscape', { qty: `×${hsN}` }, dims));
     const plN = (data.plantItems || []).length;
     if (plN) add(buyRowBudgetKrw('plant', { qty: `×${plN}` }, dims));
-    add([12000, 28000]); // core supplies (dechlorinator + thermometer)
+    add([24000, 56000]); // 4 core supplies (dechlorinator, thermometer, test kit, siphon)
+    if (data.liquidFert) add([6000, 14000]);
     if (state.lang === 'en') {
       const a = Math.max(10, Math.round(lo / 1350 / 5) * 5), b = Math.max(a + 10, Math.round(hi / 1350 / 5) * 5);
       return `~$${a.toLocaleString()}–$${b.toLocaleString()}`;
@@ -692,7 +718,12 @@
         let backed = false;
         if (act === 'import-backup' && typeof SJ.saveToSlot === 'function') {
           backed = !!SJ.saveToSlot('', null, { activate: false });
+          if (!backed) {
+            showToast(L('⚠️ 슬롯이 가득 찼거나 저장 공간이 부족해 백업하지 못했어요. 슬롯을 비운 뒤 다시 시도해 주세요.', '⚠️ Could not back up to slot (slots full or storage full). Free a slot first.', '⚠️ スロット満杯または容量不足で退避できませんでした。スロットを空けて再試行してください。'), 'warn');
+            return;
+          }
         }
+        historyCheckpoint();
         SJ.detachActiveSlot?.();
         applySharePayload(m._payload);
         m.classList.remove('open');

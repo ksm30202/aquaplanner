@@ -34,18 +34,18 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
   </script>
-  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r321" />
+  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r322" />
   <script defer src="../stats.js"></script>
 </head>
 <body>
 <header class="site"><div class="in"><a class="brand" href="index.html"><img class="brand-logo" src="../img/logo.svg" alt="" width="24" height="24">Sujoda<span class="brand-tag">水槽シミュレーター</span></a><div class="langsw" role="group" aria-label="Language"><select class="lang-sel" aria-label="Language" onchange="try{localStorage.setItem('aq_lang',this.options[this.selectedIndex].dataset.l)}catch(e){}location.href=this.value"><option value="../guide.html" data-l="ko">🇰🇷 KO</option><option value="../en/guide.html" data-l="en">🇺🇸 EN</option><option value="../ja/guide.html" data-l="ja" selected>🇯🇵 JA</option></select><span class="sr-only"><a href="../guide.html" hreflang="ko" lang="ko">한국어</a><a href="../en/guide.html" hreflang="en" lang="en">English</a><a href="../ja/guide.html" hreflang="ja" lang="ja" class="on">日本語</a></span><button type="button" class="theme-btn" data-theme-toggle aria-label="theme">☀️</button></div><nav><a href="index.html">シミュレーター</a><a href="guide.html" class="on">生体・水草図鑑</a><a href="articles.html">水槽ガイド</a><a href="about.html">紹介・お問い合わせ</a><a href="privacy.html">プライバシーポリシー</a><a href="terms.html">利用規約</a></nav></div></header>
 <main>
 <h1>生体・水草図鑑</h1>
-<p class="lead">シミュレーターに収録されている生体226種、水草81種、流木・石・装飾22種の基本的な飼育情報です。水温・pH・大きさは一般的に知られている範囲を基準にしており、個体や環境によって異なる場合があります。絵はシミュレーター内のイラストです。<a href="about.html#sources">出典と数値の基準 →</a></p>
+<p class="lead">シミュレーターに収録されている生体226種、水草81種、流木・石・装飾39種の基本的な飼育情報です。水温・pH・大きさは一般的に知られている範囲を基準にしており、個体や環境によって異なる場合があります。絵はシミュレーター内のイラストです。<a href="about.html#sources">出典と数値の基準 →</a></p>
 <a class="cta" href="index.html">🐠 シミュレーターで混泳相性をすぐ確認</a>
 <details class="howto"><summary>カードの見方</summary><p><b>遊泳層</b>は主に過ごす高さです。底層の生体が多いと底面積と隠れ家が、中層の生体が多いと泳ぐ空間が重要になります。<b>水流</b>はろ過器の吐出の強さを決めるときの参考にしてください。水温とpHの重なる範囲が広いほど一緒に飼いやすくなります。</p><p>水草の前景・中景・後景は植える位置（前・中央・奥）で、浮き草は水面に浮いて育ちます。CO₂が「必須」の水草はCO₂添加なしではうまく育ちません。流木はタンニンでpHを少し下げ、一部の石は硬度を上げます。</p></details>
 <div id="guideTools" class="guide-tools" hidden>
-  <div class="gtabs"><button type="button" class="gt on" data-cat="all">すべて <small>329</small></button><button type="button" class="gt" data-cat="native">韓国の在来魚 <small>64</small></button><button type="button" class="gt" data-cat="world_native">海外の在来魚 <small>19</small></button><button type="button" class="gt" data-cat="tropical">熱帯魚 <small>113</small></button><button type="button" class="gt" data-cat="axolotl">ウーパールーパー <small>4</small></button><button type="button" class="gt" data-cat="shrimp">エビ・ザリガニ・貝 <small>20</small></button><button type="button" class="gt" data-cat="turtle">カメ <small>6</small></button><button type="button" class="gt" data-cat="plant">水草 <small>81</small></button><button type="button" class="gt" data-cat="hardscape">流木・石・装飾 <small>22</small></button></div>
+  <div class="gtabs"><button type="button" class="gt on" data-cat="all">すべて <small>346</small></button><button type="button" class="gt" data-cat="native">韓国の在来魚 <small>64</small></button><button type="button" class="gt" data-cat="world_native">海外の在来魚 <small>19</small></button><button type="button" class="gt" data-cat="tropical">熱帯魚 <small>113</small></button><button type="button" class="gt" data-cat="axolotl">ウーパールーパー <small>4</small></button><button type="button" class="gt" data-cat="shrimp">エビ・ザリガニ・貝 <small>20</small></button><button type="button" class="gt" data-cat="turtle">カメ <small>6</small></button><button type="button" class="gt" data-cat="plant">水草 <small>81</small></button><button type="button" class="gt" data-cat="hardscape">流木・石・装飾 <small>39</small></button></div>
   <input id="gSearch" type="search" placeholder="🔍 名前で検索（例：ネオン、コリ、モス）" aria-label="図鑑を検索">
   <div id="gInfo" class="muted"></div>
 </div>
@@ -2061,6 +2061,74 @@
 <img src="../img/tt_hide.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="カメ用ハーフログシェルター イラスト">
 <h2>カメ用ハーフログシェルター</h2><div class="en">Turtle Half-log Hide · カメ用陸地</div>
 <span class="tag">カメ用陸地</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">底を歩くニオイガメ類の隠れ家</p></article>
+<article class="card g" id="dw_redmoor" data-cat="hardscape" data-q="레드무어 우드 (잔가지 덤불) red moor wood レッドムーアウッド">
+<img src="../img/dw_redmoor.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="レッドムーアウッド イラスト">
+<h2>レッドムーアウッド</h2><div class="en">Red Moor Wood · 流木</div>
+<span class="tag">流木</span><span class="tag">pH -0.1</span><p class="muted" style="margin:4px 0 0">赤褐色の細枝が茂みのように絡む・初めはアク抜きが必要</p></article>
+<article class="card g" id="dw_manzanita" data-cat="hardscape" data-q="만자니타 브랜치 (나무형) manzanita branch マンザニータ">
+<img src="../img/dw_manzanita.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="マンザニータ イラスト">
+<h2>マンザニータ</h2><div class="en">Manzanita Branch · 流木</div>
+<span class="tag">流木</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">滑らかな赤褐色の枝が樹形をつくる・硬くアクが少ない</p></article>
+<article class="card g" id="dw_cholla" data-cat="hardscape" data-q="콜라 우드 (선인장 목질) cholla wood チョーヤウッド">
+<img src="../img/dw_cholla.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="チョーヤウッド イラスト">
+<h2>チョーヤウッド</h2><div class="en">Cholla Wood · 流木</div>
+<span class="tag">流木</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">穴の開いた中空の枝・エビやプレコの隠れ家とエサ場</p></article>
+<article class="card g" id="st_petrified" data-cat="hardscape" data-q="규화목 (목화석) petrified wood stone 珪化木">
+<img src="../img/st_petrified.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="珪化木 イラスト">
+<h2>珪化木</h2><div class="en">Petrified Wood Stone · 石</div>
+<span class="tag">石</span><span class="tag">pH +0.05</span><p class="muted" style="margin:4px 0 0">木目が残る赤褐色の石・流木とよく合う</p></article>
+<article class="card g" id="bio_catappa" data-cat="hardscape" data-q="알몬드 잎 (카타파 잎) catappa (indian almond) leaves マジックリーフ（アーモンドの葉）">
+<img src="../img/bio_catappa.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="マジックリーフ（アーモンドの葉） イラスト">
+<h2>マジックリーフ（アーモンドの葉）</h2><div class="en">Catappa (Indian Almond) Leaves · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><span class="tag">pH -0.1</span><p class="muted" style="margin:4px 0 0">水を薄茶色に染めてpHを少し下げる・エビやベタの定番</p></article>
+<article class="card g" id="bio_leaf_litter" data-cat="hardscape" data-q="참나무 낙엽 더미 oak leaf litter ナラの落ち葉">
+<img src="../img/bio_leaf_litter.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="ナラの落ち葉 イラスト">
+<h2>ナラの落ち葉</h2><div class="en">Oak Leaf Litter · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><span class="tag">pH -0.15</span><p class="muted" style="margin:4px 0 0">底に積もる落ち葉の層・稚魚やエビの隠れ家、ブラックウォーターの基本</p></article>
+<article class="card g" id="bio_twigs" data-cat="hardscape" data-q="잔가지 묶음 twig bundle 小枝の束">
+<img src="../img/bio_twigs.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="小枝の束 イラスト">
+<h2>小枝の束</h2><div class="en">Twig Bundle · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">水に落ちた細い枝・川岸やため池の底の雰囲気</p></article>
+<article class="card g" id="bio_roots" data-cat="hardscape" data-q="잔뿌리 덤불 (뿌리 뭉치) fine root tangle 細根の茂み（根株）">
+<img src="../img/bio_roots.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="細根の茂み（根株） イラスト">
+<h2>細根の茂み（根株）</h2><div class="en">Fine Root Tangle · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><span class="tag">pH -0.1</span><p class="muted" style="margin:4px 0 0">岸から洗い出された根株・細い根の間に小魚が隠れる</p></article>
+<article class="card g" id="bio_alder_cones" data-cat="hardscape" data-q="오리나무 열매 (알더콘) alder cones ヤシャブシの実（アルダーコーン）">
+<img src="../img/bio_alder_cones.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="ヤシャブシの実（アルダーコーン） イラスト">
+<h2>ヤシャブシの実（アルダーコーン）</h2><div class="en">Alder Cones · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><span class="tag">pH -0.1</span><p class="muted" style="margin:4px 0 0">小さな松かさ状の実・タンニンが出てエビ水槽向き</p></article>
+<article class="card g" id="bio_seed_pods" data-cat="hardscape" data-q="씨앗 꼬투리 (보타니컬) seed pods (botanicals) 種のさや（ボタニカル）">
+<img src="../img/bio_seed_pods.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="種のさや（ボタニカル） イラスト">
+<h2>種のさや（ボタニカル）</h2><div class="en">Seed Pods (Botanicals) · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><span class="tag">pH -0.05</span><p class="muted" style="margin:4px 0 0">舟形の乾いたさや・アピストやエビが中に入る</p></article>
+<article class="card g" id="bio_gravel_pile" data-cat="hardscape" data-q="자갈 무더기 gravel heap 砂利の山">
+<img src="../img/bio_gravel_pile.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="砂利の山 イラスト">
+<h2>砂利の山</h2><div class="en">Gravel Heap · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><p class="muted" style="margin:4px 0 0">大小の砂利が混ざった瀬の底</p></article>
+<article class="card g" id="bio_cobble" data-cat="hardscape" data-q="호박돌 (큰 강돌) river cobbles 玉石（大きな川石）">
+<img src="../img/bio_cobble.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="玉石（大きな川石） イラスト">
+<h2>玉石（大きな川石）</h2><div class="en">River Cobbles · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><span class="tag">pH +0.05</span><p class="muted" style="margin:4px 0 0">流れに磨かれた大きな丸石・渓流魚が陰で休む</p></article>
+<article class="card g" id="bio_pebbles" data-cat="hardscape" data-q="흩뿌린 조약돌 scattered pebbles 散らした小石">
+<img src="../img/bio_pebbles.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="散らした小石 イラスト">
+<h2>散らした小石</h2><div class="en">Scattered Pebbles · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><p class="muted" style="margin:4px 0 0">砂の上にまばらな小石・空いた底を自然に</p></article>
+<article class="card g" id="bio_coconut" data-cat="hardscape" data-q="코코넛 껍질 은신처 coconut shell cave ココナッツシェルター">
+<img src="../img/bio_coconut.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="ココナッツシェルター イラスト">
+<h2>ココナッツシェルター</h2><div class="en">Coconut Shell Cave · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><p class="muted" style="margin:4px 0 0">半分に割ったヤシ殻・アピストやプレコの産卵洞窟</p></article>
+<article class="card g" id="bio_reed" data-cat="hardscape" data-q="마른 갈대 줄기 dry reed stems 枯れたヨシの茎">
+<img src="../img/bio_reed.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="枯れたヨシの茎 イラスト">
+<h2>枯れたヨシの茎</h2><div class="en">Dry Reed Stems · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><p class="muted" style="margin:4px 0 0">冬のため池の折れたヨシ・メダカやフナ水槽の背景</p></article>
+<article class="card g" id="bio_rock_pile" data-cat="hardscape" data-q="쌓은 돌무더기 (틈새 동굴) stacked rock pile (with crevices) 積み石（すき間の洞窟）">
+<img src="../img/bio_rock_pile.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="積み石（すき間の洞窟） イラスト">
+<h2>積み石（すき間の洞窟）</h2><div class="en">Stacked Rock Pile (with crevices) · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><span class="tag">pH +0.1</span><p class="muted" style="margin:4px 0 0">丸石を積んだすき間・マラウイやタンガニイカのシクリッドの縄張りと隠れ家</p></article>
+<article class="card g" id="bio_bamboo" data-cat="hardscape" data-q="대나무 줄기 bamboo culms 竹の茎">
+<img src="../img/bio_bamboo.jpg" width="480" height="300" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('noimg');this.alt='';this.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7'" alt="竹の茎 イラスト">
+<h2>竹の茎</h2><div class="en">Bamboo Culms · ビオトープ素材</div>
+<span class="tag">ビオトープ素材</span><p class="muted" style="margin:4px 0 0">水に沈んだ竹林・東南アジアの湿地や川岸の縦のライン</p></article>
 </div>
 <nav id="pager" class="pager" aria-label="ページ"></nav>
 <div class="ad-slot" hidden></div>
@@ -2076,7 +2144,7 @@
   stick(); window.addEventListener('resize', stick);
   function list(){ var qs=q.replace(/\s+/g,''); return cards.filter(function(c){ return (cat==='all'||c.dataset.cat===cat) && (!q||c.dataset.q.indexOf(q)>=0||(qs&&c.dataset.q.replace(/\s+/g,'').indexOf(qs)>=0)||c.textContent.toLowerCase().indexOf(q)>=0) && (!window.__guideCond||window.__guideCond(c)); }); }
   window.__guideRefresh = function(){ page=1; render(false); };
-  function render(scroll){
+  function render(scroll, keepHash){
     var L = list(), pages = Math.max(1, Math.ceil(L.length/PER)); if(page>pages) page=pages;
     cards.forEach(function(c){ c.hidden = true; });
     L.slice((page-1)*PER, page*PER).forEach(function(c){ c.hidden = false; });
@@ -2086,7 +2154,7 @@
     for(var i=from;i<=to;i++) h += '<button type="button" data-p="'+i+'"'+(i===page?' class="on" aria-current="page"':'')+'>'+i+'</button>';
     h += '<button type="button" data-p="'+(page+1)+'"'+(page>=pages?' disabled':'')+'>'+NEXT+'</button>';
     pager.innerHTML = pages>1 ? h : '';
-    history.replaceState(null,'', '#'+(cat!=='all'?'cat='+cat+'&':'')+'p='+page);
+    if(!keepHash) history.replaceState(null,'', '#'+(cat!=='all'?'cat='+cat+'&':'')+'p='+page);
     if(scroll){ var y = document.getElementById('guideList').getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - document.querySelector('header.site').getBoundingClientRect().height - 8; scrollTo({top:y, behavior:'smooth'}); }
   }
   document.querySelectorAll('.gt').forEach(function(b){ b.addEventListener('click', function(){
@@ -2096,7 +2164,7 @@
   // deep links: #<id> opens the page holding that card; #cat=..&p=..
   var h = location.hash.slice(1);
   if (h && document.getElementById(h) && document.getElementById(h).classList.contains('g')) {
-    var idx = cards.indexOf(document.getElementById(h)); page = Math.floor(idx/PER)+1; render(false);
+    var idx = cards.indexOf(document.getElementById(h)); page = Math.floor(idx/PER)+1; render(false, true);
     var el=document.getElementById(h); setTimeout(function(){ scrollTo({top: el.getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - document.querySelector('header.site').getBoundingClientRect().height - 8}); el.style.outline='2px solid #22d3ee'; }, 50);
   } else {
     h.split('&').forEach(function(kv){ var a=kv.split('='); if(a[0]==='cat'&&document.querySelector('.gt[data-cat="'+a[1]+'"]')){cat=a[1];} if(a[0]==='p') page=+a[1]||1; });
@@ -2107,6 +2175,6 @@
 </script>
 </main>
 <footer class="site"><b>Sujoda（スジョダ）</b> — 水槽シミュレーター · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="index.html">シミュレーター</a><a href="guide.html">生体・水草図鑑</a><a href="articles.html">水槽ガイド</a><a href="about.html">紹介・お問い合わせ</a><a href="privacy.html">プライバシーポリシー</a><a href="terms.html">利用規約</a></nav></footer>
-<script defer src="../app/page.js?v=2026.12.02-r321"></script>
+<script defer src="../app/page.js?v=2026.12.02-r322"></script>
 </body>
 </html>

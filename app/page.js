@@ -121,6 +121,7 @@
       if (/cycle|water-change|cloudy|algae|disease|tap-water/.test(href)) return 'health';
       if (/plants|epiphyte|layout/.test(href)) return 'plants';
       if (/shrimp|turtle|native|compat/.test(href)) return 'special';
+      if (/devlog/.test(href)) return 'meta';
       return 'start';
     };
     var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -250,14 +251,58 @@
     var resetLbl = ({ ko: '↺ 초기화', en: '↺ Reset', ja: '↺ リセット' })[lg] || '↺ Reset';
     var row = document.createElement('div');
     row.className = 'gcond';
-    row.innerHTML = chips.map(function (x) { return '<button type="button" class="gc-chip" data-gcond="' + x[0] + '">' + x[1] + '</button>'; }).join('')
+    row.innerHTML = chips.map(function (x) { return '<button type="button" class="gc-chip" data-gcond="' + x[0] + '" aria-pressed="false">' + x[1] + '</button>'; }).join('')
       + '<button type="button" class="gc-chip gc-reset" data-greset="1">' + resetLbl + '</button>';
     var search = document.getElementById('gSearch');
     tools.insertBefore(row, search || tools.firstChild);
+    var syncStick = function () {
+      var hdr = document.querySelector('header.site');
+      var hh = hdr ? hdr.getBoundingClientRect().height : 52;
+      var th = tools.getBoundingClientRect().height || 100;
+      document.documentElement.style.setProperty('--guide-stick', Math.ceil(hh + th + 10) + 'px');
+    };
+    syncStick();
+    window.addEventListener('resize', syncStick);
+    // Re-scroll deep-linked #<cardId> after chip row injection so sticky bar never covers the card
+    var initHash = location.hash ? location.hash.slice(1) : '';
+    if (initHash && initHash.indexOf('=') < 0) {
+      var targetCard = document.getElementById(initHash);
+      if (targetCard && targetCard.classList.contains('g')) {
+        setTimeout(function () {
+          syncStick();
+          var hdr = document.querySelector('header.site');
+          var y = targetCard.getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - (hdr ? hdr.getBoundingClientRect().height : 52) - 8;
+          scrollTo({ top: Math.max(0, y) });
+        }, 30);
+      }
+    }
+    var syncPressed = function () {
+      row.querySelectorAll('[data-gcond]').forEach(function (x) {
+        var on = x.dataset.gcond === active;
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      document.querySelectorAll('.gt').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false');
+      });
+    };
+    syncPressed();
+    document.querySelectorAll('.gt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var newCat = b.dataset.cat || 'all';
+        if (active) {
+          var isPlantCond = active === 'noco2' || active === 'epiphyte';
+          if (isPlantCond && newCat !== 'all' && newCat !== 'plant') active = '';
+          else if (!isPlantCond && (newCat === 'plant' || newCat === 'hardscape')) active = '';
+        }
+        syncPressed();
+        if (typeof window.__guideRefresh === 'function') window.__guideRefresh();
+      });
+    });
     row.addEventListener('click', function (e) {
       if (e.target.closest('[data-greset]')) {
         active = '';
-        row.querySelectorAll('[data-gcond]').forEach(function (x) { x.classList.remove('on'); });
+        syncPressed();
         if (search && search.value) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); }
         var allTab = document.querySelector('.gt[data-cat="all"]');
         if (allTab && !allTab.classList.contains('on')) allTab.click();
@@ -266,7 +311,7 @@
       }
       var b = e.target.closest('[data-gcond]'); if (!b) return;
       active = (active === b.dataset.gcond) ? '' : b.dataset.gcond;
-      row.querySelectorAll('[data-gcond]').forEach(function (x) { x.classList.toggle('on', x.dataset.gcond === active); });
+      syncPressed();
       if (active) {
         var curTab = document.querySelector('.gt.on');
         var curCat = curTab ? (curTab.dataset.cat || 'all') : 'all';

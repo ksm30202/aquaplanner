@@ -805,14 +805,14 @@
   ];
 
   const TAMEO_PREP_ITEMS = [
-    { id: 'jokdae', name: () => L('족대 (망목 4~6mm)', 'Kick net / Jokdae (4–6mm mesh)', 'タモ網・サデ網（目合4〜6mm）'), q: '탐어 족대 민물고기', why: () => L('여울·돌 틈 채집의 필수품', 'Essential for riffle & stone-gap sampling', '瀬や石のすき間の採集に必須') },
-    { id: 'net', name: () => L('소형 뜰채 (부드러운 망)', 'Fine soft hand net', '小型手網（柔らかメッシュ）'), q: '탐어 뜰채 민물', why: () => L('맨손 대신 개체 이동(독가시·점액 보호)', 'Protects slime coat & prevents catfish spine stings', '粘膜保護・ギギ等のトゲ防止') },
-    { id: 'viewbox', name: () => L('아크릴 관찰통 (촬영용)', 'Acrylic photo viewing box', 'アクリル観察ケース'), q: '민물고기 아크릴 관찰통', why: () => L('물고기 측면 촬영 → 사진 동정 정확도 급상승', 'Clean side-profile photos for accurate ID', '横からの撮影で同定精度アップ') },
-    { id: 'airpump', name: () => L('휴대용 건전지 기포기 (+여분 건전지)', 'Battery portable air pump + spare batteries', '電池式携帯エアポンプ（予備電池付）'), q: '휴대용 기포기 건전지', why: () => L('이동 중 산소 부족 폐사 방지 1순위!', '#1 life-saver during transport', '移動中の酸欠死を防ぐ最重要装備') },
-    { id: 'cooler', name: () => L('보냉백 · 아이스팩 (수건 감싸기)', 'Cooler bag + wrapped ice pack', '保冷バッグ＋保冷剤（タオル巻き）'), q: '소형 보냉백 아이스팩', why: () => L('여름철(28°C+) 차량 고수온 쇼크 예방', 'Prevents summer heat shock in hot cars', '夏の車内高温ショック防止') },
-    { id: 'shoes', name: () => L('아쿠아슈즈 / 미끄럼 방지 웨이더', 'Non-slip river shoes / waders', 'アクアシューズ・滑り止め靴'), q: '계곡 아쿠아슈즈 미끄럼방지', why: () => L('이끼 낀 여울 돌·깨진 유리 발 보호', 'Grip on mossy stones & cut protection', 'コケ石の転倒・ケガ防止') },
-    { id: 'bucket', name: () => L('채집통 · 튼튼한 지퍼백', 'Collection bucket / heavy zip bags', '採集バケツ・厚手チャック袋'), q: '접이식 두레박 채집통', why: () => L('육식어(꺽지·동사리)와 소형어 분리 보관', 'Separate predators from small fish', '肉食魚と小型魚の分離保管') },
-    { id: 'thermo', name: () => L('휴대용 수온계', 'Pocket thermometer', '携帯水温計'), q: '어항 디지털 수온계', why: () => L('채집지 수온 확인 → 귀가 후 물맞댐 기준', 'Check stream temp to match acclimation at home', '採集地の水温確認・水合わせ基準') }
+    { id: 'jokdae', name: () => L('족대 (망목 4~6mm)', 'Kick net / Jokdae (4–6mm mesh)', 'タモ網・サデ網（目合4〜6mm）'), q: () => L('탐어 족대 민물고기', 'aquarium stream kick net seine', 'ガサガサ タモ網 三角網'), why: () => L('여울·돌 틈 채집의 필수품', 'Essential for riffle & stone-gap sampling', '瀬や石のすき間の採集に必須') },
+    { id: 'net', name: () => L('소형 뜰채 (부드러운 망)', 'Fine soft hand net', '小型手網（柔らかメッシュ）'), q: () => L('탐어 뜰채 민물', 'fine mesh aquarium fish net soft', '水槽 ネット 細かい網 小型'), why: () => L('맨손 대신 개체 이동(독가시·점액 보호)', 'Protects slime coat & prevents catfish spine stings', '粘膜保護・ギギ等のトゲ防止') },
+    { id: 'viewbox', name: () => L('아크릴 관찰통 (촬영용)', 'Acrylic photo viewing box', 'アクリル観察ケース'), q: () => L('민물고기 아크릴 관찰통', 'acrylic fish photo viewing box micro fishing', '魚 観察ケース アクリル 撮影'), why: () => L('물고기 측면 촬영 → 사진 동정 정확도 급상승', 'Clean side-profile photos for accurate ID', '横からの撮影で同定精度アップ') },
+    { id: 'airpump', name: () => L('휴대용 건전지 기포기 (+여분 건전지)', 'Battery portable air pump + spare batteries', '電池式携帯エアポンプ（予備電池付）'), q: () => L('휴대용 기포기 건전지', 'portable battery aquarium air pump fishing', '乾電池式 エアーポンプ 釣り 携帯'), why: () => L('이동 중 산소 부족 폐사 방지 1순위!', '#1 life-saver during transport', '移動中の酸欠死を防ぐ最重要装備') },
+    { id: 'cooler', name: () => L('보냉백 · 아이스팩 (수건 감싸기)', 'Cooler bag + wrapped ice pack', '保冷バッグ＋保冷剤（タオル巻き）'), q: () => L('소형 보냉백 아이스팩', 'small insulated cooler bag ice pack', '小型 保冷バッグ 保冷剤'), why: () => L('여름철(28°C+) 차량 고수온 쇼크 예방', 'Prevents summer heat shock in hot cars', '夏の車内高温ショック防止') },
+    { id: 'shoes', name: () => L('아쿠아슈즈 / 미끄럼 방지 웨이더', 'Non-slip river shoes / waders', 'アクアシューズ・滑り止め靴'), q: () => L('계곡 아쿠아슈즈 미끄럼방지', 'non slip river water shoes creek', 'マリンシューズ 川遊び 滑り止め'), why: () => L('이끼 낀 여울 돌·깨진 유리 발 보호', 'Grip on mossy stones & cut protection', 'コケ石の転倒・ケガ防止') },
+    { id: 'bucket', name: () => L('채집통 · 튼튼한 지퍼백', 'Collection bucket / heavy zip bags', '採集バケツ・厚手チャック袋'), q: () => L('접이식 두레박 채집통', 'collapsible fishing bucket live bait', '折りたたみ バケツ 釣り 観察'), why: () => L('육식어(꺽지·동사리)와 소형어 분리 보관', 'Separate predators from small fish', '肉食魚と小型魚の分離保管') },
+    { id: 'thermo', name: () => L('휴대용 수온계', 'Pocket thermometer', '携帯水温計'), q: () => L('어항 디지털 수온계', 'waterproof digital pocket water thermometer', 'デジタル 水温計 携帯 釣り'), why: () => L('채집지 수온 확인 → 귀가 후 물맞댐 기준', 'Check stream temp to match acclimation at home', '採集地の水温確認・水合わせ基準') }
   ];
 
   // ---- Persistent Tameo Log & 64-Species Dex (localStorage + JSON backup) ----
@@ -949,15 +949,17 @@
     const sysLbl = RIVER_INFO[tr.sys] ? RIVER_INFO[tr.sys].name() : L('국내 하천', 'Korean stream', '韓国の川');
     x.fillStyle = '#5eead4'; x.font = F(26, 800);
     x.fillText(`🎣 ${L('탐어 출조 리포트', 'FIELD COLLECTING LOG', 'ガサガサ採集レポート')}`, P, P);
+    const maxLineW = W - P * 2;
     x.fillStyle = '#f8fafc'; x.font = F(44, 800);
-    x.fillText(`${sysLbl}${tr.place ? ` · ${tr.place}` : ''}`, P, P + 38);
+    x.fillText(`${sysLbl}${tr.place ? ` · ${tr.place}` : ''}`, P, P + 38, maxLineW);
     const endCnt = allFish.filter(f => FIND_KEY[f.id]?.[3]).length;
+    const tempDisp = tr.temp != null ? (typeof SJ.fmtTemp === 'function' ? SJ.fmtTemp(tr.temp) : `${tr.temp}°C`) : '';
     x.fillStyle = '#94a3b8'; x.font = F(24, 600);
-    x.fillText(`${tr.date}${tr.temp != null ? `  ·  🌡️ ${tr.temp}°C` : ''}  ·  ${L(`총 ${allFish.length}종 (고유종 ${endCnt}종)`, `${allFish.length} species (${endCnt} endemic)`, `計${allFish.length}種（固有${endCnt}種）`)}`, P, P + 94);
+    x.fillText(`${tr.date}${tempDisp ? `  ·  🌡️ ${tempDisp}` : ''}  ·  ${L(`총 ${allFish.length}종 (고유종 ${endCnt}종)`, `${allFish.length} species (${endCnt} endemic)`, `計${allFish.length}種（固有${endCnt}種）`)}`, P, P + 94, maxLineW);
     if (memoTxt) {
       x.fillStyle = '#cbd5e1'; x.font = F(21, 500);
       const maxChars = 54;
-      x.fillText(`📝 ${memoTxt.length > maxChars ? memoTxt.slice(0, maxChars - 1) + '…' : memoTxt}`, P, P + 132);
+      x.fillText(`📝 ${memoTxt.length > maxChars ? memoTxt.slice(0, maxChars - 1) + '…' : memoTxt}`, P, P + 132, maxLineW);
     }
     let y0 = P + 140 + memoH;
     if (hasPhoto) {
@@ -988,9 +990,9 @@
         x.restore();
       }
       const nm = loc((sp || {}).name || {}).split(' (')[0].split('（')[0];
-      x.fillStyle = '#f1f5f9'; x.font = F(23, 800); x.fillText(`${nm} ×${f.n}`, cx + 16, cy + 124);
+      x.fillStyle = '#f1f5f9'; x.font = F(23, 800); x.fillText(`${nm} ×${f.n}`, cx + 16, cy + 124, cellW - 32);
       x.fillStyle = f.keep ? '#fde68a' : '#86efac'; x.font = F(19, 700);
-      x.fillText(`${f.keep ? L('사육 입수', 'Kept', '飼育') : L('관찰 후 방생', 'Released', '放流')}${FIND_KEY[f.id]?.[3] ? ` · ${L('고유종', 'Endemic', '固有種')}` : ''}`, cx + 16, cy + 154);
+      x.fillText(`${f.keep ? L('사육 입수', 'Kept', '飼育') : L('관찰 후 방생', 'Released', '放流')}${FIND_KEY[f.id]?.[3] ? ` · ${L('고유종', 'Endemic', '固有種')}` : ''}`, cx + 16, cy + 154, cellW - 32);
     });
     if (extraCnt) {
       x.fillStyle = '#93c5fd'; x.font = F(22, 700);
@@ -1009,9 +1011,17 @@
     const targets = keepList.length ? keepList : (tr.fish || []);
     if (!targets.length) { showToast(L('먼저 탐어 기록에 어종을 추가해 주세요', 'Add at least one species to the trip first', 'まず記録に魚種を追加してください'), 'warn'); return; }
     const hasRiffle = targets.some(f => (FIND_TRAIT[f.id]?.[2] || '').includes('r'));
-    const basePreset = hasRiffle ? 'n_stream' : 'n_pond';
+    const maxAdult = targets.reduce((m, f) => Math.max(m, Number(SPECIES.find(s => s.id === f.id)?.sizeCm) || 0), 0);
+    const basePreset = (hasRiffle || maxAdult >= 15) ? 'n_stream' : 'n_pond';
     const run = () => {
       SJ.applySetupPreset(basePreset, true);
+      if (basePreset === 'n_pond' && maxAdult >= 8) {
+        state.tankPresetId = 'tank60';
+        state.selectedFilterIds = ['qq_bc600'];
+      } else if (maxAdult >= 28) {
+        state.tankPresetId = 'tank120';
+        state.selectedFilterIds = ['eheim_2217'];
+      }
       state.stockCounts = {};
       targets.forEach(f => { state.stockCounts[f.id] = (state.stockCounts[f.id] || 0) + Math.min(30, Math.max(1, f.n || 1)); });
       SJ.notifyFishChange?.();
@@ -1025,7 +1035,37 @@
     else run();
   }
 
-  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', logQ: '', logSys: '', editIdx: -1, draft: { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] }, dexOpen: false };
+  const TAMEO_DRAFT_KEY = 'aq_tameo_draft_v1';
+  const blankDraft = (sys = 'h') => ({ date: todayIso(), sys, place: '', temp: '', memo: '', photo: '', fish: [] });
+  function saveDraft() {
+    try {
+      const d = findState.draft || blankDraft();
+      const hasContent = !!(d.place || d.temp || d.memo || d.photo || (d.fish && d.fish.length));
+      if (!hasContent && findState.editIdx < 0) { localStorage.removeItem(TAMEO_DRAFT_KEY); return; }
+      try { localStorage.setItem(TAMEO_DRAFT_KEY, JSON.stringify({ editIdx: findState.editIdx, draft: d })); }
+      catch (_) { localStorage.setItem(TAMEO_DRAFT_KEY, JSON.stringify({ editIdx: findState.editIdx, draft: { ...d, photo: '' } })); }
+    } catch (_) {}
+  }
+  function loadDraft() {
+    try {
+      const o = JSON.parse(localStorage.getItem(TAMEO_DRAFT_KEY) || 'null');
+      if (o && o.draft && typeof o.draft === 'object') {
+        const d = o.draft;
+        findState.editIdx = Number.isInteger(o.editIdx) ? o.editIdx : -1;
+        findState.draft = {
+          date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : todayIso(),
+          sys: RIVER_INFO[d.sys] ? d.sys : 'h',
+          place: String(d.place || '').slice(0, 40),
+          temp: String(d.temp ?? '').slice(0, 8),
+          memo: String(d.memo || '').slice(0, 120),
+          photo: typeof d.photo === 'string' && d.photo.startsWith('data:image/') ? d.photo : '',
+          fish: Array.isArray(d.fish) ? d.fish.filter(f => f && ALL_FIND_SET.has(f.id)).map(f => ({ id: f.id, n: Math.max(1, Math.min(99, Number(f.n) || 1)), keep: !!f.keep })) : []
+        };
+      }
+    } catch (_) {}
+  }
+  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', logQ: '', logSys: '', editIdx: -1, draft: blankDraft(), dexOpen: false };
+  loadDraft();
   function renderFind() {
     const body = document.getElementById('findBody'); if (!body) return;
     const tData = tameoLoad();
@@ -1064,7 +1104,7 @@
         <div class="tm-composer">
           <b>${findState.editIdx >= 0 ? `✏️ ${L('탐어 출조 기록 수정 중', 'Editing Field Trip', '採集記録を編集中')}` : `✍️ ${L('오늘 탐어 출조 기록하기', 'Log a Field Trip', '今日の採集を記録')}`}</b>
           <div class="tm-form-grid">
-            <input id="tmDate" type="date" value="${esc(dr.date)}" aria-label="${L('날짜', 'Date', '日付')}">
+            <input id="tmDate" type="date" value="${esc(dr.date)}" max="${todayIso()}" aria-label="${L('날짜', 'Date', '日付')}">
             <select id="tmSys" aria-label="${L('수계', 'River system', '水系')}">${sysOpts}</select>
             <input id="tmPlace" type="text" maxlength="40" value="${esc(dr.place)}" placeholder="${L('하천·지역 (예: 가평 ○○천)', 'Stream / region (e.g. Gapyeong)', '河川・地域名')}" aria-label="${L('하천명', 'Location', '場所')}">
             <input id="tmTemp" type="number" step="0.5" min="0" max="40" value="${esc(dr.temp)}" placeholder="${L('수온 °C', 'Temp °C', '水温 °C')}" aria-label="${L('수온', 'Temp', '水温')}">
@@ -1113,7 +1153,7 @@
                 const sysName = RIVER_INFO[tr.sys] ? RIVER_INFO[tr.sys].name() : L('국내 하천', 'Stream', '河川');
                 const keepCnt = (tr.fish || []).filter(f => f.keep).length;
                 return `<div class="tm-trip-card">
-                  <div class="tm-trip-head"><b>📅 ${esc(tr.date)} · ${esc(sysName)}${tr.place ? ` (${esc(tr.place)})` : ''}${tr.temp != null ? ` · ${tr.temp}°C` : ''}</b><span class="tm-trip-head-acts"><button type="button" class="tm-del" data-tameo-trip-edit="${ti}" title="${L('수정', 'Edit', '編集')}" aria-label="${L('수정', 'Edit', '編集')}">✏️</button><button type="button" class="tm-del" data-tameo-trip-del="${ti}" title="${L('삭제', 'Delete', '削除')}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></span></div>
+                  <div class="tm-trip-head"><b>📅 ${esc(tr.date)} · ${esc(sysName)}${tr.place ? ` (${esc(tr.place)})` : ''}${tr.temp != null ? ` · ${typeof SJ.fmtTemp === 'function' ? SJ.fmtTemp(tr.temp) : `${tr.temp}°C`}` : ''}</b><span class="tm-trip-head-acts"><button type="button" class="tm-del" data-tameo-trip-edit="${ti}" title="${L('수정', 'Edit', '編集')}" aria-label="${L('수정', 'Edit', '編集')}">✏️</button><button type="button" class="tm-del" data-tameo-trip-del="${ti}" title="${L('삭제', 'Delete', '削除')}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></span></div>
                   ${tr.photo ? `<img class="tm-trip-photo" src="${tr.photo}" alt="${esc(tr.place || sysName)}">` : ''}
                   ${tr.memo ? `<div class="tm-trip-memo">📝 ${esc(tr.memo)}</div>` : ''}
                   <div class="tm-trip-fish">${(tr.fish || []).map(f => `<span class="tm-fish-pill ${f.keep ? 'keep' : ''}">${esc(shortNm(f.id))} ×${f.n}${FIND_KEY[f.id]?.[3] ? ' ★' : ''} <small>${f.keep ? L('사육', 'Keep', '飼育') : L('방생', 'Rel', '放流')}</small></span>`).join('')}</div>
@@ -1175,7 +1215,7 @@
           <div class="tm-dex-head"><b>🎒 ${L('출조 전 탐어 준비물 체크리스트', 'Field Collecting Gear Checklist', '採集持ち物チェックリスト')}</b><span style="display:inline-flex;align-items:center;gap:8px;"><span><b>${doneCnt}</b> / ${TAMEO_PREP_ITEMS.length}</span>${doneCnt ? `<button type="button" class="btn btn-sm" data-tameo-prep-reset="1">↺ ${L('초기화', 'Reset', 'リセット')}</button>` : ''}</span></div>
           <div class="tm-prep-list">${TAMEO_PREP_ITEMS.map(it => {
             const on = checked.has(it.id);
-            return `<div class="tm-prep-row ${on ? 'on' : ''}"><label><input type="checkbox" data-tameo-prep="${it.id}" ${on ? 'checked' : ''}><span><b>${it.name()}</b><small>${it.why()}</small></span></label><a class="btn btn-sm" href="${linkOf(it.q)}" target="_blank" rel="${linkRel}">${L('검색 ↗', 'Shop ↗', '検索 ↗')}</a></div>`;
+            return `<div class="tm-prep-row ${on ? 'on' : ''}"><label><input type="checkbox" data-tameo-prep="${it.id}" ${on ? 'checked' : ''}><span><b>${it.name()}</b><small>${it.why()}</small></span></label><a class="btn btn-sm" href="${linkOf(typeof it.q === 'function' ? it.q() : it.q)}" target="_blank" rel="${linkRel}">${L('검색 ↗', 'Shop ↗', '検索 ↗')}</a></div>`;
           }).join('')}</div>
           ${isAff && typeof SJ.buyDisclosure === 'function' ? `<p class="share-note buy-aff" style="margin:8px 0 0;">${SJ.buyDisclosure()}</p>` : ''}
         </div>
@@ -1229,7 +1269,7 @@
         ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
         <div class="find-list">${curRanked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id); const protLA = protLookAlikeFor(id);
           return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.sim != null ? `<span class="find-tag">📷 ${L(`실사 닮음 ${r.sim}%`, `Visual ${r.sim}%`, `実写類似 ${r.sim}%`)}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''} ${seen ? `<span class="find-tag seen">✓ ${L('관찰됨', 'Observed', '観察済')}</span>` : ''}
-            ${protLA ? `<div class="fc-prot-alert"><button type="button" class="find-chip find-prot-chip" data-find-pair-jump="${protLA.pair.k}">🚨 ${L(`보호종(${protLA.prot.name()}) 혼동 주의 · 1:1 비교 ›`, `Protected look-alike (${protLA.prot.name()}) · Compare ›`, `保護種（${protLA.prot.name()}）と混同注意・比較 ›`)}</button></div>` : ''}
+            ${protLA ? `<div class="fc-prot-alert"><button type="button" class="find-chip find-prot-chip" data-find-pair-jump="${protLA.pair.k}">🚨 ${L(`보호종 · ${protLA.prot.name()} 혼동 주의 · 1:1 비교 ›`, `Protected look-alike: ${protLA.prot.name()} · Compare ›`, `保護種・${protLA.prot.name()}と混同注意・比較 ›`)}</button></div>` : ''}
             ${r.m ? `<div class="fc-why" aria-label="${L('맞는 항목과 다른 항목', 'What fits and what does not', '合う項目と違う項目')}">${r.why.map(([wk, ok]) => `<span class="${ok ? 'ok' : 'no'}" data-why="${wk}">${ok ? '✓' : '✗'} ${FIND_WHY[wk]()}</span>`).join('')}</div>` : ''}
             <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링 사진 ↗', 'Naturing ↗', '実物写真 ↗')}</a><button type="button" class="find-chip" data-find-log-add="${id}">＋ ${L('탐어 기록', 'Log catch', '採集記録')}</button><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '水槽に入れると？ ›')}</button></div></div></div>`; }).join('') || `<div class="find-note">${L('일치하는 어종이 없습니다.', 'No matching species.', '一致する魚種がありません。')}</div>`}</div>
         <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>`;
@@ -1263,11 +1303,12 @@
       <div class="find-qs">${FIND_QS.map(x => `<div class="find-q"><span>${x.name()}</span><div class="find-chips">${x.opts.map(o => `<button type="button" class="find-chip ${findState.q[x.k] === o[0] ? 'on' : ''}" data-find-q="${x.k}" data-find-v="${o[0]}" aria-pressed="${findState.q[x.k] === o[0]}">${o[1]()}</button>`).join('')}</div></div>`).join('')}</div>`;
     const list = `<div id="tmIdResults">${renderIdList()}</div>`;
     body.innerHTML = `${tabsBar}
+      ${findState.editIdx >= 0 ? `<div class="find-warn" style="margin:6px 0;">✏️ ${L(`수정 중인 출조 기록(${esc(findState.draft.date)})에 "+ 탐어 기록" 어종이 추가돼요.`, `Editing saved trip (${esc(findState.draft.date)}) — "+ Log catch" adds to that trip.`, `編集中の採集記録（${esc(findState.draft.date)}）に追加されます。`)}</div>` : ''}
       <div class="find-note">${L('한국 토종 민물고기 64종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 사진은 기기 밖으로 보내지 않아요.', 'Narrow down among 64 Korean native freshwater fishes on your device — compare your photo, traits, river system, and look-alikes.', '韓国の在来淡水魚64種から候補をしぼり、写真・特徴・水系・似た種を比較できます。写真は端末外へ送信されません。')}</div>
       <div class="ps-search-row" id="tmIdSearchRow" style="margin:6px 0;"><input id="tmIdSearch" type="search" value="${esc(findState.idQ)}" placeholder="${L('🔍 토종어 이름·특징·초성 검색 (예: 쉬리, ㅅㄹ, 납자루, 수염...)', '🔍 Quick search 64 native fishes by name or trait...', '🔍 在来魚64種を名前・特徴でクイック検索...')}" aria-label="${L('토종어 검색', 'Search native fish', '在来魚検索')}"><button type="button" class="btn btn-sm" data-find-clear-idq="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}" ${idQ ? '' : 'hidden'}>✕</button></div>
       ${idQ ? list : ''}
-      <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)"><i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}</div>` : ''}
-        <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올려서 찾기', '📷 Find with a photo', '📷 写真でさがす')}<input id="findFile" type="file" accept="image/*" hidden></label></div>
+      <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box${bxs.x1 > 0.88 ? ' rot-in' : ''}" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)"><i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}</div>` : ''}
+        <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올려서 찾기', '📷 Find with a photo', '📷 写真でさがす')}<input id="findFile" type="file" accept="image/*" hidden></label>${findState.url ? `<button type="button" class="btn btn-sm" data-find-remove-photo="1">✕ ${L('사진 지우기', 'Remove photo', '写真を消す')}</button>` : ''}</div>
       ${findState.url ? `<div class="find-note" id="findCropHint">✂️ ${bxs ? L('노란 틀 안만 측정해요. 틀이 물고기와 어긋나면 모서리를 끌어 맞추고, 비스듬히 찍힌 물고기는 오른쪽 둥근 손잡이를 끌어 틀을 돌리세요. 틀 안쪽을 끌면 옮길 수 있어요.', 'Only the inside of the yellow frame is measured. If it is off, drag its corners to fit; for a fish photographed at a slant, drag the round handle on the right to turn the frame. Drag inside it to move it.', '黄色い枠の中だけを測ります。ずれていたら角をドラッグして合わせ、斜めに写った魚は右の丸いつまみをドラッグして枠を回してください。枠の中をドラッグすると動かせます。') : L('사진에서 물고기를 터치하면 노란 틀이 물고기에 맞춰 생겨요(비스듬한 물고기는 틀도 기울어져요). 어긋나면 모서리와 둥근 손잡이로 고칠 수 있어요.', 'Touch the fish in the photo and a yellow frame is fitted to it (turned to match a slanted fish). If it is off, adjust it with the corners and the round handle.', '写真の魚をタッチすると、黄色い枠が魚に合わせて出ます（斜めの魚には枠も傾きます）。ずれていたら角と丸いつまみで直せます。')} ${bxs ? `<button type="button" class="find-chip" data-find-clear-box="1">${L('틀 지우기', 'Remove frame', '枠を消す')}</button>` : ''}</div>` : ''}
       ${an && an.url === findState.url ? `<div id="findAuto" class="find-auto ${an.ok ? '' : 'fail'}">${an.ok
         ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${an.byBox ? L('물고기 윤곽을 가려내지 못해 노란 틀의 가로세로 비율로 쟀어요(틀을 물고기에 맞추면 정확해져요): ', 'the outline could not be picked out, so the yellow frame itself was measured (fit the frame to the fish for a better reading): ', '輪郭を見分けられなかったため、黄色い枠の縦横比で測りました（枠を魚に合わせると正確になります）：') : an.box ? L('노란 틀 안에서: ', 'inside the yellow frame: ', '黄色い枠の中で：') : ''}${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS.find(x => x.k === 'pat').opts.find(o => o[0] === an.pat)[1]()}` : ''}${an.tone ? ` · ${L('몸 색', 'colour', '体色')}: ${FIND_QS.find(x => x.k === 'col').opts.find(o => o[0] === an.tone)[1]()}` : ''}${an.fin ? ` · ${L('지느러미: 주황·빨강', 'fins: orange or red', 'ひれ：オレンジ・赤')}` : ''}${an.sig ? ` · ${L('64종 실사 유사도 비교 반영', 'matched against 64 photoreal references', '実写64種との類似度を反映')}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
@@ -1296,6 +1337,7 @@
         if (findState.url !== url) return;
         try { URL.revokeObjectURL(url); } catch (_) {}
         findState.url = null; findState.an = null; findState.box = null;
+        delete findState.q.fin; delete findState.q.ratio; delete findState.q.sig;
         showToast(L('사진을 열지 못했어요. iPhone HEIC 파일이라면 JPG/PNG로 저장하거나 스크린샷을 올려 주세요', 'Could not open this image. If it is an HEIC file, convert to JPG/PNG or upload a screenshot', '画像を読み込めませんでした。HEIC形式の場合はJPG/PNGに変換してお試しください'), 'warn');
         renderFind();
       };
@@ -1318,6 +1360,19 @@
       }
       const pairBtn = e.target.closest('[data-find-pair]');
       if (pairBtn) { findState.pair = findState.pair === pairBtn.dataset.findPair ? null : pairBtn.dataset.findPair; renderFind(); return; }
+      const warnProtectedKeep = (sid) => {
+        const hitPair = FIND_PAIRS.find(p => (p.a.id === sid && p.b.protected) || (p.b.id === sid && p.a.protected));
+        if (hitPair) {
+          const pName = (hitPair.a.protected ? hitPair.a : hitPair.b).name();
+          showToast(L(`🚨 보호종 · ${pName}과 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${pName}! Release if not 100% certain`, `🚨 保護種・${pName}に似た種です！確信が持てない場合は放流してください`), 'warn');
+          return;
+        }
+        const ko = (SPECIES.find(s => s.id === sid)?.name?.ko || '').split(' (')[0].trim();
+        const hitProt = ko ? PROTECTED_LIST.find(p => p.look().includes(ko)) : null;
+        if (hitProt) {
+          showToast(L(`🚨 보호종 · ${hitProt.name()}과 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${hitProt.name()}! Release if not 100% certain`, `🚨 保護種・${hitProt.name()}に似た種です！確信が持てない場合は放流してください`), 'warn');
+        }
+      };
       const logAdd = e.target.closest('[data-find-log-add]');
       if (logAdd) {
         const sid = logAdd.dataset.findLogAdd;
@@ -1331,6 +1386,7 @@
             const carried = compressImageEl(im);
             if (carried) findState.draft.photo = carried;
           }
+          saveDraft();
           showToast(L(`📓 탐어 일지 초안에 담았어요! [탐어 일지] 탭에서 저장하면 도감에도 반영돼요`, `📓 Added to your trip draft! Save it in the Field Log tab to stamp your dex.`, `📓 採集日誌の下書きに追加しました！保存すると図鑑にも反映されます`), 'ok', {
             label: L('일지 열기', 'Open Log', '日誌を開く'),
             fn: () => { findState.tab = 'log'; renderFind(); }
@@ -1365,6 +1421,8 @@
         if (ALL_FIND_SET.has(sid)) {
           const ex = findState.draft.fish.find(f => f.id === sid && f.keep === keep);
           if (ex) ex.n = Math.min(99, ex.n + n); else findState.draft.fish.push({ id: sid, n, keep });
+          if (keep) warnProtectedKeep(sid);
+          saveDraft();
           renderFind();
         }
         return;
@@ -1374,13 +1432,8 @@
         const f = findState.draft.fish[Number(dtog.dataset.tameoDraftToggle)];
         if (f) {
           f.keep = !f.keep;
-          if (f.keep) {
-            const hitPair = FIND_PAIRS.find(p => (p.a.id === f.id && p.b.protected) || (p.b.id === f.id && p.a.protected));
-            if (hitPair) {
-              const pName = (hitPair.a.protected ? hitPair.a : hitPair.b).name();
-              showToast(L(`🚨 보호종(${pName})과 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${pName}! Release if not 100% certain`, `🚨 保護種（${pName}）に似た種です！確信が持てない場合は放流してください`), 'warn');
-            }
-          }
+          if (f.keep) warnProtectedKeep(f.id);
+          saveDraft();
           renderFind();
         }
         return;
@@ -1388,17 +1441,17 @@
       const ddec = e.target.closest('[data-tameo-draft-dec]');
       if (ddec) {
         const idx = Number(ddec.dataset.tameoDraftDec), f = findState.draft.fish[idx];
-        if (f) { if (f.n > 1) f.n--; else findState.draft.fish.splice(idx, 1); renderFind(); }
+        if (f) { if (f.n > 1) f.n--; else findState.draft.fish.splice(idx, 1); saveDraft(); renderFind(); }
         return;
       }
       const dinc = e.target.closest('[data-tameo-draft-inc]');
       if (dinc) {
         const f = findState.draft.fish[Number(dinc.dataset.tameoDraftInc)];
-        if (f) { f.n = Math.min(99, (f.n || 1) + 1); renderFind(); }
+        if (f) { f.n = Math.min(99, (f.n || 1) + 1); saveDraft(); renderFind(); }
         return;
       }
       const ddel = e.target.closest('[data-tameo-draft-del]');
-      if (ddel) { findState.draft.fish.splice(Number(ddel.dataset.tameoDraftDel), 1); renderFind(); return; }
+      if (ddel) { findState.draft.fish.splice(Number(ddel.dataset.tameoDraftDel), 1); saveDraft(); renderFind(); return; }
       if (e.target.closest('[data-find-clear-idq]')) {
         findState.idQ = '';
         const inp = document.getElementById('tmIdSearch'); if (inp && inp.parentNode) { inp.value = ''; inp.focus(); }
@@ -1406,7 +1459,7 @@
         const res = document.getElementById('tmIdResults');
         const moreEl = document.getElementById('findMore');
         if (res && res.parentNode && findState._renderIdList) {
-          if (moreEl && moreEl.parentNode) moreEl.after(res);
+          if (moreEl && moreEl.parentNode) { if (findState.url) moreEl.before(res); else moreEl.after(res); }
           res.innerHTML = findState._renderIdList();
           SJ.drawAllThumbnails(res);
         } else renderFind();
@@ -1479,10 +1532,10 @@
         if (wasEdit) d.trips[findState.editIdx] = rec;
         else d.trips.unshift(rec);
         d.trips.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-        dr.fish.forEach(f => { if (!d.dex.includes(f.id)) d.dex.push(f.id); });
         if (!tameoSave(d)) return;
         findState.editIdx = -1;
-        findState.draft = { date: todayIso(), sys: dr.sys || 'h', place: '', temp: '', memo: '', photo: '', fish: [] };
+        findState.draft = blankDraft(dr.sys || 'h');
+        saveDraft();
         showToast(wasEdit ? L('✅ 탐어 출조 기록을 수정했어요!', '✅ Field trip updated!', '✅ 採集記録を更新しました！') : L('✅ 탐어 출조 기록을 저장했어요!', '✅ Field trip saved!', '✅ 採集記録を保存しました！'), 'ok');
         renderFind(); return;
       }
@@ -1492,6 +1545,7 @@
         if (tr) {
           findState.editIdx = ti;
           findState.draft = { date: tr.date || todayIso(), sys: tr.sys || 'h', place: tr.place || '', temp: tr.temp != null ? String(tr.temp) : '', memo: tr.memo || '', photo: tr.photo || '', fish: (tr.fish || []).map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
+          saveDraft();
           renderFind();
           const card = m.querySelector('.modal-card'); if (card) card.scrollTop = 0;
         }
@@ -1583,6 +1637,7 @@
       }
       if (e.target.closest('[data-tameo-open-acclim]')) {
         m.classList.remove('open');
+        if (SJ.isAcclimIdle?.()) SJ.acclimSetMode?.('drip');
         SJ.openToolsModal?.('acclimate');
         return;
       }
@@ -1591,7 +1646,15 @@
       const tb = e.target.closest('[data-find-try]');
       if (tb) { window.sjTrack?.('find_try', { id: tb.dataset.findTry }); m.classList.remove('open'); SJ.openDetailModal('fish', tb.dataset.findTry, { returnTo: 'find' }); return; }
       if (e.target.closest('[data-find-clear-box]')) { findState.box = null; findState.an = null; renderFind(); return; }
-      if (e.target.closest('[data-find-clear-photo]')) { delete findState.q.ratio; delete findState.q.fin; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); return; }
+      if (e.target.closest('[data-find-remove-photo]')) {
+        if (findState.url) { try { URL.revokeObjectURL(findState.url); } catch (_) {} }
+        findState.url = null; findState.an = null; findState.box = null;
+        delete findState.q.ratio; delete findState.q.fin; delete findState.q.sig;
+        if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; }
+        if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; }
+        renderFind(); return;
+      }
+      if (e.target.closest('[data-find-clear-photo]')) { findState.an = null; delete findState.q.ratio; delete findState.q.fin; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); return; }
       const qb = e.target.closest('[data-find-q]');
       if (qb) { const k = qb.dataset.findQ, v = qb.dataset.findV; if (k === 'pat') findState.autoPat = false; if (k === 'col') findState.autoCol = false; if (findState.q[k] === v) delete findState.q[k]; else findState.q[k] = v; window.sjTrack?.('find_q', { q: k }); renderFind(); return; }
       if (e.target.closest('[data-find-close]') || e.target === m) m.classList.remove('open');
@@ -1606,7 +1669,7 @@
         const moreEl = document.getElementById('findMore');
         if (res && res.parentNode && findState._renderIdList) {
           if (hasQ && sRow && sRow.parentNode) sRow.after(res);
-          else if (!hasQ && moreEl && moreEl.parentNode) moreEl.after(res);
+          else if (!hasQ && moreEl && moreEl.parentNode) { if (findState.url) moreEl.before(res); else moreEl.after(res); }
           res.innerHTML = findState._renderIdList();
           SJ.drawAllThumbnails(res);
         } else renderFind();
@@ -1626,15 +1689,16 @@
         if (res && res.parentNode && findState._renderTripList) { res.innerHTML = findState._renderTripList(); } else renderFind();
         return;
       }
-      if (e.target.id === 'tmDate') findState.draft.date = e.target.value;
-      if (e.target.id === 'tmPlace') findState.draft.place = e.target.value;
-      if (e.target.id === 'tmTemp') findState.draft.temp = e.target.value;
-      if (e.target.id === 'tmMemo') findState.draft.memo = e.target.value;
+      if (e.target.id === 'tmDate') { findState.draft.date = e.target.value; saveDraft(); }
+      if (e.target.id === 'tmPlace') { findState.draft.place = e.target.value; saveDraft(); }
+      if (e.target.id === 'tmTemp') { findState.draft.temp = e.target.value; saveDraft(); }
+      if (e.target.id === 'tmMemo') { findState.draft.memo = e.target.value; saveDraft(); }
     });
     // touching the photo puts a frame on it (around the fish already found, if the touch is on it); corners resize, the inside moves; only the frame is measured
     let fd = null; const c01 = (v) => Math.max(0, Math.min(1, v));
     const at = (e, w) => { const r = w.getBoundingClientRect(); return [c01((e.clientX - r.left) / r.width), c01((e.clientY - r.top) / r.height)]; };
     const showBox = (w, b) => { let el = document.getElementById('findBox'); if (!el) { el = document.createElement('div'); el.id = 'findBox'; el.className = 'find-box'; el.innerHTML = '<i></i><i></i><i></i><i></i><i class="rot"></i>'; w.appendChild(el); }
+      el.classList.toggle('rot-in', b.x1 > 0.88);
       el.style.left = b.x0 * 100 + '%'; el.style.top = b.y0 * 100 + '%'; el.style.width = (b.x1 - b.x0) * 100 + '%'; el.style.height = (b.y1 - b.y0) * 100 + '%'; el.style.transform = 'rotate(' + (b.a || 0) + 'rad)'; };
     // the frame in screen pixels, and a point seen from the (possibly turned) frame
     const geo = (b, r) => ({ cx: (b.x0 + b.x1) / 2 * r.width, cy: (b.y0 + b.y1) / 2 * r.height, hw: (b.x1 - b.x0) / 2 * r.width, hh: (b.y1 - b.y0) / 2 * r.height, a: b.a || 0 });
@@ -1646,7 +1710,8 @@
         if (bb && x >= bb.x0 && x <= bb.x1 && y >= bb.y0 && y <= bb.y1) b = a.fit && a.fit.a ? { ...a.fit } : { ...bb };
         else { loose = true; const hw = 0.3, hh = Math.min(0.45, 0.6 * r.width / 3.5 / r.height / 2), cx = Math.max(hw, Math.min(1 - hw, x)), cy = Math.max(hh, Math.min(1 - hh, y)); b = { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh }; } }
       else { const G = geo(b, r), [lx, ly] = loc2(G, x * r.width, y * r.height), cs = { nw: [-G.hw, -G.hh], ne: [G.hw, -G.hh], sw: [-G.hw, G.hh], se: [G.hw, G.hh] }, d = (k) => Math.hypot(lx - cs[k][0], ly - cs[k][1]), near = Object.keys(cs).sort((p, q) => d(p) - d(q))[0];
-        const inside = Math.abs(lx) < G.hw && Math.abs(ly) < G.hh; mode = Math.hypot(lx - (G.hw + 21), ly) < 22 ? 'rot' : d(near) < 26 || !inside ? near : 'move'; }
+        const rotX = b.x1 > 0.88 ? (G.hw - 15) : (G.hw + 21);
+        const inside = Math.abs(lx) < G.hw && Math.abs(ly) < G.hh; mode = Math.hypot(lx - rotX, ly) < 22 ? 'rot' : d(near) < 26 || !inside ? near : 'move'; }
       fd = { w, id: e.pointerId, x, y, mode, made, loose, b0: { ...b }, b: { ...b }, moved: false }; showBox(w, b); try { w.setPointerCapture(e.pointerId); } catch (_) {} });
     m.addEventListener('pointermove', (e) => { if (!fd || e.pointerId !== fd.id) return; const [x, y] = at(e, fd.w), r = fd.w.getBoundingClientRect(), dx = x - fd.x, dy = y - fd.y, o = fd.b0, mw = Math.max(0.06, 24 / r.width), mh = Math.max(0.04, 14 / r.height);
       let { x0, y0, x1, y1 } = o, a = o.a || 0;
@@ -1670,7 +1735,7 @@
     }, true);
     m.addEventListener('pointerup', fend); m.addEventListener('pointercancel', fend);
     m.addEventListener('change', (e) => {
-      if (e.target.id === 'tmSys') { findState.draft.sys = e.target.value; renderFind(); return; }
+      if (e.target.id === 'tmSys') { findState.draft.sys = e.target.value; saveDraft(); renderFind(); return; }
       if (e.target.id === 'tmPhoto') {
         const f = e.target.files && e.target.files[0];
         e.target.value = '';
@@ -1679,6 +1744,7 @@
         compressTameoPhoto(f, (dataUrl) => {
           if (!dataUrl) { showToast(L('사진을 불러오지 못했어요 (HEIC 파일은 JPG/PNG로 변환해 올려 주세요)', 'Could not load photo (convert HEIC to JPG/PNG if needed)', '写真を読み込めませんでした'), 'warn'); return; }
           findState.draft.photo = dataUrl;
+          saveDraft();
           renderFind();
         });
         return;
@@ -1693,7 +1759,7 @@
       e.target.value = '';
       if (!f) return;
       if (!isImageLikeFile(f)) { showToast(L('이미지 파일(JPG·PNG·WebP)을 선택해 주세요', 'Please choose an image file (JPG, PNG, WebP)', '画像ファイル（JPG・PNG・WebP）を選んでください'), 'warn'); return; }
-      if (findState.url) URL.revokeObjectURL(findState.url); findState.url = URL.createObjectURL(f); findState.an = null; findState.box = null; findState.more = undefined; delete findState.q.ratio; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); });
+      if (findState.url) URL.revokeObjectURL(findState.url); findState.url = URL.createObjectURL(f); findState.an = null; findState.box = null; findState.more = undefined; delete findState.q.ratio; delete findState.q.fin; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); });
   }
 
   function openFindTab(tab) {

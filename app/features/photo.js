@@ -210,7 +210,7 @@
       <div class="photo-bar-head">
         <b>🖼️ ${L('사진 밑그림', 'Photo background', '写真の下絵')}</b>
         <div class="photo-bar-btns">
-          <button type="button" class="sel-btn ${photo.visible ? 'active' : ''}" data-photo-act="toggle">${photo.visible ? '👁' : '🙈'}</button>
+          <button type="button" class="sel-btn ${photo.visible ? 'active' : ''}" data-photo-act="toggle" title="${photo.visible ? L('밑그림 숨기기', 'Hide background photo', '下絵を隠す') : L('밑그림 보이기', 'Show background photo', '下絵を表示')}" aria-label="${photo.visible ? L('밑그림 숨기기', 'Hide background photo', '下絵を隠す') : L('밑그림 보이기', 'Show background photo', '下絵を表示')}">${photo.visible ? '👁' : '🙈'}</button>
           <button type="button" class="sel-btn" data-photo-act="guide" title="${L('사진 안내', 'Photo guide', '写真ガイド')}">❔</button>
           <button type="button" class="sel-btn" data-photo-act="again" title="${L('사진 바꾸기', 'Change photo', '写真を変更')}">📷</button>
           <button type="button" class="sel-btn" data-photo-act="autofit" title="${L('사진에서 수조 영역 지정', 'Mark tank area in photo', '写真の水槽範囲を指定')}">📐</button>
@@ -1144,7 +1144,12 @@
     ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
     ctx.strokeRect(X, Y, W, H); ctx.setLineDash([]);
     ctx.fillStyle = '#fbbf24';
-    [[X, Y], [X + W, Y], [X, Y + H], [X + W, Y + H]].forEach(([hx, hy]) => { ctx.beginPath(); ctx.arc(hx, hy, 7, 0, Math.PI * 2); ctx.fill(); });
+    const cw = img.width * sc, ch = img.height * sc, pad = 7;
+    [[X, Y], [X + W, Y], [X, Y + H], [X + W, Y + H]].forEach(([hx, hy]) => {
+      const cx = Math.max(pad, Math.min(cw - pad, hx));
+      const cy = Math.max(pad, Math.min(ch - pad, hy));
+      ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+    });
   }
   function cropPointer(e) {
     const cv = document.getElementById('cropCanvas');
@@ -1244,7 +1249,7 @@
       <div class="sz-custom">
         <span>${L('실제 가로', 'Actual width', '実際の横幅')}</span>
         <input type="number" id="inpPhotoTankW" min="20" max="200" step="1" value="${curW}" inputmode="numeric">
-        <span>cm</span>
+        <span>cm${state.lang === 'en' ? ` (≈${Math.round(curW / 2.54)}")` : ''}</span>
         <button type="button" class="btn btn-sm" data-photo-act="size-custom">${L('높이 자동 적용', 'Apply (height auto)', '高さ自動で適用')}</button>
       </div>
       <div class="sz-note">${L('※ 사진만으로는 실제 크기를 알 수 없어 비율이 가장 가까운 규격을 골랐어요. 정확한 가로 길이를 알면 입력하세요.', '※ A photo shows proportions, not real size; the closest standard tank was picked. Enter the real width if you know it.', '※ 写真だけでは実寸は分からないため、比率が最も近い規格を選びました。実際の横幅が分かれば入力してください。')}</div>
@@ -1262,7 +1267,13 @@
     drawSubstrateSwatches();
   }
 
-  function renderSelectionBar() { renderSelectionBarBody(); placeSelDock(); }
+  function renderSelectionBar() {
+    if (!state.selectedUid || (state._selLastUid && state._selLastUid !== state.selectedUid)) {
+      state._selMore = false; state._selLayer = false; state._selNudge = false;
+    }
+    state._selLastUid = state.selectedUid || null;
+    renderSelectionBarBody(); placeSelDock();
+  }
   // the card floats over the page: across the tank's column, at the bottom of the screen — or at the top when the tank
   // reaches down that far and the picked thing would sit under the card
   function placeSelDock() {
