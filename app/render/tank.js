@@ -1358,9 +1358,10 @@
     return k ? Math.min(tank.x + tank.w - 36, Math.max(tank.x + 36, base + (k % 2 ? 1 : -1) * Math.min(60, tank.w * 0.22))) : base;
   };
   const internalXOf = (tank, fid) => {
-    const p = (fid && state.filterPositions['internal_pos_' + fid]) || state.filterPositions.internal_pos || 'right_to_left';
+    const explicit = fid && state.filterPositions['internal_pos_' + fid];
+    const p = explicit || state.filterPositions.internal_pos || 'right_to_left';
     const k = fid ? dupIdxOf(fid, 'internal') : 0;
-    const onLeft = k % 2 ? !p.startsWith('left') : p.startsWith('left');
+    const onLeft = explicit ? p.startsWith('left') : (k % 2 ? !p.startsWith('left') : p.startsWith('left'));
     return onLeft ? tank.x + 10 : tank.x + tank.w - 24;
   };
   const spongeXOf = (tank, fid) => {
@@ -1455,16 +1456,19 @@
         if (pos.outflow === 'left_to_right' || pos.outflow === 'right_to_left') add({ fid, nx: pos.outflow === 'left_to_right' ? 0.03 : 0.97, ny: CANISTER_OUT_NY[pos.h] || 0.14, dx: pos.outflow === 'left_to_right' ? 1 : -1, lph, reachCm: jet });
         else add({ fid, nx: pos.outflow === 'rear_left_front' ? 0.25 : 0.75, ny: CANISTER_OUT_NY[pos.h] || 0.14, dx: 0, lph, reachCm: stir });   // sprays from the back glass to the front
       } else if (f.type === 'internal') {
-        const l = (P.internal_pos || 'right_to_left').startsWith('left');
-        add({ fid, nx: l ? 0.04 : 0.96, ny: (CANISTER_OUT_NY[P.internal_h] || 0.14) + 0.06, dx: l ? 1 : -1, lph, reachCm: jet });
+        const explicit = P['internal_pos_' + fid];
+        const p = explicit || P.internal_pos || 'right_to_left';
+        const k = dupIdxOf(fid, 'internal');
+        const l = explicit ? p.startsWith('left') : (k % 2 ? !p.startsWith('left') : p.startsWith('left'));
+        add({ fid, nx: l ? 0.04 : 0.96, ny: (CANISTER_OUT_NY[P['internal_h_' + fid] || P.internal_h] || 0.14) + 0.06, dx: l ? 1 : -1, lph, reachCm: jet });
       } else if (f.type === 'sump') {
         const r = P.sump_outflow !== 'left';
         add({ fid, nx: r ? 0.96 : 0.04, ny: (CANISTER_OUT_NY[P.sump_h] || 0.14) + 0.02, dx: r ? -1 : 1, lph, reachCm: jet });
       } else if (f.type === 'hob') {
-        const p = P.hob_pos || 'rear_center';
+        const p = P['hob_pos_' + fid] || P.hob_pos || 'rear_center';
         add({ fid, nx: p.includes('left') ? 0.22 : (p.includes('right') ? 0.78 : 0.5), ny: 0.1, dx: 0, lph, reachCm: stir });
       } else if (f.type === 'sponge') {
-        const p = P.sponge_pos || 'left_rear';
+        const p = P['sponge_pos_' + fid] || P.sponge_pos || 'left_rear';
         add({ fid, nx: p.includes('right') ? 0.92 : (p === 'center_rear' ? 0.5 : 0.08), ny: 0.3, dx: 0, lph, reachCm: 24 + lph / 7 });
       } else if (f.type === 'overhead') add({ fid, nx: P.overhead_outflow === 'left' ? 0.1 : 0.9, ny: 0.1, dx: 0, lph, reachCm: stir });
       else add({ fid, nx: 0.5, ny: 0.15, dx: 0, lph, reachCm: stir });
@@ -2490,7 +2494,7 @@
         ctx.beginPath();
         ctx.roundRect(slotX, py, 24, 13, 3);
         ctx.fill();
-        dashed([[slotX + 12, py], [slotX + 12, cabY - 2], [spongeXOf(tank), rimY - 4]], 'rgba(226, 232, 240, 0.45)', 1.4);
+        dashed([[slotX + 12, py], [slotX + 12, cabY - 2], [spongeXOf(tank, d.key), rimY - 4]], 'rgba(226, 232, 240, 0.45)', 1.4);
         sources[d.key] = { x: slotX + 22, y: py + 2, inCab: true };
         slotX += 34;
       } else if (d.type === 'air') {
@@ -2527,8 +2531,8 @@
       else if (d.type === 'heater') sources[d.key] = { x: heaterXOf(tank), y: tank.y - 4 };
       else if (d.type === 'wave') { const wg = waveGeom(tank); sources[d.key] = { x: wg.x - wg.dir * 4, y: tank.y - 4 }; }
       else if (d.type === 'chiller') sources[d.key] = { x: fanX + 14, y: rimY - 13 };
-      else if (d.ftype === 'hob') sources[d.key] = { x: hobXOf(tank) + 24, y: rimY - 8 };
-      else if (d.ftype === 'internal') sources[d.key] = { x: internalXOf(tank) + 7, y: tank.y + tank.h * 0.16 };
+      else if (d.ftype === 'hob') sources[d.key] = { x: hobXOf(tank, d.key) + 24, y: rimY - 8 };
+      else if (d.ftype === 'internal') sources[d.key] = { x: internalXOf(tank, d.key) + 7, y: tank.y + tank.h * 0.16 };
       else if (d.ftype === 'overhead') sources[d.key] = { x: tank.x + tank.w * 0.88, y: rimY - 11 };
       else sources[d.key] = { x: tank.x + tank.w - 10, y: rimY - 4 };
     });
@@ -2958,7 +2962,7 @@
         const outLbl = loc(CANISTER_OUTFLOW_OPTS.find(o => o.id === pos.outflow)?.label);
         notes.push(`• ${fName}: ${inLbl} → ${outLbl}`);
       } else if (f.type === 'sponge') {
-        const spPos = state.filterPositions.sponge_pos || 'left_rear';
+        const spPos = state.filterPositions['sponge_pos_' + fid] || state.filterPositions.sponge_pos || 'left_rear';
         const sx = spPos.includes('right') ? bx + bw - 26 : (spPos === 'center_rear' ? bx + bw * 0.5 : bx + 26);
         const sy = by + 24;
         ctx.fillStyle = '#2dd4bf';
@@ -2968,13 +2972,16 @@
         drawArrow(sx, sy, bx + bw * 0.5, by + bh - 16, '#2dd4bf', true);
         notes.push(`• ${fName}: ${f.lph} L/h`);
       } else if (f.type === 'hob') {
-        const hPos = state.filterPositions.hob_pos || 'rear_center';
+        const hPos = state.filterPositions['hob_pos_' + fid] || state.filterPositions.hob_pos || 'rear_center';
         const hx = hPos.includes('left') ? bx + bw * 0.22 : (hPos.includes('right') ? bx + bw * 0.78 : bx + bw * 0.5);
         drawArrow(hx, by + 12, hx, by + bh - 16, '#38bdf8');
         notes.push(`• ${fName}: ${f.lph} L/h`);
       } else if (f.type === 'internal') {
-        const iPos = state.filterPositions.internal_pos || 'right_to_left';
-        if (iPos === 'left_to_right') drawArrow(bx + 16, by + bh * 0.5, stopR(bx + bw - 18), by + bh * 0.5, '#38bdf8');
+        const explicitI = state.filterPositions['internal_pos_' + fid];
+        const iPos = explicitI || state.filterPositions.internal_pos || 'right_to_left';
+        const kI = dupIdxOf(fid, 'internal');
+        const iLeft = explicitI ? iPos === 'left_to_right' : (kI % 2 ? iPos !== 'left_to_right' : iPos === 'left_to_right');
+        if (iLeft) drawArrow(bx + 16, by + bh * 0.5, stopR(bx + bw - 18), by + bh * 0.5, '#38bdf8');
         else drawArrow(bx + bw - 16, by + bh * 0.5, stopL(bx + 18), by + bh * 0.5, '#38bdf8');
         notes.push(`• ${fName}: ${f.lph} L/h`);
       } else if (f.type === 'overhead') {
@@ -3236,7 +3243,7 @@
   const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'fishSex', 'fishAge', 'fishBorn', 'fishSick', 'fishPreg',
     'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
     'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'nightMode', 'lightForceOn', 'lightChosen', 'photoStart', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
-    'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'customW', 'customD', 'customH'];
+    'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'tankGroup', 'customW', 'customD', 'customH'];
   const hist = { undo: [], redo: [], last: null };
   const snapLayout = () => JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
 
@@ -3270,6 +3277,8 @@
     const snap = from.pop();
     Object.assign(state, JSON.parse(snap));
     hist.last = snap;
+    const tpNow = (SJ.TANK_PRESETS || []).find(x => x.id === state.tankPresetId);
+    if (tpNow && state.tankGroup !== tpNow.group) state.tankGroup = tpNow.group;
     if (state.selectedUid && !findPlacedItem(state.selectedUid)) state.selectedUid = null;
     if (state.selectedFishId && !(state.stockCounts[state.selectedFishId] > 0)) { state.selectedFishId = null; state.selectedFishKey = null; }
     else if (state.selectedFishKey && state.selectedFishId) {

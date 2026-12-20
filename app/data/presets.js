@@ -39,8 +39,8 @@
       tips: { ko: ['테트라는 10마리 이상일 때 가장 아름다워요', '수온 24~26°C, 주 1회 1/3 환수', '코리도라스는 가라앉은 먹이를 먹으니 바닥 먹이도 조금'], en: ['Tetras look best in groups of 10+', '24–26°C, change 1/3 of the water weekly', 'Corydoras eat what sinks — add a little bottom food'], ja: ['テトラは10匹以上で最も美しい', '水温24〜26°C、週1回1/3換水', 'コリドラスは沈んだ餌を食べるので沈下性も少し'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['hob_filter'], heaterId: 'heater_25', lightId: 'wrgb_plant', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
       hard: [['dw_branch', 'M', 0.38], ['st_river', 'S', 0.27], ['st_river', 'S', 0.49]],
-      plants: [['pl_crypto', 'M', 0.21], ['pl_anubias_barteri', 'M', 0.4], ['pl_dwarf_sag', 'S', 0.56, 0.8], ['pl_vallisneria', 'M', 0.03, 0.12], ['pl_hygrophila', 'M', 0.86, 0.95], ['pl_salvinia', 'S', 0.62]],
-      fish: { tr_neon: 10, tr_cardinal: 8, tr_cory_bronze: 2, tr_cory_albino: 2 }
+      plants: [['pl_crypto', 'M', 0.21], ['pl_anubias_barteri', 'M', 0.4], ['pl_anubias_petite', 'S', 0.56, 0.8], ['pl_vallisneria', 'M', 0.03, 0.12], ['pl_hygrophila', 'M', 0.86, 0.95], ['pl_salvinia', 'S', 0.62]],
+      fish: { tr_neon: 10, tr_cardinal: 6, tr_cory_bronze: 3, tr_cory_albino: 3 }
     },
     {
       id: 'beginner_betta', icon: '🐠', color: '#38bdf8', stars: 2,
@@ -56,8 +56,8 @@
     {
       id: 'beginner_shrimp', icon: '🦐', color: '#38bdf8', stars: 2,
       level: { ko: '초보', en: 'Beginner', ja: '初心者' },
-      title: { ko: '체리새우 수초항 — 촐라 유목·모스', en: 'Cherry shrimp planted tank — cholla wood & moss', ja: 'チェリーシュリンプの水草水槽 — チョーヤ流木・モス' },
-      desc: { ko: '번식이 쉬운 체리새우를 기르는 작은 수초항이에요. 구멍이 숭숭 난 촐라 유목과 모스가 새끼 새우의 숨을 곳이자 먹이터가 되고, 스펀지 여과기라 새끼가 빨려 들어가지 않아요. 바닥은 약산성 적옥토, 수초는 CO₂ 없이 자라는 것만 썼어요.', en: 'A small planted tank for easy-breeding cherry shrimp. Holey cholla wood and moss give the young shrimp cover and grazing, and a sponge filter cannot suck them in. Slightly acidic akadama soil, and only plants that grow without CO₂.', ja: '繁殖が簡単なチェリーシュリンプの小さな水草水槽です。穴の多いチョーヤ流木とモスが稚エビの隠れ家と餌場になり、スポンジフィルターなので稚エビが吸い込まれません。底床は弱酸性の赤玉土、CO₂なしで育つ水草だけです。' },
+      title: { ko: '체리새우 수초항 — 콜라 우드·모스', en: 'Cherry shrimp planted tank — cholla wood & moss', ja: 'チェリーシュリンプの水草水槽 — チョーヤ流木・モス' },
+      desc: { ko: '번식이 쉬운 체리새우를 기르는 작은 수초항이에요. 구멍이 숭숭 난 콜라 우드와 모스가 새끼 새우의 숨을 곳이자 먹이터가 되고, 스펀지 여과기라 새끼가 빨려 들어가지 않아요. 바닥은 약산성 적옥토, 수초는 CO₂ 없이 자라는 것만 썼어요.', en: 'A small planted tank for easy-breeding cherry shrimp. Holey cholla wood and moss give the young shrimp cover and grazing, and a sponge filter cannot suck them in. Slightly acidic akadama soil, and only plants that grow without CO₂.', ja: '繁殖が簡単なチェリーシュリンプの小さな水草水槽です。穴の多いチョーヤ流木とモスが稚エビの隠れ家と餌場になり、スポンジフィルターなので稚エビが吸い込まれません。底床は弱酸性の赤玉土、CO₂なしで育つ水草だけです。' },
       tips: { ko: ['물잡이가 끝난 뒤(4주 이상) 넣어요 — 새우는 암모니아·아질산에 약해요', '구리가 든 약이나 비료는 새우에게 해로워요', '환수는 조금씩(주 1회 1/5), 새 물은 온도를 맞춰서', '먹이는 조금만 — 남은 먹이는 바로 건져요'], en: ['Add them once the tank has cycled (4+ weeks) — shrimp are sensitive to ammonia and nitrite', 'Medicines or fertilisers with copper are harmful to shrimp', 'Change a little water at a time (1/5 weekly), temperature-matched', 'Feed sparingly and remove leftovers'], ja: ['立ち上げが済んでから(4週間以上)入れる — エビはアンモニア・亜硝酸に弱い', '銅を含む薬や肥料はエビに有害', '換水は少しずつ(週1回1/5)、水温を合わせて', '餌は少なめに、残りはすぐ取り出す'] },
       cfg: { tankPresetId: 'tank45', substrateId: 'akadama', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 65, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_cholla', 'M', 0.62], ['dw_cholla', 'S', 0.8], ['st_river', 'S', 0.3], ['dc_moss_ball', 'S', 0.38]],
@@ -82,7 +82,7 @@
       title: { ko: '엔젤피쉬 3자 아마존 어항', en: 'Angelfish in a 90cm Amazon tank', ja: 'エンゼルフィッシュの90cmアマゾン水槽' },
       desc: { ko: '우아한 엔젤피쉬는 빨리 자라 커지고, 다 자라면 네온 같은 작은 테트라를 잡아먹어요. 그래서 바닥은 코리도라스, 벽면은 안시처럼 몸집이 있는 종과 함께 넉넉한 3자 수조에 길러요.', en: 'Elegant angelfish grow fast and, once grown, eat small tetras like neons — so they share a roomy 90cm tank with sturdier Corydoras on the bottom and a bristlenose on the glass.', ja: '優雅なエンゼルは成長が早く大きくなり、成魚はネオンなど小型テトラを食べます。底にコリドラス、壁にプレコと、体格のある種と広い90cmで。' },
       tips: { ko: ['키가 큰 수초(아마존 소드·발리스)로 위아래 공간을 살려요', '작은 테트라·새우와는 합사하지 않아요', '어릴 때 4~6마리 함께 키우면 짝을 지어요'], en: ['Tall plants (Amazon sword, Vallisneria) use the height', 'No small tetras or shrimp with them', 'Raise 4–6 young together and they pair off'], ja: ['背の高い水草（アマゾンソード・バリスネリア）で高さを活かす', '小型テトラやエビとは混泳させない', '幼魚を4〜6匹一緒に育てるとペアになる'] },
-      cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 5, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'ada_solar_rgb', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
+      cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 5, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'ada_solar_rgb', lightBrightness: 45, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_root', 'L', 0.618], ['dw_branch', 'M', 0.13]],
       plants: [['pl_vallisneria', 'M', 0.02, 0.14], ['pl_sword', 'L', 0.4], ['pl_tiger_lotus', 'S', 0.33], ['pl_crypto', 'M', 0.42, 0.54], ['pl_sword', 'M', 0.7], ['pl_echinodorus_ozelot', 'M', 0.8], ['pl_vallisneria_spiralis', 'M', 0.88, 0.98]],
       fish: { tr_angelfish: 4, tr_cory_bronze: 6, tr_ancistrus: 1 }
@@ -191,7 +191,7 @@
     // ---- world natives: native fish of other countries, each tank from one region
     {
       id: 'w_japan', group: 'world', icon: '🎎', color: '#4ade80', stars: 1,
-      level: { ko: '입문', en: 'First', ja: '入門' },
+      level: { ko: '입문', en: 'First tank', ja: '入門' },
       title: { ko: '일본 메다카·타나고 — 히터 없는 수초 어항', en: 'Japanese medaka & tanago — an unheated planted tank', ja: 'メダカとタナゴの無加温水草水槽' },
       desc: { ko: '일본의 논두렁 수로를 옮긴 어항입니다. 수면 가까이에서 요우키히 메다카가 무리 짓고, 중층에서 야리타나고가 헤엄쳐요. 둘 다 실내 온도에서 잘 지내 히터 없이 스펀지 여과기로만 기릅니다.', en: 'A Japanese paddy-side channel. Youkihi medaka school near the surface while yaritanago swim midwater. Both are fine at room temperature, so it runs on a sponge filter with no heater.', ja: '日本の田んぼの水路を写した水槽。水面近くで楊貴妃メダカが群れ、中層をヤリタナゴが泳ぎます。どちらも室温でよく育つので、ヒーターなしでスポンジフィルターだけで飼います。' },
       tips: { ko: ['타나고는 민물조개에 알을 낳아요 — 번식을 보려면 살아 있는 조개가 필요해요', '메다카는 수면의 먹이를 잘 먹으니 뜨는 먹이를 줘요', '여름에 28°C를 넘지 않도록 직사광선을 피해요'], en: ['Tanago lay their eggs in freshwater mussels — you need live mussels to see them breed', 'Medaka feed at the surface, so give floating food', 'Keep it out of direct sun so it stays under 28°C in summer'], ja: ['タナゴは二枚貝に産卵します。繁殖させるには生きた貝が必要です', 'メダカは水面の餌をよく食べるので浮く餌を', '夏に28°Cを超えないよう直射日光を避けます'] },
@@ -234,7 +234,7 @@
       fish: { wn_eu_minnow: 6, wn_eu_bitterling: 5, wn_eu_gudgeon: 3, wn_eu_stone_loach: 2 }
     },
     {
-      id: 'w_australia', group: 'world', icon: '🦘', color: '#f472b6', stars: 2,
+      id: 'w_australia', group: 'world', icon: '🦘', color: '#38bdf8', stars: 2,
       level: { ko: '초보', en: 'Beginner', ja: '初心者' },
       title: { ko: '호주 레인보우피시·블루아이 수초 어항', en: 'Australian rainbowfish & blue-eyes in a planted tank', ja: 'オーストラリアのレインボーフィッシュとブルーアイの水草水槽' },
       desc: { ko: '호주 동부의 맑은 개울을 옮긴 어항입니다. 머레이 리버 레인보우피시가 넓은 가운데를 무리 지어 헤엄치고, 작은 퍼시픽 블루아이가 수면 가까이에서 지느러미를 펼쳐요. 경수를 좋아해 강모래 바닥을 썼어요.', en: 'A clear creek from eastern Australia. Murray River rainbowfish school through the open middle and small Pacific blue-eyes flare their fins near the surface. Both like hard water, so the floor is river sand.', ja: 'オーストラリア東部の澄んだ小川を写した水槽。マレーリバー・レインボーフィッシュが広い中央を群れで泳ぎ、小さなパシフィック・ブルーアイが水面近くでヒレを広げます。硬水を好むので川砂を敷きました。' },
@@ -339,7 +339,7 @@
       title: { ko: '150 테라핀 섬프 수조 (상단 육지)', en: '150cm terrapin sump tank with topper', ja: '150cm キスイガメ オーバーフロー水槽（上部陸地）' },
       desc: { ko: '다 큰 암컷 테라핀까지 키울 수 있는 150×60×60 섬프 수조. 수위 80%, 수조 위 아크릴 육지에서 UVB 일체형 램프로 일광욕하고 섬프로 물을 깨끗하게 유지해요.', en: '150×60×60 sump tank for adult female terrapins: 80% water, acrylic topper under an all-in-one UVB lamp.', ja: '成体メスまで飼える150×60×60のオーバーフロー水槽。水位80%、上部アクリル陸地とUVB一体型ランプ。' },
       tips: { ko: ['수위 80% · 상단 육지라 탈출 걱정 없음', '해수염으로 비중 1.005~1.012, 염분계로 확인', '섬프 덕분에 물이 깨끗하고 환수도 쉬워요'], en: ['80% water · topper prevents escapes', 'Marine salt to SG 1.005–1.012', 'Sump keeps water clean, easy changes'], ja: ['水位80%・上部陸地で脱走なし', '比重1.005〜1.012', 'オーバーフローで水がきれい'] },
-      cfg: { tankPresetId: 'custom', customW: 150, customD: 60, customH: 60, substrateId: 'coral_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['sump_system'], heaterId: 'heater_25', lightId: 'track_spot5', lightBrightness: 40, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_mvb', liquidFert: false, waterLevel: 0.8 },
+      cfg: { tankPresetId: 'tank150', substrateId: 'coral_sand', substrateDepthCm: 2, substrateSlopeCm: 0, selectedFilterIds: ['sump_system'], heaterId: 'heater_25', lightId: 'track_spot5', lightBrightness: 40, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'bask_mvb', liquidFert: false, waterLevel: 0.8 },
       hard: [['tt_topper', 'L', 0.76], ['st_white', 'M', 0.36]],
       plants: [],
       fish: { tt_terrapin: 1 }

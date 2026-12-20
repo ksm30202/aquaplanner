@@ -269,6 +269,9 @@
     if (cur === nw) {
       return { ok: false, reason: L('현재 TDS와 새 물 TDS가 달라야 계산할 수 있어요.', 'Current and new water TDS must differ.', '現在のTDSと新しい水のTDSが異なる必要があります。') };
     }
+    if (cur === tgt) {
+      return { ok: false, reason: L('현재 TDS가 이미 목표치와 같아요 (환수 불필요).', 'Current TDS is already at your target (no dilution needed).', '現在のTDSはすでに目標値と同じです（換水不要）。') };
+    }
     const frac = (tgt - cur) / (nw - cur);
     if (frac <= 0) {
       return { ok: false, reason: L('목표 TDS가 이미 현재 값보다 반대 방향이에요.', 'Target TDS is in the opposite direction of the new water.', '目標TDSが新しい水と逆方向です。') };
@@ -344,7 +347,7 @@
       },
       actions: {
         ko: ['수온을 하루 1~2°C씩 천천히 28°C 안팎까지 올려 주세요(냉수어·새우 제외).', '위 "💊 소금욕·수온·TDS" 탭에서 실수량에 맞는 0.3% 소금욕 또는 전용 약품 용량을 계산하세요.', '수초·새우·코리도라스가 있으면 본항 대신 격리항에서 약욕하는 것이 안전합니다.'],
-        en: ['Raise temperature gently (2–3.5°F / 1–2°C per day) toward ~28°C if all species tolerate it.', 'Use the Dosing tab above to calculate a 0.3% salt bath or dedicated ich medication.', 'Quarantine before medicating if the tank has shrimp, snails, plants or scaleless fish.'],
+        en: ['Raise temperature gently by 1–2°C per day toward ~28°C if all species tolerate it.', 'Use the Dosing tab above to calculate a 0.3% salt bath or dedicated ich medication.', 'Quarantine before medicating if the tank has shrimp, snails, plants or scaleless fish.'],
         ja: ['対応魚種であれば1日1〜2°Cずつ28°C前後までゆっくり加温します。', '上の「塩浴・計算」タブで実水量に合う0.3%塩浴や専用薬の量を計算してください。', 'エビ・水草・コリドラスがいる場合は隔離容器での治療が安全です。'],
       },
       article: 'article-disease.html',
@@ -553,7 +556,7 @@
     const w = calcTankWeight();
     const sc = w.subCalc;
     const bagTxt = sc && sc.plan
-      ? sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit} × ${n}${L('포', ' bags', '袋')}`).join(' + ') + ` = ${r1(sc.plan.total)}${sc.cfg.unit}`
+      ? sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit} × ${n}${L('포', n === 1 ? ' bag' : ' bags', '袋')}`).join(' + ') + ` = ${r1(sc.plan.total)}${sc.cfg.unit}`
       : L('바닥재 없음 (탱크항)', 'Bare bottom (no substrate)', 'ベアタンク（底床なし）');
     return `<div class="wt-card wt-${w.level}" style="margin:0 0 12px;">
         <div class="wt-head">
@@ -959,7 +962,7 @@
         </div>
       </div>
       <div class="acclim-steps">
-        ${m.steps.map((st, idx) => `<button type="button" class="acclim-st ${idx === acclimStep ? 'cur' : (idx < acclimStep ? 'done' : '')}" data-acclim-jump="${idx}"><span>${idx < acclimStep ? '✅' : (idx === acclimStep ? '👉' : '○')}</span><b>${esc(loc(st.title))}</b></button>`).join('')}
+        ${m.steps.map((st, idx) => `<button type="button" class="acclim-st ${(acclimDone || idx < acclimStep) ? 'done' : (idx === acclimStep ? 'cur' : '')}" data-acclim-jump="${idx}"><span>${(acclimDone || idx < acclimStep) ? '✅' : (idx === acclimStep ? '👉' : '○')}</span><b>${esc(loc(st.title))}</b></button>`).join('')}
       </div>
       <div class="tl-box tl-warn" style="margin-top:8px;">
         <b>⚠️ ${L('입수 황금 규칙 3가지', '3 Golden Rules on Arrival', '導入時の3つの鉄則')}</b>
@@ -1201,9 +1204,10 @@
         return;
       }
       if (e.target.closest('[data-tool-drip]')) {
-        if (!acclimRun && acclimStep === 0 && !acclimWaitingNext && !acclimDone) acclimSetMode('drip');
+        if (isAcclimIdle()) acclimSetMode('drip');
         activeTab = 'acclimate';
         renderToolsModal();
+        updateAcclimPill();
         return;
       }
       const addBtn = e.target.closest('[data-tool-add-fish]');
@@ -1243,7 +1247,10 @@
           acclimWaitingNext = true;
           acclimStop();
           playAcclimChime();
-          showToast?.(L('🔔 현재 물맞댐 단계 시간이 끝났어요! 다음 단계로 넘어가세요.', '🔔 Step timer finished! Move on to the next step.', '🔔 このステップのタイマー終了！次へ進みましょう。'), 'ok');
+          const isLastStep = acclimStep >= (ACCLIM_MODES[acclimMode]?.steps?.length || 1) - 1;
+          showToast?.(isLastStep
+            ? L('🎉 마지막 물맞댐 단계가 끝났어요! 이제 생물을 어항에 입수하세요.', '🎉 Final acclimation step finished! You can now release the livestock into the tank.', '🎉 最後の水合わせステップが終了しました！生体を水槽へ導入してください。')
+            : L('🔔 현재 물맞댐 단계 시간이 끝났어요! 다음 단계로 넘어가세요.', '🔔 Step timer finished! Move on to the next step.', '🔔 このステップのタイマー終了！次へ進みましょう。'), 'ok');
           if (activeTab === 'acclimate') renderToolsModal();
           updateAcclimPill();
         }
@@ -1262,10 +1269,11 @@
     }
   }
 
+  const isAcclimIdle = () => !acclimRun && !acclimWaitingNext && !acclimDone && acclimStep === 0 && acclimLeft >= (ACCLIM_MODES[acclimMode]?.steps?.[0]?.sec || 0);
   Object.assign(SJ, {
     calcTankWeight, renderTankWeightBox, recommendTankmates,
     calcSaltDose, calcLiquidDose, calcWaterChangeTemp, calcTapMix, calcTdsMix,
     SYMPTOMS, openToolsModal, renderToolsModal, bindTools,
-    updateAcclimPill, acclimSetMode, isAcclimIdle: () => !acclimRun && !acclimWaitingNext
+    updateAcclimPill, acclimSetMode, isAcclimIdle
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

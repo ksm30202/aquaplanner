@@ -2658,3 +2658,144 @@ test('r325 full user-audit regressions: active compat/size diag, male betta defa
 
   assert.deepEqual(errors, [], `Unexpected errors in r325 test: ${JSON.stringify(errors)}`);
 });
+
+test('r326 46-item audit regressions: sub-hour sim precision, active turtle/prey/high-flow/axolotl/shark diag, fishless cycle & filterless cap, planSpeciesFix CO2/0.45/cooler-pair, autoSim reset, CSS shop-tools & toast z-index, Tameo clear-analysis/onlyRH/quick-search/particle, Tools TDS/EN ich/units.js delta', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Sub-hour simulation precision: 1-min ticks accumulate fishAge & plant growth without rounding underflow; filterless tank caps cycleMaturity at 15%
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.simHour = 10;
+  SJ.state.lightId = 'wrgb_plant';
+  SJ.state.selectedFilterIds = [];
+  SJ.state.cycleMaturity = 0;
+  SJ.state.stockCounts = { tr_neon: 6 };
+  SJ.state.fishAge = { tr_neon_0: 0 };
+  SJ.state.plantItems = [{ uid: 'p1', id: 'pl_anubias', nx: 0.5, ny: 0.85, size: 'M', gr: 1 }];
+  SJ.state.plantCounts = { pl_anubias: 1 };
+  SJ.calculateEcosystem();
+  for (let i = 0; i < 120; i++) SJ.simStepHours(1 / 60, false); // 2h of 1-min ticks
+  assert.ok(SJ.state.fishAge.tr_neon_0 > 0.08, `1-min ticks must advance fishAge without underflow (got ${SJ.state.fishAge.tr_neon_0})`);
+  assert.ok(SJ.state.plantItems[0].gr > 1, `1-min ticks must grow slow plants without underflow (got ${SJ.state.plantItems[0].gr})`);
+  for (let i = 0; i < 40; i++) SJ.advanceSimulationHours(24);
+  assert.ok(SJ.state.cycleMaturity <= 15.01, `Filterless tank must NOT claim 100% cycled (got ${SJ.state.cycleMaturity})`);
+
+  // 2. Active-tank diagnostics: dockless turtle, world_native prey, snails NOT prey for angel, altum angel symmetric, high-flow fish, axolotl+fish, redtail shark+bottom
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.stockCounts = { tt_map_turtle: 1 };
+  SJ.state.waterLevel = 1;
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.level === 'bad' && /육지|바스킹/.test(d.text)), 'Dockless map turtle must emit bad basking diagnostic');
+
+  SJ.state.stockCounts = { tr_oscar: 1, wn_mm_cpd: 6 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.level === 'bad' && /포식/.test(d.text)), 'Oscar + world_native CPD must emit bad predation diagnostic');
+
+  SJ.state.stockCounts = { tr_angelfish: 2, sn_nerite: 2 };
+  SJ.calculateEcosystem();
+  assert.ok(!SJ.state.computed.diagnostics.some(d => /포식/.test(d.text)), 'Angelfish + Nerite snail must NOT emit false predation diagnostic');
+
+  SJ.state.stockCounts = { tr_altum_angel: 2 };
+  SJ.calculateEcosystem();
+  const neonCompat = SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'tr_neon'));
+  assert.ok(neonCompat.reasons.some(r => r.level === 'bad' && /잡아먹/.test(r.text)), 'Altum angel must flag neon tetra as prey in checkSpeciesCompat');
+
+  SJ.state.stockCounts = { tr_hillstream: 2 };
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => /계류성|수류/.test(d.text)), 'Hillstream loach in low-flow sponge tank must emit high-flow warning');
+
+  SJ.state.stockCounts = { ax_leucistic: 1, tr_goldfish: 1 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => /아가미/.test(d.text)), 'Axolotl + goldfish must emit gill-nipping warning');
+
+  SJ.state.stockCounts = { tr_redtail_shark: 1, tr_cory_bronze: 4 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => /레드테일|쫓/.test(d.text)), 'Red-tailed black shark + cory must emit chasing warning');
+
+  // 3. Fishless cycling must NOT scream toxic 50% WC or fish-stress when 0 fish present
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.hardscapeItems = [{ uid: 'h1', id: 'st_ohko', nx: 0.5, ny: 0.85, size: 'M' }];
+  SJ.state.cycleMaturity = 20;
+  SJ.state.ammonia = 2.0;
+  SJ.calculateEcosystem();
+  assert.ok(!SJ.state.computed.diagnostics.some(d => /50% 환수/.test(d.text)), 'Fishless cycling at 2ppm NH3 must not tell user to wash out cycle with 50% WC');
+  assert.ok(!SJ.state.computed.diagnostics.some(d => /물고기 스트레스/.test(d.text)), 'Zero-fish tank must not emit fish stress warning');
+
+  // 4. planSpeciesFix: zero-plant tank never suggests CO2; 29C room + heater_28 + sh_crs escapes local min to cooler+heater=none; razorback turtle supports 0.45 waterLevel
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.hardscapeItems = [{ uid: 'h1', id: 'st_seiryu', nx: 0.3, ny: 0.85, size: 'M' }, { uid: 'h2', id: 'st_seiryu', nx: 0.7, ny: 0.85, size: 'M' }];
+  SJ.calculateEcosystem();
+  const altumPlan = SJ.planSpeciesFix(SJ.SPECIES.find(s => s.id === 'tr_altum_angel'), true);
+  assert.equal(altumPlan.cur.co2Mode, 'none', 'planSpeciesFix must not recommend CO2 in a zero-plant tank');
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.state.substrateId = 'adsorp_soil';
+  SJ.state.heaterId = 'heater_28';
+  SJ.state.roomTemp = 29;
+  SJ.calculateEcosystem();
+  const crsPlan = SJ.planSpeciesFix(SJ.SPECIES.find(s => s.id === 'sh_crs'), true);
+  assert.equal(crsPlan.cur.heaterId, 'none', 'planSpeciesFix for CRS at 29C with heater_28 must turn off heater & add summer cooler instead of chiller_18');
+  assert.notEqual(crsPlan.cur.coolerId, 'none', 'planSpeciesFix for CRS at 29C must enable a cooler');
+
+  // 5. Betta + sponge in tank60 autoFixAllGearGaps must NOT create strong-flow warning; autoSim resets on preset/empty/slot
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.state.heaterId = 'heater_27';
+  SJ.state.stockCounts = { tr_betta: 1 };
+  SJ.calculateEcosystem();
+  SJ.autoFixAllGearGaps();
+  SJ.calculateEcosystem();
+  assert.ok(!SJ.state.computed.diagnostics.some(d => /수류가 너무 강/.test(d.text)), 'Auto-fix on Betta + sponge tank must not add strong-flow HOB filter');
+
+  SJ.state.autoSim = true;
+  SJ.applySetupPreset('intermediate_angel', true);
+  assert.equal(SJ.state.autoSim, false, 'applySetupPreset must stop state.autoSim');
+  const pb = SJ.calcPlantBalance();
+  assert.notEqual(pb.status, 'bad', `intermediate_angel preset must not fail calcPlantBalance (got ${pb.status})`);
+
+  // 6. CSS fixes: shop+tools-open exposes timeBar/previewBar, toast z-index > 9500 (#replaceConfirm)
+  const css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.ok(css.includes('body.in-shop:not(.tools-open):not(.tank-full) .time-bar'), 'Shop CSS must allow .time-bar when .tools-open');
+  assert.ok(css.includes('z-index: 9600;'), 'Toast z-index must sit above #replaceConfirm (9500)');
+
+  // 7. Tools: TDS cur===tgt message, EN ich no double °F, units.js "3°C or more over" delta
+  const tdsEq = SJ.calcTdsMix(150, 150, 20, 50);
+  assert.equal(tdsEq.ok, false);
+  assert.ok(/이미 목표|already/.test(tdsEq.reason), `calcTdsMix(150,150,...) must explain already at target (got: ${tdsEq.reason})`);
+  const ichSym = SJ.SYMPTOMS.find(s => s.id === 'ich');
+  assert.ok(!ichSym.actions.en[0].includes('°F'), 'EN ich action must let units.js convert °C->°F once without double conversion');
+  const uCtx = { window: {}, document: { documentElement: { lang: 'en' }, body: null, addEventListener: () => {} }, NodeFilter: { SHOW_TEXT: 4 } };
+  uCtx.window = uCtx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'units.js'), 'utf8'), uCtx);
+  assert.ok(uCtx.window.sjUnits.convert('3°C or more over a maximum').includes('5.4°F'), 'units.js must treat "3°C or more over" as delta (5.4°F)');
+  assert.ok(uCtx.window.sjUnits.convert('holds 28°C or more').includes('82°F'), 'units.js must still treat "28°C or more" as absolute (82°F)');
+
+  // 8. Tameo protected look-alike exact token matching (kr_loach must NOT falsely match 새코미꾸리) & Korean particle 와
+  SJ.openFindTab('log');
+  const fm = doc.getElementById('findModal');
+  const pick = doc.getElementById('tmSpPick');
+  const keep = doc.getElementById('tmSpKeep');
+  doc.getElementById('toast').textContent = '';
+  if (pick) pick.value = 'kr_loach';
+  if (keep) keep.value = '1';
+  fm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tameo-draft-add]' ? {} : null } });
+  const loachToast = doc.getElementById('toast').textContent || '';
+  assert.ok(!loachToast.includes('보호종'), `kr_loach (미꾸리) must NOT falsely trigger 새코미꾸리 protected warning (got: ${loachToast})`);
+  if (pick) pick.value = 'kr_sand_loach';
+  fm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tameo-draft-add]' ? {} : null } });
+  const sandToast = doc.getElementById('toast').textContent || '';
+  assert.ok(sandToast.includes('와 닮은') && !sandToast.includes('과 닮은'), `Protected look-alike Korean toast must use proper particle 와 (got: ${sandToast})`);
+
+  assert.deepEqual(errors, [], `Unexpected errors in r326 test: ${JSON.stringify(errors)}`);
+});

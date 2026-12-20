@@ -381,14 +381,16 @@
         const idx = Number(del.dataset.careDel), slotSnap = _careSlotId, c = careLoad(slotSnap);
         const removed = c.log[idx];
         if (!removed) return;
-        if (_careEditIdx === idx) _careEditIdx = -1;
+        const wasEditingThis = _careEditIdx === idx;
+        if (wasEditingThis) _careEditIdx = -1;
         else if (_careEditIdx > idx) _careEditIdx--;
-        c.log.splice(idx, 1); careSave(c, slotSnap); renderCare();
+        c.log.splice(idx, 1); careSave(c, slotSnap); renderCare(wasEditingThis ? { clearForm: true } : undefined);
         showToast(L('🗑️ 관리 기록을 삭제했어요', '🗑️ Care entry deleted', '🗑️ 記録を削除しました'), '', {
           label: L('되돌리기', 'Undo', '元に戻す'),
           fn: () => {
             const cur = careLoad(slotSnap);
             cur.log.splice(Math.min(idx, cur.log.length), 0, removed);
+            cur.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
             if (slotSnap === _careSlotId) _careEditIdx = -1;
             careSave(cur, slotSnap);
             renderCare();
@@ -422,11 +424,13 @@
     el.addEventListener('toggle', () => {
       if (!el.open) return;
       const ov = getCareOverdueSummary();
+      let switched = false;
       if (_careSlotId === 'default' && ov.late.length > 0 && !ov.lateSlots.has('default')) {
         _careSlotId = ov.late[0].slotId;
         _careEditIdx = -1;
+        switched = true;
       }
-      renderCare();
+      renderCare(switched ? { clearForm: true } : undefined);
     });   // refresh on open & auto-focus overdue slot only from default tab (never hijack an active tank slot)
     el.addEventListener('submit', (e) => {
       e.preventDefault();

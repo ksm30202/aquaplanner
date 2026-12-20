@@ -792,7 +792,7 @@
           </div>
         </div>` : ''}
         <div class="section-block">
-          <div class="section-label"><span>🏠 ${L('실내 온도', 'Room temperature', '室温')}</span><span id="txtRoomTemp">${roomTempC()}°C</span></div>
+          <div class="section-label"><span>🏠 ${L('실내 온도', 'Room temperature', '室温')}</span><span id="txtRoomTemp">${fmtTemp(roomTempC())}</span></div>
           <input id="rngRoomTemp" type="range" min="5" max="35" step="1" value="${roomTempC()}" aria-label="${L('실내 온도', 'Room temperature', '室温')}">
           <div class="room-chips">
             ${(ROOM_CHIPS[state.lang] || ROOM_CHIPS.ko).map((v, i) => `<button type="button" class="room-chip ${roomTempC() === v ? 'active' : ''}" data-room-temp="${v}">${[L('겨울', 'Winter', '冬'), L('봄·가을', 'Spring/autumn', '春・秋'), L('여름', 'Summer', '夏')][i]} ${v}°C${state.lang === 'en' ? ` (${Math.round(v * 9 / 5 + 32)}°F)` : ''}</button>`).join('')}
@@ -1268,6 +1268,8 @@
     state.substrateShapeCm = 0;
     state.prevSubstrateId = null;
     state.selectedFilterIds = [];
+    state.filterPositions = {};
+    state.autoSim = false;
     state.heaterId = 'none';
     state.coolerId = 'none';
     state.lightId = 'off';
@@ -1291,8 +1293,10 @@
     state.zoom = 1.0; state.panX = state.panY = 0;
     state.tankCollapsed = false;
     document.getElementById('pinnedTankBand')?.classList.remove('collapsed');
-    if (photo.proposal) { photo.proposal = null; photo.showProposal = false; SJ.renderProposalSheet?.(); }
+    if (photo.proposal) { photo.proposal = null; photo.showProposal = false; SJ.renderProposalSheet?.(); SJ.renderPhotoBar?.(); }
     const rs = document.getElementById('reportSheet'); if (rs) rs.hidden = true;
+    CARE_PANELS.forEach(k => { const el = document.getElementById(k); if (el) el.hidden = true; });
+    state.previewDays = 0;
     state.chemHistory = [];
   }
 
@@ -1647,7 +1651,12 @@
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       const kp = document.getElementById('keysHintPop');
-      if (kp && kp.parentNode) { kp.remove(); return; }
+      if (kp && kp.parentNode) {
+        const prev = kp._prevFocus;
+        kp.remove();
+        if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
+        return;
+      }
       const open = [...document.querySelectorAll('.modal-backdrop.open')];
       if (open.length) {
         const top = open.find(m => m.classList.contains('on-top')) || open[open.length - 1];
@@ -1669,6 +1678,8 @@
       if (rs && !rs.hidden) { rs.hidden = true; return; }
       const openCare = CARE_PANELS.map(id => document.getElementById(id)).find(el => el && !el.hidden);
       if (openCare) { openCarePanel(null); return; }
+      const so = document.getElementById('startOverlay');
+      if (so && !so.hidden) { startDismissed = true; updateStartOverlay(); return; }
       if (state._multi) { endMultiSelect(); renderSelectionBar(); return; }
       if (state.selectedUid || state.selectedFishId) {
         state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null;
@@ -1774,12 +1785,12 @@
         else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); }
         return;
       }
-      if (gb) { SJ.presetGroup = gb.dataset.presetGroup; SJ.presetQuery = ''; SJ.presetSize = 'all'; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); return; }
+      if (gb) { SJ.presetGroup = gb.dataset.presetGroup; SJ.presetQuery = ''; SJ.presetSize = 'all'; document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); document.querySelector('#presetBody [data-ps-combo]')?.focus?.({ preventScroll: true }); return; }
       { const w = document.querySelector('#presetBody .ps-groups.open'); if (w) { w.classList.remove('open'); w.querySelector('[data-ps-combo]')?.setAttribute('aria-expanded', 'false'); } }
       const szb = e.target.closest('[data-preset-size]');
-      if (szb) { SJ.presetSize = szb.dataset.presetSize; const res = document.getElementById('psResults'); if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') { res.innerHTML = SJ.renderPresetResultsHTML(); drawAllThumbnails(res); } else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); } return; }
+      if (szb) { SJ.presetSize = szb.dataset.presetSize; const res = document.getElementById('psResults'); if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') { res.innerHTML = SJ.renderPresetResultsHTML(); drawAllThumbnails(res); } else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); } document.querySelector(`#presetBody [data-preset-size="${SJ.presetSize}"]`)?.focus?.({ preventScroll: true }); return; }
       const lvb = e.target.closest('[data-preset-level]');
-      if (lvb) { SJ.presetLevel = Number(lvb.dataset.presetLevel); const res = document.getElementById('psResults'); if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') { res.innerHTML = SJ.renderPresetResultsHTML(); drawAllThumbnails(res); } else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); } return; }
+      if (lvb) { SJ.presetLevel = Number(lvb.dataset.presetLevel); const res = document.getElementById('psResults'); if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') { res.innerHTML = SJ.renderPresetResultsHTML(); drawAllThumbnails(res); } else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); } document.querySelector(`#presetBody [data-preset-level="${SJ.presetLevel}"]`)?.focus?.({ preventScroll: true }); return; }
       if (e.target.closest('[data-preset-close]')) document.getElementById('presetModal').classList.remove('open');
     });
     document.getElementById('presetModal').addEventListener('input', (e) => {
@@ -1803,6 +1814,7 @@
       const res = document.getElementById('psResults');
       if (res && res.parentNode && typeof SJ.renderPresetResultsHTML === 'function') { res.innerHTML = SJ.renderPresetResultsHTML(); drawAllThumbnails(res); }
       else { document.getElementById('presetBody').innerHTML = renderPresetModalHTML(); drawAllThumbnails(); }
+      document.querySelector('#presetBody [data-preset-size-sel]')?.focus?.({ preventScroll: true });
     });
     document.addEventListener('click', (e) => { if (e.target.closest('[data-preset-open]')) openPresetModal(); });
     document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('comp-fold')) state._compOpen = e.target.open; }, true);
@@ -1830,7 +1842,13 @@
       const b = e.target.closest('[data-pg-act]');
       if (!b && e.target.id !== 'photoGuideModal') return;
       const act = b ? b.dataset.pgAct : 'close';
-      if (document.getElementById('pgHide').checked) { try { localStorage.setItem('aq_photo_guide_hide', '1'); } catch (_) {} }
+      const hideChk = document.getElementById('pgHide');
+      if (hideChk) {
+        try {
+          if (hideChk.checked) localStorage.setItem('aq_photo_guide_hide', '1');
+          else localStorage.removeItem('aq_photo_guide_hide');
+        } catch (_) {}
+      }
       document.getElementById('photoGuideModal').classList.remove('open');
       if (act === 'pick') pickPhoto();
     });
@@ -2443,7 +2461,11 @@
         if (e.target.id === 'selSumpH') { state.filterPositions.sump_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
         if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       }
-      if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngWaterLevel', 'inpCustomW', 'inpCustomD', 'inpCustomH', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) renderControlTab();
+      if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngWaterLevel', 'inpCustomW', 'inpCustomD', 'inpCustomH', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) {
+        const refocusId = document.activeElement?.id || e.target.id;
+        renderControlTab();
+        if (refocusId) document.getElementById(refocusId)?.focus?.({ preventScroll: true });
+      }
     });
 
     const toggleTimeBar = (open) => {
@@ -2699,6 +2721,7 @@
           state.tankCollapsed = true;
           document.getElementById('pinnedTankBand')?.classList.add('collapsed');
         }
+        if (photo.proposal) SJ.renderProposalSheet?.();
       }
       document.body.classList.toggle('tank-full', on);
       if (restoreTrans !== null && cvEl) { void cvEl.offsetHeight; drawAquarium2DScene(); cvEl.style.transition = restoreTrans; }
@@ -2878,6 +2901,7 @@
         if (!was) G.push(uid);
         state.selectedUid = uid;
         state._grpDrag = { uid, was, x, y, moved: 0, pt: getNormalizedPointFromEvent(e), base: G.map(u => { const it = findPlacedItem(u); return it ? { it, nx: it.nx, ny: it.ny } : null; }).filter(Boolean) };
+        if (e.cancelable && e.touches) e.preventDefault();
         renderSelectionBar();
         return;
       }
@@ -2928,6 +2952,7 @@
       }
       state.draggingUid = uid;
       if (uid) {
+        if (e.cancelable && e.touches) e.preventDefault();
         const pt = getNormalizedPointFromEvent(e);
         const it = findPlacedItem(uid);
         if (it && ATTACHED_PLANTS.has(it.id) && state.plantItems.includes(it)) {
@@ -3172,6 +3197,12 @@
         return;
       }
       f.text().then((txt) => {
+        let parsed = null;
+        try { parsed = JSON.parse(String(txt || '')); } catch (_) {}
+        if (!parsed || typeof parsed !== 'object' || parsed.app !== 'sujoda' || !SJ.backupDataOk?.(parsed.data)) {
+          importBackupText(txt);
+          return;
+        }
         const hasExisting = !isTankEmpty() || (SJ.slotsLoad?.().slots?.length || 0) > 0;
         if (hasExisting && typeof window.confirm === 'function') {
           const ok = window.confirm(L('현재 어항과 저장된 슬롯·관리수첩을 백업 파일 내용으로 덮어쓸까요? (불러온 뒤에도 토스트에서 되돌릴 수 있어요)', 'Replace your current tank, saved slots, and care notebook with this backup? (You can still Undo from the toast.)', '現在の水槽・保存スロット・お世話ノートをバックアップで上書きしますか？（読み込み後もトーストから元に戻せます）'));
@@ -3808,13 +3839,13 @@
 
   function applySavedData(data) {
     Object.assign(state, {
-      coolerId: 'none', wavePumpId: 'none', baskLampId: 'none',
+      coolerId: 'none', wavePumpId: 'none', baskLampId: 'none', filterPositions: {},
       substrateShape: 'flat', substrateShapeCm: 0, substrateSlopeCm: 0,
-      waterLevel: 1, zoom: 1, panX: 0, panY: 0, tankCollapsed: false,
+      waterLevel: 1, zoom: 1, panX: 0, panY: 0, tankCollapsed: false, autoSim: false,
       selectedUid: null, selectedFishId: null, selectedFishKey: null, draggingUid: null, _multi: false, groupUids: []
     }, data);
     state.tankGroup = state.tankPresetId === 'custom' ? 'custom' : (TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || null);
-    if (photo.proposal) { photo.proposal = null; photo.showProposal = false; SJ.renderProposalSheet?.(); }
+    if (photo.proposal) { photo.proposal = null; photo.showProposal = false; SJ.renderProposalSheet?.(); SJ.renderPhotoBar?.(); }
     document.getElementById('pinnedTankBand')?.classList.toggle('collapsed', !!state.tankCollapsed);
     if (!Array.isArray(state.chemHistory)) state.chemHistory = [];
     if (!data.fishAge) { state.fishAge = {}; state._legacyAdult = true; }

@@ -1276,8 +1276,9 @@
     const moreOpen = findState.more !== undefined ? findState.more : photo ? (!!an && an.url === findState.url && !byPhoto) : !!(g || nAns);
     const renderIdList = () => {
       const curQ = (findState.idQ || '').trim().toLowerCase();
-      const onlyRH = !g && !findState.url && !curQ && (findState.q.sys || findState.q.hab);
-      let curRanked = (g ? g.ids : FIND_GROUPS.flatMap(x => x.ids)).map((id, i) => ({ id, i, ...findScore(id, findState.q) }));
+      const qKeys = Object.keys(findState.q || {});
+      const onlyRH = !g && !findState.url && !curQ && qKeys.length > 0 && qKeys.every(k => k === 'sys' || k === 'hab');
+      let curRanked = ((g && !curQ) ? g.ids : FIND_GROUPS.flatMap(x => x.ids)).map((id, i) => ({ id, i, ...findScore(id, findState.q) }));
       if (curQ) {
         curRanked = curRanked.filter(r => {
           const sp = SPECIES.find(x => x.id === r.id) || {};
@@ -1343,7 +1344,7 @@
       <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box${bxs.x1 > 0.88 ? ' rot-in' : ''}" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)"><i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}</div>` : ''}
         <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올려서 찾기', '📷 Find with a photo', '📷 写真でさがす')}<input id="findFile" type="file" accept="image/*" hidden></label>${findState.url ? `<button type="button" class="btn btn-sm" data-find-remove-photo="1">✕ ${L('사진 지우기', 'Remove photo', '写真を消す')}</button>` : ''}</div>
       ${findState.url ? `<div class="find-note" id="findCropHint">✂️ ${bxs ? L('노란 틀 안만 측정해요. 틀이 물고기와 어긋나면 모서리를 끌어 맞추고, 비스듬히 찍힌 물고기는 오른쪽 둥근 손잡이를 끌어 틀을 돌리세요. 틀 안쪽을 끌면 옮길 수 있어요.', 'Only the inside of the yellow frame is measured. If it is off, drag its corners to fit; for a fish photographed at a slant, drag the round handle on the right to turn the frame. Drag inside it to move it.', '黄色い枠の中だけを測ります。ずれていたら角をドラッグして合わせ、斜めに写った魚は右の丸いつまみをドラッグして枠を回してください。枠の中をドラッグすると動かせます。') : L('사진에서 물고기를 터치하면 노란 틀이 물고기에 맞춰 생겨요(비스듬한 물고기는 틀도 기울어져요). 어긋나면 모서리와 둥근 손잡이로 고칠 수 있어요.', 'Touch the fish in the photo and a yellow frame is fitted to it (turned to match a slanted fish). If it is off, adjust it with the corners and the round handle.', '写真の魚をタッチすると、黄色い枠が魚に合わせて出ます（斜めの魚には枠も傾きます）。ずれていたら角と丸いつまみで直せます。')} ${bxs ? `<button type="button" class="find-chip" data-find-clear-box="1">${L('틀 지우기', 'Remove frame', '枠を消す')}</button>` : ''}</div>` : ''}
-      ${an && an.url === findState.url ? `<div id="findAuto" class="find-auto ${an.ok ? '' : 'fail'}">${an.ok
+      ${an && !an.cleared && an.url === findState.url ? `<div id="findAuto" class="find-auto ${an.ok ? '' : 'fail'}">${an.ok
         ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${an.byBox ? L('물고기 윤곽을 가려내지 못해 노란 틀의 가로세로 비율로 쟀어요(틀을 물고기에 맞추면 정확해져요): ', 'the outline could not be picked out, so the yellow frame itself was measured (fit the frame to the fish for a better reading): ', '輪郭を見分けられなかったため、黄色い枠の縦横比で測りました（枠を魚に合わせると正確になります）：') : an.box ? L('노란 틀 안에서: ', 'inside the yellow frame: ', '黄色い枠の中で：') : ''}${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS.find(x => x.k === 'pat').opts.find(o => o[0] === an.pat)[1]()}` : ''}${an.tone ? ` · ${L('몸 색', 'colour', '体色')}: ${FIND_QS.find(x => x.k === 'col').opts.find(o => o[0] === an.tone)[1]()}` : ''}${an.fin ? ` · ${L('지느러미: 주황·빨강', 'fins: orange or red', 'ひれ：オレンジ・赤')}` : ''}${an.sig ? ` · ${L('64종 실사 유사도 비교 반영', 'matched against 64 photoreal references', '実写64種との類似度を反映')}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
         : an.box ? `🔎 ${L('노란 틀이 물고기 모양(길쭉한 모양)이 아니에요. 모서리를 끌어 물고기의 머리끝부터 꼬리끝까지, 등에서 배까지 맞추고, 비스듬한 물고기는 둥근 손잡이로 틀을 돌려 주세요. 아래 질문은 직접 고를 수 있어요.', 'The yellow frame is not fish-shaped (longer than deep). Drag its corners so it fits the fish from snout to tail tip and from back to belly, and turn it with the round handle for a slanted fish. You can still answer the questions below.', '黄色い枠が魚の形（細長い形）ではありません。角をドラッグして、頭の先から尾の先まで、背から腹まで合わせ、斜めの魚は丸いつまみで枠を回してください。下の質問は自分で選べます。')}`
         : `🔎 ${L('사진에서 물고기를 가려내지 못했어요. 사진에서 물고기를 터치해 노란 틀로 직접 지정해 보세요.', 'The fish could not be told from the background. Try touching the fish in the photo and fitting the yellow frame to it yourself.', '写真から魚を見分けられませんでした。写真の魚をタッチして、黄色い枠で範囲を指定してみてください。')} ${L(' 관찰통·손바닥·흰 통처럼 배경이 단순한 곳에서 물고기가 가운데 오게 찍으면 잘 돼요. 아래 질문은 직접 고를 수 있어요.', 'A plain background (viewing box, palm, white tray) with the fish in the middle works best. You can still answer the questions below.', '観察ケース・手のひら・白い容器など単純な背景で、魚が中央に来るように撮るとうまくいきます。下の質問は自分で選べます。')}`}</div>` : ''}
@@ -1403,16 +1404,22 @@
       const pairBtn = e.target.closest('[data-find-pair]');
       if (pairBtn) { findState.pair = findState.pair === pairBtn.dataset.findPair ? null : pairBtn.dataset.findPair; renderFind(); return; }
       const warnProtectedKeep = (sid) => {
+        const koWith = (s) => {
+          const t = String(s || '').trim();
+          const c = t.charCodeAt(t.length - 1);
+          return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0) ? '과' : '와';
+        };
         const hitPair = FIND_PAIRS.find(p => (p.a.id === sid && p.b.protected) || (p.b.id === sid && p.a.protected));
         if (hitPair) {
           const pName = (hitPair.a.protected ? hitPair.a : hitPair.b).name();
-          showToast(L(`🚨 보호종 · ${pName}과 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${pName}! Release if not 100% certain`, `🚨 保護種・${pName}に似た種です！確信が持てない場合は放流してください`), 'warn');
+          showToast(L(`🚨 보호종 · ${pName}${koWith(pName)} 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${pName}! Release if not 100% certain`, `🚨 保護種・${pName}に似た種です！確信が持てない場合は放流してください`), 'warn');
           return;
         }
         const ko = (SPECIES.find(s => s.id === sid)?.name?.ko || '').split(' (')[0].trim();
-        const hitProt = ko ? PROTECTED_LIST.find(p => String(p.lookKo || '').includes(ko)) : null;
+        const hitProt = ko ? PROTECTED_LIST.find(p => String(p.lookKo || '').split(/[·,]/).map(s => s.trim()).includes(ko)) : null;
         if (hitProt) {
-          showToast(L(`🚨 보호종 · ${hitProt.name()}과 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${hitProt.name()}! Release if not 100% certain`, `🚨 保護種・${hitProt.name()}に似た種です！確信が持てない場合は放流してください`), 'warn');
+          const pName = hitProt.name();
+          showToast(L(`🚨 보호종 · ${pName}${koWith(pName)} 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${pName}! Release if not 100% certain`, `🚨 保護種・${pName}に似た種です！確信が持てない場合は放流してください`), 'warn');
         }
       };
       const logAdd = e.target.closest('[data-find-log-add]');
@@ -1636,6 +1643,7 @@
           fn: () => {
             const cur = tameoLoad();
             cur.trips.splice(Math.min(ti, cur.trips.length), 0, removed);
+            cur.trips.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
             tameoSave(cur);
             if (findState.editId) {
               findState.editIdx = cur.trips.findIndex(t => t && t.id === findState.editId);
@@ -1728,7 +1736,7 @@
         if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; }
         renderFind(); return;
       }
-      if (e.target.closest('[data-find-clear-photo]')) { findState.an = null; delete findState.q.ratio; delete findState.q.fin; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); return; }
+      if (e.target.closest('[data-find-clear-photo]')) { findState.an = { ok: false, cleared: true, url: findState.url }; delete findState.q.ratio; delete findState.q.fin; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); return; }
       const qb = e.target.closest('[data-find-q]');
       if (qb) { const k = qb.dataset.findQ, v = qb.dataset.findV; if (k === 'pat') findState.autoPat = false; if (k === 'col') findState.autoCol = false; if (findState.q[k] === v) delete findState.q[k]; else findState.q[k] = v; window.sjTrack?.('find_q', { q: k }); renderFind(); return; }
       if (e.target.closest('[data-find-close]') || e.target === m) m.classList.remove('open');

@@ -158,7 +158,7 @@
         <li><b>${L('확인 후 적용', 'Review & apply', '確認して適用')}</b> — ${L('필요 없는 건 체크 해제 → 적용 · ↶ 로 되돌리기 가능', 'untick what you don\'t want → apply · ↶ to undo', '不要なものはチェックを外して適用 · ↶ で戻せます')}</li>
       </ol>
       <p class="pg-note">${L('※ 사진은 이 기기 안에서만 분석되고 저장·전송되지 않아요. 수초·구조물과 물고기 종류·마릿수는 색과 모양으로 추정한 값이라 실제와 다를 수 있으니, 적용 전에 확인하고 고쳐 주세요.', '※ The photo is analysed on this device only and is never uploaded. Plants, hardscape and fish species and counts are estimated from colour and shape and may differ from your tank, so check and adjust them before applying.', '※ 写真はこの端末内でのみ分析され、保存・送信されません。水草・レイアウト素材と魚の種類・数は色と形から推定した値のため実際と異なることがあります。適用前に確認して修正してください。')}</p>
-      <label class="pg-hide"><input type="checkbox" id="pgHide"> ${L('다음부터 이 안내 보지 않기', "Don't show this again", '次回から表示しない')}</label>
+      <label class="pg-hide"><input type="checkbox" id="pgHide" ${(() => { try { return localStorage.getItem('aq_photo_guide_hide') === '1' ? 'checked' : ''; } catch (_) { return ''; } })()}> ${L('다음부터 이 안내 보지 않기', "Don't show this again", '次回から表示しない')}</label>
       <div class="photo-actions">
         <button type="button" class="btn btn-teal" data-pg-act="pick">📷 ${L('사진 선택', 'Choose photo', '写真を選ぶ')}</button>
         <button type="button" class="btn" data-pg-act="close">${L('닫기', 'Close', '閉じる')}</button>
@@ -1126,7 +1126,7 @@
     document.getElementById('btnCropCancel').textContent = L('취소', 'Cancel', 'キャンセル');
     requestAnimationFrame(drawCropCanvas);
   }
-  function closeCropModal() { document.getElementById('cropModal').classList.remove('open'); }
+  function closeCropModal() { crop.drag = null; document.getElementById('cropModal').classList.remove('open'); }
   function drawCropCanvas() {
     const cv = document.getElementById('cropCanvas');
     const img = photo.img;
@@ -1477,7 +1477,8 @@
   // ✥ fine move: one step is 1 cm of the tank (Shift or a held button: 5 cm). Works on the one selected thing or on the whole ☑ group
   function nudgePosText(it) {
     const t = getTankDims();
-    return L(`왼쪽에서 ${Math.round(it.nx * t.w)}cm · 위에서 ${Math.round(it.ny * t.h)}cm`, `${Math.round(it.nx * t.w)} cm from the left · ${Math.round(it.ny * t.h)} cm from the top`, `左から${Math.round(it.nx * t.w)}cm · 上から${Math.round(it.ny * t.h)}cm`);
+    const xCm = Math.round((it.nx || 0) * t.w), hCm = Math.max(0, Math.round((1 - (it.ny || 0)) * t.h));
+    return L(`왼쪽에서 ${xCm}cm · 바닥에서 ${hCm}cm`, `${xCm} cm from left · ${hCm} cm from bottom`, `左から${xCm}cm · 底から${hCm}cm`);
   }
   function nudgeRowHTML(it) {
     const b = (dx, dy, ch, ko, en, ja) => `<button type="button" class="sel-btn" data-sel-nudge="${dx},${dy}" aria-label="${L(ko, en, ja)}" title="${L(ko, en, ja)} 1cm">${ch}</button>`;
@@ -1723,8 +1724,10 @@
         label: L('되돌리기', 'Undo', '元に戻す'),
         fn: () => {
           const target = kind === 'hardscape' ? state.hardscapeItems : state.plantItems;
-          target.splice(Math.min(pos, target.length), 0, it);
-          if (kind !== 'hardscape') state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1;
+          if (!target.some(x => x.uid === it.uid)) {
+            target.splice(Math.min(pos, target.length), 0, it);
+            if (kind !== 'hardscape') state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1;
+          }
           state.selectedUid = it.uid;
           SJ.recalcAndRenderAll(true);
           renderSelectionBar();

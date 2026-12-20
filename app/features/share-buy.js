@@ -85,6 +85,8 @@
       return out;
     };
     if (typeof o.tankPresetId === 'string' && (o.tankPresetId === 'custom' || TANK_PRESETS.some(x => x.id === o.tankPresetId))) state.tankPresetId = o.tankPresetId;
+    state.tankGroup = state.tankPresetId === 'custom' ? 'custom' : (TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || 'std');
+    state.autoSim = false;
     state.customW = Math.round(clampNum(o.customW, 15, 250, state.customW));
     state.customD = Math.round(clampNum(o.customD, 15, 120, state.customD));
     state.customH = Math.round(clampNum(o.customH, 15, 120, state.customH));
@@ -746,6 +748,7 @@
   function bindShare() {
     document.addEventListener('click', (e) => {
       if (!e.target.closest('[data-share-open]')) return;
+      if (typeof SJ.isTankEmpty === 'function' && SJ.isTankEmpty()) { openShareModal(); return; }
       document.getElementById('tankInfoModal')?.classList.remove('open');
       document.getElementById('listModal')?.classList.remove('open');
       openShareModal();

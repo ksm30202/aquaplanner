@@ -230,8 +230,9 @@
     // nitrifying bacteria need weeks, not days: ~4–5 weeks in a typical stocked tank (bigger filters a bit faster),
     // and they only grow on what feeds them (fish waste, food, rotting mulm or ammonia already in the water)
     const cycleFood = (Number(state.computed.totalBioLoad) || 0) > 0 || state.pellets.length || (state.detritus || 0) > 1 || state.ammonia > 0.02 || state.nitrite > 0.02 ? 1 : 0.2;
+    const cycleMax = state.selectedFilterIds.length ? 100 : 15;
     const cycleGain = step * (0.13 + Math.min(0.06, (state.computed.bioCapacity || 0) * 0.0006)) * cycleFood;
-    state.cycleMaturity = Math.min(100, Number((state.cycleMaturity + cycleGain).toFixed(3)));   // hourly gains are small: rounding to 0.1 would skew the speed
+    state.cycleMaturity = Math.min(cycleMax, state.cycleMaturity + cycleGain);
 
     const leftoverCount = state.pellets.length;
     const bioLoadVal = Number(state.computed.totalBioLoad) || 0;
@@ -252,11 +253,11 @@
     const ammoniaIn = wasteProduced / Math.max(10, state.computed.netL * 0.22);
     const totalAmmoniaPool = state.ammonia + ammoniaIn;
     const ammoniaConverted = totalAmmoniaPool * Math.min(0.95, bioRate * Math.min(4, step));
-    state.ammonia = Number(Math.max(0, Math.min(8.0, totalAmmoniaPool - ammoniaConverted)).toFixed(3));
+    state.ammonia = Math.max(0, Math.min(8.0, totalAmmoniaPool - ammoniaConverted));
 
     const totalNitritePool = state.nitrite + ammoniaConverted * 0.9;
     const nitriteConverted = totalNitritePool * Math.min(0.95, nitRate * 0.92 * Math.min(4, step));
-    state.nitrite = Number(Math.max(0, Math.min(8.0, totalNitritePool - nitriteConverted)).toFixed(3));
+    state.nitrite = Math.max(0, Math.min(8.0, totalNitritePool - nitriteConverted));
 
     const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0) ? state.plantItems.reduce((a, it) => a + (it.gr || 1), 0) : 0;   // grown plants take up more nutrients
     if (lit) growPlants(step);
@@ -265,7 +266,7 @@
     if (state.selectedFilterIds.length) state.filterClog = Math.min(1, (state.filterClog || 0) + step / 24 * (1 / 42) * (clogBase + Math.min(1.5, (state.computed.simLoadPct ?? state.computed.stockingPct ?? 0) / 100) + leftoverCount * 0.05) + wk.toFilter * 0.0004);
     if (state.fishAge) Object.keys(state.fishAge).forEach(k => {
       const a0 = state.fishAge[k]; if (!(a0 < 99999)) return;
-      const a1 = state.fishAge[k] = Math.round((a0 + step / 24) * 100) / 100;
+      const a1 = state.fishAge[k] = a0 + step / 24;
       if (a0 > 1) {   // reaching full size goes into the growth record
         const sid = k.slice(0, k.lastIndexOf('_')); const sp = SPECIES.find(x => x.id === sid);
         if (sp) { const m = fishMatureDays(sp); if (a0 < m && a1 >= m) addEvent('mature', { id: sid }); }
@@ -277,7 +278,7 @@
     const lightMult = lit ? (state.lightBrightness / 80) : 0.15;
     const plantUptake = plantCount * 0.15 * sub.plantBoost * fertMult * co2Mult * lightMult * step;
 
-    state.nitrate = Number(Math.max(0, Math.min(120, state.nitrate + nitriteConverted * 1.15 - plantUptake)).toFixed(1));
+    state.nitrate = Math.max(0, Math.min(120, state.nitrate + nitriteConverted * 1.15 - plantUptake));
 
     // algae: light × nutrients (nitrate, fertiliser, fish waste, leftover food), held back by healthy plants,
     // grazed by the clean-up crew in proportion to how much algae there is and how crowded the tank is
@@ -293,6 +294,8 @@
       if (cnt <= 0) return;
       if (id === 'tr_otocinclus' || id === 'tr_ancistrus' || id === 'sh_amano' || id === 'tr_sae') grazers += cnt * 1.0;
       else if (id === 'tr_hillstream' || id === 'tr_clown_pleco' || id === 'sh_nerite' || id === 'sh_horn_snail' || id === 'sh_apple_snail' || id === 'sh_kr_snail') grazers += cnt * 0.8;
+      else if (id === 'wn_us_flagfish') grazers += cnt * 0.6;
+      else if (id === 'tr_platy' || id === 'tr_black_molly' || id === 'tr_dalmatian_molly') grazers += cnt * 0.25;
       else if (id.startsWith('sh_')) {
         const sp = SPECIES.find(x => x.id === id);
         if (sp && sp.shape !== 'crayfish' && id !== 'sh_kr_mussel' && id !== 'sh_kr_river_prawn') grazers += cnt * 0.3;
@@ -300,7 +303,7 @@
     });
     const A = state.algaeLevel;
     const grazing = (grazers / Math.max(1, netL / 30)) * 0.9 * (A / (A + 12)) * step;
-    state.algaeLevel = Number(Math.max(0, Math.min(100, A + algaeGrowth - grazing)).toFixed(1));
+    state.algaeLevel = Math.max(0, Math.min(100, A + algaeGrowth - grazing));
 
     if (leftoverCount > 0 && step >= 1) {
       state.pellets = state.pellets.filter((_, idx) => idx >= Math.min(leftoverCount, Math.floor(step * 2)));
@@ -308,7 +311,7 @@
   }
 
   // how messy each kind of animal is, per unit of bioload (goldfish & turtles are famously dirty)
-  const WASTE_MULT = { turtle: 2.0, goldfish: 1.6, pleco: 1.4, axolotl: 1.3, catfish: 1.2, cichlid: 1.15, snakehead: 1.2, snail: 1.2, crayfish: 1.0, shrimp: 0.6 };
+  const WASTE_MULT = { turtle: 2.0, stingray: 1.8, goldfish: 1.6, crucian: 1.6, pleco: 1.4, axolotl: 1.3, catfish: 1.2, cichlid: 1.15, snakehead: 1.2, snail: 1.2, crayfish: 1.0, shrimp: 0.6 };
   const wasteMult = sp => WASTE_MULT[sp.shape] ?? (sp.cat === 'turtle' ? 2.0 : 1.0);
   function wasteKinetics(step, leftoverCount) {
     const netL = Math.max(10, state.computed.netL || 10);
@@ -327,7 +330,7 @@
     const picked = (pickers / Math.max(1, netL / 30)) * 0.05 * (D / (D + 10)) * step;
     const flowF = Math.min(1.5, (state.computed.turnover || 0) / 6) * (state.computed.flowPat?.eff ?? 1) * (1 + Math.min(1, stirrers * 0.15)) * (1 + (state._wave ? 0.8 * Math.min(1, state._wave.S || 0.5) : 0));
     const toFilter = D * 0.0015 * flowF * step;   // a stirred-up, well-circulated bottom loses mulm to the filter
-    state.detritus = Number(Math.max(0, Math.min(100, D + produced - rot * step - picked - toFilter)).toFixed(2));
+    state.detritus = Math.max(0, Math.min(100, D + produced - rot * step - picked - toFilter));
     return { rot, toFilter };
   }
 
@@ -350,6 +353,7 @@
     const pInt = Math.round(p * 100);
     waterChangeCore(p);
     calculateEcosystem();
+    recordChemPoint(true);
     SJ.updateAllDisplays();
     const msg = pInt === 50
       ? t('toastWaterChange')
@@ -531,12 +535,13 @@
     if (sh === 'crayfish') return { mode: 'berried', period: 45, brood: [15, 40], surv: 0.15, cap: 12, eatsOwn: true };
     if (id === 'tr_betta_albimarginata') return { mode: 'mouth', period: 30, brood: [8, 20], surv: 0.5, cap: 20 };   // wild mouthbrooding betta: the male carries the eggs
     if (id === 'tr_silver_arowana' || id === 'tr_motoro_ray') return { mode: 'none', why: L('수 미터 규모의 전용 수조와 전문 브리딩이 필요해 일반 어항에서는 다루지 않아요', 'needs a huge dedicated tank and specialist breeding, so it is not simulated here', '数メートル級の専用水槽と専門的な繁殖が必要なため扱いません') };
+    if (id === 'tr_betta' || id === 'tr_betta_plakat') return { mode: 'none', quiet: true, why: L('수컷 단독 사육 품종이라 일반 어항 번식은 다루지 않아요', 'kept as single males, so breeding is not simulated in a community tank', 'オス単独飼育品種のため一般水槽での繁殖は扱いません') };
     if (sh === 'betta' || sh === 'gourami') return { mode: 'bubble', period: 21, brood: [20, 60], surv: 0.05, cap: 20, eatsOwn: true, calm: true };
     if (sh === 'cory') return { mode: 'scatter', period: 21, brood: [8, 20], surv: 0.06, cap: 30, eatsOwn: true };
     if (id === 'tr_ancistrus') return { mode: 'cave', period: 30, brood: [10, 30], surv: 0.35, cap: 20, cave: true };
     if (id === 'tr_electric_yellow' || id === 'tr_acei' || id === 'tr_demasoni' || id === 'tr_red_zebra') return { mode: 'mouth', period: 35, brood: [10, 25], surv: 0.45, cap: 25 };
     if (id === 'tr_oscar' || id === 'tr_flowerhorn' || sh === 'discus') return { mode: 'none', why: L('큰 수조와 따로 꾸린 번식 세팅이 필요해 일반 어항에서는 다루지 않아요', 'needs a big, dedicated breeding setup, so it isn\'t simulated in a community tank', '大型の専用繁殖水槽が必要なため、一般水槽では扱いません') };
-    if (sh === 'cichlid' || sh === 'angel') return { mode: 'guard', period: 30, brood: [20, 60], surv: 0.12, cap: 20, cave: id !== 'tr_angelfish' && id !== 'tr_altum_angel' };
+    if (sh === 'cichlid' || sh === 'angel') return { mode: 'guard', period: 30, brood: [20, 60], surv: 0.12, cap: 20, cave: !['tr_angelfish', 'tr_altum_angel', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_bolivian_ram', 'wn_us_pygmy_sunfish', 'wn_us_okefenokee_pygmy'].includes(id) };
     if ((sh === 'tetra' || sh === 'danio' || sh === 'barb' || sh === 'goldfish') && sp.cat !== 'native' || id === 'kr_crucian') return { mode: 'scatter', period: 14, brood: [20, 60], surv: 0.012, cap: 40, eatsOwn: true, plantEggs: true };
     return { mode: 'none', why: sp.cat === 'turtle' ? L('알을 낳을 육지 둥지와 부화 온도 관리가 따로 필요해요', 'needs a land nesting box and egg incubation', '産卵用の陸地と卵の温度管理が別に必要です')
       : sp.cat === 'native' ? L('계절 변화·여울 등 자연 조건이 있어야 해서 어항 번식은 드물어요', 'needs seasonal changes and riffles, so it rarely breeds in a tank', '季節変化や瀬などの自然条件が必要で、水槽での繁殖はまれです')
@@ -558,7 +563,8 @@
     if (env.temp < sp.temp[0] || env.temp > sp.temp[1]) out.push(L(`수온 ${env.temp}°C가 맞지 않아요(${sp.temp[0]}–${sp.temp[1]}°C)`, `water at ${env.temp}°C is outside ${sp.temp[0]}–${sp.temp[1]}°C`, `水温${env.temp}°Cが合いません（${sp.temp[0]}–${sp.temp[1]}°C）`));
     if (state.ammonia >= 0.25 || state.nitrite >= 0.25 || state.nitrate >= 50) out.push(L('수질이 나빠요', 'water quality is poor', '水質が悪いです'));
     if (rule.soft && !getSubstrate().softSoil) out.push(L('약산성 소일이 필요해요', 'needs soft acidic soil', '弱酸性ソイルが必要です'));
-    if (rule.calm && (env.turnover > 7 || state._wave)) out.push(L('물살이 세서 거품집이 흩어져요', 'the current breaks up the bubble nest', '水流が強く泡巣が壊れます'));
+    const onlySpongeB = state.selectedFilterIds.length > 0 && state.selectedFilterIds.every(fid => (SJ.FILTERS || []).find(f => f.id === fid)?.type === 'sponge') && !state._wave;
+    if (rule.calm && (env.turnover > (onlySpongeB ? 20 : 7) || state._wave)) out.push(L('물살이 세서 거품집이 흩어져요', 'the current breaks up the bubble nest', '水流が強く泡巣が壊れます'));
     if (rule.cave && !(state.hardscapeItems || []).some(it => CAVE_IDS.has(it.id))) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
     if (n >= rule.cap) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
     if ((env.stockingPct || 0) >= 130) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));
@@ -658,7 +664,7 @@
   // ---- sickness: stress from water, crowding, temperature and new arrivals → white spot, fin rot, fungus.
   // a simple game model for learning care habits, not a veterinary diagnosis
   const canSicken = (sp) => !isInvert(sp) && sp.cat !== 'turtle' && sp.shape !== 'axolotl';
-  const SICK_NAME = { ich: ['백점병', 'white spot (ich)', '白点病'], fin: ['지느러미 썩음병', 'fin rot', '尾ぐされ病'], fungus: ['솜털병(수생균)', 'fungus', '水カビ病'] };
+  const SICK_NAME = { ich: ['백점병', 'white spot (ich)', '白点病'], fin: ['지느러미 썩음병', 'fin rot', '尾ぐされ病'], fungus: ['솜털병(수생균)', 'fungus', '水カビ病'], toxic: ['수질 중독(NH₃·NO₂)', 'ammonia/nitrite toxicity', '水質中毒（NH₃・NO₂）'] };
   const sickName = (t) => loc({ ko: SICK_NAME[t][0], en: SICK_NAME[t][1], ja: SICK_NAME[t][2] });
   const SICK_GROW = { ich: 0.07, fin: 0.05, fungus: 0.06 }, SICK_HEAL = { ich: 0.02, fin: 0.09, fungus: 0.05 };
   function tankStress() {
@@ -693,7 +699,17 @@
     Object.entries(state.stockCounts).forEach(([sid, cnt]) => { const sp = SPECIES.find(x => x.id === sid); if (sp && canSicken(sp)) fishN += cnt; });
     const dead = [];
     Object.entries(state.stockCounts).forEach(([sid, cnt]) => {
-      const sp = SPECIES.find(x => x.id === sid); if (!sp || !canSicken(sp)) return;
+      const sp = SPECIES.find(x => x.id === sid); if (!sp) return;
+      if (!canSicken(sp)) {
+        // Real mode: acute lethal ammonia/nitrite toxicity also kills shrimp, axolotls & aquatic inverts
+        if (state.realMode && sp.cat !== 'turtle' && (state.ammonia >= 1.5 || state.nitrite >= 1.5)) {
+          const pTox = Math.min(0.45, ((state.ammonia + state.nitrite) - 1.5) * 0.08);
+          for (let i = 0; i < cnt; i++) {
+            if (Math.random() < pTox) dead.push([`${sid}_${i}`, 'toxic']);
+          }
+        }
+        return;
+      }
       for (let i = 0; i < cnt; i++) {
         const key = `${sid}_${i}`;
         const st = fishStress(sp, key, base);
@@ -817,7 +833,7 @@
     } else if (id === 'tr_apisto_cacatuoides' || id === 'tr_apisto_agassizii') {
       if (f) { T.color = mixHex(sp.color, '#facc15', 0.55); T.fin = mixHex(sp.finColor, '#fde047', 0.5); T.scale = 0.8; if (base) P({ dorsal: base.dorsal * 0.8 }); }
       else { T.scale = 1.2; if (base) P({ dorsal: base.dorsal * 1.35, tailLen: base.tailLen * 1.25 }); }
-    } else if (id === 'tr_ramirezi' || id === 'tr_bolivian_ram') {
+    } else if (id === 'tr_ramirezi' || id === 'tr_ram_electric_blue' || id === 'tr_bolivian_ram') {
       if (f) { T.scale = 0.9; T.marks = { belly: '#f472b6' }; } else if (base) P({ dorsal: base.dorsal * 1.25 });
     } else if (id === 'tr_kribensis') {
       if (f) { T.scale = 0.85; T.marks = { belly: '#c026d3' }; } else { T.scale = 1.1; P({ dorsal: base.dorsal * 1.2, tailLen: base.tailLen * 1.15 }); }
@@ -852,12 +868,15 @@
     const id = sp.id, sh = sp.shape;
     if (id === 'kr_medaka' || id === 'wn_jp_medaka_youkihi') return L('난생 송사리류예요. 수컷은 등지느러미에 홈이 있고 뒷지느러미가 크고 길며, 암컷은 뒷지느러미가 작고 배가 둥글며 알을 배에 달고 다녀요.', 'Egg-laying ricefish: males have a notched dorsal fin and larger anal fin; females have a smaller anal fin and rounder belly.', '卵生メダカ類です。オスは背ビレに切れ込みがあり尻ビレが大きく長く、メスは尻ビレが小さくお腹が丸いです。');
     if (id === 'wn_us_flagfish') return L('난생 송사리류예요. 수컷은 몸 옆의 붉은·청록 줄무늬 발색이 선명하고 지느러미가 화려하며, 암컷은 수수하고 등지느러미 뒤쪽에 검은 점이 뚜렷해요.', 'Egg-laying killifish: males show vivid red and iridescent blue-green stripes; females are paler with a distinct dark spot on the rear dorsal fin.', '卵生メダカ類です。オスは赤と青緑の縞模様が鮮やかで、メスは淡色で背ビレ後方に黒い斑点が目立ちます。');
+    if (id === 'wn_us_least_killifish') return L('세계에서 가장 작은 난태생 어종 중 하나예요. 수컷(약 2cm)은 훨씬 작고 뒷지느러미가 생식지느러미로 변하며, 암컷(약 3cm)은 배가 둥글고 임신 반점이 보여요.', 'One of the smallest livebearers: males (~2 cm) are much smaller with a gonopodium; females (~3 cm) are larger and rounder.', '世界最小クラスの卵胎生魚。オス（約2cm）は小さくゴノポディウムを持ち、メス（約3cm）は大きく丸みがあります。');
     if (sh === 'guppy') return L('수컷은 작고 꼬리가 크고 화려하며, 뒷지느러미가 가늘고 뾰족한 생식지느러미예요. 암컷은 더 크고 수수한 회색빛에 꼬리가 짧고, 임신하면 배 뒤쪽에 검은 임신 반점이 커져요.', 'Males are small with big, showy tails and a slim pointed gonopodium. Females are bigger and plain grey with short tails; a dark gravid spot grows behind the belly when pregnant.', 'オスは小さく尾が大きく派手で、尻ビレが細く尖ったゴノポディウム。メスは大きく地味な灰色で尾が短く、妊娠すると腹の後ろの黒い妊娠斑が大きくなります。');
     if (sh === 'platy' || sh === 'swordtail') return L(`수컷은 뒷지느러미가 가늘고 뾰족한 생식지느러미${sh === 'swordtail' ? '이고 꼬리 아래에 칼(소드)이 있어요' : '예요'}. 암컷은 더 크고 배가 둥글며 부채 모양 뒷지느러미, 임신하면 검은 반점이 보여요.`, `Males have a slim pointed gonopodium${sh === 'swordtail' ? ' and a sword on the tail' : ''}. Females are bigger and rounder with a fan-shaped anal fin and a gravid spot when pregnant.`, `オスは細く尖ったゴノポディウム${sh === 'swordtail' ? 'で尾の下に剣があります' : 'です'}。メスは大きく丸く扇形の尻ビレで、妊娠すると黒い斑点が見えます。`);
+    if (id === 'tr_betta_plakat') return L('짧고 단단한 지느러미를 가진 플라캇 베타예요. 수컷은 색이 진하고 지느러미 끝이 각지며, 암컷은 배 아래에 흰 산란관 점이 보여요.', 'Short-finned plakat betta: males show deeper colours and fuller finnage; females have a white egg spot under the belly.', '短いヒレが特徴のプラカットベタです。オスは発色が濃く、メスはお腹に白い産卵管の点があります。');
+    if (id === 'tr_betta_albimarginata') return L('야생 마우스브리더 베타예요. 수컷은 붉은빛 몸과 지느러미 흰 테두리가 선명하며 입에 알을 품고, 암컷은 갈색빛으로 수수해요.', 'Wild mouthbrooding betta: males show vivid red-brown bodies with crisp white fin margins and brood eggs in their mouth; females are paler.', '野生のマウスブルーダーベタです。オスは赤みとヒレの白い縁取りが鮮やかで口内保育し、メスは淡い褐色です。');
     if (sh === 'betta') return L('수컷은 지느러미가 길게 늘어지고 색이 진해요. 암컷은 지느러미가 짧고, 배 아래에 흰 산란관 점이 보여요.', 'Males have long flowing fins and deeper colour; females have short fins and a white egg spot under the belly.', 'オスはヒレが長く色が濃く、メスはヒレが短くお腹に白い産卵管の点があります。');
     if (sh === 'gourami') return L(`수컷은 색이 진하고 등지느러미가 길어요${id === 'tr_pearl_gourami' ? '(번식기엔 목이 붉어짐)' : id === 'tr_honey_gourami' ? '(목·배가 검게 짙어짐)' : ''}. 암컷은 은회색으로 수수해요.`, `Males are more colourful with a longer dorsal fin${id === 'tr_pearl_gourami' ? ' (red throat when breeding)' : id === 'tr_honey_gourami' ? ' (dark throat and belly)' : ''}; females are a plain silvery grey.`, `オスは色が濃く背ビレが長い${id === 'tr_pearl_gourami' ? '（繁殖期は喉が赤い）' : id === 'tr_honey_gourami' ? '（喉と腹が黒い）' : ''}。メスは地味な銀灰色です。`);
     if (id === 'tr_apisto_cacatuoides' || id === 'tr_apisto_agassizii') return L('수컷은 훨씬 크고 지느러미가 길고 화려해요. 암컷은 작고 노란빛이에요.', 'Males are much bigger with long, colourful fins; females are small and yellowish.', 'オスはずっと大きくヒレが長く派手、メスは小さく黄色っぽいです。');
-    if (id === 'tr_ramirezi' || id === 'tr_bolivian_ram' || id === 'tr_kribensis') return L(`수컷이 더 크고 지느러미가 뾰족해요. 암컷은 배가 ${id === 'tr_kribensis' ? '보라색' : '분홍색'}으로 물들어요.`, `Males are bigger with pointed fins; females have a ${id === 'tr_kribensis' ? 'purple' : 'pink'} belly.`, `オスが大きくヒレが尖り、メスはお腹が${id === 'tr_kribensis' ? '紫' : 'ピンク'}色です。`);
+    if (id === 'tr_ramirezi' || id === 'tr_ram_electric_blue' || id === 'tr_bolivian_ram' || id === 'tr_kribensis') return L(`수컷이 더 크고 지느러미가 뾰족해요. 암컷은 배가 ${id === 'tr_kribensis' ? '보라색' : '분홍색'}으로 물들어요.`, `Males are bigger with pointed fins; females have a ${id === 'tr_kribensis' ? 'purple' : 'pink'} belly.`, `オスが大きくヒレが尖り、メスはお腹が${id === 'tr_kribensis' ? '紫' : 'ピンク'}色です。`);
     if (sh === 'cory') return L('암컷이 더 크고 통통해요(위에서 보면 몸이 넓어요). 수컷은 작고 날씬해요.', 'Females are bigger and plumper (wider seen from above); males are small and slim.', 'メスが大きくふっくら（上から見ると幅広）、オスは小さく細身です。');
     if (sh === 'bitterling') return L('번식기 수컷은 분홍·붉은 혼인색을 띠고, 암컷은 배 아래로 긴 산란관이 나와요.', 'Breeding males show pink-red nuptial colours; females grow a long egg-laying tube under the belly.', '繁殖期のオスはピンク・赤の婚姻色、メスはお腹の下に長い産卵管が出ます。');
     if (sh === 'goldfish') return L('번식기 수컷은 아가미 뚜껑에 흰 추성(오톨도톨한 점)이 생기고, 암컷은 배가 둥글게 불러요.', 'Breeding males get white tubercles on the gill covers; females turn round in the belly.', '繁殖期のオスはエラぶたに白い追星、メスはお腹が丸く膨らみます。');
@@ -1103,7 +1122,7 @@
 
     // Sunk food: bottom feeders come for it (lurkers only at night, ambushers ignore it)
     const canFeed = !['ambush'].includes(h) && !(h === 'lurker' && env.lit) && ent.sp.id !== 'sh_kr_mussel';
-    const pellet = canFeed && ent.mode !== 'gulp' && ent.mode !== 'breathe' ? nearestSunkPellet(ent, env, h === 'snail' ? 0.25 : 0.55) : null;
+    const pellet = canFeed && !['gulp', 'breathe', 'basking', 'climb', 'descend'].includes(ent.mode) && !ent.onRamp ? nearestSunkPellet(ent, env, h === 'snail' ? 0.25 : 0.55) : null;
     if (pellet) {
       ent.mode = 'feed';
       ent.surface = 'floor';
@@ -1851,6 +1870,6 @@
 
 
   Object.assign(SJ, {
-    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
+    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, simStepHours, canSicken, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

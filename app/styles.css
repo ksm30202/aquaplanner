@@ -586,7 +586,7 @@ html, body {
 .shop-back-bottom { display: block; width: 100%; margin: 10px 0 4px; padding: 11px; }
 .guide-next button { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .guide-next small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: #cffafe; }
-body.start-pending #homeView, body.start-pending .tank-status, body.start-pending .tank-actions, body.start-pending .view-tools, body.start-pending .time-bar { display: none !important; }
+body.start-pending #homeView, body.start-pending .tank-status, body.start-pending .tank-actions, body.start-pending .view-tools, body.start-pending .time-bar, body.start-pending .preview-bar, body.start-pending .light-bar { display: none !important; }
 .compat-box.info { border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.08); }
 .diag-item.info {
   border-left-color: #38bdf8;
@@ -780,7 +780,7 @@ input[type="range"] {
 /* filter chips → search box → list: keep clear gaps so the boxes never touch */
 #tabContent > .sub-tabs { margin-bottom: 10px; row-gap: 7px; }
 /* while setting up, the care buttons step aside — unless the visitor opened 🧪 Simulate themselves */
-body.in-shop:not(.tools-open):not(.tank-full) .tank-actions, body.in-shop:not(.tank-full) .time-bar, body.in-shop:not(.tank-full) .preview-bar, body.in-shop:not(.tank-full) .light-bar { display: none !important; }
+body.in-shop:not(.tools-open):not(.tank-full) .tank-actions, body.in-shop:not(.tools-open):not(.tank-full) .time-bar, body.in-shop:not(.tools-open):not(.tank-full) .preview-bar, body.in-shop:not(.tools-open):not(.tank-full) .light-bar { display: none !important; }
 body.tank-empty .tank-actions, body.tank-empty .time-bar, body.tank-empty .preview-bar, body.tank-empty .tank-status { display: none !important; }
 .light-btn { cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 800; border: 1px solid rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.1); border-radius: 9px; padding: 4px 8px; min-height: 30px; white-space: nowrap; flex: 0 1 auto !important; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .view-tools .canvas-hint { overflow: hidden; }
@@ -913,7 +913,7 @@ body.tank-full.fs-quiet #aquariumCanvas { cursor: none; }
 .fs-sheet-body .control-panel { padding: 0; border: 0; box-shadow: none; background: none; }
 .fs-sheet-body .tank-actions { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); margin-top: 0; }
 .fs-sheet-body .photo-bar { margin: 0; }
-body.tank-full .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 420; }
+body.tank-full .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 9600; }
 @media (max-width: 1099px) { body.care-panel #homeView, body.care-panel .app-footer { display: none !important; } }
 .tank-card { display: grid; justify-items: center; text-align: center; gap: 2px; }
 .tank-thumb { width: 92px; height: 66px; margin-bottom: 2px; }
@@ -1171,7 +1171,7 @@ html:has(.modal-backdrop.open) { scrollbar-gutter: stable; }
   opacity: 0;
   pointer-events: none;
   transition: all 0.22s ease;
-  z-index: 80;
+  z-index: 9600;
 }
 
 .toast.show {
@@ -1870,6 +1870,7 @@ body.sel-docked .sel-dock { display: block; }
 :root[data-theme="light"] .sel-dock .sel-bar { background: rgba(249, 250, 253, 0.97); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18); }
 body.sel-docked { padding-bottom: calc(var(--sel-h, 90px) + 18px); }
 body.sel-docked .sel-dock:not(.top) ~ .toast { bottom: calc(var(--sel-h, 90px) + 24px + env(safe-area-inset-bottom, 0px)); }
+body.sel-docked:has(.sel-dock:not(.top)) .acclim-float-pill { bottom: calc(var(--sel-h, 90px) + 18px + env(safe-area-inset-bottom, 0px)); }
 .sel-bar:has(.sel-multi) .sel-btn.danger { flex: 0 0 44px !important; }
 :root[data-theme="light"] .sel-bar .sel-done { color: #0f766e; }
 .sel-swap { flex: 1 1 100%; min-width: 0; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 3px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
@@ -2098,8 +2099,8 @@ body.sel-docked .sel-dock:not(.top) ~ .toast { bottom: calc(var(--sel-h, 90px) +
 :root[data-theme="light"] .gear-step b { background: rgba(148, 163, 184, 0.25); }
 :root[data-theme="light"] .gear-step.on { background: rgba(45, 212, 191, 0.2); color: #053c31; }
 :root[data-theme="light"] .gear-step.on b { color: #042f2e; }
-:root[data-theme="light"] .gear-more, :root[data-theme="light"] .gear-next { border: 1px dashed rgba(7, 140, 199, 0.85); color: #03608c; }
-:root[data-theme="light"] .gear-next { background: rgba(14, 116, 144, 0.35); color: #011929; }
+:root[data-theme="light"] .gear-more { border: 1px dashed rgba(7, 140, 199, 0.85); color: #03608c; }
+:root[data-theme="light"] .gear-next { border: 1px solid rgba(7, 140, 199, 0.85); background: rgba(14, 116, 144, 0.35); color: #011929; }
 :root[data-theme="light"] .filter-toggle.on { background: rgba(45, 212, 191, 0.22); color: #053c31; }
 :root[data-theme="light"] .sub-tab-btn.active { background: rgba(45, 212, 191, 0.22); color: #053c31; }
 :root[data-theme="light"] .catalog-item:hover { border-color: rgba(7, 140, 199, 0.765); background: rgba(232, 238, 247, 0.9); }

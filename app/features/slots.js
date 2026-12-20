@@ -115,8 +115,9 @@
     delete clone.lang;
     // Reset transient UI & optional equipment fields so nothing leaks from previous tank
     state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; state.draggingUid = null;
-    state.previewDays = 0; state.zoom = 1; state.panX = 0; state.panY = 0;
+    state.previewDays = 0; state.autoSim = false; state.zoom = 1; state.panX = 0; state.panY = 0;
     state.coolerId = 'none'; state.wavePumpId = 'none'; state.baskLampId = 'none'; state.lightSpots = null; state.airStone = 'round';
+    if (_slotCompareId === slotId) _slotCompareId = null;
     const rs = document.getElementById('reportSheet'); if (rs) rs.hidden = true;
     SJ.applySavedData(clone);
     evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
@@ -541,7 +542,10 @@
         }
       } else if (act === 'overwrite') {
         const hit = slotsLoad().slots.find(s => s.id === id);
-        if (hit && saveToSlot(hit.name, id)) { renderSlotsModal(); showToast(L('💾 현재 슬롯에 저장했어요', '💾 Active slot updated', '💾 現在のスロットを更新しました'), 'ok'); }
+        if (hit && saveToSlot(hit.name, id)) {
+          if (_slotCompareId === id) _slotCompareId = null;
+          renderSlotsModal(); showToast(L('💾 현재 슬롯에 저장했어요', '💾 Active slot updated', '💾 現在のスロットを更新しました'), 'ok');
+        }
       } else if (act === 'dup') {
         if (duplicateSlot(id)) { renderSlotsModal(); showToast(L('⧉ 슬롯을 복제했어요', '⧉ Slot duplicated', '⧉ スロットを複製しました'), 'ok'); }
       } else if (act === 'del') {

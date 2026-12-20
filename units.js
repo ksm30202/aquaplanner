@@ -30,7 +30,7 @@
   };
   var BEFORE = /(?:\bby|±|\+|\u2212|\bwithin|\bevery|\b(?:difference|gap|swing|drop|rise|change|shift)\s+of)\s*(?:about\s*|around\s*|~\s*)?$/i;
   var MINUS_PRE = /\u2212\s*$/;
-  var AFTER = /^\s*(?:lower|higher|colder|warmer|cooler|hotter|difference|gap|swing|drop|rise|change|step|a day|per\b|more\b|less\b|at a time)/i;
+  var AFTER = /^\s*(?:lower|higher|colder|warmer|cooler|hotter|difference|gap|swing|drop|rise|change|step|a day|per\b|more\b|less\b|at a time|(?:or more|or less)\s+(?:over|under|above|below|higher|lower|warmer|cooler|colder|hotter)\b)/i;
   function convert(t) {
     if (!HINT.test(t)) return t;
     return t

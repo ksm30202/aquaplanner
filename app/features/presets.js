@@ -252,6 +252,9 @@
     state.coolerId = 'none';
     state.waterLevel = 1;
     state.wavePumpId = 'none';
+    state.wavePump = { side: 'left', depth: 0.35, aim: 10, power: 70 };
+    state.filterPositions = {};
+    state.autoSim = false;
     state.lightSpots = null; state.airStone = 'round';
     state.substrateShape = 'flat'; state.substrateShapeCm = 0; state.substrateSlopeCm = 0;
     state.roomTemp = 21; state.nightMode = false; state.lightForceOn = false; state.filterClog = 0;
@@ -271,7 +274,7 @@
     state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0; state.chemHistory = [];
     state.cycleMaturity = 100;
     state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; state.draggingUid = null; state.zoom = 1.0; state.panX = state.panY = 0; state.previewDays = 0;
-    if (photo.proposal) { photo.proposal = null; SJ.renderProposalSheet(); }
+    if (photo.proposal) { photo.proposal = null; SJ.renderProposalSheet(); SJ.renderPhotoBar?.(); }
     if (typeof syncWiringAuto === 'function') syncWiringAuto();
     SJ.recalcAndRenderAll(true);
     SJ.renderSelectionBar();
