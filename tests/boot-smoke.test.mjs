@@ -2007,3 +2007,107 @@ test('Plant photoreal overhaul, 9 UX/mobile upgrades & 22/22 Coupang category li
 
   assert.deepEqual(errors, [], `Unexpected errors in r318 test: ${JSON.stringify(errors)}`);
 });
+
+test('20-item real-aquarist UX & bugfix sweep (r320): multi-select mdup/mfront, Care fmtEntry, import backup, EN/JA links, guide filters, fish stable sort, detail back, tameo search hoist & Undo/quota guards', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1 & 2. Multi-select +1 duplicate (nextUid) & Ctrl+D + mfront z > 3000 (not z=1!)
+  SJ.applySetupPreset('planted60', true);
+  const plBefore = SJ.state.plantItems.length;
+  assert.ok(plBefore >= 2);
+  SJ.state.selectedUid = SJ.state.plantItems[0].uid;
+  SJ.state._multi = true;
+  SJ.state.groupUids = [SJ.state.plantItems[0].uid, SJ.state.plantItems[1].uid];
+  SJ.renderSelectionBar();
+  SJ.duplicateSelectedItem(); // Ctrl+D routes to mdup cleanly without ReferenceError
+  assert.equal(SJ.state.plantItems.length, plBefore + 2, 'Multi-select Ctrl+D / mdup should duplicate all selected items using nextUid');
+  assert.equal(SJ.state._multi, true, 'Ctrl+D in multi-select should stay in multi-select mode');
+  const fakeFront = { dataset: { selAct: 'mfront' }, closest: (s) => s === '[data-sel-act]' ? fakeFront : null };
+  SJ.handleSelectionBarClick({ target: fakeFront });
+  const movedFront = SJ.state.plantItems.filter(p => SJ.state.groupUids.includes(p.uid));
+  assert.ok(movedFront.every(p => p.z > 3000), `mfront must assign z > 3000 above default fg layer (got ${movedFront.map(p => p.z)})`);
+  SJ.endMultiSelect();
+
+  // 3. Care Notebook fmtEntry displays water test values & memo for non-note kinds (e.g. wc)
+  SJ.setCareSlot('default');
+  SJ.careSave({ log: [{ d: '2026-12-20', k: 'wc', ph: 6.8, no3: 15, v: '환수 30% + 모스 트리밍' }], every: {} }, 'default');
+  SJ.renderCare();
+  const careLogHtml = doc.getElementById('careCard').innerHTML;
+  assert.ok(careLogHtml.includes('환수') && careLogHtml.includes('pH 6.8') && careLogHtml.includes('환수 30% + 모스 트리밍'), 'Non-note Care entries must display recorded water metrics and memo');
+
+  // 4. Share import modal warns accurately and provides Backup-to-slot button
+  SJ.openImportModal(SJ.buildSharePayload());
+  const shActHtml = doc.getElementById('shareActions').innerHTML;
+  assert.ok(shActHtml.includes('data-share-act="import-backup"'), 'Import modal on non-empty tank must offer Backup-to-slot & open button');
+  doc.getElementById('shareModal').classList.remove('open');
+
+  // 5. EN/JA detail/preset/disease links always include en/ or ja/ prefix despite <base href="/">
+  const enEnv = bootAppInVm({ lang: 'en', pathname: '/en/index.html' });
+  enEnv.SJ.openDetailModal('fish', 'tr_betta');
+  assert.ok(enEnv.window.document.getElementById('detailModalBody').innerHTML.includes('href="en/guide.html#tr_betta"'), 'EN detail link must resolve to en/guide.html');
+  enEnv.SJ.presetGroup = 'native';
+  enEnv.SJ.openPresetModal();
+  assert.ok(enEnv.window.document.getElementById('presetBody').innerHTML.includes('href="en/article-native.html"'), 'EN native preset guide link must resolve to en/article-native.html');
+
+  // 6. Static guide app/page.js & page.css fixes (Optional noco2, EPIPHYTE_RE, mobile horizontal scroll)
+  const pageJs = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8');
+  const pageCss = fs.readFileSync(path.join(ROOT, 'app/page.css'), 'utf8');
+  assert.ok(pageJs.includes('Optional') && pageJs.includes('EPIPHYTE_RE') && pageJs.includes('pl_anubias'), 'page.js should match EN Optional noco2 and exact 20-species EPIPHYTE_RE');
+  assert.ok(pageCss.includes('.gcond{flex-wrap:nowrap;overflow-x:auto'), 'page.css should keep mobile .gcond on a single scrollable row');
+
+  // 8. Detail Modal for plants/hardscape opened from Recommended Setups renders Back-to-Setups button
+  SJ.openDetailModal('plant', 'pl_anubias', { returnTo: 'preset' });
+  assert.ok(doc.getElementById('detailModalBody').innerHTML.includes('data-detail-return="preset"'), 'Plant detail modal opened from Presets must include Back-to-Setups button');
+  doc.getElementById('detailModal').classList.remove('open');
+
+  // 9. Tameo Identify text search renders results immediately below #tmIdSearch (above photo/river sections)
+  SJ.openFindTab('id');
+  const findM = doc.getElementById('findModal');
+  findM.dispatchEvent({ type: 'input', target: { id: 'tmIdSearch', value: '쉬리' } });
+  const fbHtml = doc.getElementById('findBody').innerHTML;
+  assert.ok(fbHtml.includes('쉬리') && fbHtml.indexOf('id="tmIdResults"') < fbHtml.indexOf('class="find-photo'), 'Typing in #tmIdSearch should place #tmIdResults directly below search bar above photo/river sections');
+  findM.classList.remove('open');
+
+  // 11. clearTameoPhotos returns working restore() callback for Undo
+  SJ.tameoSave({ trips: [{ id: 't1', date: '2026-12-20', sys: 'h', place: '가평천', temp: 18, photo: 'data:image/jpeg;base64,AAAA', fish: [{ id: 'kr_shiri', n: 2, keep: false }] }], dex: ['kr_shiri'] });
+  const pruned = SJ.clearTameoPhotos();
+  assert.equal(pruned.count, 1);
+  assert.equal(typeof pruned.restore, 'function');
+  assert.equal(SJ.tameoLoad().trips[0].photo, undefined);
+  pruned.restore();
+  assert.equal(SJ.tameoLoad().trips[0].photo, 'data:image/jpeg;base64,AAAA', 'clearTameoPhotos().restore() must restore pruned trip photos');
+
+  // 14. setupData persists chemHistory and passes backupDataOk
+  SJ.state.chemHistory = [{ d: 1, nh3: 0.2, no2: 0.1, no3: 5 }];
+  const sd = JSON.parse(JSON.stringify(SJ.setupData()));
+  assert.ok(Array.isArray(sd.chemHistory) && sd.chemHistory.length === 1, 'setupData should persist chemHistory');
+  assert.equal(SJ.backupDataOk(sd), true, 'setupData with chemHistory must pass backupDataOk');
+
+  // 16. Preset search matches plants & hardscape names, and layout hardscape cat ignores plant-only filters
+  SJ.presetQuery = '아누비아스';
+  SJ.openPresetModal();
+  assert.ok(doc.getElementById('presetBody').innerHTML.includes('검색 결과') && !doc.getElementById('presetBody').innerHTML.includes('검색 결과 0개'), 'Preset search should find setups containing Anubias');
+  SJ.presetQuery = '';
+  doc.getElementById('presetModal').classList.remove('open');
+  SJ.state.plantNoCo2Only = true;
+  SJ.openShop('layout', 'layout');
+  SJ.state.layoutCat = 'wood';
+  SJ.renderControlTab();
+  assert.ok(doc.getElementById('catalogList').innerHTML.includes('catalog-item'), 'Hardscape category must not be emptied by plant-only filters');
+  SJ.state.plantNoCo2Only = false;
+  SJ.goHome();
+
+  // 17. Tools Symptom tab includes Care Notebook WC quick-log button
+  SJ.openToolsModal('symptom');
+  assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-tool-care-wc='), 'Symptom tab should offer direct Care Notebook water-change log button');
+  doc.getElementById('toolsModal').classList.remove('open');
+
+  // 20. Empty-tank feedFish blocks pellet drop, and Bacteria at 100% reports already-cycled
+  SJ.state.stockCounts = {};
+  SJ.state.pellets = [];
+  SJ.feedFish();
+  assert.equal(SJ.state.pellets.length, 0, 'feedFish in a fishless tank must not drop rotting pellets');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r320 test: ${JSON.stringify(errors)}`);
+});

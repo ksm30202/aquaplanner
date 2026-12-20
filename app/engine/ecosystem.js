@@ -867,7 +867,7 @@
             fin: L('환수로 수질을 먼저 잡고, 낫지 않으면 항균제로 약욕하세요', 'fix the water with water changes first; if it doesn\'t heal, use an antibacterial bath', '換水で水質を整え、治らなければ抗菌剤で薬浴'),
             fungus: L('아픈 개체를 격리해 수생균 약으로 약욕하고 바닥을 청소하세요', 'move the sick fish to a hospital tank, treat for fungus, and clean the substrate', '病魚を隔離して水カビ用の薬で薬浴し、底床を掃除') }[tp];
           diagnostics.push({ level: worst >= 0.6 && !treated ? 'bad' : 'warn', text: L(`🤒 ${SJ.sickName(tp)} ${arr.length}마리${treated ? ' · 치료 중' : ''}. ${how}. 💊 치료 버튼으로 진행할 수 있어요.`, `🤒 ${SJ.sickName(tp)}: ${arr.length}${treated ? ' · being treated' : ''}. ${how}. Use 💊 Treat to do it.`, `🤒 ${SJ.sickName(tp)} ${arr.length}匹${treated ? ' · 治療中' : ''}。${how}。💊 治療ボタンで行えます。`),
-            more: ` <a href="${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}article-disease.html" target="_blank" rel="noopener">${L('질병·약 가이드 보기 →', 'Disease & remedy guide →', '病気と薬のガイド →')}</a>` });
+            more: ` <a href="${state.lang === 'ko' ? '' : state.lang + '/'}article-disease.html" target="_blank" rel="noopener">${L('질병·약 가이드 보기 →', 'Disease & remedy guide →', '病気と薬のガイド →')}</a>` });
         });
         if (state.realMode && Math.max(...keys.map(k => S[k].sev)) >= 0.7) diagnostics.push({ level: 'bad', text: L('☠️ 현실 모드: 병이 깊은 개체가 있어요. 치료하지 않으면 며칠 안에 죽을 수 있어요.', '☠️ Real mode: some fish are seriously ill and may die within days without treatment.', '☠️ リアルモード：重い病気の個体がいます。治療しないと数日で死ぬことがあります。') });
       } else if (!SJ.isTankEmpty()) {
@@ -2100,6 +2100,7 @@
       else if (typeof SJ.isTankEmpty === 'function' && !SJ.isTankEmpty()) state.mainTab = 'layout';
       else { state.mainTab = 'tank'; state.tankGroup = 'cube'; }
     }
+    if (state.mainTab === 'fish') state._fishPinnedStock = null;
     if (state.mainTab === 'fish' && state.selectedUid) { state.selectedUid = null; SJ.renderSelectionBar(); }   // choosing livestock lets go of a picked stone or plant (its card would cover the list)
     // On narrow mobile screens, auto-fold the sim bar so the shop catalog has generous visible height
     if (typeof window !== 'undefined' && window.innerWidth <= 640 && document.body.classList.contains('tools-open')) {

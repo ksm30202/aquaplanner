@@ -427,7 +427,7 @@
 
     const isEn = state.lang === 'en';
     const isJa = state.lang === 'ja';
-    const guideHref = `${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}guide.html#${encodeURIComponent(id)}`;
+    const guideHref = `${state.lang === 'ko' ? '' : state.lang + '/'}guide.html#${encodeURIComponent(id)}`;
 
     if (kind === 'fish') {
       const sp = SPECIES.find(s => s.id === id);
@@ -529,7 +529,8 @@
           `}
         </div>
         ${renderFitDetailHTML(kind, id)}
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap;align-items:center;">
+          ${retBtnHTML ? `<span style="margin-right:auto;">${retBtnHTML}</span>` : ''}
           <button type="button" class="btn btn-sm" data-modal-layout-delta="-1" data-modal-layout-kind="${kind}" data-modal-layout-id="${id}">－ 1</button>
           <button type="button" class="btn btn-primary btn-sm" data-modal-layout-delta="1" data-modal-layout-kind="${kind}" data-modal-layout-id="${id}">＋ 1</button>
         </div>
@@ -866,13 +867,14 @@
         { id: 'turtle', label: `🐢 ${L('거북 육지', 'Turtle', 'カメ用')} (${lc('turtle')})` }
       ].filter(c => ['all', 'plants', 'hard'].includes(c.id) || lc(c.id) > 0);
       const escAttr = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      const isHardCat = ['hard', 'wood', 'stone', 'decor', 'bio', 'turtle'].includes(state.layoutCat);
       container.innerHTML = `
         ${renderCompHTML()}
         <div class="filter-bar">
           <label class="sr-only" for="selLayoutCat">${L('분류', 'Category', '分類')}</label>
           <select id="selLayoutCat" class="filter-select">${cats.map(c => `<option value="${c.id}" ${state.layoutCat === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}</select>
-          <button type="button" class="filter-toggle ${state.plantNoCo2Only ? 'on' : ''}" data-plant-noco2="1" aria-pressed="${state.plantNoCo2Only ? 'true' : 'false'}">${state.plantNoCo2Only ? '✅' : '🌱'} ${L('CO₂ 불필요', 'No CO₂', 'CO₂不要')}</button>
-          <button type="button" class="filter-toggle ${state.plantLightOkOnly ? 'on' : ''}" data-plant-lightok="1" aria-pressed="${state.plantLightOkOnly ? 'true' : 'false'}">${state.plantLightOkOnly ? '✅' : '💡'} ${L('내 조명 적합', 'Fits light', '照明に適合')}</button>
+          ${isHardCat ? '' : `<button type="button" class="filter-toggle ${state.plantNoCo2Only ? 'on' : ''}" data-plant-noco2="1" aria-pressed="${state.plantNoCo2Only ? 'true' : 'false'}">${state.plantNoCo2Only ? '✅' : '🌱'} ${L('CO₂ 불필요', 'No CO₂', 'CO₂不要')}</button>
+          <button type="button" class="filter-toggle ${state.plantLightOkOnly ? 'on' : ''}" data-plant-lightok="1" aria-pressed="${state.plantLightOkOnly ? 'true' : 'false'}">${state.plantLightOkOnly ? '✅' : '💡'} ${L('내 조명 적합', 'Fits light', '照明に適合')}</button>`}
           <button type="button" class="filter-toggle ${state.layoutFavOnly ? 'on' : ''}" data-layout-fav="1" aria-pressed="${state.layoutFavOnly ? 'true' : 'false'}">${state.layoutFavOnly ? '⭐' : '☆'} ${L('찜', 'Fav', 'お気に入り')}</button>
           <button type="button" class="filter-toggle ${state.layoutInTankOnly ? 'on' : ''}" data-layout-intank="1" aria-pressed="${state.layoutInTankOnly ? 'true' : 'false'}">${state.layoutInTankOnly ? '✅' : '📦'} ${L('배치한 것만', 'In tank', '配置済のみ')}</button>
         </div>
@@ -1007,13 +1009,14 @@
 
     if (state.mainTab === 'layout') {
       const tankLv = lightLevelFor(getLight(), state.lightBrightness);
+      const isHardCat = ['hard', 'wood', 'stone', 'decor', 'bio', 'turtle'].includes(state.layoutCat);
       const allEntries = [
         ...HARDSCAPES.map(h => ({ ...h, kind: 'hardscape', catKey: h.cat })),
         ...PLANTS.map(p => ({ ...p, kind: 'plant', catKey: p.zone }))
       ].filter(item => {
         if (state.layoutCat === 'plants' ? item.kind !== 'plant' : state.layoutCat === 'hard' ? item.kind !== 'hardscape' : (state.layoutCat !== 'all' && item.catKey !== state.layoutCat)) return false;
-        if (state.plantNoCo2Only && (item.kind !== 'plant' || item.co2Need?.en !== 'Optional')) return false;
-        if (state.plantLightOkOnly && (item.kind !== 'plant' || plantLightNeed(item) > tankLv)) return false;
+        if (!isHardCat && state.plantNoCo2Only && (item.kind !== 'plant' || item.co2Need?.en !== 'Optional')) return false;
+        if (!isHardCat && state.plantLightOkOnly && (item.kind !== 'plant' || plantLightNeed(item) > tankLv)) return false;
         if (state.layoutFavOnly && !favLayoutSet.has(item.id)) return false;
         if (state.layoutInTankOnly) {
           const cnt = item.kind === 'hardscape' ? state.hardscapeItems.filter(x => x.id === item.id).length : (state.plantCounts[item.id] || 0);
@@ -1078,13 +1081,19 @@
       })
         .map(sp => ({ sp, compat: checkSpeciesCompat(sp) }))
         .filter(r => !state.fishCompatOnly || r.compat.level === 'ok' || (state.stockCounts[r.sp.id] || 0) > 0);
-      // already in the tank first, then good matches (or size sort when requested)
-      const rank = (r) => (state.stockCounts[r.sp.id] || 0) > 0 ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2);
-      if (state.fishSort === 'small') rows.sort((a, b) => ((state.stockCounts[b.sp.id] > 0) - (state.stockCounts[a.sp.id] > 0)) || (a.sp.sizeCm - b.sp.sizeCm));
-      else if (state.fishSort === 'large') rows.sort((a, b) => ((state.stockCounts[b.sp.id] > 0) - (state.stockCounts[a.sp.id] > 0)) || (b.sp.sizeCm - a.sp.sizeCm));
+      // Snapshot which species were already stocked when entering this view/filter so tapping + (0 -> 1) never teleports the card out from under the user's thumb
+      const fishPageKey = 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '') + ':' + (state.fishZone || '') + ':' + (state.fishSort || '') + ':' + !!state.fishFavOnly + ':' + !!state.fishInTankOnly;
+      if (state._fishPinKey !== fishPageKey || !state._fishPinnedStock) {
+        state._fishPinKey = fishPageKey;
+        state._fishPinnedStock = new Set(Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id]) => id));
+      }
+      const isPinned = (id) => state._fishPinnedStock.has(id);
+      const rank = (r) => isPinned(r.sp.id) ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2);
+      if (state.fishSort === 'small') rows.sort((a, b) => (isPinned(b.sp.id) - isPinned(a.sp.id)) || (a.sp.sizeCm - b.sp.sizeCm));
+      else if (state.fishSort === 'large') rows.sort((a, b) => (isPinned(b.sp.id) - isPinned(a.sp.id)) || (b.sp.sizeCm - a.sp.sizeCm));
       else rows.sort((a, b) => rank(a) - rank(b));
 
-      listEl.innerHTML = pageSlice(rows, 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '') + ':' + (state.fishZone || '') + ':' + (state.fishSort || '') + ':' + !!state.fishFavOnly + ':' + !!state.fishInTankOnly).map(({ sp, compat }) => {
+      listEl.innerHTML = pageSlice(rows, fishPageKey).map(({ sp, compat }) => {
         const count = state.stockCounts[sp.id] || 0;
         const issue = compat.reasons.find(r => r.level === compat.level) || compat.reasons.find(r => r.level === 'info');
         const fav = favFishSet.has(sp.id);
@@ -2343,12 +2352,18 @@
       if (typeof SJ.doWaterChange === 'function') SJ.doWaterChange(pct); else doWaterChange50();
     });
     document.getElementById('btnBacteria').addEventListener('click', () => {
+      const before = Math.round(state.cycleMaturity || 0);
+      if (before >= 100 && (state.ammonia || 0) < 0.01 && (state.nitrite || 0) < 0.01) {
+        showToast(L('✅ 이미 여과 박테리아가 100% 완성되어 수질이 안정적이에요', '✅ Beneficial bacteria are already at 100% and water is fully cycled', '✅ ろ過バクテリアはすでに100%立ち上がっています'), 'ok');
+        return;
+      }
       state.cycleMaturity = Math.min(100, state.cycleMaturity + 35);
       state.ammonia = Number((state.ammonia * 0.65).toFixed(3));
       state.nitrite = Number((state.nitrite * 0.65).toFixed(3));
+      const after = Math.round(state.cycleMaturity);
       recalcAndRenderAll(false);
       addLog(t('toastBacteria'), 'toastBacteria');
-      showToast(t('toastBacteria'));
+      showToast(L(`🧪 박테리아제를 투입했어요 (물잡이 ${before}% → ${after}% · NH₃/NO₂ 35% 감소)`, `🧪 Dosed bacteria (cycle ${before}% → ${after}% · NH₃/NO₂ −35%)`, `🧪 バクテリア剤を添加しました（立ち上げ ${before}% → ${after}%・NH₃/NO₂ −35%）`), 'ok');
     });
 
     document.getElementById('btnFeed').addEventListener('click', feedFish);
@@ -3232,7 +3247,8 @@
             co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, roomTemp: state.roomTemp, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
             plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightChosen: state.lightChosen, lightForceOn: state.lightForceOn, realMode: state.realMode, autoCare: state.autoCare, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
             ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
-            cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour
+            cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour,
+            chemHistory: Array.isArray(state.chemHistory) ? state.chemHistory.slice(-30) : []
           };
   }
   function saveSetupNow() {
@@ -3478,6 +3494,7 @@
 
   function applySavedData(data) {
     Object.assign(state, data);
+    if (!Array.isArray(state.chemHistory)) state.chemHistory = [];
     if (!data.fishAge) { state.fishAge = {}; state._legacyAdult = true; }
     if (data.setupClockH == null) state.setupClockH = 0;   // older saves: tank hour = light hour
     if (data.lightChosen == null) state.lightChosen = !FIRST_LOOK || !!(data.nightMode || data.lightForceOn);   // older saves: on / off by hand counts as chosen, the timer does not

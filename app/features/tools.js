@@ -758,10 +758,11 @@
     } catch (_) {}
   }
 
+  let acclimWaitingNext = false;
   function updateAcclimPill() {
     if (typeof document === 'undefined' || !document.body) return;
     const modalOpen = !!document.getElementById('toolsModal')?.classList.contains('open');
-    const showPill = acclimRun && (!modalOpen || activeTab !== 'acclimate');
+    const showPill = (acclimRun || acclimWaitingNext) && (!modalOpen || activeTab !== 'acclimate');
     let pill = document.getElementById('acclimFloatPill');
     if (!showPill) {
       if (pill) pill.remove();
@@ -775,7 +776,10 @@
       pill.addEventListener('click', () => openToolsModal('acclimate'));
       document.body.appendChild(pill);
     }
-    pill.textContent = `⏱️ ${fmtMmSs(acclimLeft)} · ${L('물맞댐 진행 중', 'Acclimating', '水合わせ中')}`;
+    pill.classList.toggle('done', !acclimRun && acclimWaitingNext);
+    pill.textContent = (!acclimRun && acclimWaitingNext)
+      ? `🔔 ${L(`${acclimStep + 1}단계 완료 · 다음 진행`, `Step ${acclimStep + 1} done · Tap next`, `ステップ${acclimStep + 1}完了・次へ`)}`
+      : `⏱️ ${fmtMmSs(acclimLeft)} · ${L('물맞댐 진행 중', 'Acclimating', '水合わせ中')}`;
     pill.title = L('클릭해 물맞댐 타이머로 돌아가기', 'Click to return to Acclimation Timer', 'タップして水合わせタイマーへ戻る');
   }
   function acclimStop() {
@@ -786,6 +790,7 @@
     updateAcclimPill();
   }
   function acclimSetMode(mode) {
+    acclimWaitingNext = false;
     acclimStop();
     acclimMode = ACCLIM_MODES[mode] ? mode : 'general';
     acclimStep = 0;
@@ -793,6 +798,7 @@
   }
   function acclimNextStep() {
     const steps = ACCLIM_MODES[acclimMode].steps;
+    acclimWaitingNext = false;
     acclimStop();
     if (acclimStep < steps.length - 1) {
       acclimStep++;
@@ -831,7 +837,11 @@
         <div class="acclim-track"><i id="tlAcclimBar" style="width:${pct}%"></i></div>
         <p class="acclim-desc">${esc(loc(cur.desc))}</p>
         <div class="acclim-acts">
-          <button type="button" class="btn btn-sm btn-teal" data-acclim-act="toggle">${acclimRun ? `⏸ ${L('일시정지', 'Pause', '一時停止')}` : `▶ ${L('타이머 시작', 'Start timer', 'タイマー開始')}`}</button>
+          ${(!acclimRun && acclimLeft <= 0)
+            ? (acclimStep < m.steps.length - 1
+              ? `<button type="button" class="btn btn-sm btn-teal" data-acclim-act="next-start">▶ ${L(`${acclimStep + 2}단계 시작`, `Start Step ${acclimStep + 2}`, `ステップ${acclimStep + 2}開始`)}</button>`
+              : `<button type="button" class="btn btn-sm btn-teal" data-acclim-act="next">✅ ${L('입수 완료', 'Finish', '完了')}</button>`)
+            : `<button type="button" class="btn btn-sm btn-teal" data-acclim-act="toggle">${acclimRun ? `⏸ ${L('일시정지', 'Pause', '一時停止')}` : `▶ ${L('타이머 시작', 'Start timer', 'タイマー開始')}`}</button>`}
           <button type="button" class="btn btn-sm" data-acclim-act="next">${acclimStep < m.steps.length - 1 ? `⏭ ${L('다음 단계', 'Next step', '次のステップ')}` : `✅ ${L('입수 완료', 'Finish', '完了')}`}</button>
           <button type="button" class="btn btn-sm" data-acclim-act="reset">↺ ${L('처음부터', 'Reset', 'リセット')}</button>
           <button type="button" class="btn btn-sm" data-acclim-act="sound" aria-pressed="${acclimSound ? 'true' : 'false'}" title="${L('단계 완료 시 알림음 재생', 'Play chime when step finishes', 'ステップ終了時に通知音を鳴らす')}">${acclimSound ? `🔔 ${L('알림음', 'Sound on', '通知音ON')}` : `🔕 ${L('무음', 'Muted', '消音')}`}</button>
@@ -876,8 +886,8 @@
     const wcPctInt = Math.round(wcPctForSym * 100);
     const wcBtnHTML = wcPctForSym > 0
       ? `<button type="button" class="btn btn-sm" data-tool-wc="${wcPctForSym}">💧 ${cur.id === 'shrimp_death'
-        ? L(`지금 수조 ${wcPctInt}% 소량 환수`, `Run ${wcPctInt}% Gentle WC`, `今すぐ${wcPctInt}%少量換水`)
-        : L(`지금 수조 ${wcPctInt}% 환수`, `Run ${wcPctInt}% Water Change`, `今すぐ${wcPctInt}%換水`)}</button>`
+        ? L(`시뮬 ${wcPctInt}% 소량 환수`, `Sim ${wcPctInt}% Gentle WC`, `シミュ${wcPctInt}%少量換水`)
+        : L(`시뮬 ${wcPctInt}% 환수`, `Sim ${wcPctInt}% Water Change`, `シミュ${wcPctInt}%換水`)}</button><button type="button" class="btn btn-sm" data-tool-care-wc="${wcPctInt}">📒 ${L('수첩에 환수 기록', 'Log WC in Care', 'ノートに換水記録')}</button>`
       : '';
     return `<div class="tl-sym-chips">${SYMPTOMS.map(s => `<button type="button" class="tl-chip ${s.id === cur.id ? 'on' : ''}" data-tool-sym="${s.id}">${s.icon} ${esc(loc(s.title))}</button>`).join('')}</div>
       <div class="tl-box" style="margin-top:10px;">
@@ -969,25 +979,23 @@
       if (aj) {
         const idx = Number(aj.dataset.acclimJump);
         const steps = ACCLIM_MODES[acclimMode].steps;
-        if (idx >= 0 && idx < steps.length) { acclimStop(); acclimStep = idx; acclimLeft = steps[idx].sec; renderToolsModal(); }
+        if (idx >= 0 && idx < steps.length) { acclimWaitingNext = false; acclimStop(); acclimStep = idx; acclimLeft = steps[idx].sec; renderToolsModal(); }
         return;
       }
       const aa = e.target.closest('[data-acclim-act]');
       if (aa) {
         const act = aa.dataset.acclimAct;
-        if (act === 'reset') { acclimSetMode(acclimMode); renderToolsModal(); return; }
-        if (act === 'next') { acclimNextStep(); renderToolsModal(); return; }
-        if (act === 'sound') { acclimSound = !acclimSound; if (acclimSound) { ensureAcclimAudio(); playAcclimChime(); } renderToolsModal(); return; }
-        if (act === 'toggle') {
-          if (acclimRun) { acclimStop(); renderToolsModal(); return; }
+        const startTimer = () => {
           if (acclimSound) ensureAcclimAudio();
           if (acclimLeft <= 0) acclimLeft = ACCLIM_MODES[acclimMode].steps[acclimStep].sec;
+          acclimWaitingNext = false;
           acclimRun = true;
           acclimEndTs = Date.now() + acclimLeft * 1000;
           acclimIv = setInterval(() => {
             acclimLeft = Math.max(0, Math.ceil((acclimEndTs - Date.now()) / 1000));
             updateAcclimDisplay();
             if (acclimLeft <= 0) {
+              acclimWaitingNext = true;
               acclimStop();
               playAcclimChime();
               showToast?.(L('🔔 현재 물맞댐 단계 시간이 끝났어요! 다음 단계로 넘어가세요.', '🔔 Step timer finished! Move on to the next step.', '🔔 このステップのタイマー終了！次へ進みましょう。'), 'ok');
@@ -997,6 +1005,14 @@
           }, 500);
           renderToolsModal();
           updateAcclimPill();
+        };
+        if (act === 'reset') { acclimSetMode(acclimMode); renderToolsModal(); return; }
+        if (act === 'next') { acclimNextStep(); renderToolsModal(); return; }
+        if (act === 'next-start') { acclimNextStep(); if (acclimLeft > 0) startTimer(); else renderToolsModal(); return; }
+        if (act === 'sound') { acclimSound = !acclimSound; if (acclimSound) { ensureAcclimAudio(); playAcclimChime(); } renderToolsModal(); return; }
+        if (act === 'toggle') {
+          if (acclimRun) { acclimStop(); renderToolsModal(); return; }
+          startTimer();
           return;
         }
       }
@@ -1011,11 +1027,20 @@
       const wcBtn = e.target.closest('[data-tool-wc]');
       if (wcBtn) {
         const pct = Number(wcBtn.dataset.toolWc);
+        m.classList.remove('open'); updateAcclimPill();
         if (pct > 0 && pct <= 0.8 && typeof SJ.doWaterChange === 'function') SJ.doWaterChange(pct);
         else SJ.doWaterChange50?.();
         return;
       }
+      const careWcBtn = e.target.closest('[data-tool-care-wc]');
+      if (careWcBtn) {
+        const pct = Number(careWcBtn.dataset.toolCareWc) || 30;
+        const ok = SJ.careQuickLog?.('wc', L(`응급 환수 ${pct}%`, `Emergency ${pct}% WC`, `緊急換水 ${pct}%`));
+        if (ok) showToast?.(L(`📒 실제 어항 관리 수첩에 오늘 환수(${pct}%)를 기록했어요`, `📒 Logged today's ${pct}% water change in Care Notebook`, `📒 今日の換水(${pct}%)をお世話ノートに記録しました`), 'ok');
+        return;
+      }
       if (e.target.closest('[data-tool-algae]')) {
+        m.classList.remove('open'); updateAcclimPill();
         SJ.scrapeAlgae?.();
         return;
       }

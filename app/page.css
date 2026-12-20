@@ -108,6 +108,7 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 .art-search{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:#0b1324;color:var(--text);font:inherit;font-size:15px}
 .gcond{display:flex;gap:6px;flex-wrap:wrap}
 .gc-chip{border:1px solid var(--border);background:#0b1324;color:var(--muted);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+@media (max-width:680px){.gcond{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}.gcond::-webkit-scrollbar{display:none}.gc-chip{flex:0 0 auto;white-space:nowrap}}
 .gc-chip:hover{color:var(--text);border-color:rgba(56,189,248,.55)}
 .gc-chip.on{background:rgba(14,165,233,.22);border-color:#38bdf8;color:#e0f2fe}
 .gc-reset{border-style:dashed}

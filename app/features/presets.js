@@ -63,7 +63,17 @@
       const sp = (SJ.SPECIES || []).find(x => x.id === id);
       return sp ? `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''}` : id;
     }).join(' ');
-    const hay = `${p.id} ${grpTxt} ${p.title?.ko || ''} ${p.title?.en || ''} ${p.title?.ja || ''} ${p.desc?.ko || ''} ${p.desc?.en || ''} ${p.desc?.ja || ''} ${loc(p.level)} ${s.tank} ${s.filter} ${s.sub} ${s.co2} ${(loc(p.tips) || []).join(' ')} ${fishNames}`;
+    const plantNames = (p.plants || []).map(x => {
+      const id = Array.isArray(x) ? x[0] : x;
+      const pl = (PLANTS || []).find(o => o.id === id);
+      return pl ? `${pl.name?.ko || ''} ${pl.name?.en || ''} ${pl.name?.ja || ''}` : id;
+    }).join(' ');
+    const hardNames = (p.hard || []).map(x => {
+      const id = Array.isArray(x) ? x[0] : x;
+      const hs = (SJ.HARDSCAPES || []).find(o => o.id === id);
+      return hs ? `${hs.name?.ko || ''} ${hs.name?.en || ''} ${hs.name?.ja || ''}` : id;
+    }).join(' ');
+    const hay = `${p.id} ${grpTxt} ${p.title?.ko || ''} ${p.title?.en || ''} ${p.title?.ja || ''} ${p.desc?.ko || ''} ${p.desc?.en || ''} ${p.desc?.ja || ''} ${loc(p.level)} ${s.tank} ${s.filter} ${s.sub} ${s.co2} ${(loc(p.tips) || []).join(' ')} ${fishNames} ${plantNames} ${hardNames}`;
     return SJ.matchSearch ? SJ.matchSearch(hay, q) : q.split(/\s+/).every(tok => hay.toLowerCase().includes(tok));
   }
   function renderPresetResultsHTML() {
@@ -95,7 +105,7 @@
       <div class="ps-top-row">
         ${(() => { const cur = PRESET_GROUPS.find(g => g.id === SJ.presetGroup) || PRESET_GROUPS[0], n = (id) => SETUP_PRESETS.filter(p => (p.group || 'fish') === id).length, unit = L('개', '', '件');
           return `<div class="ps-groups">
-          <button type="button" class="ps-combo-btn" data-ps-combo aria-haspopup="listbox" aria-expanded="false">${cur.icon} ${loc(cur.name)}<small>${n(cur.id)}${unit}</small><span class="ps-caret">▾</span></button>
+          <button type="button" class="ps-combo-btn" data-ps-combo aria-haspopup="listbox" aria-expanded="false">${q ? `🔍 ${L('전체 검색 중', 'Searching all', '全体検索中')}<small>${totalPresets}${unit}</small>` : `${cur.icon} ${loc(cur.name)}<small>${n(cur.id)}${unit}</small>`}<span class="ps-caret">▾</span></button>
           <div class="ps-combo-list" role="listbox">${PRESET_GROUPS.map(g => `<button type="button" role="option" aria-selected="${g.id === cur.id}" class="ps-combo-opt ${g.id === cur.id ? 'active' : ''}" data-preset-group="${g.id}">${g.icon} ${loc(g.name)}<small>${n(g.id)}${unit}</small></button>`).join('')}</div>
         </div>`; })()}
         <select class="ps-size-sel ${SJ.presetSize && SJ.presetSize !== 'all' ? 'active' : ''}" data-preset-size-sel aria-label="${L('수조 크기 필터', 'Tank size filter', '水槽サイズ絞り込み')}">${sizeOpts.map(([k, lb]) => {
@@ -105,7 +115,7 @@
       </div>
       ${!q && SJ.presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${SJ.presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
       <p class="ps-level-note">${[L('입문 → 고수로 갈수록 수질 적응력·먹이 반응·합사·번식·장비 요구가 까다로워져요.', 'From First to Advanced, water tolerance, feeding, tankmates, breeding and gear get more demanding.', '入門→上級になるほど水質適応・餌・混泳・繁殖・機材の要求が厳しくなります。'), L('물잡이 직후에도 잘 버티고 기본 사료에 빨리 적응하는 강한 어종', 'Tough fish that cope with a just-cycled tank and take ordinary food', '立ち上げ直後でも丈夫で、普通の餌にすぐ慣れる魚'), L('24~26°C 유지와 주기적인 부분 환수만 지키면 건강한 대중 어종', 'Popular fish that thrive with 24–26°C and regular partial water changes', '24〜26°Cと定期的な部分換水で元気に育つ定番魚'), L('약산성 연수 등 수질 조건, 까다로운 식성·영역 다툼을 다뤄야 하는 어종', 'Fish that need specific water, picky feeding or territory management', '弱酸性の軟水など水質条件、難しい食性や縄張りを扱う魚'), L('대형 수조·정교한 여과·RO수·생먹이·자연 번식 유도 등 깊은 노하우가 필요한 어종', 'Big tanks, precise filtration, RO water, live food and breeding know-how', '大型水槽・精密なろ過・RO水・生餌・繁殖誘導など深いノウハウが必要')][SJ.presetLevel]}</p>` : ''}
-      ${!q && SJ.presetGroup === 'native' ? `<div class="ps-legal">⚠️ ${L('멸종위기 야생생물과 포획 금지 기간·구역의 물고기는 잡거나 기를 수 없어요. 기르던 물고기는 하천에 풀어 주지 마세요.', 'Protected species, and fish from closed seasons or protected waters, may not be caught or kept. Never release kept fish into a river.', '絶滅危惧種や、禁漁期・保護区域の魚は捕ったり飼ったりできません。飼っていた魚を川に放さないでください。')} <a href="${/\/(en|ja)\//.test(location.pathname) || state.lang === 'ko' ? '' : state.lang + '/'}article-native.html" target="_blank" rel="noopener" style="color: inherit; font-weight: 700;">${L('토종 민물고기 가이드', 'Native fish guide', '在来魚ガイド')} →</a></div>` : ''}
+      ${!q && SJ.presetGroup === 'native' ? `<div class="ps-legal">⚠️ ${L('멸종위기 야생생물과 포획 금지 기간·구역의 물고기는 잡거나 기를 수 없어요. 기르던 물고기는 하천에 풀어 주지 마세요.', 'Protected species, and fish from closed seasons or protected waters, may not be caught or kept. Never release kept fish into a river.', '絶滅危惧種や、禁漁期・保護区域の魚は捕ったり飼ったりできません。飼っていた魚を川に放さないでください。')} <a href="${state.lang === 'ko' ? '' : state.lang + '/'}article-native.html" target="_blank" rel="noopener" style="color: inherit; font-weight: 700;">${L('토종 민물고기 가이드', 'Native fish guide', '在来魚ガイド')} →</a></div>` : ''}
       ${!q && SJ.presetGroup === 'world' ? `<div class="ps-legal">🌏 ${L('다른 나라의 토종어로 꾸민 세팅이에요. 국내에서 정식으로 분양되는 개체만 들이고, 어떤 물고기도 하천이나 저수지에 풀어 주지 마세요.', 'Setups built from the native fish of other countries. Only buy fish legally sold where you live, and never release any fish into rivers or ponds.', '他の国の在来魚でつくったセットです。国内で正式に販売されている個体だけを迎え、どの魚も川や池に放さないでください。')}</div>` : ''}
       ${!q && SJ.presetGroup === 'biotope' ? `<div class="ps-legal">🌍 ${L('한 지역의 자연 서식지를 본뜬 세팅이에요. 그 지역의 물고기·수초·바닥 재료만 골라 물색과 물살까지 맞췄어요.', 'Each setup copies one natural habitat: only fish, plants and floor materials from that region, with matching water colour and current.', '一つの地域の自然の生息地を再現したセットです。その地域の魚・水草・底の素材だけを選び、水の色や流れも合わせました。')}</div>` : ''}
       ${!q && SJ.presetGroup === 'turtle' ? `<div class="ps-legal">⚠️ ${L('붉은귀거북·노랑배거북 등 붉은귀거북속 전종, 리버쿠터, 중국줄무늬목거북, 플로리다붉은배거북, 늑대거북·악어거북은 생태계교란 생물이라 새로 사거나 팔 수 없어요. 어떤 거북도 자연에 풀어 주면 안 돼요.', 'Rules differ by country. In the EU, pond sliders (Trachemys scripta, including red-eared sliders) are a listed invasive species, with restrictions on sale, keeping, breeding and release, and other places restrict sliders or snapping turtles too. Check your local rules before getting a turtle, and never release any turtle.', '日本ではアカミミガメは条件付特定外来生物です。今飼っている個体は飼い続けられますが、販売・購入・輸入・野外への放出は禁止されています。カミツキガメは特定外来生物で、飼育は原則として禁止です。どのカメも野外に放さないでください。')}</div>` : ''}

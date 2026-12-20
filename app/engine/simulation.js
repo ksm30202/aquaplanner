@@ -30,10 +30,11 @@
       const st = Math.min(1, left);
       const prevDay = Math.floor(state.simDay || 1);
       simStepHours(st, batch);
-      if (Math.floor(state.simDay || 1) !== prevDay) calculateEcosystem();
+      if (Math.floor(state.simDay || 1) !== prevDay) { calculateEcosystem(); recordChemPoint(true); }
       left -= st;
     }
     calculateEcosystem();
+    recordChemPoint(true);
   }
   function realTimeTick() {
     const now = Date.now();
@@ -351,12 +352,23 @@
   }
 
   function feedFish() {
+    const hasAnimals = Object.values(state.stockCounts || {}).some(n => Number(n) > 0);
+    if (!hasAnimals) {
+      showToast(L('🐟 생물이 없어 먹이를 주면 수질만 나빠져요 (물고기 없는 물잡이는 ⏱️ 시간 → 암모니아 투입 이용)', '🐟 No livestock to eat food — leftover pellets will spike ammonia (use ⏱️ Time → Dose NH₃ for fishless cycling)', '🐟 生体がいないため餌は水質悪化の原因になります（魚なし立ち上げは⏱️時間→アンモニア添加を利用）'), 'warn');
+      return;
+    }
+    if ((state.pellets || []).length >= 30) {
+      showToast(L('⚠️ 바닥에 남은 먹이가 많아요! 과다 급여는 암모니아 급증·이끼 원인이 돼요', '⚠️ Lots of uneaten food left! Overfeeding spikes ammonia and algae', '⚠️ 食べ残しが多いです！与えすぎはアンモニア急増やコケの原因になります'), 'warn');
+      return;
+    }
     addPellets();
     addLog(t('toastFed'), 'toastFed');
     showToast(t('toastFed'));
   }
   function addPellets() {
-    for (let i = 0; i < 10; i++) {
+    const room = Math.max(0, 30 - (state.pellets || []).length);
+    const n = Math.min(10, room);
+    for (let i = 0; i < n; i++) {
       state.pellets.push({
         nx: 0.25 + Math.random() * 0.5,
         ny: surfNy() + 0.06 + Math.random() * 0.05,

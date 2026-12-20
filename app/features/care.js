@@ -24,7 +24,12 @@
     try { const o = JSON.parse(localStorage.getItem(careStorageKey(slotId)) || 'null'); if (o && Array.isArray(o.log)) return { log: o.log.filter(e => e && typeof e.d === 'string' && typeof e.k === 'string').slice(0, 200), every: (o.every && typeof o.every === 'object') ? o.every : {} }; } catch (_) {}
     return { log: [], every: {} };
   }
-  function careSave(c, slotId = _careSlotId) { try { localStorage.setItem(careStorageKey(slotId), JSON.stringify(c)); } catch (_) {} }
+  function careSave(c, slotId = _careSlotId) {
+    try { localStorage.setItem(careStorageKey(slotId), JSON.stringify(c)); return true; } catch (_) {
+      showToast?.(L('⚠️ 브라우저 저장 공간이 가득 차서 저장하지 못했어요. [내 어항 슬롯]에서 탐어 사진을 정리하거나 JSON 백업을 이용해 주세요', '⚠️ Browser storage is full — could not save. Clear field photos in Tank Slots or export a JSON backup.', '⚠️ 保存容量がいっぱいで保存できませんでした。水槽スロットで写真を整理するかJSONバックアップをご利用ください'), 'warn');
+      return false;
+    }
+  }
   const careToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const careDays = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 86400000);
   function careAddDays(ymd, days) {
@@ -192,7 +197,6 @@
     const sum = ovBadge || (st.some(([, x]) => x.last) ? st.filter(([, x]) => x.last).slice(0, 2).map(([t, x]) => `<span class="care-chip ${x.tone}">${t.icon} ${x.chip}</span>`).join('') : L('환수·청소·수질 기록하고 다음 할 날 알림받기', 'log water changes & tests, see what is due', '水換え・掃除・水質を記録して予定を確認'));
     const kindName = { wc: L('💧 환수', '💧 Water change', '💧 水換え'), filter: L('🧰 여과기 청소', '🧰 Filter cleaning', '🧰 フィルター掃除'), fert: L('🧪 액비 투여', '🧪 Liquid fert', '🧪 液肥投与'), trim: L('✂️ 수초 트리밍', '✂️ Trimming', '✂️ トリミング'), note: '📝' };
     const fmtEntry = (e) => {
-      if (e.k !== 'note') return kindName[e.k] || esc(e.k);
       const nums = [];
       if (Number.isFinite(e.nh3)) nums.push(`NH₃ ${e.nh3}`);
       if (Number.isFinite(e.no2)) nums.push(`NO₂ ${e.no2}`);
@@ -200,8 +204,10 @@
       if (Number.isFinite(e.no3)) nums.push(`NO₃ ${e.no3}`);
       if (Number.isFinite(e.tds)) nums.push(`TDS ${e.tds}`);
       if (Number.isFinite(e.temp)) nums.push(`${e.temp}°C`);
-      const parts = [nums.length ? `🧪 ${nums.join(' · ')}` : '', e.v ? esc(e.v) : ''].filter(Boolean);
-      return parts.length ? parts.join(' — ') : '📝';
+      const head = e.k !== 'note' ? (kindName[e.k] || esc(e.k)) : '';
+      const detail = [nums.length ? `🧪 ${nums.join(' · ')}` : '', e.v ? esc(e.v) : ''].filter(Boolean).join(' — ');
+      if (head && detail) return `${head} · ${detail}`;
+      return head || detail || '📝';
     };
     const shown = el.dataset.all === '1' ? c.log : c.log.slice(0, 6);
     const sparks = buildCareSparklines(c.log);
@@ -256,14 +262,21 @@
       c.log.unshift(entry);
       c.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
       c.log.length = Math.min(c.log.length, 200);
-      careSave(c);
-      renderCare();
+      const saved = careSave(c);
+      if (saved) renderCare();
+      return saved;
+    };
+    SJ.careQuickLog = (kind, note) => {
+      const k = ['note', 'wc', 'filter', 'fert', 'trim'].includes(kind) ? kind : 'wc';
+      const entry = { d: careToday(), k };
+      if (note) entry.v = String(note).replace(/[<>]/g, '').slice(0, 80);
+      return add(entry);
     };
     el.addEventListener('click', (e) => {
       const sw = e.target.closest('[data-care-slot]');
       if (sw) { setCareSlot(sw.dataset.careSlot); return; }
       const done = e.target.closest('[data-care-done]'), del = e.target.closest('[data-care-del]');
-      if (done) { const k = done.dataset.careDone, c = careLoad(); if (c.log.some(x => x.k === k && x.d === careToday())) { showToast(L('오늘은 이미 기록했어요', 'Already logged today', '今日はすでに記録済みです')); return; } add({ d: careToday(), k }); window.sjTrack?.('care_log', { kind: k }); showToast(L('✅ 기록했어요', '✅ Logged', '✅ 記録しました'), 'ok'); }
+      if (done) { const k = done.dataset.careDone, c = careLoad(); if (c.log.some(x => x.k === k && x.d === careToday())) { showToast(L('오늘은 이미 기록했어요', 'Already logged today', '今日はすでに記録済みです')); return; } if (add({ d: careToday(), k })) { window.sjTrack?.('care_log', { kind: k }); showToast(L('✅ 기록했어요', '✅ Logged', '✅ 記録しました'), 'ok'); } }
       else if (del) {
         const idx = Number(del.dataset.careDel), slotSnap = _careSlotId, c = careLoad(slotSnap);
         const removed = c.log[idx];
@@ -327,9 +340,10 @@
       if (temp !== undefined) entry.temp = temp;
       if (nh3 !== undefined) entry.nh3 = nh3;
       if (no2 !== undefined) entry.no2 = no2;
-      add(entry);
-      window.sjTrack?.('care_log', { kind });
-      showToast(kind === 'note' ? L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました') : L(`✅ ${dStr.slice(5).replace('-', '/')} 관리 기록을 저장했어요`, `✅ Logged for ${dStr}`, `✅ ${dStr.slice(5).replace('-', '/')}の記録を保存しました`), 'ok');
+      if (add(entry)) {
+        window.sjTrack?.('care_log', { kind });
+        showToast(kind === 'note' ? L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました') : L(`✅ ${dStr.slice(5).replace('-', '/')} 관리 기록을 저장했어요`, `✅ Logged for ${dStr}`, `✅ ${dStr.slice(5).replace('-', '/')}の記録を保存しました`), 'ok');
+      }
     });
     renderCare();
   }

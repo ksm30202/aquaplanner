@@ -19,8 +19,12 @@
     return { activeId: null, slots: [] };
   }
   function slotsSave(store) {
-    try { localStorage.setItem(SLOTS_KEY, JSON.stringify(store)); } catch (_) {}
+    let ok = false;
+    try { localStorage.setItem(SLOTS_KEY, JSON.stringify(store)); ok = true; } catch (_) {
+      showToast?.(L('⚠️ 브라우저 저장 공간이 가득 차서 슬롯을 저장하지 못했어요. 아래 [사진만 정리]로 용량을 확보하거나 JSON 백업을 저장해 주세요', '⚠️ Browser storage is full — could not save slot. Clear field photos below or export a JSON backup.', '⚠️ 保存容量がいっぱいで保存できませんでした。写真整理かJSONバックアップをご利用ください'), 'warn');
+    }
     updateSlotsButton();
+    return ok;
   }
   function slotSummary(data) {
     const preset = TANK_PRESETS.find(t => t.id === data.tankPresetId);
@@ -71,13 +75,14 @@
     const now = new Date().toISOString();
     if (slotId) {
       const hit = store.slots.find(s => s.id === slotId);
-      if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; if (activate) store.activeId = hit.id; slotsSave(store); if (activate) SJ.setCareSlot?.(hit.id); else SJ.renderCare?.(); return hit; }
+      if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; if (activate) store.activeId = hit.id; if (!slotsSave(store)) { saveToSlot._lastErr = 'quota'; return null; } saveToSlot._lastErr = null; if (activate) SJ.setCareSlot?.(hit.id); else SJ.renderCare?.(); return hit; }
     }
-    if (store.slots.length >= MAX_SLOTS) return null;
+    if (store.slots.length >= MAX_SLOTS) { saveToSlot._lastErr = 'full'; return null; }
     const item = { id: 'sl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: cleanName, savedAt: now, data: snap };
     store.slots.unshift(item);
     if (activate) store.activeId = item.id;
-    slotsSave(store);
+    if (!slotsSave(store)) { saveToSlot._lastErr = 'quota'; return null; }
+    saveToSlot._lastErr = null;
     if (activate) SJ.setCareSlot?.(item.id);
     else SJ.renderCare?.();
     return item;
@@ -265,13 +270,15 @@
     };
   }
   function clearTameoPhotos() {
-    if (typeof SJ.tameoLoad !== 'function' || typeof SJ.tameoSave !== 'function') return { count: 0, freedKb: 0 };
+    if (typeof SJ.tameoLoad !== 'function' || typeof SJ.tameoSave !== 'function') return { count: 0, freedKb: 0, restore: null };
     const td = SJ.tameoLoad();
     let count = 0, freedBytes = 0;
-    td.trips = (td.trips || []).map(tr => {
+    const backup = [];
+    td.trips = (td.trips || []).map((tr, idx) => {
       if (tr && tr.photo) {
         count++;
         freedBytes += tr.photo.length * 2;
+        backup.push({ idx, date: tr.date, place: tr.place, photo: tr.photo });
         const copy = { ...tr };
         delete copy.photo;
         return copy;
@@ -279,7 +286,15 @@
       return tr;
     });
     if (count > 0) SJ.tameoSave(td);
-    return { count, freedKb: Math.round(freedBytes / 1024) };
+    const restore = count > 0 ? () => {
+      const cur = SJ.tameoLoad();
+      backup.forEach(b => {
+        const target = (cur.trips || [])[b.idx];
+        if (target && target.date === b.date && target.place === b.place) target.photo = b.photo;
+      });
+      return SJ.tameoSave(cur);
+    } : null;
+    return { count, freedKb: Math.round(freedBytes / 1024), restore };
   }
   function renderSlotsModal() {
     const body = document.getElementById('slotsBody'); if (!body) return;
@@ -395,7 +410,11 @@
       if (act === 'prune-photos') {
         const res = clearTameoPhotos();
         renderSlotsModal();
-        if (res.count) showToast(L(`🧹 탐어 사진 ${res.count}장(${res.freedKb} KB)을 정리했어요 · 출조 기록과 도감은 그대로 유지돼요`, `🧹 Cleared ${res.count} field photo(s) (${res.freedKb} KB) · trip logs & dex preserved`, `🧹 採集写真${res.count}枚(${res.freedKb} KB)を整理しました・記録と図鑑は保持されます`), 'ok');
+        SJ.renderFind?.();
+        if (res.count) showToast(L(`🧹 탐어 사진 ${res.count}장(${res.freedKb} KB)을 정리했어요 · 출조 기록과 도감은 그대로 유지돼요`, `🧹 Cleared ${res.count} field photo(s) (${res.freedKb} KB) · trip logs & dex preserved`, `🧹 採集写真${res.count}枚(${res.freedKb} KB)を整理しました・記録と図鑑は保持されます`), 'ok', res.restore ? {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => { if (res.restore()) { renderSlotsModal(); SJ.renderFind?.(); showToast(L('↩ 탐어 사진을 복구했어요', '↩ Field photos restored', '↩ 採集写真を復元しました'), 'ok'); } }
+        } : null);
         return;
       }
       if (act === 'cmp-close') { _slotCompareId = null; renderSlotsModal(); return; }
@@ -418,7 +437,7 @@
         if (switchToSlot(id)) { m.classList.remove('open'); showToast(L('↩ 저장된 슬롯 상태로 되돌렸어요', '↩ Reverted to saved slot', '↩ 保存済みスロットに戻しました'), 'ok'); }
       } else if (act === 'overwrite') {
         const hit = slotsLoad().slots.find(s => s.id === id);
-        if (hit) { saveToSlot(hit.name, id); renderSlotsModal(); showToast(L('💾 현재 슬롯에 저장했어요', '💾 Active slot updated', '💾 現在のスロットを更新しました'), 'ok'); }
+        if (hit && saveToSlot(hit.name, id)) { renderSlotsModal(); showToast(L('💾 현재 슬롯에 저장했어요', '💾 Active slot updated', '💾 現在のスロットを更新しました'), 'ok'); }
       } else if (act === 'dup') {
         if (duplicateSlot(id)) { renderSlotsModal(); showToast(L('⧉ 슬롯을 복제했어요', '⧉ Slot duplicated', '⧉ スロットを複製しました'), 'ok'); }
       } else if (act === 'del') {
@@ -469,7 +488,7 @@
       const nm = document.getElementById('inpSlotName')?.value || '';
       const created = saveToSlot(nm);
       if (created) { renderSlotsModal(); showToast(L(`🐠 "${created.name}" 슬롯에 저장했어요`, `🐠 Saved to "${created.name}"`, `🐠 「${created.name}」に保存しました`), 'ok'); }
-      else showToast(L('슬롯은 최대 6개까지 저장할 수 있어요', 'Up to 6 slots allowed', 'スロットは最大6つまでです'), 'warn');
+      else if (saveToSlot._lastErr !== 'quota') showToast(L('슬롯은 최대 6개까지 저장할 수 있어요', 'Up to 6 slots allowed', 'スロットは最大6つまでです'), 'warn');
     });
     updateSlotsButton();
   }

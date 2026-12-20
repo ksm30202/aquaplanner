@@ -198,6 +198,7 @@
       ja: '🧪 シミュレーターで混泳チェック →'
     })[lg] || '🧪 Try in simulator →';
     var ALGAE_RE = /^(tr_otocinclus|tr_ancistrus|tr_clown_pleco|tr_hillstream|tr_sae|sh_amano|sh_cherry|sh_yellow|sh_blue_velvet|sh_crs|sh_blue_bolt|sh_kr_shrimp|sh_nerite|sh_horn_snail|sh_apple_snail|sh_ramshorn|sh_kr_snail|sh_kr_mud_snail)$/;
+    var EPIPHYTE_RE = /^(pl_anubias|pl_anubias_barteri|pl_buce|pl_javafern|pl_javafern_windelov|pl_moss|pl_christmas_moss|pl_riccia|pl_anubias_petite|pl_pellia|pl_fissidens|pl_flame_moss|pl_hygro_pinnatifida|pl_bolbitis|pl_javafern_narrow|pl_javafern_trident|pl_buce_red|pl_anubias_coffeefolia|pl_weeping_moss|pl_subwassertang)$/;
 
     listEl.querySelectorAll('.g').forEach(function (c) {
       var dq = c.dataset.q || '';
@@ -239,10 +240,10 @@
         return ALGAE_RE.test(c.id || '');
       }
       if (active === 'noco2') {
-        return cat === 'plant' && /불필요|Not needed|不要/.test(txt) && !/필수|Required|必須/.test(txt);
+        return cat === 'plant' && /불필요|Optional|Not needed|不要/i.test(txt) && !/필수|Required|必須/i.test(txt);
       }
       if (active === 'epiphyte') {
-        return cat === 'plant' && /활착|epiphyte|attach|活着/i.test(txt);
+        return cat === 'plant' && (EPIPHYTE_RE.test(c.id || '') || /활착|epiphyte|attach|活着/i.test(txt));
       }
       return true;
     };
@@ -266,6 +267,18 @@
       var b = e.target.closest('[data-gcond]'); if (!b) return;
       active = (active === b.dataset.gcond) ? '' : b.dataset.gcond;
       row.querySelectorAll('[data-gcond]').forEach(function (x) { x.classList.toggle('on', x.dataset.gcond === active); });
+      if (active) {
+        var curTab = document.querySelector('.gt.on');
+        var curCat = curTab ? (curTab.dataset.cat || 'all') : 'all';
+        var isPlantCond = active === 'noco2' || active === 'epiphyte';
+        if (isPlantCond && curCat !== 'all' && curCat !== 'plant') {
+          var pt = document.querySelector('.gt[data-cat="plant"]');
+          if (pt) { pt.click(); return; }
+        } else if (!isPlantCond && (curCat === 'plant' || curCat === 'hardscape')) {
+          var at = document.querySelector('.gt[data-cat="all"]');
+          if (at) { at.click(); return; }
+        }
+      }
       if (typeof window.__guideRefresh === 'function') window.__guideRefresh();
     });
   })();

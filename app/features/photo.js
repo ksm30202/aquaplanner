@@ -1495,7 +1495,7 @@
           const dx = src.every(x => x.nx + 0.06 <= 0.96) ? 0.06 : -0.06;
           src.forEach(x => {
             const isH = state.hardscapeItems.includes(x);
-            const copy = { ...x, uid: uid(isH ? 'hs' : 'pl'), nx: Math.max(0.03, Math.min(0.97, Number((x.nx + dx).toFixed(4)))) };
+            const copy = { ...x, uid: nextUid(isH ? 'hs' : 'pl'), nx: Math.max(0.03, Math.min(0.97, Number((x.nx + dx).toFixed(4)))) };
             if (isH) state.hardscapeItems.push(copy);
             else { state.plantItems.push(copy); state.plantCounts[copy.id] = (state.plantCounts[copy.id] || 0) + 1; }
             newUids.push(copy.uid);
@@ -1508,10 +1508,15 @@
       } else if (mact === 'mfront' || mact === 'mback') {
         const G = new Set(state.groupUids);
         const all = [...state.hardscapeItems, ...state.plantItems];
-        const zs = all.map(x => typeof x.z === 'number' ? x.z : 0);
-        const baseZ = mact === 'mfront' ? Math.max(0, ...zs) + 1 : Math.min(0, ...zs) - 1;
+        const seq = Array.isArray(state._drawSeq) && state._drawSeq.length ? state._drawSeq : [];
+        const seqKeys = seq.map(e => e.key).filter(Number.isFinite);
+        const curZs = all.map(x => typeof x.z === 'number' ? x.z : null).filter(v => v !== null);
+        const maxKey = Math.max(3000, ...seqKeys, ...curZs);
+        const minKey = Math.min(1000, ...seqKeys, ...curZs);
+        const baseZ = mact === 'mfront' ? maxKey + 1 : minKey - 1;
         historyCheckpoint();
-        all.forEach((x, idx) => { if (G.has(x.uid)) x.z = baseZ + (mact === 'mfront' ? idx * 0.01 : -idx * 0.01); });
+        let ord = 0;
+        all.forEach((x) => { if (G.has(x.uid)) { x.z = baseZ + (mact === 'mfront' ? ord * 0.01 : -ord * 0.01); ord++; } });
         SJ.recalcAndRenderAll(true); historyCheckpoint();
         showToast(mact === 'mfront' ? L(`⤒ ${G.size}개를 맨 앞으로 보냈어요`, `⤒ Brought ${G.size} to front`, `⤒ ${G.size}個を最前面へ`) : L(`⤓ ${G.size}개를 맨 뒤로 보냈어요`, `⤓ Sent ${G.size} to back`, `⤓ ${G.size}個を最背面へ`), 'ok');
       } else if (mact === 'mdel') {
@@ -1577,18 +1582,22 @@
     const kind = placedKind(it);
     const sizeBtn = e.target.closest('[data-sel-size]');
     if (sizeBtn) {
+      historyCheckpoint();
       it.size = sizeBtn.dataset.selSize;
       const fit = checkItemFit(kind, it.id, it.size);
       SJ.recalcAndRenderAll(true);
+      historyCheckpoint();
       const bad = fit.reasons.find(r => r.level === 'bad');
       showToast(bad ? `⛔ ${bad.text}` : L(`📏 크기 ${it.size} · ${fit.cm.w}×${fit.cm.h}cm`, `📏 Size ${it.size} · ${fit.cm.w}×${fit.cm.h}cm`, `📏 サイズ ${it.size} · ${fit.cm.w}×${fit.cm.h}cm`));
       return;
     }
     const act = e.target.closest('[data-sel-act]')?.dataset.selAct;
     if (act === 'rotl' || act === 'rotr' || act === 'rot0') {
+      historyCheckpoint();
       if (act === 'rot0') {
         it.rot = 0;
         renderSelectionBar();
+        historyCheckpoint();
         showToast(L('↺ 회전 0°로 맞췄어요', '↺ Rotation reset to 0°', '↺ 回転を0°に戻しました'));
         return;
       }
@@ -1596,6 +1605,7 @@
       d = Math.round(d / 15) * 15;
       it.rot = normDeg(d);
       renderSelectionBar();
+      historyCheckpoint();
       showToast(L(`↻ 회전 ${it.rot}°`, `↻ Rotation ${it.rot}°`, `↻ 回転 ${it.rot}°`));
       return;
     }
@@ -1636,8 +1646,11 @@
       return;
     }
     if (act === 'flip') {
+      historyCheckpoint();
       it.flip = !it.flip;
       renderSelectionBar();
+      historyCheckpoint();
+      showToast(L('⇋ 좌우 반전했어요', '⇋ Flipped horizontally', '⇋ 左右反転しました'));
       return;
     }
     if (act === 'trim') {
@@ -1684,6 +1697,11 @@
 
 
   function duplicateSelectedItem() {
+    if (state._multi && (state.groupUids || []).length) {
+      const fakeBtn = { dataset: { selAct: 'mdup' }, closest: (sel) => sel === '[data-sel-act]' ? fakeBtn : null };
+      handleSelectionBarClick({ target: fakeBtn });
+      return state.groupUids;
+    }
     const it = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
     if (!it) return null;
     return duplicatePlaced(it, placedKind(it));

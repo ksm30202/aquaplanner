@@ -236,10 +236,15 @@
   }
   function openImportModal(o) {
     const m = document.getElementById('shareModal');
+    const hasOwn = typeof SJ.isTankEmpty === 'function' ? !SJ.isTankEmpty() : true;
+    const canBackup = hasOwn && typeof SJ.saveToSlot === 'function' && (typeof SJ.slotsLoad !== 'function' || SJ.slotsLoad().slots.length < 6);
     document.getElementById('txtShareTitle').textContent = L('🔗 공유받은 어항 세팅', '🔗 Shared aquarium setup', '🔗 共有された水槽設定');
     document.getElementById('shareBody').innerHTML = `<div class="share-sum">${shareSummary(o)}</div>
-      <p class="share-note">${L('지금 화면의 세팅은 이 세팅으로 바뀌어요. 저장해 둔 세팅은 💾 저장을 누르기 전까지 그대로 남아 있어요.', 'Your current tank on screen will be replaced. Anything you saved stays saved until you press 💾 Save.', '今の画面の設定はこの設定に置き換わります。保存済みの設定は💾保存を押すまでそのまま残ります。')}</p>`;
+      <p class="share-note">${hasOwn
+        ? L('지금 화면의 어항이 이 세팅으로 바뀌며 자동 저장도 덮어써져요. 내 어항을 안전하게 남겨 두려면 "슬롯 백업 후 열기"를 눌러 주세요.', 'This will replace your current tank on screen and overwrite auto-save. Tap "Backup to slot & open" to keep your current tank safe.', '今の水槽はこの設定に置き換わり、自動保存も上書きされます。今の水槽を残すには「スロットに退避して開く」を押してください。')
+        : L('공유받은 세팅으로 어항을 바로 열어요.', 'Open this shared aquarium setup right away.', '共有された設定ですぐに水槽を開きます。')}</p>`;
     document.getElementById('shareActions').innerHTML = `<button type="button" class="btn btn-sm" data-share-act="close">${L('내 세팅 유지', 'Keep mine', '自分の設定のまま')}</button>
+      ${canBackup ? `<button type="button" class="btn btn-sm" data-share-act="import-backup">💾 ${L('슬롯 백업 후 열기', 'Backup to slot & open', 'スロットに退避して開く')}</button>` : ''}
       <button type="button" class="btn btn-teal btn-sm" data-share-act="import">${L('이 세팅 열기', 'Open this setup', 'この設定を開く')}</button>`;
     m.dataset.mode = 'in'; m._payload = o;
     m.classList.add('open');
@@ -569,6 +574,7 @@
   let _hideOwned = false;
   function renderListModalBody() {
     const m = document.getElementById('listModal'), G = buyListGroups(), esc = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const prevScroll = m?.querySelector?.('.buy-list')?.scrollTop || 0;
     const owned = buyOwnedLoad();
     const budget = buyBudgetRange(G, owned);
     const hasAff = G.some(g => g.rows.some(r => buyIsAffiliate(g.k, r)));
@@ -603,6 +609,8 @@
       <button type="button" class="btn btn-sm" data-share-open="1">🔗 ${L('공유', 'Share', '共有')}</button>
       ${checked ? `<button type="button" class="btn btn-sm" data-list-act="copy-all">📋 ${L('전체 복사', 'Copy all', 'すべてコピー')}</button>` : ''}
       <button type="button" class="btn btn-teal btn-sm" data-list-act="copy">📋 ${checked ? L(`남은 목록 복사 (${left})`, `Copy remaining (${left})`, `残りだけコピー (${left})`) : L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
+    const bl = m?.querySelector?.('.buy-list');
+    if (bl && prevScroll > 0) bl.scrollTop = prevScroll;
     const fmt = (onlyUnchecked) => G.map(g => {
       const rs = onlyUnchecked ? g.rows.filter(r => !owned.has(buyRowKey(g.k, r))) : g.rows;
       return rs.length ? `[${g.title}]\n${rs.map(r => `- ${r.name}${r.qty ? ' ' + r.qty : ''}`).join('\n')}` : '';
@@ -680,7 +688,19 @@
       if (act) window.sjTrack?.('share', { method: act });
       if (!act) return;
       if (act === 'close') m.classList.remove('open');
-      else if (act === 'import') { applySharePayload(m._payload); m.classList.remove('open'); historyCheckpoint(); showToast(L('🔗 공유받은 세팅을 열었어요 · ↶로 되돌릴 수 있어요', '🔗 Opened the shared setup · ↶ to undo', '🔗 共有された設定を開きました · ↶で戻せます'), 'ok'); }
+      else if (act === 'import' || act === 'import-backup') {
+        let backed = false;
+        if (act === 'import-backup' && typeof SJ.saveToSlot === 'function') {
+          backed = !!SJ.saveToSlot('', null, { activate: false });
+        }
+        SJ.detachActiveSlot?.();
+        applySharePayload(m._payload);
+        m.classList.remove('open');
+        historyCheckpoint();
+        showToast(backed
+          ? L('💾 기존 어항을 슬롯에 백업하고 공유 세팅을 열었어요!', '💾 Backed up your tank to a slot and opened the shared setup!', '💾 元の水槽をスロットに退避して共有設定を開きました！')
+          : L('🔗 공유받은 세팅을 열었어요 · ↶로 되돌릴 수 있어요', '🔗 Opened the shared setup · ↶ to undo', '🔗 共有された設定を開きました · ↶で戻せます'), 'ok');
+      }
       else if (act === 'native') { try { await navigator.share({ title: L('수조다 어항 세팅', 'Sujoda aquarium setup', 'スジョダの水槽設定'), text: L('내 어항 세팅을 수조다에서 확인해 보세요', 'Have a look at my aquarium setup on Sujoda', 'スジョダで私の水槽設定を見てみてください'), url: m._url }); } catch (_) {} }
       else if (act === 'image') {
         // a phone hands the picture to its share sheet (save to photos, send to an app); elsewhere it is downloaded
