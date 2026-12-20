@@ -75,6 +75,10 @@
     state._evCounts = cur;
   }
   const evSnap = () => { state._evCounts = Object.fromEntries(Object.entries(state.stockCounts).filter(([, n]) => n > 0)); };
+  const jaYoung = (id) => {
+    const sh = SPECIES.find(s => s.id === id)?.shape;
+    return sh === 'shrimp' || sh === 'crayfish' ? '稚エビ' : (sh === 'snail' ? '稚貝' : '稚魚');
+  };
   function eventText(e) {
     const sn = (id) => { const x = SPECIES.find(s => s.id === id); return x ? loc(x.name).split(' (')[0].split('（')[0] : id; };
     const pn = (id) => { const x = PLANTS.find(s => s.id === id); return x ? loc(x.name).split(' (')[0].split('（')[0] : id; };
@@ -83,7 +87,7 @@
       case 'setup': return L('🏁 어항 세팅', '🏁 Tank set up', '🏁 水槽をセット');
       case 'add': return L(`➕ ${sn(e.id)} ${n}마리 들임`, `➕ Added ${n} ${sn(e.id)}`, `➕ ${sn(e.id)} ${n}匹を導入`);
       case 'remove': return L(`➖ ${sn(e.id)} ${n}마리 뺌`, `➖ Took out ${n} ${sn(e.id)}`, `➖ ${sn(e.id)} ${n}匹を外す`);
-      case 'birth': return L(`🐣 ${sn(e.id)} 새끼 ${n}마리 태어남`, `🐣 ${n} baby ${sn(e.id)} born`, `🐣 ${sn(e.id)}の稚魚 ${n}匹誕生`);
+      case 'birth': return L(`🐣 ${sn(e.id)} 새끼 ${n}마리 태어남`, `🐣 ${n} baby ${sn(e.id)} born`, `🐣 ${sn(e.id)}の${jaYoung(e.id)} ${n}匹誕生`);
       case 'death': return L(`🪦 ${sn(e.id)} ${n}마리 죽음${e.t ? ` (${sickName(e.t)})` : ''}`, `🪦 ${n} ${sn(e.id)} died${e.t ? ` (${sickName(e.t)})` : ''}`, `🪦 ${sn(e.id)} ${n}匹死亡${e.t ? `（${sickName(e.t)}）` : ''}`);
       case 'sick': return L(`🤒 ${sn(e.id)} ${n}마리 ${sickName(e.t)}`, `🤒 ${n} ${sn(e.id)}: ${sickName(e.t)}`, `🤒 ${sn(e.id)} ${n}匹 ${sickName(e.t)}`);
       case 'cured': return L(`💚 ${sn(e.id)} ${n}마리 회복`, `💚 ${n} ${sn(e.id)} recovered`, `💚 ${sn(e.id)} ${n}匹回復`);
@@ -513,7 +517,7 @@
     if (EGG_KILLI.has(id)) return { mode: 'scatter', period: 10, brood: [8, 20], surv: 0.08, cap: 40, eatsOwn: true, plantEggs: true };
     if (sh === 'shrimp') {
       if (id === 'sh_kr_palaemon') return { mode: 'larvae', period: 40, brood: [15, 40], surv: 0.03, cap: 30 };
-      return { mode: 'shrimp', period: 32, brood: [10, 25], surv: 0.55, cap: 80, soft: ['sh_crs', 'sh_blue_bolt', 'sh_orange_sunkist'].includes(id) };
+      return { mode: 'shrimp', period: 32, brood: [10, 25], surv: 0.55, cap: 80, soft: ['sh_crs', 'sh_blue_bolt'].includes(id) };
     }
     if (sh === 'snail') return id === 'sh_apple_snail' ? { mode: 'eggs_above', period: 30, brood: [30, 80], surv: 0.06, cap: 15 } : { mode: 'live', period: 30, brood: [2, 8], surv: 0.7, cap: 40 };
     if (sh === 'crayfish') return { mode: 'berried', period: 45, brood: [15, 40], surv: 0.15, cap: 12, eatsOwn: true };
@@ -636,7 +640,7 @@
     if (!B.length) return '';
     const m = {}; B.forEach(b => { m[b.sid] = (m[b.sid] || 0) + b.n; });
     Object.entries(m).forEach(([id, n]) => addEvent('birth', { id, n })); evSnap();
-    const txt = '🐣 ' + Object.entries(m).map(([sid, n]) => { const sp = SPECIES.find(s => s.id === sid); return L(`${loc(sp?.name).split(' (')[0]} 새끼 ${n}마리`, `${n} baby ${loc(sp?.name).split(' (')[0]}`, `${loc(sp?.name).split('（')[0]}の稚魚 ${n}匹`); }).join(', ') + L('가 태어났어요', ' born', 'が生まれました');
+    const txt = '🐣 ' + Object.entries(m).map(([sid, n]) => { const sp = SPECIES.find(s => s.id === sid); return L(`${loc(sp?.name).split(' (')[0]} 새끼 ${n}마리`, `${n} baby ${loc(sp?.name).split(' (')[0]}`, `${loc(sp?.name).split('（')[0]}の${jaYoung(sid)} ${n}匹`); }).join(', ') + L('가 태어났어요', ' born', 'が生まれました');
     state.logs.unshift(`[Day ${tankClock().day}] ${txt}`); if (state.logs.length > 40) state.logs.length = 40;
     syncEntitiesWithStock(); calculateEcosystem(); SJ.renderSelectionBar(); SJ.renderHomeStock(true);
     if (!asText) showToast(txt, 'ok');
@@ -984,7 +988,8 @@
       hard,
       caves: hard.filter(x => x.cave),
       bask: hard.filter(x => x.bask),
-      lit: !!state.computed.isLightActuallyOn
+      lit: !!state.computed.isLightActuallyOn,
+      baskLit: !!(state.computed.isBaskLampOn || state.computed.isLightActuallyOn)
     };
   }
 
@@ -1430,7 +1435,7 @@
         if (ent.ny < floor - 0.03) { ent.mode = 'swim'; ent.tx = ent.nx; ent.ty = fAt(ent.tx); break; }
         if (ent.timer <= 0) {
           const r = Math.random();
-          const baskP = (sp.bask || 0) * (env.lit ? 1 : 0);
+          const baskP = (sp.bask || 0) * (env.baskLit ? 1 : 0);
           if (bask.length && r < baskP) {
             const b = bask[Math.floor(Math.random() * bask.length)];
             ent._bSig = bSig;

@@ -34,7 +34,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
   </script>
-  <link rel="stylesheet" href="app/page.css?v=2026.12.02-r322" />
+  <link rel="stylesheet" href="app/page.css?v=2026.12.02-r323" />
   <script defer src="stats.js"></script>
 </head>
 <body>
@@ -2140,9 +2140,9 @@
   var pager = document.getElementById('pager'), info = document.getElementById('gInfo');
   document.getElementById('guideTools').hidden = false;
   var tools = document.getElementById('guideTools');
-  function stick(){ tools.style.top = (document.querySelector('header.site').getBoundingClientRect().height) + 'px'; }
+  function stick(){ var hdr=document.querySelector('header.site'); tools.style.top = (hdr && getComputedStyle(hdr).position==='sticky' ? hdr.getBoundingClientRect().height : 0) + 'px'; }
   stick(); window.addEventListener('resize', stick);
-  function list(){ var qs=q.replace(/\s+/g,''); return cards.filter(function(c){ return (cat==='all'||c.dataset.cat===cat) && (!q||c.dataset.q.indexOf(q)>=0||(qs&&c.dataset.q.replace(/\s+/g,'').indexOf(qs)>=0)||c.textContent.toLowerCase().indexOf(q)>=0) && (!window.__guideCond||window.__guideCond(c)); }); }
+  function list(){ var qs=q.replace(/\s+/g,''); return cards.filter(function(c){ var txt = c.dataset.stxt || c.textContent.toLowerCase(); return (cat==='all'||c.dataset.cat===cat) && (!q||c.dataset.q.indexOf(q)>=0||(qs&&c.dataset.q.replace(/\s+/g,'').indexOf(qs)>=0)||txt.indexOf(q)>=0) && (!window.__guideCond||window.__guideCond(c)); }); }
   window.__guideRefresh = function(){ page=1; render(false); };
   function render(scroll, keepHash){
     var L = list(), pages = Math.max(1, Math.ceil(L.length/PER)); if(page>pages) page=pages;
@@ -2165,7 +2165,7 @@
   var h = location.hash.slice(1);
   if (h && document.getElementById(h) && document.getElementById(h).classList.contains('g')) {
     var idx = cards.indexOf(document.getElementById(h)); page = Math.floor(idx/PER)+1; render(false, true);
-    var el=document.getElementById(h); setTimeout(function(){ scrollTo({top: el.getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - document.querySelector('header.site').getBoundingClientRect().height - 8}); el.style.outline='2px solid #22d3ee'; }, 50);
+    var el=document.getElementById(h); setTimeout(function(){ if(window.__guideDeepLinked) return; var hdr=document.querySelector('header.site'); var hh=hdr&&getComputedStyle(hdr).position==='sticky'?hdr.getBoundingClientRect().height:0; scrollTo({top: Math.max(0, el.getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - hh - 8)}); el.style.outline='2px solid #22d3ee'; }, 60);
   } else {
     h.split('&').forEach(function(kv){ var a=kv.split('='); if(a[0]==='cat'&&document.querySelector('.gt[data-cat="'+a[1]+'"]')){cat=a[1];} if(a[0]==='p') page=+a[1]||1; });
     document.querySelectorAll('.gt').forEach(function(x){x.classList.toggle('on', x.dataset.cat===cat);});
@@ -2175,6 +2175,6 @@
 </script>
 </main>
 <footer class="site"><b>수조다</b> — 어항 시뮬레이터 · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="index.html">시뮬레이터</a><a href="guide.html">생물·수초 도감</a><a href="articles.html">어항 가이드</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a></nav></footer>
-<script defer src="app/page.js?v=2026.12.02-r322"></script>
+<script defer src="app/page.js?v=2026.12.02-r323"></script>
 </body>
 </html>

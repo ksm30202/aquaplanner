@@ -82,10 +82,18 @@
       if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; if (activate) store.activeId = hit.id; if (!slotsSave(store)) { saveToSlot._lastErr = 'quota'; return null; } saveToSlot._lastErr = null; if (activate) SJ.setCareSlot?.(hit.id); else SJ.renderCare?.(); return hit; }
     }
     if (store.slots.length >= MAX_SLOTS) { saveToSlot._lastErr = 'full'; return null; }
+    const wasDetached = !store.activeId;
     const item = { id: 'sl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: cleanName, savedAt: now, data: snap };
     store.slots.unshift(item);
     if (activate) store.activeId = item.id;
     if (!slotsSave(store)) { saveToSlot._lastErr = 'quota'; return null; }
+    if (activate && wasDetached && typeof SJ.buyOwnedExportAll === 'function' && typeof SJ.buyOwnedImportAll === 'function') {
+      const allBuy = SJ.buyOwnedExportAll() || {};
+      if (Array.isArray(allBuy.default) && allBuy.default.length && !allBuy[item.id]) {
+        allBuy[item.id] = allBuy.default.slice();
+        SJ.buyOwnedImportAll(allBuy);
+      }
+    }
     saveToSlot._lastErr = null;
     if (activate) SJ.setCareSlot?.(item.id);
     else SJ.renderCare?.();
@@ -199,9 +207,11 @@
     const wv = (SJ.WAVE_PUMPS || []).find(x => x.id === data.wavePumpId);
     const bk = (SJ.BASK_LAMPS || []).find(x => x.id === (data.baskLampId || 'none'));
     const bright = Math.max(0, Math.min(100, Number(data.lightBrightness ?? 100))) / 100;
-    const spots = (lt && lt.style === 'spot') ? Math.max(1, Number(data.lightSpots) || 1) : 1;
     const fltW = flts.reduce((a, f) => a + (f.watts || 0), 0);
-    const ltW = (lt && lt.id !== 'off' ? (lt.watts || 0) * spots : 0) * bright;
+    const ltBaseW = lt && lt.id !== 'off'
+      ? (lt.spots ? (lt.watts || 0) * Math.max(1, Number(data.lightSpots) || lt.spots) / lt.spots : (lt.watts || 0))
+      : 0;
+    const ltW = ltBaseW * bright;
     // Heater wattage scales gently with net volume when catalog watts are nominal (mirrors heatCalc logic)
     const room = data.roomTemp != null ? Number(data.roomTemp) : null;
     const htNomW = (ht && ht.id !== 'none' && ht.watts > 0) ? (ht.cooling ? ht.watts : Math.max(ht.watts, Math.min(300, Math.round(netL * 1.1 / 25) * 25 || ht.watts))) : 0;
@@ -442,10 +452,28 @@
       if (act === 'rename-cancel') { _slotRenameId = null; renderSlotsModal(); return; }
       if (act === 'load') {
         _slotRenameId = null;
-        const doSwitch = () => {
-          if (switchToSlot(id)) { m.classList.remove('open'); showToast(L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok'); }
-        };
         const stNow = slotsLoad();
+        const wasDirty = isActiveSlotDirty(stNow) && stNow.activeId && stNow.activeId !== id;
+        const prevSlot = wasDirty ? stNow.slots.find(s => s.id === stNow.activeId) : null;
+        const prevSnap = prevSlot ? { id: prevSlot.id, name: prevSlot.name, savedAt: prevSlot.savedAt, data: JSON.parse(JSON.stringify(prevSlot.data)) } : null;
+        const doSwitch = () => {
+          if (switchToSlot(id)) {
+            m.classList.remove('open');
+            if (prevSnap) {
+              showToast(L(`🐠 슬롯 전환 · "${prevSnap.name}" 변경사항을 자동 저장했어요`, `🐠 Switched slot · auto-saved changes to "${prevSnap.name}"`, `🐠 スロット切替 · 「${prevSnap.name}」の変更を自動保存しました`), 'ok', {
+                label: L('저장 취소', 'Discard edits', '変更を破棄'),
+                fn: () => {
+                  const st2 = slotsLoad();
+                  const hit = st2.slots.find(s => s.id === prevSnap.id);
+                  if (hit) { hit.data = prevSnap.data; hit.savedAt = prevSnap.savedAt; slotsSave(st2); }
+                  showToast(L(`↩ "${prevSnap.name}"은(는) 이전 저장본으로 유지했어요`, `↩ Kept previous saved version of "${prevSnap.name}"`, `↩ 「${prevSnap.name}」は前回の保存版に戻しました`), 'ok');
+                }
+              });
+            } else {
+              showToast(L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok');
+            }
+          }
+        };
         if (!stNow.activeId && typeof SJ.isTankEmpty === 'function' && !SJ.isTankEmpty() && typeof SJ.confirmReplace === 'function') {
           SJ.confirmReplace('slot', doSwitch);
         } else {
@@ -470,11 +498,12 @@
               const st = slotsLoad();
               if (st.slots.length < MAX_SLOTS && !st.slots.some(x => x.id === snap.removed.id)) {
                 st.slots.splice(Math.min(snap.idx, st.slots.length), 0, snap.removed);
-                if (snap.wasActive) st.activeId = snap.removed.id;
+                if (snap.wasActive) { st.activeId = snap.removed.id; }
                 slotsSave(st);
                 if (snap.prevCare && (snap.prevCare.log?.length || Object.keys(snap.prevCare.every || {}).length)) {
                   SJ.careSave?.(snap.prevCare, snap.removed.id);
                 }
+                if (snap.wasActive) SJ.setCareSlot?.(snap.removed.id);
                 if (snap.prevBuyOwned && typeof SJ.buyOwnedExportAll === 'function' && typeof SJ.buyOwnedImportAll === 'function') {
                   const curBuy = SJ.buyOwnedExportAll() || {};
                   curBuy[snap.removed.id] = snap.prevBuyOwned;

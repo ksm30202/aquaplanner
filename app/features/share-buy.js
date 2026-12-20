@@ -136,23 +136,37 @@
   // the tank as one picture: the view as it is now, then size, animals and plants in words, and the site's name
   function captureCleanTankCanvas(src) {
     if (typeof SJ.drawAquarium2DScene === 'function') {
-      const wasCollapsed = !!state.tankCollapsed;
-      if (wasCollapsed) state.tankCollapsed = false;
+      const band = document.getElementById('pinnedTankBand');
+      const wasCollapsed = !!state.tankCollapsed || !!band?.classList.contains('collapsed');
+      const prevTrans = src.style.transition;
+      if (wasCollapsed) {
+        state.tankCollapsed = false;
+        src.style.transition = 'none';
+        band?.classList.remove('collapsed');
+        void src.offsetHeight;
+      }
       state._cleanCapture = true;
       try { SJ.drawAquarium2DScene(); } catch (_) {}
       const snap = document.createElement('canvas');
       snap.width = src.width; snap.height = src.height;
       try { snap.getContext('2d').drawImage(src, 0, 0); } catch (_) {}
       state._cleanCapture = false;
-      if (wasCollapsed) state.tankCollapsed = true;
+      if (wasCollapsed) {
+        state.tankCollapsed = true;
+        band?.classList.add('collapsed');
+        src.style.transition = prevTrans;
+      }
       try { SJ.drawAquarium2DScene(); } catch (_) {}
       return snap;
     }
     return src;
   }
   function buildShareImage(opts = {}) {
-    const srcRaw = document.getElementById('aquariumCanvas'); if (!srcRaw || !srcRaw.width || !srcRaw.height) return null;
-    const src = captureCleanTankCanvas(srcRaw);
+    const srcRaw = document.getElementById('aquariumCanvas'); if (!srcRaw) return null;
+    const src = (opts && opts.cachedSnap && opts.cachedSnap.width >= 80 && opts.cachedSnap.height >= 80)
+      ? opts.cachedSnap
+      : captureCleanTankCanvas(srcRaw);
+    if (!src || !src.width || !src.height) return null;
     if (opts && opts.cleanOnly) {
       const c = document.createElement('canvas');
       c.width = src.width; c.height = src.height;
@@ -194,7 +208,9 @@
     const customTitle = opts && typeof opts.title === 'string' ? opts.title.trim() : '';
     const cardTitle = customTitle || (actSlot ? `${actSlot.name}` : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック'));
     const lit = (state.computed && state.computed.netL) || Math.round(d.w * d.d * d.h / 1000);   // the same water volume the tank's own label shows
-    const dimsTxt = `${d.w}×${d.d}×${d.h}cm · ${fmtVol(lit)}`;
+    const dimsTxt = state.lang === 'en'
+      ? `${d.w}×${d.d}×${d.h}cm (${Math.round(d.w / 2.54)}×${Math.round(d.d / 2.54)}×${Math.round(d.h / 2.54)} in) · ${fmtVol(lit)}`
+      : `${d.w}×${d.d}×${d.h}cm · ${fmtVol(lit)}`;
     x.font = F(30, 600);
     const dimsW = x.measureText(dimsTxt).width;
     x.fillStyle = '#93c5fd'; x.textAlign = 'right'; x.fillText(dimsTxt, W - P, y + 12); x.textAlign = 'left';
@@ -233,7 +249,9 @@
     const actSlot = typeof SJ.slotsLoad === 'function' ? (() => { const st = SJ.slotsLoad(); return st.slots.find(s => s.id === st.activeId); })() : null;
     const defaultTitle = actSlot ? actSlot.name : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック');
     const escA = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-    m._imgOpts = { title: defaultTitle, cleanOnly: false };
+    const srcRaw = document.getElementById('aquariumCanvas');
+    m._cachedCleanSnap = srcRaw ? captureCleanTankCanvas(srcRaw) : null;
+    m._imgOpts = { title: defaultTitle, cleanOnly: false, cachedSnap: m._cachedCleanSnap };
     let pic = ''; try { const ic = buildShareImage(m._imgOpts); if (ic) pic = ic.toDataURL('image/jpeg', 0.82); } catch (_) {}
     body.innerHTML = `${pic ? `<img class="share-img" id="shareImg" alt="${L('내 어항 이미지', 'Picture of my aquarium', '水槽の画像')}" src="${pic}">` : ''}
       ${pic ? `<div class="share-img-opts"><input type="text" id="shareCardTitle" maxlength="24" value="${escA(defaultTitle)}" placeholder="${L('카드 제목 (선택)', 'Card title (optional)', 'カードタイトル')}" aria-label="${L('스펙 카드 제목', 'Spec card title', 'スペックカード名')}"><label class="share-clean-lbl"><input type="checkbox" id="shareCleanOnly"><span>${L('어항 사진만', 'Tank only', '水槽のみ')}</span></label></div>` : ''}
@@ -321,10 +339,11 @@
       const sc = typeof SJ.substrateCalc === 'function' ? SJ.substrateCalc() : null;
       const needL = sc ? Math.max(1, Math.round(sc.needL * 10) / 10) : Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
       const planRows = sc && sc.plan && Array.isArray(sc.plan.plan) ? sc.plan.plan : [];
-      const packTxt = planRows.length ? ` (${planRows.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join('+')})` : '';
+      const packStr = planRows.length ? planRows.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join('+') : '';
+      const packTxt = packStr ? (state.lang === 'en' ? ` · ${packStr}` : ` (${packStr})`) : '';
       const qtyTxt = sc && sc.cfg.unit === 'kg'
-        ? L(`약 ${Math.round(sc.kg * 10) / 10}kg${packTxt}`, `~${Math.round(sc.kg * 10) / 10} kg${packTxt}`, `約${Math.round(sc.kg * 10) / 10}kg${packTxt}`)
-        : L(`약 ${needL}L${packTxt}`, `~${needL} L${packTxt}`, `約${needL}L${packTxt}`);
+        ? L(`약 ${Math.round(sc.kg * 10) / 10}kg${packTxt}`, `~${SJ.fmtKg ? SJ.fmtKg(Math.round(sc.kg * 10) / 10) : `${Math.round(sc.kg * 10) / 10} kg`}${packTxt}`, `約${Math.round(sc.kg * 10) / 10}kg${packTxt}`)
+        : L(`약 ${needL}L${packTxt}`, `~${fmtVol(needL)}${packTxt}`, `約${needL}L${packTxt}`);
       G.push({ k: 'substrate', title: L('바닥재', 'Substrate', '底床'), rows: [{ name: short(loc(sub.name)), q: `${L('어항', 'aquarium', '水槽')} ${short(loc(sub.name))}`, qty: qtyTxt, needL, id: sub.id, ck: 'substrate' }] });
     }
     const gearId = (d) => d.type === 'filter' ? d.key : d.key === 'heater' ? getHeater().id : d.key === 'cooler' ? (SJ.getCooler ? SJ.getCooler().id : 'cooler') : d.key === 'light' ? getLight().id : d.key === 'air' ? getAirPump().id : d.key === 'wave' ? getWavePump().id : d.key === 'bask' ? getBaskLamp().id : d.key;
@@ -673,10 +692,20 @@
         _hideOwned = !_hideOwned;
         renderListModalBody();
       } else if (act === 'clear-owned') {
+        const prevOwned = buyOwnedLoad();
+        const prevHide = _hideOwned;
         _hideOwned = false;
         buyOwnedSave(new Set());
         renderListModalBody();
-        showToast(L('보유 체크를 모두 해제했어요', 'Cleared all checkmarks', 'チェックをすべて解除しました'));
+        showToast(L('보유 체크를 모두 해제했어요', 'Cleared all checkmarks', 'チェックをすべて解除しました'), '', prevOwned.size ? {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => {
+            _hideOwned = prevHide;
+            buyOwnedSave(prevOwned);
+            renderListModalBody();
+            showToast(L('↩ 보유 체크를 복구했어요', '↩ Restored checkmarks', '↩ チェックを復元しました'), 'ok');
+          }
+        } : null);
       } else if (act === 'copy' || act === 'copy-all') {
         const txt = act === 'copy-all' ? m._textAll : m._text;
         if (!txt) { showToast(L('모든 준비물을 이미 체크했어요!', 'All items are already checked off!', 'すべての品がチェック済みです！'), 'ok'); return; }
@@ -698,15 +727,25 @@
       openShareModal();
     });
     const m = document.getElementById('shareModal');
+    let _titleTimer = 0;
     const refreshSharePreview = () => {
       const tInp = document.getElementById('shareCardTitle');
       const cChk = document.getElementById('shareCleanOnly');
-      m._imgOpts = { title: tInp ? tInp.value : '', cleanOnly: !!(cChk && cChk.checked) };
+      const srcRaw = document.getElementById('aquariumCanvas');
+      if (!m._cachedCleanSnap && srcRaw) {
+        try { m._cachedCleanSnap = captureCleanTankCanvas(srcRaw); } catch (_) {}
+      }
+      m._imgOpts = { title: tInp ? tInp.value : '', cleanOnly: !!(cChk && cChk.checked), cachedSnap: m._cachedCleanSnap || null };
       if (tInp) tInp.disabled = m._imgOpts.cleanOnly;
       const img = document.getElementById('shareImg');
       if (img) { try { const ic = buildShareImage(m._imgOpts); if (ic) img.src = ic.toDataURL('image/jpeg', 0.82); } catch (_) {} }
     };
-    m.addEventListener('input', (e) => { if (e.target && e.target.id === 'shareCardTitle') refreshSharePreview(); });
+    m.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'shareCardTitle') {
+        clearTimeout(_titleTimer);
+        _titleTimer = setTimeout(refreshSharePreview, 140);
+      }
+    });
     m.addEventListener('change', (e) => { if (e.target && e.target.id === 'shareCleanOnly') refreshSharePreview(); });
     m.addEventListener('click', async (e) => {
       if (e.target === m) { m.classList.remove('open'); return; }

@@ -179,13 +179,18 @@
     late.sort((a, b) => b.days - a.days);
     return { late, due, lateSlots };
   }
+  let _careEditIdx = -1;
+  let _carePrevLang = null;
   function renderCare(opts = {}) {
     const el = document.getElementById('careCard'); if (!el) return;
+    if (opts.clearForm) _careEditIdx = -1;
     const preserve = opts.clearForm ? null : {
+      lang: _carePrevLang || state.lang,
       planOpen: !!el.querySelector?.('.care-plan-fold')?.open,
       vals: Object.fromEntries(['carePh', 'careNo3', 'careTds', 'careTemp', 'careNh3', 'careNo2', 'careKind', 'careDate', 'careNote']
         .map(id => [id, document.getElementById(id)?.value]).filter(([, v]) => v !== undefined))
     };
+    _carePrevLang = state.lang;
     const esc = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const slots = typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad().slots : [];
     if (_careSlotId !== 'default' && !slots.some(s => s.id === _careSlotId)) _careSlotId = 'default';
@@ -268,21 +273,35 @@
             <input id="careNh3" type="number" step="any" min="0" max="10" placeholder="NH₃ ppm" aria-label="NH3">
             <input id="careNo2" type="number" step="any" min="0" max="10" placeholder="NO₂ ppm" aria-label="NO2">
           </div>
-          <div class="care-add" style="margin-top:6px;"><select id="careKind" aria-label="${L('기록 종류', 'Entry type', '記録の種類')}"><option value="note">📝 ${L('수질·메모', 'Test / Note', '水質・メモ')}</option><option value="wc">💧 ${L('환수', 'Water change', '水換え')}</option><option value="filter">🧰 ${L('여과기 청소', 'Filter clean', 'ろ過掃除')}</option><option value="fert">🧪 ${L('액비', 'Fert', '液肥')}</option><option value="trim">✂️ ${L('트리밍', 'Trim', 'トリミング')}</option></select><input id="careDate" type="date" value="${todayStr}" max="${todayStr}" aria-label="${L('기록 날짜', 'Log date', '記録日')}"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (선택 · 예: 환수 30%, 모스 트리밍)', 'Note (optional · e.g. 30% WC)', 'メモ（任意・例: 30%換水）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${L('기록', 'Add', '記録')}</button></div>
+          <div class="care-add" style="margin-top:6px;"><select id="careKind" aria-label="${L('기록 종류', 'Entry type', '記録の種類')}"><option value="note">📝 ${L('수질·메모', 'Test / Note', '水質・メモ')}</option><option value="wc">💧 ${L('환수', 'Water change', '水換え')}</option><option value="filter">🧰 ${L('여과기 청소', 'Filter clean', 'ろ過掃除')}</option><option value="fert">🧪 ${L('액비', 'Fert', '液肥')}</option><option value="trim">✂️ ${L('트리밍', 'Trim', 'トリミング')}</option></select><input id="careDate" type="date" value="${todayStr}" max="${todayStr}" aria-label="${L('기록 날짜', 'Log date', '記録日')}"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (선택 · 예: 환수 30%, 모스 트리밍)', 'Note (optional · e.g. 30% WC)', 'メモ（任意・例: 30%換水）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${_careEditIdx >= 0 ? L('수정 저장', 'Update', '更新') : L('기록', 'Add', '記録')}</button>${_careEditIdx >= 0 ? `<button type="button" class="care-btn" data-care-edit-cancel="1">${L('취소', 'Cancel', 'キャンセル')}</button>` : ''}</div>
         </form>
-        ${c.log.length ? `<div class="care-log">${shown.map((e) => `<div><time>${esc(e.d.slice(5).replace('-', '/'))}</time><span>${fmtEntry(e)}</span><button type="button" data-care-del="${c.log.indexOf(e)}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>`).join('')}</div>` : ''}
+        ${c.log.length ? `<div class="care-log">${shown.map((e) => { const idx = c.log.indexOf(e); return `<div${_careEditIdx === idx ? ' class="care-editing"' : ''}><time>${esc(e.d.slice(5).replace('-', '/'))}</time><span>${fmtEntry(e)}</span><button type="button" data-care-edit="${idx}" aria-label="${L('수정', 'Edit', '編集')}" title="${L('수정', 'Edit', '編集')}">✏️</button><button type="button" data-care-del="${idx}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>`; }).join('')}</div>` : ''}
         ${c.log.length > 6 ? (el.dataset.all !== '1' ? `<button type="button" class="care-btn" data-care-all="1" style="justify-self:start">${L(`기록 ${c.log.length}개 모두 보기`, `Show all ${c.log.length} entries`, `記録${c.log.length}件をすべて表示`)}</button>` : `<button type="button" class="care-btn" data-care-all="0" style="justify-self:start">${L('최근 6개만 보기', 'Show fewer', '最新6件のみ表示')}</button>`) : ''}
         <div class="care-ics-bar"><span>📅 ${L('환수·여과기 청소 반복 알림을 폰 캘린더에 등록', 'Add recurring water-change & filter reminders to your calendar', '水換え・掃除の定期リマインダーをカレンダーに登録')}</span><button type="button" class="care-btn" data-care-ics="1">📅 ${L('캘린더(.ics)', 'Calendar (.ics)', 'カレンダー(.ics)')}</button></div>
       </div>`;
     if (preserve && preserve.vals) {
       Object.entries(preserve.vals).forEach(([id, v]) => {
         const inp = document.getElementById(id);
-        if (inp && v !== '' && id !== 'careDate') inp.value = v;
+        if (!inp || v === '') return;
+        if (id === 'careTemp' && preserve.lang !== state.lang) {
+          const n = Number(v);
+          if (Number.isFinite(n)) {
+            if (preserve.lang !== 'en' && state.lang === 'en') inp.value = String(Math.round((n * 9 / 5 + 32) * 10) / 10);
+            else if (preserve.lang === 'en' && state.lang !== 'en') inp.value = String(Math.round(((n - 32) * 5 / 9) * 10) / 10);
+            else inp.value = v;
+            return;
+          }
+        }
+        inp.value = v;
       });
     }
   }
   function initCare() {
     const el = document.getElementById('careCard'); if (!el) return;
+    if (typeof SJ.slotsLoad === 'function') {
+      const st = SJ.slotsLoad();
+      if (st.activeId && st.slots.some(s => s.id === st.activeId)) _careSlotId = st.activeId;
+    }
     const add = (entry, slotId = _careSlotId, clearForm = false) => {
       const c = careLoad(slotId);
       c.log.unshift(entry);
@@ -305,7 +324,34 @@
     };
     el.addEventListener('click', (e) => {
       const sw = e.target.closest('[data-care-slot]');
-      if (sw) { setCareSlot(sw.dataset.careSlot); return; }
+      if (sw) { _careEditIdx = -1; setCareSlot(sw.dataset.careSlot); return; }
+      const editBtn = e.target.closest('[data-care-edit]');
+      if (editBtn) {
+        const idx = Number(editBtn.dataset.careEdit), c = careLoad();
+        const item = c.log[idx];
+        if (!item) return;
+        _careEditIdx = idx;
+        renderCare({ clearForm: true });
+        _careEditIdx = idx;
+        renderCare();
+        const setV = (id, v) => { const inp = document.getElementById(id); if (inp && v != null) inp.value = String(v); };
+        setV('careKind', item.k || 'note');
+        setV('careDate', item.d || careToday());
+        setV('careNote', item.v || '');
+        if (item.ph != null) setV('carePh', item.ph);
+        if (item.no3 != null) setV('careNo3', item.no3);
+        if (item.tds != null) setV('careTds', item.tds);
+        if (item.temp != null) setV('careTemp', state.lang === 'en' ? Math.round((item.temp * 9 / 5 + 32) * 10) / 10 : item.temp);
+        if (item.nh3 != null) setV('careNh3', item.nh3);
+        if (item.no2 != null) setV('careNo2', item.no2);
+        document.getElementById('careNote')?.focus?.();
+        return;
+      }
+      if (e.target.closest('[data-care-edit-cancel]')) {
+        _careEditIdx = -1;
+        renderCare({ clearForm: true });
+        return;
+      }
       const done = e.target.closest('[data-care-done]'), del = e.target.closest('[data-care-del]');
       if (done) {
         const k = done.dataset.careDone, slotSnap = _careSlotId, c = careLoad(slotSnap);
@@ -327,6 +373,8 @@
         const idx = Number(del.dataset.careDel), slotSnap = _careSlotId, c = careLoad(slotSnap);
         const removed = c.log[idx];
         if (!removed) return;
+        if (_careEditIdx === idx) _careEditIdx = -1;
+        else if (_careEditIdx > idx) _careEditIdx--;
         c.log.splice(idx, 1); careSave(c, slotSnap); renderCare();
         showToast(L('🗑️ 관리 기록을 삭제했어요', '🗑️ Care entry deleted', '🗑️ 記録を削除しました'), '', {
           label: L('되돌리기', 'Undo', '元に戻す'),
@@ -409,6 +457,20 @@
       if (temp !== undefined) entry.temp = temp;
       if (nh3 !== undefined) entry.nh3 = nh3;
       if (no2 !== undefined) entry.no2 = no2;
+      if (_careEditIdx >= 0) {
+        const c = careLoad(_careSlotId);
+        if (_careEditIdx < c.log.length) {
+          c.log[_careEditIdx] = entry;
+          c.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
+          _careEditIdx = -1;
+          if (careSave(c, _careSlotId)) {
+            renderCare({ clearForm: true });
+            showToast(L('✅ 관리 기록을 수정했어요', '✅ Care entry updated', '✅ 記録を更新しました'), 'ok');
+          }
+          return;
+        }
+        _careEditIdx = -1;
+      }
       if (add(entry, _careSlotId, true)) {
         window.sjTrack?.('care_log', { kind });
         showToast(kind === 'note' ? L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました') : L(`✅ ${dStr.slice(5).replace('-', '/')} 관리 기록을 저장했어요`, `✅ Logged for ${dStr}`, `✅ ${dStr.slice(5).replace('-', '/')}の記録を保存しました`), 'ok');

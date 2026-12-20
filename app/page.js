@@ -140,19 +140,22 @@
       c.dataset.ac = toCho(c.dataset.aq);
     });
     var T = ({
-      ko: { all: '전체', start: '🌱 시작·입문', gear: '🧰 장비·환경', health: '🧪 수질·질병', plants: '🌿 수초·레이아웃', special: '🦐 합사·특수생물', ph: '🔍 가이드 검색 (예: 환수, 이끼, 히터, 거북이)', cnt: '{n}편 표시', empty: '조건에 맞는 가이드가 없습니다.' },
-      en: { all: 'All', start: '🌱 Getting started', gear: '🧰 Gear & setup', health: '🧪 Water & health', plants: '🌿 Plants & scape', special: '🦐 Stocking & specialty', ph: '🔍 Search guides (e.g. cycle, algae, heater, shrimp)', cnt: 'Showing {n} guides', empty: 'No guides match your filter.' },
-      ja: { all: 'すべて', start: '🌱 入門・始め方', gear: '🧰 機材・環境', health: '🧪 水質・病気', plants: '🌿 水草・レイアウト', special: '🦐 混泳・エビ/カメ', ph: '🔍 ガイドを検索（例：水換え、コケ、ヒーター、エビ）', cnt: '{n}件表示', empty: '条件に一致するガイドがありません。' }
-    })[lg] || { all: 'All', start: 'Start', gear: 'Gear', health: 'Health', plants: 'Plants', special: 'Specialty', ph: 'Search guides...', cnt: '{n} guides', empty: 'No guides found.' };
+      ko: { all: '전체', start: '🌱 시작·입문', gear: '🧰 장비·환경', health: '🧪 수질·질병', plants: '🌿 수초·레이아웃', special: '🦐 합사·특수생물', meta: '🛠️ 개발·업데이트', ph: '🔍 가이드 검색 (예: 환수, 이끼, 히터, 거북이)', clr: '검색 지우기', cnt: '{n}편 표시', empty: '조건에 맞는 가이드가 없습니다.' },
+      en: { all: 'All', start: '🌱 Getting started', gear: '🧰 Gear & setup', health: '🧪 Water & health', plants: '🌿 Plants & scape', special: '🦐 Stocking & specialty', meta: '🛠️ Changelog', ph: '🔍 Search guides (e.g. cycle, algae, heater, shrimp)', clr: 'Clear search', cnt: 'Showing {n} guides', empty: 'No guides match your filter.' },
+      ja: { all: 'すべて', start: '🌱 入門・始め方', gear: '🧰 機材・環境', health: '🧪 水質・病気', plants: '🌿 水草・レイアウト', special: '🦐 混泳・エビ/カメ', meta: '🛠️ 開発ログ', ph: '🔍 ガイドを検索（例：水換え、コケ、ヒーター、エビ）', clr: '検索をクリア', cnt: '{n}件表示', empty: '条件に一致するガイドがありません。' }
+    })[lg] || { all: 'All', start: 'Start', gear: 'Gear', health: 'Health', plants: 'Plants', special: 'Specialty', meta: 'Updates', ph: 'Search guides...', clr: 'Clear', cnt: '{n} guides', empty: 'No guides found.' };
     var wrap = document.createElement('div');
     wrap.className = 'art-tools';
-    var tabs = ['all', 'start', 'gear', 'health', 'plants', 'special'];
+    var tabs = ['all', 'start', 'gear', 'health', 'plants', 'special', 'meta'].filter(function (k) {
+      return k === 'all' || cards.some(function (c) { return c.dataset.acat === k; });
+    });
     wrap.innerHTML = '<div class="gtabs">' + tabs.map(function (k) {
       var n = k === 'all' ? cards.length : cards.filter(function (c) { return c.dataset.acat === k; }).length;
       return '<button type="button" class="gt' + (k === 'all' ? ' on' : '') + '" data-acat="' + k + '">' + T[k] + ' <small>' + n + '</small></button>';
-    }).join('') + '</div><input type="search" class="art-search" id="artSearch" placeholder="' + T.ph + '" aria-label="' + T.ph + '"><div class="muted" id="artInfo"></div>';
+    }).join('') + '</div><div class="page-search-wrap"><input type="search" class="art-search" id="artSearch" placeholder="' + T.ph + '" aria-label="' + T.ph + '"><button type="button" class="page-search-clear" id="artSearchClear" aria-label="' + T.clr + '" hidden>✕</button></div><div class="muted" id="artInfo"></div>';
     grid.parentNode.insertBefore(wrap, grid);
     var cur = 'all', q = '', info = document.getElementById('artInfo');
+    var artInp = document.getElementById('artSearch'), artClr = document.getElementById('artSearchClear');
     function apply() {
       var shown = 0;
       var isCho = q && /^[ㄱ-ㅎ\s]+$/.test(q);
@@ -163,15 +166,20 @@
         c.hidden = !ok;
         if (ok) shown++;
       });
+      if (artClr) artClr.hidden = !q;
       info.textContent = shown ? T.cnt.replace('{n}', shown) : T.empty;
     }
     wrap.addEventListener('click', function (e) {
+      if (e.target.closest('#artSearchClear')) {
+        if (artInp) { artInp.value = ''; artInp.focus(); }
+        q = ''; apply(); return;
+      }
       var b = e.target.closest('[data-acat]'); if (!b) return;
       wrap.querySelectorAll('[data-acat]').forEach(function (x) { x.classList.toggle('on', x === b); });
       cur = b.dataset.acat;
       apply();
     });
-    document.getElementById('artSearch').addEventListener('input', function (e) {
+    artInp.addEventListener('input', function (e) {
       q = e.target.value.trim().toLowerCase();
       apply();
     });
@@ -202,6 +210,8 @@
     var EPIPHYTE_RE = /^(pl_anubias|pl_anubias_barteri|pl_buce|pl_javafern|pl_javafern_windelov|pl_moss|pl_christmas_moss|pl_riccia|pl_anubias_petite|pl_pellia|pl_fissidens|pl_flame_moss|pl_hygro_pinnatifida|pl_bolbitis|pl_javafern_narrow|pl_javafern_trident|pl_buce_red|pl_anubias_coffeefolia|pl_weeping_moss|pl_subwassertang)$/;
 
     listEl.querySelectorAll('.g').forEach(function (c) {
+      // Cache clean card text BEFORE appending .guide-try-lnk so searching "합사"/"simulator" doesn't match every animal
+      if (!c.dataset.stxt) c.dataset.stxt = (c.textContent || '').toLowerCase();
       var dq = c.dataset.q || '';
       if (dq) c.dataset.q = dq + ' ' + toCho(dq).replace(/\s+/g, '');
       var cat = c.dataset.cat || '';
@@ -255,25 +265,51 @@
       + '<button type="button" class="gc-chip gc-reset" data-greset="1">' + resetLbl + '</button>';
     var search = document.getElementById('gSearch');
     tools.insertBefore(row, search || tools.firstChild);
+    if (search && !search.parentElement.classList.contains('page-search-wrap')) {
+      var sw = document.createElement('div');
+      sw.className = 'page-search-wrap';
+      search.parentNode.insertBefore(sw, search);
+      sw.appendChild(search);
+      var clrLbl = ({ ko: '검색 지우기', en: 'Clear search', ja: '検索をクリア' })[lg] || 'Clear';
+      var clrBtn = document.createElement('button');
+      clrBtn.type = 'button';
+      clrBtn.className = 'page-search-clear';
+      clrBtn.setAttribute('aria-label', clrLbl);
+      clrBtn.textContent = '✕';
+      clrBtn.hidden = !search.value;
+      sw.appendChild(clrBtn);
+      search.addEventListener('input', function () { clrBtn.hidden = !search.value; });
+      clrBtn.addEventListener('click', function () {
+        search.value = '';
+        clrBtn.hidden = true;
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+        search.focus();
+      });
+    }
     var syncStick = function () {
       var hdr = document.querySelector('header.site');
-      var hh = hdr ? hdr.getBoundingClientRect().height : 52;
+      var hdrSticky = hdr && getComputedStyle(hdr).position === 'sticky';
+      var hh = hdrSticky ? hdr.getBoundingClientRect().height : 0;
+      tools.style.top = hh + 'px';
       var th = tools.getBoundingClientRect().height || 100;
       document.documentElement.style.setProperty('--guide-stick', Math.ceil(hh + th + 10) + 'px');
     };
     syncStick();
     window.addEventListener('resize', syncStick);
-    // Re-scroll deep-linked #<cardId> after chip row injection so sticky bar never covers the card
+    // Single authoritative deep-link scroll after chip row injection & stick sync (avoids double-jump)
     var initHash = location.hash ? location.hash.slice(1) : '';
     if (initHash && initHash.indexOf('=') < 0) {
       var targetCard = document.getElementById(initHash);
       if (targetCard && targetCard.classList.contains('g')) {
+        window.__guideDeepLinked = true;
         setTimeout(function () {
           syncStick();
           var hdr = document.querySelector('header.site');
-          var y = targetCard.getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - (hdr ? hdr.getBoundingClientRect().height : 52) - 8;
+          var hh = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.getBoundingClientRect().height : 0;
+          var y = targetCard.getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - hh - 8;
           scrollTo({ top: Math.max(0, y) });
-        }, 30);
+          targetCard.style.outline = '2px solid #22d3ee';
+        }, 40);
       }
     }
     var syncPressed = function () {
@@ -352,4 +388,9 @@
     window.addEventListener('resize', sync, { passive: true });
     sync();
   })();
+
+  // 7. Register PWA Service Worker on static guide/article/species pages too
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    try { navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (_) {}
+  }
 })();

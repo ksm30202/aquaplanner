@@ -1,0 +1,22 @@
+{
+  "name": "Sujoda · Aquarium Simulator & Planner",
+  "short_name": "Sujoda",
+  "description": "2D aquarium layout planner, fish & plant compatibility checker, flow & nitrogen cycle simulator, and care notebook",
+  "start_url": "/en/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#040914",
+  "theme_color": "#040914",
+  "categories": ["lifestyle", "utilities", "education"],
+  "icons": [
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Recommended Setups", "short_name": "Presets", "url": "/en/?go=fish", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Toolkit & Calculators", "short_name": "Toolkit", "url": "/en/?tool=calc", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Native Fish Finder", "short_name": "Finder", "url": "/en/?go=find", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

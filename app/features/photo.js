@@ -266,7 +266,11 @@
     if (act === 'use') { activatePhoto(); return; }
     if (act === 'cancel') { photo.pending = null; closePhotoModal(); return; }
     if (act === 'toggle') { photo.visible = !photo.visible; renderPhotoBar(); return; }
-    if (act === 'reset') { photo.zoom = 1; photo.ox = 0; photo.oy = 0; photo.opacity = 0.55; renderPhotoBar(); return; }
+    if (act === 'reset') {
+      photo.zoom = 1; photo.ox = 0; photo.oy = 0; photo.opacity = 0.55;
+      if (photo.proposal) { photo.proposal = null; photo.showProposal = false; renderProposalSheet(); }
+      renderPhotoBar(); return;
+    }
     if (act === 'autofit') { openCropModal(); return; }
     if (act === 'guide') { openPhotoGuide(); return; }
     if (act.startsWith('size:')) { applyTankSize(act.slice(5)); return; }
@@ -283,10 +287,12 @@
       if (!Number.isFinite(rawW) || rawW <= 0 || !sg) return;
       const w = Math.max(20, Math.min(200, rawW));
       SJ.historyCheckpoint?.();
+      const wasCustom = state.tankPresetId === 'custom';
       state.tankPresetId = 'custom';
+      state.tankGroup = 'custom';
       state.customW = Math.round(w);
       state.customH = Math.max(20, Math.min(100, Math.round(w / sg.ratio)));
-      state.customD = Math.max(15, Math.min(100, Number(state.customD) || Math.round(w / 2)));
+      state.customD = Math.max(15, Math.min(100, wasCustom && Number(state.customD) ? Number(state.customD) : Math.round(w * 0.45)));
       SJ.recalcAndRenderAll(true);
       SJ.historyCheckpoint?.();
       renderPhotoBar();
@@ -850,7 +856,7 @@
 
   function drawProposalOverlay(ctx, tank) {
     const pr = photo.proposal;
-    if (!pr || !photo.showProposal) return;
+    if (!pr || !photo.showProposal || !photo.visible) return;
     const z = state.zoom || 1;
     ctx.save();
     ctx.beginPath(); ctx.rect(tank.x, tank.y, tank.w, tank.h); ctx.clip();

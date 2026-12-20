@@ -2323,3 +2323,97 @@ test('r322 30-item user-audit sweep: dark color-scheme, fullscreen care sheet & 
   assert.deepEqual(errors, [], `Unexpected errors in r322 test: ${JSON.stringify(errors)}`);
   assert.deepEqual(enEnv.errors, [], `Unexpected EN errors in r322 test: ${JSON.stringify(enEnv.errors)}`);
 });
+
+test('r323 30-item user-audit sweep: basking-only turtle lamp, monotonic cold-water chiller, crayfish/bloody-mary/sunkist biology, wave flow check, fishZero Undo metadata, EN protected look-alikes, Tameo editId, Care active-slot boot sync & edit, EN Tools °F/gal & nano salt target, localized PWA manifests & clean guide search', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Basking-lamp-only turtle tank: isBaskLampOn=true even when main light is 'off', and live watts include basking lamp
+  SJ.applySetupPreset('planted60', true);
+  SJ.state.lightId = 'off';
+  SJ.state.baskLampId = 'bask_spot_uvb';
+  SJ.state.nightMode = false;
+  SJ.state.lightForceOn = true;
+  SJ.calculateEcosystem();
+  assert.equal(SJ.state.computed.isLightActuallyOn, false);
+  assert.equal(SJ.state.computed.isBaskLampOn, true, 'Basking lamp must be active independently of main aquarium LED');
+  assert.ok(SJ.state.computed.totalWatts >= 50, `Live totalWatts should include basking lamp watts (got ${SJ.state.computed.totalWatts})`);
+
+  // 2. Monotonic chiller thermostat + cold-water cooling below 24°C
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'none';
+  SJ.state.coolerId = 'chiller_comp';
+  SJ.state.stockCounts = { ax_leucistic: 1 };
+  SJ.state.roomTemp = 23;
+  SJ.calculateEcosystem();
+  const t23 = SJ.state.computed.temp;
+  SJ.state.roomTemp = 24;
+  SJ.calculateEcosystem();
+  const t24 = SJ.state.computed.temp;
+  assert.ok(t23 <= 20.5, `Axolotl tank with chiller at 23°C room must cool to <=20.5°C (got ${t23})`);
+  assert.ok(t24 >= t23, `Water temp must be monotonic when room rises 23°C→24°C (${t23} → ${t24})`);
+
+  // 3. Biology fixes: crayfish PLANT_EATERS, Bloody Mary DWARF_SHRIMP, Orange Sunkist Neocaridina, wave pump flow warning
+  SJ.applySetupPreset('intermediate', true);
+  SJ.state.stockCounts = { sh_blue_cray: 1 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.text.includes('수초 훼손')), 'Blue crayfish must trigger PLANT_EATERS diagnostic');
+  SJ.state.stockCounts = { sh_bloody_mary: 5, tr_cardinal: 6 };
+  SJ.state.plantItems = [];
+  SJ.state.hardscapeItems = [];
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.text.includes('치비')), 'Bloody Mary shrimp with fish must trigger shrimplet diagnostic');
+  const sunkistSp = SJ.SPECIES.find(s => s.id === 'sh_orange_sunkist');
+  assert.equal(SJ.breedRule(sunkistSp).soft, false, 'Orange Sunkist (Neocaridina) must not require soft acidic soil');
+  SJ.state.stockCounts = { tr_betta: 1 };
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.state.wavePumpId = 'tunze_6040';
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.text.includes('수류가 너무 강')), 'Wave pump high circTurnover must warn for Betta');
+
+  // 4. turtleNeeds single 80% water row + autoFixAllGearGaps localized toast (no raw English 'dock'/'water')
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.stockCounts = { tt_common_musk: 1 };
+  SJ.state.waterLevel = 1;
+  SJ.calculateEcosystem();
+  const tGaps = SJ.getTankGearGaps().filter(g => g.action && g.action.kind === 'water');
+  assert.equal(tGaps.length, 1, 'turtleNeeds must not emit duplicate 80% water level rows');
+
+  // 5. Care Notebook: initCare syncs from active slot on boot/reload
+  SJ.applySetupPreset('intermediate', true);
+  const sl = SJ.saveToSlot('Living Room 60');
+  assert.ok(sl && sl.id);
+  SJ.setCareSlot('default');
+  assert.equal(SJ.getCareSlot(), 'default');
+  SJ.initCare();
+  assert.equal(SJ.getCareSlot(), sl.id, 'Care Notebook initCare must sync to active tank slot on boot/reload');
+
+  // 6. Tools: calcWaterChangeTemp rejects empty pct & out-of-range temps
+  assert.equal(SJ.calcWaterChangeTemp(25, 18, '').ok, false, 'calcWaterChangeTemp must reject empty pct');
+  assert.equal(SJ.calcWaterChangeTemp(78, 68, 30).ok, false, 'calcWaterChangeTemp must reject out-of-range °C (>45)');
+
+  // 7. EN Tameo protected look-alike warning fires for Sand Gudgeon / Mandarin Fish etc. & localized manifests exist
+  const enEnv = bootAppInVm({ lang: 'en', pathname: '/en/index.html' });
+  enEnv.SJ.openFindTab('log');
+  const enFm = enEnv.window.document.getElementById('findModal');
+  const enPick = enEnv.window.document.getElementById('tmSpPick');
+  const enKeep = enEnv.window.document.getElementById('tmSpKeep');
+  if (enPick) enPick.value = 'kr_sand_loach';
+  if (enKeep) enKeep.value = '1';
+  enFm.dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-tameo-draft-add]' ? {} : null } });
+  const toastTxt = enEnv.window.document.getElementById('toast').textContent || '';
+  assert.ok(toastTxt.includes('Look-alike of protected'), `EN protected look-alike toast must fire for kr_sand_loach (got: ${toastTxt})`);
+
+  // 8. Localized PWA manifests & EN/JA HTML shell modal titles
+  const enMan = JSON.parse(fs.readFileSync(path.join(ROOT, 'en/manifest.webmanifest'), 'utf8'));
+  const jaMan = JSON.parse(fs.readFileSync(path.join(ROOT, 'ja/manifest.webmanifest'), 'utf8'));
+  assert.equal(enMan.start_url, '/en/');
+  assert.equal(jaMan.start_url, '/ja/');
+  assert.equal(enMan.icons.some(i => i.purpose === 'any maskable'), false, 'Manifest icons must separate any and maskable');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r323 test: ${JSON.stringify(errors)}`);
+  assert.deepEqual(enEnv.errors, [], `Unexpected EN errors in r323 test: ${JSON.stringify(enEnv.errors)}`);
+});

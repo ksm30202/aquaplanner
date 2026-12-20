@@ -15,7 +15,7 @@
   <meta name="naver-site-verification" content="909f4d72afa3394adc150dd0648e4ad2140859e0" />
   <meta name="naver-site-verification" content="3e7902c1821473a9cb1c5d551193b0ae93e2aa8e" />
   <meta name="description" content="無料の水槽シミュレーター。水草・流木のレイアウトを作り、魚・エビ・カメの混泳相性、水温・pH、ろ過、電気代を買う前に確認できます。" />
-  <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/ja/manifest.webmanifest" />
   <meta name="theme-color" content="#040914" />
   <meta property="og:type" content="website" />
   <link rel="canonical" href="https://sujoda.kr/ja/" />
@@ -44,7 +44,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { home: '', shop: '' };
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r322" />
+  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r323" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -427,7 +427,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r322</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r323</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="ja/guide.html">生体・水草図鑑</a>
@@ -444,7 +444,7 @@
   <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;">
-        <span id="detailModalTitle">상세 정보</span>
+        <span id="detailModalTitle">詳細情報</span>
         <button id="btnCloseDetailModal" class="btn btn-sm" type="button">✕ 닫기</button>
       </div>
       <div id="detailModalBody"></div>
@@ -465,7 +465,7 @@
   <!-- Photo guide (shown before choosing a file) -->
   <div id="photoGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="photoGuideTitle">
     <div class="modal-card">
-      <div class="card-title" style="margin-bottom:0;"><span id="photoGuideTitle">📷 사진으로 레이아웃 만들기</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="photoGuideTitle">📷 写真からレイアウトを作る</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
       <div id="photoGuideBody"></div>
     </div>
   </div>
@@ -473,7 +473,7 @@
   <!-- Tank-area picker for photo analysis -->
   <div id="cropModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
     <div class="modal-card">
-      <div class="card-title" style="margin-bottom:0;"><span id="cropTitle">📐 사진에서 수조 영역 지정</span></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="cropTitle">📐 写真の水槽範囲を指定</span></div>
       <p id="cropHint" class="crop-hint"></p>
       <div class="crop-wrap"><canvas id="cropCanvas"></canvas></div>
       <div class="photo-actions">
@@ -486,13 +486,13 @@
   </div>
   <div id="presetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="presetTitle">
     <div class="modal-card">
-      <div class="card-title" style="margin-bottom:0;"><span id="presetTitle">🎯 경험별 추천 세팅</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="presetTitle">🎯 経験別おすすめセット</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
       <div id="presetBody"></div>
     </div>
   </div>
   <div id="findModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="findTitle">
     <div class="modal-card">
-      <div class="card-title" style="margin-bottom:0;"><span id="findTitle">🎣 채집한 물고기 찾기</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="findTitle">🎣 韓国淡水魚 採集・同定・図鑑</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
       <div id="findBody"></div>
     </div>
   </div>
@@ -528,7 +528,7 @@
   <div id="slotsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="txtSlotsTitle">
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;">
-        <span id="txtSlotsTitle">🐠 내 어항 슬롯</span>
+        <span id="txtSlotsTitle">🐠 マイ水槽スロット</span>
         <button type="button" class="btn btn-sm" data-slots-close="1" aria-label="Close">✕</button>
       </div>
       <div id="slotsBody"></div>
@@ -555,7 +555,7 @@
   <!-- 🔗 share a setup as a link / open a shared link -->
   <div id="listModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="txtListTitle">
     <div class="modal-card">
-      <div class="card-title" style="margin-bottom:0;"><span id="txtListTitle">🛒 준비물 목록</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="txtListTitle">🛒 この水槽に必要なもの</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
       <div id="listBody"></div>
       <div class="modal-actions" id="listActions"></div>
     </div>
@@ -563,7 +563,7 @@
 
   <div id="shareModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="txtShareTitle">
     <div class="modal-card">
-      <div class="card-title" style="margin-bottom:0;"><span id="txtShareTitle">🔗 세팅 공유</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="txtShareTitle">🔗 設定を共有</span><button type="button" class="btn btn-sm modal-x" data-modal-close="1" aria-label="Close">✕</button></div>
       <div id="shareBody"></div>
       <div class="modal-actions" id="shareActions"></div>
     </div>
@@ -572,7 +572,7 @@
   <!-- Fishkeeper Toolkit Modal (tankmate recommender · weight/load · dosing/temp/TDS · emergency troubleshooter) -->
   <div id="toolsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="txtToolsTitle">
     <div class="modal-card wide">
-      <div class="card-title" style="margin-bottom:0;"><span id="txtToolsTitle">🧰 실전 물생활 계산기 · 합사 추천 · 응급 진단</span><button type="button" class="btn btn-sm" data-tools-close="1" aria-label="Close">✕</button></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="txtToolsTitle">🧰 アクアリウム計算機・混泳・水合わせ・緊急診断</span><button type="button" class="btn btn-sm" data-tools-close="1" aria-label="Close">✕</button></div>
       <div id="toolsTabs" class="tl-tabs"></div>
       <div id="toolsBody" class="tl-body"></div>
       <div class="modal-actions" id="toolsActions"></div>
@@ -642,24 +642,24 @@
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="app/error-guard.js?v=2026.12.02-r322"></script>
-  <script defer src="app/namespace.js?v=2026.12.02-r322"></script>
-  <script defer src="app/data/i18n.js?v=2026.12.02-r322"></script>
-  <script defer src="app/data/equipment.js?v=2026.12.02-r322"></script>
-  <script defer src="app/data/life.js?v=2026.12.02-r322"></script>
-  <script defer src="app/data/presets.js?v=2026.12.02-r322"></script>
-  <script defer src="app/data/coupang.js?v=2026.12.02-r322"></script>
-  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r322"></script>
-  <script defer src="app/engine/simulation.js?v=2026.12.02-r322"></script>
-  <script defer src="app/render/artwork.js?v=2026.12.02-r322"></script>
-  <script defer src="app/render/tank.js?v=2026.12.02-r322"></script>
-  <script defer src="app/features/presets.js?v=2026.12.02-r322"></script>
-  <script defer src="app/features/photo.js?v=2026.12.02-r322"></script>
-  <script defer src="app/features/tools.js?v=2026.12.02-r322"></script>
-  <script defer src="app/features/find.js?v=2026.12.02-r322"></script>
-  <script defer src="app/features/care.js?v=2026.12.02-r322"></script>
-  <script defer src="app/features/slots.js?v=2026.12.02-r322"></script>
-  <script defer src="app/features/share-buy.js?v=2026.12.02-r322"></script>
-  <script defer src="app/features/ui.js?v=2026.12.02-r322"></script>
+  <script defer src="app/error-guard.js?v=2026.12.02-r323"></script>
+  <script defer src="app/namespace.js?v=2026.12.02-r323"></script>
+  <script defer src="app/data/i18n.js?v=2026.12.02-r323"></script>
+  <script defer src="app/data/equipment.js?v=2026.12.02-r323"></script>
+  <script defer src="app/data/life.js?v=2026.12.02-r323"></script>
+  <script defer src="app/data/presets.js?v=2026.12.02-r323"></script>
+  <script defer src="app/data/coupang.js?v=2026.12.02-r323"></script>
+  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r323"></script>
+  <script defer src="app/engine/simulation.js?v=2026.12.02-r323"></script>
+  <script defer src="app/render/artwork.js?v=2026.12.02-r323"></script>
+  <script defer src="app/render/tank.js?v=2026.12.02-r323"></script>
+  <script defer src="app/features/presets.js?v=2026.12.02-r323"></script>
+  <script defer src="app/features/photo.js?v=2026.12.02-r323"></script>
+  <script defer src="app/features/tools.js?v=2026.12.02-r323"></script>
+  <script defer src="app/features/find.js?v=2026.12.02-r323"></script>
+  <script defer src="app/features/care.js?v=2026.12.02-r323"></script>
+  <script defer src="app/features/slots.js?v=2026.12.02-r323"></script>
+  <script defer src="app/features/share-buy.js?v=2026.12.02-r323"></script>
+  <script defer src="app/features/ui.js?v=2026.12.02-r323"></script>
 </body>
 </html>

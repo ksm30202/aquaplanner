@@ -731,43 +731,43 @@
   ];
 
   const PROTECTED_LIST = [
-    { id: 'prot_gamdol', grade: 'I', photoQ: '감돌고기', name: () => L('감돌고기', 'Black Shiner', 'カムドルコギ'), sci: 'Pseudopungtungia nigra', look: () => L('돌고기', 'Striped gudgeon', 'ムギツク'), sys: () => L('금강·만경강', 'Geum & Mangyeong', '錦江・万頃江'), key: () => L('등·꼬리·뒷지느러미에 굵은 검은 띠 1~2줄', 'Bold black bands on dorsal, tail & anal fins', '背・尾・しりびれに太い黒帯'),
+    { id: 'prot_gamdol', grade: 'I', photoQ: '감돌고기', lookKo: '돌고기', name: () => L('감돌고기', 'Black Shiner', 'カムドルコギ'), sci: 'Pseudopungtungia nigra', look: () => L('돌고기', 'Striped gudgeon', 'ムギツク'), sys: () => L('금강·만경강', 'Geum & Mangyeong', '錦江・万頃江'), key: () => L('등·꼬리·뒷지느러미에 굵은 검은 띠 1~2줄', 'Bold black bands on dorsal, tail & anal fins', '背・尾・しりびれに太い黒帯'),
       vis: { id: 'prot_gamdol', shape: 'danio', color: '#9c8353', finColor: '#e2d29b', _pat: 'pungtungia', _snout: 0.72, tr: { tailBands: 2, tailBandW: 1.9, finBands: 1, finBandW: 1.9, dorsalEdge: '#111827', analEdge: '#111827', fins: { dorsal: '#e5d8a8', tail: '#e5d8a8', anal: '#e5d8a8' } }, prof: { depth: 0.21, fore: 0.24, dorsal: 0.28, anal: 0.21, tailLen: 0.21 } } },
-    { id: 'prot_miho', grade: 'I', photoQ: '미호종개', name: () => L('미호종개', 'Miho Spine Loach', 'ミホジョンゲ'), sci: 'Cobitis choii', look: () => L('참종개·점줄종개', 'Spined loaches', 'シマドジョウ類'), sys: () => L('금강(천연기념물 454호)', 'Geum River (Monument #454)', '錦江（天然記念物454号）'), key: () => L('고운 모래 서식, 몸 옆 둥근 점줄', 'Burrows in fine sand; round dot row along side', '細かい砂底に生息、体側に丸い黒点列'),
+    { id: 'prot_miho', grade: 'I', photoQ: '미호종개', lookKo: '참종개·점줄종개', name: () => L('미호종개', 'Miho Spine Loach', 'ミホジョンゲ'), sci: 'Cobitis choii', look: () => L('참종개·점줄종개', 'Spined loaches', 'シマドジョウ類'), sys: () => L('금강(천연기념물 454호)', 'Geum River (Monument #454)', '錦江（天然記念物454号）'), key: () => L('고운 모래 서식, 몸 옆 둥근 점줄', 'Burrows in fine sand; round dot row along side', '細かい砂底に生息、体側に丸い黒点列'),
       vis: { id: 'prot_miho', shape: 'weatherloach', color: '#e8d7a4', finColor: '#dec88f', _pat: 'spotline', tr: { caudalSpot: true }, prof: { depth: 0.135 } } },
-    { id: 'prot_white_gudgeon', grade: 'I', photoQ: '흰수마자', name: () => L('흰수마자', 'Nakdong White Gudgeon', 'フィンスマジャ'), sci: 'Gobiobotia naktongensis', look: () => L('모래무지·돌마자', 'Sand gudgeons', 'カマツカ類'), sys: () => L('한강·금강·낙동강 모래여울', 'Han, Geum & Nakdong sand riffles', '漢江・錦江・洛東江の砂瀬'), key: () => L('반투명 흰빛 몸, 긴 입수염 4쌍', 'Translucent pale body, 4 long pairs of barbels', '半透明の白い体、長い口ひげ4対'),
+    { id: 'prot_white_gudgeon', grade: 'I', photoQ: '흰수마자', lookKo: '모래무지·돌마자', name: () => L('흰수마자', 'Nakdong White Gudgeon', 'フィンスマジャ'), sci: 'Gobiobotia naktongensis', look: () => L('모래무지·돌마자', 'Sand gudgeons', 'カマツカ類'), sys: () => L('한강·금강·낙동강 모래여울', 'Han, Geum & Nakdong sand riffles', '漢江・錦江・洛東江の砂瀬'), key: () => L('반투명 흰빛 몸, 긴 입수염 4쌍', 'Translucent pale body, 4 long pairs of barbels', '半透明の白い体、長い口ひげ4対'),
       vis: { id: 'prot_white_gudgeon', shape: 'gudgeon', color: '#e2e8f0', finColor: '#f1f5f9', _pat: 'dashline', _snout: 0.55, tr: { clearFins: true, eyeScale: 1.15 }, prof: { depth: 0.18, barbels: 'many' } } },
-    { id: 'prot_kkochi', grade: 'I', photoQ: '꼬치동자개', name: () => L('꼬치동자개', 'Korean Stumpy Bullhead', 'コチドンジャゲ'), sci: 'Pseudobagrus brevicorpus', look: () => L('동자개·눈동자개', 'Bullhead catfishes', 'ギギ類'), sys: () => L('낙동강 상류', 'Upper Nakdong River', '洛東江上流'), key: () => L('10cm 이하 소형, 꼬리지느러미 끝이 둥금', 'Small (<10 cm) with rounded tail fin', '10cm以下の小型、尾びれ後縁が丸い'),
+    { id: 'prot_kkochi', grade: 'I', photoQ: '꼬치동자개', lookKo: '동자개·눈동자개', name: () => L('꼬치동자개', 'Korean Stumpy Bullhead', 'コチドンジャゲ'), sci: 'Pseudobagrus brevicorpus', look: () => L('동자개·눈동자개', 'Bullhead catfishes', 'ギギ類'), sys: () => L('낙동강 상류', 'Upper Nakdong River', '洛東江上流'), key: () => L('10cm 이하 소형, 꼬리지느러미 끝이 둥금', 'Small (<10 cm) with rounded tail fin', '10cm以下の小型、尾びれ後縁が丸い'),
       vis: { id: 'prot_kkochi', shape: 'catfish', color: '#b89448', finColor: '#8c6d2c', _pat: 'saddles:3:0.25:0.1', tr: { eyeScale: 0.8 }, prof: { depth: 0.23, tail: 'round', tailLen: 0.17 } } },
-    { id: 'prot_tungsari', grade: 'I', photoQ: '퉁사리', name: () => L('퉁사리', 'Stout Torrent Catfish', 'トゥンサリ'), sci: 'Liobagrus obesus', look: () => L('퉁가리·자가사리', 'Torrent catfishes', 'アカザ類'), sys: () => L('금강·영산강·만경강', 'Geum, Yeongsan & Mangyeong', '錦江・栄山江・万頃江'), key: () => L('통통한 체형, 아래턱이 약간 길거나 같음', 'Plump body; lower jaw equal or slightly longer', 'ずんぐりした体形、下あごが同じかやや長い'),
+    { id: 'prot_tungsari', grade: 'I', photoQ: '퉁사리', lookKo: '퉁가리·자가사리', name: () => L('퉁사리', 'Stout Torrent Catfish', 'トゥンサリ'), sci: 'Liobagrus obesus', look: () => L('퉁가리·자가사리', 'Torrent catfishes', 'アカザ類'), sys: () => L('금강·영산강·만경강', 'Geum, Yeongsan & Mangyeong', '錦江・栄山江・万頃江'), key: () => L('통통한 체형, 아래턱이 약간 길거나 같음', 'Plump body; lower jaw equal or slightly longer', 'ずんぐりした体形、下あごが同じかやや長い'),
       vis: { id: 'prot_tungsari', shape: 'catfish', color: '#9e6830', finColor: '#7a4d1e', _pat: '', tr: { eyeScale: 0.55, tailEdge: '#f3e1a6', dorsalEdge: '#f3e1a6' }, prof: { depth: 0.26, fore: 0.34, tail: 'round', tailLen: 0.16 } } },
-    { id: 'prot_nakdong_loach', grade: 'I', photoQ: '얼룩새코미꾸리', name: () => L('얼룩새코미꾸리', 'Nakdong Nose Loach', 'オルルクセコミクリ'), sci: 'Koreocobitis naktongensis', look: () => L('새코미꾸리', 'Korean nose loach', 'セコミクリ'), sys: () => L('낙동강 중상류', 'Mid–upper Nakdong River', '洛東江中上流'), key: () => L('몸 옆 큰 갈색 반점이 뚜렷, 낙동강 고유', 'Large distinct brown side blotches; Nakdong endemic', '体側の大きな褐色斑が明瞭、洛東江固有'),
+    { id: 'prot_nakdong_loach', grade: 'I', photoQ: '얼룩새코미꾸리', lookKo: '새코미꾸리', name: () => L('얼룩새코미꾸리', 'Nakdong Nose Loach', 'オルルクセコミクリ'), sci: 'Koreocobitis naktongensis', look: () => L('새코미꾸리', 'Korean nose loach', 'セコミクリ'), sys: () => L('낙동강 중상류', 'Mid–upper Nakdong River', '洛東江中上流'), key: () => L('몸 옆 큰 갈색 반점이 뚜렷, 낙동강 고유', 'Large distinct brown side blotches; Nakdong endemic', '体側の大きな褐色斑が明瞭、洛東江固有'),
       vis: { id: 'prot_nakdong_loach', shape: 'weatherloach', color: '#c9a155', finColor: '#d9b56c', _pat: 'saddles:9:0.22', _snout: 0.5, tr: { barbelColor: '#d97706', finDots: true }, prof: { depth: 0.15 } } },
-    { id: 'prot_nambang', grade: 'I', photoQ: '남방동사리', name: () => L('남방동사리', 'Dark Sleeper (Geoje)', 'ナンバンドンサリ'), sci: 'Odontobutis obscura', look: () => L('동사리·얼록동사리', 'Korean sleepers', 'ドンコ類'), sys: () => L('거제도 하천', 'Geoje Island streams', '巨済島の河川'), key: () => L('거제도 한정 서식, 배지느러미 분리', 'Restricted to Geoje Island; separated pelvic fins', '巨済島限定生息、腹びれが左右分離'),
+    { id: 'prot_nambang', grade: 'I', photoQ: '남방동사리', lookKo: '동사리·얼록동사리', name: () => L('남방동사리', 'Dark Sleeper (Geoje)', 'ナンバンドンサリ'), sci: 'Odontobutis obscura', look: () => L('동사리·얼록동사리', 'Korean sleepers', 'ドンコ類'), sys: () => L('거제도 하천', 'Geoje Island streams', '巨済島の河川'), key: () => L('거제도 한정 서식, 배지느러미 분리', 'Restricted to Geoje Island; separated pelvic fins', '巨済島限定生息、腹びれが左右分離'),
       vis: { id: 'prot_nambang', shape: 'sleeper', color: '#6e5838', finColor: '#8a714b', _pat: 'saddles:3:0.24:0.1', tr: { finDots: true, eye: 'stern' }, prof: { depth: 0.28 } } },
-    { id: 'prot_yeoul', grade: 'I', photoQ: '여울마자', name: () => L('여울마자', 'Riffle Gudgeon', 'ヨウルマジャ'), sci: 'Microphysogobio rapidus', look: () => L('돌마자·배가사리', 'Small riffle gudgeons', 'カマツカ類'), sys: () => L('낙동강 수계 여울', 'Nakdong basin riffles', '洛東江水系の瀬'), key: () => L('빠른 자갈 여울, 옆줄 위 작은 점줄', 'Fast gravel riffles; fine dot line above lateral line', '速い砂利の瀬、側線上に小点列'),
+    { id: 'prot_yeoul', grade: 'I', photoQ: '여울마자', lookKo: '돌마자·배가사리', name: () => L('여울마자', 'Riffle Gudgeon', 'ヨウルマジャ'), sci: 'Microphysogobio rapidus', look: () => L('돌마자·배가사리', 'Small riffle gudgeons', 'カマツカ類'), sys: () => L('낙동강 수계 여울', 'Nakdong basin riffles', '洛東江水系の瀬'), key: () => L('빠른 자갈 여울, 옆줄 위 작은 점줄', 'Fast gravel riffles; fine dot line above lateral line', '速い砂利の瀬、側線上に小点列'),
       vis: { id: 'prot_yeoul', shape: 'gudgeon', color: '#c6ba92', finColor: '#d9d0ad', _pat: 'dashline', _snout: 0.4, tr: { eyeScale: 1.2, finDots: true }, prof: { depth: 0.19 } } },
-    { id: 'prot_eoreumchi', grade: '천연', photoQ: '어름치', name: () => L('어름치', 'Spotted Barbel', 'オルムチ'), sci: 'Hemibarbus mylodon', look: () => L('누치·참마자', 'Steed / Longnose barbel', 'ニゴイ・チャムマジャ'), sys: () => L('한강·금강(천연기념물 259호)', 'Han & Geum (Monument #259)', '漢江・錦江（天然記念物259号）'), key: () => L('몸과 지느러미에 검은 점줄 7~8열, 산란탑', '7–8 rows of black spots on body & fins; pebble nest', '体とひれに7〜8列の黒点、産卵塔を作る'),
+    { id: 'prot_eoreumchi', grade: '천연', photoQ: '어름치', lookKo: '누치·참마자', name: () => L('어름치', 'Spotted Barbel', 'オルムチ'), sci: 'Hemibarbus mylodon', look: () => L('누치·참마자', 'Steed / Longnose barbel', 'ニゴイ・チャムマジャ'), sys: () => L('한강·금강(천연기념물 259호)', 'Han & Geum (Monument #259)', '漢江・錦江（天然記念物259号）'), key: () => L('몸과 지느러미에 검은 점줄 7~8열, 산란탑', '7–8 rows of black spots on body & fins; pebble nest', '体とひれに7〜8列の黒点、産卵塔を作る'),
       vis: { id: 'prot_eoreumchi', shape: 'gudgeon', color: '#cfd4ca', finColor: '#d8d8c4', _pat: 'spots_dark', _snout: 0.72, tr: { finDots: true, lips: true }, prof: { depth: 0.24, fore: 0.26 } } },
-    { id: 'prot_gold_ssogari', grade: '천연', photoQ: '황쏘가리', name: () => L('황쏘가리', 'Golden Mandarin Fish', '黄金コウライケツギョ'), sci: 'Siniperca scherzeri (golden)', look: () => L('쏘가리', 'Mandarin fish', 'コウライケツギョ'), sys: () => L('한강(천연기념물 190호)', 'Han River (Monument #190)', '漢江（天然記念物190号）'), key: () => L('온몸이 선명한 황금색인 쏘가리 변이', 'Bright golden colour morph of mandarin fish', '全身が鮮やかな黄金色の変異個体'),
+    { id: 'prot_gold_ssogari', grade: '천연', photoQ: '황쏘가리', lookKo: '쏘가리', name: () => L('황쏘가리', 'Golden Mandarin Fish', '黄金コウライケツギョ'), sci: 'Siniperca scherzeri (golden)', look: () => L('쏘가리', 'Mandarin fish', 'コウライケツギョ'), sys: () => L('한강(천연기념물 190호)', 'Han River (Monument #190)', '漢江（天然記念物190号）'), key: () => L('온몸이 선명한 황금색인 쏘가리 변이', 'Bright golden colour morph of mandarin fish', '全身が鮮やかな黄金色の変異個体'),
       vis: { id: 'prot_gold_ssogari', shape: 'perch', color: '#facc15', finColor: '#fde047', _pat: 'spots_dark', _snout: 0.8, tr: { finDots: true, iris: '#dc2626', fins: { dorsal: '#fde047', tail: '#fde047', anal: '#fde047', pelvic: '#fde047', pec: '#fde047' } }, prof: { depth: 0.3 } } },
-    { id: 'prot_muknap', grade: 'II', photoQ: '묵납자루', name: () => L('묵납자루', 'Korean Dark Bitterling', 'ムクナプチャル'), sci: 'Acheilognathus signifer', look: () => L('칼납자루·납자루', 'Sword / Lanceolate bitterling', 'ヤリタナゴ類'), sys: () => L('한강·임진강', 'Han & Imjin rivers', '漢江・臨津江'), key: () => L('어두운 갈색 몸, 수컷 등지느러미 흰/검은 띠', 'Dark brown body; white & black band on male dorsal', '暗褐色の体、オスの背びれに白黒帯'),
+    { id: 'prot_muknap', grade: 'II', photoQ: '묵납자루', lookKo: '칼납자루·납자루', name: () => L('묵납자루', 'Korean Dark Bitterling', 'ムクナプチャル'), sci: 'Acheilognathus signifer', look: () => L('칼납자루·납자루', 'Sword / Lanceolate bitterling', 'ヤリタナゴ類'), sys: () => L('한강·임진강', 'Han & Imjin rivers', '漢江・臨津江'), key: () => L('어두운 갈색 몸, 수컷 등지느러미 흰/검은 띠', 'Dark brown body; white & black band on male dorsal', '暗褐色の体、オスの背びれに白黒帯'),
       vis: { id: 'prot_muknap', shape: 'bitterling', color: '#665b46', finColor: '#4b4232', _pat: 'bitterling', tr: { dorsalEdge: '#f8fafc', analEdge: '#111827', upperIris: '#ef4444', fins: { dorsal: '#334155', anal: '#374151', tail: '#94a3b8' } }, prof: { depth: 0.38 } } },
-    { id: 'prot_slender_gamdol', grade: 'II', photoQ: '가는돌고기', name: () => L('가는돌고기', 'Slender Black Shiner', 'カヌンドルコギ'), sci: 'Pseudopungtungia tenuicorpa', look: () => L('돌고기·쉬리', 'Striped gudgeon / Shiri', 'ムギツク・シュリ'), sys: () => L('한강·임진강', 'Han & Imjin rivers', '漢江・臨津江'), key: () => L('돌고기보다 몸이 훨씬 가늘고 날씬함', 'Noticeably slimmer body than striped gudgeon', 'ムギツクよりはるかに細長い体型'),
+    { id: 'prot_slender_gamdol', grade: 'II', photoQ: '가는돌고기', lookKo: '돌고기·쉬리', name: () => L('가는돌고기', 'Slender Black Shiner', 'カヌンドルコギ'), sci: 'Pseudopungtungia tenuicorpa', look: () => L('돌고기·쉬리', 'Striped gudgeon / Shiri', 'ムギツク・シュリ'), sys: () => L('한강·임진강', 'Han & Imjin rivers', '漢江・臨津江'), key: () => L('돌고기보다 몸이 훨씬 가늘고 날씬함', 'Noticeably slimmer body than striped gudgeon', 'ムギツクよりはるかに細長い体型'),
       vis: { id: 'prot_slender_gamdol', shape: 'danio', color: '#b49f70', finColor: '#d8cca0', _pat: 'pungtungia', _snout: 0.78, tr: { finBands: 1, finBandW: 0.9, tailBands: 1, tailBandW: 1.0 }, prof: { depth: 0.165, fore: 0.2, tailLen: 0.22 } } },
-    { id: 'prot_kkuguri', grade: 'II', photoQ: '꾸구리', name: () => L('꾸구리', 'Bighead Gudgeon', 'クグリ'), sci: 'Gobiobotia macrocephala', look: () => L('모래무지·돌마자', 'Bottom gudgeons', 'カマツカ類'), sys: () => L('한강·금강 여울', 'Han & Geum riffles', '漢江・錦江の瀬'), key: () => L('빛에 따라 세로로 변하는 고양이 눈 동공, 여울 자갈틈', 'Cat-like vertical eye pupil; hides in gravel riffles', '猫のような縦長瞳孔、瀬の砂利間に潜む'),
+    { id: 'prot_kkuguri', grade: 'II', photoQ: '꾸구리', lookKo: '모래무지·돌마자', name: () => L('꾸구리', 'Bighead Gudgeon', 'クグリ'), sci: 'Gobiobotia macrocephala', look: () => L('모래무지·돌마자', 'Bottom gudgeons', 'カマツカ類'), sys: () => L('한강·금강 여울', 'Han & Geum riffles', '漢江・錦江の瀬'), key: () => L('빛에 따라 세로로 변하는 고양이 눈 동공, 여울 자갈틈', 'Cat-like vertical eye pupil; hides in gravel riffles', '猫のような縦長瞳孔、瀬の砂利間に潜む'),
       vis: { id: 'prot_kkuguri', shape: 'gudgeon', color: '#bfa678', finColor: '#d4c398', _pat: 'saddles:7:0.15', _snout: 0.35, tr: { eyeScale: 1.35, iris: '#fef08a', finDots: true }, prof: { depth: 0.2, barbels: 'many' } } },
-    { id: 'prot_dolsangeo', grade: 'II', photoQ: '돌상어', name: () => L('돌상어', 'Shortbarbel Gudgeon', 'トルサンオ'), sci: 'Gobiobotia brevibarba', look: () => L('모래무지·꾸구리', 'Sand gudgeon / Bighead', 'カマツカ類'), sys: () => L('한강·금강·임진강 여울', 'Han, Geum & Imjin riffles', '漢江・錦江・臨津江の瀬'), key: () => L('입수염 4쌍이 짧고 등쪽에 어두운 안장무늬', '4 short barbel pairs and dark dorsal saddles in riffles', '短い口ひげ4対と背面の暗色鞍状斑'),
+    { id: 'prot_dolsangeo', grade: 'II', photoQ: '돌상어', lookKo: '모래무지·꾸구리', name: () => L('돌상어', 'Shortbarbel Gudgeon', 'トルサンオ'), sci: 'Gobiobotia brevibarba', look: () => L('모래무지·꾸구리', 'Sand gudgeon / Bighead', 'カマツカ類'), sys: () => L('한강·금강·임진강 여울', 'Han, Geum & Imjin riffles', '漢江・錦江・臨津江の瀬'), key: () => L('입수염 4쌍이 짧고 등쪽에 어두운 안장무늬', '4 short barbel pairs and dark dorsal saddles in riffles', '短い口ひげ4対と背面の暗色鞍状斑'),
       vis: { id: 'prot_dolsangeo', shape: 'gudgeon', color: '#a89166', finColor: '#c8b68c', _pat: 'saddles:8:0.18', _snout: 0.4, tr: { finDots: true }, prof: { depth: 0.185, barbels: 'many' } } },
-    { id: 'prot_kkeokjeogi', grade: 'II', photoQ: '꺽저기', name: () => L('꺽저기', 'Japanese Perch (Korean pop.)', 'オヤニラミ（韓国個体群）'), sci: 'Coreoperca kawamebari', look: () => L('꺽지', 'Korean perch', 'コクチ'), sys: () => L('탐진강·거제·남해안', 'Tamjin, Geoje & south coast', '耽津江・巨済・南海岸'), key: () => L('꺽지보다 작고 턱이 짧음, 아가미 청록 반점', 'Smaller than Korean perch; blue-green gill-cover spot', 'コクチより小型で口が短く、えらぶたに青緑斑'),
+    { id: 'prot_kkeokjeogi', grade: 'II', photoQ: '꺽저기', lookKo: '꺽지', name: () => L('꺽저기', 'Japanese Perch (Korean pop.)', 'オヤニラミ（韓国個体群）'), sci: 'Coreoperca kawamebari', look: () => L('꺽지', 'Korean perch', 'コクチ'), sys: () => L('탐진강·거제·남해안', 'Tamjin, Geoje & south coast', '耽津江・巨済・南海岸'), key: () => L('꺽지보다 작고 턱이 짧음, 아가미 청록 반점', 'Smaller than Korean perch; blue-green gill-cover spot', 'コクチより小型で口が短く、えらぶたに青緑斑'),
       vis: { id: 'prot_kkeokjeogi', shape: 'perch', color: '#9c8652', finColor: '#bfa460', _pat: 'saddles:5:0.2', _snout: 0.55, tr: { gillSpot: '#06b6d4', dorsalEdge: '#fde047', finDots: true }, prof: { depth: 0.35 } } },
-    { id: 'prot_lenok', grade: 'II', photoQ: '열목어', name: () => L('열목어', 'Lenok', 'コクチマス'), sci: 'Brachymystax lenok', look: () => L('산천어·무지개송어', 'Masu / Rainbow trout', 'ヤマメ・ニジマス'), sys: () => L('강원·경북 냉수 계곡', 'Cold mountain headwaters', '冷たい山間渓流'), key: () => L('등 뒤 기름지느러미 + 몸과 등에 자잘한 검은 반점', 'Adipose fin and dense fine dark speckles in icy streams', '脂びれがあり、体と背に細かい黒点が散る'),
+    { id: 'prot_lenok', grade: 'II', photoQ: '열목어', lookKo: '산천어·무지개송어', name: () => L('열목어', 'Lenok', 'コクチマス'), sci: 'Brachymystax lenok', look: () => L('산천어·무지개송어', 'Masu / Rainbow trout', 'ヤマメ・ニジマス'), sys: () => L('강원·경북 냉수 계곡', 'Cold mountain headwaters', '冷たい山間渓流'), key: () => L('등 뒤 기름지느러미 + 몸과 등에 자잘한 검은 반점', 'Adipose fin and dense fine dark speckles in icy streams', '脂びれがあり、体と背に細かい黒点が散る'),
       vis: { id: 'prot_lenok', shape: 'tetra', color: '#b59d74', finColor: '#d98a5b', _pat: 'spots_dark', _snout: 0.52, tr: { finDots: true, dorsalEdge: '#ef4444', fins: { tail: '#c47b50', anal: '#d98a5b', pelvic: '#d98a5b' } }, prof: { depth: 0.23, adipose: true, tail: 'fork', tailLen: 0.22 } } },
-    { id: 'prot_beodeulgaji', grade: 'II', photoQ: '버들가지', name: () => L('버들가지', 'Korean Cold Minnow', 'ボドゥルガジ'), sci: 'Rhynchocypris semotilus', look: () => L('버들치·버들개', 'Chinese / Amur minnow', 'アブラハヤ類'), sys: () => L('강원 고성·동해안 북부 계곡', 'Northern Gangwon east streams', '江原道北部の東海岸渓流'), key: () => L('버들치와 흡사하나 등지느러미 앞 검은 무늬 뚜렷', 'Very like Chinese minnow; distinct dark mark at dorsal front', 'アブラハヤに似るが背びれ前部の黒斑が明瞭'),
+    { id: 'prot_beodeulgaji', grade: 'II', photoQ: '버들가지', lookKo: '버들치·버들개', name: () => L('버들가지', 'Korean Cold Minnow', 'ボドゥルガジ'), sci: 'Rhynchocypris semotilus', look: () => L('버들치·버들개', 'Chinese / Amur minnow', 'アブラハヤ類'), sys: () => L('강원 고성·동해안 북부 계곡', 'Northern Gangwon east streams', '江原道北部の東海岸渓流'), key: () => L('버들치와 흡사하나 등지느러미 앞 검은 무늬 뚜렷', 'Very like Chinese minnow; distinct dark mark at dorsal front', 'アブラハヤに似るが背びれ前部の黒斑が明瞭'),
       vis: { id: 'prot_beodeulgaji', shape: 'danio', color: '#a89464', finColor: '#c9bc92', _pat: 'dacespk', _snout: 0.45, tr: { eye: 'gentle', dorsalEdge: '#374151' }, prof: { depth: 0.24 } } },
-    { id: 'prot_hangang_nap', grade: 'II', photoQ: '한강납줄개', name: () => L('한강납줄개', 'Han River Bitterling', 'ハンガンバラタナゴ'), sci: 'Rhodeus pseudosericeus', look: () => L('떡납줄갱이·각시붕어', 'Common bitterlings', 'バラタナゴ類'), sys: () => L('한강·임진강 수계', 'Han & Imjin river basins', '漢江・臨津江水系'), key: () => L('납자루류 혼동 극심 — 한강 수계 불확실 시 즉시 방생', 'Very easily confused with common bitterlings — release if unsure', 'タナゴ類は混同しやすい — 漢江水系で迷ったら即放流'),
+    { id: 'prot_hangang_nap', grade: 'II', photoQ: '한강납줄개', lookKo: '떡납줄갱이·각시붕어', name: () => L('한강납줄개', 'Han River Bitterling', 'ハンガンバラタナゴ'), sci: 'Rhodeus pseudosericeus', look: () => L('떡납줄갱이·각시붕어', 'Common bitterlings', 'バラタナゴ類'), sys: () => L('한강·임진강 수계', 'Han & Imjin river basins', '漢江・臨津江水系'), key: () => L('납자루류 혼동 극심 — 한강 수계 불확실 시 즉시 방생', 'Very easily confused with common bitterlings — release if unsure', 'タナゴ類は混同しやすい — 漢江水系で迷ったら即放流'),
       vis: { id: 'prot_hangang_nap', shape: 'bitterling', color: '#b8c4c8', finColor: '#e67e68', _pat: 'bitterling', tr: { upperIris: '#ef4444', dorsalEdge: '#1f2937', analEdge: '#1f2937', fins: { dorsal: '#f08a72', anal: '#e06050' } }, prof: { depth: 0.42 } } },
-    { id: 'prot_imsil_nap', grade: 'II', photoQ: '임실납자루', name: () => L('임실납자루', 'Seomjin Bitterling', 'イムシルナプチャル'), sci: 'Acheilognathus somjinensis', look: () => L('칼납자루·묵납자루', 'Sword / Dark bitterling', 'ヤリタナゴ類'), sys: () => L('섬진강 수계', 'Seomjin River basin', '蟾津江水系'), key: () => L('섬진강 고유종, 수컷 등·뒷지느러미 노란/검은 띠', 'Seomjin endemic; yellow & dark bands on male dorsal/anal fins', '蟾津江固有種、オスの背・しりびれに黄黒帯'),
+    { id: 'prot_imsil_nap', grade: 'II', photoQ: '임실납자루', lookKo: '칼납자루·묵납자루', name: () => L('임실납자루', 'Seomjin Bitterling', 'イムシルナプチャル'), sci: 'Acheilognathus somjinensis', look: () => L('칼납자루·묵납자루', 'Sword / Dark bitterling', 'ヤリタナゴ類'), sys: () => L('섬진강 수계', 'Seomjin River basin', '蟾津江水系'), key: () => L('섬진강 고유종, 수컷 등·뒷지느러미 노란/검은 띠', 'Seomjin endemic; yellow & dark bands on male dorsal/anal fins', '蟾津江固有種、オスの背・しりびれに黄黒帯'),
       vis: { id: 'prot_imsil_nap', shape: 'bitterling', color: '#96845c', finColor: '#d99e42', _pat: 'bitterling', tr: { dorsalEdge: '#fde047', analEdge: '#1f2937', fins: { dorsal: '#b48a3e', anal: '#9c722c' } }, prof: { depth: 0.37 } } }
   ];
   const PROT_BY_ID = Object.fromEntries(PROTECTED_LIST.map(p => [p.id, p]));
@@ -882,7 +882,7 @@
     const shortNm = (id) => loc((SPECIES.find(x => x.id === id) || {}).name || {}).split(' (')[0].split('（')[0];
     const lines = [
       `[${tr.date}] ${sysLbl}${tr.place ? ` · ${tr.place}` : ''} ${L('탐어 기록', 'Field Trip Log', '採集記録')}`,
-      tr.temp != null ? `🌡️ ${L('현장 수온', 'Stream temp', '現地水温')}: ${tr.temp}°C` : '',
+      tr.temp != null ? `🌡️ ${L('현장 수온', 'Stream temp', '現地水温')}: ${SJ.fmtTemp ? SJ.fmtTemp(tr.temp) : `${tr.temp}°C`}` : '',
       tr.memo ? `📝 ${tr.memo}` : '',
       `🐟 ${L(`확인 어종 총 ${(tr.fish || []).length}종`, `Total ${(tr.fish || []).length} species observed`, `確認魚種 ${(tr.fish || []).length}種`)}:`
     ].filter(Boolean);
@@ -1041,9 +1041,10 @@
     try {
       const d = findState.draft || blankDraft();
       const hasContent = !!(d.place || d.temp || d.memo || d.photo || (d.fish && d.fish.length));
-      if (!hasContent && findState.editIdx < 0) { localStorage.removeItem(TAMEO_DRAFT_KEY); return; }
-      try { localStorage.setItem(TAMEO_DRAFT_KEY, JSON.stringify({ editIdx: findState.editIdx, draft: d })); }
-      catch (_) { localStorage.setItem(TAMEO_DRAFT_KEY, JSON.stringify({ editIdx: findState.editIdx, draft: { ...d, photo: '' } })); }
+      if (!hasContent && !findState.editId && findState.editIdx < 0) { localStorage.removeItem(TAMEO_DRAFT_KEY); return; }
+      const payload = { editIdx: findState.editIdx, editId: findState.editId || null, draft: d };
+      try { localStorage.setItem(TAMEO_DRAFT_KEY, JSON.stringify(payload)); }
+      catch (_) { localStorage.setItem(TAMEO_DRAFT_KEY, JSON.stringify({ ...payload, draft: { ...d, photo: '' } })); }
     } catch (_) {}
   }
   function loadDraft() {
@@ -1052,6 +1053,7 @@
       if (o && o.draft && typeof o.draft === 'object') {
         const d = o.draft;
         findState.editIdx = Number.isInteger(o.editIdx) ? o.editIdx : -1;
+        findState.editId = typeof o.editId === 'string' && o.editId ? o.editId : null;
         findState.draft = {
           date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : todayIso(),
           sys: RIVER_INFO[d.sys] ? d.sys : 'h',
@@ -1064,11 +1066,15 @@
       }
     } catch (_) {}
   }
-  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', logQ: '', logSys: '', editIdx: -1, draft: blankDraft(), dexOpen: false };
+  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', logQ: '', logSys: '', editIdx: -1, editId: null, draft: blankDraft(), dexOpen: false };
   loadDraft();
   function renderFind() {
     const body = document.getElementById('findBody'); if (!body) return;
     const tData = tameoLoad();
+    if (findState.editId) {
+      findState.editIdx = (tData.trips || []).findIndex(t => t && t.id === findState.editId);
+      if (findState.editIdx < 0) findState.editId = null;
+    }
     const obsSet = tameoObservedSet(tData);
     document.getElementById('findTitle').textContent = L('🎣 한국 민물고기 탐어 · 동정 · 도감', '🎣 Native Fish Finder · Field Log · Guide', '🎣 韓国淡水魚 採集・同定・図鑑');
     const draftCnt = (findState.draft.fish || []).length;
@@ -1107,7 +1113,7 @@
             <input id="tmDate" type="date" value="${esc(dr.date)}" max="${todayIso()}" aria-label="${L('날짜', 'Date', '日付')}">
             <select id="tmSys" aria-label="${L('수계', 'River system', '水系')}">${sysOpts}</select>
             <input id="tmPlace" type="text" maxlength="40" value="${esc(dr.place)}" placeholder="${L('하천·지역 (예: 가평 ○○천)', 'Stream / region (e.g. Gapyeong)', '河川・地域名')}" aria-label="${L('하천명', 'Location', '場所')}">
-            <input id="tmTemp" type="number" step="0.5" min="0" max="40" value="${esc(dr.temp)}" placeholder="${L('수온 °C', 'Temp °C', '水温 °C')}" aria-label="${L('수온', 'Temp', '水温')}">
+            <input id="tmTemp" type="number" step="any" min="${state.lang === 'en' ? 32 : 0}" max="${state.lang === 'en' ? 104 : 40}" value="${esc(dr.temp)}" placeholder="${state.lang === 'en' ? 'Temp °F' : L('수온 °C', 'Temp °F', '水温 °C')}" aria-label="${L('수온', 'Temp', '水温')}">
           </div>
           <input id="tmMemo" class="tm-memo-input" type="text" maxlength="120" value="${esc(dr.memo || '')}" placeholder="${L('📝 현장 메모 (선택 · 예: 맑은 물, 자갈 여울 수심 40cm, 족대 채집)', '📝 Field memo (optional · water clarity, depth, riffle notes...)', '📝 現地メモ（任意・水深・底質・採集法など）')}" aria-label="${L('현장 메모', 'Field memo', '現地メモ')}">
           <div class="tm-photo-row">
@@ -1368,7 +1374,7 @@
           return;
         }
         const ko = (SPECIES.find(s => s.id === sid)?.name?.ko || '').split(' (')[0].trim();
-        const hitProt = ko ? PROTECTED_LIST.find(p => p.look().includes(ko)) : null;
+        const hitProt = ko ? PROTECTED_LIST.find(p => String(p.lookKo || '').includes(ko)) : null;
         if (hitProt) {
           showToast(L(`🚨 보호종 · ${hitProt.name()}과 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${hitProt.name()}! Release if not 100% certain`, `🚨 保護種・${hitProt.name()}に似た種です！確信が持てない場合は放流してください`), 'warn');
         }
@@ -1497,7 +1503,7 @@
         });
         return;
       }
-      if (e.target.closest('[data-tameo-photo-clear]')) { findState.draft.photo = ''; renderFind(); return; }
+      if (e.target.closest('[data-tameo-photo-clear]')) { findState.draft.photo = ''; saveDraft(); renderFind(); return; }
       if (e.target.closest('[data-tameo-prune-photos]')) {
         const res = typeof SJ.clearTameoPhotos === 'function' ? SJ.clearTameoPhotos() : { count: 0, freedKb: 0, restore: null };
         if (res.count) showToast(L(`🧹 현장 사진 ${res.count}장(${res.freedKb} KB)을 비웠어요 · 출조 기록과 도감은 그대로 유지돼요`, `🧹 Cleared ${res.count} photo(s) (${res.freedKb} KB) · trips & dex kept`, `🧹 写真${res.count}枚(${res.freedKb} KB)を削除しました・記録と図鑑は保持されます`), 'ok', res.restore ? {
@@ -1508,7 +1514,9 @@
       }
       if (e.target.closest('[data-tameo-edit-cancel]')) {
         findState.editIdx = -1;
-        findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] };
+        findState.editId = null;
+        findState.draft = blankDraft();
+        saveDraft();
         renderFind(); return;
       }
       if (e.target.closest('[data-tameo-save]')) {
@@ -1523,17 +1531,35 @@
         const date = /^\d{4}-\d{2}-\d{2}$/.test(dr.date) ? dr.date : todayIso();
         const place = String(dr.place || '').trim().replace(/[<>]/g, '').slice(0, 40);
         const memo = String(dr.memo || '').trim().replace(/[<>]/g, '').slice(0, 120);
-        const tempN = dr.temp !== '' && Number.isFinite(Number(dr.temp)) ? Math.max(0, Math.min(40, Math.round(Number(dr.temp) * 10) / 10)) : null;
+        let tempN = null;
+        if (dr.temp !== '' && dr.temp != null) {
+          const rawT = Number(dr.temp);
+          if (state.lang === 'en') {
+            if (!Number.isFinite(rawT) || rawT < 32 || rawT > 104) {
+              showToast(L('⚠️ 수온 범위를 확인해 주세요', '⚠️ Enter stream temperature between 32–104°F', '⚠️ 水温の範囲を確認してください'), 'warn');
+              return;
+            }
+            tempN = Math.round(((rawT - 32) * 5 / 9) * 10) / 10;
+          } else {
+            if (!Number.isFinite(rawT) || rawT < 0 || rawT > 40) {
+              showToast(L('⚠️ 수온은 0~40°C 범위로 입력해 주세요', '⚠️ Enter stream temperature between 0–40°C', '⚠️ 水温は0〜40°Cの範囲で入力してください'), 'warn');
+              return;
+            }
+            tempN = Math.round(rawT * 10) / 10;
+          }
+        }
         const d = tameoLoad();
-        const rec = { id: (findState.editIdx >= 0 && d.trips[findState.editIdx]?.id) ? d.trips[findState.editIdx].id : ('tm_' + Date.now()), date, sys: dr.sys || 'h', place, temp: tempN, fish: dr.fish.map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
+        const resolvedIdx = findState.editId ? d.trips.findIndex(t => t && t.id === findState.editId) : findState.editIdx;
+        const wasEdit = resolvedIdx >= 0 && resolvedIdx < d.trips.length;
+        const rec = { id: wasEdit && d.trips[resolvedIdx]?.id ? d.trips[resolvedIdx].id : ('tm_' + Date.now()), date, sys: dr.sys || 'h', place, temp: tempN, fish: dr.fish.map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
         if (memo) rec.memo = memo;
         if (dr.photo && /^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(dr.photo) && dr.photo.length <= 95000) rec.photo = dr.photo;
-        const wasEdit = findState.editIdx >= 0 && findState.editIdx < d.trips.length;
-        if (wasEdit) d.trips[findState.editIdx] = rec;
+        if (wasEdit) d.trips[resolvedIdx] = rec;
         else d.trips.unshift(rec);
         d.trips.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
         if (!tameoSave(d)) return;
         findState.editIdx = -1;
+        findState.editId = null;
         findState.draft = blankDraft(dr.sys || 'h');
         saveDraft();
         showToast(wasEdit ? L('✅ 탐어 출조 기록을 수정했어요!', '✅ Field trip updated!', '✅ 採集記録を更新しました！') : L('✅ 탐어 출조 기록을 저장했어요!', '✅ Field trip saved!', '✅ 採集記録を保存しました！'), 'ok');
@@ -1544,7 +1570,9 @@
         const ti = Number(trEdit.dataset.tameoTripEdit), tr = tameoLoad().trips[ti];
         if (tr) {
           findState.editIdx = ti;
-          findState.draft = { date: tr.date || todayIso(), sys: tr.sys || 'h', place: tr.place || '', temp: tr.temp != null ? String(tr.temp) : '', memo: tr.memo || '', photo: tr.photo || '', fish: (tr.fish || []).map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
+          findState.editId = tr.id || null;
+          const editTemp = tr.temp != null ? String(state.lang === 'en' ? Math.round((tr.temp * 9 / 5 + 32) * 10) / 10 : tr.temp) : '';
+          findState.draft = { date: tr.date || todayIso(), sys: tr.sys || 'h', place: tr.place || '', temp: editTemp, memo: tr.memo || '', photo: tr.photo || '', fish: (tr.fish || []).map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
           saveDraft();
           renderFind();
           const card = m.querySelector('.modal-card'); if (card) card.scrollTop = 0;
@@ -1558,8 +1586,14 @@
         const removed = d.trips[ti];
         if (!removed) return;
         d.trips.splice(ti, 1); tameoSave(d);
-        if (findState.editIdx === ti) { findState.editIdx = -1; findState.draft = { date: todayIso(), sys: 'h', place: '', temp: '', memo: '', photo: '', fish: [] }; }
-        else if (findState.editIdx > ti) findState.editIdx--;
+        if ((findState.editId && removed.id === findState.editId) || (!findState.editId && findState.editIdx === ti)) {
+          findState.editIdx = -1; findState.editId = null; findState.draft = blankDraft();
+        } else if (findState.editId) {
+          findState.editIdx = d.trips.findIndex(t => t && t.id === findState.editId);
+        } else if (findState.editIdx > ti) {
+          findState.editIdx--;
+        }
+        saveDraft();
         renderFind();
         showToast(L(`🗑️ ${removed.date}${removed.place ? ` (${removed.place})` : ''} 출조 기록을 삭제했어요`, `🗑️ Deleted trip (${removed.date})`, `🗑️ ${removed.date}の記録を削除しました`), '', {
           label: L('되돌리기', 'Undo', '元に戻す'),
@@ -1567,6 +1601,10 @@
             const cur = tameoLoad();
             cur.trips.splice(Math.min(ti, cur.trips.length), 0, removed);
             tameoSave(cur);
+            if (findState.editId) {
+              findState.editIdx = cur.trips.findIndex(t => t && t.id === findState.editId);
+              saveDraft();
+            }
             renderFind();
             showToast(L('↩ 출조 기록을 복구했어요', '↩ Field trip restored', '↩ 採集記録を復元しました'), 'ok');
           }
@@ -1697,11 +1735,17 @@
     // touching the photo puts a frame on it (around the fish already found, if the touch is on it); corners resize, the inside moves; only the frame is measured
     let fd = null; const c01 = (v) => Math.max(0, Math.min(1, v));
     const at = (e, w) => { const r = w.getBoundingClientRect(); return [c01((e.clientX - r.left) / r.width), c01((e.clientY - r.top) / r.height)]; };
+    const geo = (b, r) => ({ cx: (b.x0 + b.x1) / 2 * r.width, cy: (b.y0 + b.y1) / 2 * r.height, hw: (b.x1 - b.x0) / 2 * r.width, hh: (b.y1 - b.y0) / 2 * r.height, a: b.a || 0 });
+    const rotShouldBeIn = (b, r) => {
+      if (!r || !r.width || !r.height) return b.x1 > 0.88;
+      const G = geo(b, r);
+      const hx = G.cx + (G.hw + 21) * Math.cos(G.a), hy = G.cy + (G.hw + 21) * Math.sin(G.a);
+      return hx < 14 || hx > r.width - 14 || hy < 14 || hy > r.height - 14;
+    };
     const showBox = (w, b) => { let el = document.getElementById('findBox'); if (!el) { el = document.createElement('div'); el.id = 'findBox'; el.className = 'find-box'; el.innerHTML = '<i></i><i></i><i></i><i></i><i class="rot"></i>'; w.appendChild(el); }
-      el.classList.toggle('rot-in', b.x1 > 0.88);
+      el.classList.toggle('rot-in', rotShouldBeIn(b, w.getBoundingClientRect()));
       el.style.left = b.x0 * 100 + '%'; el.style.top = b.y0 * 100 + '%'; el.style.width = (b.x1 - b.x0) * 100 + '%'; el.style.height = (b.y1 - b.y0) * 100 + '%'; el.style.transform = 'rotate(' + (b.a || 0) + 'rad)'; };
     // the frame in screen pixels, and a point seen from the (possibly turned) frame
-    const geo = (b, r) => ({ cx: (b.x0 + b.x1) / 2 * r.width, cy: (b.y0 + b.y1) / 2 * r.height, hw: (b.x1 - b.x0) / 2 * r.width, hh: (b.y1 - b.y0) / 2 * r.height, a: b.a || 0 });
     const loc2 = (G, px, py) => { const dx = px - G.cx, dy = py - G.cy, c = Math.cos(G.a), s2 = Math.sin(G.a); return [dx * c + dy * s2, -dx * s2 + dy * c]; };
     m.addEventListener('pointerdown', (e) => { const w = e.target.closest && e.target.closest('#findCrop'); if (!w || e.button > 0 || fd) return; e.preventDefault();
       const [x, y] = at(e, w), r = w.getBoundingClientRect(); let b = findState.box, mode = 'move', made = false;
@@ -1710,7 +1754,7 @@
         if (bb && x >= bb.x0 && x <= bb.x1 && y >= bb.y0 && y <= bb.y1) b = a.fit && a.fit.a ? { ...a.fit } : { ...bb };
         else { loose = true; const hw = 0.3, hh = Math.min(0.45, 0.6 * r.width / 3.5 / r.height / 2), cx = Math.max(hw, Math.min(1 - hw, x)), cy = Math.max(hh, Math.min(1 - hh, y)); b = { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh }; } }
       else { const G = geo(b, r), [lx, ly] = loc2(G, x * r.width, y * r.height), cs = { nw: [-G.hw, -G.hh], ne: [G.hw, -G.hh], sw: [-G.hw, G.hh], se: [G.hw, G.hh] }, d = (k) => Math.hypot(lx - cs[k][0], ly - cs[k][1]), near = Object.keys(cs).sort((p, q) => d(p) - d(q))[0];
-        const rotX = b.x1 > 0.88 ? (G.hw - 15) : (G.hw + 21);
+        const rotX = rotShouldBeIn(b, r) ? (G.hw - 15) : (G.hw + 21);
         const inside = Math.abs(lx) < G.hw && Math.abs(ly) < G.hh; mode = Math.hypot(lx - rotX, ly) < 22 ? 'rot' : d(near) < 26 || !inside ? near : 'move'; }
       fd = { w, id: e.pointerId, x, y, mode, made, loose, b0: { ...b }, b: { ...b }, moved: false }; showBox(w, b); try { w.setPointerCapture(e.pointerId); } catch (_) {} });
     m.addEventListener('pointermove', (e) => { if (!fd || e.pointerId !== fd.id) return; const [x, y] = at(e, fd.w), r = fd.w.getBoundingClientRect(), dx = x - fd.x, dy = y - fd.y, o = fd.b0, mw = Math.max(0.06, 24 / r.width), mh = Math.max(0.04, 14 / r.height);

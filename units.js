@@ -4,7 +4,7 @@
   'use strict';
   var SKIP = 'script,style,textarea,input,select,option,code,pre,[data-nounit]';
   // places too small for a second unit keep the metric value only
-  var COMPACT = '.fs-chip,.fs-bar,.fs-info,.gc-chip,.gear-step,.kpi-value,.sim-clock,.choice-card .choice-title,.room-chip,.fish-chip,.sz-chip';
+  var COMPACT = '.fs-chip,.fs-bar,.fs-info,.gc-chip,.gear-step,.kpi-val,.ts-clock,.choice-card .choice-title,.room-chip,.fish-chip,.sz-chip';
   var HINT = /°C|\d\s*cm|\d\s*L\b|\d\s*lit(?:re|er)s?\b|\d\s*kg\b/;
   function isEn() { return (document.documentElement.lang || '').slice(0, 2).toLowerCase() === 'en'; }
   function num(s) { return parseFloat(String(s).replace(/,/g, '')); }
@@ -14,7 +14,7 @@
   var gal = function (l) { var v = num(l) / 3.785; return v >= 1000 ? big(v) : r(v); };
   var degF = function (c) { return String(Math.round(num(c) * 9 / 5 + 32)); };
   var stepF = function (c) { return r(num(c) * 1.8); };   // a difference in degrees, not a reading
-  var N = '(\\d+(?:\\.\\d+)?)', NC = '(\\d[\\d,]*(?:\\.\\d+)?)', DASH = '\\s*(?:[~–—-]|to)\\s*', END = '(?![A-Za-z0-9²³/]|\\s*\\()';
+  var N = '(\\d+(?:\\.\\d+)?)', NC = '(\\d[\\d,]*(?:\\.\\d+)?)', DASH = '\\s*(?:[~–—-]|to)\\s*', END = '(?![A-Za-z0-9²³/×]|\\s*\\()';
   var RX = {
     dims: new RegExp(N + '\\s*[×x]\\s*' + N + '(?:\\s*[×x]\\s*' + N + ')?\\s*cm' + END, 'g'),
     tRange: new RegExp('(-?\\d+(?:\\.\\d+)?)' + DASH + N + '\\s*°C' + END, 'g'),

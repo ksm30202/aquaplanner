@@ -530,10 +530,10 @@
         const above = ny < wY - 4;
         const hitX = outX + dir * 9 + (10 + 26 * fl) * dir * Math.sqrt(Math.max(4, wY - ny - 2) / 30);   // where the jet lands (same arc as drawFiltersIn2D)
         out.push({ x: above ? hitX : outX + dir * 22, y: above ? null : ny + 2, s: (above ? 1.1 : 0.7) * fl, kind: above ? 'splash' : 'push', dir });
-      } else if (f.type === 'hob') out.push({ x: hobXOf(tank) - 6, s: 0.9 * fl, kind: 'splash', dir: 0 });
-      else if (f.type === 'sponge') out.push({ x: spongeXOf(tank), s: 0.45, kind: 'bubble', dir: 0 });
+      } else if (f.type === 'hob') out.push({ x: hobXOf(tank, fid) - 6, s: 0.9 * fl, kind: 'splash', dir: 0 });
+      else if (f.type === 'sponge') out.push({ x: spongeXOf(tank, fid), s: 0.45, kind: 'bubble', dir: 0 });
       else if (f.type === 'internal') {
-        const ix = internalXOf(tank), dir = (state.filterPositions.internal_pos || 'right_to_left').startsWith('left') ? 1 : -1;
+        const ix = internalXOf(tank, fid), dir = ix < tank.x + tank.w * 0.5 ? 1 : -1;
         const iy = Math.max(wY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, tank.y + tank.h * ((CANISTER_OUT_NY[state.filterPositions.internal_h] || 0.14) + 0.02)));
         out.push({ x: (dir > 0 ? ix + 40 : ix - 26), y: iy + 6, s: 0.4 * fl, kind: 'push', dir });
       } else if (f.type === 'overhead') out.push({ x: (state.filterPositions.overhead_outflow === 'left' ? tank.x + tank.w * 0.2 : tank.x + tank.w * 0.6) + 18, s: 0.8 * fl, kind: 'splash', dir: 0 });
@@ -1347,14 +1347,29 @@
   // =========================================================================
   // 10-B. EQUIPMENT DRAWING (in-tank parts · rim gear · cabinet & wiring)
   // =========================================================================
-  const hobXOf = (tank) => {
-    const p = state.filterPositions.hob_pos || 'rear_center';
-    return p.includes('left') ? tank.x + tank.w * 0.22 : (p.includes('right') ? tank.x + tank.w * 0.78 : tank.x + tank.w * 0.5);
+  const dupIdxOf = (fid, type) => {
+    const same = state.selectedFilterIds.filter(id => FILTERS.find(x => x.id === id)?.type === type);
+    return Math.max(0, same.indexOf(fid));
   };
-  const internalXOf = (tank) => ((state.filterPositions.internal_pos || 'right_to_left').startsWith('left') ? tank.x + 10 : tank.x + tank.w - 24);
-  const spongeXOf = (tank) => {
-    const p = state.filterPositions.sponge_pos || 'left_rear';
-    return p.includes('right') ? tank.x + tank.w - 30 : (p === 'center_rear' ? tank.x + tank.w * 0.5 : tank.x + 30);
+  const hobXOf = (tank, fid) => {
+    const p = (fid && state.filterPositions['hob_pos_' + fid]) || state.filterPositions.hob_pos || 'rear_center';
+    const base = p.includes('left') ? tank.x + tank.w * 0.22 : (p.includes('right') ? tank.x + tank.w * 0.78 : tank.x + tank.w * 0.5);
+    const k = fid ? dupIdxOf(fid, 'hob') : 0;
+    return k ? Math.min(tank.x + tank.w - 36, Math.max(tank.x + 36, base + (k % 2 ? 1 : -1) * Math.min(60, tank.w * 0.22))) : base;
+  };
+  const internalXOf = (tank, fid) => {
+    const p = (fid && state.filterPositions['internal_pos_' + fid]) || state.filterPositions.internal_pos || 'right_to_left';
+    const k = fid ? dupIdxOf(fid, 'internal') : 0;
+    const onLeft = k % 2 ? !p.startsWith('left') : p.startsWith('left');
+    return onLeft ? tank.x + 10 : tank.x + tank.w - 24;
+  };
+  const spongeXOf = (tank, fid) => {
+    const p = (fid && state.filterPositions['sponge_pos_' + fid]) || state.filterPositions.sponge_pos || 'left_rear';
+    const base = p.includes('right') ? tank.x + tank.w - 30 : (p === 'center_rear' ? tank.x + tank.w * 0.5 : tank.x + 30);
+    const k = fid ? dupIdxOf(fid, 'sponge') : 0;
+    if (!k) return base;
+    const dir = base > tank.x + tank.w * 0.5 ? -1 : 1;
+    return Math.min(tank.x + tank.w - 30, Math.max(tank.x + 30, base + dir * k * Math.min(54, tank.w * 0.18)));
   };
   // intake hugs its side wall; the outlet sits beside it on the same side, or hugs the opposite wall when it is on the other side
   const canisterPipeX = (tank, pos) => {
@@ -1387,9 +1402,9 @@
         add(bx, bx + bw);
         if (outR === inR) add(inR ? bx - 22 : bx + bw, inR ? bx : bx + bw + 22);
         else add(outR ? tank.x + tank.w - 26 : tank.x, outR ? tank.x + tank.w : tank.x + 26);
-      } else if (f.type === 'hob') { const hx = hobXOf(tank); add(hx - 18, hx + 20); }
-      else if (f.type === 'internal') { const ix = internalXOf(tank); add(ix - 8, ix + 22); }
-      else if (f.type === 'sponge') { const sx = spongeXOf(tank); add(sx - 18, sx + 18); }
+      } else if (f.type === 'hob') { const hx = hobXOf(tank, fid); add(hx - 18, hx + 20); }
+      else if (f.type === 'internal') { const ix = internalXOf(tank, fid); add(ix - 8, ix + 22); }
+      else if (f.type === 'sponge') { const sx = spongeXOf(tank, fid); add(sx - 18, sx + 18); }
       else if (f.type === 'overhead') { const px = state.filterPositions.overhead_intake === 'right' ? tank.x + tank.w * 0.82 : tank.x + tank.w * 0.18; add(px - 6, px + 6); }
     });
     return busy;
@@ -1405,7 +1420,7 @@
       if (f?.type === 'sump') {
         const inR = state.filterPositions.sump_intake === 'right', bw = Math.max(14, Math.min(26, tank.w * 0.05));
         const bx = inR ? tank.x + tank.w - bw - 2 : tank.x + 2; busy.push([bx, bx + bw]);
-      } else if (f?.type === 'internal') { const ix = internalXOf(tank); busy.push([ix - 2, ix + 16]); }
+      } else if (f?.type === 'internal') { const ix = internalXOf(tank, fid); busy.push([ix - 2, ix + 16]); }
     });
     let x = left ? tank.x + 9 : tank.x + tank.w - 9;
     for (let k = 0; k < 12; k++) {
@@ -1743,7 +1758,7 @@
         }
         if (ny < waveY - 4) jet(outX + dir * 9, ny + 2, dir); else streaks(outX, ny, dir);
       } else if (f.type === 'sponge') {
-        const sx = spongeXOf(tank);
+        const sx = spongeXOf(tank, fid);
         const sy = tank.y + tank.h * 0.72;
         if (REAL_FX) {
           suctionCup(sx, sy + 6, 4.8);
@@ -1791,7 +1806,7 @@
           ctx.fill();
         }
       } else if (f.type === 'hob') {
-        const hx = hobXOf(tank);
+        const hx = hobXOf(tank, fid);
         if (REAL_FX) {
           const pg = ctx.createLinearGradient(hx + 11, tank.y, hx + 17, tank.y);
           pg.addColorStop(0, '#0f172a'); pg.addColorStop(0.4, '#475569'); pg.addColorStop(1, '#111827');
@@ -1819,9 +1834,9 @@
           for (let b = 0; b < 4; b++) { const ph = (t * 1.4 + b * 0.25) % 1; ctx.beginPath(); ctx.arc(hx - 12 + b * 6, waveY + 3 + ph * 16 * fl, 1.2 + (1 - ph), 0, Math.PI * 2); ctx.fill(); }
         }
       } else if (f.type === 'internal') {
-        const ix = internalXOf(tank);
+        const ix = internalXOf(tank, fid);
         const iy = Math.max(waveY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[state.filterPositions.internal_h] || 0.14) + 0.02), waveY + 6)));   // an internal filter must sit under the water line
-        const dir = (state.filterPositions.internal_pos || 'right_to_left').startsWith('left') ? 1 : -1;
+        const dir = ix < tank.x + tank.w * 0.5 ? 1 : -1;
         if (REAL_FX) {
           ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)'; ctx.lineWidth = 1.4; line(ix + 7, iy, ix + 7, tank.y - 4);
           suctionCup(ix + (dir > 0 ? 1 : 13), iy + 11, 3.6);
@@ -2278,7 +2293,7 @@
     const x = tank.x + (spot ? spot.cx : 0.78) * tank.w;
     const r = Math.max(8, tank.w * 0.045);
     const y = Math.max(r * 1.15, Math.min(tank.y - tank.h * 0.1, tank.y + (spot ? spot.top * tank.h : 0) - r * 5.5));
-    const on = state.computed.isLightActuallyOn;
+    const on = !!(state.computed.isBaskLampOn || state.computed.isLightActuallyOn);
     if (on) {
       const tgtY = Math.max(y + tank.h * 0.3, spot ? tank.y + spot.top * tank.h : tank.y + tank.h * 0.2);   // beam never shorter than ~⅓ of the tank
       // straight top-down falloff: always visible, whatever the water level / land height
@@ -2321,7 +2336,7 @@
       const f = FILTERS.find(x => x.id === fid);
       if (!f) return;
       if (f.type === 'hob') {
-        const hx = hobXOf(tank);
+        const hx = hobXOf(tank, fid);
         if (REAL_FX) {
           const hg = ctx.createLinearGradient(hx - 24, rimY - 16, hx + 24, rimY - 16);
           hg.addColorStop(0, '#0f172a'); hg.addColorStop(0.3, '#334155'); hg.addColorStop(0.75, '#1e293b'); hg.addColorStop(1, '#090e1a');
@@ -2658,12 +2673,14 @@
     if (!types.length) {
       add('bad', L('여과기가 없습니다', 'No filter installed', 'ろ過器がありません'));
     } else {
+      const flowRate = c.circTurnover || c.turnover;
+      const waveTag = c.waveLph > 0 ? L(' (수류모터 포함)', ' (incl. wave pump)', '（水流ポンプ込み）') : '';
       if (c.turnover < 4) add('bad', L(`순환 ${c.turnover}회/h → 부족 (노폐물이 고임)`, `Turnover ${c.turnover}x/h → too low`, `循環 ${c.turnover}回/h → 不足`));
-      else if (c.turnover > 10) {
+      else if (flowRate > 10) {
         const gentle = stock.filter(o => o.sp.flowPref === 'low');
         add(gentle.length ? 'warn' : 'info', gentle.length
-          ? L(`순환 ${c.turnover}회/h로 강함 → ${joinNames(gentle)} 스트레스. 출수구를 벽 쪽으로 돌리거나 유량 조절`, `Strong ${c.turnover}x/h → stresses ${joinNames(gentle)}; aim outlet at the glass`, `循環 ${c.turnover}回/hで強い → ${joinNames(gentle)}にストレス。排水を壁側へ`)
-          : L(`순환 ${c.turnover}회/h로 강한 편 (계류어·수초항엔 적합)`, `Strong ${c.turnover}x/h (fine for stream fish & planted tanks)`, `循環 ${c.turnover}回/hで強め（渓流魚・水草水槽向き）`));
+          ? L(`순환 ${flowRate}회/h${waveTag}로 강함 → ${joinNames(gentle)} 스트레스. 출수구를 벽 쪽으로 돌리거나 유량 조절`, `Strong ${flowRate}x/h${waveTag} → stresses ${joinNames(gentle)}; aim outlet at the glass`, `循環 ${flowRate}回/h${waveTag}で強い → ${joinNames(gentle)}にストレス。排水を壁側へ`)
+          : L(`순환 ${flowRate}회/h${waveTag}로 강한 편 (계류어·수초항엔 적합)`, `Strong ${flowRate}x/h${waveTag} (fine for stream fish & planted tanks)`, `循環 ${flowRate}回/h${waveTag}で強め（渓流魚・水草水槽向き）`));
       } else add('ok', L(`순환 ${c.turnover}회/h · 적정`, `Turnover ${c.turnover}x/h · good`, `循環 ${c.turnover}回/h · 適正`));
       const fp = c.flowPat;
       if (fp && fp.loop === 'clash') add('warn', L(`마주 보는 물줄기가 수조 가운데에서 부딪혀 서로 약해져요 (체감 순환 약 ${c.effTurnover}회/h) → 출수 방향을 한쪽으로 맞추거나 높이를 다르게`, `Opposing streams collide mid-tank and weaken each other (felt turnover ≈ ${c.effTurnover}x/h) → aim the outlets the same way round, or at different heights`, `向かい合う水流が水槽の中央でぶつかり弱め合います（体感の循環 約${c.effTurnover}回/h）→ 吐出の向きをそろえるか、高さを変える`));
@@ -2741,7 +2758,7 @@
       : `<span class="choice-meta" style="color:var(--c-warn)">${L('적정 수온 밖', 'Outside their range', '適温の範囲外')} (${r[0]}~${r[1]}°C)</span>`;
   }
   function lightHintHTML(l) {
-    const lv = lightLevelFor(l);
+    const lv = lightLevelFor(l, l.id === state.lightId ? state.lightBrightness : undefined);
     if (!lv) return '';
     const need = plantLightNeed();
     const base = `${L('이 수조에서', 'In this tank', 'この水槽で')} ${LIGHT_LV(lv)}`;
@@ -2865,12 +2882,12 @@
 
     ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
     ctx.font = '11px sans-serif';
-    ctx.fillText('FLOW VECTOR DIAGRAM', bx + 8, by - 7);
+    ctx.fillText(L('수류 벡터 도면', 'FLOW VECTOR DIAGRAM', '水流ベクトル図'), bx + 8, by - 7);
 
     if (state.selectedFilterIds.length === 0) {
       ctx.fillStyle = '#f87171';
       ctx.font = 'bold 13px sans-serif';
-      ctx.fillText('NO FILTER / STAGNANT FLOW', bx + 18, by + bh / 2);
+      ctx.fillText(L('여과기 없음 · 수류 정체', 'NO FILTER / STAGNANT FLOW', 'ろ過器なし・水流停滞'), bx + 18, by + bh / 2);
       summaryEl.textContent = state.lang === 'en'
         ? '⚠️ No filter active. Add a filter in Tab ③ Gear.'
         : (state.lang === 'ja' ? '⚠️ ろ過器が選択されていません。③機器タブで追加してください。' : '⚠️ 여과기가 선택되지 않아 수류가 정체되어 있습니다.');

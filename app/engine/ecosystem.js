@@ -258,30 +258,36 @@
     const d = getTankDims();
     const surfM2 = (d.w * d.d) / 10000;
     const netL = Math.max(10, netLOverride || state.computed?.netL || (d.w * d.d * d.h * 0.85 / 1000));
-    const coolerOn = !!(c && c.dropC > 0 && !h.cooling && room >= 24);
+    const coldLimits = Object.entries(state.stockCounts || {})
+      .filter(([, n]) => n > 0)
+      .map(([sid]) => SPECIES.find(x => x.id === sid))
+      .filter(sp => sp && sp.temp && sp.temp[1] < 24 && sp.cat !== 'turtle')
+      .map(sp => sp.temp[1]);
+    const coldCap = coldLimits.length ? Math.max(18, Math.min(...coldLimits)) : null;
+    const coolTarget = h.watts && !h.cooling ? h.target : (coldCap != null ? coldCap : 24);
+    const coolerOn = !!(c && c.dropC > 0 && !h.cooling && room > coolTarget);
     const coolScale = coolerOn ? Math.min(1, Math.max(0.45, (c.maxL || 60) / Math.max(20, netL))) : 0;
     const maxDrop = coolerOn ? Number((c.dropC * coolScale).toFixed(1)) : 0;
-    const floorTarget = h.watts && !h.cooling ? h.target : 19;
-    const cooledTemp = coolerOn ? Math.max(floorTarget, Number((room - maxDrop).toFixed(1))) : room;
+    const cooledTemp = coolerOn ? Math.max(coolTarget, Number((room - maxDrop).toFixed(1))) : room;
     const actualDrop = coolerOn ? Math.max(0, Number((room - cooledTemp).toFixed(1))) : 0;
     const coolAvgW = (coolerOn && actualDrop > 0.1) ? (c.watts * (c.evapMult > 1.2 ? 0.85 : Math.min(1, actualDrop / Math.max(1, c.dropC)))) : 0;
     const evapBase = surfM2 * (1.2 + Math.max(0, room - 18) * 0.09);
     const evapLPerDay = Number((evapBase * (coolerOn && actualDrop > 0.1 ? (c.evapMult || 1) : 1)).toFixed(2));
     if (!h.watts) {
-      return { room, ua, temp: cooledTemp, watts: 0, need: 0, avgW: coolAvgW, coolAvgW, coolWatts: coolerOn ? c.watts : 0, actualDrop, evapLPerDay, duty: 0 };
+      return { room, ua, temp: cooledTemp, watts: 0, need: 0, avgW: coolAvgW, coolAvgW, coolWatts: coolerOn ? c.watts : 0, coolTarget, actualDrop, evapLPerDay, duty: 0 };
     }
     if (h.cooling) {
       const q = Math.max(0, ua * (room - h.target));                       // heat to pull out
       const want = ua * (Math.max(room, 30) - h.target) / 2 / 0.8;         // sized for a 30°C summer room, COP ≈ 2
       const watts = want <= h.watts ? h.watts : sizeUp(want);
       const avgW = Math.min(watts, q / 2);
-      return { room, ua, temp: Math.min(h.target, room), watts, need: q, avgW, coolAvgW: 0, coolWatts: 0, actualDrop: 0, evapLPerDay, duty: avgW / watts };
+      return { room, ua, temp: Math.min(h.target, room), watts, need: q, avgW, coolAvgW: 0, coolWatts: 0, coolTarget: h.target, actualDrop: 0, evapLPerDay, duty: avgW / watts };
     }
     const need = Math.max(0, ua * (h.target - room));
     const watts = sizeUp(ua * (h.target - Math.min(room, 18)) / 0.7);      // sized for an 18°C room (or colder, if yours is) at ≤70% duty
     const heatAvgW = Math.min(watts, need);
     const finalTemp = Math.max(h.target, cooledTemp);
-    return { room, ua, temp: finalTemp, watts, need, avgW: heatAvgW + coolAvgW, heatAvgW, coolAvgW, coolWatts: coolerOn ? c.watts : 0, actualDrop, evapLPerDay, duty: heatAvgW / watts };
+    return { room, ua, temp: finalTemp, watts, need, avgW: heatAvgW + coolAvgW, heatAvgW, coolAvgW, coolWatts: coolerOn ? c.watts : 0, coolTarget, actualDrop, evapLPerDay, duty: heatAvgW / watts };
   }
   // water temperature some hours after the heater stops (power cut, broken heater)
   function coolAfter(hours, hc = heatCalc()) {
@@ -294,9 +300,10 @@
   }
   function coolerHours(hc = heatCalc()) { return hc.coolWatts ? 24 * (hc.coolAvgW || 0) / hc.coolWatts : 0; }
   function coolerDutyLabel(hc = heatCalc()) {
+    const thr = hc.coolTarget || 24;
     return hc.coolAvgW > 0.1
       ? L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.coolAvgW)}W`, `avg ${Math.round(hc.coolAvgW)}W at ${fmtTemp(hc.room)} room temp`, `室温${hc.room}°Cで平均 ${Math.round(hc.coolAvgW)}W`)
-      : L(`실내 ${hc.room}°C 대기 중 (24°C↑ 가동)`, `standby at ${fmtTemp(hc.room)} (runs at 24°C / 75°F+)`, `室温${hc.room}°C待機中（24°C以上で稼働）`);
+      : L(`실내 ${hc.room}°C 대기 중 (${thr}°C↑ 가동)`, `standby at ${fmtTemp(hc.room)} (runs above ${fmtTemp(thr)})`, `室温${hc.room}°C待機中（${thr}°C超で稼働）`);
   }
   function heaterHours() { const hc = heatCalc(); return hc.watts ? 24 * (hc.heatAvgW ?? hc.avgW) / hc.watts : 0; }
   function renderHeatHTML() {
@@ -340,7 +347,7 @@
     return COOLERS.map(c => `
       <button type="button" class="choice-card ${state.coolerId === c.id ? 'active' : ''}" data-cooler-id="${c.id}">
         <span class="choice-title">${loc(c.name)}</span>
-        <span class="choice-meta">${c.dropC ? `❄️ −${c.dropC}°C · ${c.watts}W` : L('사용 안 함', 'Off', 'オフ')}</span>
+        <span class="choice-meta">${c.dropC ? `❄️ −${c.dropC}°C${state.lang === 'en' ? ` (−${(c.dropC * 1.8).toFixed(1)}°F)` : ''} · ${c.watts}W` : L('사용 안 함', 'Off', 'オフ')}</span>
         <span class="item-spec">${loc(c.desc)}</span>
       </button>
     `).join('');
@@ -381,6 +388,8 @@
 
   function showToast(msg, tone = '', action = null) {
     const el = document.getElementById('toast');
+    if (el.replaceChildren) el.replaceChildren();
+    else if (Array.isArray(el.children)) el.children.length = 0;
     el.textContent = msg;
     el.classList.remove('ok', 'warn', 'bad', 'has-action');
     if (tone) el.classList.add(tone);
@@ -548,6 +557,8 @@
     const lh = SJ.lightHourAt(SJ.tankHours());
     const timerOff = state.realTime && !SJ.isTankEmpty() && (lh < SJ.PHOTO_ON || lh >= SJ.PHOTO_OFF);
     const isLightActuallyOn = !state.nightMode && light.id !== 'off' && (state.lightForceOn || !state.lightChosen || !timerOff);
+    const baskW = getBaskLamp().watts;
+    const isBaskLampOn = baskW > 0 && !state.nightMode && (state.lightForceOn || !state.lightChosen || !timerOff);
     const plantCount = Object.values(state.plantCounts).reduce((a, b) => a + b, 0);
     // a pump aimed near the surface ripples it and adds oxygen; a deep one mostly moves water around
     const surfaceAgitation = Math.min(2.9, turnover * 0.24 + (waveLph / netL) * 0.1 * (1.3 - Math.min(1, state.wavePump?.depth ?? 0.35)));
@@ -567,8 +578,7 @@
 
     const lightEffectiveWatts = isLightActuallyOn ? (light.watts * (state.lightBrightness / 100)) : 0;
     const co2Watts = state.co2Mode === 'pressurized' ? 3 : 0;
-    const totalWatts = Math.round(filterWatts + pump.watts + waveWatts + heat.avgW + lightEffectiveWatts + co2Watts + (isLightActuallyOn ? getBaskLamp().watts : 0));
-    const baskW = getBaskLamp().watts;
+    const totalWatts = Math.round(filterWatts + pump.watts + waveWatts + heat.avgW + lightEffectiveWatts + co2Watts + (isBaskLampOn ? baskW : 0));
     const monthlyKwh = (((filterWatts + pump.watts + waveWatts) * 24 + heat.avgW * 24 + light.watts * (state.lightBrightness / 100) * 8 + co2Watts * 8 + baskW * 10) * 30) / 1000;
     const monthlyCostWon = Math.round(monthlyKwh * 155);
 
@@ -667,7 +677,7 @@
         diagnostics.push({
           level: hot && temp >= sp.temp[1] + 3 ? 'bad' : 'warn',
           text: (state.lang === 'en'
-            ? `${spName}: Outside ideal temp (${sp.temp[0]}~${sp.temp[1]}°C, now ${temp}°C).`
+            ? `${spName}: Outside ideal temp (${sp.temp[0]}–${sp.temp[1]}°C / ${Math.round(sp.temp[0] * 9 / 5 + 32)}–${Math.round(sp.temp[1] * 9 / 5 + 32)}°F, now ${fmtTemp(temp)}).`
             : (state.lang === 'ja'
               ? `${spName}：適正水温（${sp.temp[0]}〜${sp.temp[1]}°C）外です（現在 ${temp}°C）。`
               : `${spName}: 적정 수온(${sp.temp[0]}~${sp.temp[1]}°C) 범위를 벗어났습니다 (현재 ${temp}°C).`)) + coolTip
@@ -683,14 +693,15 @@
               : `${spName}: 적정 pH(${sp.ph[0]}~${sp.ph[1]}) 범위와 차이가 있습니다 (현재 pH ${ph}).`)
         });
       }
-      if (sp.flowPref === 'low' && turnover > 9.5) {
+      if (sp.flowPref === 'low' && circTurnover > 9.5) {
+        const waveNote = waveLph > 0 ? L(' (수류모터 포함)', ' (incl. wave pump)', '（水流ポンプ込み）') : '';
         diagnostics.push({
           level: 'warn',
           text: state.lang === 'en'
-            ? `${spName}: Flow may be too strong (${turnover.toFixed(1)}x/h). Aim outflow toward glass.`
+            ? `${spName}: Flow may be too strong (${circTurnover.toFixed(1)}x/h${waveNote}). Aim outflow toward glass or lower pump.`
             : (state.lang === 'ja'
-              ? `${spName}：水流が強すぎます（回転率 ${turnover.toFixed(1)}x/h）。排水向きを調整してください。`
-              : `${spName}: 수류가 너무 강합니다(회전율 ${turnover.toFixed(1)}x/h). 출수구 방향을 조절하세요.`)
+              ? `${spName}：水流が強すぎます（回転率 ${circTurnover.toFixed(1)}x/h${waveNote}）。排水向きや水流ポンプを調整してください。`
+              : `${spName}: 수류가 너무 강합니다(회전율 ${circTurnover.toFixed(1)}x/h${waveNote}). 출수구 방향이나 수류모터를 조절하세요.`)
         });
       }
     });
@@ -738,8 +749,8 @@
 
     // Real-world aquarist check: plant-eaters / uprooters vs soft plants
     {
-      const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_crayfish_blue', 'sh_crayfish_red', 'sh_crayfish_cpo', 'sh_kr_crayfish']);
-      const eaters = Object.entries(state.stockCounts).filter(([sid, n]) => n > 0 && PLANT_EATERS.has(sid)).map(([sid]) => loc(SPECIES.find(s => s.id === sid)?.name).split(' (')[0].split('（')[0]);
+      const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
+      const eaters = Object.entries(state.stockCounts).filter(([sid, n]) => n > 0 && (PLANT_EATERS.has(sid) || SPECIES.find(s => s.id === sid)?.shape === 'crayfish')).map(([sid]) => loc(SPECIES.find(s => s.id === sid)?.name).split(' (')[0].split('（')[0]);
       const softPlants = state.plantItems.filter(it => !ATTACHED_PLANTS.has(it.id) && (PLANTS.find(p => p.id === it.id)?.zone !== 'fl'));
       if (eaters.length && softPlants.length) {
         diagnostics.push({
@@ -753,7 +764,7 @@
 
     // Real-world aquarist check: shrimplet survival when dwarf shrimp share a tank with fish
     {
-      const DWARF_SHRIMP = new Set(['sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_crs', 'sh_blue_bolt', 'sh_orange_sunkist', 'sh_kr_shrimp']);
+      const DWARF_SHRIMP = new Set(['sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_bloody_mary', 'sh_crs', 'sh_blue_bolt', 'sh_orange_sunkist', 'sh_kr_shrimp']);
       const hasDwarfShrimp = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && DWARF_SHRIMP.has(sid));
       const GENTLE_WITH_FRY = new Set(['tr_otocinclus', 'tr_pygmy_cory', 'tr_cory_hastatus', 'tr_cory_habrosus']);
       const shrimpletHunters = Object.entries(state.stockCounts).filter(([sid, n]) => {
@@ -920,6 +931,7 @@
       simCapacity: Number(simCapacity.toFixed(2)),
       simLoadPct: Math.round((totalBioLoad / simCapacity) * 100),
       isLightActuallyOn,
+      isBaskLampOn,
       diagnostics
     };
   }
@@ -968,7 +980,7 @@
       const diff = c.temp < sp.temp[0] ? sp.temp[0] - c.temp : c.temp - sp.temp[1];
       add(diff > 3 ? 'bad' : 'warn', L(
         `현재 수온 ${c.temp}°C · 적정 ${sp.temp[0]}~${sp.temp[1]}°C`,
-        `Water ${c.temp}°C · ideal ${sp.temp[0]}–${sp.temp[1]}°C`,
+        `Water ${fmtTemp(c.temp)} · ideal ${sp.temp[0]}–${sp.temp[1]}°C (${Math.round(sp.temp[0] * 9 / 5 + 32)}–${Math.round(sp.temp[1] * 9 / 5 + 32)}°F)`,
         `現在水温 ${c.temp}°C · 適正 ${sp.temp[0]}〜${sp.temp[1]}°C`));
     }
 
@@ -1259,8 +1271,8 @@
     const lamp = getBaskLamp();
     if ((list.some(t => t.bask > 0) && !lamp.heat) || (list.some(t => t.uvb) && !lamp.uvb)) out.push({ level: 'warn', text: L('🐢 거북 램프 → 스팟 50W + UVB T5', '🐢 Turtle lamp → Spot 50W + UVB T5', '🐢 カメ用ランプ → スポット50W＋UVB'), action: { kind: 'bask', id: 'bask_spot_uvb' } });
     const safeLvl = safeTurtleLevel(list);
-    if (safeLvl >= 0.8 && (state.waterLevel ?? 1) > 0.85) out.push({ level: 'info', text: L('🐢 거북이항은 보통 수위 80% → 적용', '🐢 Turtle tanks are usually filled to 80% → apply', '🐢 カメ水槽は水位80%が一般的 → 適用'), action: { kind: 'water', id: '0.8' } });
     if ((state.waterLevel ?? 1) > safeLvl + 1e-6) out.push({ level: 'bad', text: L(`🐢 탈출 위험 → 수위 ${Math.round(safeLvl * 100)}%로 낮추기`, `🐢 Escape risk → lower water to ${Math.round(safeLvl * 100)}%`, `🐢 脱走の危険 → 水位を${Math.round(safeLvl * 100)}%に`), action: { kind: 'water', id: String(safeLvl) } });
+    else if (safeLvl >= 0.8 && (state.waterLevel ?? 1) > 0.85) out.push({ level: 'info', text: L('🐢 거북이항은 보통 수위 80% → 적용', '🐢 Turtle tanks are usually filled to 80% → apply', '🐢 カメ水槽は水位80%が一般的 → 適用'), action: { kind: 'water', id: '0.8' } });
     if (getSubstrate().id === 'gravel') out.push({ level: 'bad', text: L('🐢 거북 + 굵은 자갈 → 강모래로 교체', '🐢 Turtle + gravel → river sand', '🐢 カメ＋大粒砂利 → 川砂へ'), action: { kind: 'substrate', id: 'river_sand' } });
     return out;
   }
@@ -1619,6 +1631,16 @@
       } else if (g.action.kind === 'substrate') {
         const sb = SUBSTRATES.find(x => x.id === g.action.id);
         if (sb) { state.substrateId = sb.id; applied.push(loc(sb.name).split(' (')[0].split('（')[0]); }
+      } else if (g.action.kind === 'dock') {
+        const dk = HARDSCAPE.find(x => x.id === g.action.id);
+        if (dk && !state.hardscapeItems.some(x => x.id === dk.id)) {
+          SJ.addHardscapeItem?.(dk.id, { silent: true });
+          applied.push(loc(dk.name).split(' (')[0].split('（')[0]);
+        }
+      } else if (g.action.kind === 'water') {
+        const lv = Math.max(0.4, Math.min(1, Number(g.action.id) || 0.8));
+        state.waterLevel = lv;
+        applied.push(L(`수위 ${Math.round(lv * 100)}%`, `Water ${Math.round(lv * 100)}%`, `水位${Math.round(lv * 100)}%`));
       } else {
         applyGearAction(g.action.kind, g.action.id);
         applied.push(g.action.kind);
@@ -1674,7 +1696,7 @@
               <button type="button" class="choice-card tank-card ${state.tankPresetId === tp.id ? 'active' : ''}" data-tank-preset="${tp.id}">
                 ${tankThumbSVG(tp)}
                 <span class="choice-title">${state.tankPresetId === tp.id ? '✅ ' : ''}${loc(tp.name)}</span>
-                <span class="choice-meta">${tp.w}×${tp.d}×${tp.h}cm · ${((tp.w * tp.d * tp.h) / 1000).toFixed(1)}L</span>
+                <span class="choice-meta">${state.lang === 'en' ? `${Math.round(tp.w / 2.54)}×${Math.round(tp.d / 2.54)}×${Math.round(tp.h / 2.54)} in · ${fmtVol((tp.w * tp.d * tp.h) / 1000)}` : `${tp.w}×${tp.d}×${tp.h}cm · ${((tp.w * tp.d * tp.h) / 1000).toFixed(1)}L`}</span>
               </button>`).join('')}</div>`}`;
         })()}
         ${state.tankPresetId === 'custom' ? `
@@ -1988,7 +2010,7 @@
     const lightTxt = document.getElementById('lightStatusBadge').textContent || '💡';
     set('fsTop', `
       <button type="button" class="fs-chip fs-glass" data-fs-act="time" title="${L('시간', 'Time', '時間')}"><span class="rt-dot ${live ? '' : 'off'}"></span>Day ${tc.day} · ${String(tc.hh).padStart(2, '0')}:${String(tc.mm).padStart(2, '0')}</button>
-      <button type="button" class="fs-chip fs-glass" data-fs-act="report"><span class="fs-hide-i">🌡️ </span><b>${c.temp}°C</b></button>
+      <button type="button" class="fs-chip fs-glass" data-fs-act="report"><span class="fs-hide-i">🌡️ </span><b>${state.lang === 'en' ? `${Math.round(c.temp * 9 / 5 + 32)}°F` : `${c.temp}°C`}</b></button>
       <button type="button" class="fs-chip fs-glass" data-fs-act="report">pH <b>${c.ph}</b></button>
       <button type="button" class="fs-chip fs-glass ${o2 && o2 < 5.5 ? 'warn' : ''}" data-fs-act="report"><span class="fs-hide-i">💧 </span>O₂ <b>${o2}</b><span class="fs-hide-n">mg/L</span></button>
       <button type="button" class="fs-chip fs-glass ${chem[2]}" data-fs-act="report">${chem[0]} <b>${chem[1]}</b></button>
@@ -2020,14 +2042,14 @@
       <div class="fs-info-body">
         ${panel ? `<div class="fs-stat">
           <button type="button" class="wide" data-fs-act="time" title="${L('시간', 'Time', '時間')}"><span class="rt-dot ${live ? '' : 'off'}"></span>Day ${tc.day} · ${String(tc.hh).padStart(2, '0')}:${String(tc.mm).padStart(2, '0')}</button>
-          <button type="button" data-fs-act="report">🌡️ <b>${c.temp}°C</b></button>
+          <button type="button" data-fs-act="report">🌡️ <b>${state.lang === 'en' ? `${Math.round(c.temp * 9 / 5 + 32)}°F` : `${c.temp}°C`}</b></button>
           <button type="button" data-fs-act="report"><small>pH</small> <b>${c.ph}</b></button>
           <button type="button" class="${o2 && o2 < 5.5 ? 'warn' : ''}" data-fs-act="report" title="mg/L"><small>O₂</small> <b>${o2}</b></button>
           <button type="button" class="${chem[2]}" data-fs-act="report"><small>${chem[0]}</small> <b>${chem[1]}</b></button>
           <button type="button" class="wide ${nb ? 'bad' : (nw ? 'warn' : 'ok')}" data-fs-act="report">${nb ? `🚨 ${L('위험', 'Alert', '危険')} ${nb}` : (nw ? `⚠️ ${L('주의', 'Check', '注意')} ${nw}` : `💚 ${L('건강함', 'Healthy', '良好')}`)}</button>
           <button type="button" class="wide" data-fs-act="light" title="${L('조명', 'Light', '照明')}">${lightTxt}</button>
         </div>` : ''}
-        <div class="fs-row" data-fs-act="detail"><span>📐 ${d.w}×${d.d}×${d.h}cm</span><b>${c.netL}L</b></div>
+        <div class="fs-row" data-fs-act="detail"><span>📐 ${state.lang === 'en' ? `${Math.round(d.w / 2.54)}×${Math.round(d.d / 2.54)}×${Math.round(d.h / 2.54)} in` : `${d.w}×${d.d}×${d.h}cm`}</span><b>${state.lang === 'en' ? `${(c.netL / 3.785).toFixed(1)} gal` : `${c.netL}L`}</b></div>
         ${rows || `<div class="fs-row"><span>🐟 ${L('생물', 'Livestock', '生体')}</span><b>0</b></div>`}
         ${short ? '' : `<div class="fs-row"><span>🌿 ${L('수초', 'Plants', '水草')}</span><b>${(state.plantItems || []).length}</b></div>`}
         ${short ? `<div class="fs-row"><span>📊 ${L('수용률', 'Stocking', '収容率')} <b class="${sp > 100 ? 'bad' : (sp > 75 ? 'warn' : '')}">${sp}%</b></span><button type="button" class="fs-more inline" data-fs-act="detail">${L('상세 ›', 'Details ›', '詳細 ›')}</button></div>`
@@ -2534,10 +2556,7 @@
   function renderLayoutSpaceHTML() {
     const { dims, waterH } = getTankSpace();
     const fp = getFootprintPct();
-    const misfit = state.hardscapeItems.filter(it => {
-      const cm = getItemCm(it.id, it.size);
-      return cm.w > dims.w - 2 || cm.d > dims.d - 3 || cm.h > getTankSpace().innerH;
-    }).length;
+    const misfit = state.hardscapeItems.filter(it => checkItemFit(it.id, it.size).level === 'bad').length;
     return `<div class="shop-summary">📏 ${L('수조', 'Tank', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm · ${L('수심', 'Water', '水深')} ~${waterH}cm · ${L('바닥 점유', 'Floor used', '床占有')} <span style="${fp > 75 ? 'color:var(--c-amber);font-weight:700;' : ''}">${fp}%</span>${misfit ? ` · <span style="color:var(--c-bad);font-weight:700;">⛔ ${L(`안 들어가는 구조물 ${misfit}개`, `${misfit} item(s) don't fit`, `入らない素材 ${misfit}個`)}</span>` : ''}</div>`;
   }
 
@@ -3100,14 +3119,14 @@
       status = lightScore >= 55 ? 'warn' : 'ok';
       risk = lightScore >= 55 ? 'gsa' : 'none';
       tip = lightScore >= 55
-        ? L('수초 없이 조명이 밝아요 → 유리벽 녹점이끼·갈조가 쉽게 낍니다. 밝기를 40~50%로 낮추거나 점등 시간을 5~6시간으로 줄이세요.', 'Bright light with no plants invites glass algae & diatoms. Dim to 40–50% or shorten photoperiod to 5–6 h.', '水草なしで照明が強めです。ガラス面のコケが出やすいので明るさ40〜50%・5〜6時間に抑えましょう。')
-        : L('수초가 없는 구성입니다. 조명 시간이 너무 길지 않게(5~6시간) 관리하면 이끼를 줄일 수 있어요.', 'No plants placed. Keep lighting modest (5–6 h/day) to minimize algae.', '水草なしのレイアウトです。点灯時間を短め（5〜6時間）にするとコケを抑えられます。');
+        ? L('수초 없이 조명이 밝아요 → 유리벽 녹점이끼·갈조가 쉽게 낍니다. 조명 밝기를 40~50%로 낮추거나 야간 소등을 챙겨 주세요.', 'Bright light with no plants invites glass algae & diatoms. Dim brightness to 40–50% and avoid leaving lights on extra hours.', '水草なしで照明が強めです。ガラス面のコケが出やすいので明るさを40〜50%に下げましょう。')
+        : L('수초가 없는 구성입니다. 조명을 너무 강하게 켜지 않으면 이끼를 줄일 수 있어요.', 'No plants placed. Keep lighting brightness modest to minimize algae.', '水草なしのレイアウトです。照明を控えめにするとコケを抑えられます。');
     } else if (lightScore >= 68 && co2Score < 42) {
       status = 'bad'; risk = 'bba';
       const sugBright = Math.max(45, Math.round((state.lightBrightness || 80) * 0.72 / 5) * 5);
-      tip = L(`광량(${lightScore}) 대비 CO₂(${co2Score})가 크게 부족해요 → 붓이끼(BBA)·실이끼 위험! 밝기를 ${sugBright}%로 낮추거나 점등 6시간, 또는 CO₂ 추가를 권장합니다.`,
-        `High light (${lightScore}) with low CO₂ (${co2Score}) triggers BBA & hair algae! Dim light to ${sugBright}% (6 h/day) or add CO₂.`,
-        `光量(${lightScore})に対してCO₂(${co2Score})が不足→黒ヒゲゴケ・糸状ゴケのリスク！明るさ${sugBright}%・6時間点灯にするかCO₂追加をおすすめします。`);
+      tip = L(`광량(${lightScore}) 대비 CO₂(${co2Score})가 크게 부족해요 → 붓이끼(BBA)·실이끼 위험! 조명 밝기를 ${sugBright}%로 낮추거나 CO₂ 추가를 권장합니다.`,
+        `High light (${lightScore}) with low CO₂ (${co2Score}) triggers BBA & hair algae! Dim brightness to ${sugBright}% or add CO₂.`,
+        `光量(${lightScore})に対してCO₂(${co2Score})が不足→黒ヒゲゴケ・糸状ゴケのリスク！明るさを${sugBright}%に下げるかCO₂追加をおすすめします。`);
     } else if (lightScore >= 60 && fertScore < 35) {
       status = 'warn'; risk = 'gsa';
       tip = L('빛은 강한데 양분(액비/소일)이 부족해요 → 잎이 누렇게 녹거나 유리벽 녹점이끼(GSA)가 낄 수 있어요. 수초 액비를 소량 급여해 보세요.',
@@ -3120,9 +3139,9 @@
         '栄養過多に対し光量が弱めです。茶ゴケ・藍藻を防ぐため液肥を半分にするか換水を増やしましょう。');
     } else if (state.algaeLevel >= 40) {
       status = 'warn'; risk = 'hair';
-      tip = L('수조 내 이끼 지수가 올라가는 중이에요. 점등 1시간 단축 + 환수 30% + 오토싱·야마토새우 투입이 효과적입니다.',
-        'Algae pressure is rising. Trim photoperiod by 1 h, do a 30% water change, and enlist Amano shrimp or Otocinclus.',
-        'コケの勢いが上がっています。点灯1時間短縮＋30%換水＋ヤマトヌマエビやオトシンクルス投入が効果的です。');
+      tip = L('수조 내 이끼 지수가 올라가는 중이에요. 조명 밝기 10~20% 낮추기 + 환수 30% + 오토싱·야마토새우 투입이 효과적입니다.',
+        'Algae pressure is rising. Dim light by 10–20%, do a 30% water change, and enlist Amano shrimp or Otocinclus.',
+        'コケの勢いが上がっています。明るさを10〜20%下げる＋30%換水＋ヤマトヌマエビやオトシンクルス投入が効果的です。');
     }
     return { plantCount, lightScore, co2Score, fertScore, status, risk, tip };
   }

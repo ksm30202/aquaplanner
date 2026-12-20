@@ -1,11 +1,12 @@
 // sw.js — Lightweight offline-ready Service Worker for Sujoda (sujoda.kr)
-const CACHE = 'sujoda-2026.12.02-r322';
+const CACHE = 'sujoda-2026.12.02-r323';
 const V = CACHE.slice(7);
 const SHELL = [
   '/', '/index.html', '/en/', '/en/index.html', '/ja/', '/ja/index.html',
-  '/manifest.webmanifest', '/units.js',
+  '/guide.html', '/articles.html',
+  '/manifest.webmanifest', '/en/manifest.webmanifest', '/ja/manifest.webmanifest', '/units.js',
   '/img/logo.svg', '/img/favicon-48.png', '/img/icon-192.png',
-  `/app/styles.css?v=${V}`,
+  `/app/styles.css?v=${V}`, `/app/page.css?v=${V}`, `/app/page.js?v=${V}`,
   `/app/error-guard.js?v=${V}`, `/app/namespace.js?v=${V}`,
   `/app/data/i18n.js?v=${V}`, `/app/data/equipment.js?v=${V}`, `/app/data/life.js?v=${V}`,
   `/app/data/presets.js?v=${V}`, `/app/data/coupang.js?v=${V}`,
@@ -58,8 +59,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Same-origin static assets (app/*, img/*, units.js): stale-while-revalidate
-  if (url.pathname.startsWith('/app/') || url.pathname.startsWith('/img/') || url.pathname === '/units.js' || url.pathname === '/manifest.webmanifest') {
+  // Same-origin static assets (app/*, img/*, units.js, manifests): stale-while-revalidate
+  if (url.pathname.startsWith('/app/') || url.pathname.startsWith('/img/') || url.pathname === '/units.js' || url.pathname.endsWith('/manifest.webmanifest')) {
     e.respondWith(
       caches.match(req).then(hit => {
         const net = fetch(req).then(res => {
@@ -69,6 +70,7 @@ self.addEventListener('fetch', (e) => {
           }
           return res;
         }).catch(() => hit || new Response('', { status: 503 }));
+        if (hit && typeof e.waitUntil === 'function') e.waitUntil(net);
         return hit || net;
       })
     );

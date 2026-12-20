@@ -40,6 +40,8 @@
 
   function applyLanguageStaticLabels() {
     document.documentElement.lang = state.lang;
+    const hi = document.getElementById('homeIntro');
+    if (hi) hi.hidden = state.lang !== PAGE_LANG;
     if (SJ.renderCare._l !== state.lang) { const first = !SJ.renderCare._l; SJ.renderCare._l = state.lang; if (first) { SJ.initCare(); SJ.initFind(); } else { SJ.renderCare(); if (document.getElementById('findModal').classList.contains('open')) SJ.renderFind(); } }
     document.getElementById('selLang').value = state.lang;
     document.querySelectorAll('[data-lang-pick]').forEach(b => { const on = b.dataset.langPick === state.lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -683,45 +685,52 @@
                 </div>
               `;
             }
+            const sameIdx = state.selectedFilterIds.filter(x => FILTERS.find(y => y.id === x)?.type === f.type).indexOf(fid);
             if (f.type === 'sponge') {
+              const pKey = 'sponge_pos_' + fid;
+              const val = state.filterPositions[pKey] || state.filterPositions.sponge_pos || 'left_rear';
               return `
                 <div class="gear-pos-box">
                   <div class="field">
                     <label>🫧 ${fName}</label>
-                    <select id="selSpongePos">
-                      <option value="left_rear" ${state.filterPositions.sponge_pos === 'left_rear' ? 'selected' : ''}>${isEn ? 'Left Rear' : (isJa ? '左奥' : '좌측 후면')}</option>
-                      <option value="center_rear" ${state.filterPositions.sponge_pos === 'center_rear' ? 'selected' : ''}>${isEn ? 'Center Rear' : (isJa ? '中央奥' : '중앙 후면')}</option>
-                      <option value="right_rear" ${state.filterPositions.sponge_pos === 'right_rear' ? 'selected' : ''}>${isEn ? 'Right Rear' : (isJa ? '右奥' : '우측 후면')}</option>
+                    <select ${sameIdx === 0 ? 'id="selSpongePos"' : ''} data-filter-pos="${pKey}" data-filter-base="sponge_pos" data-filter-first="${sameIdx === 0 ? '1' : ''}">
+                      <option value="left_rear" ${val === 'left_rear' ? 'selected' : ''}>${isEn ? 'Left Rear' : (isJa ? '左奥' : '좌측 후면')}</option>
+                      <option value="center_rear" ${val === 'center_rear' ? 'selected' : ''}>${isEn ? 'Center Rear' : (isJa ? '中央奥' : '중앙 후면')}</option>
+                      <option value="right_rear" ${val === 'right_rear' ? 'selected' : ''}>${isEn ? 'Right Rear' : (isJa ? '右奥' : '우측 후면')}</option>
                     </select>
                   </div>
                 </div>
               `;
             }
             if (f.type === 'hob') {
+              const pKey = 'hob_pos_' + fid;
+              const val = state.filterPositions[pKey] || state.filterPositions.hob_pos || 'rear_center';
               return `
                 <div class="gear-pos-box">
                   <div class="field">
                     <label>💧 ${fName}</label>
-                    <select id="selHobPos">
-                      <option value="rear_center" ${state.filterPositions.hob_pos === 'rear_center' ? 'selected' : ''}>${isEn ? 'Rear Center' : (isJa ? '背面中央' : '뒷면 중앙')}</option>
-                      <option value="rear_left" ${state.filterPositions.hob_pos === 'rear_left' ? 'selected' : ''}>${isEn ? 'Rear Left' : (isJa ? '背面左' : '뒷면 좌측')}</option>
-                      <option value="rear_right" ${state.filterPositions.hob_pos === 'rear_right' ? 'selected' : ''}>${isEn ? 'Rear Right' : (isJa ? '背面右' : '뒷면 우측')}</option>
+                    <select ${sameIdx === 0 ? 'id="selHobPos"' : ''} data-filter-pos="${pKey}" data-filter-base="hob_pos" data-filter-first="${sameIdx === 0 ? '1' : ''}">
+                      <option value="rear_center" ${val === 'rear_center' ? 'selected' : ''}>${isEn ? 'Rear Center' : (isJa ? '背面中央' : '뒷면 중앙')}</option>
+                      <option value="rear_left" ${val === 'rear_left' ? 'selected' : ''}>${isEn ? 'Rear Left' : (isJa ? '背面左' : '뒷면 좌측')}</option>
+                      <option value="rear_right" ${val === 'rear_right' ? 'selected' : ''}>${isEn ? 'Rear Right' : (isJa ? '背面右' : '뒷면 우측')}</option>
                     </select>
                   </div>
                 </div>
               `;
             }
             if (f.type === 'internal') {
+              const pKey = 'internal_pos_' + fid;
+              const val = state.filterPositions[pKey] || state.filterPositions.internal_pos || 'right_to_left';
               return `
                 <div class="gear-pos-box">
                   <div class="field">
                     <label>🌊 ${fName}</label>
-                    <select id="selInternalPos">
-                      <option value="right_to_left" ${state.filterPositions.internal_pos === 'right_to_left' ? 'selected' : ''}>${isEn ? 'Right → Left' : (isJa ? '右 → 左' : '우측 → 좌측')}</option>
-                      <option value="left_to_right" ${state.filterPositions.internal_pos === 'left_to_right' ? 'selected' : ''}>${isEn ? 'Left → Right' : (isJa ? '左 → 右' : '좌측 → 우측')}</option>
+                    <select ${sameIdx === 0 ? 'id="selInternalPos"' : ''} data-filter-pos="${pKey}" data-filter-base="internal_pos" data-filter-first="${sameIdx === 0 ? '1' : ''}">
+                      <option value="right_to_left" ${val === 'right_to_left' ? 'selected' : ''}>${isEn ? 'Right → Left' : (isJa ? '右 → 左' : '우측 → 좌측')}</option>
+                      <option value="left_to_right" ${val === 'left_to_right' ? 'selected' : ''}>${isEn ? 'Left → Right' : (isJa ? '左 → 右' : '좌측 → 우측')}</option>
                     </select>
                   </div>
-                  <div class="field"><label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label><select id="selInternalH">${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(state.filterPositions.internal_h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}</select></div>
+                  <div class="field"><label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label><select ${sameIdx === 0 ? 'id="selInternalH"' : ''} data-filter-pos="internal_h">${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(state.filterPositions.internal_h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}</select></div>
                 </div>
               `;
             }
@@ -730,8 +739,8 @@
                 <div class="gear-pos-box">
                   <div style="font-size:12px;font-weight:700;color:var(--c-sky);">🏗️ ${fName}</div>
                   <div class="grid-2">
-                    <div class="field"><label>${isEn ? 'Intake' : (isJa ? '入水' : '입수')}</label><select id="selOverheadIn"><option value="left" ${state.filterPositions.overhead_intake === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option><option value="right" ${state.filterPositions.overhead_intake === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option></select></div>
-                    <div class="field"><label>${isEn ? 'Outflow' : (isJa ? '排水' : '출수')}</label><select id="selOverheadOut"><option value="right" ${state.filterPositions.overhead_outflow === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option><option value="left" ${state.filterPositions.overhead_outflow === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option></select></div>
+                    <div class="field"><label>${isEn ? 'Intake' : (isJa ? '入水' : '입수')}</label><select ${sameIdx === 0 ? 'id="selOverheadIn"' : ''} data-filter-pos="overhead_intake"><option value="left" ${state.filterPositions.overhead_intake === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option><option value="right" ${state.filterPositions.overhead_intake === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option></select></div>
+                    <div class="field"><label>${isEn ? 'Outflow' : (isJa ? '排水' : '출수')}</label><select ${sameIdx === 0 ? 'id="selOverheadOut"' : ''} data-filter-pos="overhead_outflow"><option value="right" ${state.filterPositions.overhead_outflow === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option><option value="left" ${state.filterPositions.overhead_outflow === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option></select></div>
                   </div>
                 </div>
               `;
@@ -741,9 +750,9 @@
                 <div class="gear-pos-box">
                   <div style="font-size:12px;font-weight:700;color:var(--c-sky);">🏛️ ${fName}</div>
                   <div class="grid-2">
-                    <div class="field"><label>${isEn ? 'Overflow' : (isJa ? '入水' : '입수')}</label><select id="selSumpIn"><option value="left" ${state.filterPositions.sump_intake === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option><option value="right" ${state.filterPositions.sump_intake === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option></select></div>
-                    <div class="field"><label>${isEn ? 'Return' : (isJa ? '排水' : '출수')}</label><select id="selSumpOut"><option value="right" ${state.filterPositions.sump_outflow === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option><option value="left" ${state.filterPositions.sump_outflow === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option></select></div>
-                    <div class="field"><label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label><select id="selSumpH">${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(state.filterPositions.sump_h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}</select></div>
+                    <div class="field"><label>${isEn ? 'Overflow' : (isJa ? '入水' : '입수')}</label><select ${sameIdx === 0 ? 'id="selSumpIn"' : ''} data-filter-pos="sump_intake"><option value="left" ${state.filterPositions.sump_intake === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option><option value="right" ${state.filterPositions.sump_intake === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option></select></div>
+                    <div class="field"><label>${isEn ? 'Return' : (isJa ? '排水' : '출수')}</label><select ${sameIdx === 0 ? 'id="selSumpOut"' : ''} data-filter-pos="sump_outflow"><option value="right" ${state.filterPositions.sump_outflow === 'right' ? 'selected' : ''}>${L('우측', 'Right', '右')}</option><option value="left" ${state.filterPositions.sump_outflow === 'left' ? 'selected' : ''}>${L('좌측', 'Left', '左')}</option></select></div>
+                    <div class="field"><label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label><select ${sameIdx === 0 ? 'id="selSumpH"' : ''} data-filter-pos="sump_h">${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(state.filterPositions.sump_h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}</select></div>
                   </div>
                 </div>
               `;
@@ -1591,6 +1600,12 @@
       if (document.getElementById('presetModal')?.classList.contains('open')) openPresetModal();
       if (document.getElementById('slotsModal')?.classList.contains('open')) SJ.openSlotsModal?.();
       if (document.getElementById('listModal')?.classList.contains('open')) SJ.openListModal?.();
+      if (document.getElementById('detailModal')?.classList.contains('open') && state.detailOpen) openDetailModal(state.detailOpen.kind, state.detailOpen.id);
+      if (document.getElementById('shareModal')?.classList.contains('open')) SJ.openShareModal?.();
+      if (document.getElementById('summaryModal')?.classList.contains('open')) {
+        const sb = document.getElementById('summaryBox');
+        if (sb) sb.textContent = buildSummaryText();
+      }
     });
 
     // undo / redo
@@ -1816,6 +1831,10 @@
       if (!k) return;
       const v = Number(e.target.value) / 100;
       photo[k] = v;
+      if (photo.proposal && (k === 'zoom' || k === 'ox' || k === 'oy')) {
+        photo.proposal = null; photo.showProposal = false;
+        renderProposalSheet(); renderPhotoBar();
+      }
     });
 
     document.getElementById('btnCollapseTank').addEventListener('click', () => {
@@ -2064,7 +2083,9 @@
         if (before > 0) {
           const snapMeta = (obj) => {
             const out = {};
-            Object.entries(obj || {}).forEach(([k, v]) => { if (k === id || k.startsWith(id + ':')) out[k] = JSON.parse(JSON.stringify(v)); });
+            Object.entries(obj || {}).forEach(([k, v]) => {
+              if (k === id || (k.startsWith(id + '_') && /^\d+$/.test(k.slice(id.length + 1)))) out[k] = JSON.parse(JSON.stringify(v));
+            });
             return out;
           };
           const prevMeta = {
@@ -2137,6 +2158,11 @@
       const b = e.target.closest('[data-ov-go]');
       if (!b) return;   // (the 🔗 share button is handled by the document-level listener)
       document.getElementById('tankInfoModal').classList.remove('open');
+      if (document.body.classList.contains('tank-full')) {
+        const dest = b.dataset.ovGo;
+        fsOpen(dest === 'fish' ? 'fish' : (['tank', 'substrate', 'gear', 'plants', 'hardscape'].includes(dest) ? dest : 'plants'));
+        return;
+      }
       if (b.dataset.ovGo === 'fish') openShop('fish', 'fish'); else openShop('layout', b.dataset.ovGo);
     });
 
@@ -2184,7 +2210,9 @@
         if (before > 0) {
           const snapMeta = (obj) => {
             const out = {};
-            Object.entries(obj || {}).forEach(([k, v]) => { if (k === id || k.startsWith(id + ':')) out[k] = JSON.parse(JSON.stringify(v)); });
+            Object.entries(obj || {}).forEach(([k, v]) => {
+              if (k === id || (k.startsWith(id + '_') && /^\d+$/.test(k.slice(id.length + 1)))) out[k] = JSON.parse(JSON.stringify(v));
+            });
             return out;
           };
           const prevMeta = {
@@ -2343,15 +2371,21 @@
       if (e.target.dataset.canisterIntake) { ensureCanisterPosKey(e.target.dataset.canisterIntake).intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       if (e.target.dataset.canisterHeight) { ensureCanisterPosKey(e.target.dataset.canisterHeight).h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       if (e.target.dataset.canisterOutflow) { ensureCanisterPosKey(e.target.dataset.canisterOutflow).outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (e.target.id === 'selSpongePos') { state.filterPositions.sponge_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (e.target.id === 'selHobPos') { state.filterPositions.hob_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (e.target.id === 'selInternalPos') { state.filterPositions.internal_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (e.target.id === 'selOverheadIn') { state.filterPositions.overhead_intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (e.target.id === 'selOverheadOut') { state.filterPositions.overhead_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (e.target.id === 'selSumpIn') { state.filterPositions.sump_intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (e.target.id === 'selInternalH') { state.filterPositions.internal_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (e.target.id === 'selSumpH') { state.filterPositions.sump_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
-      if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+      if (e.target.dataset.filterPos) {
+        state.filterPositions[e.target.dataset.filterPos] = e.target.value;
+        if (e.target.dataset.filterFirst && e.target.dataset.filterBase) state.filterPositions[e.target.dataset.filterBase] = e.target.value;
+        recalcAndRenderAll(true); drawFlowBlueprintDiagram();
+      } else {
+        if (e.target.id === 'selSpongePos') { state.filterPositions.sponge_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+        if (e.target.id === 'selHobPos') { state.filterPositions.hob_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+        if (e.target.id === 'selInternalPos') { state.filterPositions.internal_pos = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+        if (e.target.id === 'selOverheadIn') { state.filterPositions.overhead_intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+        if (e.target.id === 'selOverheadOut') { state.filterPositions.overhead_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+        if (e.target.id === 'selSumpIn') { state.filterPositions.sump_intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+        if (e.target.id === 'selInternalH') { state.filterPositions.internal_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+        if (e.target.id === 'selSumpH') { state.filterPositions.sump_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+        if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
+      }
       if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngWaterLevel', 'inpCustomW', 'inpCustomD', 'inpCustomH', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) renderControlTab();
     });
 
@@ -2578,11 +2612,23 @@
     const setTankFull = (on) => {
       if (document.body.classList.contains('tank-full') === on) return;
       if (on) {
+        if (state.tankCollapsed) {
+          state._preFsCollapsed = true;
+          state.tankCollapsed = false;
+          document.getElementById('pinnedTankBand')?.classList.remove('collapsed');
+        }
         state._preFsZoom = { zoom: state.zoom || 1, panX: state.panX || 0, panY: state.panY || 0 };
         state.zoom = 1; state.panX = 0; state.panY = 0;
-      } else if (state._preFsZoom) {
-        state.zoom = state._preFsZoom.zoom; state.panX = state._preFsZoom.panX; state.panY = state._preFsZoom.panY;
-        state._preFsZoom = null;
+      } else {
+        if (state._preFsZoom) {
+          state.zoom = state._preFsZoom.zoom; state.panX = state._preFsZoom.panX; state.panY = state._preFsZoom.panY;
+          state._preFsZoom = null;
+        }
+        if (state._preFsCollapsed) {
+          state._preFsCollapsed = false;
+          state.tankCollapsed = true;
+          document.getElementById('pinnedTankBand')?.classList.add('collapsed');
+        }
       }
       document.body.classList.toggle('tank-full', on);
       state._fullOrient = on ? fullOrient() : null;
@@ -3043,7 +3089,14 @@
         showToast(L('⚠️ 백업 파일이 10MB를 초과해요', '⚠️ Backup file exceeds the 10 MB limit', '⚠️ バックアップファイルが10MBを超えています'), 'warn');
         return;
       }
-      f.text().then(importBackupText).catch(() => importBackupText(''));
+      f.text().then((txt) => {
+        const hasExisting = !isTankEmpty() || (SJ.slotsLoad?.().slots?.length || 0) > 0;
+        if (hasExisting && typeof window.confirm === 'function') {
+          const ok = window.confirm(L('현재 어항과 저장된 슬롯·관리수첩을 백업 파일 내용으로 덮어쓸까요? (불러온 뒤에도 토스트에서 되돌릴 수 있어요)', 'Replace your current tank, saved slots, and care notebook with this backup? (You can still Undo from the toast.)', '現在の水槽・保存スロット・お世話ノートをバックアップで上書きしますか？（読み込み後もトーストから元に戻せます）'));
+          if (!ok) return;
+        }
+        importBackupText(txt);
+      }).catch(() => importBackupText(''));
       document.body.classList.remove('hdr-open'); window.__syncCompact?.();
     });
     document.getElementById('btnSaveLocal').addEventListener('click', () => {
@@ -3661,7 +3714,12 @@
   }
 
   function applySavedData(data) {
-    Object.assign(state, data);
+    Object.assign(state, {
+      coolerId: 'none', wavePumpId: 'none', baskLampId: 'none',
+      substrateShape: 'flat', substrateShapeCm: 0, substrateSlopeCm: 0,
+      waterLevel: 1, zoom: 1, panX: 0, panY: 0, tankCollapsed: false
+    }, data);
+    document.getElementById('pinnedTankBand')?.classList.toggle('collapsed', !!state.tankCollapsed);
     if (!Array.isArray(state.chemHistory)) state.chemHistory = [];
     if (!data.fishAge) { state.fishAge = {}; state._legacyAdult = true; }
     if (data.setupClockH == null) state.setupClockH = 0;   // older saves: tank hour = light hour
@@ -3835,7 +3893,21 @@
     SJ.bindShare(); SJ.bindList(); SJ.bindSlots(); SJ.bindTools?.();
     initScrollHelpers();
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      try { navigator.serviceWorker.register('/sw.js').catch(() => {}); } catch (_) {}
+      try {
+        const hadCtrl = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        if (hadCtrl) {
+          let swNotified = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (swNotified) return;
+            swNotified = true;
+            showToast(L('🆕 새 버전으로 업데이트됐어요', '🆕 A new version is ready', '🆕 新しいバージョンに更新されました'), 'ok', {
+              label: L('새로고침', 'Reload', '再読み込み'),
+              fn: () => location.reload()
+            });
+          });
+        }
+      } catch (_) {}
     }
     const syncNet = (silent) => {
       const off = navigator.onLine === false;
