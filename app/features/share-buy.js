@@ -89,14 +89,14 @@
   }
   // the tank as one picture: the view as it is now, then size, animals and plants in words, and the site's name
   function captureCleanTankCanvas(src) {
-    if (typeof SJ.drawTank === 'function') {
+    if (typeof SJ.drawAquarium2DScene === 'function') {
       state._cleanCapture = true;
-      try { SJ.drawTank(); } catch (_) {}
+      try { SJ.drawAquarium2DScene(); } catch (_) {}
       const snap = document.createElement('canvas');
       snap.width = src.width; snap.height = src.height;
       try { snap.getContext('2d').drawImage(src, 0, 0); } catch (_) {}
       state._cleanCapture = false;
-      try { SJ.drawTank(); } catch (_) {}
+      try { SJ.drawAquarium2DScene(); } catch (_) {}
       return snap;
     }
     return src;

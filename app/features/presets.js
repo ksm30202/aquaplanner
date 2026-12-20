@@ -201,6 +201,7 @@
         showToast(L('슬롯이 가득 찼어요(6/6). 내 어항에서 하나 비운 뒤 다시 시도해 주세요', 'Slots are full (6/6). Free one in My tanks first', 'スロットが満杯(6/6)です。マイ水槽で1つ削除してください'), 'warn');
         return;
       }
+      if (kind !== 'layout') SJ.detachActiveSlot?.();
       close();
       go();
       showToast(kind === 'reset'
