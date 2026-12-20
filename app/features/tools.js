@@ -34,7 +34,7 @@
     let subKg = 0;
     if (sub && sub.id !== 'bare') {
       const subVolL = sc ? sc.volL : (dims.w * dims.d * (state.substrateDepthCm || 0) / 1000);
-      const density = (sub.id === 'aquasoil' || sub.id === 'akadama') ? 0.85 : 1.55;
+      const density = sc?.cfg?.kgPerL ?? SJ.SUB_CALC?.[sub.id]?.kgPerL ?? (sub.softSoil ? 1.0 : 1.5);
       subKg = Math.max(0, subVolL * density);
     }
 
@@ -205,7 +205,12 @@
   }
 
   function calcWaterChangeTemp(tankC, newC, pct) {
-    const t0 = Number(tankC), t1 = Number(newC), p = Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
+    const empty = (v) => v === '' || v === null || v === undefined;
+    const t0 = Number(tankC), t1 = Number(newC), pRaw = Number(pct);
+    if (empty(tankC) || empty(newC) || !Number.isFinite(t0) || !Number.isFinite(t1) || !Number.isFinite(pRaw)) {
+      return { ok: false, afterC: null, deltaC: null, level: 'info', note: L('어항 수온과 새 물 수온을 입력해 주세요.', 'Enter both tank and new water temperatures.', '水槽水温と新しい水の水温を入力してください。') };
+    }
+    const p = Math.max(0, Math.min(100, pRaw)) / 100;
     const afterC = r1(t0 * (1 - p) + t1 * p);
     const deltaC = r1(afterC - t0);
     const absD = Math.abs(deltaC);
@@ -215,7 +220,7 @@
       : level === 'warn'
         ? L('수온 차가 조금 커요. 천천히 붓거나 미지근한 물을 살짝 섞어 1.5°C 이내로 맞춰 주세요.', 'Noticeable swing — pour slowly or temper the new water within 1.5°C.', '水温差がやや大きめです。ぬるま湯を足して±1.5°C以内に合わせてください。')
         : L('수온 쇼크·백점병 위험이 높아요! 반드시 온수를 섞어 어항 수온과 ±1~2°C 이내로 맞춘 뒤 환수하세요.', 'High shock / ich risk! Always temper the new water within 1–2°C of the tank first.', '温度ショック・白点病の危険が高いです！必ず水温を±1〜2°C以内に合わせてから換水してください。');
-    return { afterC, deltaC, level, note };
+    return { ok: true, afterC, deltaC, level, note };
   }
 
   function calcTdsMix(curTds, targetTds, newTds, liters) {
@@ -583,7 +588,7 @@
           <label>${L('목표 TDS', 'Target TDS', '目標 TDS')}<input id="tlTgtTds" type="number" min="0" max="2000" step="10" value="180"></label>
           <label>${L('새 물 TDS (RO=0)', 'New TDS (RO=0)', '新水 TDS')}<input id="tlNewTds" type="number" min="0" max="2000" step="10" value="0"></label>
         </div>
-        <div id="tlTdsOut" class="tl-box"></div>
+        <div id="tlTdsOut" class="tl-box" data-nounit></div>
       </div>
       <div class="tl-foot-links">
         <button type="button" class="btn btn-sm btn-teal" data-tools-tab="acclimate">⏱️ ${L('물맞댐 타이머로 이어가기 ›', 'Continue to Acclimation Timer ›', '水合わせタイマーへ進む ›')}</button>
@@ -609,12 +614,25 @@
     }
     const wcOut = document.getElementById('tlWcOut');
     if (wcOut) {
-      const r = calcWaterChangeTemp(document.getElementById('tlTankC')?.value, document.getElementById('tlNewC')?.value, document.getElementById('tlWcPct')?.value);
-      const sign = r.deltaC > 0 ? '+' : '';
-      const afterF = (r.afterC * 9 / 5 + 32).toFixed(1), deltaF = (r.deltaC * 9 / 5).toFixed(1);
-      const tempDisp = state.lang === 'en' ? `${afterF}°F / ${r.afterC}°C (${sign}${deltaF}°F)` : `${r.afterC}°C (${sign}${r.deltaC}°C)`;
-      wcOut.className = `tl-box tl-${r.level}`;
-      wcOut.innerHTML = `<b>${L('환수 후 예상 수온', 'Estimated temperature after change', '換水後の予想水温')}: ${tempDisp}</b><div class="tl-sub">${esc(r.note)}</div>`;
+      const tankEl = document.getElementById('tlTankC');
+      const newEl = document.getElementById('tlNewC');
+      const pctEl = document.getElementById('tlWcPct');
+      const isInput = (el) => el && el.tagName === 'INPUT';
+      const r = calcWaterChangeTemp(
+        isInput(tankEl) ? tankEl.value : (state.computed?.temp ?? 25),
+        isInput(newEl) ? newEl.value : 22,
+        isInput(pctEl) ? pctEl.value : 30
+      );
+      if (r.ok === false) {
+        wcOut.className = 'tl-box';
+        wcOut.innerHTML = `<span class="tl-sub">${esc(r.note)}</span>`;
+      } else {
+        const sign = r.deltaC > 0 ? '+' : '';
+        const afterF = (r.afterC * 9 / 5 + 32).toFixed(1), deltaF = (r.deltaC * 9 / 5).toFixed(1);
+        const tempDisp = state.lang === 'en' ? `${afterF}°F / ${r.afterC}°C (${sign}${deltaF}°F)` : `${r.afterC}°C (${sign}${r.deltaC}°C)`;
+        wcOut.className = `tl-box tl-${r.level}`;
+        wcOut.innerHTML = `<b>${L('환수 후 예상 수온', 'Estimated temperature after change', '換水後の予想水温')}: ${tempDisp}</b><div class="tl-sub">${esc(r.note)}</div>`;
+      }
     }
     const tdsOut = document.getElementById('tlTdsOut');
     if (tdsOut) {
@@ -659,24 +677,37 @@
   let acclimEndTs = 0;
   let acclimIv = null;
   let acclimSound = true;
+  let acclimAudioCtx = null;
+
+  function ensureAcclimAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!acclimAudioCtx || acclimAudioCtx.state === 'closed') acclimAudioCtx = new AC();
+      if (acclimAudioCtx.state === 'suspended') acclimAudioCtx.resume().catch(() => {});
+      return acclimAudioCtx;
+    } catch (_) { return null; }
+  }
 
   function playAcclimChime() {
     if (!acclimSound) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
-      const now = ctx.currentTime;
-      [587.33, 880].forEach((freq, idx) => {
-        const osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + idx * 0.18);
-        gain.gain.setValueAtTime(0.001, now + idx * 0.18);
-        gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.18 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.32);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(now + idx * 0.18); osc.stop(now + idx * 0.18 + 0.34);
-      });
-      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 900);
+      const ctx = ensureAcclimAudio();
+      if (!ctx) return;
+      const playNotes = () => {
+        const now = ctx.currentTime;
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.18 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.32);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + idx * 0.18); osc.stop(now + idx * 0.18 + 0.34);
+        });
+      };
+      if (ctx.state === 'suspended') ctx.resume().then(playNotes).catch(() => {});
+      else playNotes();
     } catch (_) {}
   }
 
@@ -888,9 +919,10 @@
         const act = aa.dataset.acclimAct;
         if (act === 'reset') { acclimSetMode(acclimMode); renderToolsModal(); return; }
         if (act === 'next') { acclimNextStep(); renderToolsModal(); return; }
-        if (act === 'sound') { acclimSound = !acclimSound; if (acclimSound) playAcclimChime(); renderToolsModal(); return; }
+        if (act === 'sound') { acclimSound = !acclimSound; if (acclimSound) { ensureAcclimAudio(); playAcclimChime(); } renderToolsModal(); return; }
         if (act === 'toggle') {
           if (acclimRun) { acclimStop(); renderToolsModal(); return; }
+          if (acclimSound) ensureAcclimAudio();
           if (acclimLeft <= 0) acclimLeft = ACCLIM_MODES[acclimMode].steps[acclimStep].sec;
           acclimRun = true;
           acclimEndTs = Date.now() + acclimLeft * 1000;
@@ -901,7 +933,8 @@
               acclimStop();
               playAcclimChime();
               showToast?.(L('🔔 현재 물맞댐 단계 시간이 끝났어요! 다음 단계로 넘어가세요.', '🔔 Step timer finished! Move on to the next step.', '🔔 このステップのタイマー終了！次へ進みましょう。'), 'ok');
-              renderToolsModal();
+              if (activeTab === 'acclimate') renderToolsModal();
+              updateAcclimPill();
             }
           }, 500);
           renderToolsModal();
@@ -966,7 +999,7 @@
         const sp = SPECIES.find(s => s.id === sid);
         if (!sp) return;
         state.stockCounts[sid] = (state.stockCounts[sid] || 0) + n;
-        notifyFishChange?.();
+        notifyFishChange?.(sid, n);
         SJ.recalcAndRenderAll?.(true);
         historyCheckpoint?.();
         addLog?.(L(`🐟 합사 추천으로 ${loc(sp.name)} ${n}마리 추가`, `🐟 Added ${n} ${loc(sp.name)} from recommendations`, `🐟 おすすめから${loc(sp.name)}を${n}匹追加`));

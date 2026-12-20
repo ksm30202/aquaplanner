@@ -1342,15 +1342,16 @@
       const kind = placedKind(it);
       const def = kind === 'hardscape' ? HARDSCAPES.find(h => h.id === it.id) : PLANTS.find(p => p.id === it.id);
       const size = it.size || 'M';
+      const isSide = SJ.SIDE_IDS?.has(it.id);
       const moreOpen = !!(state._selMore || state._selLayer || state._selNudge || state._selSwap === it.uid);
       bar.hidden = false;
       bar.innerHTML = `
-        <span class="sel-name" title="${loc(def?.name)}"><canvas class="sel-thumb" width="80" height="60" data-thumb-kind="${kind === 'hardscape' ? 'hardscape' : 'plant'}" data-thumb-id="${it.id}"></canvas><span class="sel-txt"><span class="sel-l1">${loc(def?.name)}</span><small class="sel-l2">${size} ${getItemCm(it.id, size).w}×${getItemCm(it.id, size).h}cm${it.rot ? ` · ${it.rot}°` : ''}${kind !== 'hardscape' && (it.gr || 1) > 1.02 ? ` · 🌱${Math.round((it.gr || 1) * 100)}%` : ''}</small></span></span>
+        <span class="sel-name" title="${loc(def?.name)}"><canvas class="sel-thumb" width="80" height="60" data-thumb-kind="${kind === 'hardscape' ? 'hardscape' : 'plant'}" data-thumb-id="${it.id}"></canvas><span class="sel-txt"><span class="sel-l1">${loc(def?.name)}</span><small class="sel-l2">${size} ${getItemCm(it.id, size).w}×${getItemCm(it.id, size).h}cm${!isSide && it.rot ? ` · ${it.rot}°` : ''}${kind !== 'hardscape' && (it.gr || 1) > 1.02 ? ` · 🌱${Math.round((it.gr || 1) * 100)}%` : ''}</small></span></span>
         ${SIZE_VARIANTS.map(v => {
           const f = checkItemFit(kind, it.id, v.id);
           return `<button type="button" class="sel-btn ${size === v.id ? 'active' : ''} ${f.level === 'bad' ? 'bad' : ''}" data-sel-size="${v.id}" title="${f.cm.w}×${f.cm.h}cm">${v.id}</button>`;
         }).join('')}
-        <button type="button" class="sel-btn ${it.flip ? 'active' : ''}" data-sel-act="flip" title="${L('좌우 반전', 'Mirror', '左右反転')}">⇋</button>
+        ${isSide ? '' : `<button type="button" class="sel-btn ${it.flip ? 'active' : ''}" data-sel-act="flip" title="${L('좌우 반전', 'Mirror', '左右反転')}">⇋</button>`}
         <button type="button" class="sel-btn" data-sel-act="dup" title="${L('하나 더 (같은 크기·방향으로 옆에)', 'One more (same size and angle, beside it)', 'もう1つ（同じサイズ・向きで隣に）')}">+1</button>
         ${kind !== 'hardscape' && (it.gr || 1) > 1.05 ? `<button type="button" class="sel-btn" data-sel-act="trim" title="${L('트리밍 (심었을 때 크기로)', 'Trim back to planting size', 'トリミング（植えたときの大きさへ）')}">✂️</button>` : ''}
         <button type="button" class="sel-btn sel-more-btn ${moreOpen ? 'active' : ''}" data-sel-act="more" aria-expanded="${moreOpen}" title="${L('회전·교체·순서 등 세부 편집', 'More edit options (rotate, swap, layer)', '回転・入替・順序など詳細編集')}">⋯ ${L('편집', 'Edit', '編集')}</button>
@@ -1358,9 +1359,9 @@
         <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('삭제', 'Remove', '削除')}">🗑</button>
         <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>
         ${moreOpen ? `<span class="sel-adv">
-          <button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲ -15°</button>
+          ${isSide ? '' : `<button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲ -15°</button>
           <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳ +15°</button>
-          ${it.rot ? `<button type="button" class="sel-btn" data-sel-act="rot0" title="${L('회전 각도를 0°로 초기화', 'Reset rotation to 0°', '角度を0°に戻す')}">↺ 0°</button>` : ''}
+          ${it.rot ? `<button type="button" class="sel-btn" data-sel-act="rot0" title="${L('회전 각도를 0°로 초기화', 'Reset rotation to 0°', '角度を0°に戻す')}">↺ 0°</button>` : ''}`}
           <button type="button" class="sel-btn ${state._selSwap === it.uid ? 'active' : ''}" data-sel-act="swap">🔁 ${L('교체', 'Swap', '入替')}</button>
           <button type="button" class="sel-btn ${state._selNudge ? 'active' : ''}" data-sel-act="nudge">✥ ${L('1cm이동', 'Nudge', '微調整')}</button>
           <button type="button" class="sel-btn ${state._selLayer ? 'active' : ''}" data-sel-act="layer">⧉ ${L('앞뒤순서', 'Layer', '前後順')}</button>
@@ -1440,7 +1441,7 @@
     const t = getTankDims(), k = big ? 5 : 1;
     const list = state._multi && (state.groupUids || []).length ? state.groupUids.map(u => findPlacedItem(u)).filter(Boolean) : [it];
     let mx = dx * k / t.w, my = dy * k / t.h;
-    list.forEach(b => { mx = Math.max(Math.min(0.06, b.nx) - b.nx, Math.min(Math.max(0.94, b.nx) - b.nx, mx)); my = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, my)); });
+    list.forEach(b => { mx = Math.max(Math.min(0.01, b.nx) - b.nx, Math.min(Math.max(0.99, b.nx) - b.nx, mx)); my = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, my)); });
     if (Math.abs(mx) < 1e-6 && Math.abs(my) < 1e-6) return true;   // against the glass
     list.forEach(b => {
       b.nx = Math.round((b.nx + mx) * 10000) / 10000; b.ny = Math.round((b.ny + my) * 10000) / 10000;
@@ -1490,11 +1491,27 @@
       } else if (act === 'info') {
         SJ.openDetailModal('fish', id);
       } else if (act === 'delete') {
-        state.stockCounts[id] = 0; state.selectedFishId = null;
+        historyCheckpoint();
+        const metaMaps = ['fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg'];
+        const snapMeta = {};
+        metaMaps.forEach(m => {
+          snapMeta[m] = {};
+          const src = state[m];
+          if (src && typeof src === 'object') Object.keys(src).forEach(k => { if (k.startsWith(id + '_')) snapMeta[m][k] = JSON.parse(JSON.stringify(src[k])); });
+        });
+        state.stockCounts[id] = 0; state.selectedFishId = null; state.selectedFishKey = null;
         SJ.recalcAndRenderAll(true);
+        historyCheckpoint();
         showToast(L(`🗑 ${loc(sp?.name)} ${before}마리 모두 뺐어요`, `🗑 Removed all ${before} ${loc(sp?.name)}`, `🗑 ${loc(sp?.name)} ${before}匹をすべて外しました`), '', {
           label: L('되돌리기', 'Undo', '元に戻す'),
-          fn: () => { state.stockCounts[id] = before; state.selectedFishId = id; SJ.recalcAndRenderAll(true); showToast(L('↩ 되돌렸습니다', '↩ Restored', '↩ 元に戻しました'), 'ok'); }
+          fn: () => {
+            state.stockCounts[id] = before;
+            metaMaps.forEach(m => { if (!state[m]) state[m] = {}; Object.assign(state[m], snapMeta[m]); });
+            state.selectedFishId = id;
+            SJ.recalcAndRenderAll(true);
+            historyCheckpoint();
+            showToast(L('↩ 되돌렸습니다', '↩ Restored', '↩ 元に戻しました'), 'ok');
+          }
         });
       } else if (act === 'close') {
         state.selectedFishId = null;
@@ -1579,6 +1596,7 @@
     if (act === 'info') {
       SJ.openDetailModal(kind, it.id);
     } else if (act === 'delete') {
+      historyCheckpoint();
       const list = kind === 'hardscape' ? state.hardscapeItems : state.plantItems;
       const pos = list.indexOf(it);
       const def = kind === 'hardscape' ? HARDSCAPES.find(h => h.id === it.id) : PLANTS.find(p => p.id === it.id);
@@ -1590,6 +1608,7 @@
       }
       state.selectedUid = null;
       SJ.recalcAndRenderAll(true);
+      historyCheckpoint();
       showToast(L(`🗑 ${loc(def?.name)} 삭제됨`, `🗑 Removed ${loc(def?.name)}`, `🗑 ${loc(def?.name)} を削除`), '', {
         label: L('되돌리기', 'Undo', '元に戻す'),
         fn: () => {
@@ -1599,6 +1618,7 @@
           state.selectedUid = it.uid;
           SJ.recalcAndRenderAll(true);
           renderSelectionBar();
+          historyCheckpoint();
           showToast(L('↩ 되돌렸습니다', '↩ Restored', '↩ 元に戻しました'), 'ok');
         }
       });

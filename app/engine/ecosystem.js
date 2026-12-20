@@ -89,7 +89,7 @@
     nightMode: false,       // lights switched off by hand (ignores the timer)
     lightChosen: !FIRST_LOOK,   // false until the light mode is picked by hand: the tank is shown lit at any hour, while plants and algae are still worked out on the timer's hours
     lightForceOn: false,    // lights switched on by hand (ignores the timer)
-    showGrid: true,
+    showGrid: false,
     zoom: 1.0,
 
     ammonia: 0.0,
@@ -253,11 +253,11 @@
     return side * 9 + floor * 2.5 + floor * 12;   // glass walls, bottom on its stand, water surface (some evaporation)
   }
   // what the chosen temperature gear (heater + optional summer cooler) does in this room
-  function heatCalc(h = getHeater(), c = getCooler()) {
+  function heatCalc(h = getHeater(), c = getCooler(), netLOverride = null) {
     const room = roomTempC(), ua = tankUA();
     const d = getTankDims();
     const surfM2 = (d.w * d.d) / 10000;
-    const netL = Math.max(10, state.computed?.netL || (d.w * d.d * d.h * 0.85 / 1000));
+    const netL = Math.max(10, netLOverride || state.computed?.netL || (d.w * d.d * d.h * 0.85 / 1000));
     const coolerOn = !!(c && c.dropC > 0 && !h.cooling && room >= 24);
     const coolScale = coolerOn ? Math.min(1, Math.max(0.45, (c.maxL || 60) / Math.max(20, netL))) : 0;
     const maxDrop = coolerOn ? Number((c.dropC * coolScale).toFixed(1)) : 0;
@@ -291,6 +291,12 @@
   function heaterDutyLabel() {
     const hc = heatCalc();
     return L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.avgW)}W`, `avg ${Math.round(hc.avgW)}W at ${hc.room}°C room temperature`, `室温${hc.room}°Cで平均 ${Math.round(hc.avgW)}W`);
+  }
+  function coolerHours(hc = heatCalc()) { return hc.coolWatts ? 24 * (hc.coolAvgW || 0) / hc.coolWatts : 0; }
+  function coolerDutyLabel(hc = heatCalc()) {
+    return hc.coolAvgW > 0.1
+      ? L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.coolAvgW)}W`, `avg ${Math.round(hc.coolAvgW)}W at ${hc.room}°C room temperature`, `室温${hc.room}°Cで平均 ${Math.round(hc.coolAvgW)}W`)
+      : L(`실내 ${hc.room}°C 대기 중 (24°C↑ 가동)`, `standby at ${hc.room}°C (runs at 24°C+)`, `室温${hc.room}°C待機中（24°C以上で稼働）`);
   }
   function heaterHours() { const hc = heatCalc(); return hc.watts ? 24 * (hc.heatAvgW ?? hc.avgW) / hc.watts : 0; }
   function renderHeatHTML() {
@@ -452,7 +458,12 @@
     const light = getLight();
 
     const grossL = (dims.w * dims.d * dims.h * Math.max(0.4, Math.min(1, state.waterLevel ?? 1))) / 1000;
-    const subVolL = sub.id === 'bare' ? 0 : (dims.w * dims.d * state.substrateDepthCm) / 1000;
+    let moundCm = 0;
+    if (sub.id !== 'bare' && SJ.terrainOn?.() && SJ.terrainProfile) {
+      for (let i = 0; i <= 40; i++) moundCm += SJ.terrainProfile(state.substrateShape, i / 40) * (state.substrateShapeCm || 0);
+      moundCm /= 41;
+    }
+    const subVolL = sub.id === 'bare' ? 0 : (dims.w * dims.d * (state.substrateDepthCm + moundCm * 0.6)) / 1000;
     let hardscapeVolL = 0;
     state.hardscapeItems.forEach(item => {
       const def = HARDSCAPES.find(h => h.id === item.id);
@@ -481,7 +492,7 @@
     const circTurnover = (totalFlowLph + waveLph) / netL;      // filter + circulation pump: what the fish feel
     const flowPat = SJ.flowPattern(netL, clogF);                   // do the streams work together, collide, or leave water standing?
     const waveWatts = wave.watts * Math.max(0.3, (state.wavePump?.power ?? 70) / 100);
-    const heat = heatCalc(heater);
+    const heat = heatCalc(heater, getCooler(), netL);
     const temp = heat.temp;
 
     let ph = 7.0 + sub.phDelta;
@@ -2126,8 +2137,15 @@
   };
   const SIZE_VARIANTS = [{ id: 'S', f: 0.65 }, { id: 'M', f: 1 }, { id: 'L', f: 1.45 }];
   const sizeFactor = (size) => (SIZE_VARIANTS.find(v => v.id === size) || SIZE_VARIANTS[1]).f;
-  const ROOTED_PLANTS = ['pl_hairgrass', 'pl_cuba', 'pl_monte', 'pl_glosso', 'pl_crypto', 'pl_rotala', 'pl_ludwigia', 'pl_vallisneria', 'pl_sword', 'pl_hygrophila'];
-  const CARPET_PLANTS = ['pl_hairgrass', 'pl_cuba', 'pl_monte', 'pl_glosso'];
+  const FREE_FLOATING_STEMS = new Set(['pl_hornwort', 'pl_egeria', 'pl_hydrilla']);
+  const isRootedPlant = (id) => {
+    const def = PLANTS.find(p => p.id === id);
+    return !!(def && def.zone !== 'fl' && !ATTACHED_PLANTS.has(id) && !FREE_FLOATING_STEMS.has(id));
+  };
+  const isCarpetPlant = (id) => {
+    const def = PLANTS.find(p => p.id === id);
+    return !!(def && def.zone === 'fg' && !ATTACHED_PLANTS.has(id));
+  };
 
   // ---- front / back order of a placed stone, wood or plant: it.z overrides the usual depth order ----
   // 'fwd' / 'bwd' step past the nearest thing it overlaps; 'front' / 'back' go all the way
@@ -2382,7 +2400,7 @@
       if (!sp || count <= 0) return;
       for (let i = 0; i < count; i++) {
         const f = adult ? 1 : fishSizeFrac(sp, fishAgeOf(`${sid}_${i}`, days));
-        load += stockLoad(sp) * Math.max(0.25, f * f);
+        load += stockLoad(sp) * Math.max(0.03, f * f);
       }
     });
     return Math.round((load / Math.max(3, state.computed.effectiveCapacity || 8)) * 100);
@@ -2445,9 +2463,9 @@
       if (def?.zone === 'fl') {
         if (cm.h > waterH * 0.5) add('info', L(`뿌리가 ${cm.h}cm까지 내려옴`, `Roots hang down ${cm.h}cm`, `根が${cm.h}cmまで垂れる`));
       } else {
-        if (ROOTED_PLANTS.includes(id) && sub.id === 'bare') add('bad', L('맨바닥에는 심을 수 없음 (바닥재 필요)', 'Needs substrate to root', '底床がないと植えられない'));
+        if (isRootedPlant(id) && sub.id === 'bare') add('bad', L('맨바닥에는 심을 수 없음 (바닥재 필요)', 'Needs substrate to root', '底床がないと植えられない'));
         if (cm.h > waterH) add('info', L(`최대 ${cm.h}cm까지 자람 (수심 ${waterH}cm) → 주기적 트리밍`, `Grows to ${cm.h}cm (water ${waterH}cm) → trim regularly`, `最大${cm.h}cm（水深${waterH}cm）→ 定期トリミング`));
-        if (CARPET_PLANTS.includes(id) && sub.plantBoost < 1) add('warn', L('영양 바닥재(소일) 권장 · 지금은 뿌리 비료 필요', 'Nutrient soil recommended · use root tabs', '栄養系ソイル推奨・今は根肥料が必要'));
+        if (isCarpetPlant(id) && sub.plantBoost < 1) add('warn', L('영양 바닥재(소일) 권장 · 지금은 뿌리 비료 필요', 'Nutrient soil recommended · use root tabs', '栄養系ソイル推奨・今は根肥料が必要'));
       }
       if (Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(x => x.id === sid)?.cat === 'turtle')) {
         add('warn', ATTACHED_PLANTS.has(id) ? TURTLE_PLANT_TXT.tough() : TURTLE_PLANT_TXT.general());
@@ -2538,9 +2556,14 @@
   function predictWaterFor(sub) {
     const cur = getSubstrate();
     const c = state.computed;
+    let hardGhDelta = 0;
+    state.hardscapeItems.forEach(item => {
+      const def = HARDSCAPES.find(h => h.id === item.id);
+      if (def && def.phDelta >= 0.15) hardGhDelta += def.phDelta * 3.2;
+    });
     return {
       ph: Number(Math.max(5.2, Math.min(8.6, c.ph - cur.phDelta + sub.phDelta)).toFixed(2)),
-      gh: Number(Math.max(1.0, Math.min(18.0, 5.0 + sub.ghDelta)).toFixed(1))
+      gh: Number(Math.max(1.0, Math.min(18.0, 5.0 + sub.ghDelta + hardGhDelta)).toFixed(1))
     };
   }
 
@@ -2575,7 +2598,7 @@
     if (has(s => s.shape === 'snail').length && sub.phDelta <= -0.4) {
       add('info', L('약산성에서는 달팽이 껍질이 약해질 수 있음', 'Acidic water can weaken snail shells', '弱酸性では貝殻が弱くなることも'));
     }
-    const rooted = [...new Set(state.plantItems.map(p => p.id).filter(id => ROOTED_PLANTS.includes(id)))];
+    const rooted = [...new Set(state.plantItems.map(p => p.id).filter(isRootedPlant))];
     if (rooted.length && sub.id === 'bare') add('bad', L(`배치된 수초 ${rooted.length}종을 심을 수 없음`, `${rooted.length} placed plant type(s) can't root`, `配置済み水草${rooted.length}種が植えられない`));
     else if (rooted.length && sub.plantBoost < 1) add('info', L('영양이 적어 뿌리 비료(루트탭)가 필요', 'Low nutrients → add root tabs', '栄養が少なく根肥料が必要'));
 
@@ -2669,7 +2692,7 @@
     const front = Math.max(0.5, avg - slope / 2), back = avg + slope / 2;
     const areaCm2 = dims.w * dims.d;
     let moundCm = 0;
-    if (SJ.terrainOn()) { for (let i = 0; i <= 40; i++) moundCm += SJ.terrainNy(i / 40) * 36; moundCm /= 41; }
+    if (SJ.terrainOn() && SJ.terrainProfile) { for (let i = 0; i <= 40; i++) moundCm += SJ.terrainProfile(state.substrateShape, i / 40) * (state.substrateShapeCm || 0); moundCm /= 41; }
     const volL = areaCm2 * avg / 1000 + areaCm2 * 0.6 * moundCm / 1000;
     const needL = volL * 1.1;                     // +10% for settling and rinsing loss
     const kg = needL * cfg.kgPerL;
@@ -3218,6 +3241,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

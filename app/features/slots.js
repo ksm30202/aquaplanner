@@ -118,13 +118,19 @@
     const removed = store.slots[idx];
     const wasActive = store.activeId === slotId;
     const prevCare = typeof SJ.careLoad === 'function' ? SJ.careLoad(slotId) : null;
+    const prevBuyAll = typeof SJ.buyOwnedExportAll === 'function' ? SJ.buyOwnedExportAll() : null;
+    const prevBuyOwned = prevBuyAll && Object.prototype.hasOwnProperty.call(prevBuyAll, slotId) ? prevBuyAll[slotId] : null;
     store.slots.splice(idx, 1);
     if (wasActive) store.activeId = null;
     slotsSave(store);
     try { localStorage.removeItem('aq_care_' + slotId); } catch (_) {}
+    if (prevBuyOwned && prevBuyAll && typeof SJ.buyOwnedImportAll === 'function') {
+      const nextBuy = { ...prevBuyAll }; delete nextBuy[slotId];
+      SJ.buyOwnedImportAll(nextBuy);
+    }
     if (SJ.getCareSlot?.() === slotId) SJ.setCareSlot?.('default');
     else SJ.renderCare?.();
-    return { removed, idx, wasActive, prevCare };
+    return { removed, idx, wasActive, prevCare, prevBuyOwned };
   }
   function renameSlot(slotId, newName) {
     const clean = String(newName || '').trim().replace(/[<>]/g, '').slice(0, 32);
@@ -143,7 +149,6 @@
     const store = slotsLoad();
     const n = store.slots.length;
     const active = store.slots.find(s => s.id === store.activeId);
-    const activeDirty = active ? isActiveSlotDirty(store) : false;
     const ico = typeof SJ.ic === 'function' ? SJ.ic('layers') : '🐠 ';
     const esc = (s) => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const shortNm = active ? (active.name.length > 10 ? active.name.slice(0, 9) + '…' : active.name) : '';
@@ -199,9 +204,17 @@
     const pw = estimatePowerForSetup(data);
     const { w, d, h, netL, flts, lt, clr, watts, cost } = pw;
     const subCm = data.substrateId === 'bare' ? 0 : (Number(data.substrateDepthCm) || 0);
-    const glassMm = w >= 120 ? 10 : (w >= 90 ? 8 : (w >= 60 ? 6 : 5));
+    const subDens = SJ.SUB_CALC?.[data.substrateId]?.kgPerL ?? 1.45;
+    const glassMm = w >= 150 ? 12 : (w >= 120 ? 10 : (w >= 75 ? 8 : (w >= 55 ? 6 : 5)));
     const areaM2 = (w * d + 2 * (w * h + d * h)) / 10000;
-    const estKg = Math.round((netL + areaM2 * glassMm * 2.5 + (w * d * subCm / 1000) * 1.45 + ((data.hardscapeItems || []).length * 1.1) + 2) * 10) / 10;
+    const decorKg = (data.hardscapeItems || []).reduce((acc, it) => {
+      const def = (SJ.HARDSCAPES || []).find(x => x.id === it.id);
+      if (!def) return acc + 1.1;
+      const mult = it.size === 'L' ? 1.45 : it.size === 'S' ? 0.65 : 1;
+      const dens = def.cat === 'stone' ? 2.5 : def.cat === 'wood' ? 0.9 : 1.4;
+      return acc + (def.volL || 1) * mult * dens;
+    }, 0);
+    const estKg = Math.round((netL + areaM2 * glassMm * 2.5 + (w * d * subCm / 1000) * subDens + decorKg + 2) * 10) / 10;
     const nFish = Object.values(data.stockCounts || {}).reduce((a, n) => a + (Number(n) > 0 ? Number(n) : 0), 0);
     const nPl = (data.plantItems || []).length;
     const co2 = { none: L('없음', 'None', 'なし'), diy: L('자작', 'DIY', '発酵'), pressurized: L('고압', 'Press.', '添加') }[data.co2Mode || 'none'] || L('없음', 'None', 'なし');
@@ -400,6 +413,11 @@
                 if (snap.prevCare && (snap.prevCare.log?.length || Object.keys(snap.prevCare.every || {}).length)) {
                   SJ.careSave?.(snap.prevCare, snap.removed.id);
                 }
+                if (snap.prevBuyOwned && typeof SJ.buyOwnedExportAll === 'function' && typeof SJ.buyOwnedImportAll === 'function') {
+                  const curBuy = SJ.buyOwnedExportAll() || {};
+                  curBuy[snap.removed.id] = snap.prevBuyOwned;
+                  SJ.buyOwnedImportAll(curBuy);
+                }
                 SJ.renderCare?.();
                 renderSlotsModal();
                 showToast(L(`↩ "${snap.removed.name}" 슬롯을 복구했어요`, `↩ Restored slot "${snap.removed.name}"`, `↩ 「${snap.removed.name}」スロットを復元しました`), 'ok');
@@ -434,6 +452,7 @@
   function slotsDataOk(s) {
     if (!s || typeof s !== 'object' || Array.isArray(s)) return false;
     if (!Array.isArray(s.slots) || s.slots.length > MAX_SLOTS) return false;
+    if (s.activeId != null && (typeof s.activeId !== 'string' || s.activeId.length > 40 || (s.activeId && !s.slots.some(x => x && x.id === s.activeId)))) return false;
     return s.slots.every(x => x && typeof x.id === 'string' && x.id.length <= 40 && typeof x.name === 'string' && x.name.length <= 40 && !/[<>]/.test(x.name) && SJ.backupDataOk(x.data));
   }
 

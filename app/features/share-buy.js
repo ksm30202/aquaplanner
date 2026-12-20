@@ -70,14 +70,56 @@
     };
     SJ.detachActiveSlot?.();
     SJ.setEmptyTank();
-    SHARE_KEYS.forEach(k => { if (o[k] !== undefined) state[k] = JSON.parse(JSON.stringify(o[k])); });
-    state.customW = Math.round(clampNum(state.customW, 15, 250, 60));
-    state.customD = Math.round(clampNum(state.customD, 15, 120, 30));
-    state.customH = Math.round(clampNum(state.customH, 15, 120, 36));
-    state.substrateDepthCm = clampNum(state.substrateDepthCm, 0, 15, 4);
-    state.lightBrightness = clampNum(state.lightBrightness, 0, 100, 80);
-    state.roomTemp = clampNum(state.roomTemp, 5, 38, 22);
-    state.waterLevel = clampNum(state.waterLevel, 0.4, 1.0, 1.0);
+    const isPlainObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    const BAD_KEY = new Set(['__proto__', 'constructor', 'prototype']);
+    const cleanObj = (v) => {
+      const out = {};
+      if (!isPlainObj(v)) return out;
+      for (const [k, val] of Object.entries(v)) {
+        if (BAD_KEY.has(k) || k.length > 40) continue;
+        if (typeof val === 'string' && val.length <= 40) out[k] = val;
+        else if (typeof val === 'number' && Number.isFinite(val)) out[k] = val;
+        else if (typeof val === 'boolean') out[k] = val;
+        else if (isPlainObj(val)) out[k] = cleanObj(val);
+      }
+      return out;
+    };
+    if (typeof o.tankPresetId === 'string' && (o.tankPresetId === 'custom' || TANK_PRESETS.some(x => x.id === o.tankPresetId))) state.tankPresetId = o.tankPresetId;
+    state.customW = Math.round(clampNum(o.customW, 15, 250, state.customW));
+    state.customD = Math.round(clampNum(o.customD, 15, 120, state.customD));
+    state.customH = Math.round(clampNum(o.customH, 15, 120, state.customH));
+    if (typeof o.substrateId === 'string' && (SJ.SUBSTRATES || []).some(x => x.id === o.substrateId)) state.substrateId = o.substrateId;
+    state.substrateDepthCm = clampNum(o.substrateDepthCm, 0, 15, state.substrateDepthCm);
+    state.substrateSlopeCm = clampNum(o.substrateSlopeCm, 0, 12, 0);
+    if (typeof o.substrateShape === 'string' && ['flat', 'left', 'right', 'island', 'valley', 'terrace_l', 'terrace_r'].includes(o.substrateShape)) state.substrateShape = o.substrateShape;
+    state.substrateShapeCm = clampNum(o.substrateShapeCm, 0, 12, 0);
+    if (Array.isArray(o.selectedFilterIds)) state.selectedFilterIds = [...new Set(o.selectedFilterIds.filter(id => typeof id === 'string' && FILTERS.some(f => f.id === id)))].slice(0, 6);
+    if (isPlainObj(o.filterPositions)) state.filterPositions = cleanObj(o.filterPositions);
+    if (typeof o.heaterId === 'string' && (SJ.HEATERS || []).some(x => x.id === o.heaterId)) state.heaterId = o.heaterId;
+    if (typeof o.coolerId === 'string' && (SJ.COOLERS || []).some(x => x.id === o.coolerId)) state.coolerId = o.coolerId;
+    if (typeof o.lightId === 'string' && LIGHTS.some(x => x.id === o.lightId)) state.lightId = o.lightId;
+    state.lightBrightness = clampNum(o.lightBrightness, 0, 100, state.lightBrightness);
+    if (typeof o.co2Mode === 'string' && ['none', 'diy', 'pressurized'].includes(o.co2Mode)) state.co2Mode = o.co2Mode;
+    state.co2Bps = clampNum(o.co2Bps, 0.5, 6, state.co2Bps);
+    if (typeof o.airPumpId === 'string' && (SJ.AIR_PUMPS || []).some(x => x.id === o.airPumpId)) state.airPumpId = o.airPumpId;
+    if (typeof o.baskLampId === 'string' && (SJ.BASK_LAMPS || []).some(x => x.id === o.baskLampId)) state.baskLampId = o.baskLampId;
+    state.waterLevel = clampNum(o.waterLevel, 0.4, 1.0, 1.0);
+    state.roomTemp = clampNum(o.roomTemp, 5, 38, 22);
+    state.liquidFert = !!o.liquidFert;
+    if (typeof o.wavePumpId === 'string' && (SJ.WAVE_PUMPS || []).some(x => x.id === o.wavePumpId)) state.wavePumpId = o.wavePumpId;
+    if (isPlainObj(o.wavePump)) {
+      const wp = cleanObj(o.wavePump);
+      state.wavePump = {
+        side: wp.side === 'left' ? 'left' : 'right',
+        ny: clampNum(wp.ny, 0.12, 0.85, 0.34),
+        power: clampNum(wp.power, 20, 100, 70),
+        mode: ['steady', 'pulse', 'random'].includes(wp.mode) ? wp.mode : 'steady'
+      };
+    }
+    if (o.lightSpots === null || (typeof o.lightSpots === 'number' && Number.isFinite(o.lightSpots))) {
+      state.lightSpots = o.lightSpots === null ? null : Math.round(clampNum(o.lightSpots, 1, 6, 2));
+    }
+    if (typeof o.airStone === 'string' && ['round', 'bar', 'none'].includes(o.airStone)) state.airStone = o.airStone;
     state.hardscapeItems = (Array.isArray(o.h) ? o.h : []).filter(a => Array.isArray(a) && HARDSCAPES.some(h => h.id === a[0])).map(unpack('hs'));
     state.plantItems = (Array.isArray(o.p) ? o.p : []).filter(a => Array.isArray(a) && PLANTS.some(p => p.id === a[0])).map(unpack('pl'));
     state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
@@ -147,7 +189,7 @@
     x.fillStyle = '#123a5c'; x.fillRect(P, y, tw, th); x.imageSmoothingQuality = 'high'; x.drawImage(src, P, y, tw, th); x.restore();
     y += th + 30;
     const trunc = (txt, maxW) => { let t = txt; while (t.length > 2 && x.measureText(t).width > maxW) t = t.slice(0, -2) + '…'; return t; };
-    x.fillStyle = 'rgba(15, 23, 42, 0.72)'; x.beginPath(); x.roundRect(P, y, tw, 72, 14); x.fill();
+    x.fillStyle = 'rgba(15, 23, 42, 0.72)'; x.beginPath(); if (x.roundRect) x.roundRect(P, y, tw, 72, 14); else x.rect(P, y, tw, 72); x.fill();
     x.strokeStyle = 'rgba(56, 189, 248, 0.28)'; x.lineWidth = 1.5; x.stroke();
     x.fillStyle = '#bae6fd'; x.font = F(23, 600); x.fillText(trunc(specLine, tw - 36), P + 18, y + 12);
     x.fillStyle = '#94a3b8'; x.font = F(22, 500); x.fillText(trunc(chemLine, tw - 36), P + 18, y + 42);
@@ -292,7 +334,7 @@
     ];
     if (state.liquidFert) supplies.unshift({ name: L('수초 액체 비료', 'Liquid plant fertiliser', '水草用液体肥料'), q: L('어항 수초 액체비료', 'aquarium liquid plant fertilizer', '水槽 水草 液体肥料'), qty: '', id: 'liquid_fert', ck: 'plant' });
     G.push({ k: 'supplies', title: L('필수 관리 용품', 'Care essentials', '必須メンテナンス用品'), rows: supplies });
-    const stock = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id, n]) => { const d = SPECIES.find(x => x.id === id); return d ? { name: short(loc(d.name)), q: short(loc(d.name)), qty: L(`${n}마리`, `×${n}`, `${n}匹`) } : null; }).filter(Boolean);
+    const stock = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id, n]) => { const d = SPECIES.find(x => x.id === id); return d ? { id, name: short(loc(d.name)), q: short(loc(d.name)), qty: L(`${n}마리`, `×${n}`, `${n}匹`) } : null; }).filter(Boolean);
     if (stock.length) G.push({ k: 'stock', title: L('생물', 'Livestock', '生体'), rows: stock });
     return G;
   }

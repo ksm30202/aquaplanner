@@ -1,8 +1,9 @@
 // sw.js — Lightweight offline-ready Service Worker for Sujoda (sujoda.kr)
-const CACHE = 'sujoda-2026.12.02-r316';
+const CACHE = 'sujoda-2026.12.02-r317';
 const V = CACHE.slice(7);
 const SHELL = [
-  '/', '/index.html', '/manifest.webmanifest', '/units.js',
+  '/', '/index.html', '/en/', '/en/index.html', '/ja/', '/ja/index.html',
+  '/manifest.webmanifest', '/units.js',
   '/img/logo.svg', '/img/favicon-48.png', '/img/icon-192.png',
   `/app/styles.css?v=${V}`,
   `/app/error-guard.js?v=${V}`, `/app/namespace.js?v=${V}`,
@@ -36,8 +37,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;   // never intercept AdSense, analytics, or external affiliate links
 
-  // HTML navigations: network-first so fresh deploys appear immediately, offline falls back to cache
+  // HTML navigations: network-first so fresh deploys appear immediately, offline falls back to localized shell
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+    const locFallback = url.pathname.startsWith('/en/') || url.pathname === '/en'
+      ? '/en/'
+      : (url.pathname.startsWith('/ja/') || url.pathname === '/ja' ? '/ja/' : '/index.html');
     e.respondWith(
       fetch(req).then(res => {
         if (res && res.ok) {
@@ -45,7 +49,11 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => caches.match(req).then(hit => hit || caches.match('/index.html')))
+      }).catch(() =>
+        caches.match(req, { ignoreSearch: true })
+          .then(hit => hit || caches.match(locFallback) || caches.match('/index.html'))
+          .then(hit => hit || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }))
+      )
     );
     return;
   }
@@ -60,7 +68,7 @@ self.addEventListener('fetch', (e) => {
             caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
           }
           return res;
-        }).catch(() => hit);
+        }).catch(() => hit || new Response('', { status: 503 }));
         return hit || net;
       })
     );

@@ -173,8 +173,8 @@
     el.classList.toggle('care-has-late', ov.late.length > 0);
     el.classList.toggle('care-has-due', !ov.late.length && ov.due.length > 0);
     const tabsHTML = slots.length ? `<div class="care-tabs" role="tablist" aria-label="${L('어항별 수첩 선택', 'Select tank notebook', '水槽別ノート選択')}">
-      <button type="button" class="q-chip ${_careSlotId === 'default' ? 'on' : ''}" data-care-slot="default">🏠 ${L('기본 어항', 'Main tank', 'メイン水槽')}${ov.lateSlots.has('default') ? '<i class="care-dot" aria-hidden="true"></i>' : ''}</button>
-      ${slots.map(s => `<button type="button" class="q-chip ${_careSlotId === s.id ? 'on' : ''}" data-care-slot="${esc(s.id)}">🐠 ${esc(s.name)}${ov.lateSlots.has(s.id) ? '<i class="care-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}
+      <button type="button" role="tab" aria-selected="${_careSlotId === 'default'}" class="q-chip ${_careSlotId === 'default' ? 'on' : ''}" data-care-slot="default">🏠 ${L('기본 어항', 'Main tank', 'メイン水槽')}${ov.lateSlots.has('default') ? '<i class="care-dot" aria-hidden="true"></i>' : ''}</button>
+      ${slots.map(s => `<button type="button" role="tab" aria-selected="${_careSlotId === s.id}" class="q-chip ${_careSlotId === s.id ? 'on' : ''}" data-care-slot="${esc(s.id)}">🐠 ${esc(s.name)}${ov.lateSlots.has(s.id) ? '<i class="care-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}
     </div>` : '';
     const c = careLoad();
     const st = CARE_TASKS.map(t => [t, careStatus(c, t)]);

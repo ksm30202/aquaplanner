@@ -72,36 +72,51 @@
     const A = state.algaeLevel;
     if (A < 3) return;
     const k = Math.min(1, A / 100);
+    const waveY = tank.y + tank.h * surfNy();
+    const waterH = Math.max(8, tank.y + tank.h - waveY);
     ctx.save();
-    ctx.beginPath(); ctx.rect(tank.x, tank.y, tank.w, tank.h); ctx.clip();
-    // 1) green haze on the front glass
-    const g = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h);
+    ctx.beginPath(); ctx.rect(tank.x, waveY, tank.w, waterH); ctx.clip();
+    // 1) green haze on the front glass (underwater only)
+    const g = ctx.createLinearGradient(0, waveY, 0, tank.y + tank.h);
     g.addColorStop(0, `rgba(96, 170, 70, ${0.05 + k * 0.16})`);
     g.addColorStop(1, `rgba(60, 128, 44, ${0.08 + k * 0.30})`);
     ctx.fillStyle = g;
-    ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
-    // 2) spot algae on the glass (more toward the bottom and the lit side)
+    ctx.fillRect(tank.x, waveY, tank.w, waterH);
+    // 2) spot algae on the glass (more toward the bottom and the lit side, underwater only)
     const nSpots = Math.round(ALGAE_SEED.length * Math.min(1, A / 70));
     for (let i = 0; i < nSpots; i++) {
       const [rx, ry, rr, ra] = ALGAE_SEED[i];
-      const y = tank.y + tank.h * (0.06 + Math.pow(ry, 0.7) * 0.92);
+      const y = waveY + waterH * (0.04 + Math.pow(ry, 0.7) * 0.94);
       const x = tank.x + tank.w * rx;
       const r = (0.8 + rr * 2.4) * (0.6 + k * 0.9) * Math.max(1, tank.w / 520);
       ctx.fillStyle = `rgba(${ra > 0.7 ? 128 : 72}, ${ra > 0.7 ? 140 : 150}, ${ra > 0.7 ? 60 : 58}, ${0.25 + k * 0.45})`;
       ctx.beginPath(); ctx.ellipse(x, y, r, r * (0.7 + ra * 0.5), ra * 3, 0, Math.PI * 2); ctx.fill();
     }
-    // 3) film along the substrate line and the water surface
+    // 3) film along the substrate line (follows terrain) and the water surface
     const floorY = tank.y + (state._floorNy ?? 0.9) * tank.h;
+    const bare = getSubstrate().id === 'bare';
     if (A > 15) {
       const band = tank.h * (0.02 + k * 0.07);
-      const fg = ctx.createLinearGradient(0, floorY - band, 0, floorY + 2);
-      fg.addColorStop(0, 'rgba(70, 140, 50, 0)');
-      fg.addColorStop(1, `rgba(70, 140, 50, ${0.25 + k * 0.4})`);
-      ctx.fillStyle = fg; ctx.fillRect(tank.x, floorY - band, tank.w, band + 2);
-      const sg = ctx.createLinearGradient(0, tank.y, 0, tank.y + band);
+      if (!bare && terrainOn()) {
+        const segs = 28;
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) { const u = i / segs; const y0 = floorY - terrainNy(u) * tank.h - band; if (i === 0) ctx.moveTo(tank.x, y0); else ctx.lineTo(tank.x + u * tank.w, y0); }
+        for (let i = segs; i >= 0; i--) { const u = i / segs; ctx.lineTo(tank.x + u * tank.w, floorY - terrainNy(u) * tank.h + 2); }
+        ctx.closePath();
+        ctx.fillStyle = `rgba(70, 140, 50, ${0.14 + k * 0.24})`;
+        ctx.fill();
+        ctx.restore();
+      } else {
+        const fg = ctx.createLinearGradient(0, floorY - band, 0, floorY + 2);
+        fg.addColorStop(0, 'rgba(70, 140, 50, 0)');
+        fg.addColorStop(1, `rgba(70, 140, 50, ${0.25 + k * 0.4})`);
+        ctx.fillStyle = fg; ctx.fillRect(tank.x, floorY - band, tank.w, band + 2);
+      }
+      const sg = ctx.createLinearGradient(0, waveY, 0, waveY + band);
       sg.addColorStop(0, `rgba(90, 150, 60, ${0.2 + k * 0.35})`);
       sg.addColorStop(1, 'rgba(90, 150, 60, 0)');
-      ctx.fillStyle = sg; ctx.fillRect(tank.x, tank.y, tank.w, band);
+      ctx.fillStyle = sg; ctx.fillRect(tank.x, waveY, tank.w, band);
     }
     // 4) hair / thread algae tufts on hardscape tops and along the substrate
     if (A > 30) {
@@ -120,9 +135,15 @@
           ctx.stroke();
         }
       };
-      (hardNorm || []).forEach((h, i) => tuft(tank.x + h.cx * tank.w, tank.y + h.top * tank.h + 2, 5 + Math.round(kk * 9), i * 17));
+      (hardNorm || []).forEach((h, i) => {
+        const hy = tank.y + h.top * tank.h + 2;
+        if (hy > waveY + 4) tuft(tank.x + h.cx * tank.w, hy, 5 + Math.round(kk * 9), i * 17);
+      });
       const nFloor = Math.round(4 + kk * 14);
-      for (let i = 0; i < nFloor; i++) tuft(tank.x + tank.w * ALGAE_SEED[i + 200][0], floorY + 1, 3 + Math.round(kk * 4), i * 7 + 5);
+      for (let i = 0; i < nFloor; i++) {
+        const u = ALGAE_SEED[i + 200][0];
+        tuft(tank.x + tank.w * u, floorY - (bare ? 0 : terrainNy(u) * tank.h) + 1, 3 + Math.round(kk * 4), i * 7 + 5);
+      }
     }
     ctx.restore();
   }
@@ -502,21 +523,27 @@
       const f = FILTERS.find(x => x.id === fid);
       if (!f) return;
       if (f.type === 'canister') {
-        const { outX } = canisterPipeX(tank, state.filterPositions[fid] || { intake: 'left_back', outflow: 'left_to_right' });
-        const dir = outX < tank.x + tank.w / 2 ? 1 : -1, ny = tank.y + tank.h * 0.14, above = ny < wY - 4;
+        const pos = state.filterPositions[fid] || { intake: 'left_back', outflow: 'left_to_right' };
+        const { outX } = canisterPipeX(tank, pos);
+        const dir = outX < tank.x + tank.w / 2 ? 1 : -1;
+        const ny = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 16, tank.y + tank.h * (CANISTER_OUT_NY[pos.h] || 0.14));
+        const above = ny < wY - 4;
         const hitX = outX + dir * 9 + (10 + 26 * fl) * dir * Math.sqrt(Math.max(4, wY - ny - 2) / 30);   // where the jet lands (same arc as drawFiltersIn2D)
         out.push({ x: above ? hitX : outX + dir * 22, y: above ? null : ny + 2, s: (above ? 1.1 : 0.7) * fl, kind: above ? 'splash' : 'push', dir });
       } else if (f.type === 'hob') out.push({ x: hobXOf(tank) - 6, s: 0.9 * fl, kind: 'splash', dir: 0 });
       else if (f.type === 'sponge') out.push({ x: spongeXOf(tank), s: 0.45, kind: 'bubble', dir: 0 });
       else if (f.type === 'internal') {
         const ix = internalXOf(tank), dir = (state.filterPositions.internal_pos || 'right_to_left').startsWith('left') ? 1 : -1;
-        out.push({ x: (dir > 0 ? ix + 40 : ix - 26), y: Math.max(tank.y + tank.h * 0.16, wY + 6) + 6, s: 0.4 * fl, kind: 'push', dir });
+        const iy = Math.max(wY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, tank.y + tank.h * ((CANISTER_OUT_NY[state.filterPositions.internal_h] || 0.14) + 0.02)));
+        out.push({ x: (dir > 0 ? ix + 40 : ix - 26), y: iy + 6, s: 0.4 * fl, kind: 'push', dir });
       } else if (f.type === 'overhead') out.push({ x: (state.filterPositions.overhead_outflow === 'left' ? tank.x + tank.w * 0.2 : tank.x + tank.w * 0.6) + 18, s: 0.8 * fl, kind: 'splash', dir: 0 });
       else if (f.type === 'sump') {
         const inR = state.filterPositions.sump_intake === 'right', outR = state.filterPositions.sump_outflow !== 'left';
         const bw = Math.max(14, Math.min(26, tank.w * 0.05));
+        const comb = Math.max(tank.y + 6, wY + 2);
+        const ry = Math.min(Math.max(comb + 8, tank.y + tank.h * (state._floorNy ?? 0.9) - 18), Math.max(comb + 8, wY + Math.max(8, tank.h * 0.05)) + tank.h * ({ mid: 0.24, low: 0.48 }[state.filterPositions.sump_h] || 0));
         out.push({ x: inR ? tank.x + tank.w - bw - 14 : tank.x + bw + 14, s: 0.35, kind: 'skim', dir: inR ? 1 : -1 });
-        out.push({ x: outR ? tank.x + tank.w - bw - 40 : tank.x + bw + 40, y: Math.max(Math.max(tank.y + 6, wY + 2) + 8, wY + Math.max(8, tank.h * 0.05)), s: 0.6 * fl, kind: 'push', dir: outR ? -1 : 1 });
+        out.push({ x: outR ? tank.x + tank.w - bw - 40 : tank.x + bw + 40, y: ry, s: 0.6 * fl, kind: 'push', dir: outR ? -1 : 1 });
       }
     });
     const ap = getAirPump();
@@ -759,8 +786,8 @@
       }
     }
 
-    if (state.showGrid && !SJ.NATURAL) {   // the natural view is for looking, not measuring
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+    if (state.showGrid) {
+      ctx.strokeStyle = SJ.NATURAL ? 'rgba(186, 230, 253, 0.14)' : 'rgba(148, 163, 184, 0.10)';
       ctx.lineWidth = 1;
       for (let gx = 1; gx < 6; gx++) {
         const px = tank.x + (tank.w / 6) * gx;
@@ -804,7 +831,8 @@
 
     let subPaint = null, subHpx = 0;   // subPaint(ctx, x0, y0, x1, y1): the substrate's surface texture in a box (heaped around stones)
     if (sub.id !== 'bare') {
-      const subH = Math.min(tank.h * 0.24, Math.max(12, (state.substrateDepthCm / 36) * tank.h));
+      const tankHcm = Math.max(15, getTankDims().h || 36);
+      const subH = Math.min(tank.h * 0.28, Math.max(10, (state.substrateDepthCm / tankHcm) * tank.h));
       const subY = tank.y + tank.h - subH;
       state._floorNy = (subY - tank.y) / tank.h + 0.008;
       subHpx = subH;
@@ -990,7 +1018,7 @@
       }
       itemBounds.push({
         uid: item.uid, x: bx, y: by, w: bw, h: bh,
-        baseX: px, baseY, pivotX: px, pivotY: baseY, rot, wall,
+        baseX: px, baseY, pivotX: px, pivotY: baseY, rot, wall, noRot: SIDE_IDS.has(def.id),
         label: `${loc(def.name)} · ${item.size || 'M'} ${hcm.w}×${hcm.h}cm`
       });
       // perch point: solid items use their top; branchy wood uses a point on an actual limb
@@ -1139,7 +1167,7 @@
           rootY += dy0;   // the base moves along the surface, so it stays on it
           rested = { lo: rested.lo - shift, hi: rested.hi - shift, prof: rested.prof ? rested.prof.map(([x, y]) => [x - shift, y - dy0]) : null, slope: rested.slope || 0 };
         }
-        const waterTop = tank.y + tank.h * 0.1, wantH = itemH;
+        const waterTop = tank.y + tank.h * surfNy() + 2, wantH = itemH;
         itemH = Math.min(itemH, Math.max(8, (rootY - waterTop) / 0.92));
         centerY = rootY - itemH * 0.46;
         // grown taller than the water (not trimmed): the extra length bends over and trails along the surface
@@ -1750,8 +1778,9 @@
           line(sx, sy - 22, sx, tank.y - 4);
         }
         ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
+        const spRise = Math.max(16, (sy - 24) - (waveY + 4));
         for (let b = 0; b < 4; b++) {
-          const by = sy - 24 - ((t * 28 + b * 24) % (tank.h * 0.5));
+          const by = sy - 24 - ((t * 28 + b * 24) % spRise);
           if (SJ.NATURAL || REAL_FX) { nvBubble(ctx, sx + Math.sin(t + b) * 2.5, by, 2.0, 0.9); continue; }
           ctx.beginPath();
           ctx.arc(sx + Math.sin(t + b) * 2.5, by, 2, 0, Math.PI * 2);
@@ -2006,10 +2035,12 @@
 
     const ap = getAirPump();
     if (!hideGear && ap.id !== 'none') {
-      const floorY = tank.y + (state._floorNy ?? 0.9) * tank.h;
+      const baseFloorY = tank.y + (state._floorNy ?? 0.9) * tank.h;
+      const bareSub = getSubstrate().id === 'bare';
       const strength = Math.max(0.3, Math.min(2, ap.ratedL / Math.max(5, state.computed.netL)));
       const barL = airBarLen(tank, ap);
       airStoneXs(tank, ap).forEach((sx, si) => {
+        const floorY = baseFloorY - (bareSub ? 0 : terrainNy((sx - tank.x) / tank.w) * tank.h);
         if (barL) {
           const tx = airTubeX(tank, ap, sx), x0 = sx - barL / 2;
           ctx.strokeStyle = REAL_FX ? 'rgba(226, 232, 240, 0.38)' : 'rgba(226, 232, 240, 0.5)'; ctx.lineWidth = REAL_FX ? 1.6 : 1.2;
@@ -2023,7 +2054,7 @@
           ctx.fillStyle = REAL_FX ? '#0f172a' : '#334155'; ctx.fillRect(x0 - 1, floorY - 8, 3, 6); ctx.fillRect(x0 + barL - 2, floorY - 8, 3, 6);   // end caps
           const n = Math.round((16 + strength * 16) * Math.max(1, barL / 45));
           const hsh = (v) => { const q = Math.sin(v) * 43758.5453; return q - Math.floor(q); };
-          const rise = floorY - 10 - (tank.y + tank.h * 0.08);
+          const rise = Math.max(12, floorY - 10 - (waveY + 3));
           for (let i = 0; i < n; i++) {
             const prog = ((t * (0.2 + strength * 0.07) * (0.85 + hsh(i * 3.7 + si) * 0.3) + hsh(i * 78.233 + si * 9.1)) % 1);
             const by = floorY - 9 - prog * rise;
@@ -2051,7 +2082,7 @@
         ctx.roundRect(sx - 7, floorY - 9, 14, 8, 3);
         ctx.fill();
         const n = Math.round(8 + strength * 9);
-        const rise = floorY - 10 - (tank.y + tank.h * 0.08);
+        const rise = Math.max(12, floorY - 10 - (waveY + 3));
         for (let i = 0; i < n; i++) {
           const prog = ((t * (0.18 + strength * 0.06) + i / n + si * 0.37) % 1);
           const by = floorY - 10 - prog * rise;
@@ -2086,10 +2117,11 @@
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath(); ctx.ellipse(cx, cy, 5.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-        // Fine CO2 mist plume
+        // Fine CO2 mist plume (stays below lowered waterline)
+        const co2Rise = Math.max(14, (cy - 2) - (waveY + 4));
         for (let i = 0; i < 12; i++) {
           const prog = ((t * 0.26 + i / 12) % 1);
-          const by = cy - 2 - prog * (tank.h * 0.56);
+          const by = cy - 2 - prog * co2Rise;
           const bx = cx + Math.sin(t * 2.5 + i * 1.9) * (2 + prog * 7);
           nvBubble(ctx, bx, by, 0.65 + (i % 3) * 0.28, 0.85 - prog * 0.45);
         }
@@ -2099,8 +2131,9 @@
         ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
+        const co2Rise = Math.max(14, cy - (waveY + 4));
         for (let i = 0; i < 5; i++) {
-          const by = cy - ((t * 22 + i * 22) % (tank.h * 0.58));
+          const by = cy - ((t * 22 + i * 22) % co2Rise);
           if (SJ.NATURAL) { nvBubble(ctx, cx + Math.sin(t * 2 + i) * 2.5, by, 1.5, 1); continue; }
           ctx.beginPath();
           ctx.arc(cx + Math.sin(t * 2 + i) * 2.5, by, 1.3, 0, Math.PI * 2);
@@ -2138,7 +2171,7 @@
     const bl = getBaskLamp();
     if (bl.watts > 0) list.push({ key: 'bask', type: 'bask', name: loc(bl.name), watts: bl.watts });
     const wv = getWavePump();
-    if (wv.id !== 'none') list.push({ key: 'wave', type: 'wave', name: loc(wv.name), watts: wv.watts });
+    if (wv.id !== 'none') list.push({ key: 'wave', type: 'wave', name: loc(wv.name), watts: Number((wv.watts * Math.max(0.3, (state.wavePump?.power ?? 70) / 100)).toFixed(1)) });
     return list;
   }
 
@@ -3028,17 +3061,19 @@
     ctx.beginPath();
     ctx.arc(b.baseX, b.baseY, 3.2 / z, 0, Math.PI * 2);
     ctx.fill();
-    // rotate knob above the frame (drag to rotate)
-    const k = selectionKnob(b);
-    const kx = x + w / 2, ky = y - k.off;
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 1.4 / z;
-    ctx.beginPath(); ctx.moveTo(kx, y); ctx.lineTo(kx, ky + k.r); ctx.stroke();
-    ctx.fillStyle = state.rotatingUid ? '#fbbf24' : 'rgba(4, 10, 22, 0.92)';
-    ctx.beginPath(); ctx.arc(kx, ky, k.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = state.rotatingUid ? '#0b1220' : '#fbbf24';
-    ctx.lineWidth = 1.5 / z;
-    ctx.beginPath(); ctx.arc(kx, ky, k.r * 0.5, -Math.PI * 0.9, Math.PI * 0.45); ctx.stroke();
+    // rotate knob above the frame (omitted for side-mounted items that stay locked upright)
+    if (!b.noRot) {
+      const k = selectionKnob(b);
+      const kx = x + w / 2, ky = y - k.off;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.4 / z;
+      ctx.beginPath(); ctx.moveTo(kx, y); ctx.lineTo(kx, ky + k.r); ctx.stroke();
+      ctx.fillStyle = state.rotatingUid ? '#fbbf24' : 'rgba(4, 10, 22, 0.92)';
+      ctx.beginPath(); ctx.arc(kx, ky, k.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = state.rotatingUid ? '#0b1220' : '#fbbf24';
+      ctx.lineWidth = 1.5 / z;
+      ctx.beginPath(); ctx.arc(kx, ky, k.r * 0.5, -Math.PI * 0.9, Math.PI * 0.45); ctx.stroke();
+    }
     ctx.restore();
     drawWallContact(ctx, b);
     if (state.rotatingUid) {

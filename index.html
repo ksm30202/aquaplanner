@@ -43,7 +43,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { home: '', shop: '' };
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r316" />
+  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r317" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -61,7 +61,8 @@
       var d = document.documentElement; d.classList.add('sj-boot');
       var show = function () { if (!d.classList.contains('sj-boot')) return; d.classList.remove('sj-boot'); try { window.dispatchEvent(new Event('sj-ready')); } catch (e) {} };
       window.__sjReveal = show;
-      window.addEventListener('load', function () { setTimeout(show, 4000); });   // if start-up fails, never leave the page hidden
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(show, 4000); }, { once: true });
+      window.addEventListener('load', function () { setTimeout(show, 4000); }, { once: true });   // if start-up fails, never leave the page hidden
       setTimeout(show, 20000);
     })();
   </script>
@@ -272,7 +273,7 @@
       <!-- 🐠 tank care area: status, care actions, time and view tools all sit right under the tank -->
       <div class="view-tools">
         <span class="canvas-hint"><span id="txtCanvasHint" class="canvas-hint-text">💡 탭해서 선택 · 끌어서 이동</span><button id="lightStatusBadge" class="canvas-light-badge light-btn" type="button">☀️</button></span>
-        <button id="btnToggleGrid" class="vt-btn active" type="button">📐</button>
+        <button id="btnToggleGrid" class="vt-btn" type="button">📐</button>
         <button id="btnZoomOut" class="vt-btn" type="button">➖</button>
         <button id="btnZoomReset" class="vt-btn" type="button">100%</button>
         <button id="btnZoomIn" class="vt-btn" type="button">➕</button>
@@ -423,7 +424,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r316</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r317</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -452,7 +453,7 @@
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;">
         <span id="photoModalTitle">📷 사진으로 레이아웃</span>
-        <button class="btn btn-sm" type="button" data-photo-act="cancel">✕</button>
+        <button class="btn btn-sm" type="button" data-photo-act="cancel" aria-label="Close">✕</button>
       </div>
       <div id="photoModalBody"></div>
     </div>
@@ -473,10 +474,10 @@
       <p id="cropHint" class="crop-hint"></p>
       <div class="crop-wrap"><canvas id="cropCanvas"></canvas></div>
       <div class="photo-actions">
-        <button id="btnCropOk" class="btn btn-teal btn-sm" type="button">✅</button>
-        <button id="btnCropAuto" class="btn btn-sm" type="button">🔍</button>
-        <button id="btnCropFull" class="btn btn-sm" type="button">⬜</button>
-        <button id="btnCropCancel" class="btn btn-sm" type="button">✕</button>
+        <button id="btnCropOk" class="btn btn-teal btn-sm" type="button" aria-label="Confirm crop">✅</button>
+        <button id="btnCropAuto" class="btn btn-sm" type="button" aria-label="Auto detect crop">🔍</button>
+        <button id="btnCropFull" class="btn btn-sm" type="button" aria-label="Full image">⬜</button>
+        <button id="btnCropCancel" class="btn btn-sm" type="button" aria-label="Cancel">✕</button>
       </div>
     </div>
   </div>
@@ -525,7 +526,7 @@
     <div class="modal-card">
       <div class="card-title" style="margin-bottom:0;">
         <span id="txtSlotsTitle">🐠 내 어항 슬롯</span>
-        <button type="button" class="btn btn-sm" data-slots-close="1">✕</button>
+        <button type="button" class="btn btn-sm" data-slots-close="1" aria-label="Close">✕</button>
       </div>
       <div id="slotsBody"></div>
     </div>
@@ -568,7 +569,7 @@
   <!-- Fishkeeper Toolkit Modal (tankmate recommender · weight/load · dosing/temp/TDS · emergency troubleshooter) -->
   <div id="toolsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="txtToolsTitle">
     <div class="modal-card wide">
-      <div class="card-title" style="margin-bottom:0;"><span id="txtToolsTitle">🧰 실전 물생활 계산기 · 합사 추천 · 응급 진단</span><button type="button" class="btn btn-sm" data-tools-close="1">✕</button></div>
+      <div class="card-title" style="margin-bottom:0;"><span id="txtToolsTitle">🧰 실전 물생활 계산기 · 합사 추천 · 응급 진단</span><button type="button" class="btn btn-sm" data-tools-close="1" aria-label="Close">✕</button></div>
       <div id="toolsTabs" class="tl-tabs"></div>
       <div id="toolsBody" class="tl-body"></div>
       <div class="modal-actions" id="toolsActions"></div>
@@ -636,26 +637,26 @@
 
   <!-- selection card: floats over the page (bottom, or top when it would cover the picked thing), so picking never moves the tank -->
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="app/error-guard.js?v=2026.12.02-r316"></script>
-  <script defer src="app/namespace.js?v=2026.12.02-r316"></script>
-  <script defer src="app/data/i18n.js?v=2026.12.02-r316"></script>
-  <script defer src="app/data/equipment.js?v=2026.12.02-r316"></script>
-  <script defer src="app/data/life.js?v=2026.12.02-r316"></script>
-  <script defer src="app/data/presets.js?v=2026.12.02-r316"></script>
-  <script defer src="app/data/coupang.js?v=2026.12.02-r316"></script>
-  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r316"></script>
-  <script defer src="app/engine/simulation.js?v=2026.12.02-r316"></script>
-  <script defer src="app/render/artwork.js?v=2026.12.02-r316"></script>
-  <script defer src="app/render/tank.js?v=2026.12.02-r316"></script>
-  <script defer src="app/features/presets.js?v=2026.12.02-r316"></script>
-  <script defer src="app/features/photo.js?v=2026.12.02-r316"></script>
-  <script defer src="app/features/tools.js?v=2026.12.02-r316"></script>
-  <script defer src="app/features/find.js?v=2026.12.02-r316"></script>
-  <script defer src="app/features/care.js?v=2026.12.02-r316"></script>
-  <script defer src="app/features/slots.js?v=2026.12.02-r316"></script>
-  <script defer src="app/features/share-buy.js?v=2026.12.02-r316"></script>
-  <script defer src="app/features/ui.js?v=2026.12.02-r316"></script>
+  <script defer src="app/error-guard.js?v=2026.12.02-r317"></script>
+  <script defer src="app/namespace.js?v=2026.12.02-r317"></script>
+  <script defer src="app/data/i18n.js?v=2026.12.02-r317"></script>
+  <script defer src="app/data/equipment.js?v=2026.12.02-r317"></script>
+  <script defer src="app/data/life.js?v=2026.12.02-r317"></script>
+  <script defer src="app/data/presets.js?v=2026.12.02-r317"></script>
+  <script defer src="app/data/coupang.js?v=2026.12.02-r317"></script>
+  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r317"></script>
+  <script defer src="app/engine/simulation.js?v=2026.12.02-r317"></script>
+  <script defer src="app/render/artwork.js?v=2026.12.02-r317"></script>
+  <script defer src="app/render/tank.js?v=2026.12.02-r317"></script>
+  <script defer src="app/features/presets.js?v=2026.12.02-r317"></script>
+  <script defer src="app/features/photo.js?v=2026.12.02-r317"></script>
+  <script defer src="app/features/tools.js?v=2026.12.02-r317"></script>
+  <script defer src="app/features/find.js?v=2026.12.02-r317"></script>
+  <script defer src="app/features/care.js?v=2026.12.02-r317"></script>
+  <script defer src="app/features/slots.js?v=2026.12.02-r317"></script>
+  <script defer src="app/features/share-buy.js?v=2026.12.02-r317"></script>
+  <script defer src="app/features/ui.js?v=2026.12.02-r317"></script>
 </body>
 </html>

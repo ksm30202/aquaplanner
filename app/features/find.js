@@ -640,14 +640,44 @@
   // how long each species is for its depth, measured once from its own drawing with the same routine
   const FIND_RATIO = {}, FIND_TONES = {};
   const findTonesOf = (id) => { findRatioOf(id); return FIND_TONES[id] || ''; };
+  function labToRgb(L, a, b) {
+    const fy = (L + 16) / 116, fx = a / 500 + fy, fz = fy - b / 200;
+    const inv = (t) => (t > 0.206893034 ? t * t * t : (t - 16 / 116) / 7.787);
+    const x = inv(fx) * 0.95047, y = inv(fy), z = inv(fz) * 1.08883;
+    const toSrgb = (v) => {
+      const c = Math.max(0, Math.min(1, v));
+      return Math.round((c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055) * 255);
+    };
+    return [
+      toSrgb(x * 3.2404542 - y * 1.5371385 - z * 0.4985314),
+      toSrgb(-x * 0.9692660 + y * 1.8760108 + z * 0.0415560),
+      toSrgb(x * 0.0556434 - y * 0.2040259 + z * 1.0572252)
+    ];
+  }
   function findRatioOf(id) {
     if (FIND_RATIO[id] !== undefined) return FIND_RATIO[id];
-    if (FIND_REAL_SIG[id] && Number.isFinite(FIND_REAL_SIG[id].r)) return (FIND_RATIO[id] = FIND_REAL_SIG[id].r);
+    const real = FIND_REAL_SIG[id];
+    if (real && Number.isFinite(real.r)) {
+      if (real.c && real.c.length >= 6) {
+        let ts = findToneSet(labToRgb(real.c[3], real.c[4], real.c[5]));
+        if (real.c.length >= 9) {
+          const blendTs = findToneSet(labToRgb(
+            real.c[3] * 0.65 + real.c[6] * 0.35,
+            real.c[4] * 0.65 + real.c[7] * 0.35,
+            real.c[5] * 0.65 + real.c[8] * 0.35
+          ));
+          for (const ch of blendTs) if (!ts.includes(ch)) ts += ch;
+        }
+        FIND_TONES[id] = ts;
+      }
+      return (FIND_RATIO[id] = real.r);
+    }
     let r = null;
     try { const sp = SPECIES.find(x => x.id === id), c = document.createElement('canvas'); c.width = 300; c.height = 190; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 300, 190);
-      x.save(); x.translate(150, 95); drawFishIllustration(x, sp, 250, 150, 0); x.restore(); const a = findAnalyze(c); if (a.ok) { r = a.ratio * 1.4; FIND_TONES[id] = findToneSet(a.col); }   // drawings show spread fins, which make them look about 1.4 times deeper than the body alone
+      x.save(); x.translate(150, 95); (SJ.drawFishIllustration || drawFishIllustration)(x, sp, 250, 150, 0); x.restore(); const a = findAnalyze(c); if (a.ok) { r = a.ratio * 1.4; FIND_TONES[id] = findToneSet(a.col); }   // drawings show spread fins, which make them look about 1.4 times deeper than the body alone
       // better than the drawing: total length over body depth from the measured body depth (reference photos), with a little allowance for folded fins
-      const pf = sp.shape !== 'pleco' && FISH_PROFILES[sp.shape] ? Object.assign({}, FISH_PROFILES[sp.shape], sp.prof || {}) : null;
+      const profiles = SJ.FISH_PROFILES || (typeof FISH_PROFILES !== 'undefined' ? FISH_PROFILES : {});
+      const pf = sp && sp.shape !== 'pleco' && profiles[sp.shape] ? Object.assign({}, profiles[sp.shape], sp.prof || {}) : null;
       if (pf && pf.depth && pf.tail !== 'sword') r = (1 + (pf.tailLen || 0.2) * 0.95) / (pf.depth * 1.08); } catch (_) {}
     return (FIND_RATIO[id] = r);
   }
@@ -997,10 +1027,10 @@
     document.getElementById('findTitle').textContent = L('🎣 한국 민물고기 탐어 · 동정 · 도감', '🎣 Native Fish Finder · Field Log · Guide', '🎣 韓国淡水魚 採集・同定・図鑑');
     const draftCnt = (findState.draft.fish || []).length;
     const tabsBar = `<div class="find-tabs" role="tablist">
-      <button type="button" role="tab" class="find-tab ${findState.tab === 'id' ? 'on' : ''}" data-find-tab="id">🔍 ${L('종 동정·수계', 'Identify', '種同定・水系')}</button>
-      <button type="button" role="tab" class="find-tab ${findState.tab === 'log' ? 'on' : ''}" data-find-tab="log">📓 ${L(`탐어 일지 (${obsSet.size}/64)`, `Field Log (${obsSet.size}/64)`, `採集日誌 (${obsSet.size}/64)`)}${draftCnt ? ` <span class="tm-draft-pill">+${draftCnt}</span>` : ''}</button>
-      <button type="button" role="tab" class="find-tab ${findState.tab === 'guide' ? 'on' : ''}" data-find-tab="guide">🚨 ${L('보호종·금어기', 'Protected', '保護種・禁漁期')}</button>
-      <button type="button" role="tab" class="find-tab ${findState.tab === 'prep' ? 'on' : ''}" data-find-tab="prep">🎒 ${L('준비물·운반', 'Prep', '持ち物・運搬')}</button>
+      <button type="button" role="tab" aria-selected="${findState.tab === 'id'}" class="find-tab ${findState.tab === 'id' ? 'on' : ''}" data-find-tab="id">🔍 ${L('종 동정·수계', 'Identify', '種同定・水系')}</button>
+      <button type="button" role="tab" aria-selected="${findState.tab === 'log'}" class="find-tab ${findState.tab === 'log' ? 'on' : ''}" data-find-tab="log">📓 ${L(`탐어 일지 (${obsSet.size}/64)`, `Field Log (${obsSet.size}/64)`, `採集日誌 (${obsSet.size}/64)`)}${draftCnt ? ` <span class="tm-draft-pill">+${draftCnt}</span>` : ''}</button>
+      <button type="button" role="tab" aria-selected="${findState.tab === 'guide'}" class="find-tab ${findState.tab === 'guide' ? 'on' : ''}" data-find-tab="guide">🚨 ${L('보호종·금어기', 'Protected', '保護種・禁漁期')}</button>
+      <button type="button" role="tab" aria-selected="${findState.tab === 'prep'}" class="find-tab ${findState.tab === 'prep' ? 'on' : ''}" data-find-tab="prep">🎒 ${L('준비물·운반', 'Prep', '持ち物・運搬')}</button>
     </div>`;
 
     if (findState.tab === 'log') {
@@ -1125,14 +1155,17 @@
     if (findState.tab === 'prep') {
       const checked = prepLoad();
       const doneCnt = TAMEO_PREP_ITEMS.filter(x => checked.has(x.id)).length;
+      const isAff = typeof SJ.buyIsAffiliate === 'function' && SJ.buyIsAffiliate('supplies');
+      const linkRel = isAff ? 'noopener noreferrer sponsored' : 'noopener noreferrer';
       const linkOf = (q) => typeof SJ.buySearchUrl === 'function' ? SJ.buySearchUrl(q, 'supplies') : `https://www.coupang.com/np/search?q=${encodeURIComponent(q)}`;
       body.innerHTML = `${tabsBar}
         <div class="tm-dex-card">
           <div class="tm-dex-head"><b>🎒 ${L('출조 전 탐어 준비물 체크리스트', 'Field Collecting Gear Checklist', '採集持ち物チェックリスト')}</b><span style="display:inline-flex;align-items:center;gap:8px;"><span><b>${doneCnt}</b> / ${TAMEO_PREP_ITEMS.length}</span>${doneCnt ? `<button type="button" class="btn btn-sm" data-tameo-prep-reset="1">↺ ${L('초기화', 'Reset', 'リセット')}</button>` : ''}</span></div>
           <div class="tm-prep-list">${TAMEO_PREP_ITEMS.map(it => {
             const on = checked.has(it.id);
-            return `<div class="tm-prep-row ${on ? 'on' : ''}"><label><input type="checkbox" data-tameo-prep="${it.id}" ${on ? 'checked' : ''}><span><b>${it.name()}</b><small>${it.why()}</small></span></label><a class="btn btn-sm" href="${linkOf(it.q)}" target="_blank" rel="noopener noreferrer sponsored">${L('검색 ↗', 'Shop ↗', '検索 ↗')}</a></div>`;
+            return `<div class="tm-prep-row ${on ? 'on' : ''}"><label><input type="checkbox" data-tameo-prep="${it.id}" ${on ? 'checked' : ''}><span><b>${it.name()}</b><small>${it.why()}</small></span></label><a class="btn btn-sm" href="${linkOf(it.q)}" target="_blank" rel="${linkRel}">${L('검색 ↗', 'Shop ↗', '検索 ↗')}</a></div>`;
           }).join('')}</div>
+          ${isAff && typeof SJ.buyDisclosure === 'function' ? `<p class="share-note buy-aff" style="margin:8px 0 0;">${SJ.buyDisclosure()}</p>` : ''}
         </div>
         <div class="tl-box tl-warn" style="margin-top:10px;">
           <b>🚗 ${L('탐어 생물 운반 · 폐사 방지 4대 수칙', '4 Rules to Transport Live Fish Safely', '採集生体の運搬・死亡防止 4鉄則')}</b>
@@ -1444,9 +1477,29 @@
         const finishPng = (imgObj) => {
           try {
             const cv = buildTameoCardPng(tr, imgObj);
-            const url = cv.toDataURL('image/png');
-            const a = document.createElement('a'); a.href = url; a.download = `sujoda-tameo-${tr.date}.png`; document.body.appendChild(a); a.click(); a.remove();
-            showToast(L('🖼️ 탐어 리포트 카드 PNG를 저장했어요! 카페·블로그에 올려 보세요', '🖼️ Saved field trip PNG card!', '🖼️ 採集レポートカードPNGを保存しました！'), 'ok');
+            const fname = `sujoda-tameo-${tr.date}.png`;
+            const dlUrl = (href, revoke) => {
+              const a = document.createElement('a'); a.href = href; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+              if (revoke) setTimeout(() => { try { URL.revokeObjectURL(href); } catch (_) {} }, 1500);
+              showToast(L('🖼️ 탐어 리포트 카드 PNG를 저장했어요! 카페·블로그에 올려 보세요', '🖼️ Saved field trip PNG card!', '🖼️ 採集レポートカードPNGを保存しました！'), 'ok');
+            };
+            if (typeof cv.toBlob === 'function') {
+              cv.toBlob(async (blob) => {
+                if (!blob) { dlUrl(cv.toDataURL('image/png'), false); return; }
+                try {
+                  const file = typeof File === 'function' ? new File([blob], fname, { type: 'image/png' }) : null;
+                  if (file && navigator.canShare?.({ files: [file] }) && typeof navigator.share === 'function') {
+                    await navigator.share({ files: [file], title: fname });
+                    return;
+                  }
+                } catch (err) {
+                  if (err && err.name === 'AbortError') return;
+                }
+                dlUrl(URL.createObjectURL(blob), true);
+              }, 'image/png');
+            } else {
+              dlUrl(cv.toDataURL('image/png'), false);
+            }
           } catch (_) { showToast(L('카드 이미지를 만들지 못했어요', 'Could not create PNG card', 'カード画像を作成できませんでした'), 'warn'); }
         };
         if (tr.photo) {
@@ -1462,12 +1515,15 @@
         const tr = tameoLoad().trips[Number(trCopy.dataset.tameoCopy)];
         if (!tr) return;
         const txt = buildTameoCafeText(tr);
+        const okMsg = L('📋 카페·블로그용 탐어 후기 글을 복사했어요!', '📋 Field trip report copied!', '📋 投稿用レポートをコピーしました！');
+        const failMsg = L('복사하지 못했어요. 브라우저 권한을 확인해 주세요', 'Could not copy — check browser permissions', 'コピーできませんでした');
         const fallbackCopy = () => {
-          try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand?.('copy'); ta.remove(); } catch (_) {}
+          let ok = false;
+          try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = !!document.execCommand?.('copy'); ta.remove(); } catch (_) {}
+          showToast(ok ? okMsg : failMsg, ok ? 'ok' : 'warn');
         };
-        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(fallbackCopy);
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => showToast(okMsg, 'ok')).catch(fallbackCopy);
         else fallbackCopy();
-        showToast(L('📋 카페·블로그용 탐어 후기 글을 복사했어요!', '📋 Field trip report copied!', '📋 投稿用レポートをコピーしました！'), 'ok');
         return;
       }
       const trTank = e.target.closest('[data-tameo-tank]');

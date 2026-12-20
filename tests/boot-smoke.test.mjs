@@ -570,7 +570,7 @@ test('Photoreal dev mode (r285): epiphyte rootTrim & photoreal in-tank/rim equip
   }
 
   // 2. Render every in-tank & rim equipment type under REAL_FX without errors
-  SJ.applySetupPreset('planted_iwagumi', true);
+  SJ.applySetupPreset('beginner_shrimp', true);
   SJ.state.selectedFilterIds = ['eheim_2213', 'sponge_twin', 'hob_filter', 'internal_side', 'overhead_box', 'sump_system'];
   SJ.state.heaterId = 'heater_25';
   SJ.state.coolerId = 'fan_cross';
@@ -1776,4 +1776,119 @@ test('Selection frame sizing, localized path lang & matte river stones (r315): t
   assert.ok(uiSrc.includes("const pathLang = /^\\/(en|ja)(\\/|$)/.test(location.pathname)"), 'restoreSavedSetup must preserve /en/ and /ja/ path language over saved localStorage lang');
 
   assert.deepEqual(errors, [], `Unexpected errors in r315 test: ${JSON.stringify(errors)}`);
+});
+
+test('Full 19-item codebase audit fixes (r317): diseaseDay batch compaction, totalAnimals stocking chip, cooler power hours, dynamic plant rules, preset reset, share validation, aqua_soil density, Tameo color tones/disclosure, calcWaterChangeTemp blank guard & SW localized fallback', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Live Stocking % chip renders when tank has animals (c.totalAnimals > 0, not undefined c.totalFish)
+  SJ.applySetupPreset('beginner', true);
+  SJ.recalcAndRenderAll(true);
+  const stHtml = doc.getElementById('chemSummary').innerHTML;
+  assert.ok(stHtml.includes('수용') && stHtml.includes('%'), `Stocking % chip must render on chemSummary (got: ${stHtml})`);
+
+  // 2. diseaseDay multi-death in same species compacts cleanly without index-shift corruption
+  SJ.state.realMode = true;
+  SJ.state.stockCounts = { tr_neon: 4 };
+  SJ.state.fishSex = { tr_neon_0: 'm', tr_neon_1: 'f', tr_neon_2: 'm', tr_neon_3: 'f' };
+  SJ.state.fishAge = { tr_neon_0: 10, tr_neon_1: 20, tr_neon_2: 30, tr_neon_3: 40 };
+  SJ.state.fishSick = { tr_neon_0: { t: 'ich', sev: 0.99, d: 1 }, tr_neon_2: { t: 'ich', sev: 0.99, d: 1 } };
+  SJ.state.ammonia = 2.0; // guarantees lethal disease progression
+  SJ.state.treatUntil = 0;
+  SJ.advanceSimulationHours(24);
+  assert.equal(SJ.state.stockCounts.tr_neon, 2, 'Exactly 2 sick fish (#0 and #2) should be removed');
+  assert.ok(SJ.state.fishAge.tr_neon_0 >= 20.5 && SJ.state.fishAge.tr_neon_0 <= 21.5, `Surviving fish #1 (age ~21) should shift cleanly to #0 (got ${SJ.state.fishAge.tr_neon_0})`);
+  assert.ok(SJ.state.fishAge.tr_neon_1 >= 40.5 && SJ.state.fishAge.tr_neon_1 <= 41.5, `Surviving fish #3 (age ~41) should shift cleanly to #1 (got ${SJ.state.fishAge.tr_neon_1})`);
+  assert.equal(SJ.state.fishSex.tr_neon_0, 'f', 'Surviving fish #1 sex should shift cleanly to #0');
+  assert.equal(SJ.state.fishSex.tr_neon_1, 'f', 'Surviving fish #3 sex should shift cleanly to #1');
+  assert.equal(SJ.state.fishAge.tr_neon_2, undefined, 'Compacted trailing age key must be removed');
+  SJ.state.realMode = false;
+
+  // 3. applySetupPreset resets fishAge, filterClog, roomTemp, nightMode & simDay
+  SJ.state.filterClog = 0.85;
+  SJ.state.roomTemp = 31;
+  SJ.state.nightMode = true;
+  SJ.state.simDay = 42;
+  SJ.applySetupPreset('beginner_shrimp', true);
+  assert.equal(SJ.state.filterClog, 0, 'applySetupPreset must reset filterClog');
+  assert.equal(SJ.state.roomTemp, 21, 'applySetupPreset must reset roomTemp to 21');
+  assert.equal(SJ.state.nightMode, false, 'applySetupPreset must reset nightMode');
+  assert.equal(SJ.state.simDay, 1, 'applySetupPreset must reset simDay via markSetup');
+  assert.equal(SJ.state.fishAge.tr_neon_0, undefined, 'applySetupPreset must clear stale fishAge keys');
+  assert.equal(SJ.state.fishAge.sh_cherry_0, 0, 'applySetupPreset new preset livestock should start at age 0');
+
+  // 4. Dynamic isRootedPlant & isCarpetPlant recognize expanded 81-plant catalog beyond legacy 10 species
+  assert.equal(SJ.isRootedPlant('pl_crypto_parva'), true, 'Expanded rooted Cryptocoryne should be recognized by isRootedPlant');
+  assert.equal(SJ.isRootedPlant('pl_anubias'), false, 'Epiphyte Anubias is not a rooted substrate plant');
+  assert.equal(SJ.isRootedPlant('pl_frogbit'), false, 'Floating Frogbit is not a rooted substrate plant');
+  assert.equal(SJ.isCarpetPlant('pl_marsilea'), true, 'Foreground Marsilea should be recognized by isCarpetPlant');
+  assert.equal(SJ.isCarpetPlant('pl_moss'), false, 'Attached moss is not a substrate carpet plant');
+
+  // 5. Summer cooler power hours & actualDrop reported accurately (0h in cool room, fractional duty when partially loaded)
+  SJ.state.roomTemp = 21;
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.coolerId = 'chiller_comp';
+  SJ.calculateEcosystem();
+  assert.equal(SJ.coolerHours(SJ.state.computed.heat), 0, 'Chiller should report 0h duty at 21°C room temp');
+  SJ.state.roomTemp = 28;
+  SJ.calculateEcosystem();
+  const cHot = SJ.state.computed;
+  const cHrs = SJ.coolerHours(cHot.heat);
+  assert.ok(cHrs > 0 && cHrs < 24, `Chiller duty hours should be fractional when partially loaded (0 < h < 24, got ${cHrs})`);
+  doc.getElementById('tankInfoModal').classList.add('open');
+  SJ.renderTankSizeSection();
+  const pwrHtml = doc.getElementById('powerBreakdown').innerHTML;
+  assert.ok(pwrHtml.includes('냉각기') && pwrHtml.includes('실내 28°C 기준 평균'), `Power breakdown should show realistic cooler duty label (got: ${pwrHtml})`);
+  doc.getElementById('tankInfoModal').classList.remove('open');
+
+  // 6. calcTankWeight uses aqua_soil kgPerL (1.0), not typo aquasoil fallback (1.5)
+  SJ.state.tankPresetId = 'std60';
+  SJ.state.substrateId = 'aqua_soil';
+  SJ.state.substrateDepthCm = 5;
+  SJ.state.substrateSlopeCm = 0;
+  SJ.state.substrateShape = 'flat';
+  SJ.calculateEcosystem();
+  const wSoil = SJ.calcTankWeight();
+  SJ.state.substrateId = 'river_sand';
+  SJ.calculateEcosystem();
+  const wSand = SJ.calcTankWeight();
+  assert.ok(wSand.subKg > wSoil.subKg * 1.35, `River sand (${wSand.subKg}kg) must weigh significantly more than aqua_soil (${wSoil.subKg}kg)`);
+
+  // 7. applySharePayload rejects unknown IDs, out-of-range numbers, and __proto__ pollution
+  const polluted = JSON.parse('{"tankPresetId":"__bogus__","substrateId":"__bad__","selectedFilterIds":["eheim_2213","__bad__"],"stockCounts":{"tr_neon":999,"__proto__":5,"fake_fish":3},"waterLevel":99,"roomTemp":-50}');
+  SJ.applySharePayload(polluted);
+  assert.ok(SJ.TANK_PRESETS.some(t => t.id === SJ.state.tankPresetId), 'Invalid tankPresetId must be rejected');
+  assert.ok(SJ.SUBSTRATES.some(s => s.id === SJ.state.substrateId), 'Invalid substrateId must be rejected');
+  assert.deepEqual(Array.from(SJ.state.selectedFilterIds), ['eheim_2213'], 'Invalid filter IDs must be filtered out');
+  assert.equal(SJ.state.stockCounts.fake_fish, undefined, 'Unknown fish IDs must be ignored');
+  assert.ok(SJ.state.stockCounts.tr_neon === 200, `Fish count must be clamped to 200 (got ${SJ.state.stockCounts.tr_neon})`);
+  assert.equal(({}).polluted, undefined, 'Object.prototype must not be polluted');
+  assert.ok(SJ.state.waterLevel <= 1 && SJ.state.roomTemp >= 5, 'Numeric ranges must be clamped');
+
+  // 8. Tameo findScore color tone discrimination actually differentiates silver vs dark species & Prep tab shows affiliate disclosure
+  const scPaleSilver = SJ.findScore('kr_pale_chub', { col: 's' });
+  const scDarkSilver = SJ.findScore('kr_dark_sleeper', { col: 's' });
+  assert.equal(scPaleSilver.why[0][1], true, 'Silver Pale Chub should match tone "s"');
+  assert.equal(scDarkSilver.why[0][1], false, 'Dark Sleeper should NOT match silver tone "s"');
+  SJ.openFindTab('prep');
+  const prepHtml = doc.getElementById('findBody').innerHTML;
+  const supAff = SJ.buyIsAffiliate('supplies');
+  assert.equal(prepHtml.includes('class="share-note buy-aff"'), supAff, 'Tameo Prep affiliate disclosure must match buyIsAffiliate("supplies")');
+  assert.equal(prepHtml.includes('rel="noopener noreferrer sponsored"'), supAff, 'Tameo Prep sponsored rel must match buyIsAffiliate("supplies")');
+  doc.getElementById('findModal').classList.remove('open');
+
+  // 9. calcWaterChangeTemp handles empty inputs gracefully instead of treating '' as 0°C shock
+  const wcBlank = SJ.calcWaterChangeTemp(25, '', 30);
+  assert.equal(wcBlank.ok, false, 'Empty newC should return ok:false instead of 0°C shock');
+  const wcValid = SJ.calcWaterChangeTemp(25, 23, 30);
+  assert.equal(wcValid.ok, true, 'Valid numeric inputs should succeed');
+  assert.equal(wcValid.level, 'ok', 'Small delta should be level ok');
+
+  // 10. sw.js precaches localized /en/ and /ja/ shells and never returns undefined offline
+  const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(swSrc.includes("'/en/'") && swSrc.includes("'/ja/'"), 'sw.js must precache /en/ and /ja/ shells');
+  assert.ok(swSrc.includes('status: 503'), 'sw.js must return 503 fallback Response when offline asset misses cache');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r317 test: ${JSON.stringify(errors)}`);
 });

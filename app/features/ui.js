@@ -303,7 +303,7 @@
       const chem = [];
       chem.push(chip(`🌡️ ${fmtTemp(c.temp)}`, (c.temp < 14 || c.temp > 31) ? 'warn' : 'ok'));
       chem.push(chip(`pH ${c.ph}`, (c.ph < 5.5 || c.ph > 8.6) ? 'warn' : 'ok'));
-      if (c.totalFish > 0) chem.push(chip(`${L('수용', 'Stock', '収容')} ${c.stockingPct}%`, lv(c.stockingPct, 80, 105)));
+      if (c.totalAnimals > 0) chem.push(chip(`${L('수용', 'Stock', '収容')} ${c.stockingPct}%`, lv(c.stockingPct, 80, 105)));
       if (state.ammonia >= 0.05) chem.push(chip(`NH₃ ${state.ammonia.toFixed(2)}`, lv(state.ammonia, 0.25, 1)));
       if (state.nitrite >= 0.05) chem.push(chip(`NO₂ ${state.nitrite.toFixed(2)}`, lv(state.nitrite, 0.25, 1)));
       chem.push(chip(`NO₃ ${Math.round(state.nitrate)}`, lv(state.nitrate, 40, 80)));
@@ -1034,7 +1034,7 @@
         const issue = fit.reasons.find(r => r.level === fit.level) || fit.reasons.find(r => r.level === 'info');
         const fav = favLayoutSet.has(item.id);
         return `
-          <div class="catalog-item ${count > 0 ? 'has-count' : ''} ${fit.level === 'bad' ? 'compat-bad' : ''} ${isSel ? 'is-selected' : ''}" data-detail-kind="${item.kind}" data-detail-id="${item.id}">
+          <div class="catalog-item ${count > 0 ? 'has-count' : ''} ${fit.level === 'bad' ? 'compat-bad' : ''} ${isSel ? 'is-selected' : ''}" data-detail-kind="${item.kind}" data-detail-id="${item.id}" tabindex="0">
             <div class="item-left">
               <canvas class="item-thumb" width="144" height="114" data-thumb-kind="${item.kind}" data-thumb-id="${item.id}"></canvas>
               <div class="item-info">
@@ -1081,7 +1081,7 @@
         const issue = compat.reasons.find(r => r.level === compat.level) || compat.reasons.find(r => r.level === 'info');
         const fav = favFishSet.has(sp.id);
         return `
-          <div class="catalog-item ${count > 0 ? 'has-count' : ''} ${compat.level === 'bad' ? 'compat-bad' : ''}" data-detail-kind="fish" data-detail-id="${sp.id}">
+          <div class="catalog-item ${count > 0 ? 'has-count' : ''} ${compat.level === 'bad' ? 'compat-bad' : ''}" data-detail-kind="fish" data-detail-id="${sp.id}" tabindex="0">
             <div class="item-left">
               <canvas class="item-thumb" width="144" height="114" data-thumb-kind="fish" data-thumb-id="${sp.id}"></canvas>
               <div class="item-info">
@@ -1431,19 +1431,22 @@
     const tank = get2DTankBounds({ width: canvas.offsetWidth, height: canvas.offsetHeight });
 
     return {
-      nx: Math.max(0.06, Math.min(0.94, (unzoomedX - tank.x) / tank.w)),
-      ny: Math.max(0.10, Math.min(0.94, (unzoomedY - tank.y) / tank.h))
+      nx: Math.max(0.01, Math.min(0.99, (unzoomedX - tank.x) / tank.w)),
+      ny: Math.max(0.10, Math.min(0.97, (unzoomedY - tank.y) / tank.h))
     };
   }
 
   function renderPowerHTML() {
     const c = state.computed;
+    const hc = heatCalc();
     const RATE = powerRate(), won = money;
-    const hoursOf = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24;
-    const hoursLabel = (d) => d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간', '~10 h/day', '1日約10時間')
+    const hoursOf = (d) => d.key === 'cooler' ? (SJ.coolerHours ? SJ.coolerHours(hc) : (hc.coolWatts ? 24 * (hc.coolAvgW || 0) / hc.coolWatts : 0))
+      : (d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24);
+    const hoursLabel = (d) => d.key === 'cooler' ? (SJ.coolerDutyLabel ? SJ.coolerDutyLabel(hc) : L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.coolAvgW || 0)}W`, `avg ${Math.round(hc.coolAvgW || 0)}W at ${hc.room}°C`, `室温${hc.room}°Cで平均 ${Math.round(hc.coolAvgW || 0)}W`))
+      : (d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간', '~10 h/day', '1日約10時間')
       : d.type === 'light' ? L(`하루 8시간 · 밝기 ${state.lightBrightness}%`, `8 h/day · ${state.lightBrightness}%`, `1日8時間・明るさ${state.lightBrightness}%`)
-      : d.type === 'co2' ? L('하루 8시간', '8 h/day', '1日8時間') : L('24시간', '24 h/day', '24時間');
-    const icon = { filter: '🧽', heater: '🌡️', chiller: '❄️', light: '💡', co2: '🫧', air: '💨', bask: '☀️' };
+      : d.type === 'co2' ? L('하루 8시간', '8 h/day', '1日8時間') : L('24시간', '24 h/day', '24時間'));
+    const icon = { filter: '🧽', heater: '🌡️', chiller: '❄️', light: '💡', co2: '🫧', air: '💨', bask: '☀️', wave: '🌊' };
     const devs = getPowerDevices().map(d => { const kwh = d.watts * hoursOf(d) * 30 / 1000; return { ...d, kwh, cost: kwh * RATE }; });
     const total = devs.reduce((a, d) => a + d.cost, 0) || 1;
     const short = (n) => n.split(' (')[0].split('（')[0];
@@ -1475,8 +1478,12 @@
 
     // same assumptions as the KPI estimate: pumps 24h, heater ~10h/day duty, light × brightness × 8h, CO₂ valve 8h
     const RATE = powerRate();
-    const hoursOf = (d) => d.key === 'cooler' ? (roomTempC() >= 26 ? 12 : 6) : (d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24);
-    const hoursLabel = (d) => d.key === 'cooler' ? L(`하루 약 ${roomTempC() >= 26 ? 12 : 6}시간 가동`, `~${roomTempC() >= 26 ? 12 : 6} h/day`, `1日約${roomTempC() >= 26 ? 12 : 6}時間`) : (d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간 가동', '~10 h/day', '1日約10時間')
+    const cooler = SJ.getCooler ? SJ.getCooler() : { id: 'none' };
+    const hc = heatCalc();
+    const hoursOf = (d) => d.key === 'cooler' ? (SJ.coolerHours ? SJ.coolerHours(hc) : (hc.coolWatts ? 24 * (hc.coolAvgW || 0) / hc.coolWatts : 0))
+      : (d.type === 'heater' || d.type === 'chiller' ? heaterHours() : d.type === 'bask' ? 10 : d.type === 'light' ? 8 * (state.lightBrightness / 100) : d.type === 'co2' ? 8 : 24);
+    const hoursLabel = (d) => d.key === 'cooler' ? (SJ.coolerDutyLabel ? SJ.coolerDutyLabel(hc) : L(`실내 ${hc.room}°C 기준 평균 ${Math.round(hc.coolAvgW || 0)}W`, `avg ${Math.round(hc.coolAvgW || 0)}W at ${hc.room}°C`, `室温${hc.room}°Cで平均 ${Math.round(hc.coolAvgW || 0)}W`))
+      : (d.type === 'heater' || d.type === 'chiller' ? heaterDutyLabel() : d.type === 'bask' ? L('하루 약 10시간 가동', '~10 h/day', '1日約10時間')
       : d.type === 'light' ? L(`하루 8시간 · 밝기 ${state.lightBrightness}%`, `8 h/day · ${state.lightBrightness}%`, `1日8時間・明るさ${state.lightBrightness}%`)
       : d.type === 'co2' ? L('하루 8시간', '8 h/day', '1日8時間') : L('24시간', '24 h', '24時間'));
     const devs = getPowerDevices();
@@ -1487,15 +1494,14 @@
         }).join('\n')
       : `  - ${L('전기 장비 없음', 'No powered gear', '電気機器なし')}`;
     const LINE = '──────────────────────';
-    const cooler = SJ.getCooler ? SJ.getCooler() : { id: 'none' };
-    const hc = heatCalc();
+    const coolDropC = hc.actualDrop > 0 ? hc.actualDrop : 0;
 
     return [
       `${L('수조', 'Tank', '水槽')}: ${dims.w} × ${dims.d} × ${dims.h} cm (${L('실수량', 'net', '実水量')} ${fmtVol(c.netL)})`,
       (() => { const sc = substrateCalc(); return `${L('바닥재', 'Substrate', '底床')}: ${loc(sub.name)} (${state.substrateSlopeCm ? `${L('앞', 'front', '前')} ${sc ? Math.round(sc.front * 10) / 10 : ''}~${L('뒤', 'back', '奥')} ${sc ? Math.round(sc.back * 10) / 10 : ''}` : state.substrateDepthCm}cm)${sc ? ` · ${L('필요량', 'need', '必要量')} ${Math.round(sc.needL * 10) / 10}L ≈ ${fmtKg(sc.kg)}${sc.plan ? ` (${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')})` : ''}` : ''}`; })(),
       `${L('여과기', 'Filter', 'ろ過')}: ${filterNames} (${c.totalFlowLph}L/h · ${c.turnover}${L('회/h', 'x/h', '回/h')})`,
       `${L('히터', 'Heater', 'ヒーター')}: ${loc(getHeater().name)}${getHeater().watts ? ` · ${hc.watts}W` : ''} (${L('실내', 'room', '室温')} ${fmtTemp(roomTempC())})`,
-      cooler.id !== 'none' ? `${L('냉각팬·쿨러', 'Cooler', '冷却')}: ${loc(cooler.name)} (${state.lang === 'en' ? `−${((hc.coolDrop ?? cooler.dropC) * 1.8).toFixed(1)}°F` : `−${hc.coolDrop ?? cooler.dropC}°C`} · ${cooler.watts}W · ${L('예상 증발', 'evap', '蒸発')} ~${fmtVol(hc.evapLPerDay ?? 0)}/${L('일', 'day', '日')})` : '',
+      cooler.id !== 'none' ? `${L('냉각팬·쿨러', 'Cooler', '冷却')}: ${loc(cooler.name)} (${coolDropC > 0 ? (state.lang === 'en' ? `−${(coolDropC * 1.8).toFixed(1)}°F` : `−${coolDropC}°C`) : L('대기', 'standby', '待機')} · ${cooler.watts}W · ${L('예상 증발', 'evap', '蒸発')} ~${fmtVol(hc.evapLPerDay ?? 0)}/${L('일', 'day', '日')})` : '',
       `${L('조명', 'Light', '照明')}: ${loc(getLight().name)}`,
       `${L('기포기', 'Air', 'エア')}: ${loc(getAirPump().name)}`,
       `${L('수질', 'Water', '水質')}: ${fmtTemp(c.temp)} · pH ${c.ph} · GH ${c.gh} · DO ${c.dissolvedO2}mg/L`,
@@ -1547,7 +1553,7 @@
       }
       const pa = document.getElementById('paSheet');
       if (pa && !pa.hidden && (photo.proposal || pa.innerHTML)) {
-        if (photo.proposal) handlePhotoAction('cancel');
+        if (photo.proposal) handlePhotoAction('pa-cancel');
         else pa.hidden = true;
         return;
       }
@@ -2551,10 +2557,10 @@
         renderSelectionBar();
         return;
       }
-      // rotate knob of the current selection takes priority
+      // rotate knob of the current selection takes priority (skip side-mounted locked pieces)
       if (state.selectedUid) {
         const bd = (state._itemBounds || []).find(b => b.uid === state.selectedUid);
-        if (bd) {
+        if (bd && !bd.noRot) {
           const kp = selectionKnobPos(bd);
           const hitR = 16 / (state.zoom || 1);
           if (Math.hypot(x - kp.x, y - kp.y) <= hitR) {
@@ -2653,7 +2659,7 @@
         if (g.moved < 4) return;
         // one shift for all, stopped where the first member would leave the tank
         let dx = pt.nx - g.pt.nx, dy = pt.ny - g.pt.ny;
-        g.base.forEach(b => { dx = Math.max(Math.min(0.06, b.nx) - b.nx, Math.min(Math.max(0.94, b.nx) - b.nx, dx)); dy = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, dy)); });
+        g.base.forEach(b => { dx = Math.max(Math.min(0.01, b.nx) - b.nx, Math.min(Math.max(0.99, b.nx) - b.nx, dx)); dy = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, dy)); });
         g.base.forEach(b => { b.it.nx = b.nx + dx; b.it.ny = b.ny + dy; });
         return;
       }
@@ -2673,8 +2679,14 @@
       if (!state.draggingUid) {
         if (!e.touches && e.target === canvas && !state.tankCollapsed) {
           const { x, y } = getCanvasXY(e);
-          const hitItem = findItemAt(x, y);
-          canvas.style.cursor = hitItem ? 'grab' : (findFishAt(x, y) ? 'pointer' : ((state.zoom || 1) > 1.01 ? 'grab' : ''));
+          const selBd = state.selectedUid ? (state._itemBounds || []).find(b => b.uid === state.selectedUid) : null;
+          let onKnob = false;
+          if (selBd && !selBd.noRot) {
+            const kp = selectionKnobPos(selBd);
+            onKnob = Math.hypot(x - kp.x, y - kp.y) <= 16 / (state.zoom || 1);
+          }
+          const hitItem = !onKnob && findItemAt(x, y);
+          canvas.style.cursor = onKnob ? 'grab' : (hitItem ? 'grab' : (findFishAt(x, y) ? 'pointer' : ((state.zoom || 1) > 1.01 ? 'grab' : '')));
         }
         return;
       }
@@ -2684,7 +2696,7 @@
       const target = findPlacedItem(state.draggingUid);
       const off = state.dragOffset || { dx: 0, dy: 0 };
       if (target) {
-        target.nx = Math.max(0.06, Math.min(0.94, pt.nx + off.dx));
+        target.nx = Math.max(0.01, Math.min(0.99, pt.nx + off.dx));
         target.ny = Math.max(0.10, Math.min(0.97, pt.ny + off.dy));
         if (ATTACHED_PLANTS.has(target.id) && state.plantItems.includes(target)) target.fall = true;   // placed by hand: lands on the surface under it
       }
@@ -2818,7 +2830,10 @@
     document.getElementById('backupFile').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
-      if (f.size > 2 * 1024 * 1024) { importBackupText(''); return; }
+      if (f.size > 10 * 1024 * 1024) {
+        showToast(L('⚠️ 백업 파일이 10MB를 초과해요', '⚠️ Backup file exceeds the 10 MB limit', '⚠️ バックアップファイルが10MBを超えています'), 'warn');
+        return;
+      }
       f.text().then(importBackupText).catch(() => importBackupText(''));
       document.body.classList.remove('hdr-open'); window.__syncCompact?.();
     });
@@ -2936,7 +2951,13 @@
         const raw = localStorage.getItem('aquarium_sim_save_v2');
         if (!raw) { showToast(t('toastNoSave')); return; }
         const prev = JSON.parse(JSON.stringify(setupData()));
-        applySavedData(JSON.parse(raw));
+        const prevActiveId = SJ.slotsLoad?.().activeId || null;
+        const loaded = JSON.parse(raw);
+        if (loaded && typeof loaded === 'object') delete loaded.lang;
+        SJ.detachActiveSlot?.();
+        applySavedData(loaded);
+        evSnap(); state._wasEmpty = false;
+        state.pellets = []; state._poops = [];
         recalcAndRenderAll(true);
         renderLogs();
         showToast(t('toastLoaded'), 'ok', {
@@ -2944,6 +2965,11 @@
           fn: () => {
             delete prev.lang;
             applySavedData(prev);
+            if (prevActiveId && SJ.slotsLoad && SJ.slotsSave) {
+              const st = SJ.slotsLoad();
+              if (st.slots.some(x => x.id === prevActiveId)) { st.activeId = prevActiveId; SJ.slotsSave(st); }
+            }
+            evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
             recalcAndRenderAll(true);
             renderLogs();
             showToast(L('↩ 불러오기 전 어항으로 되돌렸어요', '↩ Restored tank before loading', '↩ 読み込み前の水槽に戻しました'), 'ok');
@@ -2965,13 +2991,21 @@
     });
 
     document.getElementById('btnCopySummary').addEventListener('click', () => {
-      const ta = document.createElement('textarea');
-      ta.value = document.getElementById('summaryPre').textContent;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast(t('toastCopied'));
+      const txt = document.getElementById('summaryPre')?.textContent || '';
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        showToast(ok ? t('toastCopied') : L('복사에 실패했어요', 'Copy failed', 'コピーに失敗しました'), ok ? 'ok' : 'warn');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(t('toastCopied'), 'ok')).catch(fallback);
+      } else {
+        fallback();
+      }
     });
 
     document.getElementById('btnResetTank').addEventListener('click', () => {
@@ -3092,16 +3126,62 @@
     });
   }
 
-  // keep the most recently opened modal above any other open one
+  // keep the most recently opened modal above any other open one + move/trap/restore keyboard focus
+  const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const getModalFocusables = (bd) => Array.from(bd.querySelectorAll?.(FOCUSABLE_SEL) || []).filter(el => !el.hidden && el.offsetParent !== null);
   new MutationObserver(muts => {
     muts.forEach(m => {
       const el = m.target;
-      if (el.classList.contains('modal-backdrop') && el.classList.contains('open') && !(m.oldValue || '').split(' ').includes('open')) {
+      if (!el.classList || !el.classList.contains('modal-backdrop')) return;
+      const wasOpen = (m.oldValue || '').split(' ').includes('open');
+      const isOpen = el.classList.contains('open');
+      if (isOpen && !wasOpen) {
         document.querySelectorAll('.modal-backdrop.on-top').forEach(x => x.classList.remove('on-top'));
         el.classList.add('on-top');
+        const active = document.activeElement;
+        el._prevFocus = (active && active !== document.body && !el.contains(active)) ? active : null;
+        const card = el.querySelector?.('.modal-card');
+        if (card) card.scrollTop = 0;
+        setTimeout(() => {
+          if (!el.classList.contains('open')) return;
+          const focusables = getModalFocusables(el);
+          if (focusables.length) focusables[0].focus?.({ preventScroll: true });
+          else if (card) { card.setAttribute('tabindex', '-1'); card.focus?.({ preventScroll: true }); }
+        }, 0);
+      } else if (!isOpen && wasOpen) {
+        el.classList.remove('on-top');
+        const prev = el._prevFocus;
+        el._prevFocus = null;
+        const remaining = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+        if (remaining.length) remaining[remaining.length - 1].classList.add('on-top');
+        else if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
       }
     });
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+      const topModal = openModals.find(x => x.classList.contains('on-top')) || openModals[openModals.length - 1];
+      if (!topModal) return;
+      const focusables = getModalFocusables(topModal);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !topModal.contains(document.activeElement)) { e.preventDefault(); last.focus(); }
+      } else if (document.activeElement === last || !topModal.contains(document.activeElement)) {
+        e.preventDefault(); first.focus();
+      }
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.nodeType === 1) {
+      if (e.target.closest('button, a, input, select, textarea, label, summary')) return;
+      const activator = e.target.closest('[role="button"][tabindex="0"], .catalog-item[data-detail-kind]');
+      if (activator && activator === e.target) {
+        e.preventDefault();
+        activator.click();
+      }
+    }
+  });
 
   // open with the last saved setup (a ?lang= in the address still wins for the language)
   const SAVE_KEY = 'aquarium_sim_save_v2';
@@ -3196,10 +3276,12 @@
     const snap = JSON.parse(JSON.stringify(setupData()));
     const prevCare = hasCare ? SJ.careLoad('default') : null;
     const prevSlots = hasSlots ? SJ.slotsLoad() : null;
+    const prevActiveSlotId = !hasSlots ? (SJ.slotsLoad?.().activeId || null) : null;
     const prevCareBySlot = hasCareBySlot ? Object.fromEntries(Object.keys(validCareBySlot).map(sid => [sid, SJ.careLoad(sid)])) : null;
     const prevTameo = hasTameo && SJ.tameoLoad ? SJ.tameoLoad() : null;
     const prevBuyOwned = hasBuyOwned && SJ.buyOwnedExportAll ? SJ.buyOwnedExportAll() : null;
     delete data.lang;   // the language stays as the visitor has it now
+    if (!hasSlots) SJ.detachActiveSlot?.();
     applySavedData(data);
     if (hasSlots) { SJ.slotsSave(o.slots); }
     if (hasCare) { SJ.careSave({ log: o.care.log, every: o.care.every || {} }, 'default'); }
@@ -3219,6 +3301,10 @@
       fn: () => {
         delete snap.lang; applySavedData(snap);
         if (prevSlots) { SJ.slotsSave(prevSlots); }
+        else if (prevActiveSlotId && SJ.slotsLoad && SJ.slotsSave) {
+          const st = SJ.slotsLoad();
+          if (st.slots.some(x => x.id === prevActiveSlotId)) { st.activeId = prevActiveSlotId; SJ.slotsSave(st); }
+        }
         if (prevCare) { SJ.careSave(prevCare, 'default'); }
         if (prevCareBySlot) {
           for (const [sid, sc] of Object.entries(prevCareBySlot)) SJ.careSave(sc, sid);
@@ -3418,6 +3504,7 @@
     };
 
     const syncOne = (card, fab) => {
+      if (!card || card.hidden || card.offsetParent === null) return;
       const sh = card.scrollHeight || 0, ch = card.clientHeight || 0, st = card.scrollTop || 0;
       const canScroll = sh > ch + 90;
       fab.wrap.classList.toggle('show', canScroll);
@@ -3515,8 +3602,10 @@
     SJ.buildSummaryText = buildSummaryText;
   }
 
-  window.addEventListener('load', () => {
-    try { initAds(); } catch (_) {}
+  let _booted = false;
+  function bootApp() {
+    if (_booted) return;
+    _booted = true;
     const restored = restoreSavedSetup();
     if (!restored) { setEmptyTank(); state.cycleMaturity = 100; }
     bindEvents();
@@ -3550,12 +3639,18 @@
     if (restored && !shared) setTimeout(() => showToast(L('📂 저장해 둔 세팅으로 열었어요', '📂 Opened your saved setup', '📂 保存した設定で開きました'), 'ok'), 400);
     requestAnimationFrame(mainLoop);
     requestAnimationFrame(() => window.__sjReveal?.());   // after the first tank frame is drawn
-  });
-
+    const startAds = () => { try { initAds(); } catch (_) {} };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(startAds, { timeout: 1500 });
+    else setTimeout(startAds, 600);
+  }
   Object.assign(SJ, {
     updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList,
     renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll,
     renderHomeStock, stagePan, renderPowerHTML, setupData, autoSaveOn, saveSetupNow, exportBackup,
     buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, favLoad, favSave, favToggle, isFav, ic
   });
+
+  if (document.readyState && document.readyState !== 'loading') bootApp();
+  else document.addEventListener('DOMContentLoaded', bootApp, { once: true });
+  window.addEventListener('load', bootApp, { once: true });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

@@ -225,7 +225,8 @@
     state.waterLevel = 1;
     state.wavePumpId = 'none';
     state.lightSpots = null; state.airStone = 'round';
-    state.substrateShape = 'flat'; state.substrateShapeCm = 0;
+    state.substrateShape = 'flat'; state.substrateShapeCm = 0; state.substrateSlopeCm = 0;
+    state.roomTemp = 21; state.nightMode = false; state.lightForceOn = false; state.filterClog = 0;
     Object.assign(state, JSON.parse(JSON.stringify(p.cfg)));
     state.prevSubstrateId = null;
     state.hardscapeItems = p.hard.map(([hid, size, nx, ny]) => ({ uid: nextUid('hs'), id: hid, size, nx, ny: ny ?? (FLOAT_IDS.has(hid) ? 0.15 : 0.85) }));
@@ -233,8 +234,10 @@
     state.plantCounts = {};
     state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
     state.stockCounts = { ...p.fish };
-    state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
-    state.events = []; state._evCounts = {}; addEvent('setup');
+    state.fishAge = {}; state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
+    state.events = []; state._evCounts = {};
+    if (typeof SJ.markSetup === 'function') SJ.markSetup();
+    else { state.simDay = 1; state.simHour = 0; addEvent('setup'); }
     state.pellets = []; state._poops = [];
     state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0; state.chemHistory = [];
     state.cycleMaturity = 100;

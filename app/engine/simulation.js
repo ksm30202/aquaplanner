@@ -25,7 +25,14 @@
   const clockHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   function runHours(hours) {
     let left = hours;
-    while (left > 1e-6) { const st = Math.min(1, left); simStepHours(st); left -= st; }
+    const batch = hours > 1;
+    while (left > 1e-6) {
+      const st = Math.min(1, left);
+      const prevDay = Math.floor(state.simDay || 1);
+      simStepHours(st, batch);
+      if (Math.floor(state.simDay || 1) !== prevDay) calculateEcosystem();
+      left -= st;
+    }
     calculateEcosystem();
   }
   function realTimeTick() {
@@ -175,11 +182,15 @@
   function advanceSimulationHours(hours) {
     if (!Array.isArray(state.chemHistory) || !state.chemHistory.length) recordChemPoint(true);
     let left = Math.max(0.25, hours);
+    const batch = hours > 1;
     while (left > 1e-6) {               // integrate hour by hour so +24h sees day and night
       const s = Math.min(1, left);
       const prevDay = Math.floor(state.simDay || 1);
-      simStepHours(s);
-      if (Math.floor(state.simDay || 1) !== prevDay) recordChemPoint(true);
+      simStepHours(s, batch);
+      if (Math.floor(state.simDay || 1) !== prevDay) {
+        calculateEcosystem();
+        recordChemPoint(true);
+      }
       left -= s;
     }
     recordChemPoint(true);
@@ -190,14 +201,14 @@
     flushBirths(); flushHealth();
   }
 
-  function simStepHours(step) {
+  function simStepHours(step, batch = false) {
     const midHour = lightHourAt(tankHours() + step / 2);
     const lit = !state.nightMode && getLight().id !== 'off' && (state.lightForceOn || (midHour >= SJ.PHOTO_ON && midHour < SJ.PHOTO_OFF));   // the light timer, not what is on screen right now
     const totalHours = state.simHour + step;
     const extraDays = Math.floor(totalHours / 24);
     state.simDay += extraDays;
     state.simHour = totalHours % 24;
-    for (let d = 0; d < extraDays; d++) { breedDay(); diseaseDay(); autoCareDay(); }
+    for (let d = 0; d < extraDays; d++) { breedDay(); diseaseDay(); autoCareDay(batch); }
 
     // nitrifying bacteria need weeks, not days: ~4–5 weeks in a typical stocked tank (bigger filters a bit faster),
     // and they only grow on what feeds them (fish waste, food, rotting mulm or ammonia already in the water)
@@ -300,10 +311,11 @@
   }
 
   // 🤖 auto care while time runs: food once a day, a 50% water change every 7th day
-  function autoCareDay() {
+  function autoCareDay(batch = false) {
     if (!state.autoCare) return;
-    if (Object.values(state.stockCounts).some(n => n > 0)) addPellets();
-    else if (state.cycleMaturity < 100) state.ammonia = Math.max(state.ammonia, 2);   // fishless cycle: keep the bacteria fed
+    if (Object.values(state.stockCounts).some(n => n > 0)) {
+      if (!batch) addPellets();   // interactive steps drop visual pellets for fish to eat; multi-day fast-forwards model normal eaten meals without rotting leftover pellets
+    } else if (state.cycleMaturity < 100) state.ammonia = Math.max(state.ammonia, 2);   // fishless cycle: keep the bacteria fed
     if (state.simDay % 7 === 0) { waterChangeCore(); state._autoWc = (state._autoWc || 0) + 1; }
   }
   function doWaterChange(pct = 0.5) {
@@ -666,16 +678,26 @@
         if (t) { state.fishSick[key] = { t, sev: 0.15, d: state.simDay }; (state._sickNew = state._sickNew || []).push(sid); addEvent('sick', { id: sid, t }); }
       }
     });
-    // deaths (real mode only): take them out, and the body fouls the water until it is found
-    dead.forEach(([key, t]) => {
-      const sid = key.slice(0, key.lastIndexOf('_')); const sp = SPECIES.find(x => x.id === sid);
-      removeIndividual(key);
-      state.detritus = Math.min(100, (state.detritus || 0) + 2 + (sp?.bioLoad || 1));
-      state.ammonia = Math.min(8, state.ammonia + 0.05 * (sp?.bioLoad || 1) / Math.max(1, (state.computed.netL || 60) / 60));
-      (state._deaths = state._deaths || []).push({ sid, t });
-      addEvent('death', { id: sid, t });
-    });
-    if (dead.length) evSnap();
+    // deaths (real mode only): remove all dead individuals per species in one pass so indices never shift onto healthy fish
+    if (dead.length) {
+      const bySid = new Map();
+      dead.forEach(([key, t]) => {
+        const sid = key.slice(0, key.lastIndexOf('_'));
+        if (!bySid.has(sid)) bySid.set(sid, new Set());
+        bySid.get(sid).add(key);
+        const sp = SPECIES.find(x => x.id === sid);
+        state.detritus = Math.min(100, (state.detritus || 0) + 2 + (sp?.bioLoad || 1));
+        state.ammonia = Math.min(8, state.ammonia + 0.05 * (sp?.bioLoad || 1) / Math.max(1, (state.computed.netL || 60) / 60));
+        (state._deaths = state._deaths || []).push({ sid, t });
+        addEvent('death', { id: sid, t });
+      });
+      bySid.forEach((deadKeys, sid) => {
+        compactSpecies(sid, (i, k) => !deadKeys.has(k));
+        if ((state.stockCounts[sid] || 0) <= 0 && state.selectedFishId === sid) { state.selectedFishId = null; state.selectedFishKey = null; }
+      });
+      syncEntitiesWithStock();
+      evSnap();
+    }
   }
   function flushHealth(asText) {
     const parts = [];
@@ -909,10 +931,11 @@
     return Math.max(0, v * (1 + ripple));
   }
   function terrainOn() { return getSubstrate().id !== 'bare' && state.substrateShape && state.substrateShape !== 'flat' && (state.substrateShapeCm || 0) > 0; }
-  // how much higher the floor is at nx, in tank heights (same scale as the substrate band: 1 cm = 1/36)
+  // how much higher the floor is at nx, in tank heights (proportional to actual tank height cm)
   function terrainNy(nx) {
     if (!terrainOn()) return 0;
-    return Math.min(0.24, terrainProfile(state.substrateShape, Math.max(0, Math.min(1, nx))) * state.substrateShapeCm / 36);
+    const tankH = Math.max(15, getTankDims().h || 36);
+    return Math.min(0.28, terrainProfile(state.substrateShape, Math.max(0, Math.min(1, nx))) * state.substrateShapeCm / tankH);
   }
   function floorNyAt(nx) { return (state._floorNy ?? 0.9) - terrainNy(nx); }
   // plants and bottom animals share one ground line a little inside the substrate band, so neither looks perched on top of it
@@ -1566,16 +1589,30 @@
     const band = bare ? 3 : Math.min(7, tank.h * 0.02);
     const sc = Math.max(0.8, tank.w / 600);
     ctx.save();
-    if (D > 25) {   // a brown film over the substrate once it gets dirty
+    if (D > 25) {   // a brown film over the substrate once it gets dirty (follows sloped/mounded terrain)
       ctx.fillStyle = `rgba(122, 96, 58, ${Math.min(0.45, (D - 25) / 120)})`;
-      ctx.fillRect(tank.x, top - 1, tank.w, band + 1);
+      if (!bare && terrainOn()) {
+        const segs = 32;
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs, y0 = top - 1 - terrainNy(u) * tank.h;
+          if (i === 0) ctx.moveTo(tank.x, y0); else ctx.lineTo(tank.x + u * tank.w, y0);
+        }
+        for (let i = segs; i >= 0; i--) {
+          const u = i / segs, y1 = top + band - terrainNy(u) * tank.h;
+          ctx.lineTo(tank.x + u * tank.w, y1);
+        }
+        ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillRect(tank.x, top - 1, tank.w, band + 1);
+      }
     }
     const n = Math.round(DET_SEED.length * Math.min(1, k * 1.6));
     for (let i = 0; i < n; i++) {
       const [rx, ry, rs, rc] = DET_SEED[i];
       const u = rc < 0.4 ? rx : (rx < 0.5 ? Math.pow(rx * 2, 1.9) * 0.5 : 1 - Math.pow((1 - rx) * 2, 1.9) * 0.5);   // most of it ends up along the walls
       const x = tank.x + 2 + u * (tank.w - 4);
-      const y = top - 1.5 + ry * band;
+      const y = top - 1.5 - (bare ? 0 : terrainNy(u) * tank.h) + ry * band;
       const r = (0.9 + rs * 1.8) * sc * (0.7 + k * 0.6);
       ctx.fillStyle = rc > 0.75 ? 'rgba(104, 112, 58, 0.8)' : `rgba(${118 + Math.round(rs * 34)}, ${90 + Math.round(rs * 24)}, ${52 + Math.round(rs * 14)}, 0.85)`;
       ctx.beginPath(); ctx.ellipse(x, y, r * 1.3, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
