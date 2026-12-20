@@ -71,13 +71,15 @@
     const now = new Date().toISOString();
     if (slotId) {
       const hit = store.slots.find(s => s.id === slotId);
-      if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; if (activate) store.activeId = hit.id; slotsSave(store); return hit; }
+      if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; if (activate) store.activeId = hit.id; slotsSave(store); if (activate) SJ.setCareSlot?.(hit.id); else SJ.renderCare?.(); return hit; }
     }
     if (store.slots.length >= MAX_SLOTS) return null;
     const item = { id: 'sl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: cleanName, savedAt: now, data: snap };
     store.slots.unshift(item);
     if (activate) store.activeId = item.id;
     slotsSave(store);
+    if (activate) SJ.setCareSlot?.(item.id);
+    else SJ.renderCare?.();
     return item;
   }
   function switchToSlot(slotId) {
@@ -290,12 +292,15 @@
     const cmpHTML = (() => {
       if (!cmpSlot) return '';
       const curM = slotCompareMetrics(SJ.setupData()), slM = slotCompareMetrics(cmpSlot.data);
+      const budgetCur = typeof SJ.estimateSetupBudget === 'function' ? SJ.estimateSetupBudget(SJ.setupData()) : '';
+      const budgetSl = typeof SJ.estimateSetupBudget === 'function' ? SJ.estimateSetupBudget(cmpSlot.data) : '';
       const rows = [
         [L('수조 크기', 'Dimensions', '水槽サイズ'), curM.dims, slM.dims],
         [L('실수량', 'Net water', '実水量'), fmtVol(curM.netL), fmtVol(slM.netL)],
         [L('예상 총 하중', 'Est. weight', '推定総重量'), fmtKg(curM.estKg), fmtKg(slM.estKg)],
         [L('생물 · 수초', 'Fish · Plants', '生体・水草'), `${curM.nFish} · ${curM.nPl}`, `${slM.nFish} · ${slM.nPl}`],
         [L('예상 전력 · 월 전기세', 'Power · Est./mo', '消費電力・月額'), `~${curM.watts}W (${curM.cost})`, `~${slM.watts}W (${slM.cost})`],
+        ...(budgetCur && budgetSl ? [[L('초기 예상 예산', 'Est. budget', '初期予算目安'), budgetCur, budgetSl]] : []),
         [L('핵심 장비', 'Key gear', '主な機材'), curM.gear, slM.gear]
       ];
       return `<div class="slot-cmp">
@@ -306,12 +311,31 @@
         </table>
       </div>`;
     })();
+    const multiPowerHTML = (() => {
+      if (store.slots.length < 2) return '';
+      let sumW = 0, sumKwh = 0;
+      store.slots.forEach(s => {
+        const pw = estimatePowerForSetup(s.data);
+        sumW += pw.watts || 0;
+        sumKwh += pw.kwh || 0;
+      });
+      const sumCost = (typeof money === 'function' && typeof powerRate === 'function') ? money(sumKwh * powerRate()) : '';
+      const kwhDisp = Math.round(sumKwh * 10) / 10;
+      const tierWarn = state.lang === 'ko' && sumKwh >= 100
+        ? `<small>⚡ ${L('월 100kWh 이상이라 가정용 전기 누진제 상위 구간 진입에 유의하세요.', 'High monthly kWh — watch household tiered electricity pricing.', '月100kWh超のため累進電気料金にご注意ください。')}</small>`
+        : `<small>${L('저장된 어항 슬롯을 모두 동시 가동할 때의 합산 추정치예요.', 'Combined estimate if all saved tank slots run simultaneously.', '保存中の全スロットを同時稼働した場合の合計目安です。')}</small>`;
+      return `<div class="slot-power-sum">
+        <div class="slot-power-sum-row"><span>⚡ ${L(`어항 ${store.slots.length}개 합산 소비전력`, `Combined power (${store.slots.length} tanks)`, `${store.slots.length}水槽の合計消費電力`)}</span><b>~${sumW}W · ${kwhDisp}kWh/${L('월', 'mo', '月')}${sumCost ? ` (${sumCost})` : ''}</b></div>
+        ${tierWarn}
+      </div>`;
+    })();
     document.getElementById('txtSlotsTitle').textContent = L(`🐠 내 어항 슬롯 (${store.slots.length}/${MAX_SLOTS})`, `🐠 My Tank Slots (${store.slots.length}/${MAX_SLOTS})`, `🐠 マイ水槽スロット (${store.slots.length}/${MAX_SLOTS})`);
     body.innerHTML = `<form class="slot-new" data-slot-create="1">
         <input id="inpSlotName" type="text" maxlength="32" value="${esc(defaultSlotName())}" placeholder="${L('어항 이름 (예: 30큐브 새우항)', 'Tank name (e.g. 30cm Shrimp)', '水槽名（例: 30cmエビ水槽）')}" aria-label="${L('어항 이름', 'Tank name', '水槽名')}">
         <button type="submit" class="btn btn-teal btn-sm" ${store.slots.length >= MAX_SLOTS ? 'disabled' : ''}>+ ${L('새 슬롯 저장', 'Save new', '新規保存')}</button>
         ${active ? `<button type="button" class="btn btn-sm" data-slot-act="overwrite" data-slot-id="${esc(active.id)}">💾 ${L('현재 슬롯 갱신', 'Update active', '上書き')}</button>` : ''}
       </form>
+      ${multiPowerHTML}
       ${cmpHTML}
       <div class="slot-list">
         ${store.slots.length ? store.slots.map(s => `<div class="slot-card${s.id === store.activeId ? ' active' : ''}${s.id === _slotCompareId ? ' comparing' : ''}">

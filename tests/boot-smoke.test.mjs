@@ -1892,3 +1892,118 @@ test('Full 19-item codebase audit fixes (r317): diseaseDay batch compaction, tot
 
   assert.deepEqual(errors, [], `Unexpected errors in r317 test: ${JSON.stringify(errors)}`);
 });
+
+test('Plant photoreal overhaul, 9 UX/mobile upgrades & 22/22 Coupang category links (r318)', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  const doc = win.document;
+
+  // 1. All 10 new species-specific photoreal plant WebPs & 6 regenerated sprites exist on disk
+  const plantFiles = [
+    'pl_crinum_real.webp', 'pl_hornwort_a_real.webp', 'pl_hornwort_b_real.webp', 'pl_rotala_real.webp',
+    'pl_vallisneria_real.webp', 'pl_pogostemon_real.webp', 'pl_pellia_real.webp',
+    'pl_mosaic_real.webp', 'pl_echinodorus_ozelot_real.webp', 'pl_crypto_parva_real.webp',
+    'pl_aponogeton_real.webp', 'pl_potamogeton_real.webp', 'pl_rotala_rotundifolia_real.webp',
+    'pl_javafern_trident_real.webp', 'pl_javafern_narrow_real.webp',
+    'pl_weeping_moss_real.webp', 'pl_christmas_moss_real.webp'
+  ];
+  for (const f of plantFiles) {
+    const fp = path.join(ROOT, 'img/sprite', f);
+    assert.ok(fs.existsSync(fp) && fs.statSync(fp).size > 2000, `Expected valid plant WebP sprite: ${f}`);
+  }
+
+  // 2. S < M < L distinct visual widths even on ceiling-clamped rosettes (pl_sword) and pl_pearlweed
+  SJ.applySetupPreset('planted60', true);
+  const plSword = SJ.PLANTS.find(p => p.id === 'pl_sword');
+  const cmSwordS = SJ.checkItemFit('plant', 'pl_sword', 'S').cm;
+  const cmSwordM = SJ.checkItemFit('plant', 'pl_sword', 'M').cm;
+  const cmSwordL = SJ.checkItemFit('plant', 'pl_sword', 'L').cm;
+  const bS = SJ.plantDrawBox(plSword, { uid: 'swS', id: 'pl_sword', size: 'S' }, cmSwordS.w * 10, cmSwordS.h * 10, cmSwordS, false, null);
+  const bM = SJ.plantDrawBox(plSword, { uid: 'swM', id: 'pl_sword', size: 'M' }, cmSwordM.w * 10, cmSwordM.h * 10, cmSwordM, false, null);
+  const bL = SJ.plantDrawBox(plSword, { uid: 'swL', id: 'pl_sword', size: 'L' }, cmSwordL.w * 10, cmSwordL.h * 10, cmSwordL, false, null);
+  assert.ok(bM.w > bS.w && bL.w > bM.w, `pl_sword S(${bS.w}) < M(${bM.w}) < L(${bL.w}) widths must be strictly increasing`);
+  const plPearl = SJ.PLANTS.find(p => p.id === 'pl_pearlweed');
+  const cmPearlS = SJ.checkItemFit('plant', 'pl_pearlweed', 'S').cm;
+  const cmPearlL = SJ.checkItemFit('plant', 'pl_pearlweed', 'L').cm;
+  const pS = SJ.plantDrawBox(plPearl, { uid: 'pwS', id: 'pl_pearlweed', size: 'S' }, cmPearlS.w * 10, cmPearlS.h * 10, cmPearlS, false, null);
+  const pL = SJ.plantDrawBox(plPearl, { uid: 'pwL', id: 'pl_pearlweed', size: 'L' }, cmPearlL.w * 10, cmPearlL.h * 10, cmPearlL, false, null);
+  assert.ok(pL.w > pS.w * 1.4 && pL.h > pS.h * 1.4, `pl_pearlweed L should scale clearly larger than S`);
+
+  // 3. Home tools grid exposes all 6 cards (#btnHomeSlots, #btnHomePhoto)
+  assert.ok(doc.getElementById('btnHomeSlots') && doc.getElementById('btnHomePhoto'), 'Home tools grid should include Slots and Photo cards');
+
+  // 4. Layout catalog inline S/M/L picker & +3 bulk add + multi-select batch bar
+  SJ.openShop('layout');
+  SJ.state.mainTab = 'layout';
+  SJ.state.layoutCat = 'bg';
+  SJ.renderControlTab();
+  const tabHtml = (doc.getElementById('catalogList') || doc.getElementById('tabContent')).innerHTML;
+  assert.ok(tabHtml.includes('data-layout-pick-size="L"') && tabHtml.includes('data-layout-delta="3"'), 'Layout catalog should offer inline S/M/L and +3 buttons');
+  SJ.goHome();
+  if (SJ.state.plantItems.length >= 2) {
+    SJ.state.selectedUid = SJ.state.plantItems[0].uid;
+    SJ.state._multi = true;
+    SJ.state.groupUids = [SJ.state.plantItems[0].uid, SJ.state.plantItems[1].uid];
+    SJ.renderSelectionBar();
+    const dockHtml = (doc.getElementById('selBar') || doc.getElementById('selDock')).innerHTML;
+    assert.ok(dockHtml.includes('data-sel-msize="L"') && dockHtml.includes('data-sel-act="mdup"') && dockHtml.includes('data-sel-act="mfront"'), 'Multi-select bar should expose batch S/M/L, batch duplicate and layer controls');
+    SJ.state._multi = false; SJ.state.groupUids = []; SJ.state.selectedUid = null;
+  }
+
+  // 5. Care notebook NH3/NO2 sparklines & past-date task kind selector
+  SJ.setCareSlot('default');
+  SJ.careSave({
+    log: [
+      { d: '2026-12-18', k: 'note', nh3: 0.25, no2: 0.1, no3: 15, ph: 6.8, temp: 25, tds: 200, v: 'A' },
+      { d: '2026-12-20', k: 'note', nh3: 0, no2: 0, no3: 10, ph: 6.9, temp: 25, tds: 190, v: 'B' },
+    ],
+    every: {}
+  }, 'default');
+  SJ.renderCare();
+  const careHtml = doc.getElementById('careCard').innerHTML;
+  assert.ok(careHtml.includes('NH₃') && careHtml.includes('NO₂') && careHtml.includes('id="careKind"'), 'Care notebook should render NH3/NO2 sparklines and #careKind past-date task selector');
+
+  // 6. Tools calcTapMix math & dosing preset chips
+  const mix = SJ.calcTapMix(10, 25, 10, 50);
+  assert.equal(mix.ok, true);
+  assert.equal(mix.coldL, 6.25);
+  assert.equal(mix.hotL, 3.75);
+  assert.equal(mix.pctHot, 37.5);
+  assert.equal(SJ.calcTapMix(10, 25, 40, 30).ok, false, 'hot <= cold should return ok:false');
+  SJ.openToolsModal('calc');
+  const calcHtml = doc.getElementById('toolsBody').innerHTML;
+  assert.ok(calcHtml.includes('data-dose-preset="1:40"') && calcHtml.includes('id="tlMixOut"'), 'Tools Calc tab should render dosing presets and tap mix calculator');
+  doc.getElementById('toolsModal').classList.remove('open');
+
+  // 7. Shopping list per-item & per-group estimated price pills + 22/22 Coupang category links
+  assert.equal(SJ.buyIsAffiliate('plant', { ck: 'plant' }), true, 'Category link #21 (plant) must be active');
+  assert.equal(SJ.buyIsAffiliate('supplies', { ck: 'supplies' }), true, 'Category link #22 (supplies) must be active');
+  assert.ok(SJ.buySearchUrl('어항 수초', 'plant', { ck: 'plant' }).startsWith('https://link.coupang.com/a/'), 'plant fallback should resolve to Coupang short link');
+  assert.ok(SJ.buySearchUrl('어항 물갈이제', 'supplies', { ck: 'supplies' }).startsWith('https://link.coupang.com/a/'), 'supplies fallback should resolve to Coupang short link');
+  SJ.openListModal();
+  const listHtml = doc.getElementById('listBody').innerHTML;
+  assert.ok(listHtml.includes('class="buy-grp-price"') && listHtml.includes('class="buy-item-price"'), 'Shopping list should display per-group and per-item estimated prices');
+  doc.getElementById('listModal').classList.remove('open');
+
+  // 8. Multi-tank slots combined household power summary & estimated budget in comparison table
+  SJ.saveToSlot('60cm 수초항');
+  SJ.applySetupPreset('shrimp30', true);
+  SJ.saveToSlot('30큐브 새우항');
+  SJ.openSlotsModal();
+  const slotsHtml = doc.getElementById('slotsBody').innerHTML;
+  assert.ok(slotsHtml.includes('class="slot-power-sum"'), 'Slots modal with 2+ tanks should show combined power summary');
+  const firstSlotId = SJ.slotsLoad().slots[0].id;
+  doc.getElementById('slotsModal').dispatchEvent({ type: 'click', target: { closest: (s) => s === '[data-slot-act]' ? { dataset: { slotAct: 'cmp', slotId: firstSlotId } } : null } });
+  assert.ok(doc.getElementById('slotsBody').innerHTML.includes('초기 예상 예산'), 'Slot comparison table should include estimated initial budget row');
+  doc.getElementById('slotsModal').classList.remove('open');
+
+  // 9. Tameo Field Log sorted optgroup & Identify photo button above the fold
+  SJ.openFindTab('log');
+  const logHtml = doc.getElementById('findBody').innerHTML;
+  assert.ok(logHtml.includes('<optgroup'), 'Tameo Field Log species selector should group species with <optgroup>');
+  SJ.openFindTab('id');
+  const idHtml = doc.getElementById('findBody').innerHTML;
+  assert.ok(idHtml.indexOf('id="findFile"') < idHtml.indexOf('tm-quick-river'), 'Photo upload button should appear above river-system filters');
+  doc.getElementById('findModal').classList.remove('open');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r318 test: ${JSON.stringify(errors)}`);
+});

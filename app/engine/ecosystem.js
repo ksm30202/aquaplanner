@@ -2094,8 +2094,18 @@
     state.shopMode = mode;
     if (tab) state.mainTab = tab;
     else if (mode === 'fish') state.mainTab = 'fish';
-    else { state.mainTab = 'tank'; state.tankGroup = 'cube'; }   // layout always opens on the tank tab, cube type first
+    else {
+      const remembered = state._lastLayoutTab;
+      if (remembered && ['tank', 'gear', 'layout'].includes(remembered)) state.mainTab = remembered;
+      else if (typeof SJ.isTankEmpty === 'function' && !SJ.isTankEmpty()) state.mainTab = 'layout';
+      else { state.mainTab = 'tank'; state.tankGroup = 'cube'; }
+    }
     if (state.mainTab === 'fish' && state.selectedUid) { state.selectedUid = null; SJ.renderSelectionBar(); }   // choosing livestock lets go of a picked stone or plant (its card would cover the list)
+    // On narrow mobile screens, auto-fold the sim bar so the shop catalog has generous visible height
+    if (typeof window !== 'undefined' && window.innerWidth <= 640 && document.body.classList.contains('tools-open')) {
+      document.body.classList.remove('tools-open');
+      window.__syncCompact?.();
+    }
     document.getElementById('homeView').hidden = true;
     document.getElementById('shopView').hidden = false;
     document.body.classList.add('in-shop');   // care buttons (feed, algae…) come back once set-up is done
@@ -2130,10 +2140,10 @@
     pl_hairgrass: [8, 6], pl_cuba: [10, 3], pl_monte: [10, 4], pl_glosso: [10, 4], pl_moss: [8, 5],
     pl_anubias: [8, 7], pl_buce: [6, 6], pl_javafern: [9, 13], pl_crypto: [10, 12], pl_bolbitis: [10, 14],
     pl_rotala: [8, 32], pl_ludwigia: [8, 30], pl_vallisneria: [8, 50], pl_sword: [20, 38], pl_hygrophila: [8, 32], pl_hornwort: [8, 40],
-    pl_frogbit: [10, 8], pl_salvinia: [10, 3], pl_redroot: [10, 6], pl_waterlettuce: [10, 8],
-    pl_dwarf_sag: [10, 8], pl_marsilea: [10, 4], pl_staurogyne: [10, 6], pl_riccia: [10, 3], pl_crypto_parva: [6, 6], pl_pogostemon: [8, 8], pl_christmas_moss: [8, 5], pl_anubias_barteri: [12, 12], pl_javafern_windelov: [9, 12], pl_crypto_green: [10, 12], pl_sagittaria: [8, 18], pl_blyxa: [8, 12], pl_alternanthera: [8, 14], pl_tiger_lotus: [16, 22], pl_echinodorus_ozelot: [16, 24], pl_pearlweed: [8, 16], pl_ludwigia_repens: [8, 30], pl_rotala_rotundifolia: [8, 30], pl_rotala_wallichii: [8, 28], pl_limnophila: [8, 34], pl_cabomba: [8, 36], pl_bacopa: [8, 30], pl_water_wisteria: [12, 30], pl_vallisneria_spiralis: [8, 50], pl_crinum: [10, 60], pl_aponogeton: [18, 40], pl_hydrilla: [8, 40], pl_myriophyllum: [8, 36], pl_duckweed: [10, 3], pl_trapa: [14, 8],
+    pl_frogbit: [10, 8], pl_salvinia: [10, 5.5], pl_redroot: [10, 6], pl_waterlettuce: [10, 8],
+    pl_dwarf_sag: [10, 8], pl_marsilea: [10, 4], pl_staurogyne: [10, 6], pl_riccia: [10, 3], pl_crypto_parva: [6, 6], pl_pogostemon: [8, 8], pl_christmas_moss: [8, 5], pl_anubias_barteri: [12, 12], pl_javafern_windelov: [9, 12], pl_crypto_green: [10, 12], pl_sagittaria: [8, 18], pl_blyxa: [8, 12], pl_alternanthera: [8, 14], pl_tiger_lotus: [16, 22], pl_echinodorus_ozelot: [16, 24], pl_pearlweed: [10, 14], pl_ludwigia_repens: [8, 30], pl_rotala_rotundifolia: [8, 30], pl_rotala_wallichii: [8, 28], pl_limnophila: [8, 34], pl_cabomba: [8, 36], pl_bacopa: [8, 30], pl_water_wisteria: [12, 30], pl_vallisneria_spiralis: [8, 50], pl_crinum: [10, 60], pl_aponogeton: [18, 40], pl_hydrilla: [8, 40], pl_myriophyllum: [8, 36], pl_duckweed: [10, 3], pl_trapa: [14, 8],
     pl_egeria: [8, 40], pl_water_sprite: [14, 30], pl_hydrocotyle_trip: [10, 5], pl_pennywort: [10, 32], pl_heteranthera: [8, 28], pl_ammannia: [10, 34], pl_ludwigia_palustris: [8, 28], pl_hygro_pinnatifida: [9, 10], pl_anubias_petite: [5, 4], pl_pellia: [8, 4], pl_fissidens: [6, 3], pl_flame_moss: [6, 8],
-    pl_javafern_narrow: [9, 16], pl_javafern_trident: [9, 12], pl_buce_red: [6, 5], pl_anubias_coffeefolia: [10, 10], pl_weeping_moss: [8, 6], pl_subwassertang: [8, 5], pl_azolla: [10, 2], pl_water_hyacinth: [18, 22], pl_mosaic: [14, 4], pl_rotala_hra: [8, 30], pl_rotala_macrandra: [8, 28], pl_ludwigia_arcuata: [8, 28], pl_alternanthera_mini: [8, 8], pl_proserpinaca: [8, 16], pl_pogostemon_stellatus: [10, 32], pl_eriocaulon: [6, 6], pl_crypto_balansae: [10, 40], pl_potamogeton: [8, 35], pl_eleocharis_vivipara: [10, 32]
+    pl_javafern_narrow: [9, 16], pl_javafern_trident: [9, 12], pl_buce_red: [6, 5], pl_anubias_coffeefolia: [10, 10], pl_weeping_moss: [8, 6], pl_subwassertang: [8, 5], pl_azolla: [10, 2], pl_water_hyacinth: [14, 14], pl_mosaic: [13, 6], pl_rotala_hra: [8, 30], pl_rotala_macrandra: [8, 28], pl_ludwigia_arcuata: [8, 28], pl_alternanthera_mini: [8, 8], pl_proserpinaca: [8, 16], pl_pogostemon_stellatus: [10, 32], pl_eriocaulon: [6, 6], pl_crypto_balansae: [10, 40], pl_potamogeton: [8, 35], pl_eleocharis_vivipara: [10, 32]
   };
   const SIZE_VARIANTS = [{ id: 'S', f: 0.65 }, { id: 'M', f: 1 }, { id: 'L', f: 1.45 }];
   const sizeFactor = (size) => (SIZE_VARIANTS.find(v => v.id === size) || SIZE_VARIANTS[1]).f;

@@ -1307,12 +1307,21 @@
       if (!state.groupUids.length || !state.groupUids.includes(state.selectedUid)) { state._multi = false; state.groupUids = []; }   // emptied, or something else was picked elsewhere
       else {
         const n = state.groupUids.length;
+        const firstIt = findPlacedItem(state.selectedUid);
+        const sameCnt = firstIt ? [...state.hardscapeItems, ...state.plantItems].filter(x => x.id === firstIt.id).length : 0;
         bar.parentElement?.classList.add('has-sel');
         bar.hidden = false;
         bar.innerHTML = `
           <span class="sel-name sel-multi"><span class="sel-txt"><span class="sel-l1">☑ ${L(`${n}개 선택`, `${n} selected`, `${n}個を選択`)}</span><small class="sel-l2">${L('탭: 추가·빼기 · 끌기: 같이 이동', 'Tap: add / remove · Drag: move together', 'タップ: 追加・解除 · ドラッグ: まとめて移動')}</small></span></span>
           <button type="button" class="sel-btn danger" data-sel-act="mdel" title="${L('선택한 것 모두 삭제', 'Remove all selected', '選択したものをすべて削除')}">🗑</button>
           <button type="button" class="sel-btn sel-done" data-sel-act="mdone">✓ ${L('완료', 'Done', '完了')}</button>
+          <span class="sel-adv">
+            ${sameCnt > 1 ? `<button type="button" class="sel-btn" data-sel-act="msame" title="${L('같은 종류 모두 선택', 'Select all of same kind', '同じ種類をすべて選択')}">✦ ${L(`같은종(${sameCnt})`, `Same(${sameCnt})`, `同種(${sameCnt})`)}</button>` : ''}
+            ${SIZE_VARIANTS.map(v => `<button type="button" class="sel-btn" data-sel-msize="${v.id}" title="${L(`선택 항목 모두 ${v.id} 크기로`, `Resize all to ${v.id}`, `選択項目をすべて${v.id}に`)}">${v.id}</button>`).join('')}
+            <button type="button" class="sel-btn" data-sel-act="mdup" title="${L('선택 그룹 그대로 복제', 'Duplicate selected group', '選択グループを複製')}">+1 ${L('복제', 'Copy', '複製')}</button>
+            <button type="button" class="sel-btn" data-sel-act="mfront" title="${L('모두 맨 앞으로', 'Bring all to front', 'すべて最前面へ')}">⤒ ${L('맨앞', 'Front', '前面')}</button>
+            <button type="button" class="sel-btn" data-sel-act="mback" title="${L('모두 맨 뒤로', 'Send all to back', 'すべて最背面へ')}">⤓ ${L('맨뒤', 'Back', '背面')}</button>
+          </span>
           ${nudgeRowHTML(null)}`;
         return;
       }
@@ -1458,9 +1467,54 @@
     const nb = e.target.closest('[data-sel-nudge]');
     if (nb) { if (e.detail === 0) { const [dx, dy] = nb.dataset.selNudge.split(',').map(Number); nudgeSelected(dx, dy, e.shiftKey); } return; }   // pointer presses are handled on pointerdown (hold repeats)
     if (state._multi) {
+      const msz = e.target.closest('[data-sel-msize]')?.dataset.selMsize;
+      if (msz) {
+        const G = new Set(state.groupUids);
+        historyCheckpoint();
+        [...state.hardscapeItems, ...state.plantItems].forEach(x => { if (G.has(x.uid)) x.size = msz; });
+        SJ.recalcAndRenderAll(true); renderSelectionBar(); historyCheckpoint();
+        showToast(L(`📐 ${G.size}개를 ${msz} 크기로 바꿨어요`, `📐 Resized ${G.size} items to ${msz}`, `📐 ${G.size}個を${msz}サイズに変更しました`), 'ok');
+        return;
+      }
       const mact = e.target.closest('[data-sel-act]')?.dataset.selAct;
       if (mact === 'mdone') { endMultiSelect(); renderSelectionBar(); }
-      else if (mact === 'mdel') {
+      else if (mact === 'msame') {
+        const cur = findPlacedItem(state.selectedUid);
+        if (cur) {
+          const allSame = [...state.hardscapeItems, ...state.plantItems].filter(x => x.id === cur.id).map(x => x.uid);
+          state.groupUids = [...new Set([...state.groupUids, ...allSame])];
+          renderSelectionBar();
+          showToast(L(`✦ 같은 종류 ${allSame.length}개를 모두 선택했어요`, `✦ Selected all ${allSame.length} of this kind`, `✦ 同じ種類${allSame.length}個をすべて選択しました`), 'ok');
+        }
+      } else if (mact === 'mdup') {
+        const G = new Set(state.groupUids);
+        const src = [...state.hardscapeItems, ...state.plantItems].filter(x => G.has(x.uid));
+        if (src.length) {
+          historyCheckpoint();
+          const newUids = [];
+          const dx = src.every(x => x.nx + 0.06 <= 0.96) ? 0.06 : -0.06;
+          src.forEach(x => {
+            const isH = state.hardscapeItems.includes(x);
+            const copy = { ...x, uid: uid(isH ? 'hs' : 'pl'), nx: Math.max(0.03, Math.min(0.97, Number((x.nx + dx).toFixed(4)))) };
+            if (isH) state.hardscapeItems.push(copy);
+            else { state.plantItems.push(copy); state.plantCounts[copy.id] = (state.plantCounts[copy.id] || 0) + 1; }
+            newUids.push(copy.uid);
+          });
+          state.groupUids = newUids;
+          state.selectedUid = newUids[0];
+          SJ.recalcAndRenderAll(true); renderSelectionBar(); historyCheckpoint();
+          showToast(L(`➕ ${newUids.length}개를 그대로 복제했어요`, `➕ Duplicated ${newUids.length} items`, `➕ ${newUids.length}個を複製しました`), 'ok');
+        }
+      } else if (mact === 'mfront' || mact === 'mback') {
+        const G = new Set(state.groupUids);
+        const all = [...state.hardscapeItems, ...state.plantItems];
+        const zs = all.map(x => typeof x.z === 'number' ? x.z : 0);
+        const baseZ = mact === 'mfront' ? Math.max(0, ...zs) + 1 : Math.min(0, ...zs) - 1;
+        historyCheckpoint();
+        all.forEach((x, idx) => { if (G.has(x.uid)) x.z = baseZ + (mact === 'mfront' ? idx * 0.01 : -idx * 0.01); });
+        SJ.recalcAndRenderAll(true); historyCheckpoint();
+        showToast(mact === 'mfront' ? L(`⤒ ${G.size}개를 맨 앞으로 보냈어요`, `⤒ Brought ${G.size} to front`, `⤒ ${G.size}個を最前面へ`) : L(`⤓ ${G.size}개를 맨 뒤로 보냈어요`, `⤓ Sent ${G.size} to back`, `⤓ ${G.size}個を最背面へ`), 'ok');
+      } else if (mact === 'mdel') {
         const G = new Set(state.groupUids), n = G.size;
         historyCheckpoint();
         state.plantItems.filter(x => G.has(x.uid)).forEach(x => { state.plantCounts[x.id] = Math.max(0, (state.plantCounts[x.id] || 0) - 1); });
@@ -1642,7 +1696,32 @@
     return true;
   }
 
+  function triggerSelAction(act, extra) {
+    if (!state.selectedUid) return false;
+    const fakeBtn = { dataset: { ...(extra || {}), ...(act ? { selAct: act } : {}) }, closest: (sel) => (sel === '[data-sel-act]' && act) || (sel === '[data-sel-size]' && extra?.selSize) ? fakeBtn : null };
+    handleSelectionBarClick({ target: fakeBtn });
+    return true;
+  }
+  function flipSelectedItem() {
+    const it = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
+    if (!it || SJ.SIDE_IDS?.has(it.id)) return false;
+    return triggerSelAction('flip');
+  }
+  function rotateSelectedItem(deg) {
+    const it = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
+    if (!it || SJ.SIDE_IDS?.has(it.id)) return false;
+    return triggerSelAction(deg < 0 ? 'rotl' : 'rotr');
+  }
+  function layerSelectedItem(act) {
+    if (!state.selectedUid) return false;
+    return triggerSelAction(act);
+  }
+  function resizeSelectedItem(sz) {
+    if (!state.selectedUid || !['S', 'M', 'L'].includes(sz)) return false;
+    return triggerSelAction(null, { selSize: sz });
+  }
+
   Object.assign(SJ, {
-    loadPhotoFile, openPhotoGuide, renderPhotoBar, drawPhotoBackground, handlePhotoAction, drawProposalOverlay, bindCropEvents, renderProposalSheet, renderSelectionBar, placeSelDock, nudgeSelected, endMultiSelect, handleSelectionBarClick, duplicateSelectedItem, deleteSelectedItem
+    loadPhotoFile, openPhotoGuide, renderPhotoBar, drawPhotoBackground, handlePhotoAction, drawProposalOverlay, bindCropEvents, renderProposalSheet, renderSelectionBar, placeSelDock, nudgeSelected, endMultiSelect, handleSelectionBarClick, duplicateSelectedItem, deleteSelectedItem, flipSelectedItem, rotateSelectedItem, layerSelectedItem, resizeSelectedItem
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

@@ -86,6 +86,12 @@
     const hf = document.getElementById('txtHomeFind'), hfg = document.getElementById('txtHomeFindGo');
     if (hf) hf.textContent = L('탐어 · 도감 · 보호종', 'Native Fish · Field Log', '採集・図鑑・保護種');
     if (hfg) hfg.textContent = L('종 동정 · 출조 일지 · 64종 도감', 'ID · 64-species dex · protected guide', '種同定・採集日誌・保護種ガイド');
+    const hsl = document.getElementById('txtHomeSlots'), hslg = document.getElementById('txtHomeSlotsGo');
+    if (hsl) hsl.textContent = L('내 어항 슬롯', 'My Tank Slots', 'マイ水槽スロット');
+    if (hslg) hslg.textContent = L('어항 6개 저장 · 전기세 비교', 'Save 6 tanks · compare power', '6個保存・電気代比較');
+    const hph = document.getElementById('txtHomePhoto'), hphg = document.getElementById('txtHomePhotoGo');
+    if (hph) hph.textContent = L('사진으로 레이아웃', 'Photo → Layout', '写真からレイアウト');
+    if (hphg) hphg.textContent = L('내 어항 사진 따라 배치', 'Trace from your tank photo', '水槽写真からなぞり配置');
     const hsh = document.getElementById('txtHomeShare'), hshg = document.getElementById('txtHomeShareGo');
     if (hsh) hsh.textContent = L('공유 · 스펙카드', 'Share & Card', '共有・カード');
     if (hshg) hshg.textContent = L('링크 복사 · 카드 이미지', 'Link & spec card PNG', 'リンク・画像保存');
@@ -1033,6 +1039,7 @@
           : `📏 ↕${fit.cm.h}cm · ${loc(item.lightNeed)} · CO₂ ${loc(item.co2Need)}`;
         const issue = fit.reasons.find(r => r.level === fit.level) || fit.reasons.find(r => r.level === 'info');
         const fav = favLayoutSet.has(item.id);
+        const canBulk3 = item.kind === 'plant' && (item.zone === 'bg' || item.zone === 'fg');
         return `
           <div class="catalog-item ${count > 0 ? 'has-count' : ''} ${fit.level === 'bad' ? 'compat-bad' : ''} ${isSel ? 'is-selected' : ''}" data-detail-kind="${item.kind}" data-detail-id="${item.id}" tabindex="0">
             <div class="item-left">
@@ -1040,6 +1047,7 @@
               <div class="item-info">
                 <div class="item-name"><button type="button" class="fav-btn ${fav ? 'on' : ''}" data-fav-group="layout" data-fav-id="${item.id}" aria-pressed="${fav}" title="${L('즐겨찾기(찜)', 'Favorite', 'お気に入り')}">${fav ? '★' : '☆'}</button>${fit.level === 'ok' ? '' : `<span class="compat-badge ${fit.level}">${FIT_LABEL[fit.level](item.kind)}</span>`}${loc(item.name)}</div>
                 <div class="item-spec">${specText}</div>
+                <div class="cat-sz-row">${['S', 'M', 'L'].map(sz => `<button type="button" class="cat-sz-btn ${pick === sz ? 'on' : ''}" data-layout-pick-size="${sz}" data-layout-id="${item.id}" aria-pressed="${pick === sz}">${sz}</button>`).join('')}${canBulk3 ? `<button type="button" class="cat-sz-btn bulk" data-layout-delta="3" data-layout-kind="${item.kind}" data-layout-id="${item.id}" title="${L('선택 크기로 3포기 한 번에 배치', 'Place 3 clumps at once', '3株まとめて配置')}">+3</button>` : ''}</div>
                 ${issue ? `<div class="item-compat ${issue.level}">${issue.text}</div>` : ''}
               </div>
             </div>
@@ -1578,6 +1586,16 @@
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && (state.selectedUid || state.selectedFishId) && typeof SJ.deleteSelectedItem === 'function') {
         e.preventDefault();
         SJ.deleteSelectedItem();
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && state.selectedUid && !state._multi) {
+        if (k === 'f') { e.preventDefault(); SJ.flipSelectedItem?.(); }
+        else if (k === 'q') { e.preventDefault(); SJ.rotateSelectedItem?.(-15); }
+        else if (k === 'e') { e.preventDefault(); SJ.rotateSelectedItem?.(15); }
+        else if (e.key === '[') { e.preventDefault(); SJ.layerSelectedItem?.('zbwd'); }
+        else if (e.key === ']') { e.preventDefault(); SJ.layerSelectedItem?.('zfwd'); }
+        else if (e.key === '1') { e.preventDefault(); SJ.resizeSelectedItem?.('S'); }
+        else if (e.key === '2') { e.preventDefault(); SJ.resizeSelectedItem?.('M'); }
+        else if (e.key === '3') { e.preventDefault(); SJ.resizeSelectedItem?.('L'); }
+        else if (e.key === '?') { e.preventDefault(); toggleKeysHint(); }
       } else if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         toggleKeysHint();
@@ -1595,6 +1613,9 @@
       const rows = [
         ['Ctrl+Z / Ctrl+Y', L('실행 취소 / 다시 실행', 'Undo / Redo', '元に戻す / やり直し')],
         ['Ctrl+D', L('선택한 수초·유목 복제', 'Duplicate selected item', '選択アイテムを複製')],
+        ['1 / 2 / 3', L('선택 크기 S / M / L 변경', 'Resize selected S / M / L', '選択サイズ S / M / L')],
+        ['F · Q / E', L('좌우 반전 · ±15° 회전', 'Mirror · Rotate ±15°', '左右反転 · ±15°回転')],
+        ['[ / ]', L('앞/뒤 레이어 순서 이동', 'Move layer back / forward', '前後レイヤー順序移動')],
         ['Delete / Backspace', L('선택한 개체 삭제', 'Remove selected item', '選択アイテムを削除')],
         ['← ↑ ↓ → (Shift)', L('1cm (5cm) 미세 이동', 'Nudge 1cm (5cm)', '1cm（5cm）微移動')],
         ['Esc', L('열린 팝업·모달 닫기', 'Close open popup', 'ポップアップを閉じる')],
@@ -1773,9 +1794,11 @@
       const b = e.target.closest('[data-shop-tab]');
       if (!b) return;
       state.mainTab = b.dataset.shopTab;
+      if (['tank', 'gear', 'layout'].includes(state.mainTab)) state._lastLayoutTab = state.mainTab;
       if (state.mainTab === 'fish' && state.selectedUid) { state.selectedUid = null; renderSelectionBar(); }
       renderControlTab();
     });
+    document.getElementById('btnHomePhoto')?.addEventListener('click', () => document.getElementById('btnPhoto')?.click());
 
     // Tank detail modal (📐 button on the tank)
     document.getElementById('btnTankInfo').addEventListener('click', () => {
@@ -1918,6 +1941,14 @@
       const fishCatBtn = e.target.closest('[data-fish-cat]');
       if (fishCatBtn) { state.fishCat = fishCatBtn.dataset.fishCat; renderControlTab(); return; }
 
+      const pickSzBtn = e.target.closest('[data-layout-pick-size]');
+      if (pickSzBtn) {
+        e.stopPropagation();
+        state.pickSize[pickSzBtn.dataset.layoutId] = pickSzBtn.dataset.layoutPickSize;
+        renderCatalogList();
+        return;
+      }
+
       const layoutDeltaBtn = e.target.closest('[data-layout-delta]');
       if (layoutDeltaBtn) {
         e.stopPropagation();
@@ -1927,8 +1958,12 @@
         const beforeN = state.hardscapeItems.length + state.plantItems.length;
 
         if (kind === 'hardscape') {
-          if (delta > 0) { state.hardscapeItems.push({ uid: nextUid('hs'), id, size: state.pickSize[id] || 'M', nx: findFreeNx('hardscape', id, state.pickSize[id] || 'M'), ny: FLOAT_IDS.has(id) ? 0.15 : 0.85 }); state.selectedUid = state.hardscapeItems[state.hardscapeItems.length - 1].uid; }
-          else {
+          if (delta > 0) {
+            for (let k = 0; k < delta; k++) {
+              state.hardscapeItems.push({ uid: nextUid('hs'), id, size: state.pickSize[id] || 'M', nx: findFreeNx('hardscape', id, state.pickSize[id] || 'M'), ny: FLOAT_IDS.has(id) ? 0.15 : 0.85 });
+            }
+            state.selectedUid = state.hardscapeItems[state.hardscapeItems.length - 1].uid;
+          } else {
             const idx = state.hardscapeItems.findLastIndex(x => x.id === id);
             if (idx >= 0) state.hardscapeItems.splice(idx, 1);
           }
@@ -1938,7 +1973,10 @@
           state.plantCounts[id] = next;
           if (delta > 0) {
             const def = PLANTS.find(p => p.id === id);
-            state.plantItems.push({ uid: nextUid('pl'), id, size: state.pickSize[id] || 'M', nx: findFreeNx('plant', id, state.pickSize[id] || 'M'), ny: def?.zone === 'fl' ? 0.12 : 0.88 }); state.selectedUid = state.plantItems[state.plantItems.length - 1].uid;
+            for (let k = 0; k < delta; k++) {
+              state.plantItems.push({ uid: nextUid('pl'), id, size: state.pickSize[id] || 'M', nx: findFreeNx('plant', id, state.pickSize[id] || 'M'), ny: def?.zone === 'fl' ? 0.12 : 0.88 });
+            }
+            state.selectedUid = state.plantItems[state.plantItems.length - 1].uid;
           } else if (delta < 0 && cur > 0) {
             const idx = state.plantItems.findLastIndex(x => x.id === id);
             if (idx >= 0) state.plantItems.splice(idx, 1);
@@ -2878,7 +2916,7 @@
     const syncCompact = () => {
       const h = document.body.classList.contains('hdr-open'), o = document.body.classList.contains('tools-open');
       const bh = document.getElementById('btnHdrMenu'), bt = document.getElementById('btnMoreTools');
-      bh.textContent = h ? '✕' : '☰'; bh.setAttribute('aria-expanded', h); bh.title = FIRST_LOOK ? L('백업 · 초기화', 'Backup · Reset', 'バックアップ・リセット') : L('저장 · 불러오기 · 백업 · 초기화', 'Save · Load · Backup · Reset', '保存・読み込み・バックアップ・リセット'); bh.setAttribute('aria-label', bh.title);
+      bh.textContent = h ? '✕' : '☰'; bh.setAttribute('aria-expanded', h); bh.title = FIRST_LOOK ? L('내 어항 · 공유 · 백업 · 초기화', 'My Tanks · Share · Backup · Reset', 'マイ水槽・共有・バックアップ・リセット') : L('내 어항 · 저장 · 백업 · 초기화', 'My Tanks · Save · Backup · Reset', 'マイ水槽・保存・バックアップ・リセット'); bh.setAttribute('aria-label', bh.title);
       bt.innerHTML = `🧪 <span class="mt-txt">${L('시뮬레이션', 'Simulate', 'シミュ')} </span>${o ? '▴' : '▾'}`; bt.setAttribute('aria-label', L('시뮬레이션', 'Simulate', 'シミュレーション')); bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
     };
     window.__syncCompact = syncCompact;

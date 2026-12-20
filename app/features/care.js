@@ -84,6 +84,8 @@
     }
     return {
       ph: { lo: phLo, hi: phHi, txt: `${phLo}~${phHi}` },
+      nh3: { lo: 0, hi: 0.05, txt: '≤0.05ppm' },
+      no2: { lo: 0, hi: 0.05, txt: '≤0.05ppm' },
       no3: { lo: 0, hi: 20, txt: '≤20ppm' },
       tds: { lo: 80, hi: 300, txt: '80~300' },
       temp: { lo: tLo, hi: tHi, txt: `${tLo}~${tHi}°C` }
@@ -93,6 +95,8 @@
     const tg = careMetricTargets();
     const metrics = [
       { key: 'ph', label: 'pH', unit: '', color: '#38bdf8', ref: tg.ph },
+      { key: 'nh3', label: 'NH₃', unit: 'ppm', color: '#f87171', ref: tg.nh3 },
+      { key: 'no2', label: 'NO₂', unit: 'ppm', color: '#fb923c', ref: tg.no2 },
       { key: 'no3', label: 'NO₃', unit: 'ppm', color: '#f59e0b', ref: tg.no3 },
       { key: 'tds', label: 'TDS', unit: 'ppm', color: '#a78bfa', ref: tg.tds },
       { key: 'temp', label: L('수온', 'Temp', '水温'), unit: '°C', color: '#34d399', ref: tg.temp }
@@ -237,7 +241,7 @@
             <input id="careNh3" type="number" step="0.05" min="0" max="10" placeholder="NH₃ ppm" aria-label="NH3">
             <input id="careNo2" type="number" step="0.05" min="0" max="10" placeholder="NO₂ ppm" aria-label="NO2">
           </div>
-          <div class="care-add" style="margin-top:6px;"><input id="careDate" type="date" value="${careToday()}" max="${careToday()}" aria-label="${L('기록 날짜', 'Log date', '記録日')}"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (예: 환수 30%, 모스 트리밍)', 'Note (e.g. 30% WC, moss trim)', 'メモ（例: 30%換水・トリミング）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${L('기록', 'Add', '記録')}</button></div>
+          <div class="care-add" style="margin-top:6px;"><select id="careKind" aria-label="${L('기록 종류', 'Entry type', '記録の種類')}"><option value="note">📝 ${L('수질·메모', 'Test / Note', '水質・メモ')}</option><option value="wc">💧 ${L('환수', 'Water change', '水換え')}</option><option value="filter">🧰 ${L('여과기 청소', 'Filter clean', 'ろ過掃除')}</option><option value="fert">🧪 ${L('액비', 'Fert', '液肥')}</option><option value="trim">✂️ ${L('트리밍', 'Trim', 'トリミング')}</option></select><input id="careDate" type="date" value="${careToday()}" max="${careToday()}" aria-label="${L('기록 날짜', 'Log date', '記録日')}"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (선택 · 예: 환수 30%, 모스 트리밍)', 'Note (optional · e.g. 30% WC)', 'メモ（任意・例: 30%換水）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${L('기록', 'Add', '記録')}</button></div>
         </form>
         ${c.log.length ? `<div class="care-log">${shown.map((e) => `<div><time>${esc(e.d.slice(5).replace('-', '/'))}</time><span>${fmtEntry(e)}</span><button type="button" data-care-del="${c.log.indexOf(e)}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>`).join('')}</div>` : ''}
         ${c.log.length > 6 && el.dataset.all !== '1' ? `<button type="button" class="care-btn" data-care-all="1" style="justify-self:start">${L(`기록 ${c.log.length}개 모두 보기`, `Show all ${c.log.length} entries`, `記録${c.log.length}件をすべて表示`)}</button>` : ''}
@@ -311,9 +315,11 @@
       const ph = num('carePh', 4, 10), no3 = num('careNo3', 0, 200), tds = num('careTds', 0, 2000), temp = num('careTemp', 5, 40), nh3 = num('careNh3', 0, 10, 2), no2 = num('careNo2', 0, 10, 2);
       const rawDate = (document.getElementById('careDate')?.value || '').trim();
       const dStr = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : careToday();
+      const rawKind = (document.getElementById('careKind')?.value || 'note').trim();
+      const kind = ['note', 'wc', 'filter', 'fert', 'trim'].includes(rawKind) ? rawKind : 'note';
       const v = (document.getElementById('careNote')?.value || '').trim().replace(/[<>]/g, '').slice(0, 80);
-      if (!v && ph === undefined && no3 === undefined && tds === undefined && temp === undefined && nh3 === undefined && no2 === undefined) return;
-      const entry = { d: dStr, k: 'note' };
+      if (kind === 'note' && !v && ph === undefined && no3 === undefined && tds === undefined && temp === undefined && nh3 === undefined && no2 === undefined) return;
+      const entry = { d: dStr, k: kind };
       if (v) entry.v = v;
       if (ph !== undefined) entry.ph = ph;
       if (no3 !== undefined) entry.no3 = no3;
@@ -322,8 +328,8 @@
       if (nh3 !== undefined) entry.nh3 = nh3;
       if (no2 !== undefined) entry.no2 = no2;
       add(entry);
-      window.sjTrack?.('care_log', { kind: 'note' });
-      showToast(L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました'), 'ok');
+      window.sjTrack?.('care_log', { kind });
+      showToast(kind === 'note' ? L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました') : L(`✅ ${dStr.slice(5).replace('-', '/')} 관리 기록을 저장했어요`, `✅ Logged for ${dStr}`, `✅ ${dStr.slice(5).replace('-', '/')}の記録を保存しました`), 'ok');
     });
     renderCare();
   }

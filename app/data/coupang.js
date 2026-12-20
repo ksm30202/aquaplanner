@@ -6,7 +6,30 @@
 
   const COUPANG_LINKS = {
     note: "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
-    cat: {},
+    cat: {
+      "tank": "https://link.coupang.com/a/jC4leuPDfE",
+      "substrate": "https://link.coupang.com/a/jC4CADWmOq",
+      "filter_canister": "https://link.coupang.com/a/jC4TyAvCwe",
+      "filter_hob": "https://link.coupang.com/a/jC5av5CWg8",
+      "filter_internal": "https://link.coupang.com/a/jC5rasmf7I",
+      "filter_overhead": "https://link.coupang.com/a/jC5HRccW04",
+      "filter_sponge": "https://link.coupang.com/a/jC5YDIy1bU",
+      "filter_sump": "https://link.coupang.com/a/jC6fTz8f0e",
+      "heater": "https://link.coupang.com/a/jC6wtAnc4s",
+      "chiller": "https://link.coupang.com/a/jC6OAieqFE",
+      "light": "https://link.coupang.com/a/jC668uEexo",
+      "co2": "https://link.coupang.com/a/jC7nZhG5UO",
+      "air": "https://link.coupang.com/a/jC7EO56HOm",
+      "bask": "https://link.coupang.com/a/jC7VRr1FMi",
+      "wave": "https://link.coupang.com/a/jC8dZLUTDg",
+      "hs_wood": "https://link.coupang.com/a/jC8zkB3pKu",
+      "hs_stone": "https://link.coupang.com/a/jC8QT8LOdU",
+      "hs_bio": "https://link.coupang.com/a/jC89dUxspp",
+      "hs_decor": "https://link.coupang.com/a/jC9qpZMYV2",
+      "hs_turtle": "https://link.coupang.com/a/jC9LZNK3AO",
+      "plant": "https://link.coupang.com/a/jC94nkqJAO",
+      "supplies": "https://link.coupang.com/a/jDaostux5g"
+    },
     item: {
       "cube20": "https://link.coupang.com/a/jCqvDWdgjY",
       "cube20h": "https://link.coupang.com/a/jCqvPmkBy0",

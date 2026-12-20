@@ -444,47 +444,71 @@
     return true;
   }
   const buyRowKey = (gk, r) => `${gk}:${r.rowKey || r.id || r.name}`;
+  function buyRowBudgetKrw(gk, r, dims) {
+    const qtyNum = () => { const m = String(r.qty || '').match(/×(\d+)/); return m ? Number(m[1]) : 1; };
+    if (gk === 'tank') {
+      if (dims.w <= 35) return [22000, 42000];
+      if (dims.w <= 50) return [38000, 70000];
+      if (dims.w <= 70) return [60000, 120000];
+      if (dims.w <= 100) return [140000, 260000];
+      return [260000, 480000];
+    }
+    if (gk === 'substrate') {
+      const l = r.needL || Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
+      return [Math.max(8000, Math.round(l * 2500)), Math.max(15000, Math.round(l * 4500))];
+    }
+    if (gk === 'gear') {
+      const ck = r.ck || '';
+      if (ck.startsWith('filter_canister') || ck.startsWith('filter_sump')) return [70000, 160000];
+      if (ck.startsWith('filter_')) return [10000, 32000];
+      if (ck === 'light') return [20000, 75000];
+      if (ck === 'co2') return r.id === 'co2_diy' ? [18000, 35000] : [95000, 185000];
+      if (ck === 'heater') return [15000, 35000];
+      if (ck === 'chiller') {
+        if (r.id === 'chiller_comp') return [320000, 550000];
+        if (r.id === 'chiller_mini' || r.id === 'chiller_18') return [70000, 140000];
+        if (r.id === 'fan_cross') return [25000, 55000];
+        return [15000, 32000];
+      }
+      if (ck === 'bask') return [25000, 55000];
+      return [12000, 28000];
+    }
+    if (gk === 'hardscape') { const n = qtyNum(); return [n * 6000, n * 15000]; }
+    if (gk === 'plant') { const n = qtyNum(); return [n * 3500, n * 7000]; }
+    if (gk === 'supplies') return [6000, 14000];
+    return [0, 0];
+  }
+  function formatBudgetCompact(lo, hi) {
+    if (hi <= 0) return '';
+    if (state.lang === 'en') {
+      const a = Math.max(3, Math.round(lo / 1350)), b = Math.max(a + 2, Math.round(hi / 1350));
+      return `~$${a}–${b}`;
+    }
+    if (state.lang === 'ja') {
+      const a = Math.max(500, Math.round(lo * 0.11 / 500) * 500), b = Math.max(a + 500, Math.round(hi * 0.11 / 500) * 500);
+      return b >= 10000 ? `約${(a / 10000).toFixed(1)}〜${(b / 10000).toFixed(1)}万` : `約${a.toLocaleString()}〜${b.toLocaleString()}円`;
+    }
+    if (hi >= 10000) {
+      const a = Math.round(lo / 1000) / 10, b = Math.round(hi / 1000) / 10;
+      const fmtMan = (v) => (v % 1 === 0 ? String(v) : v.toFixed(1));
+      return `~${fmtMan(Math.max(0.5, a))}~${fmtMan(Math.max(a + 0.5, b))}만`;
+    }
+    return `~${Math.round(lo / 1000)}~${Math.round(hi / 1000)}천`;
+  }
   // Rough indicative setup budget (KRW base, converted cleanly for EN/JA), excluding items checked as owned
   function buyBudgetRange(G, owned = new Set()) {
     const dims = getTankDims();
     let krwLo = 0, krwHi = 0;
-    const add = (lo, hi) => { krwLo += lo; krwHi += hi; };
-    const qtyNum = (r) => { const m = String(r.qty || '').match(/×(\d+)/); return m ? Number(m[1]) : 1; };
+    const byGroup = {};
     for (const g of G) {
+      let gLo = 0, gHi = 0;
       for (const r of g.rows) {
         if (owned.has(buyRowKey(g.k, r))) continue;
-        if (g.k === 'tank') {
-          if (dims.w <= 35) add(22000, 42000);
-          else if (dims.w <= 50) add(38000, 70000);
-          else if (dims.w <= 70) add(60000, 120000);
-          else if (dims.w <= 100) add(140000, 260000);
-          else add(260000, 480000);
-        } else if (g.k === 'substrate') {
-          const l = r.needL || Math.max(1, Math.round(dims.w * dims.d * state.substrateDepthCm / 1000));
-          add(Math.max(8000, Math.round(l * 2500)), Math.max(15000, Math.round(l * 4500)));
-        } else if (g.k === 'gear') {
-          const ck = r.ck || '';
-          if (ck.startsWith('filter_canister') || ck.startsWith('filter_sump')) add(70000, 160000);
-          else if (ck.startsWith('filter_')) add(10000, 32000);
-          else if (ck === 'light') add(20000, 75000);
-          else if (ck === 'co2') add(r.id === 'co2_diy' ? 18000 : 95000, r.id === 'co2_diy' ? 35000 : 185000);
-          else if (ck === 'heater') add(15000, 35000);
-          else if (ck === 'chiller') {
-            if (r.id === 'chiller_comp') add(320000, 550000);
-            else if (r.id === 'chiller_mini' || r.id === 'chiller_18') add(70000, 140000);
-            else if (r.id === 'fan_cross') add(25000, 55000);
-            else add(15000, 32000);
-          }
-          else if (ck === 'bask') add(25000, 55000);
-          else add(12000, 28000);
-        } else if (g.k === 'hardscape') {
-          const n = qtyNum(r); add(n * 6000, n * 15000);
-        } else if (g.k === 'plant') {
-          const n = qtyNum(r); add(n * 3500, n * 7000);
-        } else if (g.k === 'supplies') {
-          add(6000, 14000);
-        }
+        const [lo, hi] = buyRowBudgetKrw(g.k, r, dims);
+        gLo += lo; gHi += hi;
       }
+      krwLo += gLo; krwHi += gHi;
+      byGroup[g.k] = { krwLo: gLo, krwHi: gHi, text: formatBudgetCompact(gLo, gHi) };
     }
     const fmt = (lo, hi) => {
       if (hi <= 0) return L('0원 (모두 보유)', '$0 (all owned)', '0円（すべて所持）');
@@ -499,7 +523,48 @@
       const a = Math.max(1, Math.round(lo / 10000)), b = Math.max(a + 1, Math.round(hi / 10000));
       return `약 ${a}~${b}만 원`;
     };
-    return { krwLo, krwHi, text: fmt(krwLo, krwHi) };
+    return { krwLo, krwHi, text: fmt(krwLo, krwHi), byGroup };
+  }
+  function estimateSetupBudget(data) {
+    if (!data) return '';
+    const preset = (SJ.TANK_PRESETS || []).find(t => t.id === data.tankPresetId);
+    const dims = (preset && preset.id !== 'custom')
+      ? { w: preset.w, d: preset.d, h: preset.h }
+      : { w: Number(data.customW) || 60, d: Number(data.customD) || 30, h: Number(data.customH) || 36 };
+    let lo = 0, hi = 0;
+    const add = ([a, b]) => { lo += a; hi += b; };
+    add(buyRowBudgetKrw('tank', {}, dims));
+    if (data.substrateId && data.substrateId !== 'bare') {
+      const needL = Math.max(1, Math.round(dims.w * dims.d * (Number(data.substrateDepthCm) || 4) / 1000));
+      add(buyRowBudgetKrw('substrate', { needL }, dims));
+    }
+    (data.selectedFilterIds || []).forEach(fid => {
+      const f = (SJ.FILTERS || []).find(x => x.id === fid);
+      const ck = f?.type ? `filter_${f.type}` : 'filter_hob';
+      add(buyRowBudgetKrw('gear', { id: fid, ck }, dims));
+    });
+    if (data.lightId && data.lightId !== 'off') add(buyRowBudgetKrw('gear', { id: data.lightId, ck: 'light' }, dims));
+    if (data.heaterId && data.heaterId !== 'none') add(buyRowBudgetKrw('gear', { id: data.heaterId, ck: 'heater' }, dims));
+    if (data.coolerId && data.coolerId !== 'none') add(buyRowBudgetKrw('gear', { id: data.coolerId, ck: 'chiller' }, dims));
+    if (data.co2Mode && data.co2Mode !== 'none') add(buyRowBudgetKrw('gear', { id: data.co2Mode === 'diy' ? 'co2_diy' : 'co2_press', ck: 'co2' }, dims));
+    if (data.airPumpId && data.airPumpId !== 'none') add(buyRowBudgetKrw('gear', { id: data.airPumpId, ck: 'air' }, dims));
+    if (data.wavePumpId && data.wavePumpId !== 'none') add(buyRowBudgetKrw('gear', { id: data.wavePumpId, ck: 'wave' }, dims));
+    if (data.baskLampId && data.baskLampId !== 'none') add(buyRowBudgetKrw('gear', { id: data.baskLampId, ck: 'bask' }, dims));
+    const hsN = (data.hardscapeItems || []).length;
+    if (hsN) add(buyRowBudgetKrw('hardscape', { qty: `×${hsN}` }, dims));
+    const plN = (data.plantItems || []).length;
+    if (plN) add(buyRowBudgetKrw('plant', { qty: `×${plN}` }, dims));
+    add([12000, 28000]); // core supplies (dechlorinator + thermometer)
+    if (state.lang === 'en') {
+      const a = Math.max(10, Math.round(lo / 1350 / 5) * 5), b = Math.max(a + 10, Math.round(hi / 1350 / 5) * 5);
+      return `~$${a.toLocaleString()}–$${b.toLocaleString()}`;
+    }
+    if (state.lang === 'ja') {
+      const a = Math.max(1000, Math.round(lo * 0.11 / 1000) * 1000), b = Math.max(a + 1000, Math.round(hi * 0.11 / 1000) * 1000);
+      return `約${(a / 10000).toFixed(1)}〜${(b / 10000).toFixed(1)}万円`;
+    }
+    const a = Math.max(1, Math.round(lo / 10000)), b = Math.max(a + 1, Math.round(hi / 10000));
+    return `약 ${a}~${b}만 원`;
   }
   let _hideOwned = false;
   function renderListModalBody() {
@@ -515,17 +580,23 @@
       ? G.map(g => ({ ...g, rows: g.rows.filter(r => !owned.has(buyRowKey(g.k, r))) })).filter(g => g.rows.length)
       : G;
     document.getElementById('txtListTitle').textContent = L('🛒 이 수조 준비물 목록', '🛒 What this tank needs', '🛒 この水槽に必要なもの');
+    const dims = getTankDims();
     document.getElementById('listBody').innerHTML = `<div class="buy-prog">
         <span>${checked ? L(`✅ 보유 체크 ${checked}/${total} · 남은 준비물 <b>${left}개</b>`, `✅ Owned ${checked}/${total} · <b>${left}</b> left to buy`, `✅ 所持チェック ${checked}/${total} · 残り <b>${left}点</b>`) : L(`총 ${total}개 · 이미 가진 품목을 체크해 보세요`, `${total} items · Check off items you already own`, `全${total}点 · すでにお持ちの品をチェックできます`)}</span>
         ${checked ? `<span style="display:inline-flex;gap:6px;align-items:center;"><button type="button" class="buy-clear${_hideOwned ? ' on' : ''}" data-list-act="toggle-hide-owned" aria-pressed="${_hideOwned ? 'true' : 'false'}">${_hideOwned ? L('👁️ 모두 보기', '👁️ Show all', '👁️ すべて表示') : L('🙈 보유 숨김', '🙈 Hide owned', '🙈 所持を隠す')}</button><button type="button" class="buy-clear" data-list-act="clear-owned">${L('체크 해제', 'Uncheck all', 'チェック解除')}</button></span>` : ''}
       </div>
       <div class="buy-budget"><span>💰 ${checked ? L('남은 예상 예산', 'Est. remaining budget', '残りの推定予算') : L('초기 예상 예산 (참고)', 'Est. setup budget (rough)', '初期予算の目安（参考）')}</span><b>${esc(budget.text)}</b><small>${L('생물 제외 · 브랜드별 차이 큼', 'Excl. livestock · varies by brand', '生体別・ブランドにより変動')}</small></div>
-      <div class="buy-list">${visibleGroups.length ? visibleGroups.map(g => `<h4>${g.title}</h4>${g.rows.map(r => {
+      <div class="buy-list">${visibleGroups.length ? visibleGroups.map(g => {
+      const grpSub = budget.byGroup?.[g.k]?.text || '';
+      return `<h4><span>${g.title}</span>${grpSub ? `<span class="buy-grp-price">${esc(grpSub)}</span>` : ''}</h4>${g.rows.map(r => {
       const aff = buyIsAffiliate(g.k, r);
       const key = buyRowKey(g.k, r);
       const isOwned = owned.has(key);
-      return `<div class="buy-row${isOwned ? ' owned' : ''}"><label class="buy-chk-lbl"><input type="checkbox" class="buy-chk" data-buy-chk="${esc(key)}" ${isOwned ? 'checked' : ''}><span class="nm">${esc(r.name)}</span></label><span class="qty">${esc(r.qty)}</span><a href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a></div>`;
-    }).join('')}`).join('') : `<div class="slot-empty">🎉 ${L('모든 준비물을 보유 체크했어요!', 'All items are checked off as owned!', 'すべての準備品が所持済みです！')}</div>`}</div>
+      const [pLo, pHi] = buyRowBudgetKrw(g.k, r, dims);
+      const pTxt = formatBudgetCompact(pLo, pHi);
+      return `<div class="buy-row${isOwned ? ' owned' : ''}"><label class="buy-chk-lbl"><input type="checkbox" class="buy-chk" data-buy-chk="${esc(key)}" ${isOwned ? 'checked' : ''}><span class="nm">${esc(r.name)}</span></label><span class="qty">${esc(r.qty)}</span>${pTxt ? `<span class="buy-item-price">${esc(pTxt)}</span>` : ''}<a href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a></div>`;
+    }).join('')}`;
+    }).join('') : `<div class="slot-empty">🎉 ${L('모든 준비물을 보유 체크했어요!', 'All items are checked off as owned!', 'すべての準備品が所持済みです！')}</div>`}</div>
       <p class="share-note">${L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>${hasAff && buyDisclosure() ? `<p class="share-note buy-aff">${esc(buyDisclosure())}</p>` : ''}`;
     document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
       <button type="button" class="btn btn-sm" data-slots-open="1">🐠 ${L('슬롯 저장', 'Save slot', 'スロット保存')}</button>
@@ -645,6 +716,6 @@
     buildSharePayload, applySharePayload, encodeShare, decodeShare, buildShareImage,
     openShareModal, openImportModal, handleGoLinkOnLoad, handleFishLinkOnLoad, handleSharedLinkOnLoad,
     buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure,
-    buyOwnedLoad, buyOwnedSave, buyOwnedExportAll, buyOwnedImportAll, buyBudgetRange, openListModal, bindList, bindShare, AFFILIATE
+    buyOwnedLoad, buyOwnedSave, buyOwnedExportAll, buyOwnedImportAll, buyRowBudgetKrw, buyBudgetRange, estimateSetupBudget, openListModal, bindList, bindShare, AFFILIATE
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

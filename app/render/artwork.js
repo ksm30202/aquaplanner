@@ -640,8 +640,8 @@
   const REAL_MOSS = { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' };   // tied: ragged lower edge, for moss on wood
   const REAL_JAVAFERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_real.webp'], hScale: 0.94, sway: 0.028, sink: 0.06, upright: 0.78, rootTrim: { ySide: 0.86, yMid: 0.80, fade: 0.08 } };
   const REAL_ANUBIAS = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_anubias_real.webp'], hScale: 0.92, sway: 0.016, sink: 0.05, upright: 0.82, rootTrim: { ySide: 0.76, yMid: 0.65, fade: 0.09 } };
-  const REAL_VALLIS = { kind: 'stem', stems: 1, maxStemW: 1.24, urls: ['img/sprite/pl_vallisneria_real.webp'], sink: 0.08 };
-  const REAL_ROTALA = { kind: 'stem', stems: 3, maxStemW: 0.72, urls: ['img/sprite/pl_rotala_real.webp'], sink: 0.02 };
+  const REAL_VALLIS = { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_vallisneria_real.webp'], sink: 0.09 };
+  const REAL_ROTALA = { kind: 'stem', stems: 1, maxStemW: 1.34, urls: ['img/sprite/pl_rotala_real.webp'], sink: 0.02 };
   const REAL_CRYPTO = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_real.webp'], hScale: 0.92, sway: 0.025, sink: 0.03, upright: 0.78 };
   const REAL_SWORD = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sword_real.webp'], hScale: 0.96, maxW: 1.42, sway: 0.022, sink: 0.03, upright: 0.72 };
   const REAL_SAG = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sagittaria_real.webp'], hScale: 0.92, maxW: 1.44, sway: 0.03, sink: 0.03, upright: 0.65 };
@@ -660,28 +660,28 @@
   const REAL_TRAPA = { kind: 'float', urls: ['img/sprite/pl_trapa_real.webp'], pad: 0.14 };
   const REAL_PLANTS = {
     pl_moss: REAL_MOSS,
-    pl_christmas_moss: REAL_MOSS,
-    pl_weeping_moss: REAL_MOSS,
+    pl_christmas_moss: { kind: 'mound', urls: ['img/sprite/pl_christmas_moss_real.webp'] },
+    pl_weeping_moss: { kind: 'mound', urls: ['img/sprite/pl_weeping_moss_real.webp'] },
     pl_fissidens: { kind: 'mound', urls: ['img/sprite/pl_fissidens_real.webp'] },
     pl_flame_moss: { kind: 'mound', urls: ['img/sprite/pl_flame_moss_real.webp'] },
     pl_riccia: { kind: 'mound', urls: ['img/sprite/pl_riccia_real.webp'] },
     pl_pellia: REAL_PELLIA,
     pl_subwassertang: REAL_PELLIA,
-    pl_pearlweed: { kind: 'mound', urls: ['img/sprite/pl_pearlweed_real.webp'] },
-    pl_hornwort: { kind: 'stem', stems: 3, maxStemW: 0.76, urls: ['img/sprite/pl_hornwort_a_real.webp', 'img/sprite/pl_hornwort_b_real.webp'] },
-    pl_salvinia: { kind: 'float', urls: ['img/sprite/pl_salvinia_real.webp'], pad: 0.2 },
+    pl_pearlweed: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_pearlweed_real.webp'], hScale: 0.94, maxW: 1.34, sway: 0.028, sink: 0.03, upright: 0.72 },
+    pl_hornwort: { kind: 'stem', stems: 1, maxStemW: 1.34, urls: ['img/sprite/pl_hornwort_a_real.webp'], sink: 0.02 },
+    pl_salvinia: { kind: 'float', urls: ['img/sprite/pl_salvinia_real.webp'], pad: 0.16 },
     pl_frogbit: { kind: 'float', urls: ['img/sprite/pl_frogbit_real.webp'], pad: 0.12 },
     pl_redroot: { kind: 'float', urls: ['img/sprite/pl_redroot_real.webp'], pad: 0.14 },
     pl_waterlettuce: { kind: 'float', urls: ['img/sprite/pl_waterlettuce_real.webp'], pad: 0.16 },
     pl_duckweed: { kind: 'float', urls: ['img/sprite/pl_duckweed_real.webp'], pad: 0.10 },
     pl_azolla: { kind: 'float', urls: ['img/sprite/pl_azolla_real.webp'], pad: 0.10 },
     pl_trapa: REAL_TRAPA,
-    pl_mosaic: REAL_TRAPA,
-    pl_water_hyacinth: { kind: 'float', urls: ['img/sprite/pl_water_hyacinth_real.webp'], pad: 0.18 },
+    pl_mosaic: { kind: 'float', urls: ['img/sprite/pl_mosaic_real.webp'], pad: 0.14 },
+    pl_water_hyacinth: { kind: 'float', urls: ['img/sprite/pl_water_hyacinth_real.webp'], pad: 0.16 },
     pl_javafern: REAL_JAVAFERN,
-    pl_javafern_narrow: { ...REAL_JAVAFERN, hScale: 0.94, upright: 0.68 },
+    pl_javafern_narrow: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_narrow_real.webp'], hScale: 0.94, maxW: 1.30, sway: 0.028, sink: 0.05, upright: 0.72, rootTrim: { ySide: 0.90, yMid: 0.84, fade: 0.08 } },
     pl_javafern_windelov: REAL_WINDELOV,
-    pl_javafern_trident: { ...REAL_WINDELOV, hScale: 0.96, upright: 0.70 },
+    pl_javafern_trident: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_trident_real.webp'], hScale: 0.94, maxW: 1.36, sway: 0.028, sink: 0.05, upright: 0.72, rootTrim: { ySide: 0.90, yMid: 0.84, fade: 0.08 } },
     pl_anubias: REAL_ANUBIAS,
     pl_anubias_barteri: { ...REAL_ANUBIAS, hScale: 0.95 },
     pl_anubias_petite: { ...REAL_ANUBIAS, hScale: 0.86 },
@@ -691,12 +691,12 @@
     pl_vallisneria: REAL_VALLIS,
     pl_vallisneria_spiralis: REAL_VALLIS,
     pl_crypto: REAL_CRYPTO,
-    pl_crypto_parva: { ...REAL_CRYPTO, hScale: 0.86 },
+    pl_crypto_parva: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_parva_real.webp'], hScale: 0.88, maxW: 1.32, sway: 0.02, sink: 0.04, upright: 0.82 },
     pl_crypto_green: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_green_real.webp'], hScale: 0.92, sway: 0.025, sink: 0.03, upright: 0.78 },
     pl_crypto_balansae: REAL_BALANSAE,
-    pl_aponogeton: REAL_BALANSAE,
+    pl_aponogeton: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_aponogeton_real.webp'], hScale: 0.96, maxW: 1.44, sway: 0.036, sink: 0.04, upright: 0.68, rootTrim: { ySide: 0.90, yMid: 0.88, fade: 0.05 } },
     pl_sword: REAL_SWORD,
-    pl_echinodorus_ozelot: { ...REAL_SWORD, hScale: 0.94, upright: 0.76 },
+    pl_echinodorus_ozelot: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_echinodorus_ozelot_real.webp'], hScale: 0.95, maxW: 1.38, sway: 0.022, sink: 0.04, upright: 0.74, rootTrim: { ySide: 0.86, yMid: 0.83, fade: 0.05 } },
     pl_sagittaria: REAL_SAG,
     pl_dwarf_sag: { ...REAL_SAG, hScale: 0.88, upright: 0.78 },
     pl_bolbitis: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_bolbitis_real.webp'], hScale: 0.94, sway: 0.034, sink: 0.05, upright: 0.76, rootTrim: { ySide: 0.90, yMid: 0.84, fade: 0.08 } },
@@ -707,11 +707,11 @@
     pl_alternanthera_mini: { ...REAL_ALTERN, hScale: 0.84 },
     pl_tiger_lotus: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tiger_lotus_real.webp'], hScale: 0.95, maxW: 1.38, sway: 0.024, sink: 0.06, upright: 0.76 },
     pl_hygro_pinnatifida: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_hygro_pinnatifida_real.webp'], hScale: 0.92, maxW: 1.28, sway: 0.026, sink: 0.04, upright: 0.78, rootTrim: { ySide: 0.96, yMid: 0.92, fade: 0.06 } },
-    pl_crinum: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crinum_real.webp'], hScale: 0.98, maxW: 1.56, sway: 0.038, sink: 0.08, upright: 0.64 },
+    pl_crinum: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crinum_real.webp'], hScale: 0.98, maxW: 1.56, sway: 0.038, sink: 0.04, upright: 0.64, rootTrim: { ySide: 0.93, yMid: 0.91, fade: 0.04 } },
     pl_eleocharis_vivipara: { kind: 'rosette', count: 1, urls: ['img/sprite/pl_tall_hairgrass_real.webp'], hScale: 0.98, maxW: 1.48, sway: 0.04, sink: 0.04, upright: 0.66 },
     pl_rotala: REAL_ROTALA,
     pl_rotala_hra: REAL_ROTALA,
-    pl_rotala_rotundifolia: REAL_ROTALA,
+    pl_rotala_rotundifolia: { kind: 'stem', stems: 1, maxStemW: 1.34, urls: ['img/sprite/pl_rotala_rotundifolia_real.webp'], sink: 0.02 },
     pl_rotala_wallichii: REAL_WALLICHII,
     pl_pogostemon_stellatus: REAL_WALLICHII,
     pl_ludwigia_arcuata: REAL_WALLICHII,
@@ -732,7 +732,7 @@
     pl_egeria: REAL_EGERIA,
     pl_hydrilla: REAL_EGERIA,
     pl_heteranthera: REAL_HETERANTHERA,
-    pl_potamogeton: REAL_HETERANTHERA,
+    pl_potamogeton: { kind: 'stem', stems: 1, maxStemW: 1.36, urls: ['img/sprite/pl_potamogeton_real.webp'], sink: 0.02 },
     pl_monte: REAL_CARPET,
     pl_cuba: { ...REAL_CARPET, hScale: 0.80 },
     pl_glosso: { ...REAL_CARPET, hScale: 0.82 },
@@ -841,12 +841,16 @@
         if (P.kind === 'rosette') {
           const rt = P.rootTrim || null, srcHFrac = rt ? rt.ySide : 1;
           const asp = im.naturalWidth / (im.naturalHeight * srcHFrac);
-          const n = attached ? ((attachInfo && attachInfo.hi - attachInfo.lo > w * 0.55) ? 2 : 1) : (P.count || 1);
+          const oneW = H * (P.hScale || 0.92) * asp;
+          const baseN = P.count || 1;
+          const n = attached ? ((attachInfo && attachInfo.hi - attachInfo.lo > w * 0.55) ? 2 : 1)
+            : (baseN === 1 && oneW < w * 1.02 ? (oneW < w * 0.56 ? 3 : 2) : baseN);
           const minAsp = asp * (P.upright ?? 0.78);
           let hh = H * (P.hScale || 0.92), ww = hh * asp;
           const maxW = w * (n === 1 ? (P.maxW ?? 1.24) : 0.88);
           if (ww > maxW) { ww = maxW; hh = Math.min(hh, ww / minAsp); }
-          const totalW = n === 1 ? ww : Math.min(w * 1.22, ww + w * 0.34);
+          const span = n === 1 ? 0 : (attached ? Math.min(w * 0.42, ((attachInfo?.hi || 0) - (attachInfo?.lo || 0)) * 0.55) : Math.min(w * 0.48, Math.max(w * 0.18, (w - ww) * 0.85)));
+          const totalW = n === 1 ? ww : Math.min(w * 1.24, ww + span);
           const archRatio = rt ? Math.max(0, 1 - rt.yMid / rt.ySide) : 0;
           const sinkFrac = P.sink ?? (attached ? 0.06 : 0.03);
           const yBot = base + hh * (attached ? Math.max(sinkFrac, 0.05) + archRatio * 0.42 : sinkFrac);
@@ -880,10 +884,11 @@
           const sinkF = P.sink ?? 0.01;
           let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = base + h * sinkF;
           const addSub = (dx, pw, ph, kCnt) => {
-            const n = baseStems <= 1 ? 1 : (kCnt ? Math.max(1, Math.round(baseStems * 1.6 / kCnt)) : baseStems);
             const hh = ph * 0.92;
-            const ww = Math.min(hh * imgAsp, pw * (P.maxStemW ?? 0.85));
-            const spread = n <= 1 ? 0 : ((n - 1) / 2) * pw * 0.22;
+            const autoN = baseStems <= 1 ? (hh * imgAsp < pw * 0.86 ? (hh * imgAsp < pw * 0.52 ? 3 : 2) : 1)
+              : (kCnt ? Math.max(1, Math.round(baseStems * 1.6 / kCnt)) : baseStems);
+            const ww = Math.min(hh * imgAsp, pw * (autoN > 1 && baseStems <= 1 ? 0.82 : (P.maxStemW ?? 0.85)));
+            const spread = autoN <= 1 ? 0 : (baseStems <= 1 ? Math.min(pw * 0.24, Math.max(pw * 0.10, (pw - ww) * 0.44)) : ((autoN - 1) / 2) * pw * 0.22);
             const l = dx - spread - ww * 0.5, r = dx + spread + ww * 0.5;
             const top = base - hh + hh * sinkF;
             if (l < minX) minX = l; if (r > maxX) maxX = r;
@@ -1015,15 +1020,20 @@
     };
     if (P.kind === 'stem') {
       const baseStems = P.stems ?? 3;
-      const n = baseStems <= 1 ? 1 : (PLANT_CLUMP ? Math.max(1, Math.round(baseStems * 1.6 / PLANT_CLUMP.k)) : baseStems);
+      const asp0 = ims[0].naturalWidth / ims[0].naturalHeight;
+      const n = baseStems <= 1
+        ? (H * asp0 < w * 0.86 ? (H * asp0 < w * 0.52 ? 3 : 2) : 1)
+        : (PLANT_CLUMP ? Math.max(1, Math.round(baseStems * 1.6 / PLANT_CLUMP.k)) : baseStems);
       const sinkF = P.sink ?? 0.01;
       for (let i = 0; i < n; i++) {
         const im = ims[Math.floor(rnd() * ims.length) % ims.length];
         const imgAsp = im.naturalWidth / im.naturalHeight;
-        const hh = H * (n === 1 ? (0.90 + rnd() * 0.10) : (0.78 + rnd() * 0.22));
-        const maxW = w * (P.maxStemW ?? 0.85);
+        const hh = H * (n === 1 ? (0.90 + rnd() * 0.10) : (0.84 + rnd() * 0.16));
+        const maxW = w * (n > 1 && baseStems <= 1 ? 0.82 : (P.maxStemW ?? 0.85));
         const ww = Math.min(hh * imgAsp, maxW);
-        const x = n === 1 ? (rnd() - 0.5) * w * 0.06 : (i - (n - 1) / 2) * w * 0.22 + (rnd() - 0.5) * w * 0.07, ph = rnd() * 6;
+        const u = n <= 1 ? 0 : (i / (n - 1) - 0.5);
+        const span = n <= 1 ? 0 : (baseStems <= 1 ? Math.min(w * 0.48, Math.max(w * 0.20, (w - ww) * 0.88)) : (n - 1) * w * 0.22);
+        const x = n === 1 ? (rnd() - 0.5) * w * 0.06 : u * span + (rnd() - 0.5) * w * 0.05, ph = rnd() * 6;
         const flipS = rnd() < 0.5;
         const tr = surfTrail(rnd, x, H, w);
         if (tr) {   // grown past the water line: up to the surface, over, and spreading along it (the photo follows the bend)
@@ -1137,11 +1147,14 @@
         const [p0, p1] = [Pp[i], Pp[i + 1]];
         return p1[0] === p0[0] ? p0[1] : p0[1] + (p1[1] - p0[1]) * (x - p0[0]) / (p1[0] - p0[0]);
       };
-      const n = attach ? ((attach.hi - attach.lo > w * 0.55) ? 2 : 1) : (P.count || 1);
+      const oneW = H * (P.hScale || 0.92) * asp;
+      const baseN = P.count || 1;
+      const n = attach ? ((attach.hi - attach.lo > w * 0.55) ? 2 : 1)
+        : (baseN === 1 && oneW < w * 1.02 ? (oneW < w * 0.56 ? 3 : 2) : baseN);
       const minAsp = asp * (P.upright ?? 0.78);
       for (let i = 0; i < n; i++) {
         const u = n === 1 ? 0 : (i / (n - 1) - 0.5);
-        const sc = n === 1 ? 1 : (0.86 + rnd() * 0.14);
+        const sc = n === 1 ? 1 : (0.88 + rnd() * 0.12);
         let hh = H * (P.hScale || 0.92) * sc;
         let ww = hh * asp;
         const maxW = w * (n === 1 ? (P.maxW ?? 1.24) : 0.88);
@@ -1150,9 +1163,10 @@
           // Allow subtle upright blade flex (bounded by minAsp) so tall narrow rosette boxes keep natural height
           hh = Math.min(hh, ww / minAsp);
         }
+        const span = n === 1 ? 0 : Math.min(w * 0.48, Math.max(w * 0.18, (w - ww) * 0.85));
         const ox = attach
           ? Math.max(attach.lo * 0.85, Math.min(attach.hi * 0.85, u * Math.min(w * 0.42, (attach.hi - attach.lo) * 0.55)))
-          : (n === 1 ? 0 : u * w * 0.34 + (rnd() - 0.5) * w * 0.04);
+          : (n === 1 ? 0 : u * span + (rnd() - 0.5) * w * 0.04);
         const ay = attach ? surfAt(ox) : 0;
         const slope = attach ? Math.atan2(surfAt(ox + 3) - surfAt(ox - 3), 6) : 0;
         const tilt = attach ? Math.max(-0.42, Math.min(0.42, slope * 0.35 + u * 0.18)) : 0;

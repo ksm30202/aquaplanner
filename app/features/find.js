@@ -1039,7 +1039,13 @@
       const shortNm = (id) => loc((SPECIES.find(x => x.id === id) || {}).name || {}).split(' (')[0].split('（')[0];
       const dr = findState.draft;
       const sysOpts = Object.entries(RIVER_INFO).map(([k, v]) => `<option value="${k}" ${dr.sys === k ? 'selected' : ''}>${v.name()}</option>`).join('');
-      const spOpts = ALL_FIND_IDS.map(id => `<option value="${id}">${esc(shortNm(id))}${FIND_KEY[id]?.[3] ? ' ★' : ''}</option>`).join('');
+      const sortNm = (a, b) => shortNm(a).localeCompare(shortNm(b), state.lang === 'ja' ? 'ja' : (state.lang === 'en' ? 'en' : 'ko'));
+      const inSys = ALL_FIND_IDS.filter(id => !(FIND_TRAIT[id]?.[3]) || FIND_TRAIT[id][3].includes(dr.sys)).sort(sortNm);
+      const otherSys = ALL_FIND_IDS.filter(id => FIND_TRAIT[id]?.[3] && !FIND_TRAIT[id][3].includes(dr.sys)).sort(sortNm);
+      const optOf = (id) => `<option value="${id}">${esc(shortNm(id))}${FIND_KEY[id]?.[3] ? ' ★' : ''}</option>`;
+      const spOpts = otherSys.length
+        ? `<optgroup label="${esc(RIVER_INFO[dr.sys]?.name?.() || '')} ${L('출현 어종', 'species', '出現魚種')} (${inSys.length})">${inSys.map(optOf).join('')}</optgroup><optgroup label="${L('기타 국내 토종어', 'Other native species', 'その他の在来魚')} (${otherSys.length})">${otherSys.map(optOf).join('')}</optgroup>`
+        : inSys.map(optOf).join('');
       body.innerHTML = `${tabsBar}
         <div class="tm-dex-card">
           <div class="tm-dex-head"><b>🏆 ${L('내 한국 토종어 채집 도감', 'My Korean Native Fish Dex', 'わたしの在来魚採集図鑑')}</b><span><b>${obsSet.size}</b> / ${ALL_FIND_IDS.length} (${pct}%) · ${L(`고유종 ${endObs}/${ENDEMIC_IDS.length}`, `${endObs}/${ENDEMIC_IDS.length} endemic`, `固有種 ${endObs}/${ENDEMIC_IDS.length}`)}</span></div>
@@ -1068,7 +1074,7 @@
             <select id="tmSpKeep" aria-label="${L('방생/사육', 'Release/Keep', '放流/飼育')}"><option value="0">${L('관찰 후 방생', 'Release', '放流')}</option><option value="1">${L('사육 입수', 'Keep', '飼育')}</option></select>
             <button type="button" class="btn btn-sm" data-tameo-draft-add="1">＋ ${L('추가', 'Add', '追加')}</button>
           </div>
-          ${dr.fish.length ? `<div class="tm-draft-list">${dr.fish.map((f, idx) => `<span class="tm-fish-pill ${f.keep ? 'keep' : ''}"><span>${esc(shortNm(f.id))} ×${f.n} · ${f.keep ? L('사육', 'Keep', '飼育') : L('방생', 'Rel', '放流')}</span><button type="button" data-tameo-draft-toggle="${idx}" title="${L('방생/사육 전환', 'Toggle keep/release', '切替')}">⇄</button><button type="button" data-tameo-draft-del="${idx}" aria-label="remove">✕</button></span>`).join('')}</div>` : `<div class="find-note" style="margin:4px 0 0;">${L('위에서 어종을 추가하거나, [종 동정] 탭에서 "+ 탐어 기록"을 눌러 담을 수 있어요.', 'Add species above, or tap "+ Log catch" on any species in the Identify tab.', '上から追加するか、「種同定」タブの「+採集記録」から追加できます。')}</div>`}
+          ${dr.fish.length ? `<div class="tm-draft-list">${dr.fish.map((f, idx) => `<span class="tm-fish-pill ${f.keep ? 'keep' : ''}"><span>${esc(shortNm(f.id))} ×${f.n} · ${f.keep ? L('사육', 'Keep', '飼育') : L('방생', 'Rel', '放流')}</span><button type="button" data-tameo-draft-dec="${idx}" title="${L('1마리 빼기', '-1', '-1')}" aria-label="-1">−</button><button type="button" data-tameo-draft-inc="${idx}" title="${L('1마리 더하기', '+1', '+1')}" aria-label="+1">+</button><button type="button" data-tameo-draft-toggle="${idx}" title="${L('방생/사육 전환', 'Toggle keep/release', '切替')}">⇄</button><button type="button" data-tameo-draft-del="${idx}" aria-label="remove">✕</button></span>`).join('')}</div>` : `<div class="find-note" style="margin:4px 0 0;">${L('위에서 어종을 추가하거나, [종 동정] 탭에서 "+ 탐어 기록"을 눌러 담을 수 있어요.', 'Add species above, or tap "+ Log catch" on any species in the Identify tab.', '上から追加するか、「種同定」タブの「+採集記録」から追加できます。')}</div>`}
           <div class="tm-save-row">
             <span class="find-note" style="margin:0;">🔒 ${L('보호종 서식지 보호를 위해 상세 지번은 적지 마세요.', 'Avoid exact GPS/addresses to protect habitats.', '保護種保護のため詳細地番は控えてください。')}</span>
             <span style="display:inline-flex;gap:6px;">
@@ -1238,10 +1244,11 @@
       const ko = ((sp.name || {}).ko || '').replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, '');
       return `<div class="tm-pair-col"><canvas width="180" height="110" data-thumb-kind="fish" data-thumb-id="${side.id}" aria-hidden="true"></canvas><b>${esc(nameOf(side.id))}</b><ul>${side.pts().map(x => `<li>${esc(x)}</li>`).join('')}</ul>${ko ? `<a class="tm-pair-photo" href="${naturingPhotoUrl(ko)}" target="_blank" rel="noopener noreferrer">📷 ${L('실물 사진 ↗', 'Field photos ↗', '実物写真 ↗')}</a>` : ''}</div>`;
     };
-    const pairBar = `<div class="tm-pairs-wrap">
-      <div class="tm-qr-row"><span>🆚 ${L('헷갈리는 종 1:1 비교', '1:1 Look-alike Compare', '似た種 1対1 比較')}</span><div class="find-chips">${FIND_PAIRS.map(p => `<button type="button" class="find-chip ${findState.pair === p.k ? 'on' : ''}" data-find-pair="${p.k}">${p.title()}</button>`).join('')}</div></div>
+    const pairBar = `<details class="tm-pairs-wrap" ${activePair ? 'open' : ''}>
+      <summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--text);">🆚 ${L('헷갈리는 종 · 보호종 1:1 비교', '1:1 Look-alike & Protected Compare', '似た種・保護種 1対1 比較')}${activePair ? ` — ${activePair.title()}` : ''}</summary>
+      <div class="find-chips" style="margin-top:6px;">${FIND_PAIRS.map(p => `<button type="button" class="find-chip ${findState.pair === p.k ? 'on' : ''}" data-find-pair="${p.k}">${p.title()}</button>`).join('')}</div>
       ${activePair ? `<div class="tm-pair-grid">${pairSide(activePair.a)}${pairSide(activePair.b)}</div>` : ''}
-    </div>`;
+    </details>`;
     const pick = `
       <b>${L('1. 어떤 모양에 가까운가요?', '1. Which shape is it closest to?', '1. どの形に近いですか？')}</b>
       <div class="find-groups">${FIND_GROUPS.map(x => `<button type="button" class="find-group ${x.k === findState.group ? 'on' : ''}" data-find-group="${x.k}"><canvas width="204" height="132" data-thumb-kind="fish" data-thumb-id="${x.rep}" aria-hidden="true"></canvas><span>${x.name()}</span><small>${x.hint()}</small></button>`).join('')}</div>
@@ -1252,8 +1259,6 @@
     body.innerHTML = `${tabsBar}
       <div class="find-note">${L('한국 토종 민물고기 64종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 사진은 기기 밖으로 보내지 않아요.', 'Narrow down among 64 Korean native freshwater fishes on your device — compare your photo, traits, river system, and look-alikes.', '韓国の在来淡水魚64種から候補をしぼり、写真・特徴・水系・似た種を比較できます。写真は端末外へ送信されません。')}</div>
       <div class="ps-search-row" style="margin:6px 0;"><input id="tmIdSearch" type="search" value="${esc(findState.idQ)}" placeholder="${L('🔍 토종어 이름·특징·초성 검색 (예: 쉬리, ㅅㄹ, 납자루, 수염...)', '🔍 Quick search 64 native fishes by name or trait...', '🔍 在来魚64種を名前・特徴でクイック検索...')}" aria-label="${L('토종어 검색', 'Search native fish', '在来魚検索')}"><button type="button" class="btn btn-sm" data-find-clear-idq="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}" ${idQ ? '' : 'hidden'}>✕</button></div>
-      ${riverBar}
-      ${pairBar}
       <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)"><i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}</div>` : ''}
         <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올려서 찾기', '📷 Find with a photo', '📷 写真でさがす')}<input id="findFile" type="file" accept="image/*" hidden></label></div>
       ${findState.url ? `<div class="find-note" id="findCropHint">✂️ ${bxs ? L('노란 틀 안만 측정해요. 틀이 물고기와 어긋나면 모서리를 끌어 맞추고, 비스듬히 찍힌 물고기는 오른쪽 둥근 손잡이를 끌어 틀을 돌리세요. 틀 안쪽을 끌면 옮길 수 있어요.', 'Only the inside of the yellow frame is measured. If it is off, drag its corners to fit; for a fish photographed at a slant, drag the round handle on the right to turn the frame. Drag inside it to move it.', '黄色い枠の中だけを測ります。ずれていたら角をドラッグして合わせ、斜めに写った魚は右の丸いつまみをドラッグして枠を回してください。枠の中をドラッグすると動かせます。') : L('사진에서 물고기를 터치하면 노란 틀이 물고기에 맞춰 생겨요(비스듬한 물고기는 틀도 기울어져요). 어긋나면 모서리와 둥근 손잡이로 고칠 수 있어요.', 'Touch the fish in the photo and a yellow frame is fitted to it (turned to match a slanted fish). If it is off, adjust it with the corners and the round handle.', '写真の魚をタッチすると、黄色い枠が魚に合わせて出ます（斜めの魚には枠も傾きます）。ずれていたら角と丸いつまみで直せます。')} ${bxs ? `<button type="button" class="find-chip" data-find-clear-box="1">${L('틀 지우기', 'Remove frame', '枠を消す')}</button>` : ''}</div>` : ''}
@@ -1261,6 +1266,8 @@
         ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${an.byBox ? L('물고기 윤곽을 가려내지 못해 노란 틀의 가로세로 비율로 쟀어요(틀을 물고기에 맞추면 정확해져요): ', 'the outline could not be picked out, so the yellow frame itself was measured (fit the frame to the fish for a better reading): ', '輪郭を見分けられなかったため、黄色い枠の縦横比で測りました（枠を魚に合わせると正確になります）：') : an.box ? L('노란 틀 안에서: ', 'inside the yellow frame: ', '黄色い枠の中で：') : ''}${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS.find(x => x.k === 'pat').opts.find(o => o[0] === an.pat)[1]()}` : ''}${an.tone ? ` · ${L('몸 색', 'colour', '体色')}: ${FIND_QS.find(x => x.k === 'col').opts.find(o => o[0] === an.tone)[1]()}` : ''}${an.fin ? ` · ${L('지느러미: 주황·빨강', 'fins: orange or red', 'ひれ：オレンジ・赤')}` : ''}${an.sig ? ` · ${L('64종 실사 유사도 비교 반영', 'matched against 64 photoreal references', '実写64種との類似度を反映')}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
         : an.box ? `🔎 ${L('노란 틀이 물고기 모양(길쭉한 모양)이 아니에요. 모서리를 끌어 물고기의 머리끝부터 꼬리끝까지, 등에서 배까지 맞추고, 비스듬한 물고기는 둥근 손잡이로 틀을 돌려 주세요. 아래 질문은 직접 고를 수 있어요.', 'The yellow frame is not fish-shaped (longer than deep). Drag its corners so it fits the fish from snout to tail tip and from back to belly, and turn it with the round handle for a slanted fish. You can still answer the questions below.', '黄色い枠が魚の形（細長い形）ではありません。角をドラッグして、頭の先から尾の先まで、背から腹まで合わせ、斜めの魚は丸いつまみで枠を回してください。下の質問は自分で選べます。')}`
         : `🔎 ${L('사진에서 물고기를 가려내지 못했어요. 사진에서 물고기를 터치해 노란 틀로 직접 지정해 보세요.', 'The fish could not be told from the background. Try touching the fish in the photo and fitting the yellow frame to it yourself.', '写真から魚を見分けられませんでした。写真の魚をタッチして、黄色い枠で範囲を指定してみてください。')} ${L(' 관찰통·손바닥·흰 통처럼 배경이 단순한 곳에서 물고기가 가운데 오게 찍으면 잘 돼요. 아래 질문은 직접 고를 수 있어요.', 'A plain background (viewing box, palm, white tray) with the fish in the middle works best. You can still answer the questions below.', '観察ケース・手のひら・白い容器など単純な背景で、魚が中央に来るように撮るとうまくいきます。下の質問は自分で選べます。')}`}</div>` : ''}
+      ${riverBar}
+      ${pairBar}
       ${photo ? list + `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${byPhoto ? L('찾는 물고기가 없나요? 모양과 특징을 골라 비슷한 종을 찾아보세요', 'Not there? Pick a shape and traits to look for similar fishes', '見つかりませんか？形と特徴を選んで似た種をさがしましょう') : L('모양과 특징을 골라 비슷한 종을 직접 찾아보세요', 'Pick a shape and traits to look for similar fishes yourself', '形と特徴を選んで、似た種を自分でさがしましょう')}</summary>${pick}</details>` : `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` + list}
       <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
     SJ.drawAllThumbnails(body);
@@ -1317,7 +1324,10 @@
             const carried = compressImageEl(im);
             if (carried) findState.draft.photo = carried;
           }
-          showToast(L(`📓 탐어 일지 초안에 담았어요! [탐어 일지] 탭에서 저장하면 도감에도 반영돼요`, `📓 Added to your trip draft! Save it in the Field Log tab to stamp your dex.`, `📓 採集日誌の下書きに追加しました！保存すると図鑑にも反映されます`), 'ok');
+          showToast(L(`📓 탐어 일지 초안에 담았어요! [탐어 일지] 탭에서 저장하면 도감에도 반영돼요`, `📓 Added to your trip draft! Save it in the Field Log tab to stamp your dex.`, `📓 採集日誌の下書きに追加しました！保存すると図鑑にも反映されます`), 'ok', {
+            label: L('일지 열기', 'Open Log', '日誌を開く'),
+            fn: () => { findState.tab = 'log'; renderFind(); }
+          });
           renderFind();
         }
         return;
@@ -1354,6 +1364,18 @@
           }
           renderFind();
         }
+        return;
+      }
+      const ddec = e.target.closest('[data-tameo-draft-dec]');
+      if (ddec) {
+        const idx = Number(ddec.dataset.tameoDraftDec), f = findState.draft.fish[idx];
+        if (f) { if (f.n > 1) f.n--; else findState.draft.fish.splice(idx, 1); renderFind(); }
+        return;
+      }
+      const dinc = e.target.closest('[data-tameo-draft-inc]');
+      if (dinc) {
+        const f = findState.draft.fish[Number(dinc.dataset.tameoDraftInc)];
+        if (f) { f.n = Math.min(99, (f.n || 1) + 1); renderFind(); }
         return;
       }
       const ddel = e.target.closest('[data-tameo-draft-del]');
@@ -1613,7 +1635,7 @@
     }, true);
     m.addEventListener('pointerup', fend); m.addEventListener('pointercancel', fend);
     m.addEventListener('change', (e) => {
-      if (e.target.id === 'tmSys') { findState.draft.sys = e.target.value; return; }
+      if (e.target.id === 'tmSys') { findState.draft.sys = e.target.value; renderFind(); return; }
       if (e.target.id === 'tmPhoto') {
         const f = e.target.files && e.target.files[0];
         e.target.value = '';

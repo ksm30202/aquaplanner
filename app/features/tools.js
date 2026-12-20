@@ -223,6 +223,25 @@
     return { ok: true, afterC, deltaC, level, note };
   }
 
+  function calcTapMix(bucketL, targetC, coldC, hotC) {
+    const vol = Math.max(0.5, Number(bucketL) || 0);
+    const tgt = Number(targetC), cold = Number(coldC), hot = Number(hotC);
+    if (!Number.isFinite(tgt) || !Number.isFinite(cold) || !Number.isFinite(hot) || hot <= cold) {
+      return { ok: false, note: L('온수 온도가 냉수 온도보다 높아야 배합을 계산할 수 있어요.', 'Hot water must be warmer than cold water.', 'お湯の温度は冷水より高く入力してください。') };
+    }
+    if (tgt < cold) {
+      return { ok: false, note: L(`목표 수온(${tgt}°C)이 냉수(${cold}°C)보다 낮아요. 얼음팩이나 쿨링팬으로 식혀 주세요.`, `Target (${tgt}°C) is cooler than cold tap (${cold}°C).`, `目標水温(${tgt}°C)が冷水(${cold}°C)より低いです。`) };
+    }
+    if (tgt > hot) {
+      return { ok: false, note: L(`목표 수온(${tgt}°C)이 온수(${hot}°C)보다 높아요. 온수 온도를 높여 주세요.`, `Target (${tgt}°C) is warmer than hot tap (${hot}°C).`, `目標水温(${tgt}°C)がお湯(${hot}°C)より高いです。`) };
+    }
+    const fracHot = (tgt - cold) / (hot - cold);
+    const hotL = Math.round(vol * fracHot * 100) / 100;
+    const coldL = Math.round((vol - hotL) * 100) / 100;
+    const pctHot = r1(fracHot * 100);
+    return { ok: true, vol: r1(vol), targetC: r1(tgt), coldL, hotL, pctHot };
+  }
+
   function calcTdsMix(curTds, targetTds, newTds, liters) {
     const cur = Number(curTds), tgt = Number(targetTds), nw = Number(newTds), Ltr = Math.max(1, Number(liters) || 50);
     if (!Number.isFinite(cur) || !Number.isFinite(tgt) || !Number.isFinite(nw) || cur === nw) {
@@ -563,20 +582,32 @@
           </select></label>
         </div>
         <div id="tlSaltOut" class="tl-box"></div>
-        <div class="tl-form-row" style="margin-top:8px;">
+        <div class="tl-preset-row">
+          <button type="button" class="tl-chip" data-dose-preset="1:40">${L('프라임 1mL/40L', 'Prime 1mL/40L', 'プライム 1mL/40L')}</button>
+          <button type="button" class="tl-chip" data-dose-preset="5:10">${L('아쿠아세이프 5mL/10L', 'AquaSafe 5mL/10L', 'カルキ抜き 5mL/10L')}</button>
+          <button type="button" class="tl-chip on" data-dose-preset="5:20">${L('물갈이제 5mL/20L', 'Conditioner 5mL/20L', '調整剤 5mL/20L')}</button>
+          <button type="button" class="tl-chip" data-dose-preset="1:10">${L('수초 액비 1mL/10L', 'Plant fert 1mL/10L', '水草液肥 1mL/10L')}</button>
+        </div>
+        <div class="tl-form-row" style="margin-top:6px;">
           <label>${L('약품/물갈이제 기준 (mL)', 'Dose (mL)', '規定量 (mL)')}<input id="tlDoseMl" type="number" min="0.1" max="500" step="0.5" value="5"></label>
           <label>${L('기준 물양 (L당)', 'Per water (L)', '基準水量 (Lあたり)')}<input id="tlDosePerL" type="number" min="1" max="500" step="1" value="20"></label>
         </div>
         <div id="tlDoseOut" class="tl-box"></div>
       </div>
       <div class="tl-sec">
-        <h4>🌡️ ${L('환수 수온 변화 계산 (겨울철 쇼크 예방)', 'Water-change temperature drop', '換水時の水温変化チェック')}</h4>
+        <h4>🌡️ ${L('환수 수온 변화 · 냉온수 배합 계산', 'Water-change temp & hot/cold tap mix', '換水時の水温変化・冷水お湯の配合計算')}</h4>
         <div class="tl-form-row tri">
           <label>${L('어항 수온 (°C)', 'Tank (°C)', '水槽 (°C)')}<input id="tlTankC" type="number" min="5" max="36" step="0.5" value="${tankC}"></label>
           <label>${L('새 물 수온 (°C)', 'New water (°C)', '新水 (°C)')}<input id="tlNewC" type="number" min="2" max="40" step="0.5" value="18"></label>
           <label>${L('환수 비율 (%)', 'Change (%)', '換水率 (%)')}<input id="tlWcPct" type="number" min="5" max="90" step="5" value="30"></label>
         </div>
         <div id="tlWcOut" class="tl-box"></div>
+        <div class="tl-form-row tri" style="margin-top:8px;">
+          <label>${L('환수통 용량 (L)', 'Bucket (L)', 'バケツ (L)')}<input id="tlMixVol" type="number" min="1" max="200" step="1" value="${Math.min(20, Math.max(5, Math.round(netL * 0.3)))}"></label>
+          <label>${L('냉수 수온 (°C)', 'Cold tap (°C)', '冷水 (°C)')}<input id="tlMixCold" type="number" min="2" max="30" step="0.5" value="12"></label>
+          <label>${L('온수 수온 (°C)', 'Hot tap (°C)', 'お湯 (°C)')}<input id="tlMixHot" type="number" min="25" max="75" step="1" value="48"></label>
+        </div>
+        <div id="tlMixOut" class="tl-box"></div>
       </div>
       <div class="tl-sec">
         <h4>💧 ${L('TDS 목표 환수량 계산 (RO수·새우항)', 'TDS target dilution calculator', 'TDS目標の換水量計算')}</h4>
@@ -632,6 +663,22 @@
         const tempDisp = state.lang === 'en' ? `${afterF}°F / ${r.afterC}°C (${sign}${deltaF}°F)` : `${r.afterC}°C (${sign}${r.deltaC}°C)`;
         wcOut.className = `tl-box tl-${r.level}`;
         wcOut.innerHTML = `<b>${L('환수 후 예상 수온', 'Estimated temperature after change', '換水後の予想水温')}: ${tempDisp}</b><div class="tl-sub">${esc(r.note)}</div>`;
+      }
+    }
+    const mixOut = document.getElementById('tlMixOut');
+    if (mixOut) {
+      const tankCVal = document.getElementById('tlTankC')?.value ?? (state.computed?.temp ?? 25);
+      const mr = calcTapMix(
+        document.getElementById('tlMixVol')?.value ?? 10,
+        tankCVal,
+        document.getElementById('tlMixCold')?.value ?? 12,
+        document.getElementById('tlMixHot')?.value ?? 48
+      );
+      if (!mr.ok) {
+        mixOut.innerHTML = `<span class="tl-sub">${esc(mr.note)}</span>`;
+      } else {
+        mixOut.innerHTML = `<b>🚿 ${L(`목표 ${mr.targetC}°C 맞추기`, `To match ${mr.targetC}°C`, `目標${mr.targetC}°Cに合わせる`)}: ${L(`냉수 ${mr.coldL}L + 온수 ${mr.hotL}L`, `Cold ${mr.coldL}L + Hot ${mr.hotL}L`, `冷水 ${mr.coldL}L ＋ お湯 ${mr.hotL}L`)}</b>
+          <div class="tl-sub">${L(`온수 비율 약 ${mr.pctHot}% · 온수관 구리·배관 침전물을 피하려면 온수는 몇 초 흘려보낸 뒤 받으세요.`, `Hot share ≈ ${mr.pctHot}% · Run hot tap briefly first and dechlorinate before pouring.`, `お湯比率 約${mr.pctHot}% · 配管の滞留水を数秒流してから汲んでください。`)}</div>`;
       }
     }
     const tdsOut = document.getElementById('tlTdsOut');
@@ -905,6 +952,17 @@
         updateCalcOutputs();
         return;
       }
+      const dpBtn = e.target.closest('[data-dose-preset]');
+      if (dpBtn) {
+        const [ml, perL] = String(dpBtn.dataset.dosePreset || '').split(':');
+        const mlInp = document.getElementById('tlDoseMl');
+        const perInp = document.getElementById('tlDosePerL');
+        if (mlInp && ml) mlInp.value = ml;
+        if (perInp && perL) perInp.value = perL;
+        m.querySelectorAll?.('[data-dose-preset]')?.forEach(x => x.classList?.toggle('on', x === dpBtn));
+        updateCalcOutputs();
+        return;
+      }
       const am = e.target.closest('[data-acclim-mode]');
       if (am) { acclimSetMode(am.dataset.acclimMode); renderToolsModal(); return; }
       const aj = e.target.closest('[data-acclim-jump]');
@@ -1017,7 +1075,7 @@
 
   Object.assign(SJ, {
     calcTankWeight, renderTankWeightBox, recommendTankmates,
-    calcSaltDose, calcLiquidDose, calcWaterChangeTemp, calcTdsMix,
+    calcSaltDose, calcLiquidDose, calcWaterChangeTemp, calcTapMix, calcTdsMix,
     SYMPTOMS, openToolsModal, renderToolsModal, bindTools,
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));
