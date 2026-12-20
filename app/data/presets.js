@@ -59,7 +59,7 @@
       title: { ko: '체리새우 수초항 — 콜라 우드·모스', en: 'Cherry shrimp planted tank — cholla wood & moss', ja: 'チェリーシュリンプの水草水槽 — チョーヤ流木・モス' },
       desc: { ko: '번식이 쉬운 체리새우를 기르는 작은 수초항이에요. 구멍이 숭숭 난 콜라 우드와 모스가 새끼 새우의 숨을 곳이자 먹이터가 되고, 스펀지 여과기라 새끼가 빨려 들어가지 않아요. 바닥은 약산성 적옥토, 수초는 CO₂ 없이 자라는 것만 썼어요.', en: 'A small planted tank for easy-breeding cherry shrimp. Holey cholla wood and moss give the young shrimp cover and grazing, and a sponge filter cannot suck them in. Slightly acidic akadama soil, and only plants that grow without CO₂.', ja: '繁殖が簡単なチェリーシュリンプの小さな水草水槽です。穴の多いチョーヤ流木とモスが稚エビの隠れ家と餌場になり、スポンジフィルターなので稚エビが吸い込まれません。底床は弱酸性の赤玉土、CO₂なしで育つ水草だけです。' },
       tips: { ko: ['물잡이가 끝난 뒤(4주 이상) 넣어요 — 새우는 암모니아·아질산에 약해요', '구리가 든 약이나 비료는 새우에게 해로워요', '환수는 조금씩(주 1회 1/5), 새 물은 온도를 맞춰서', '먹이는 조금만 — 남은 먹이는 바로 건져요'], en: ['Add them once the tank has cycled (4+ weeks) — shrimp are sensitive to ammonia and nitrite', 'Medicines or fertilisers with copper are harmful to shrimp', 'Change a little water at a time (1/5 weekly), temperature-matched', 'Feed sparingly and remove leftovers'], ja: ['立ち上げが済んでから(4週間以上)入れる — エビはアンモニア・亜硝酸に弱い', '銅を含む薬や肥料はエビに有害', '換水は少しずつ(週1回1/5)、水温を合わせて', '餌は少なめに、残りはすぐ取り出す'] },
-      cfg: { tankPresetId: 'tank45', substrateId: 'akadama', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 65, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
+      cfg: { tankPresetId: 'tank45', substrateId: 'akadama', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_cholla', 'M', 0.62], ['dw_cholla', 'S', 0.8], ['st_river', 'S', 0.3], ['dc_moss_ball', 'S', 0.38]],
       plants: [['pl_christmas_moss', 'S', 0.62], ['pl_subwassertang', 'S', 0.8], ['pl_anubias_petite', 'S', 0.44], ['pl_javafern_narrow', 'M', 0.2], ['pl_hornwort', 'M', 0.03, 0.1], ['pl_frogbit', 'S', 0.5]],
       fish: { sh_cherry: 20 }
@@ -74,7 +74,7 @@
       cfg: { tankPresetId: 'tank60w', substrateId: 'aqua_soil', substrateDepthCm: 5, substrateSlopeCm: 3, substrateShape: 'island', substrateShapeCm: 5, selectedFilterIds: ['eheim_2213'], heaterId: 'heater_27', lightId: 'chihiros_wrgb2_60', lightBrightness: 75, co2Mode: 'diy', co2Bps: 0.8, airPumpId: 'none', liquidFert: true },
       hard: [['dw_bonsai', 'M', 0.38], ['st_ohko', 'M', 0.27], ['st_ohko', 'S', 0.49], ['st_river', 'S', 0.61]],
       plants: [['pl_monte', 'S', 0.44, 0.74], ['pl_staurogyne', 'S', 0.22], ['pl_christmas_moss', 'S', 0.38], ['pl_buce', 'S', 0.47], ['pl_crypto_green', 'M', 0.76], ['pl_rotala', 'M', 0.03, 0.13], ['pl_ludwigia', 'M', 0.87, 0.97]],
-      fish: { tr_ramirezi: 2, tr_ram_electric_blue: 2, tr_cardinal: 12, tr_otocinclus: 5, sh_amano: 6 }
+      fish: { tr_ramirezi: 2, tr_ram_electric_blue: 2, tr_cardinal: 12, tr_otocinclus: 6, sh_amano: 6 }
     },
     {
       id: 'intermediate_angel', icon: '🐟', color: '#fbbf24', stars: 3,
@@ -198,7 +198,7 @@
       cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_large'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_log', 'S', 0.3], ['st_river', 'S', 0.66], ['st_river', 'S', 0.74], ['bio_reed', 'M', 0.92], ['bio_leaf_litter', 'S', 0.5]],
       plants: [['pl_hornwort', 'M', 0.04, 0.12], ['pl_vallisneria_spiralis', 'M', 0.8, 0.88], ['pl_sagittaria', 'S', 0.4, 0.5], ['pl_salvinia', 'S', 0.3]],
-      fish: { wn_jp_medaka_youkihi: 10, wn_jp_tanago: 5 }
+      fish: { wn_jp_medaka_youkihi: 10, wn_jp_tanago: 6 }
     },
     {
       id: 'w_pygmy', group: 'world', icon: '🌿', color: '#38bdf8', stars: 2,
@@ -231,7 +231,7 @@
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 75, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
       hard: [['dw_log', 'M', 0.7], ['st_river', 'M', 0.3], ['st_river', 'S', 0.4], ['st_river', 'S', 0.86], ['bio_pebbles', 'M', 0.55], ['bio_leaf_litter', 'S', 0.16]],
       plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.12], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_potamogeton', 'M', 0.6], ['pl_hornwort', 'M', 0.2]],
-      fish: { wn_eu_minnow: 6, wn_eu_bitterling: 5, wn_eu_gudgeon: 3, wn_eu_stone_loach: 2 }
+      fish: { wn_eu_minnow: 6, wn_eu_bitterling: 6, wn_eu_gudgeon: 6, wn_eu_stone_loach: 2 }
     },
     {
       id: 'w_australia', group: 'world', icon: '🦘', color: '#38bdf8', stars: 2,
@@ -262,10 +262,10 @@
       title: { ko: '보르네오 이탄 습지', en: 'Borneo peat swamp', ja: 'ボルネオの泥炭湿地' },
       desc: { ko: '나무뿌리와 낙엽이 쌓인 얕고 잔잔한 숲속 물웅덩이예요. 손톱만 한 칠리 라스보라와 스파클링 구라미, 낙엽 밑을 파고드는 쿨리 로치가 함께 살아요. 크립토코리네가 그늘에서 자라요.', en: 'A shallow, still forest pool lined with roots and leaf litter. Tiny chili rasboras and sparkling gouramis share it with kuhli loaches that burrow under the leaves; cryptocorynes grow in the shade.', ja: '木の根と落ち葉が積もる浅く静かな森の水たまりです。小さなチリラスボラとピグミーグラミー、落ち葉の下に潜るクーリーローチが一緒に暮らし、クリプトコリネが木陰で育ちます。' },
       tips: { ko: ['물살은 거의 없게 — 스펀지 여과기가 알맞아요', '쿨리 로치는 틈으로 빠져나가니 뚜껑을 꼭', '작은 물고기라 먹이는 잘게 부숴서'], en: ['Hardly any current — a sponge filter suits it', 'Kuhli loaches escape through gaps: keep a tight lid', 'Crush the food small for these tiny fish'], ja: ['水流はほぼ無しに — スポンジフィルター向き', 'クーリーローチはすき間から逃げるので蓋を', '小さな魚なので餌は細かく砕いて'] },
-      cfg: { tankPresetId: 'tank45', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 30, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
+      cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 2, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 30, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_branch', 'M', 0.66], ['bio_bamboo', 'S', 0.92], ['bio_leaf_litter', 'M', 0.3], ['bio_leaf_litter', 'S', 0.56], ['bio_twigs', 'S', 0.44], ['bio_alder_cones', 'S', 0.16], ['bio_catappa', 'S', 0.78]],
       plants: [['pl_crypto', 'M', 0.12], ['pl_crypto_green', 'S', 0.24], ['pl_javafern', 'M', 0.7], ['pl_salvinia', 'S', 0.4]],
-      fish: { tr_chili_rasbora: 10, tr_sparkling_gourami: 4, tr_kuhli: 3 }
+      fish: { tr_chili_rasbora: 10, tr_sparkling_gourami: 4, tr_kuhli: 6 }
     },
     {
       id: 'b_wafrica', group: 'biotope', icon: '🥥', color: '#f59e0b', stars: 3,

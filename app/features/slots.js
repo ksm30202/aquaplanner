@@ -82,7 +82,8 @@
       if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; if (activate) store.activeId = hit.id; if (!slotsSave(store)) { saveToSlot._lastErr = 'quota'; return null; } saveToSlot._lastErr = null; SJ.clearExampleFlag?.(); if (activate) SJ.setCareSlot?.(hit.id); else SJ.renderCare?.(); return hit; }
     }
     if (store.slots.length >= MAX_SLOTS) { saveToSlot._lastErr = 'full'; return null; }
-    const wasDetached = !store.activeId;
+    const prevActiveId = store.activeId;
+    const wasDetached = !prevActiveId;
     const item = { id: 'sl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: cleanName, savedAt: now, data: snap };
     store.slots.unshift(item);
     if (activate) store.activeId = item.id;
@@ -92,6 +93,7 @@
       const allBuy = SJ.buyOwnedExportAll() || {};
       if (Array.isArray(allBuy.default) && allBuy.default.length && !allBuy[item.id]) {
         allBuy[item.id] = allBuy.default.slice();
+        delete allBuy.default;
         SJ.buyOwnedImportAll(allBuy);
       }
     }
@@ -134,12 +136,19 @@
     const src = store.slots.find(s => s.id === slotId);
     if (!src) return null;
     const base = src.name.replace(/\s*\(\d+\)$/, '').trim() || src.name;
+    const cand = (k) => { const sf = ` (${k})`; return base.slice(0, 32 - sf.length) + sf; };
     let n = 2;
-    while (store.slots.some(s => s.name === `${base.slice(0, 27)} (${n})`) && n < 20) n++;
-    const suf = ` (${n})`;
-    const copy = { id: 'sl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: base.slice(0, 32 - suf.length) + suf, savedAt: new Date().toISOString(), data: JSON.parse(JSON.stringify(src.data)) };
+    while (store.slots.some(s => s.name === cand(n)) && n < 20) n++;
+    const copy = { id: 'sl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: cand(n), savedAt: new Date().toISOString(), data: JSON.parse(JSON.stringify(src.data)) };
     store.slots.unshift(copy);
     if (!slotsSave(store)) return null;
+    if (typeof SJ.buyOwnedExportAll === 'function' && typeof SJ.buyOwnedImportAll === 'function') {
+      const allBuy = SJ.buyOwnedExportAll() || {};
+      if (Array.isArray(allBuy[slotId]) && allBuy[slotId].length) {
+        allBuy[copy.id] = allBuy[slotId].slice();
+        SJ.buyOwnedImportAll(allBuy);
+      }
+    }
     return copy;
   }
   function deleteSlot(slotId) {
@@ -482,8 +491,8 @@
         } : null);
         return;
       }
-      if (act === 'cmp-close') { _slotCompareId = null; renderSlotsModal(); return; }
-      if (act === 'cmp') { _slotCompareId = (_slotCompareId === id ? null : id); renderSlotsModal(); return; }
+      if (act === 'cmp-close') { _slotCompareId = null; renderSlotsModal(); m.querySelector('[data-slot-act="cmp"]')?.focus?.(); return; }
+      if (act === 'cmp') { _slotCompareId = (_slotCompareId === id ? null : id); renderSlotsModal(); m.querySelector(`[data-slot-act="cmp"][data-slot-id="${id}"]`)?.focus?.(); return; }
       if (act === 'rename') { _slotRenameId = (_slotRenameId === id ? null : id); renderSlotsModal(); document.getElementById('inpSlotRename')?.focus(); return; }
       if (act === 'rename-cancel') {
         const prevSid = _slotRenameId;
@@ -544,15 +553,17 @@
         const hit = slotsLoad().slots.find(s => s.id === id);
         if (hit && saveToSlot(hit.name, id)) {
           if (_slotCompareId === id) _slotCompareId = null;
-          renderSlotsModal(); showToast(L('💾 현재 슬롯에 저장했어요', '💾 Active slot updated', '💾 現在のスロットを更新しました'), 'ok');
+          renderSlotsModal(); m.querySelector(`[data-slot-act="overwrite"][data-slot-id="${id}"]`)?.focus?.(); showToast(L('💾 현재 슬롯에 저장했어요', '💾 Active slot updated', '💾 現在のスロットを更新しました'), 'ok');
         }
       } else if (act === 'dup') {
-        if (duplicateSlot(id)) { renderSlotsModal(); showToast(L('⧉ 슬롯을 복제했어요', '⧉ Slot duplicated', '⧉ スロットを複製しました'), 'ok'); }
+        const cp = duplicateSlot(id);
+        if (cp) { renderSlotsModal(); m.querySelector(`[data-slot-act="dup"][data-slot-id="${id}"]`)?.focus?.(); showToast(L('⧉ 슬롯을 복제했어요', '⧉ Slot duplicated', '⧉ スロットを複製しました'), 'ok'); }
       } else if (act === 'del') {
         const snap = deleteSlot(id);
         if (snap) {
           if (_slotRenameId === id) _slotRenameId = null;
           renderSlotsModal();
+          (m.querySelector('[data-slot-act="load"]') || document.getElementById('inpSlotName') || m.querySelector('[data-modal-close]'))?.focus?.();
           showToast(L(`🗑️ "${snap.removed.name}" 슬롯을 삭제했어요`, `🗑️ Deleted slot "${snap.removed.name}"`, `🗑️ 「${snap.removed.name}」スロットを削除しました`), '', {
             label: L('되돌리기', 'Undo', '元に戻す'),
             fn: () => {

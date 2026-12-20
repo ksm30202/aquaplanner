@@ -60,7 +60,7 @@
     go.addEventListener('click', function () { set(pref); });
     var x = document.createElement('button');
     x.type = 'button';
-    x.setAttribute('aria-label', 'close');
+    x.setAttribute('aria-label', ({ ko: '닫기', en: 'Close', ja: '閉じる' })[pref] || 'Close');
     x.textContent = '\u00D7';
     x.style.cssText = 'border:0;background:none;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:0 4px';
     x.addEventListener('click', function () { try { localStorage.setItem('aq_hint_off', '1'); } catch (e) {} bar.remove(); });
@@ -151,7 +151,7 @@
     });
     wrap.innerHTML = '<div class="gtabs">' + tabs.map(function (k) {
       var n = k === 'all' ? cards.length : cards.filter(function (c) { return c.dataset.acat === k; }).length;
-      return '<button type="button" class="gt' + (k === 'all' ? ' on' : '') + '" data-acat="' + k + '">' + T[k] + ' <small>' + n + '</small></button>';
+      return '<button type="button" class="gt' + (k === 'all' ? ' on' : '') + '" data-acat="' + k + '" aria-pressed="' + (k === 'all' ? 'true' : 'false') + '">' + T[k] + ' <small>' + n + '</small></button>';
     }).join('') + '</div><div class="page-search-wrap"><input type="search" class="art-search" id="artSearch" placeholder="' + T.ph + '" aria-label="' + T.ph + '"><button type="button" class="page-search-clear" id="artSearchClear" aria-label="' + T.clr + '" hidden>✕</button></div><div class="muted" id="artInfo"></div>';
     grid.parentNode.insertBefore(wrap, grid);
     var cur = 'all', q = '', info = document.getElementById('artInfo');
@@ -175,7 +175,7 @@
         q = ''; apply(); return;
       }
       var b = e.target.closest('[data-acat]'); if (!b) return;
-      wrap.querySelectorAll('[data-acat]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      wrap.querySelectorAll('[data-acat]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       cur = b.dataset.acat;
       apply();
     });
@@ -389,7 +389,18 @@
     sync();
   })();
 
-  // 7. Register PWA Service Worker on static guide/article/species pages too
+  // 7. Wrap wide tables inside horizontal scroll containers on mobile so narrow viewports never clip
+  (function () {
+    document.querySelectorAll('main table').forEach(function (tbl) {
+      if (tbl.closest('.tbl-scroll')) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'tbl-scroll';
+      tbl.parentNode.insertBefore(wrap, tbl);
+      wrap.appendChild(tbl);
+    });
+  })();
+
+  // 8. Register PWA Service Worker on static guide/article/species pages too
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try { navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (_) {}
   }

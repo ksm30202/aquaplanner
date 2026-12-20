@@ -16,12 +16,11 @@
   // tank time counts from set-up (Day 1 00:00); the light timer runs on the wall clock of that moment
   const tankHours = () => (state.simDay - 1) * 24 + state.simHour;
   const lightHourAt = (e) => (((state.setupClockH || 0) + e) % 24 + 24) % 24;
-  // the tank's clock in the visitor's own local time (their device's time zone): Day 1 is the set-up date,
-  // a new day starts at local midnight, and the time of day is the real local time while real time runs
+  // the tank's clock in the visitor's own local time (their device's time zone): Day 1 is the first 24h
+  // aligned with state.simDay, while hh:mm shows the real local time of day
   const tankClock = (extraH = 0) => {
     const th = tankHours() + extraH;
-    const abs = (state.setupClockH || 0) + th;
-    const h = ((abs % 24) + 24) % 24;
+    const h = (((state.setupClockH || 0) + th) % 24 + 24) % 24;
     return { day: Math.max(1, Math.floor(th / 24) + 1), h, hh: Math.floor(h), mm: Math.floor((h - Math.floor(h)) * 60) };
   };
   const localTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; } };
@@ -46,8 +45,10 @@
     if (!state.realTime || state.autoSim || SJ.isTankEmpty() || !state.lastRealTs) { state.lastRealTs = now; return; }
     const dh = (now - state.lastRealTs) / 3.6e6;
     if (dh < 1 / 60) return;
+    const cap = 24 * 14;
     state.lastRealTs = now;
-    runHours(Math.min(dh, 24 * 14));
+    runHours(Math.min(dh, cap));
+    if (dh > cap) reanchorClock();
     SJ.updateAllDisplays();
     flushBirths(); flushHealth();
   }
@@ -129,10 +130,12 @@
     const cap = 24 * 14, used = Math.min(dh, cap);
     const before = { no3: state.nitrate, algae: state.algaeLevel };
     runHours(used);
-    state.lastRealTs = Date.now();
+    if (dh > cap) reanchorClock();
+    else state.lastRealTs = Date.now();
     state._pvVer = (state._pvVer || 0) + 1;
-    const d = Math.floor(used / 24), h = Math.round(used % 24);
-    const span = d ? L(`${d}일 ${h}시간`, `${d} d ${h} h`, `${d}日${h}時間`) : L(`${h}시간`, `${h} h`, `${h}時間`);
+    const totalH = Math.round(used);
+    const d = Math.floor(totalH / 24), h = totalH % 24;
+    const span = d ? (h ? L(`${d}일 ${h}시간`, `${d} d ${h} h`, `${d}日${h}時間`) : L(`${d}일`, `${d} d`, `${d}日`)) : L(`${h}시간`, `${h} h`, `${h}時間`);
     const parts = [L(`🕒 자리를 비운 ${span} 동안 어항 시간이 흘렀어요`, `🕒 ${span} passed in your tank while you were away`, `🕒 留守の間に水槽で${span}が経ちました`)];
     if (dh > cap) parts.push(L('(최대 14일까지만 반영)', '(capped at 14 days)', '（最大14日まで反映）'));
     parts.push(`NO₃ ${Math.round(before.no3)}→${Math.round(state.nitrate)}ppm · ${L('이끼', 'algae', 'コケ')} ${Math.round(before.algae)}→${Math.round(state.algaeLevel)}%`);
@@ -229,10 +232,17 @@
 
     // nitrifying bacteria need weeks, not days: ~4–5 weeks in a typical stocked tank (bigger filters a bit faster),
     // and they only grow on what feeds them (fish waste, food, rotting mulm or ammonia already in the water)
-    const cycleFood = (Number(state.computed.totalBioLoad) || 0) > 0 || state.pellets.length || (state.detritus || 0) > 1 || state.ammonia > 0.02 || state.nitrite > 0.02 ? 1 : 0.2;
-    const cycleMax = state.selectedFilterIds.length ? 100 : 15;
+    const fishlessAutoFeed = !Object.values(state.stockCounts || {}).some(n => n > 0) && !!state.autoCare && state.selectedFilterIds.length > 0 && state.cycleMaturity < 100;
+    const cycleFood = fishlessAutoFeed || (Number(state.computed.totalBioLoad) || 0) > 0 || state.pellets.length || (state.detritus || 0) > 1 || state.ammonia > 0.02 || state.nitrite > 0.02 ? 1 : 0.2;
     const cycleGain = step * (0.13 + Math.min(0.06, (state.computed.bioCapacity || 0) * 0.0006)) * cycleFood;
-    state.cycleMaturity = Math.min(cycleMax, state.cycleMaturity + cycleGain);
+    if (state.selectedFilterIds.length) {
+      state.cycleMaturity = Math.min(100, state.cycleMaturity + cycleGain);
+    } else if (state.cycleMaturity <= 15) {
+      state.cycleMaturity = Math.min(15, state.cycleMaturity + cycleGain);
+    } else {
+      // temporarily removing a filter to swap models must not wipe a cycled tank instantly; decay gradually instead
+      state.cycleMaturity = Math.max(15, state.cycleMaturity - step * 0.25);
+    }
 
     const leftoverCount = state.pellets.length;
     const bioLoadVal = Number(state.computed.totalBioLoad) || 0;
@@ -305,8 +315,15 @@
     const grazing = (grazers / Math.max(1, netL / 30)) * 0.9 * (A / (A + 12)) * step;
     state.algaeLevel = Math.max(0, Math.min(100, A + algaeGrowth - grazing));
 
-    if (leftoverCount > 0 && step >= 1) {
-      state.pellets = state.pellets.filter((_, idx) => idx >= Math.min(leftoverCount, Math.floor(step * 2)));
+    if (leftoverCount > 0) {
+      state._pelletDecay = (state._pelletDecay || 0) + step * 2;
+      const drop = Math.min(leftoverCount, Math.floor(state._pelletDecay));
+      if (drop > 0) {
+        state._pelletDecay -= drop;
+        state.pellets = state.pellets.slice(drop);
+      }
+    } else {
+      state._pelletDecay = 0;
     }
   }
 
@@ -490,9 +507,10 @@
       INDIV_MAPS.forEach(m => { if (snap[m] && oi in snap[m]) state[m][`${sid}_${ni}`] = snap[m][oi]; });
       const e = ents.get(`${sid}_${oi}`); if (e) e._newKey = `${sid}_${ni}`;
     });
-    state.entities = state.entities.filter(e => !e.key.startsWith(sid + '_') || e._newKey).map(e => { if (e._newKey) { e.key = e._newKey; delete e._newKey; } return e; });
+    const isKeyOf = (k, s) => typeof k === 'string' && k.startsWith(s + '_') && /^\d+$/.test(k.slice(s.length + 1));
+    state.entities = state.entities.filter(e => !isKeyOf(e.key, sid) || e._newKey).map(e => { if (e._newKey) { e.key = e._newKey; delete e._newKey; } return e; });
     state.stockCounts[sid] = kept.length;
-    if (state.selectedFishKey?.startsWith(sid + '_')) state.selectedFishKey = null;
+    if (isKeyOf(state.selectedFishKey, sid)) state.selectedFishKey = null;
     return n - kept.length;
   }
   function removeIndividual(key) {
@@ -560,7 +578,11 @@
     const need = fishMatureDays(sp) * 0.6;
     for (let i = 0; i < n; i++) { const k = `${sp.id}_${i}`; const a = state.fishAge?.[k]; const adult = a == null || a >= need; if (!adult) continue; if (state.fishSex?.[k] === 'm') mm++; else mf++; }
     if (!mm || !mf) out.push(L(`다 자란 암수가 필요해요(현재 ♂${mm} ♀${mf})`, `needs an adult male and female (now ♂${mm} ♀${mf})`, `成熟したオスとメスが必要です（現在 ♂${mm} ♀${mf}）`));
-    if (env.temp < sp.temp[0] || env.temp > sp.temp[1]) out.push(L(`수온 ${env.temp}°C가 맞지 않아요(${sp.temp[0]}–${sp.temp[1]}°C)`, `water at ${env.temp}°C is outside ${sp.temp[0]}–${sp.temp[1]}°C`, `水温${env.temp}°Cが合いません（${sp.temp[0]}–${sp.temp[1]}°C）`));
+    if (env.temp < sp.temp[0] || env.temp > sp.temp[1]) {
+      const f = (c) => (SJ.fmtTemp ? SJ.fmtTemp(c) : `${c}°C`);
+      const rng = state.lang === 'en' ? `${sp.temp[0]}–${sp.temp[1]}°C (${Math.round(sp.temp[0] * 9 / 5 + 32)}–${Math.round(sp.temp[1] * 9 / 5 + 32)}°F)` : `${sp.temp[0]}–${sp.temp[1]}°C`;
+      out.push(L(`수온 ${env.temp}°C가 맞지 않아요(${sp.temp[0]}–${sp.temp[1]}°C)`, `water at ${f(env.temp)} is outside ${rng}`, `水温${env.temp}°Cが合いません（${sp.temp[0]}–${sp.temp[1]}°C）`));
+    }
     if (state.ammonia >= 0.25 || state.nitrite >= 0.25 || state.nitrate >= 50) out.push(L('수질이 나빠요', 'water quality is poor', '水質が悪いです'));
     if (rule.soft && !getSubstrate().softSoil) out.push(L('약산성 소일이 필요해요', 'needs soft acidic soil', '弱酸性ソイルが必要です'));
     const onlySpongeB = state.selectedFilterIds.length > 0 && state.selectedFilterIds.every(fid => (SJ.FILTERS || []).find(f => f.id === fid)?.type === 'sponge') && !state._wave;
@@ -568,7 +590,7 @@
     if (rule.cave && !(state.hardscapeItems || []).some(it => CAVE_IDS.has(it.id))) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
     if (n >= rule.cap) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
     if ((env.stockingPct || 0) >= 130) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));
-    if (Object.keys(state.fishSick || {}).some(k => k.startsWith(sp.id + '_'))) out.push(L('병든 개체가 있어요', 'some are sick', '病気の個体がいます'));
+    if (Object.keys(state.fishSick || {}).some(k => k.startsWith(sp.id + '_') && /^\d+$/.test(k.slice(sp.id.length + 1)))) out.push(L('병든 개체가 있어요', 'some are sick', '病気の個体がいます'));
     return out;
   }
   // hiding places for eggs & young: fine-leaved and floating plants, moss, carpets
@@ -712,6 +734,11 @@
       }
       for (let i = 0; i < cnt; i++) {
         const key = `${sid}_${i}`;
+        // Real mode: acute lethal ammonia/nitrite toxicity also kills fish (medications cannot neutralize NH3/NO2)
+        if (state.realMode && (state.ammonia >= 2.0 || state.nitrite >= 2.0)) {
+          const pToxF = Math.min(0.40, ((state.ammonia + state.nitrite) - 2.0) * 0.06);
+          if (Math.random() < pToxF) { dead.push([key, 'toxic']); continue; }
+        }
         const st = fishStress(sp, key, base);
         const cur = state.fishSick[key];
         if (cur) {
@@ -760,7 +787,9 @@
     state._deaths = []; state._sickNew = []; state._cured = [];
     const nm = (sid) => loc(SPECIES.find(x => x.id === sid)?.name).split(' (')[0].split('（')[0];
     const group = (arr, f) => { const m = {}; arr.forEach(x => { const k = f(x); m[k] = (m[k] || 0) + 1; }); return Object.entries(m); };
-    if (D.length) parts.push('🪦 ' + group(D, d => d.sid).map(([sid, n]) => L(`${nm(sid)} ${n}마리가 죽었어요`, `${n} ${nm(sid)} died`, `${nm(sid)} ${n}匹が死にました`)).join(', ') + L(' — 병을 오래 방치했어요', ' — the sickness went untreated too long', ' — 病気を長く放置しました'));
+    const dTox = D.filter(d => d.t === 'toxic'), dDis = D.filter(d => d.t !== 'toxic');
+    if (dDis.length) parts.push('🪦 ' + group(dDis, d => d.sid).map(([sid, n]) => L(`${nm(sid)} ${n}마리가 죽었어요`, `${n} ${nm(sid)} died`, `${nm(sid)} ${n}匹が死にました`)).join(', ') + L(' — 병을 오래 방치했어요', ' — the sickness went untreated too long', ' — 病気を長く放置しました'));
+    if (dTox.length) parts.push('☠️ ' + group(dTox, d => d.sid).map(([sid, n]) => L(`${nm(sid)} ${n}마리가 죽었어요`, `${n} ${nm(sid)} died`, `${nm(sid)} ${n}匹が死にました`)).join(', ') + L(' — 급성 암모니아·아질산 중독', ' — acute ammonia/nitrite toxicity', ' — 急性アンモニア・亜硝酸中毒'));
     if (N.length) parts.push('🤒 ' + group(N, x => x).map(([sid, n]) => L(`${nm(sid)} ${n}마리가 병에 걸렸어요`, `${n} ${nm(sid)} fell sick`, `${nm(sid)} ${n}匹が病気になりました`)).join(', '));
     if (C.length) parts.push('💚 ' + L(`${C.length}마리가 나았어요`, `${C.length} recovered`, `${C.length}匹が回復しました`));
     if (!parts.length) return '';
@@ -1688,7 +1717,10 @@
   function updateEntities(dt) {
     const env = benthicEnv();
     const floorNy = env.floor;
-    const hasBenthic = state.entities.some(e => habitOf(e.sp));
+    const hasBenthic = state.entities.some(e => {
+      const h = habitOf(e.sp);
+      return h && h !== 'ambush' && !(h === 'lurker' && env.lit) && e.sp.id !== 'sh_kr_mussel';
+    });
 
     state.pellets.forEach(p => {
       const fl = floorNy - terrainNy(p.nx);   // sinks onto the mound where there is one

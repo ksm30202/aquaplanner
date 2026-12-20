@@ -735,7 +735,7 @@
                       <option value="left_to_right" ${val === 'left_to_right' ? 'selected' : ''}>${isEn ? 'Left → Right' : (isJa ? '左 → 右' : '좌측 → 우측')}</option>
                     </select>
                   </div>
-                  <div class="field"><label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label><select ${sameIdx === 0 ? 'id="selInternalH"' : ''} data-filter-pos="internal_h">${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(state.filterPositions.internal_h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}</select></div>
+                  <div class="field"><label>${isEn ? 'Outlet height' : (isJa ? '排水口の高さ' : '출수구 높이')}</label><select ${sameIdx === 0 ? 'id="selInternalH"' : ''} data-filter-pos="internal_h_${fid}" data-filter-base="internal_h" data-filter-first="${sameIdx === 0 ? '1' : ''}">${[['top', L('수면 가까이', 'Near the surface', '水面近く')], ['mid', L('중간', 'Mid-water', '中層')], ['low', L('아래쪽', 'Low', '下層')]].map(([id, lb]) => `<option value="${id}" ${(state.filterPositions['internal_h_' + fid] || state.filterPositions.internal_h || 'top') === id ? 'selected' : ''}>${lb}</option>`).join('')}</select></div>
                 </div>
               `;
             }
@@ -907,7 +907,7 @@
         </div>
         ${renderLayoutSpaceHTML()}
         <div class="search-wrap">
-          <input id="inpLayoutSearch" type="text" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목·수석·수초 검색 (초성·약어 지원: 나나, ㅁㅌㅋㄹㄹ)...')}" value="${escAttr(state.layoutSearch)}">
+          <input id="inpLayoutSearch" type="text" aria-label="${L('유목·수석·수초 검색', 'Search wood, stone, plants', '流木・石・水草を検索')}" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목·수석·수초 검색 (초성·약어 지원: 나나, ㅁㅌㅋㄹㄹ)...')}" value="${escAttr(state.layoutSearch)}">
           <button type="button" class="search-clear" data-clear-search="layout" aria-label="Clear" ${state.layoutSearch ? '' : 'hidden'}>✕</button>
         </div>
         <div id="catalogList" class="catalog-list"></div>
@@ -952,7 +952,7 @@
         <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}${zTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishZone === k ? 'on' : ''}" data-fish-zone="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishSort ? 'on' : ''}" data-fish-sort="1">${sortLbl}</button><button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button><button type="button" class="q-chip ${state.fishInTankOnly ? 'on' : ''}" data-fish-intank="1">${state.fishInTankOnly ? '✅' : '🐟'} ${L('담은 생물만', 'In tank', '収容中のみ')}</button></div>
         ${typeof SJ.renderZoneBalanceHTML === 'function' ? SJ.renderZoneBalanceHTML() : ''}
         <div class="search-wrap">
-          <input id="inpFishSearch" type="text" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 생물·초성·약어 검색 (예: 안시, 코리, ㄴㅇㅌㅌㄹ, 거북이)...')}" value="${escAttr(state.fishSearch)}">
+          <input id="inpFishSearch" type="text" aria-label="${L('생물 검색', 'Search livestock', '生体を検索')}" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 생물·초성·약어 검색 (예: 안시, 코리, ㄴㅇㅌㅌㄹ, 거북이)...')}" value="${escAttr(state.fishSearch)}">
           <button type="button" class="search-clear" data-clear-search="fish" aria-label="Clear" ${state.fishSearch ? '' : 'hidden'}>✕</button>
         </div>
         <div id="catalogList" class="catalog-list"></div>
@@ -1082,9 +1082,9 @@
               </div>
             </div>
             <div class="counter-box">
-              <button type="button" class="cnt-btn" data-layout-delta="-1" data-layout-kind="${item.kind}" data-layout-id="${item.id}">－</button>
+              <button type="button" class="cnt-btn" data-layout-delta="-1" data-layout-kind="${item.kind}" data-layout-id="${item.id}" aria-label="${loc(item.name)} ${L('1개 빼기', 'remove 1', '1個減らす')}">－</button>
               <span class="cnt-val">${count}</span>
-              <button type="button" class="cnt-btn" data-layout-delta="1" data-layout-kind="${item.kind}" data-layout-id="${item.id}">＋</button>
+              <button type="button" class="cnt-btn" data-layout-delta="1" data-layout-kind="${item.kind}" data-layout-id="${item.id}" aria-label="${loc(item.name)} ${L('1개 배치', 'place 1', '1個配置')}">＋</button>
             </div>
           </div>
         `;
@@ -2254,27 +2254,33 @@
         else if (dest === 'preset') { openPresetModal(); }
         return;
       }
+      const refocusDetail = (sel) => { if (sel) document.querySelector('#detailModal ' + sel)?.focus?.({ preventScroll: true }); };
       const pickBtn = e.target.closest('[data-pick-size]');
       if (pickBtn) {
-        state.pickSize[pickBtn.dataset.pickId] = pickBtn.dataset.pickSize;
-        openDetailModal(pickBtn.dataset.pickKind || 'hardscape', pickBtn.dataset.pickId);
+        const sz = pickBtn.dataset.pickSize, pid = pickBtn.dataset.pickId;
+        state.pickSize[pid] = sz;
+        openDetailModal(pickBtn.dataset.pickKind || 'hardscape', pid);
         renderCatalogList();
+        refocusDetail(`[data-pick-size="${sz}"][data-pick-id="${pid}"]`);
         return;
       }
       const mSex = e.target.closest('[data-modal-fish-sex]');
       if (mSex) {
-        const id = mSex.dataset.modalFishId;
-        addIndividual(id, mSex.dataset.modalFishSex, 0);
+        const id = mSex.dataset.modalFishId, sx = mSex.dataset.modalFishSex;
+        addIndividual(id, sx, 0);
         recalcAndRenderAll(true);
         openDetailModal('fish', id);
         notifyFishChange(id, 1);
+        refocusDetail(`[data-modal-fish-sex="${sx}"][data-modal-fish-id="${id}"]`);
         return;
       }
       const mFav = e.target.closest('[data-modal-fav-group]');
       if (mFav) {
-        const added = favToggle(mFav.dataset.modalFavGroup, mFav.dataset.modalFavId);
+        const grp = mFav.dataset.modalFavGroup, fid = mFav.dataset.modalFavId;
+        const added = favToggle(grp, fid);
         renderCatalogList();
         if (state.detailOpen) openDetailModal(state.detailOpen.kind, state.detailOpen.id);
+        refocusDetail(`[data-modal-fav-group="${grp}"][data-modal-fav-id="${fid}"]`);
         showToast(added ? L('⭐ 찜 목록에 추가했어요', '⭐ Added to favorites', '⭐ お気に入りに追加しました') : L('☆ 찜에서 해제했어요', '☆ Removed from favorites', '☆ お気に入りから外しました'));
         return;
       }
@@ -2298,6 +2304,7 @@
           if (state.selectedFishId === id) { state.selectedFishId = null; state.selectedFishKey = null; }
           recalcAndRenderAll(true);
           openDetailModal('fish', id);
+          refocusDetail(`[data-modal-fish-delta="1"][data-modal-fish-id="${id}"]`);
           const sp = SPECIES.find(x => x.id === id);
           showToast(L(`🗑 ${loc(sp?.name)} ${before}마리를 모두 뺐어요`, `🗑 Removed all ${before} ${loc(sp?.name)}`, `🗑 ${loc(sp?.name)} ${before}匹をすべて外しました`), '', {
             label: L('되돌리기', 'Undo', '元に戻す'),
@@ -2320,6 +2327,7 @@
         state.stockCounts[id] = Math.max(0, before + delta);
         recalcAndRenderAll(true);
         openDetailModal('fish', id);
+        refocusDetail(`[data-modal-fish-delta="${delta}"][data-modal-fish-id="${id}"]`);
         if (state.stockCounts[id] !== before) notifyFishChange(id, delta);
         return;
       }
@@ -2349,6 +2357,7 @@
         }
         recalcAndRenderAll(true);
         openDetailModal(kind, id);
+        refocusDetail(`[data-modal-layout-delta="${delta}"][data-modal-layout-id="${id}"]`);
         if (state.hardscapeItems.length + state.plantItems.length !== beforeN) notifyLayoutChange(kind, id, delta);
       }
     });
@@ -2361,23 +2370,26 @@
     const handlePanelInput = (e) => {
       const wpKey = { selWaveSide: 'side', selWaveDepth: 'depth', selWaveAim: 'aim', rngWavePower: 'power' }[e.target.id];
       if (wpKey) {
+        const fid = e.target.id;
         state.wavePump = Object.assign({}, state.wavePump, { [wpKey]: wpKey === 'side' ? e.target.value : Number(e.target.value) });
         if (wpKey === 'power') { const t = document.getElementById('txtWavePower'); if (t) t.textContent = `${state.wavePump.power}%`; calculateEcosystem(); updateAllDisplays(); }
-        else recalcAndRenderAll(true);
+        else { recalcAndRenderAll(true); if (fid) document.getElementById(fid)?.focus?.({ preventScroll: true }); }
         return;
       }
       if (e.target.id === 'selTankGroup') {
         state.tankGroup = e.target.value;
         if (state.tankGroup === 'custom') { state.tankPresetId = 'custom'; recalcAndRenderAll(true); } else renderControlTab();
+        document.getElementById('selTankGroup')?.focus?.({ preventScroll: true });
         return;
       }
       if (e.target.id === 'selTankSize' && e.target.value) {
         state.tankPresetId = e.target.value; state.tankGroup = TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || null;
         recalcAndRenderAll(true);
+        document.getElementById('selTankSize')?.focus?.({ preventScroll: true });
         return;
       }
-      if (e.target.id === 'selFishCat') { state.fishCat = e.target.value; renderControlTab(); return; }
-      if (e.target.id === 'selLayoutCat') { state.layoutCat = e.target.value; renderControlTab(); return; }
+      if (e.target.id === 'selFishCat') { state.fishCat = e.target.value; renderControlTab(); document.getElementById('selFishCat')?.focus?.({ preventScroll: true }); return; }
+      if (e.target.id === 'selLayoutCat') { state.layoutCat = e.target.value; renderControlTab(); document.getElementById('selLayoutCat')?.focus?.({ preventScroll: true }); return; }
       if (e.target.id === 'inpCustomW') { state.customW = Math.max(20, Math.min(200, Number(e.target.value) || 20)); recalcAndRenderAll(false); }
       if (e.target.id === 'inpCustomD') { state.customD = Math.max(15, Math.min(100, Number(e.target.value) || 15)); recalcAndRenderAll(false); }
       if (e.target.id === 'inpCustomH') { state.customH = Math.max(20, Math.min(100, Number(e.target.value) || 20)); recalcAndRenderAll(false); }
@@ -2394,7 +2406,9 @@
       if (e.target.id === 'selSubShape') {
         state.substrateShape = SUB_SHAPES.includes(e.target.value) ? e.target.value : 'flat';
         if (state.substrateShape !== 'flat' && !(state.substrateShapeCm > 0)) state.substrateShapeCm = 4;
-        recalcAndRenderAll(true); return;
+        recalcAndRenderAll(true);
+        document.getElementById('selSubShape')?.focus?.({ preventScroll: true });
+        return;
       }
       if (e.target.id === 'rngSubDepth' || e.target.id === 'rngSubSlope' || e.target.id === 'rngSubShape') {
         if (e.target.id === 'rngSubDepth') state.substrateDepthCm = Number(e.target.value); else if (e.target.id === 'rngSubShape') state.substrateShapeCm = Number(e.target.value); else state.substrateSlopeCm = Number(e.target.value);
@@ -2443,6 +2457,11 @@
     tabContent.addEventListener('input', handlePanelInput);
 
     tabContent.addEventListener('change', (e) => {
+      const selFocusAttr = e.target.dataset.filterPos ? `[data-filter-pos="${e.target.dataset.filterPos}"]`
+        : e.target.dataset.canisterIntake ? `[data-canister-intake="${e.target.dataset.canisterIntake}"]`
+        : e.target.dataset.canisterHeight ? `[data-canister-height="${e.target.dataset.canisterHeight}"]`
+        : e.target.dataset.canisterOutflow ? `[data-canister-outflow="${e.target.dataset.canisterOutflow}"]`
+        : (e.target.tagName === 'SELECT' && e.target.id ? `#${e.target.id}` : null);
       if (e.target.dataset.canisterIntake) { ensureCanisterPosKey(e.target.dataset.canisterIntake).intake = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       if (e.target.dataset.canisterHeight) { ensureCanisterPosKey(e.target.dataset.canisterHeight).h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       if (e.target.dataset.canisterOutflow) { ensureCanisterPosKey(e.target.dataset.canisterOutflow).outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
@@ -2461,6 +2480,7 @@
         if (e.target.id === 'selSumpH') { state.filterPositions.sump_h = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
         if (e.target.id === 'selSumpOut') { state.filterPositions.sump_outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       }
+      if (selFocusAttr) tabContent.querySelector(selFocusAttr)?.focus?.({ preventScroll: true });
       if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngWaterLevel', 'inpCustomW', 'inpCustomD', 'inpCustomH', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) {
         const refocusId = document.activeElement?.id || e.target.id;
         renderControlTab();
@@ -2709,6 +2729,7 @@
         }
         state._preFsZoom = { zoom: state.zoom || 1, panX: state.panX || 0, panY: state.panY || 0 };
         state.zoom = 1; state.panX = 0; state.panY = 0;
+        openCarePanel(null);
         const pa = document.getElementById('paSheet'); if (pa) pa.hidden = true;
         const rs = document.getElementById('reportSheet'); if (rs) rs.hidden = true;
       } else {
@@ -2721,9 +2742,9 @@
           state.tankCollapsed = true;
           document.getElementById('pinnedTankBand')?.classList.add('collapsed');
         }
-        if (photo.proposal) SJ.renderProposalSheet?.();
       }
       document.body.classList.toggle('tank-full', on);
+      if (!on && photo.proposal) SJ.renderProposalSheet?.();
       if (restoreTrans !== null && cvEl) { void cvEl.offsetHeight; drawAquarium2DScene(); cvEl.style.transition = restoreTrans; }
       state._fullOrient = on ? fullOrient() : null;
       state._fsEdit = false;   // full screen opens for watching; opening a tab's sheet shows the whole tank for setting up
@@ -3014,7 +3035,11 @@
         // one shift for all, stopped where the first member would leave the tank
         let dx = pt.nx - g.pt.nx, dy = pt.ny - g.pt.ny;
         g.base.forEach(b => { dx = Math.max(Math.min(0.01, b.nx) - b.nx, Math.min(Math.max(0.99, b.nx) - b.nx, dx)); dy = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, dy)); });
-        g.base.forEach(b => { b.it.nx = b.nx + dx; b.it.ny = b.ny + dy; });
+        g.base.forEach(b => {
+          b.it.nx = b.nx + dx; b.it.ny = b.ny + dy;
+          if (ATTACHED_PLANTS.has(b.it.id)) b.it.fall = true;
+          FLOAT_DRIFT.delete(b.it.uid);
+        });
         return;
       }
       if (state.rotatingUid) {
@@ -3342,7 +3367,7 @@
             applySavedData(prev);
             if (prevActiveId && SJ.slotsLoad && SJ.slotsSave) {
               const st = SJ.slotsLoad();
-              if (st.slots.some(x => x.id === prevActiveId)) { st.activeId = prevActiveId; SJ.slotsSave(st); }
+              if (st.slots.some(x => x.id === prevActiveId)) { st.activeId = prevActiveId; SJ.slotsSave(st); SJ.setCareSlot?.(prevActiveId); }
             }
             evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
             recalcAndRenderAll(true);
@@ -3403,7 +3428,7 @@
             Object.assign(state, snap);
             if (prevActiveId && typeof SJ.slotsLoad === 'function' && typeof SJ.slotsSave === 'function') {
               const st = SJ.slotsLoad();
-              if (st.slots.some(s => s.id === prevActiveId)) { st.activeId = prevActiveId; SJ.slotsSave(st); }
+              if (st.slots.some(s => s.id === prevActiveId)) { st.activeId = prevActiveId; SJ.slotsSave(st); SJ.setCareSlot?.(prevActiveId); }
             }
             evSnap(); state._wasEmpty = false;   // an undone reset is the same tank, not a new set-up (keeps its day and record)
             state.pellets = []; state._poops = [];
@@ -3840,11 +3865,15 @@
   function applySavedData(data) {
     Object.assign(state, {
       coolerId: 'none', wavePumpId: 'none', baskLampId: 'none', filterPositions: {},
+      lightSpots: null, airStone: 'round', roomTemp: 22, liquidFert: false,
+      filterClog: 0, treatUntil: 0, fishSex: {}, fishBorn: {}, fishSick: {}, fishPreg: {},
       substrateShape: 'flat', substrateShapeCm: 0, substrateSlopeCm: 0,
-      waterLevel: 1, zoom: 1, panX: 0, panY: 0, tankCollapsed: false, autoSim: false,
+      waterLevel: 1, previewDays: 0, zoom: 1, panX: 0, panY: 0, tankCollapsed: false, autoSim: false,
       selectedUid: null, selectedFishId: null, selectedFishKey: null, draggingUid: null, _multi: false, groupUids: []
     }, data);
     state.tankGroup = state.tankPresetId === 'custom' ? 'custom' : (TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || null);
+    if (typeof openCarePanel === 'function') openCarePanel(null);
+    const rs = document.getElementById('reportSheet'); if (rs) rs.hidden = true;
     if (photo.proposal) { photo.proposal = null; photo.showProposal = false; SJ.renderProposalSheet?.(); SJ.renderPhotoBar?.(); }
     document.getElementById('pinnedTankBand')?.classList.toggle('collapsed', !!state.tankCollapsed);
     if (!Array.isArray(state.chemHistory)) state.chemHistory = [];

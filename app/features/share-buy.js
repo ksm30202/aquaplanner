@@ -12,7 +12,7 @@
   // 🔗 SHARE LINK — the setup travels in the address (#s=...), nothing is uploaded anywhere
   // =========================================================================
   const SHARE_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions',
-    'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump', 'lightSpots', 'airStone'];
+    'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'photoStart', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'stockCounts', 'wavePumpId', 'wavePump', 'lightSpots', 'airStone'];
   const r3 = (v) => Math.round((v || 0) * 1000) / 1000;
   function buildSharePayload() {
     const o = { v: 1 };
@@ -101,6 +101,7 @@
     if (typeof o.coolerId === 'string' && (SJ.COOLERS || []).some(x => x.id === o.coolerId)) state.coolerId = o.coolerId;
     if (typeof o.lightId === 'string' && LIGHTS.some(x => x.id === o.lightId)) state.lightId = o.lightId;
     state.lightBrightness = clampNum(o.lightBrightness, 0, 100, state.lightBrightness);
+    if ([8, 10, 12, 14].includes(Number(o.photoStart))) { state.photoStart = Number(o.photoStart); SJ.syncPhoto?.(); }
     if (typeof o.co2Mode === 'string' && ['none', 'diy', 'pressurized'].includes(o.co2Mode)) state.co2Mode = o.co2Mode;
     state.co2Bps = clampNum(o.co2Bps, 0.5, 6, state.co2Bps);
     if (typeof o.airPumpId === 'string' && (SJ.AIR_PUMPS || []).some(x => x.id === o.airPumpId)) state.airPumpId = o.airPumpId;
@@ -147,15 +148,15 @@
         band?.classList.remove('collapsed');
         void src.offsetHeight;
       }
-      const prevZoom = state.zoom, prevPanX = state.panX, prevPanY = state.panY, prevWiring = state.wiringMode;
-      state.zoom = 1; state.panX = 0; state.panY = 0; state.wiringMode = 'off';
+      const prevZoom = state.zoom, prevPanX = state.panX, prevPanY = state.panY, prevWiring = state.wiringMode, prevFsPad = state._fsPad;
+      state.zoom = 1; state.panX = 0; state.panY = 0; state.wiringMode = 'off'; state._fsPad = null;
       state._cleanCapture = true;
       try { SJ.drawAquarium2DScene(); } catch (_) {}
       const snap = document.createElement('canvas');
       snap.width = src.width; snap.height = src.height;
       try { snap.getContext('2d').drawImage(src, 0, 0); } catch (_) {}
       state._cleanCapture = false;
-      state.zoom = prevZoom; state.panX = prevPanX; state.panY = prevPanY; state.wiringMode = prevWiring;
+      state.zoom = prevZoom; state.panX = prevPanX; state.panY = prevPanY; state.wiringMode = prevWiring; state._fsPad = prevFsPad;
       if (wasCollapsed) {
         state.tankCollapsed = true;
         band?.classList.add('collapsed');
@@ -261,7 +262,7 @@
     body.innerHTML = `${pic ? `<img class="share-img" id="shareImg" alt="${L('내 어항 이미지', 'Picture of my aquarium', '水槽の画像')}" src="${pic}">` : ''}
       ${pic ? `<div class="share-img-opts"><input type="text" id="shareCardTitle" maxlength="24" value="${escA(defaultTitle)}" placeholder="${L('카드 제목 (선택)', 'Card title (optional)', 'カードタイトル')}" aria-label="${L('스펙 카드 제목', 'Spec card title', 'スペックカード名')}"><label class="share-clean-lbl"><input type="checkbox" id="shareCleanOnly"><span>${L('어항 사진만', 'Tank only', '水槽のみ')}</span></label></div>` : ''}
       <div class="share-sum">${shareSummary(payload)}</div>
-      <input class="share-url" id="shareUrl" readonly value="${escA(url)}">
+      <input class="share-url" id="shareUrl" readonly value="${escA(url)}" aria-label="${L('공유 링크 주소', 'Share link URL', '共有リンクURL')}">
       <p class="share-note">${L('이 링크를 열면 같은 수조·장비·레이아웃·생물 구성이 그대로 열려요. 세팅 정보는 링크 주소 안에만 담기고 서버에 올라가지 않아요. 수질·날짜 같은 진행 상태는 담기지 않아요.', 'Opening this link loads the same tank, equipment, layout and livestock. The setup lives only inside the link and is not uploaded anywhere. Water values and the simulation day are not included.', 'このリンクを開くと、同じ水槽・機材・レイアウト・生体の構成がそのまま開きます。設定はリンクの中だけに入っていて、サーバーには送られません。水質や日付などの進行状況は含まれません。')}</p>`;
     acts.innerHTML = `<button type="button" class="btn btn-sm" data-share-act="close">${L('닫기', 'Close', '閉じる')}</button>
       ${navigator.share ? `<button type="button" class="btn btn-sm" data-share-act="native">📤 ${L('앱으로 보내기', 'Send…', '送る')}</button>` : ''}
@@ -422,8 +423,8 @@
   }
   // per list row: live animals never; Korean rows use a hand-made Coupang link first, then the redirector template
   function buyIsAffiliate(kind, row = {}) {
-    if (state.lang !== 'ko') return buyAffiliate();
     if (kind === 'stock') return false;
+    if (state.lang !== 'ko') return buyAffiliate();
     return !!koLinkFor(row) || buyAffiliate();
   }
   function buySearchUrl(q, kind = '', row = {}) {

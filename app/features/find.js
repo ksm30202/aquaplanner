@@ -313,7 +313,17 @@
     const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height; if (!W0 || !H0) return { ok: false };
     // a turned frame (fish photographed at a slant): the picture is turned back about the frame's centre, then measured as usual
     if (box && box.a) { try { const s = Math.min(1, 1200 / Math.max(W0, H0)), w = Math.max(8, Math.round(W0 * s)), h = Math.max(8, Math.round(H0 * s)), tc = document.createElement('canvas'); tc.width = w; tc.height = h;
-      const t = tc.getContext('2d'), px = (box.x0 + box.x1) / 2 * w, py = (box.y0 + box.y1) / 2 * h; t.translate(px, py); t.rotate(-box.a); t.translate(-px, -py); t.drawImage(src, 0, 0, w, h);
+      const t = tc.getContext('2d');
+      // fill rotated canvas corners with sampled border tone instead of transparent black (0,0,0,0)
+      try {
+        const sc0 = document.createElement('canvas'); sc0.width = 16; sc0.height = 16;
+        const gx = sc0.getContext('2d', { willReadFrequently: true }); gx.drawImage(src, 0, 0, 16, 16);
+        const sd = gx.getImageData(0, 0, 16, 16).data;
+        let rr = 0, gg = 0, bb = 0, nn = 0;
+        for (let i = 0; i < 16; i++) for (const [x, y] of [[i, 0], [i, 15], [0, i], [15, i]]) { const p = (y * 16 + x) * 4; if (sd[p + 3] > 128) { rr += sd[p]; gg += sd[p + 1]; bb += sd[p + 2]; nn++; } }
+        if (nn) { t.fillStyle = `rgb(${Math.round(rr / nn)},${Math.round(gg / nn)},${Math.round(bb / nn)})`; t.fillRect(0, 0, w, h); }
+      } catch (_) {}
+      const px = (box.x0 + box.x1) / 2 * w, py = (box.y0 + box.y1) / 2 * h; t.translate(px, py); t.rotate(-box.a); t.translate(-px, -py); t.drawImage(src, 0, 0, w, h);
       return { ...findAnalyze(tc, { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 }, false), bb: null, fit: null }; } catch (_) { return { ok: false, box: true }; } }
     // a range marked by the visitor: only that part is looked at, with a little margin kept around it so the background right next to the fish can be sampled
     let X0 = 0, Y0 = 0, CW = W0, CH = H0;
@@ -858,7 +868,7 @@
       if (tr.memo !== undefined && (typeof tr.memo !== 'string' || tr.memo.length > 120 || /[<>]/.test(tr.memo))) return false;
       if (tr.photo !== undefined && tr.photo !== '' && (typeof tr.photo !== 'string' || tr.photo.length > 95000 || !/^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(tr.photo))) return false;
       if (tr.temp !== undefined && tr.temp !== null && (typeof tr.temp !== 'number' || !Number.isFinite(tr.temp))) return false;
-      if (!Array.isArray(tr.fish) || tr.fish.length > 40) return false;
+      if (!Array.isArray(tr.fish) || tr.fish.length > 130) return false;
       for (const f of tr.fish) {
         if (!f || typeof f !== 'object' || !ALL_FIND_SET.has(f.id)) return false;
         if (typeof f.n !== 'number' || !Number.isFinite(f.n) || f.n < 1 || f.n > 200) return false;
@@ -1140,7 +1150,7 @@
             <input id="tmDate" type="date" value="${esc(dr.date)}" max="${todayIso()}" aria-label="${L('날짜', 'Date', '日付')}">
             <select id="tmSys" aria-label="${L('수계', 'River system', '水系')}">${sysOpts}</select>
             <input id="tmPlace" type="text" maxlength="40" value="${esc(dr.place)}" placeholder="${L('하천·지역 (예: 가평 ○○천)', 'Stream / region (e.g. Gapyeong)', '河川・地域名')}" aria-label="${L('하천명', 'Location', '場所')}">
-            <input id="tmTemp" type="number" step="any" min="${state.lang === 'en' ? 32 : 0}" max="${state.lang === 'en' ? 104 : 40}" value="${esc(dr.temp)}" placeholder="${state.lang === 'en' ? 'Temp °F' : L('수온 °C', 'Temp °F', '水温 °C')}" aria-label="${L('수온', 'Temp', '水温')}">
+            <input id="tmTemp" type="number" inputmode="decimal" step="any" min="${state.lang === 'en' ? 32 : 0}" max="${state.lang === 'en' ? 104 : 40}" value="${esc(dr.temp)}" placeholder="${state.lang === 'en' ? 'Temp °F' : L('수온 °C', 'Temp °F', '水温 °C')}" aria-label="${L('수온', 'Temp', '水温')}">
           </div>
           <input id="tmMemo" class="tm-memo-input" type="text" maxlength="120" value="${esc(dr.memo || '')}" placeholder="${L('📝 현장 메모 (선택 · 예: 맑은 물, 자갈 여울 수심 40cm, 족대 채집)', '📝 Field memo (optional · water clarity, depth, riffle notes...)', '📝 現地メモ（任意・水深・底質・採集法など）')}" aria-label="${L('현장 메모', 'Field memo', '現地メモ')}">
           <div class="tm-photo-row">
@@ -1149,7 +1159,7 @@
           </div>
           <div class="tm-add-row">
             <select id="tmSpPick" aria-label="${L('어종 선택', 'Species', '魚種')}">${spOpts}</select>
-            <input id="tmSpN" type="number" min="1" max="99" value="1" aria-label="${L('마릿수', 'Count', '匹数')}">
+            <input id="tmSpN" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="${L('마릿수', 'Count', '匹数')}">
             <select id="tmSpKeep" aria-label="${L('방생/사육', 'Release/Keep', '放流/飼育')}"><option value="0">${L('관찰 후 방생', 'Release', '放流')}</option><option value="1">${L('사육 입수', 'Keep', '飼育')}</option></select>
             <button type="button" class="btn btn-sm" data-tameo-draft-add="1">＋ ${L('추가', 'Add', '追加')}</button>
           </div>
@@ -1438,7 +1448,7 @@
           saveDraft();
           showToast(L(`📓 탐어 일지 초안에 담았어요! [탐어 일지] 탭에서 저장하면 도감에도 반영돼요`, `📓 Added to your trip draft! Save it in the Field Log tab to stamp your dex.`, `📓 採集日誌の下書きに追加しました！保存すると図鑑にも反映されます`), 'ok', {
             label: L('일지 열기', 'Open Log', '日誌を開く'),
-            fn: () => { findState.tab = 'log'; renderFind(); }
+            fn: () => { openFindTab('log'); }
           });
           renderFind();
         }

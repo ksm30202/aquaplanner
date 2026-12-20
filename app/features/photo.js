@@ -211,11 +211,11 @@
         <b>🖼️ ${L('사진 밑그림', 'Photo background', '写真の下絵')}</b>
         <div class="photo-bar-btns">
           <button type="button" class="sel-btn ${photo.visible ? 'active' : ''}" data-photo-act="toggle" title="${photo.visible ? L('밑그림 숨기기', 'Hide background photo', '下絵を隠す') : L('밑그림 보이기', 'Show background photo', '下絵を表示')}" aria-label="${photo.visible ? L('밑그림 숨기기', 'Hide background photo', '下絵を隠す') : L('밑그림 보이기', 'Show background photo', '下絵を表示')}">${photo.visible ? '👁' : '🙈'}</button>
-          <button type="button" class="sel-btn" data-photo-act="guide" title="${L('사진 안내', 'Photo guide', '写真ガイド')}">❔</button>
-          <button type="button" class="sel-btn" data-photo-act="again" title="${L('사진 바꾸기', 'Change photo', '写真を変更')}">📷</button>
-          <button type="button" class="sel-btn" data-photo-act="autofit" title="${L('사진에서 수조 영역 지정', 'Mark tank area in photo', '写真の水槽範囲を指定')}">📐</button>
-          <button type="button" class="sel-btn" data-photo-act="reset" title="${L('위치 초기화', 'Reset fit', '位置リセット')}">⟲</button>
-          <button type="button" class="sel-btn danger" data-photo-act="remove" title="${L('사진 제거', 'Remove photo', '写真を削除')}">✕</button>
+          <button type="button" class="sel-btn" data-photo-act="guide" title="${L('사진 안내', 'Photo guide', '写真ガイド')}" aria-label="${L('사진 안내', 'Photo guide', '写真ガイド')}">❔</button>
+          <button type="button" class="sel-btn" data-photo-act="again" title="${L('사진 바꾸기', 'Change photo', '写真を変更')}" aria-label="${L('사진 바꾸기', 'Change photo', '写真を変更')}">📷</button>
+          <button type="button" class="sel-btn" data-photo-act="autofit" title="${L('사진에서 수조 영역 지정', 'Mark tank area in photo', '写真の水槽範囲を指定')}" aria-label="${L('사진에서 수조 영역 지정', 'Mark tank area in photo', '写真の水槽範囲を指定')}">📐</button>
+          <button type="button" class="sel-btn" data-photo-act="reset" title="${L('위치 초기화', 'Reset fit', '位置リセット')}" aria-label="${L('위치 초기화', 'Reset fit', '位置リセット')}">⟲</button>
+          <button type="button" class="sel-btn danger" data-photo-act="remove" title="${L('사진 제거', 'Remove photo', '写真を削除')}" aria-label="${L('사진 제거', 'Remove photo', '写真を削除')}">✕</button>
         </div>
       </div>
       <div class="photo-sliders">
@@ -279,6 +279,7 @@
       if (!pr || !pr.fish[gi]) return;
       pr.fish[gi].count = Math.max(1, Math.min(50, pr.fish[gi].count + (act.startsWith('fish-inc') ? 1 : -1)));
       renderProposalSheet();
+      document.querySelector(`#paSheet [data-photo-act="${act}"]`)?.focus?.();
       return;
     }
     if (act === 'size-custom') {
@@ -293,6 +294,7 @@
       state.customW = Math.round(w);
       state.customH = Math.max(20, Math.min(100, Math.round(w / sg.ratio)));
       state.customD = Math.max(15, Math.min(100, wasCustom && Number(state.customD) ? Number(state.customD) : Math.round(w * 0.45)));
+      if (photo.proposal) { photo.proposal = null; photo.showProposal = false; renderProposalSheet(); }
       SJ.recalcAndRenderAll(true);
       SJ.historyCheckpoint?.();
       renderPhotoBar();
@@ -994,7 +996,7 @@
     if (!pr) return;
     SJ.historyCheckpoint?.();
     const picked = pr.items.filter((_, i) => pr.on[i]);
-    if (replace) {
+    if (replace && picked.length) {
       state.hardscapeItems = [];
       state.plantItems = [];
       state.plantCounts = {};
@@ -1007,10 +1009,13 @@
         state.hardscapeItems.push({ uid: nextUid('hs'), id: it.id, size: it.size, nx: it.nx, ny: it.ny });
       }
     });
-    if (pr.useSub && pr.subGuess) state.substrateId = pr.subGuess;
+    if (pr.useSub && pr.subGuess) {
+      state.substrateId = pr.subGuess;
+      if (pr.subGuess !== 'bare' && !(state.substrateDepthCm > 0)) state.substrateDepthCm = 4;
+    }
     const fishPicked = (pr.fish || []).filter((_, i) => pr.fishOn && pr.fishOn[i]);
     if (fishPicked.length) {
-      if (replace) { state.stockCounts = {}; state.fishAge = {}; state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; }
+      if (replace) { state.stockCounts = {}; state.fishAge = {}; state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.selectedFishId = null; state.selectedFishKey = null; }
       fishPicked.forEach(f => { state.stockCounts[f.id] = (state.stockCounts[f.id] || 0) + f.count; });
     }
     state.selectedUid = null;
@@ -1256,6 +1261,7 @@
     SJ.historyCheckpoint?.();
     state.tankPresetId = id;
     state.tankGroup = id === 'custom' ? 'custom' : (TANK_PRESETS.find(t => t.id === id)?.group || null);
+    if (photo.proposal) { photo.proposal = null; photo.showProposal = false; renderProposalSheet(); }
     SJ.recalcAndRenderAll(true);
     SJ.historyCheckpoint?.();
     renderPhotoBar();
@@ -1271,7 +1277,7 @@
       <div class="sz-chips">${top.map(t => `<button type="button" class="sz-chip ${state.tankPresetId === t.id ? 'on' : ''}" data-photo-act="size:${t.id}">${t.w}×${t.d}×${t.h}${t === sg.ranked[0] ? ' ★' : ''}</button>`).join('')}</div>
       <div class="sz-custom">
         <span>${L('실제 가로', 'Actual width', '実際の横幅')}</span>
-        <input type="number" id="inpPhotoTankW" min="20" max="200" step="1" value="${curW}" inputmode="numeric">
+        <input type="number" id="inpPhotoTankW" min="20" max="200" step="1" value="${curW}" inputmode="numeric" aria-label="${L('실제 수조 가로 길이 (cm)', 'Actual tank width (cm)', '実際の水槽横幅 (cm)')}">
         <span>cm${state.lang === 'en' ? ` (≈${Math.round(curW / 2.54)}")` : ''}</span>
         <button type="button" class="btn btn-sm" data-photo-act="size-custom">${L('높이 자동 적용', 'Apply (height auto)', '高さ自動で適用')}</button>
       </div>
@@ -1284,10 +1290,19 @@
     const sh = document.getElementById('paSheet');
     if (!sh) return;
     if (!photo.proposal) { sh.hidden = true; sh.innerHTML = ''; return; }
+    const ae = document.activeElement;
+    let focusSel = null;
+    if (ae && sh.contains(ae)) {
+      if (ae.dataset.paIdx != null) focusSel = `[data-pa-idx="${ae.dataset.paIdx}"]`;
+      else if (ae.dataset.paFish != null) focusSel = `[data-pa-fish="${ae.dataset.paFish}"]`;
+      else if (ae.dataset.paSub != null) focusSel = '[data-pa-sub]';
+      else if (ae.dataset.photoAct) focusSel = `[data-photo-act="${ae.dataset.photoAct}"]`;
+    }
     const prevScroll = sh.scrollTop || 0;
     sh.hidden = false;
     sh.innerHTML = renderProposalHTML();
     sh.scrollTop = prevScroll;
+    if (focusSel) sh.querySelector(focusSel)?.focus?.({ preventScroll: true });
     SJ.drawAllThumbnails();
     drawSubstrateSwatches();
   }
@@ -1352,7 +1367,7 @@
         bar.hidden = false;
         bar.innerHTML = `
           <span class="sel-name sel-multi"><span class="sel-txt"><span class="sel-l1">☑ ${L(`${n}개 선택`, `${n} selected`, `${n}個を選択`)}</span><small class="sel-l2">${L('탭: 추가·빼기 · 끌기: 같이 이동', 'Tap: add / remove · Drag: move together', 'タップ: 追加・解除 · ドラッグ: まとめて移動')}</small></span></span>
-          <button type="button" class="sel-btn danger" data-sel-act="mdel" title="${L('선택한 것 모두 삭제', 'Remove all selected', '選択したものをすべて削除')}">🗑</button>
+          <button type="button" class="sel-btn danger" data-sel-act="mdel" title="${L('선택한 것 모두 삭제', 'Remove all selected', '選択したものをすべて削除')}" aria-label="${L('선택한 것 모두 삭제', 'Remove all selected', '選択したものをすべて削除')}">🗑</button>
           <button type="button" class="sel-btn sel-done" data-sel-act="mdone">✓ ${L('완료', 'Done', '完了')}</button>
           <span class="sel-adv">
             ${sameCnt > 1 ? `<button type="button" class="sel-btn" data-sel-act="msame" title="${L('같은 종류 모두 선택', 'Select all of same kind', '同じ種類をすべて選択')}">✦ ${L(`같은종(${sameCnt})`, `Same(${sameCnt})`, `同種(${sameCnt})`)}</button>` : ''}
@@ -1379,9 +1394,9 @@
         <button type="button" class="sel-btn" data-sel-fish="-1" title="${me ? L('이 개체 빼기', 'Remove this one', 'この個体を減らす') : L('1마리 빼기', 'Remove one', '1匹減らす')}">−1</button>
         <button type="button" class="sel-btn sx-m" data-sel-sex="m" title="${L('수컷 1마리 더하기', 'Add a male', 'オスを1匹増やす')}">+♂</button>
         <button type="button" class="sel-btn sx-f" data-sel-sex="f" title="${L('암컷 1마리 더하기', 'Add a female', 'メスを1匹増やす')}">+♀</button>
-        <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}">ⓘ</button>
-        <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('이 종 모두 빼기', 'Remove all of this species', 'この種をすべて外す')}">🗑</button>
-        <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>`;
+        <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}" aria-label="${L('상세', 'Details', '詳細')}">ⓘ</button>
+        <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('이 종 모두 빼기', 'Remove all of this species', 'この種をすべて外す')}" aria-label="${L('이 종 모두 빼기', 'Remove all of this species', 'この種をすべて外す')}">🗑</button>
+        <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}" aria-label="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>`;
     } else if (!it) {
       state.selectedUid = null;
       bar.hidden = true;
@@ -1399,13 +1414,13 @@
           const f = checkItemFit(kind, it.id, v.id);
           return `<button type="button" class="sel-btn ${size === v.id ? 'active' : ''} ${f.level === 'bad' ? 'bad' : ''}" data-sel-size="${v.id}" title="${f.cm.w}×${f.cm.h}cm">${v.id}</button>`;
         }).join('')}
-        ${isSide ? '' : `<button type="button" class="sel-btn ${it.flip ? 'active' : ''}" data-sel-act="flip" title="${L('좌우 반전', 'Mirror', '左右反転')}">⇋</button>`}
+        ${isSide ? '' : `<button type="button" class="sel-btn ${it.flip ? 'active' : ''}" data-sel-act="flip" title="${L('좌우 반전', 'Mirror', '左右反転')}" aria-label="${L('좌우 반전', 'Mirror', '左右反転')}">⇋</button>`}
         <button type="button" class="sel-btn" data-sel-act="dup" title="${L('하나 더 (같은 크기·방향으로 옆에)', 'One more (same size and angle, beside it)', 'もう1つ（同じサイズ・向きで隣に）')}">+1</button>
-        ${kind !== 'hardscape' && (it.gr || 1) > 1.05 ? `<button type="button" class="sel-btn" data-sel-act="trim" title="${L('트리밍 (심었을 때 크기로)', 'Trim back to planting size', 'トリミング（植えたときの大きさへ）')}">✂️</button>` : ''}
+        ${kind !== 'hardscape' && (it.gr || 1) > 1.05 ? `<button type="button" class="sel-btn" data-sel-act="trim" title="${L('트리밍 (심었을 때 크기로)', 'Trim back to planting size', 'トリミング（植えたときの大きさへ）')}" aria-label="${L('트리밍', 'Trim', 'トリミング')}">✂️</button>` : ''}
         <button type="button" class="sel-btn sel-more-btn ${moreOpen ? 'active' : ''}" data-sel-act="more" aria-expanded="${moreOpen}" title="${L('회전·교체·순서 등 세부 편집', 'More edit options (rotate, swap, layer)', '回転・入替・順序など詳細編集')}">⋯ ${L('편집', 'Edit', '編集')}</button>
-        <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}">ⓘ</button>
-        <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('삭제', 'Remove', '削除')}">🗑</button>
-        <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>
+        <button type="button" class="sel-btn" data-sel-act="info" title="${L('상세', 'Details', '詳細')}" aria-label="${L('상세', 'Details', '詳細')}">ⓘ</button>
+        <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('삭제', 'Remove', '削除')}" aria-label="${L('삭제', 'Remove', '削除')}">🗑</button>
+        <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}" aria-label="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>
         ${moreOpen ? `<span class="sel-adv">
           ${isSide ? '' : `<button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲ -15°</button>
           <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳ +15°</button>
@@ -1420,7 +1435,7 @@
           <button type="button" class="sel-btn" data-sel-act="zfwd">↑ ${L('앞으로', 'Forward', '前へ')}</button>
           <button type="button" class="sel-btn" data-sel-act="zbwd">↓ ${L('뒤로', 'Backward', '後ろへ')}</button>
           <button type="button" class="sel-btn" data-sel-act="zback">⤓ ${L('맨 뒤', 'To back', '最背面')}</button>
-          ${typeof it.z === 'number' ? `<button type="button" class="sel-btn" data-sel-act="zreset" title="${L('기본 순서로', 'Usual order', '元の順番に')}">↺</button>` : ''}</span>` : ''}
+          ${typeof it.z === 'number' ? `<button type="button" class="sel-btn" data-sel-act="zreset" title="${L('기본 순서로', 'Usual order', '元の順番に')}" aria-label="${L('기본 순서로', 'Usual order', '元の順番に')}">↺</button>` : ''}</span>` : ''}
         ${state._selNudge ? nudgeRowHTML(it) : ''}
         ${state._selSwap === it.uid ? `<span class="sel-swap" role="listbox" aria-label="${L('바꿀 대상', 'Swap for', '替える候補')}">${swapChoices(kind, it).map(d =>
           `<button type="button" class="sel-swap-btn" data-sel-swap="${d.id}" title="${loc(d.name)}"><canvas class="sel-thumb" width="80" height="60" data-thumb-kind="${kind === 'hardscape' ? 'hardscape' : 'plant'}" data-thumb-id="${d.id}"></canvas><span>${loc(d.name).split(' (')[0].split('（')[0]}</span></button>`).join('')}</span>` : ''}`;

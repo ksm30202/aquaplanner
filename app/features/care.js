@@ -45,8 +45,14 @@
       chip: left < 0 ? L(`${-left}일 지남`, `${-left} d overdue`, `${-left}日超過`) : left === 0 ? L('오늘 할 날', 'due today', '今日が予定日') : L(`${left}일 남음`, `${left} d left`, `あと${left}日`) };
   }
   function careSlotTankData(slotId = _careSlotId) {
-    if (!slotId || slotId === 'default' || typeof SJ.slotsLoad !== 'function') return null;
+    if (typeof SJ.slotsLoad !== 'function') return null;
     const st = SJ.slotsLoad();
+    if (!slotId || slotId === 'default') {
+      // When a saved slot is currently active on screen, the standalone Main tank (default) tab
+      // must NOT borrow the active saved slot's livestock/specs — fall back to neutral default baseline.
+      if (st.activeId) return { tankPresetId: 'tank60', substrateId: 'aqua_soil', substrateDepthCm: 4, selectedFilterIds: [], stockCounts: {} };
+      return null;
+    }
     if (st.activeId === slotId) return null; // active slot is already loaded on screen
     const hit = st.slots.find(s => s.id === slotId);
     return hit && hit.data ? hit.data : null;
@@ -158,7 +164,22 @@
       );
     }
     lines.push('END:VCALENDAR');
-    return lines.join('\r\n') + '\r\n';
+    // RFC 5545 §3.1: fold lines longer than 75 UTF-8 octets with CRLF + single SPACE
+    const foldIcs = (ln) => {
+      const enc = typeof TextEncoder === 'function' ? new TextEncoder() : null;
+      const bLen = (ch) => (enc ? enc.encode(ch).length : unescape(encodeURIComponent(ch)).length);
+      if (bLen(ln) <= 75) return ln;
+      const out = [];
+      let cur = '', bytes = 0, limit = 75;
+      for (const ch of Array.from(ln)) {
+        const w = bLen(ch);
+        if (bytes + w > limit && cur) { out.push(cur); cur = ' ' + ch; bytes = 1 + w; limit = 75; }
+        else { cur += ch; bytes += w; }
+      }
+      if (cur) out.push(cur);
+      return out.join('\r\n');
+    };
+    return lines.map(foldIcs).join('\r\n') + '\r\n';
   }
   function getCareOverdueSummary() {
     const slots = typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad().slots : [];
@@ -268,12 +289,12 @@
         ${sparks}
         <form data-care-form="1">
           <div class="care-water-grid">
-            <input id="carePh" type="number" step="any" min="4" max="10" placeholder="pH" aria-label="pH">
-            <input id="careNo3" type="number" step="any" min="0" max="200" placeholder="NO₃ ppm" aria-label="NO3">
-            <input id="careTds" type="number" step="any" min="0" max="2000" placeholder="TDS ppm" aria-label="TDS">
-            <input id="careTemp" type="number" step="any" min="${isEn ? 41 : 5}" max="${isEn ? 104 : 40}" placeholder="${isEn ? 'Temp °F' : L('수온 °C', 'Temp °F', '水温 °C')}" aria-label="Temp">
-            <input id="careNh3" type="number" step="any" min="0" max="10" placeholder="NH₃ ppm" aria-label="NH3">
-            <input id="careNo2" type="number" step="any" min="0" max="10" placeholder="NO₂ ppm" aria-label="NO2">
+            <input id="carePh" type="number" inputmode="decimal" step="any" min="4" max="10" placeholder="pH" aria-label="pH">
+            <input id="careNo3" type="number" inputmode="decimal" step="any" min="0" max="200" placeholder="NO₃ ppm" aria-label="NO3">
+            <input id="careTds" type="number" inputmode="decimal" step="any" min="0" max="2000" placeholder="TDS ppm" aria-label="TDS">
+            <input id="careTemp" type="number" inputmode="decimal" step="any" min="${isEn ? 41 : 5}" max="${isEn ? 104 : 40}" placeholder="${isEn ? 'Temp °F' : L('수온 °C', 'Temp °F', '水温 °C')}" aria-label="Temp">
+            <input id="careNh3" type="number" inputmode="decimal" step="any" min="0" max="10" placeholder="NH₃ ppm" aria-label="NH3">
+            <input id="careNo2" type="number" inputmode="decimal" step="any" min="0" max="10" placeholder="NO₂ ppm" aria-label="NO2">
           </div>
           <div class="care-add" style="margin-top:6px;"><select id="careKind" aria-label="${L('기록 종류', 'Entry type', '記録の種類')}"><option value="note">📝 ${L('수질·메모', 'Test / Note', '水質・メモ')}</option><option value="wc">💧 ${L('환수', 'Water change', '水換え')}</option><option value="filter">🧰 ${L('여과기 청소', 'Filter clean', 'ろ過掃除')}</option><option value="fert">🧪 ${L('액비', 'Fert', '液肥')}</option><option value="trim">✂️ ${L('트리밍', 'Trim', 'トリミング')}</option></select><input id="careDate" type="date" value="${todayStr}" max="${todayStr}" aria-label="${L('기록 날짜', 'Log date', '記録日')}"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (선택 · 예: 환수 30%, 모스 트리밍)', 'Note (optional · e.g. 30% WC)', 'メモ（任意・例: 30%換水）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${_careEditIdx >= 0 ? L('수정 저장', 'Update', '更新') : L('기록', 'Add', '記録')}</button>${_careEditIdx >= 0 ? `<button type="button" class="care-btn" data-care-edit-cancel="1">${L('취소', 'Cancel', 'キャンセル')}</button>` : ''}</div>
         </form>
@@ -372,7 +393,17 @@
             fn: () => {
               const cur = careLoad(slotSnap);
               const idx = cur.log.findIndex(x => x.k === k && x.d === entry.d && !x.v);
-              if (idx >= 0) { cur.log.splice(idx, 1); careSave(cur, slotSnap); renderCare(); showToast(L('↩ 기록을 취소했어요', '↩ Undid log entry', '↩ 記録を取り消しました'), 'ok'); }
+              if (idx >= 0) {
+                cur.log.splice(idx, 1);
+                let clearedEdit = false;
+                if (slotSnap === _careSlotId && _careEditIdx >= 0) {
+                  if (_careEditIdx === idx) { _careEditIdx = -1; clearedEdit = true; }
+                  else if (_careEditIdx > idx) _careEditIdx--;
+                }
+                careSave(cur, slotSnap);
+                renderCare(clearedEdit ? { clearForm: true } : undefined);
+                showToast(L('↩ 기록을 취소했어요', '↩ Undid log entry', '↩ 記録を取り消しました'), 'ok');
+              }
             }
           });
         }
@@ -391,9 +422,10 @@
             const cur = careLoad(slotSnap);
             cur.log.splice(Math.min(idx, cur.log.length), 0, removed);
             cur.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
-            if (slotSnap === _careSlotId) _careEditIdx = -1;
+            const wasEdit = slotSnap === _careSlotId && _careEditIdx >= 0;
+            if (wasEdit) _careEditIdx = -1;
             careSave(cur, slotSnap);
-            renderCare();
+            renderCare(wasEdit ? { clearForm: true } : undefined);
             showToast(L('↩ 관리 기록을 복구했어요', '↩ Care entry restored', '↩ 記録を復元しました'), 'ok');
           }
         });
@@ -464,7 +496,10 @@
       const rawKind = (document.getElementById('careKind')?.value || 'note').trim();
       const kind = ['note', 'wc', 'filter', 'fert', 'trim'].includes(rawKind) ? rawKind : 'note';
       const v = (document.getElementById('careNote')?.value || '').trim().replace(/[<>]/g, '').slice(0, 80);
-      if (kind === 'note' && !v && ph === undefined && no3 === undefined && tds === undefined && temp === undefined && nh3 === undefined && no2 === undefined) return;
+      if (kind === 'note' && !v && ph === undefined && no3 === undefined && tds === undefined && temp === undefined && nh3 === undefined && no2 === undefined) {
+        showToast(L('⚠️ 수질 수치나 메모를 하나 이상 입력해 주세요', '⚠️ Enter at least one water test value or a note', '⚠️ 水質数値かメモを1つ以上入力してください'), 'warn');
+        return;
+      }
       const entry = { d: dStr, k: kind };
       if (v) entry.v = v;
       if (ph !== undefined) entry.ph = ph;
@@ -478,8 +513,8 @@
         if (_careEditIdx < c.log.length) {
           c.log[_careEditIdx] = entry;
           c.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
-          _careEditIdx = -1;
           if (careSave(c, _careSlotId)) {
+            _careEditIdx = -1;
             renderCare({ clearForm: true });
             showToast(L('✅ 관리 기록을 수정했어요', '✅ Care entry updated', '✅ 記録を更新しました'), 'ok');
           }

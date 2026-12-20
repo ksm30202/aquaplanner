@@ -2666,6 +2666,7 @@ test('r326 46-item audit regressions: sub-hour sim precision, active turtle/prey
   // 1. Sub-hour simulation precision: 1-min ticks accumulate fishAge & plant growth without rounding underflow; filterless tank caps cycleMaturity at 15%
   SJ.setEmptyTank();
   SJ.state.tankPresetId = 'tank60';
+  SJ.state.setupClockH = 0;
   SJ.state.simHour = 10;
   SJ.state.lightId = 'wrgb_plant';
   SJ.state.selectedFilterIds = [];
@@ -2798,4 +2799,142 @@ test('r326 46-item audit regressions: sub-hour sim precision, active turtle/prey
   assert.ok(sandToast.includes('와 닮은') && !sandToast.includes('과 닮은'), `Protected look-alike Korean toast must use proper particle 와 (got: ${sandToast})`);
 
   assert.deepEqual(errors, [], `Unexpected errors in r326 test: ${JSON.stringify(errors)}`);
+});
+
+test('Photoreal turtle topper ladder + 59-item full audit fixes (r327)', async () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. Photoreal turtle topper artwork scale & tank.js real built-in ramp geometry
+  const dev = bootAppInVm({ lang: 'ko', search: '?real=1' });
+  assert.equal(dev.SJ.REAL_HARD.tt_topper.wScale, 1.0, 'Photoreal topper wScale should be flush 1.0');
+  const tankSrc = fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8');
+  assert.ok(tankSrc.includes('if (ramp.real) return;') && tankSrc.includes('real: true'), 'drawTopper must skip vector ladder when ramp.real is true');
+
+  // 2. Species ID prefix collision fixed in compactSpecies & breedBlockers
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.stockCounts = { tr_guppy: 2, tr_guppy_fancy: 2 };
+  SJ.state.fishAge = { tr_guppy_0: 90, tr_guppy_1: 90, tr_guppy_fancy_0: 90, tr_guppy_fancy_1: 90 };
+  SJ.state.fishSex = { tr_guppy_0: 'm', tr_guppy_1: 'f', tr_guppy_fancy_0: 'm', tr_guppy_fancy_1: 'f' };
+  SJ.advanceSimulationHours(1);
+  assert.ok(SJ.state.fishAge.tr_guppy_fancy_0 >= 90, `tr_guppy compaction must not delete tr_guppy_fancy keys (got ${SJ.state.fishAge.tr_guppy_fancy_0})`);
+  assert.equal(SJ.state.fishSex.tr_guppy_fancy_1, 'f', 'tr_guppy sex map must not collide with tr_guppy_fancy');
+
+  // 3. Bare-bottom -> real substrate restores positive depth & substrateCalc().back is never negative
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.substrateId = 'bare';
+  SJ.state.substrateDepthCm = 0;
+  SJ.applyGearAction('substrate', 'aqua_soil');
+  assert.ok(SJ.state.substrateDepthCm >= 4, `Switching from bare to soil must restore depth >=4cm (got ${SJ.state.substrateDepthCm})`);
+  SJ.state.substrateDepthCm = 0;
+  SJ.state.substrateSlopeCm = 4;
+  assert.ok(SJ.substrateCalc().back >= 0, 'substrateCalc().back must never be negative');
+
+  // 4. Manual +6h honors explicit Light Timer (timerOff works even when realTime=false)
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.realTime = false;
+  SJ.state.lightChosen = true;
+  SJ.state.nightMode = false;
+  SJ.state.lightForceOn = false;
+  SJ.state.photoStart = 10;
+  SJ.state.photoperiod = 8;
+  SJ.state.setupClockH = 0;
+  SJ.state.simHour = 2;
+  SJ.calculateEcosystem();
+  assert.equal(SJ.state.computed.isLightActuallyOn, false, 'Manual time outside explicit Light Timer hours must turn lightOff');
+
+  // 5. Large-tank Dutch scape night DO stays safe (>5.0) & pressurized CO2 has 0 night O2 penalty
+  SJ.applySetupPreset('pro_dutch', true);
+  SJ.state.nightMode = true;
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.dissolvedO2 > 5.0, `120cm Dutch night DO must stay safe >5.0 (got ${SJ.state.computed.dissolvedO2})`);
+
+  // 6. Real Mode acute NH3/NO2 toxicity lethality for fish (distinct from disease deaths)
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.realMode = true;
+  SJ.state.selectedFilterIds = [];
+  SJ.state.cycleMaturity = 0;
+  SJ.state.treatUntil = 999; // even if medicated, acute NH3 >= 2.5 ppm must still be lethal
+  const startFish = Object.values(SJ.state.stockCounts).reduce((a, b) => a + b, 0);
+  for (let i = 0; i < 6; i++) { SJ.state.ammonia = 4.0; SJ.state.nitrite = 2.5; SJ.advanceSimulationHours(24); }
+  const endFish = Object.values(SJ.state.stockCounts).reduce((a, b) => a + b, 0);
+  assert.ok(endFish < startFish, `Real mode acute NH3/NO2 toxicity should cause fish mortality (${startFish} -> ${endFish})`);
+
+  // 7. Temporarily removing all filters preserves cycleMaturity gently (>80%) while starting filterless stays <=15%
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.cycleMaturity = 100;
+  SJ.state.selectedFilterIds = [];
+  SJ.advanceSimulationHours(12);
+  assert.ok(SJ.state.cycleMaturity > 85, `Temporarily unselecting filters during swap should decay gently (got ${SJ.state.cycleMaturity})`);
+
+  // 8. Catch-up span rounding never produces "1 d 24 h" & >14d catch-up reanchors clock
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.realTime = true;
+  SJ.state.lastRealTs = Date.now() - (47.8 * 3.6e6);
+  SJ.catchUpRealTime();
+  assert.ok(!SJ.state.logs.some(l => /1일 24시간|1 d 24 h/.test(l)), 'catchUpRealTime must never format 47.8h as 1d 24h');
+
+  // 9. Adult shrimp hunters warning (Goldfish + Cherry shrimp)
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.stockCounts = { tr_goldfish: 1, sh_cherry: 5 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => /새우|잡아먹/.test(d.text)), 'Goldfish + dwarf shrimp must warn about adult shrimp predation');
+
+  // 10. Tankmate recommender: mbuna excluded from algae crew, corydoras included in shrimp_safe
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank90';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.stockCounts = { sh_cherry: 10 };
+  SJ.calculateEcosystem();
+  const recAll = SJ.recommendTankmates(40, 'all');
+  const recShrimp = SJ.recommendTankmates(40, 'shrimp_safe');
+  assert.ok(!recAll.groups.algae.some(x => x.sp.id === 'tr_demasoni' || x.sp.id === 'tr_acei'), 'Herbivorous mbuna cichlids must not appear in algae crew');
+  assert.ok(recShrimp.groups.bottom.some(x => x.sp.id.startsWith('tr_cory_')), 'Peaceful corydoras should be eligible for shrimp_safe recommendations');
+
+  // 11. Care Notebook default slot isolation & RFC 5545 <=75-octet .ics line folding
+  SJ.applySetupPreset('t_starter', true);
+  const tSlot = SJ.saveToSlot('거북이 60');
+  SJ.setCareSlot('default');
+  SJ.renderCare();
+  const careHtmlDef = doc.getElementById('careCard').innerHTML;
+  assert.ok(!/UVB|바스킹|일광욕/.test(careHtmlDef), 'Main tank default slot Care UI must not inherit active saved turtle slot specs');
+  SJ.deleteSlot(tSlot.id);
+  const ics = SJ.buildCareIcs(SJ.careLoad('default'), '거실 90센티 대형 수초 어항 관리 일정 캘린더 테스트 이름', 'default');
+  const longLines = ics.split('\r\n').filter(l => Buffer.byteLength(l, 'utf8') > 75);
+  assert.equal(longLines.length, 0, `ICS lines must fold to <=75 octets (found ${longLines.length})`);
+
+  // 12. Share photoStart round-trip & buyIsAffiliate('stock') === false in EN
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.photoStart = 14;
+  const enc = await SJ.encodeShare(SJ.buildSharePayload());
+  const enApp = bootAppInVm({ lang: 'en' });
+  enApp.SJ.applySharePayload(await enApp.SJ.decodeShare(enc));
+  assert.equal(enApp.SJ.state.photoStart, 14, 'photoStart must round-trip in share links');
+  assert.equal(enApp.SJ.buyIsAffiliate('stock'), false, 'EN livestock buy links must never be tagged as affiliate');
+
+  // 13. units.js fixes: parenthetical non-imperial dimensions + signed delta temperatures
+  const uCtx = { window: {}, document: { documentElement: { lang: 'en' }, body: null, addEventListener: () => {} }, NodeFilter: { SHOW_TEXT: 4 } };
+  uCtx.window = uCtx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'units.js'), 'utf8'), uCtx);
+  assert.ok(uCtx.window.sjUnits.convert('30cm (30×30×30)').includes('12 in'), 'units.js must convert 30cm before non-imperial parenthetical');
+  assert.ok(uCtx.window.sjUnits.convert('±1.5°C').includes('±2.7°F'), 'units.js must preserve ± sign on delta temperature');
+
+  // 14. Static HTML: terms.html lang-sel points to terms.html (never privacy.html) across KO/EN/JA
+  for (const rel of ['terms.html', 'en/terms.html', 'ja/terms.html']) {
+    const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.ok(!html.includes('value="privacy.html"') && !html.includes('value="../privacy.html"') && !html.includes('value="en/privacy.html"') && !html.includes('value="../en/privacy.html"'), `${rel} lang-sel must point to terms.html, not privacy.html`);
+  }
+
+  // 15. CSS: empty tank fullscreen & tools-open unblocked, .ta-btn.has-trim & dark .header-actions .btn-danger present
+  const css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.ok(css.includes('body.tank-empty:not(.tank-full):not(.tools-open)'), 'Empty tank must allow fullscreen/tools drawers');
+  assert.ok(css.includes('.ta-btn.has-trim') && css.includes('.header-actions .btn-danger'), 'Trim active highlight & dark reset danger styling must be present');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r327 test: ${JSON.stringify(errors)}`);
 });

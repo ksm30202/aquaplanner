@@ -923,7 +923,8 @@
       const itemH = (hcm.h / tankDimsCm.h) * tank.h;
       const side = SIDE_IDS.has(def.id) ? (item.nx < 0.5 ? 1 : -1) : 0;
       let px = side ? (side > 0 ? tank.x + itemW * 0.5 : tank.x + tank.w - itemW * 0.5) : Math.max(tank.x + itemW * 0.38, Math.min(tank.x + tank.w - itemW * 0.38, tank.x + item.nx * tank.w));
-      const baseY = TOP_IDS.has(def.id) ? tank.y + itemH * 0.57 : FLOAT_IDS.has(def.id) ? tank.y + tank.h * surfNy() + itemH * 0.87 - Math.min(itemH * 0.32, tank.h * 0.055) : (side ? Math.min(tank.y + tank.h * 0.95, tank.y + item.ny * tank.h) : groundY(tank, item.ny, item.nx, null));   // wood and stone always stand on the substrate
+      const isRealTop = TOP_IDS.has(def.id) && !!(REAL_FX && SJ.REAL_HARD?.[def.id] && realImg(SJ.REAL_HARD[def.id].url));
+      const baseY = TOP_IDS.has(def.id) ? tank.y + itemH * (isRealTop ? 0.62 : 0.57) : FLOAT_IDS.has(def.id) ? tank.y + tank.h * surfNy() + itemH * 0.87 - Math.min(itemH * 0.32, tank.h * 0.055) : (side ? Math.min(tank.y + tank.h * 0.95, tank.y + item.ny * tank.h) : groundY(tank, item.ny, item.nx, null));   // wood and stone always stand on the substrate
       const centerY = baseY - itemH * 0.45;
       const rot = side ? 0 : (item.rot || 0) * Math.PI / 180;
       const fx = side ? side : (item.flip ? -1 : 1);
@@ -1023,14 +1024,21 @@
       });
       // perch point: solid items use their top; branchy wood uses a point on an actual limb
       const anchor = WOOD_ANCHOR[def.id];
-      const lx = (anchor ? anchor[0] * itemW : 0) * fx;
-      const ly = (centerY + (anchor ? anchor[1] : -0.38) * itemH) - baseY;
-      const ax = px + lx * Math.cos(rot) - ly * Math.sin(rot);
-      const ay = baseY + lx * Math.sin(rot) + ly * Math.cos(rot);
+      let ax, ay;
+      if (TOP_IDS.has(def.id) && hBox) {
+        // photoreal topper: flat slate basking deck inside the frame (u ≈ 0.30, v ≈ 0.58)
+        ax = px + fx * (-0.20 * hBox.w);
+        ay = centerY + 0.08 * hBox.h;
+      } else {
+        const lx = (anchor ? anchor[0] * itemW : 0) * fx;
+        const ly = (centerY + (anchor ? anchor[1] : -0.38) * itemH) - baseY;
+        ax = px + lx * Math.cos(rot) - ly * Math.sin(rot);
+        ay = baseY + lx * Math.sin(rot) + ly * Math.cos(rot);
+      }
       const N = (x, y) => [(x - tank.x) / tank.w, (y - tank.y) / tank.h];
       let rampPath = null;
       if (TOP_IDS.has(def.id)) {
-        const r = topperRamp(tank, px, centerY, fx, itemW, itemH);
+        const r = topperRamp(tank, px, centerY, fx, itemW, itemH, def.id);
         rampPath = [N(r.x1, r.y1), N(r.x0, r.y0), N(ax, ay)];
       } else if (def.id === 'tt_float_dock') {
         const X = (k) => px + fx * k * itemW, Y = (k) => centerY + k * itemH;
@@ -1061,6 +1069,7 @@
         cx: (ax - tank.x) / tank.w,
         half: (itemW * (anchor ? 0.06 : 0.28) * Math.max(0.35, Math.abs(Math.cos(rot)))) / tank.w,
         top: Math.max(-0.1, Math.min(0.97, perchTop !== null ? perchTop : (ay - tank.y) / tank.h)),
+        roof: TOP_IDS.has(def.id) ? ((centerY + (hBox ? hBox.y : -itemH * 0.5)) - tank.y) / tank.h : null,
         cave: CAVE_IDS.has(def.id),
         bask: BASK_IDS.has(def.id),
         noTie: def.id === 'dc_moss_ball' || def.id.startsWith('bio_')   // a marimo is a loose ball of algae: plants do not grow onto it
@@ -1298,12 +1307,12 @@
     if (SJ.NATURAL) nvOverlay(ctx, tank, isLit, nvT, nvAg, nvL);
 
     ctx.restore();
-    toppers.forEach(tp => drawTopper(ctx, tank, tp));
-    state.entities.forEach(ent => { if (aboveRim(ent)) drawEnt(ent); });
-
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
+    const isLightFs = document.documentElement.dataset.theme === 'light' && document.body.classList.contains('tank-full');
+    ctx.strokeStyle = isLightFs ? 'rgba(14, 116, 144, 0.65)' : 'rgba(186, 230, 253, 0.72)';
     ctx.lineWidth = 2.2;
     ctx.strokeRect(tank.x, tank.y, tank.w, tank.h);
+    toppers.forEach(tp => drawTopper(ctx, tank, tp));
+    state.entities.forEach(ent => { if (aboveRim(ent)) drawEnt(ent); });
     drawEquipmentOutside(ctx, tank, H);
     drawBaskLampFixture(ctx, tank);
     if (!state._cleanCapture) {
@@ -1314,7 +1323,7 @@
 
     const dims = getTankDims();
     // size label sits just under the tank (right-aligned) so it never covers the filter, pipes or heater
-    if (state.wiringMode === 'off' && !state._fsPad) {   // (the full-screen info card shows it instead)
+    if (state.wiringMode === 'off' && !state._fsPad && !state._cleanCapture) {   // (the full-screen info card shows it instead)
     const dimTxt = state.lang === 'en'
       ? `${dims.w}×${dims.d}×${dims.h}cm (${Math.round(dims.w / 2.54)}×${Math.round(dims.d / 2.54)}×${Math.round(dims.h / 2.54)}") · ${state.computed.netL}L (${Math.round(state.computed.netL / 3.785)} gal)`
       : `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L`;   // drawn text: units.js cannot reach it
@@ -1839,7 +1848,8 @@
         }
       } else if (f.type === 'internal') {
         const ix = internalXOf(tank, fid);
-        const iy = Math.max(waveY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[state.filterPositions.internal_h] || 0.14) + 0.02), waveY + 6)));   // an internal filter must sit under the water line
+        const ihKey = state.filterPositions['internal_h_' + fid] || state.filterPositions.internal_h;
+        const iy = Math.max(waveY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[ihKey] || 0.14) + 0.02), waveY + 6)));   // an internal filter must sit under the water line
         const dir = ix < tank.x + tank.w * 0.5 ? 1 : -1;
         if (REAL_FX) {
           ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)'; ctx.lineWidth = 1.4; line(ix + 7, iy, ix + 7, tank.y - 4);
@@ -2201,12 +2211,21 @@
   }
 
   // above-tank basking box: sits on the rim, ramp runs down to the actual water line
-  // ramp from the water up to the sand inside the topper, hooked on the box edge at sand level
-  function topperRamp(tank, px, centerY, fx, itemW, itemH) {
+  // In photoreal mode, tt_topper_real.webp includes its own built-in slatted ramp,
+  // so we trace the photo's exact ramp coordinates and skip the separate vector acrylic ladder.
+  function topperRamp(tank, px, centerY, fx, itemW, itemH, id = 'tt_topper') {
+    const rBox = SJ.hardscapeDrawBox ? SJ.hardscapeDrawBox(id, itemW, itemH) : null;
+    if (rBox) {
+      const x0 = px + fx * rBox.w * 0.10;
+      const y0 = centerY + rBox.h * 0.08;
+      const x1 = px + fx * rBox.w * 0.42;
+      const y1 = Math.max(centerY + rBox.h * 0.43, tank.y + tank.h * surfNy() + 2);
+      return { x0, y0, x1, y1, real: true };
+    }
     const x0 = px + fx * itemW * 0.22, y0 = centerY - itemH * 0.22 + 1;     // box edge, sand surface
     const y1 = tank.y + tank.h * surfNy() + tank.h * 0.05;
     const x1 = x0 + fx * (y1 - y0) * 0.5;
-    return { x0, y0, x1, y1 };
+    return { x0, y0, x1, y1, real: false };
   }
   function drawTopper(ctx, tank, tp) {
     ctx.save();
@@ -2214,7 +2233,9 @@
     ctx.scale(tp.fx, 1);
     drawHardscapeCached(ctx, tp.id, tp.itemW, tp.itemH, tp.uid);
     ctx.restore();
-    const { x0, y0, x1, y1 } = topperRamp(tank, tp.px, tp.centerY, tp.fx, tp.itemW, tp.itemH);
+    const ramp = topperRamp(tank, tp.px, tp.centerY, tp.fx, tp.itemW, tp.itemH, tp.id);
+    if (ramp.real) return;   // photoreal topper already includes its built-in ramp/ladder
+    const { x0, y0, x1, y1 } = ramp;
     const wdt = Math.max(5, tp.itemW * 0.1);
     ctx.save();
     ctx.beginPath(); ctx.rect(tank.x, tank.y - tank.h, tank.w, tank.h * 2); ctx.clip();
@@ -2237,7 +2258,8 @@
     // spots spread over the water part; a basking topper has its own lamp, so they leave that end free
     let a0 = tank.x, a1 = tank.x + tank.w;
     state.hardscapeItems.filter(it => it.id === 'tt_topper').forEach(it => {
-      const tw = (getItemCm(it.id, it.size).w / getTankDims().w) * tank.w * 0.72;
+      const hasRealTop = !!(REAL_FX && SJ.REAL_HARD?.tt_topper && realImg(SJ.REAL_HARD.tt_topper.url));
+      const tw = (getItemCm(it.id, it.size).w / getTankDims().w) * tank.w * (hasRealTop ? 1.0 : 0.72);
       if (it.nx < 0.5) a0 = Math.max(a0, tank.x + tw); else a1 = Math.min(a1, tank.x + tank.w - tw);
     });
     const xs = Array.from({ length: n }, (_, i) => a0 + (a1 - a0) * ((i + 0.5) / n));
@@ -2257,7 +2279,8 @@
     xs.forEach((x, i) => {
       const lampY = light.style === 'track' ? railY + r * 2.6 : head * 0.62;
       // stem / wire
-      ctx.strokeStyle = light.style === 'track' ? '#111827' : 'rgba(203, 213, 225, 0.7)';
+      const lightWireCol = (document.documentElement.dataset.theme === 'light' && document.body.classList.contains('tank-full')) ? 'rgba(71, 85, 105, 0.72)' : 'rgba(203, 213, 225, 0.7)';
+      ctx.strokeStyle = light.style === 'track' ? '#111827' : lightWireCol;
       ctx.lineWidth = light.style === 'track' ? Math.max(1.6, r * 0.22) : 1;
       ctx.beginPath(); ctx.moveTo(x, light.style === 'track' ? railY : 0); ctx.lineTo(x, lampY - r * 1.2); ctx.stroke();
       // light cone onto the tank
@@ -2296,7 +2319,8 @@
     const spot = (state._hardNorm || []).find(x => x.bask);
     const x = tank.x + (spot ? spot.cx : 0.78) * tank.w;
     const r = Math.max(8, tank.w * 0.045);
-    const y = Math.max(r * 1.15, Math.min(tank.y - tank.h * 0.1, tank.y + (spot ? spot.top * tank.h : 0) - r * 5.5));
+    const roofY = spot && spot.roof != null ? tank.y + spot.roof * tank.h - r * 1.4 : tank.y - tank.h * 0.1;
+    const y = Math.max(r * 1.15, Math.min(roofY, tank.y + (spot ? spot.top * tank.h : 0) - r * 5.5));
     const on = !!(state.computed.isBaskLampOn || state.computed.isLightActuallyOn);
     if (on) {
       const tgtY = Math.max(y + tank.h * 0.3, spot ? tank.y + spot.top * tank.h : tank.y + tank.h * 0.2);   // beam never shorter than ~⅓ of the tank
@@ -2441,9 +2465,18 @@
     ctx.fillRect(cabX + 5, cabY + 4, cabW - 10, cabH - 9);
 
     const devs = getPowerDevices();
+    const n = devs.length;
+    const sockets = n <= 4 ? 4 : (n <= 6 ? 6 : n);
+    const gap = Math.max(9, Math.min(13, Math.floor((cabW - 44) / Math.max(4, sockets))));
+    const stripW = sockets * gap + 8;
+    const stripH = 11;
+    const stripX = Math.max(cabX + 8, cabX + cabW - stripW - 26);
+    const stripY = mode === 'messy' ? floorY - stripH : cabY + cabH * 0.4;
     const sources = {};
     const bodyH = Math.min(cabH * 0.6, 70);
-    let slotX = cabX + 12;
+    const maxSlotX = Math.max(cabX + 24, stripX - 20);
+    let slotX = cabX + 10;
+    const fitCabW = (w) => Math.min(w, Math.max(14, maxSlotX - slotX));
     const dashed = (pts, col, w) => {
       ctx.save();
       ctx.setLineDash([5, 4]);
@@ -2458,7 +2491,7 @@
 
     devs.forEach(d => {
       if (d.ftype === 'canister') {
-        const bw = Math.max(20, Math.min(30, cabW * 0.12));
+        const bw = fitCabW(Math.max(18, Math.min(30, cabW * 0.12)));
         const by = floorY - bodyH;
         const { intakeX, outX } = canisterPipeX(tank, ensureCanisterPosKey(d.key));
         dashed([[slotX + bw * 0.3, by], [slotX + bw * 0.3, cabY - 2], [intakeX - 8, rimY + 6], [intakeX - 8, rimY - 10]], 'rgba(100, 116, 139, 0.55)', 3.5);
@@ -2472,9 +2505,9 @@
         ctx.roundRect(slotX - 2, by, bw + 4, 12, 4);
         ctx.fill();
         sources[d.key] = { x: slotX + bw - 3, y: by + 4, inCab: true };
-        slotX += bw + 14;
+        slotX = Math.min(maxSlotX - 16, slotX + bw + 10);
       } else if (d.ftype === 'sump') {
-        const sw = Math.min(cabW * 0.3, 90);
+        const sw = fitCabW(Math.min(cabW * 0.3, 86));
         const sh = bodyH * 0.75;
         const sy = floorY - sh;
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)';
@@ -2487,20 +2520,38 @@
         const inX = state.filterPositions.sump_intake === 'right' ? tank.x + tank.w - 15 : tank.x + 15;
         dashed([[slotX + 8, sy], [slotX + 8, cabY - 2], [inX, rimY + tank.h - 6]], 'rgba(100, 116, 139, 0.55)', 3.5);
         sources[d.key] = { x: slotX + sw - 10, y: sy + sh - 18, inCab: true };
-        slotX += sw + 12;
+        slotX = Math.min(maxSlotX - 16, slotX + sw + 10);
+      } else if (d.type === 'chiller' && !hasRimFan) {
+        // External aquarium chiller unit inside cabinet (chiller_mini / chiller_comp)
+        const cw = fitCabW(Math.max(22, Math.min(34, cabW * 0.14)));
+        const ch = Math.min(bodyH * 0.85, 48);
+        const cy = floorY - ch;
+        const cx = slotX;
+        dashed([[cx + cw * 0.3, cy], [cx + cw * 0.3, cabY - 2], [tank.x + tank.w * 0.72, rimY - 6]], 'rgba(56, 189, 248, 0.5)', 2.6);
+        dashed([[cx + cw * 0.7, cy], [cx + cw * 0.7, cabY - 2], [tank.x + tank.w * 0.78, rimY - 6]], 'rgba(125, 211, 252, 0.5)', 2.6);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(cx + 4, cy + 5, cw - 8, 6);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)'; ctx.lineWidth = 1;
+        for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(cx + 4, cy + 16 + k * 5); ctx.lineTo(cx + cw - 4, cy + 16 + k * 5); ctx.stroke(); }
+        sources[d.key] = { x: cx + cw - 3, y: cy + 6, inCab: true };
+        slotX = Math.min(maxSlotX - 16, slotX + cw + 10);
       } else if (d.ftype === 'sponge') {
         const py = floorY - 14;
+        const pw = fitCabW(24);
         ctx.fillStyle = '#e2e8f0';
         ctx.beginPath();
-        ctx.roundRect(slotX, py, 24, 13, 3);
+        ctx.roundRect(slotX, py, pw, 13, 3);
         ctx.fill();
-        dashed([[slotX + 12, py], [slotX + 12, cabY - 2], [spongeXOf(tank, d.key), rimY - 4]], 'rgba(226, 232, 240, 0.45)', 1.4);
-        sources[d.key] = { x: slotX + 22, y: py + 2, inCab: true };
-        slotX += 34;
+        dashed([[slotX + pw * 0.5, py], [slotX + pw * 0.5, cabY - 2], [spongeXOf(tank, d.key), rimY - 4]], 'rgba(226, 232, 240, 0.45)', 1.4);
+        sources[d.key] = { x: slotX + pw - 2, y: py + 2, inCab: true };
+        slotX = Math.min(maxSlotX - 16, slotX + pw + 8);
       } else if (d.type === 'air') {
         const ap = getAirPump();
         const big = ap.kind === 'blower';
-        const bw = big ? 40 : 28, bh = big ? 24 : 15;
+        const bw = fitCabW(big ? 38 : 26), bh = big ? 24 : 15;
         const py = floorY - bh - 1;
         ctx.fillStyle = big ? '#cbd5e1' : '#e5e7eb';
         ctx.beginPath();
@@ -2508,10 +2559,10 @@
         ctx.fill();
         ctx.strokeStyle = 'rgba(100, 116, 139, 0.7)';
         ctx.lineWidth = 1;
-        for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(slotX + 5 + k * 5, py + 4); ctx.lineTo(slotX + 5 + k * 5, py + 11); ctx.stroke(); }
-        airStoneXs(tank, ap).forEach(sx => dashed([[slotX + 14, py], [slotX + 14, cabY - 2], [airTubeX(tank, ap, sx), rimY - 4]], 'rgba(226, 232, 240, 0.45)', 1.4));
+        for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(slotX + 4 + k * 4.5, py + 4); ctx.lineTo(slotX + 4 + k * 4.5, py + 11); ctx.stroke(); }
+        airStoneXs(tank, ap).forEach(sx => dashed([[slotX + bw * 0.5, py], [slotX + bw * 0.5, cabY - 2], [airTubeX(tank, ap, sx), rimY - 4]], 'rgba(226, 232, 240, 0.45)', 1.4));
         sources[d.key] = { x: slotX + bw - 2, y: py + 3, inCab: true };
-        slotX += bw + 10;
+        slotX = Math.min(maxSlotX - 16, slotX + bw + 8);
       } else if (d.type === 'co2') {
         const ch = bodyH;
         ctx.fillStyle = '#475569';
@@ -2522,7 +2573,7 @@
         ctx.fillRect(slotX - 2, floorY - ch - 8, 17, 8);
         dashed([[slotX + 6, floorY - ch - 8], [slotX + 6, cabY - 2], [tank.x + tank.w - 16, tank.y + tank.h * 0.76]], 'rgba(226, 232, 240, 0.4)', 1.2);
         sources[d.key] = { x: slotX + 15, y: floorY - ch - 4, inCab: true };
-        slotX += 26;
+        slotX = Math.min(maxSlotX - 16, slotX + 22);
       }
     });
     devs.forEach(d => {
@@ -2531,6 +2582,7 @@
       else if (d.type === 'heater') sources[d.key] = { x: heaterXOf(tank), y: tank.y - 4 };
       else if (d.type === 'wave') { const wg = waveGeom(tank); sources[d.key] = { x: wg.x - wg.dir * 4, y: tank.y - 4 }; }
       else if (d.type === 'chiller') sources[d.key] = { x: fanX + 14, y: rimY - 13 };
+      else if (d.type === 'bask') { const bSpot = (state._hardNorm || []).find(x => x.bask); const bx = tank.x + (bSpot ? bSpot.cx : 0.78) * tank.w; sources[d.key] = { x: bx < tank.x + tank.w * 0.5 ? tank.x + 8 : tank.x + tank.w - 8, y: rimY - 6 }; }
       else if (d.ftype === 'hob') sources[d.key] = { x: hobXOf(tank, d.key) + 24, y: rimY - 8 };
       else if (d.ftype === 'internal') sources[d.key] = { x: internalXOf(tank, d.key) + 7, y: tank.y + tank.h * 0.16 };
       else if (d.ftype === 'overhead') sources[d.key] = { x: tank.x + tank.w * 0.88, y: rimY - 11 };
@@ -2538,13 +2590,6 @@
     });
 
     // ---- power strip ----
-    const n = devs.length;
-    const sockets = n <= 4 ? 4 : (n <= 6 ? 6 : n);
-    const gap = 13;
-    const stripW = sockets * gap + 8;
-    const stripH = 11;
-    const stripX = cabX + cabW - stripW - 26;
-    const stripY = mode === 'messy' ? floorY - stripH : cabY + cabH * 0.4;
     ctx.fillStyle = '#e2e8f0';
     ctx.beginPath();
     ctx.roundRect(stripX, stripY, stripW, stripH, 3);
@@ -2635,7 +2680,8 @@
     ctx.font = 'bold 9px sans-serif';
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(226, 232, 240, 0.92)';
-    const stripLabel = `🔌 ${L('멀티탭', 'Power strip', '電源タップ')} ${sockets}${L('구', '', '口')} · ${devs.reduce((a, b) => a + b.watts, 0)}W`;
+    const stripTotalW = Math.round(devs.reduce((a, b) => a + b.watts, 0) * 10) / 10;
+    const stripLabel = `🔌 ${L('멀티탭', 'Power strip', '電源タップ')} ${sockets}${L('구', '', '口')} · ${stripTotalW}W`;
     const slw = ctx.measureText(stripLabel).width;
     ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
     ctx.beginPath();
@@ -2823,7 +2869,7 @@
     const devs = getPowerDevices();
     const n = devs.length;
     const sockets = n <= 4 ? 4 : (n <= 6 ? 6 : n);
-    const totalW = devs.reduce((a, d) => a + d.watts, 0);
+    const totalW = Math.round(devs.reduce((a, d) => a + d.watts, 0) * 10) / 10;
     return `
       <div class="section-block">
         <div class="section-label">

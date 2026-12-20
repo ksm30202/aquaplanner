@@ -113,7 +113,7 @@
     if (sp.cat === 'turtle' || sp.cat === 'axolotl') return false;
     if (sp.diet === 'carnivore') return false;
     if (['cichlid', 'betta', 'gourami', 'puffer', 'perch', 'snakehead', 'sleeper', 'arowana', 'stingray', 'goldfish'].includes(sp.shape)) return false;
-    return sp.sizeCm <= 5.5 || sp.id === 'tr_otocinclus' || sp.id === 'tr_ancistrus' || sp.id === 'tr_hillstream';
+    return sp.sizeCm <= 5.5 || sp.shape === 'cory' || ['tr_otocinclus', 'tr_ancistrus', 'tr_hillstream', 'tr_kuhli', 'tr_clown_pleco'].includes(sp.id);
   };
 
   function recommendTankmates(limitPerRole = 4, filter = 'all') {
@@ -129,7 +129,7 @@
       return { groups, remainPct: Math.round(remainPct), usedAdultPct: Math.round(usedAdultPct), full: true };
     }
 
-    const SOLITARY_IDS = new Set(['tr_betta', 'tr_betta_plakat', 'tr_redtail_shark']);
+    const SOLITARY_IDS = new Set(['tr_betta', 'tr_betta_plakat', 'tr_redtail_shark', 'tr_flowerhorn', 'tr_oscar', 'tr_silver_arowana', 'kr_snakehead', 'kr_ssogari']);
     const isSolitary = (sp) => SOLITARY_IDS.has(sp.id) || sp.cat === 'turtle' || sp.cat === 'axolotl' || sp.shape === 'crayfish';
     for (const sp of SPECIES) {
       if ((state.stockCounts?.[sp.id] || 0) > 0) continue;
@@ -154,7 +154,7 @@
       const score = Math.abs(tempMid - curTemp) * 2 + (sp.sizeCm > 10 ? 4 : 0) + (sp.cat === 'world_native' ? 2 : 0);
 
       const entry = { sp, recCount, score };
-      if (ALGAE_IDS.has(sp.id) || (isInvert(sp) && sp.shape !== 'crayfish') || sp.diet === 'herbivore') {
+      if (ALGAE_IDS.has(sp.id) || (isInvert(sp) && sp.shape !== 'crayfish')) {
         groups.algae.push(entry);
       } else if (BOTTOM_SHAPES.has(sp.shape)) {
         groups.bottom.push(entry);
@@ -213,7 +213,7 @@
       return { ok: false, afterC: null, deltaC: null, level: 'info', note: L('어항 수온·새 물 수온·환수 비율을 모두 입력해 주세요.', 'Enter tank temp, new water temp, and change percentage.', '水槽水温・新水水温・換水率をすべて入力してください。') };
     }
     if (t0 < 0 || t0 > 45 || t1 < 0 || t1 > 50 || pRaw <= 0 || pRaw > 100) {
-      return { ok: false, afterC: null, deltaC: null, level: 'warn', note: L('수온은 0~45°C, 환수 비율은 1~100% 범위로 입력해 주세요.', 'Enter temperatures within 32–113°F (0–45°C) and change 1–100%.', '水温は0〜45°C、換水率は1〜100%の範囲で入力してください。') };
+      return { ok: false, afterC: null, deltaC: null, level: 'warn', note: L('어항 수온 0~45°C, 새 물 0~50°C, 환수 비율 1~100% 범위로 입력해 주세요.', 'Enter tank temp 32–113°F (0–45°C), new water 32–122°F (0–50°C), and change 1–100%.', '水槽水温0〜45°C、新水0〜50°C、換水率1〜100%の範囲で入力してください。') };
     }
     const p = pRaw / 100;
     const afterC = r1(t0 * (1 - p) + t1 * p);
@@ -535,7 +535,9 @@
     const spTemp = (sp) => state.lang === 'en' ? `${sp.temp[0]}–${sp.temp[1]}°C (${Math.round(sp.temp[0] * 9 / 5 + 32)}–${Math.round(sp.temp[1] * 9 / 5 + 32)}°F)` : `${sp.temp[0]}~${sp.temp[1]}°C`;
     return `<p class="tl-lead">${L(`현재 어항(${dims.w}×${dims.d}×${dims.h}cm · ${tDisp} · pH ${curPh} · 여유 수용률 ${res.remainPct}%)에서 기존 생물과 문제없이 합사 가능한 종을 골랐어요.`, `Compatible additions for your current tank (${dims.w}×${dims.d}×${dims.h} cm · ${tDisp} · pH ${curPh} · ${res.remainPct}% headroom).`, `現在の水槽（${dims.w}×${dims.d}×${dims.h}cm・${tDisp}・pH ${curPh}・余裕${res.remainPct}%）で既存生体と問題なく混泳できる候補です。`)}</p>
       <div class="tl-sym-chips" style="margin-bottom:8px;">${filters.map(([k, lb]) => `<button type="button" class="tl-chip ${recFilter === k ? 'on' : ''}" data-rec-filter="${k}">${lb}</button>`).join('')}</div>
-      ${!anyFound ? `<div class="tl-box">${L('현재 조건(필터·수조 크기·수온·기존 생물)에 딱 맞는 추가 합사 후보가 없어요. 필터를 전체로 바꾸거나 수조 크기를 키워 보세요.', 'No safe additions match the current filter, size, temperature, or existing species.', '現在の条件に合う追加候補がありません。フィルターを「すべて」に戻すか水槽サイズを大きくしてみてください。')}</div>` : roles.map(([k, title]) => {
+      ${!anyFound ? `<div class="tl-box">${!(state.selectedFilterIds || []).length
+        ? L('아직 여과기가 설치되지 않았어요. 레이아웃 변경 → 장비에서 여과기를 먼저 고르면 이 어항에 맞는 합사 후보를 추천해 드려요.', 'No filter is installed yet. Pick a filter under Change Layout → Equipment first to see compatible tankmate suggestions.', 'まだろ過器が未選択です。レイアウト変更 → 機材でろ過器を選ぶと混泳候補をおすすめできます。')
+        : L('현재 조건(필터·수조 크기·수온·기존 생물)에 딱 맞는 추가 합사 후보가 없어요. 필터를 전체로 바꾸거나 수조 크기를 키워 보세요.', 'No safe additions match the current filter, size, temperature, or existing species.', '現在の条件に合う追加候補がありません。フィルターを「すべて」に戻すか水槽サイズを大きくしてみてください。')}</div>` : roles.map(([k, title]) => {
         const list = res.groups[k];
         if (!list.length) return '';
         return `<div class="tl-sec"><h4>${title}</h4><div class="tl-rec-list">${list.map(({ sp, recCount }) => `
@@ -581,12 +583,33 @@
   }
 
   let calcTargetMain = true;
+  let calcDraft = null;
+  function saveCalcDraft() {
+    const g = (id) => document.getElementById(id);
+    if (!g('tlVol')) return;
+    const GAL_TO_L = 3.78541;
+    const toL = (id) => { const el = g(id); if (!el || el.value === '') return ''; const v = Number(el.value); return Number.isFinite(v) ? (el.dataset.volUnit === 'gal' ? Math.round(v * GAL_TO_L * 100) / 100 : v) : ''; };
+    const toC = (id) => { const el = g(id); if (!el || el.value === '') return ''; const v = Number(el.value); return Number.isFinite(v) ? (el.dataset.tempUnit === 'F' ? Math.round(((v - 32) * 5 / 9) * 10) / 10 : v) : ''; };
+    calcDraft = {
+      sig: `${r1((state.computed || {}).netL || 40)}|${r1((state.computed || {}).temp || 25)}`,
+      main: calcTargetMain,
+      volL: toL('tlVol'), saltPct: g('tlSaltPct')?.value ?? '0.3',
+      doseMl: g('tlDoseMl')?.value ?? '', dosePerL: toL('tlDosePerL'),
+      tankC: toC('tlTankC'), newC: toC('tlNewC'), wcPct: g('tlWcPct')?.value ?? '',
+      mixVolL: toL('tlMixVol'), mixColdC: toC('tlMixCold'), mixHotC: toC('tlMixHot'),
+      tdsVolL: toL('tlTdsVol'), curTds: g('tlCurTds')?.value ?? '', tgtTds: g('tlTgtTds')?.value ?? '', newTds: g('tlNewTds')?.value ?? ''
+    };
+  }
   function renderCalcTab() {
     const isEn = state.lang === 'en';
     const netL = Math.max(1, r1((state.computed || {}).netL || 40));
     const tankC = r1((state.computed || {}).temp || 25);
+    const curSig = `${netL}|${tankC}`;
+    const dr = calcDraft && calcDraft.sig === curSig ? calcDraft : null;
     const toF = (c) => r1(c * 9 / 5 + 32);
     const toGal = (l) => Math.max(0.1, Math.round((l / 3.78541) * 10) / 10);
+    const fmtV = (l, fb) => (l === '' || l == null ? fb : (isEn ? toGal(l) : r1(l)));
+    const fmtT = (c, fb) => (c === '' || c == null ? fb : (isEn ? toF(c) : r1(c)));
     let lastTds = 260;
     try {
       const actSlotId = typeof SJ.slotsLoad === 'function' ? (SJ.slotsLoad().activeId || 'default') : 'default';
@@ -594,7 +617,7 @@
       const hit = cLog.find(e => typeof e.tds === 'number' && Number.isFinite(e.tds));
       if (hit) lastTds = Math.round(hit.tds);
     } catch (_) {}
-    calcTargetMain = true;
+    calcTargetMain = dr ? dr.main : true;
     const wc30 = Math.max(1, r1(netL * 0.3));
     const defTgtTds = lastTds > 200 ? 180 : (lastTds > 10 ? Math.max(0, Math.round((lastTds * 0.7) / 10) * 10) : 100);
     const volChips = isEn
@@ -619,52 +642,54 @@
     const dosePresets = isEn
       ? [['1:10', 'Prime 1mL/10gal'], ['5:2.6', 'AquaSafe 5mL/2.6gal'], ['5:5', 'Conditioner 5mL/5gal'], ['1:2.6', 'Plant fert 1mL/2.6gal']]
       : [['1:40', L('프라임 1mL/40L', 'Prime 1mL/40L', 'プライム 1mL/40L')], ['5:10', L('아쿠아세이프 5mL/10L', 'AquaSafe 5mL/10L', 'カルキ抜き 5mL/10L')], ['5:20', L('물갈이제 5mL/20L', 'Conditioner 5mL/20L', '調整剤 5mL/20L')], ['1:10', L('수초 액비 1mL/10L', 'Plant fert 1mL/10L', '水草液肥 1mL/10L')]];
+    const saltVal = dr ? dr.saltPct : '0.3';
+    const curVolVal = dr ? fmtV(dr.volL, vDef) : vDef;
     return `
       <div class="tl-sec">
         <h4>🧂 ${L('소금욕 · 약품 투여량 계산', 'Salt bath & liquid dosing', '塩浴・液体添加量の計算')}</h4>
-        <div class="tl-sym-chips" style="margin-bottom:6px;">${volChips.map(([v, lb, isMain], i) => `<button type="button" class="tl-chip ${i === 0 ? 'on' : ''}" data-calc-vol="${v}" data-calc-main="${isMain}">${lb}</button>`).join('')}</div>
+        <div class="tl-sym-chips" style="margin-bottom:6px;">${volChips.map(([v, lb, isMain], i) => `<button type="button" class="tl-chip ${(!dr && i === 0) || (dr && Math.abs(Number(curVolVal) - Number(v)) < 0.05) ? 'on' : ''}" data-calc-vol="${v}" data-calc-main="${isMain}">${lb}</button>`).join('')}</div>
         <div class="tl-form-row">
-          <label>${isEn ? 'Bath / tank volume (gal)' : L('약욕·격리 수량 (L)', 'Bath / tub volume (L)', '薬浴・隔離水量 (L)')}<input id="tlVol" type="number" min="0.1" max="5000" step="any" value="${vDef}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
+          <label>${isEn ? 'Bath / tank volume (gal)' : L('약욕·격리 수량 (L)', 'Bath / tub volume (L)', '薬浴・隔離水量 (L)')}<input id="tlVol" type="number" inputmode="decimal" min="0.1" max="5000" step="any" value="${curVolVal}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
           <label>${L('소금 농도 (%)', 'Salt level (%)', '塩分濃度 (%)')}<select id="tlSaltPct">
-            <option value="0.1">0.1% (${L('순한 회복', 'Mild', '軽め')})</option>
-            <option value="0.3" selected>0.3% (${L('일반 백점·지느러미', 'Standard 0.3%', '標準 0.3%')})</option>
-            <option value="0.5">0.5% (${L('강한 격리 약욕', 'Strong quarantine', '強め・隔離用')})</option>
+            <option value="0.1"${saltVal === '0.1' ? ' selected' : ''}>0.1% (${L('순한 회복', 'Mild', '軽め')})</option>
+            <option value="0.3"${saltVal === '0.3' ? ' selected' : ''}>0.3% (${L('일반 백점·지느러미', 'Standard 0.3%', '標準 0.3%')})</option>
+            <option value="0.5"${saltVal === '0.5' ? ' selected' : ''}>0.5% (${L('강한 격리 약욕', 'Strong quarantine', '強め・隔離用')})</option>
           </select></label>
         </div>
         <div id="tlSaltOut" class="tl-box"></div>
         <div class="tl-preset-row">
-          ${dosePresets.map(([val, lb], i) => `<button type="button" class="tl-chip ${i === 2 ? 'on' : ''}" data-dose-preset="${val}">${lb}</button>`).join('')}
+          ${dosePresets.map(([val, lb], i) => `<button type="button" class="tl-chip ${!dr && i === 2 ? 'on' : ''}" data-dose-preset="${val}">${lb}</button>`).join('')}
         </div>
         <div class="tl-form-row" style="margin-top:6px;">
-          <label>${L('약품/물갈이제 기준 (mL)', 'Dose (mL)', '規定量 (mL)')}<input id="tlDoseMl" type="number" min="0.1" max="500" step="any" value="5"></label>
-          <label>${isEn ? 'Per water (gal)' : L('기준 물양 (L당)', 'Per water (L)', '基準水量 (Lあたり)')}<input id="tlDosePerL" type="number" min="0.1" max="500" step="any" value="${isEn ? 5 : 20}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
+          <label>${L('약품/물갈이제 기준 (mL)', 'Dose (mL)', '規定量 (mL)')}<input id="tlDoseMl" type="number" inputmode="decimal" min="0.1" max="500" step="any" value="${dr && dr.doseMl !== '' ? esc(dr.doseMl) : 5}"></label>
+          <label>${isEn ? 'Per water (gal)' : L('기준 물양 (L당)', 'Per water (L)', '基準水量 (Lあたり)')}<input id="tlDosePerL" type="number" inputmode="decimal" min="0.1" max="500" step="any" value="${dr ? fmtV(dr.dosePerL, isEn ? 5 : 20) : (isEn ? 5 : 20)}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
         </div>
         <div id="tlDoseOut" class="tl-box"></div>
       </div>
       <div class="tl-sec">
         <h4>🌡️ ${L('환수 수온 변화 · 냉온수 배합 계산', 'Water-change temp & hot/cold tap mix', '換水時の水温変化・冷水お湯の配合計算')}</h4>
         <div class="tl-form-row tri">
-          <label>${isEn ? 'Tank (°F)' : L('어항 수온 (°C)', 'Tank (°C)', '水槽 (°C)')}<input id="tlTankC" type="number" min="${isEn ? 32 : 0}" max="${isEn ? 113 : 45}" step="any" value="${isEn ? toF(tankC) : tankC}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
-          <label>${isEn ? 'New water (°F)' : L('새 물 수온 (°C)', 'New water (°C)', '新水 (°C)')}<input id="tlNewC" type="number" min="${isEn ? 32 : 0}" max="${isEn ? 122 : 50}" step="any" value="${isEn ? 64 : 18}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
-          <label>${L('환수 비율 (%)', 'Change (%)', '換水率 (%)')}<input id="tlWcPct" type="number" min="1" max="100" step="5" value="30"></label>
+          <label>${isEn ? 'Tank (°F)' : L('어항 수온 (°C)', 'Tank (°C)', '水槽 (°C)')}<input id="tlTankC" type="number" inputmode="decimal" min="${isEn ? 32 : 0}" max="${isEn ? 113 : 45}" step="any" value="${dr ? fmtT(dr.tankC, isEn ? toF(tankC) : tankC) : (isEn ? toF(tankC) : tankC)}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
+          <label>${isEn ? 'New water (°F)' : L('새 물 수온 (°C)', 'New water (°C)', '新水 (°C)')}<input id="tlNewC" type="number" inputmode="decimal" min="${isEn ? 32 : 0}" max="${isEn ? 122 : 50}" step="any" value="${dr ? fmtT(dr.newC, isEn ? 64 : 18) : (isEn ? 64 : 18)}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
+          <label>${L('환수 비율 (%)', 'Change (%)', '換水率 (%)')}<input id="tlWcPct" type="number" inputmode="decimal" min="1" max="100" step="5" value="${dr && dr.wcPct !== '' ? esc(dr.wcPct) : 30}"></label>
         </div>
         <div id="tlWcOut" class="tl-box" data-nounit></div>
         <div class="tl-form-row tri" style="margin-top:8px;">
-          <label>${isEn ? 'Bucket (gal)' : L('환수통 용량 (L)', 'Bucket (L)', 'バケツ (L)')}<input id="tlMixVol" type="number" min="0.1" max="200" step="any" value="${mixDef}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
-          <label>${isEn ? 'Cold tap (°F)' : L('냉수 수온 (°C)', 'Cold tap (°C)', '冷水 (°C)')}<input id="tlMixCold" type="number" min="${isEn ? 32 : 0}" max="${isEn ? 113 : 45}" step="any" value="${isEn ? 54 : 12}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
-          <label>${isEn ? 'Hot tap (°F)' : L('온수 수온 (°C)', 'Hot tap (°C)', 'お湯 (°C)')}<input id="tlMixHot" type="number" min="${isEn ? 41 : 5}" max="${isEn ? 194 : 90}" step="any" value="${isEn ? 118 : 48}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
+          <label>${isEn ? 'Bucket (gal)' : L('환수통 용량 (L)', 'Bucket (L)', 'バケツ (L)')}<input id="tlMixVol" type="number" inputmode="decimal" min="0.1" max="200" step="any" value="${dr ? fmtV(dr.mixVolL, mixDef) : mixDef}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
+          <label>${isEn ? 'Cold tap (°F)' : L('냉수 수온 (°C)', 'Cold tap (°C)', '冷水 (°C)')}<input id="tlMixCold" type="number" inputmode="decimal" min="${isEn ? 32 : 0}" max="${isEn ? 113 : 45}" step="any" value="${dr ? fmtT(dr.mixColdC, isEn ? 54 : 12) : (isEn ? 54 : 12)}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
+          <label>${isEn ? 'Hot tap (°F)' : L('온수 수온 (°C)', 'Hot tap (°C)', 'お湯 (°C)')}<input id="tlMixHot" type="number" inputmode="decimal" min="${isEn ? 41 : 5}" max="${isEn ? 194 : 90}" step="any" value="${dr ? fmtT(dr.mixHotC, isEn ? 118 : 48) : (isEn ? 118 : 48)}" data-temp-unit="${isEn ? 'F' : 'C'}"></label>
         </div>
         <div id="tlMixOut" class="tl-box" data-nounit></div>
       </div>
       <div class="tl-sec">
         <h4>💧 ${L('TDS 목표 환수량 계산 (RO수·새우항)', 'TDS target dilution calculator', 'TDS目標の換水量計算')}</h4>
         <div class="tl-form-row">
-          <label>${isEn ? 'Main tank net volume (gal)' : L('메인 어항 실수량 (L)', 'Main tank net volume (L)', 'メイン水槽の実水量 (L)')}<input id="tlTdsVol" type="number" min="0.1" max="5000" step="any" value="${vDef}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
-          <label>${L('현재 TDS', 'Current TDS', '現在 TDS')}<input id="tlCurTds" type="number" min="0" max="2000" step="10" value="${lastTds}"></label>
+          <label>${isEn ? 'Main tank net volume (gal)' : L('메인 어항 실수량 (L)', 'Main tank net volume (L)', 'メイン水槽の実水量 (L)')}<input id="tlTdsVol" type="number" inputmode="decimal" min="0.1" max="5000" step="any" value="${dr ? fmtV(dr.tdsVolL, vDef) : vDef}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
+          <label>${L('현재 TDS', 'Current TDS', '現在 TDS')}<input id="tlCurTds" type="number" inputmode="decimal" min="0" max="2000" step="10" value="${dr && dr.curTds !== '' ? esc(dr.curTds) : lastTds}"></label>
         </div>
         <div class="tl-form-row" style="margin-top:6px;">
-          <label>${L('목표 TDS', 'Target TDS', '目標 TDS')}<input id="tlTgtTds" type="number" min="0" max="2000" step="10" value="${defTgtTds}"></label>
-          <label>${L('새 물 TDS (RO=0)', 'New TDS (RO=0)', '新水 TDS')}<input id="tlNewTds" type="number" min="0" max="2000" step="10" value="0"></label>
+          <label>${L('목표 TDS', 'Target TDS', '目標 TDS')}<input id="tlTgtTds" type="number" inputmode="decimal" min="0" max="2000" step="10" value="${dr && dr.tgtTds !== '' ? esc(dr.tgtTds) : defTgtTds}"></label>
+          <label>${L('새 물 TDS (RO=0)', 'New TDS (RO=0)', '新水 TDS')}<input id="tlNewTds" type="number" inputmode="decimal" min="0" max="2000" step="10" value="${dr && dr.newTds !== '' ? esc(dr.newTds) : 0}"></label>
         </div>
         <div id="tlTdsOut" class="tl-box" data-nounit></div>
       </div>
@@ -674,6 +699,7 @@
   }
 
   function updateCalcOutputs() {
+    saveCalcDraft();
     const GAL_TO_L = 3.78541;
     const readVolL = (id) => {
       const el = document.getElementById(id);
@@ -956,8 +982,8 @@
               ? (acclimStep < m.steps.length - 1
                 ? `<button type="button" class="btn btn-sm btn-teal" data-acclim-act="next-start">▶ ${L(`${acclimStep + 2}단계 시작`, `Start Step ${acclimStep + 2}`, `ステップ${acclimStep + 2}開始`)}</button><button type="button" class="btn btn-sm" data-acclim-act="next">⏭ ${L('다음 단계', 'Next step', '次のステップ')}</button>`
                 : `<button type="button" class="btn btn-sm btn-teal" data-acclim-act="next">✅ ${L('입수 완료', 'Finish', '完了')}</button>`)
-              : `<button type="button" class="btn btn-sm btn-teal" data-acclim-act="toggle">${acclimRun ? `⏸ ${L('일시정지', 'Pause', '一時停止')}` : `▶ ${L('타이머 시작', 'Start timer', 'タイマー開始')}`}</button><button type="button" class="btn btn-sm" data-acclim-act="next">${acclimStep < m.steps.length - 1 ? `⏭ ${L('다음 단계', 'Next step', '次のステップ')}` : `✅ ${L('입수 완료', 'Finish', '完了')}`}</button>`)}
-          <button type="button" class="btn btn-sm" data-acclim-act="reset">↺ ${L('처음부터', 'Reset', 'リセット')}</button>
+              : `<button type="button" class="btn btn-sm btn-teal" data-acclim-act="toggle">${acclimRun ? `⏸ ${L('일시정지', 'Pause', '一時停止')}` : (acclimLeft < tot && acclimLeft > 0 ? `▶ ${L('계속', 'Resume', '再開')}` : `▶ ${L('타이머 시작', 'Start timer', 'タイマー開始')}`)}</button><button type="button" class="btn btn-sm" data-acclim-act="next">${acclimStep < m.steps.length - 1 ? `⏭ ${L('다음 단계', 'Next step', '次のステップ')}` : `✅ ${L('입수 완료', 'Finish', '完了')}`}</button>`)}
+          ${acclimDone ? '' : `<button type="button" class="btn btn-sm" data-acclim-act="reset">↺ ${L('처음부터', 'Reset', 'リセット')}</button>`}
           <button type="button" class="btn btn-sm" data-acclim-act="sound" aria-pressed="${acclimSound ? 'true' : 'false'}" title="${L('단계 완료 시 알림음 재생', 'Play chime when step finishes', 'ステップ終了時に通知音を鳴らす')}">${acclimSound ? `🔔 ${L('알림음', 'Sound on', '通知音ON')}` : `🔕 ${L('무음', 'Muted', '消音')}`}</button>
         </div>
       </div>
@@ -1033,6 +1059,7 @@
     document.getElementById('toolsTabs').innerHTML = tabs.map(([id, lbl]) =>
       `<button type="button" class="tl-tab ${id === activeTab ? 'on' : ''}" data-tools-tab="${id}">${lbl}</button>`
     ).join('');
+    if (activeTab === 'calc') saveCalcDraft();
     const body = document.getElementById('toolsBody');
     if (activeTab === 'recommend') body.innerHTML = renderRecommendTab();
     else if (activeTab === 'weight') body.innerHTML = renderWeightTab();
@@ -1064,7 +1091,7 @@
     m.addEventListener('click', (e) => {
       if (e.target === m || e.target.closest('[data-tools-close]')) { m.classList.remove('open'); updateAcclimPill(); return; }
       const tabBtn = e.target.closest('[data-tools-tab]');
-      if (tabBtn) { activeTab = tabBtn.dataset.toolsTab; renderToolsModal(); updateAcclimPill(); return; }
+      if (tabBtn) { if (activeTab === 'calc') saveCalcDraft(); activeTab = tabBtn.dataset.toolsTab; renderToolsModal(); updateAcclimPill(); return; }
       const symBtn = e.target.closest('[data-tool-sym]');
       if (symBtn) { activeSym = symBtn.dataset.toolSym; renderToolsModal(); return; }
       const rfBtn = e.target.closest('[data-rec-filter]');
