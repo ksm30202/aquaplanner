@@ -150,7 +150,9 @@
     pl_hygrophila: STM('hygrophila', 0.289, 5.5, 2.6, 0x6f8f3a), pl_staurogyne: STM('hygrophila', 0.289, 2.2, 0.9, 0x6f8f3a, 0.45),
     pl_ludwigia: STM('ludwigia', 0.433, 2.8, 1.5, 0x9a5a3a), pl_rotala_rotundifolia: STM('rotala_rotundifolia', 0.33, 1.6, 0.9, 0xb0605a),
     pl_rotala: STM('rotala_rotundifolia', 0.33, 1.6, 0.9, 0xb0605a), pl_bacopa: STM('bacopa', 0.49, 2.0, 1.3, 0x6f9440, 0.4),
-    pl_alternanthera: STM('alternanthera', 0.318, 4.0, 2.2, 0x8a2f3f)
+    pl_alternanthera: STM('alternanthera', 0.318, 4.0, 2.2, 0x8a2f3f), pl_alternanthera_mini: STM('alternanthera', 0.318, 2.4, 1.2, 0x8a2f3f, 0.45),
+    pl_ludwigia_repens: STM('ludwigia', 0.433, 2.8, 1.5, 0x9a5a3a), pl_ludwigia_palustris: STM('ludwigia', 0.433, 2.4, 1.4, 0x9a5a3a),
+    pl_rotala_hra: STM('rotala_rotundifolia', 0.33, 1.6, 0.9, 0xb0605a), pl_anubias_coffeefolia: ROS('anubias', 0.337, [6, 10], [1.25, 0.5], 0.75, 0.35, 0.3)
   };
   const TOP3D = {
     pl_salvinia: { u: LF('top_salvinia'), d: 6, root: 3, rc: '#6b5a3c' }, pl_frogbit: { u: LF('top_frogbit'), d: 5.5, root: 6, rc: '#d6cfb8' },
@@ -158,7 +160,8 @@
   };
   const MOSS3D = {
     pl_moss: { u: LF('tex_moss'), form: 'mound', tint: 1 }, pl_christmas_moss: { u: LF('tex_moss'), form: 'mound', tint: 0.92 },
-    pl_weeping_moss: { u: LF('tex_moss'), form: 'mound', tint: 1.06 }, pl_montecarlo: { u: LF('tex_montecarlo'), form: 'carpet', tint: 1 }
+    pl_weeping_moss: { u: LF('tex_moss'), form: 'mound', tint: 1.06 }, pl_monte: { u: LF('tex_montecarlo'), form: 'carpet', tint: 1 }, pl_cuba: { u: LF('tex_montecarlo'), form: 'carpet', tint: 1.05 },
+    pl_glosso: { u: LF('tex_montecarlo'), form: 'carpet', tint: 0.95 }
   };
   // a drawn texture stands in until the real one has loaded
   const swapIn = (t, name) => { if (typeof Image === 'undefined') return; const im = new Image(); im.onload = () => { t.source = new THREE.Source(im); t.needsUpdate = true; }; im.src = new URL(LF(name), document.baseURI).href; };
