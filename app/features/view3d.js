@@ -129,7 +129,11 @@
     dw_mangrove: { sat: 1, tint: [0.6, 0.48, 0.38], mangrove: true, r0: 0.05, wig: 0.1 },
     dw_arch: { sat: 1, tint: [0.62, 0.5, 0.4], arch: true, r0: 0.075, wig: 0.08 },
     dw_bonsai: { sat: 1, tint: [0.6, 0.5, 0.42], bonsai: true, r0: 0.075, wig: 0.1 },
-    dw_cholla: { sat: 1, tint: [0.92, 0.8, 0.62], cholla: true, wood: true }
+    dw_cholla: { sat: 1, tint: [0.92, 0.8, 0.62], cholla: true, wood: true },
+    dc_moss_ball: { make: 'mossBall' }, dc_shrimp_tube: { make: 'shrimpTube' }, dc_pleco_cave: { make: 'plecoCave' }, dc_ruin_arch: { make: 'ruinArch' },
+    bio_coconut: { make: 'coconut' }, bio_bamboo: { make: 'bamboo' }, bio_reed: { make: 'reed' }, bio_roots: { make: 'roots' },
+    bio_gravel_pile: { make: 'gravelPile' }, bio_pebbles: { make: 'pebbles' }, bio_alder_cones: { make: 'cones' }, bio_seed_pods: { make: 'pods' },
+    bio_catappa: { make: 'catappa' }, bio_leaf_litter: { make: 'litter' }, tt_hide: { make: 'hide' }
   };
   let barkTex = null, barkSmooth = null;
   const barkOf = (smooth) => {
@@ -187,8 +191,68 @@
     // cap the thick end so a cut end does not show the hollow inside
     return new THREE.Mesh(g, mat);
   }
+  // small procedural textures shared by the built pieces
+  const procTex = {};
+  const speckTex = (key, base, dots, n) => {
+    if (procTex[key]) return procTex[key];
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), rnd = SJ.seededRandom ? SJ.seededRandom(key) : Math.random;
+    g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < n; i++) { g.fillStyle = dots[Math.floor(rnd() * dots.length)]; const r = 0.6 + rnd() * 2.4; g.beginPath(); g.ellipse(rnd() * 128, rnd() * 128, r, r * (0.6 + rnd() * 0.8), rnd() * 3, 0, 6.3); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return (procTex[key] = t);
+  };
+  const leafTex = (key, cols) => {   // one dried leaf with a midrib and veins, transparent around it
+    if (procTex[key]) return procTex[key];
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 128, 64); gr.addColorStop(0, cols[0]); gr.addColorStop(0.6, cols[1]); gr.addColorStop(1, cols[2]);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(4, 32); g.bezierCurveTo(30, -4, 96, 0, 124, 32); g.bezierCurveTo(96, 64, 30, 68, 4, 32); g.fill();
+    g.strokeStyle = 'rgba(40,22,10,0.55)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(2, 32); g.lineTo(124, 32); g.stroke(); g.lineWidth = 0.7;
+    for (let i = 1; i < 9; i++) { const x = 10 + i * 12; g.beginPath(); g.moveTo(x, 32); g.lineTo(x + 12, 32 - 20); g.moveTo(x, 32); g.lineTo(x + 12, 32 + 20); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (procTex[key] = t);
+  };
+  const MAKERS = {
+    _mat(tex, color, extra) { const m = new THREE.MeshLambertMaterial(Object.assign({ map: tex, color }, extra || {})); m.userData.own = true; if (extra && (extra.alphaTest || extra.side)) m.userData.proc = true; return m; },
+    _lump(detail, amp, f) { const g = new THREE.IcosahedronGeometry(1, detail), pa = g.attributes.position, q = new THREE.Vector3();
+      for (let i = 0; i < pa.count; i++) { q.fromBufferAttribute(pa, i); const n = 1 + amp * Math.sin(q.x * f + q.z * f * 0.7) * Math.cos(q.y * f * 0.9) + amp * 0.5 * Math.sin(q.x * f * 2.3 - q.y * f * 1.7 + q.z * f * 2.9); pa.setXYZ(i, q.x * n, q.y * n, q.z * n); }
+      g.computeVertexNormals(); return g; },
+    _scatter(grp, rnd, n, geo, mats, size, flat) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mats[Math.floor(rnd() * mats.length)]), r = size * (0.6 + rnd() * 0.8), a = rnd() * 6.3, d = Math.sqrt(rnd()) * 0.46;
+      m.scale.set(r * (0.8 + rnd() * 0.5), r * flat * (0.7 + rnd() * 0.5), r * (0.8 + rnd() * 0.5)); m.position.set(Math.cos(a) * d, r * flat * 0.6, Math.sin(a) * d * 0.6); m.rotation.y = rnd() * 6.3; grp.add(m); } },
+    mossBall(grp, rnd, low) { const m = new THREE.Mesh(MAKERS._lump(low ? 2 : 3, 0.05, 9), MAKERS._mat(mossOf(), 0xffffff)); m.scale.set(0.5, 0.47, 0.5); m.position.y = 0.45; grp.add(m); },
+    shrimpTube(grp, rnd, low) { const mat = MAKERS._mat(speckTex('clay', '#b0603f', ['#9a4f33', '#c47a55', '#8a452c'], 500), 0xffffff, { side: THREE.DoubleSide }), geo = new THREE.CylinderGeometry(0.16, 0.16, 0.55, low ? 10 : 16, 1, true); geo.rotateX(Math.PI / 2);
+      [[-0.17, 0.16], [0.17, 0.16], [0, 0.44]].forEach(([x, y]) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, 0); grp.add(m); const inner = new THREE.Mesh(geo, mat); inner.scale.set(0.82, 0.82, 1); inner.position.set(x, y, 0); grp.add(inner); }); },
+    plecoCave(grp, rnd, low) { const mat = MAKERS._mat(speckTex('slate', '#4a4744', ['#3a3836', '#5c5955', '#2e2c2b'], 600), 0xffffff, { side: THREE.DoubleSide }), geo = new THREE.CylinderGeometry(0.2, 0.17, 0.9, low ? 10 : 16, 1, true); geo.rotateZ(Math.PI / 2);
+      const m = new THREE.Mesh(geo, mat); m.scale.set(1, 0.8, 1.1); m.position.y = 0.16; grp.add(m);
+      const cap = new THREE.Mesh(new THREE.CircleGeometry(0.17, low ? 10 : 16), mat); cap.rotation.y = Math.PI / 2; cap.scale.set(1.1, 0.8, 1); cap.position.set(0.45, 0.16, 0); grp.add(cap); },
+    hide(grp, rnd, low) { const mat = MAKERS._mat(barkOf(false), 0x8a6a4c, { side: THREE.DoubleSide }), geo = new THREE.CylinderGeometry(0.34, 0.34, 0.95, low ? 10 : 16, 1, true, 0, Math.PI); geo.rotateZ(Math.PI / 2); geo.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(geo, mat); grp.add(m); },
+    coconut(grp, rnd, low) { const mat = MAKERS._mat(barkOf(false), 0x6b4a32, { side: THREE.DoubleSide }), geo = new THREE.SphereGeometry(0.5, low ? 12 : 18, low ? 6 : 9, 0, Math.PI * 2, 0, Math.PI * 0.5);
+      const m = new THREE.Mesh(geo, mat); m.scale.set(1, 0.85, 0.9); m.rotation.x = -0.28; m.position.y = 0.04; grp.add(m); },
+    ruinArch(grp, rnd, low) { const mat = MAKERS._mat(speckTex('sand', '#b9a988', ['#a39374', '#cdbf9f', '#8d7f63', '#7d8a5a'], 700), 0xffffff);
+      [-0.36, 0.36].forEach(x => { for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.2 - k * 0.008, 0.2, 0.2), mat); b.position.set(x + (rnd() - 0.5) * 0.02, 0.1 + k * 0.2, (rnd() - 0.5) * 0.02); b.rotation.y = (rnd() - 0.5) * 0.15; grp.add(b); } });
+      for (let k = 0; k < 7; k++) { const a = Math.PI * (k + 0.5) / 7, b = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.2), mat); b.position.set(-Math.cos(a) * 0.36, 0.8 + Math.sin(a) * 0.26, 0); b.rotation.z = a - Math.PI / 2; grp.add(b); } },
+    bamboo(grp, rnd, low) { const mat = MAKERS._mat(speckTex('bamboo', '#b9a35e', ['#a8924f', '#c9b673', '#93803f'], 250), 0xffffff), n = 4 + Math.floor(rnd() * 2);
+      for (let i = 0; i < n; i++) { const h = 0.7 + rnd() * 0.5, r = 0.035 + rnd() * 0.015, x = (i - (n - 1) / 2) * 0.11 + (rnd() - 0.5) * 0.03, z = (rnd() - 0.5) * 0.12, lean = (rnd() - 0.5) * 0.12;
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r, h, low ? 6 : 9), mat); st.position.set(x + lean * h / 2, h / 2, z); st.rotation.z = -lean; grp.add(st);
+        for (let k = 1; k < 5; k++) { const y = h * k / 5; const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.16, r * 1.16, 0.012, low ? 6 : 9), mat); ring.position.set(x + lean * y, y, z); ring.rotation.z = -lean; grp.add(ring); } } },
+    reed(grp, rnd, low) { const mat = MAKERS._mat(speckTex('reed', '#b5a070', ['#9c8a5c', '#c8b584'], 200), 0xffffff), V = (x, y, z) => new THREE.Vector3(x, y, z);
+      for (let i = 0; i < 11; i++) { const x = (rnd() - 0.5) * 0.5, z = (rnd() - 0.5) * 0.2, h = 0.7 + rnd() * 0.5, lx = (rnd() - 0.5) * 0.3; grp.add(taperTube([V(x, 0, z), V(x + lx * 0.3, h * 0.4, z), V(x + lx * 0.7, h * 0.75, z + (rnd() - 0.5) * 0.05), V(x + lx, h, z)], 0.014, 0.006, low ? 4 : 5, mat)); } },
+    roots(grp, rnd, low) { const mat = MAKERS._mat(barkOf(false), 0x7a5a42), V = (x, y, z) => new THREE.Vector3(x, y, z);
+      for (let i = 0; i < 8; i++) { const a = rnd() * 6.3, reach = 0.2 + rnd() * 0.3, top = 0.75 + rnd() * 0.3, pts = [];
+        for (let j = 0; j <= 5; j++) { const t = j / 5; pts.push(V(Math.cos(a) * reach * t + (rnd() - 0.5) * 0.05, top * (1 - t) + Math.sin(t * 3.1) * 0.05, Math.sin(a) * reach * t * 0.6 + (rnd() - 0.5) * 0.05)); }
+        grp.add(taperTube(pts, 0.03 + rnd() * 0.02, 0.008, low ? 4 : 6, mat)); } },
+    gravelPile(grp, rnd, low) { const g = MAKERS._lump(1, 0.12, 3), t = speckTex('grav', '#8f8a82', ['#6f6a63', '#a9a49b', '#5a554f'], 400); MAKERS._scatter(grp, rnd, low ? 24 : 46, g, [MAKERS._mat(t, 0xc9c2b8), MAKERS._mat(t, 0x9d968c), MAKERS._mat(t, 0xb39b80)], 0.07, 0.75);
+      grp.children.forEach(m => { const d = Math.hypot(m.position.x, m.position.z * 1.6); m.position.y += Math.max(0, 0.22 * (1 - d / 0.46)); }); },
+    pebbles(grp, rnd, low) { const g = MAKERS._lump(1, 0.08, 2.5), t = speckTex('peb', '#8d8880', ['#77726b', '#a39e96'], 300); MAKERS._scatter(grp, rnd, low ? 9 : 14, g, [MAKERS._mat(t, 0xd2ccc2), MAKERS._mat(t, 0x8f8b86), MAKERS._mat(t, 0xb59f88)], 0.11, 0.55); },
+    cones(grp, rnd, low) { const g = MAKERS._lump(1, 0.22, 7), t = speckTex('cone', '#3d2a1e', ['#2a1c13', '#5a4030'], 400); MAKERS._scatter(grp, rnd, 6, g, [MAKERS._mat(t, 0xffffff)], 0.1, 1.25); },
+    pods(grp, rnd, low) { const g = MAKERS._lump(1, 0.1, 4), t = speckTex('pod', '#6a4a30', ['#523623', '#86603f'], 300); MAKERS._scatter(grp, rnd, 4, g, [MAKERS._mat(t, 0xffffff)], 0.16, 0.6); grp.children.forEach(m => { m.scale.x *= 1.9; }); },
+    _leaves(grp, rnd, n, tex, size) { const geo = new THREE.PlaneGeometry(1, 0.5, 4, 2); { const pa = geo.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, 0.06 * Math.sin(x * 3.1) + 0.1 * (y * y * 4)); } geo.computeVertexNormals(); } geo.rotateX(-Math.PI / 2);
+      const mat = MAKERS._mat(tex, 0xffffff, { alphaTest: 0.5, side: THREE.DoubleSide });
+      for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat), a = rnd() * 6.3, d = Math.sqrt(rnd()) * 0.42, r = size * (0.7 + rnd() * 0.6); m.scale.set(r, r, r); m.position.set(Math.cos(a) * d, 0.012 + i * 0.006, Math.sin(a) * d * 0.6); m.rotation.set((rnd() - 0.5) * 0.3, rnd() * 6.3, (rnd() - 0.5) * 0.3); grp.add(m); } },
+    catappa(grp, rnd) { MAKERS._leaves(grp, rnd, 4, leafTex('catappa', ['#8a4a22', '#a8632c', '#6e3a1c']), 0.5); },
+    litter(grp, rnd) { MAKERS._leaves(grp, rnd, 7, leafTex('litterA', ['#7a5a2a', '#96743a', '#5c4320']), 0.3); MAKERS._leaves(grp, rnd, 5, leafTex('litterB', ['#6a3a22', '#844a2a', '#4e2a18']), 0.26); }
+  };
   function makeWood(id, seed, lowEnd) {
     const P = PROC_WOOD[id], rnd = SJ.seededRandom ? SJ.seededRandom(seed) : Math.random, grp = new THREE.Group();
+    if (P.make) { MAKERS[P.make](grp, rnd, lowEnd); return grp; }
     const mat = new THREE.MeshLambertMaterial({ map: barkOf(!!P.smooth) }), radial = lowEnd ? 5 : 7;
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     const wander = (from, dir, len, segs, wig) => {
@@ -633,7 +697,7 @@
       const sinkS = mdl ? 0.25 : hIm ? ((typeof SJ.REAL_HARD[it.id] === 'object' ? SJ.REAL_HARD[it.id].sink : 0) ?? 0.04) * hCm + 0.3 : 0.15;
       if (solid && mdl) {
         // a scanned stone/root: lay its longest side along the slot, fit it to the drawing's size, give each copy its own turn
-        const md = MODELS3D[it.id] || PROC_WOOD[it.id], o = MODELS3D[it.id] ? mdl.clone(true) : mdl, b0 = new THREE.Box3().setFromObject(o), s0 = b0.getSize(new THREE.Vector3());
+        const md = MODELS3D[it.id] || Object.assign({ sat: 1, tint: [1, 1, 1] }, PROC_WOOD[it.id]), o = MODELS3D[it.id] ? mdl.clone(true) : mdl, b0 = new THREE.Box3().setFromObject(o), s0 = b0.getSize(new THREE.Vector3());
         const piv = new THREE.Group(), mid = new THREE.Group(); mid.add(o); piv.add(mid);
         // stand it the way that best matches the drawing's shape (a tall stone upright, a flat one lying), lying flat if it's close
         const want = Math.log(wCm / hCm); let bestR = 0, bestS = 1e9;
