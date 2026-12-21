@@ -1330,13 +1330,14 @@
     const dims = getTankDims();
     // size label sits just under the tank (right-aligned) so it never covers the filter, pipes or heater
     if (state.wiringMode === 'off' && !state._fsPad && !state._cleanCapture) {   // (the full-screen info card shows it instead)
+    const galTxt = Math.max(0.1, Number((state.computed.netL / 3.78541).toFixed(state.computed.netL < 20 ? 1 : 0)));
     let dimTxt = state.lang === 'en'
-      ? `${dims.w}×${dims.d}×${dims.h}cm (${Math.round(dims.w / 2.54)}×${Math.round(dims.d / 2.54)}×${Math.round(dims.h / 2.54)}") · ${state.computed.netL}L (${Math.round(state.computed.netL / 3.785)} gal)`
+      ? `${dims.w}×${dims.d}×${dims.h}cm (${Math.round(dims.w / 2.54)}×${Math.round(dims.d / 2.54)}×${Math.round(dims.h / 2.54)}") · ${state.computed.netL}L (${galTxt} gal)`
       : `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L`;   // drawn text: units.js cannot reach it
     ctx.font = '600 10px sans-serif';
     let tw = ctx.measureText(dimTxt).width;
     if (state.lang === 'en' && tw > W - 16) {
-      dimTxt = `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L (${Math.round(state.computed.netL / 3.785)} gal)`;
+      dimTxt = `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L (${galTxt} gal)`;
       tw = ctx.measureText(dimTxt).width;
     }
     const lx = Math.max(8, Math.min(W - tw - 8, tank.x + tank.w - tw - 10)), ly = tank.y + tank.h + 2;
@@ -1428,6 +1429,15 @@
       else if (f.type === 'overhead') { const px = state.filterPositions.overhead_intake === 'right' ? tank.x + tank.w * 0.82 : tank.x + tank.w * 0.18; add(px - 6, px + 6); }
     });
     return busy;
+  }
+  function co2XOf(tank) {
+    const busy = equipBusyXs(tank);
+    if (getHeater().watts > 0 && !getHeater().cooling) {
+      const hx = heaterXOf(tank);
+      busy.push([hx - 16, hx + 16]);
+    }
+    const co2Slots = [tank.x + tank.w - 18, tank.x + tank.w * 0.84, tank.x + tank.w * 0.76, tank.x + 18, tank.x + tank.w * 0.18];
+    return co2Slots.find(x => busy.every(([a, b]) => x < a - 10 || x > b + 10)) ?? (tank.x + tank.w - 18);
   }
   // circulation pump on a side glass: x on its wall (moved inward past filter pipes there), y in the water at the chosen height
   function waveGeom(tank) {
@@ -1785,10 +1795,11 @@
       } else if (f.type === 'sponge') {
         const sx = spongeXOf(tank, fid);
         const floorBotSp = tank.y + tank.h * (state._floorNy ?? 0.9);
-        const sy = Math.min(floorBotSp - 24, Math.max(waveY + 14, tank.y + tank.h * 0.72));
-        const liftTop = Math.max(waveY + 4, sy - 24);
+        const spH = Math.min(25, Math.max(10, floorBotSp - (waveY + 8) - 2));
+        const sy = Math.max(waveY + 8, Math.min(floorBotSp - spH - 2, tank.y + tank.h * 0.72));
+        const liftTop = Math.min(sy, Math.max(waveY + 3, sy - 24));
         if (REAL_FX) {
-          suctionCup(sx, sy + 6, 4.8);
+          suctionCup(sx, sy + Math.min(6, spH * 0.3), 4.8);
           suctionCup(sx, Math.max(waveY + 6, sy - 14), 4.0);
           // Translucent silicone airline
           ctx.save();
@@ -1796,29 +1807,30 @@
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 0.6; line(sx + 0.4, liftTop + 2, sx + 0.4, tank.y - 4);
           ctx.restore();
           // Translucent acrylic lift tube + T-bar
-          glassTube(sx, liftTop, sx, sy + 12, 4.6);
-          matteBox(sx - 12, sy + 5, 24, 5, 2);
+          glassTube(sx, liftTop, sx, sy + Math.min(12, spH * 0.5), 4.6);
+          matteBox(sx - 12, sy + Math.min(5, spH * 0.2), 24, 5, 2);
           // Two cylindrical porous charcoal-black foam sponges
+          const nRibs = Math.max(2, Math.floor((spH - 3) / 3.8));
           [-16, 4].forEach(dx => {
             const spX = sx + dx;
             const fg = ctx.createLinearGradient(spX, sy, spX + 12, sy);
             fg.addColorStop(0, '#0a0f17'); fg.addColorStop(0.32, '#27313f'); fg.addColorStop(0.7, '#141c26'); fg.addColorStop(1, '#070a10');
             ctx.fillStyle = fg;
-            ctx.beginPath(); ctx.roundRect(spX, sy, 12, 25, 3); ctx.fill();
+            ctx.beginPath(); ctx.roundRect(spX, sy, 12, spH, 3); ctx.fill();
             // Fine foam ribs & micro-pores
             ctx.fillStyle = 'rgba(2, 6, 12, 0.48)';
-            for (let r = 0; r < 6; r++) ctx.fillRect(spX + 0.5, sy + 2.5 + r * 3.8, 11, 1.1);
+            for (let r = 0; r < nRibs; r++) ctx.fillRect(spX + 0.5, sy + 2.5 + r * 3.8, 11, 1.1);
             ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
-            for (let p = 0; p < 10; p++) ctx.fillRect(spX + 1.5 + ((p * 7) % 9), sy + 2 + ((p * 11) % 21), 1.1, 1.1);
+            for (let p = 0; p < 10; p++) ctx.fillRect(spX + 1.5 + ((p * 7) % 9), sy + 2 + ((p * 11) % Math.max(4, Math.floor(spH - 4))), 1.1, 1.1);
             // Matte plastic caps
-            ctx.fillStyle = '#0f172a'; ctx.fillRect(spX + 1, sy - 1.2, 10, 2.2); ctx.fillRect(spX + 1, sy + 24, 10, 2);
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(spX + 1, sy - 1.2, 10, 2.2); ctx.fillRect(spX + 1, sy + spH - 1, 10, 2);
           });
         } else {
           ctx.fillStyle = '#1e293b';
-          ctx.fillRect(sx - 16, sy, 12, 24);
-          ctx.fillRect(sx + 4, sy, 12, 24);
+          ctx.fillRect(sx - 16, sy, 12, Math.min(24, spH));
+          ctx.fillRect(sx + 4, sy, 12, Math.min(24, spH));
           ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(sx - 2.5, liftTop, 5, Math.max(8, sy + 3 - liftTop));
+          ctx.fillRect(sx - 2.5, liftTop, 5, Math.max(6, sy + 3 - liftTop));
           ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
           ctx.lineWidth = 1.2;
           line(sx, liftTop, sx, tank.y - 4);
@@ -1886,7 +1898,7 @@
         } else {
           ctx.fillStyle = '#1e293b';
           ctx.beginPath();
-          ctx.roundRect(ix, iy, 14, Math.max(22, ih - 2), 3);
+          ctx.roundRect(ix, iy, 14, Math.max(12, ih - 2), 3);
           ctx.fill();
           ctx.fillStyle = 'rgba(45, 212, 191, 0.35)';
           const nSl = Math.max(2, Math.floor((ih - 14) / 9));
@@ -2154,10 +2166,7 @@
     }
 
     if (!hideGear && state.co2Mode !== 'none') {
-      const busy = equipBusyXs(tank);
-      if (getHeater().watts > 0 && !getHeater().cooling) busy.push([heaterXOf(tank), 16]);
-      const co2Slots = [tank.x + tank.w - 18, tank.x + tank.w * 0.84, tank.x + tank.w * 0.76, tank.x + 18, tank.x + tank.w * 0.18];
-      const cx = co2Slots.find(x => busy.every(([bx, half]) => Math.abs(x - bx) >= half + 10)) ?? (tank.x + tank.w - 18);
+      const cx = co2XOf(tank);
       const cy = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 10, Math.max(waveY + 12, tank.y + tank.h * 0.75));
       if (REAL_FX) {
         // Borosilicate glass J-pipe + suction cup + flared diffuser bell + white ceramic disc + fine mist
@@ -2456,6 +2465,10 @@
       const flt = FILTERS.find(x => x.id === fid);
       if (flt?.type === 'hob') rimBusy.push([hobXOf(tank, fid), 28]);
       else if (flt?.type === 'overhead') rimBusy.push([tank.x + tank.w * 0.5, tank.w * 0.39]);
+      else if (flt?.type === 'canister') {
+        const { intakeX, outX } = canisterPipeX(tank, ensureCanisterPosKey(fid));
+        rimBusy.push([intakeX, 14], [outX, 14]);
+      }
     });
     state.hardscapeItems.filter(it => it.id === 'tt_topper').forEach(it => rimBusy.push([tank.x + it.nx * tank.w, tank.w * 0.22]));
     const fanSlots = [0.62, 0.38, 0.92, 0.08, 0.78, 0.22].map(f => tank.x + tank.w * f);
@@ -2608,7 +2621,7 @@
         ctx.fill();
         ctx.fillStyle = '#a78bfa';
         ctx.fillRect(slotX - 2, floorY - ch - 8, 17, 8);
-        dashed([[slotX + 6, floorY - ch - 8], [slotX + 6, cabY - 2], [tank.x + tank.w - 16, tank.y + tank.h * 0.76]], 'rgba(226, 232, 240, 0.4)', 1.2);
+        dashed([[slotX + 6, floorY - ch - 8], [slotX + 6, cabY - 2], [co2XOf(tank) + 4, tank.y + tank.h * 0.76]], 'rgba(226, 232, 240, 0.4)', 1.2);
         sources[d.key] = { x: slotX + 15, y: floorY - ch - 4, inCab: true };
         slotX = Math.min(maxSlotX - 16, slotX + 22);
       }
@@ -2718,7 +2731,8 @@
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(226, 232, 240, 0.92)';
     const stripTotalW = Math.round(devs.reduce((a, b) => a + b.watts, 0) * 10) / 10;
-    const canvasW = ctx.canvas ? ctx.canvas.width : (tank.x + tank.w + 40);
+    const dpr = Math.max(1, (typeof ctx.getTransform === 'function' ? ctx.getTransform().a : 0) || 1);
+    const canvasW = ctx.canvas ? (ctx.canvas.width / dpr) : (tank.x + tank.w + 40);
     const truncW = (txt, maxW) => { let s = txt; while (s.length > 4 && ctx.measureText(s).width > maxW) s = s.slice(0, -2) + '…'; return s; };
     const stripLabel = truncW(`🔌 ${L('멀티탭', 'Power strip', '電源タップ')} ${sockets}${L('구', '', '口')} · ${stripTotalW}W`, Math.max(80, canvasW - 24));
     const slw = ctx.measureText(stripLabel).width;

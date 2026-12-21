@@ -366,7 +366,7 @@
       const entry = { d: today, k };
       if (cleanNote) entry.v = cleanNote;
       const ok = add(entry, targetSlot);
-      return ok ? { ok: true, slotId: targetSlot, tankName: hitSlot ? hitSlot.name : L('기본 어항', 'Main tank', 'メイン水槽') } : false;
+      return ok ? { ok: true, slotId: targetSlot, date: today, tankName: hitSlot ? hitSlot.name : L('기본 어항', 'Main tank', 'メイン水槽') } : false;
     };
     el.addEventListener('click', (e) => {
       const sw = e.target.closest('[data-care-slot]');
@@ -409,10 +409,21 @@
             fn: () => {
               const cur = careLoad(slotSnap);
               const idx = cur.log.findIndex(x => x.k === k && x.d === todayStr && !x.v && x.ph === undefined && x.no3 === undefined && x.tds === undefined && x.temp === undefined && x.nh3 === undefined && x.no2 === undefined);
-              if (idx >= 0) { cur.log.splice(idx, 1); careSave(cur, slotSnap); renderCare(); showToast(L('↩ 오늘 완료 기록을 취소했어요', '↩ Removed today\'s log', '↩ 今日の完了記録を取り消しました'), 'ok'); }
+              if (idx >= 0) {
+                cur.log.splice(idx, 1);
+                let clearedEdit = false;
+                if (slotSnap === _careSlotId && _careEditIdx >= 0) {
+                  if (_careEditIdx === idx) { _careEditIdx = -1; clearedEdit = true; }
+                  else if (_careEditIdx > idx) _careEditIdx--;
+                }
+                careSave(cur, slotSnap);
+                renderCare(clearedEdit ? { clearForm: true } : undefined);
+                showToast(L('↩ 오늘 완료 기록을 취소했어요', '↩ Removed today\'s log', '↩ 今日の完了記録を取り消しました'), 'ok');
+              }
             }
           } : null);
-          el.querySelector(`.care-row[data-care-row="${existIdx}"]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+          if (existIdx >= 6 && el.dataset.all !== '1') { el.dataset.all = '1'; renderCare(); }
+          el.querySelector(`[data-care-edit="${existIdx}"]`)?.closest?.('div')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
           return;
         }
         const entry = { d: todayStr, k };

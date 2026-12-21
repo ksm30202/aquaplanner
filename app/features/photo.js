@@ -1292,7 +1292,9 @@
     const sh = document.getElementById('paSheet');
     if (!sh) return;
     if (!photo.proposal) { sh.hidden = true; sh.innerHTML = ''; return; }
+    const wasHidden = sh.hidden;
     const ae = document.activeElement;
+    if (wasHidden && ae && !sh.contains(ae)) sh._prevFocus = ae;
     let focusSel = null;
     if (ae && sh.contains(ae)) {
       if (ae.dataset.paGroup != null) focusSel = `[data-pa-group="${ae.dataset.paGroup}"]`;

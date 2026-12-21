@@ -1242,9 +1242,24 @@
 
     if (findState.tab === 'guide') {
       const q = (findState.guideQ || '').trim();
+      const protHay = (p) => {
+        const sv = state.lang;
+        let parts = `${p.sci || ''} ${p.photoQ || ''} ${p.lookKo || ''}`;
+        try {
+          for (const lg of ['ko', 'en', 'ja']) {
+            state.lang = lg;
+            parts += ` ${p.name()} ${p.look()} ${p.sys()} ${p.key()}`;
+          }
+        } finally { state.lang = sv; }
+        return parts;
+      };
       const renderGuideList = () => {
         const gq = (findState.guideQ || '').trim();
-        const filteredProt = PROTECTED_LIST.filter(p => !gq || (SJ.matchSearch ? SJ.matchSearch(`${p.name()} ${p.sci} ${p.look()} ${p.sys()} ${p.key()} ${p.photoQ || ''} ${p.lookKo || ''}`, gq) : `${p.name()} ${p.sci} ${p.look()} ${p.sys()} ${p.key()} ${p.photoQ || ''} ${p.lookKo || ''}`.toLowerCase().includes(gq.toLowerCase())));
+        const filteredProt = PROTECTED_LIST.filter(p => {
+          if (!gq) return true;
+          const hay = protHay(p);
+          return SJ.matchSearch ? SJ.matchSearch(hay, gq) : hay.toLowerCase().includes(gq.toLowerCase());
+        });
         return `<b class="tm-sec-title">🚨 ${L(`멸종위기 보호종 · 천연기념물 퀵 체크 (${filteredProt.length}종)`, `Protected & Natural Monument Quick Check (${filteredProt.length})`, `絶滅危惧保護種・天然記念物 (${filteredProt.length}種)`)}</b>
         <div class="tm-prot-list">${filteredProt.map(p => `<div class="tm-prot-row"><div class="tm-prot-art"><canvas width="180" height="106" data-prot-id="${p.id}" aria-hidden="true"></canvas><span class="tm-grade g-${p.grade === 'I' ? '1' : (p.grade === 'II' ? '2' : 'nm')}">${esc(p.grade === '천연' ? L('천연기념물', 'Monument', '天然記念物') : `${L('멸종위기', 'Class', '絶滅危惧')} ${p.grade}`)}</span></div><div class="tm-prot-info"><div class="tm-prot-top"><b>${esc(p.name())}</b> <small>(${esc(p.sci)})</small></div><div class="tm-prot-meta">${L('닮은 종', 'Look-alike', '似た種')}: <b>${esc(p.look())}</b> · ${esc(p.sys())}</div><div class="tm-prot-key">${esc(p.key())}</div><div class="tm-prot-links"><a href="${naturingPhotoUrl(p.photoQ)}" target="_blank" rel="noopener noreferrer">📷 ${L('네이처링 실물 사진 ↗', 'Field photos (Naturing) ↗', '実物写真 (Naturing) ↗')}</a></div></div></div>`).join('') || `<div class="find-note">${L('검색 결과가 없습니다.', 'No matches.', '一致する項目がありません。')}</div>`}</div>`;
       };

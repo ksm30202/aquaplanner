@@ -3531,3 +3531,147 @@ test('40-item user audit fixes across engine, UI/canvas, slots, share, care, too
 
   assert.deepEqual(errors, [], `Unexpected errors in r332 test: ${JSON.stringify(errors)}`);
 });
+
+test('r333: 31-item engine, simulation, UI, canvas, care, tools, guide & EN audit fixes', () => {
+  const { window, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = window.document;
+
+  // 1. High-light plant gap & autoFixAllGearGaps never downgrade strong lights; prefer raising brightness first
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank120';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.lightId = 'high_wrgb';
+  SJ.state.lightBrightness = 80;
+  SJ.state.plantItems = [{ uid: 'pl_1', id: 'pl_rotala', size: 'M', nx: 0.5, ny: 0.85 }];
+  SJ.state.plantCounts = { pl_rotala: 1 };
+  SJ.calculateEcosystem();
+  SJ.autoFixAllGearGaps();
+  assert.ok(SJ.getLight().watts >= 68 && SJ.state.lightId !== 'wrgb_plant', `120cm high_wrgb (68W) must upgrade or keep wattage, never downgrade to wrgb_plant (got ${SJ.state.lightId} ${SJ.getLight().watts}W)`);
+  // Already at max-wattage light (track_spot5 100W) on 120cm must stay track_spot5 and never downgrade
+  SJ.state.lightId = 'track_spot5';
+  SJ.state.lightBrightness = 100;
+  SJ.calculateEcosystem();
+  SJ.autoFixAllGearGaps();
+  assert.equal(SJ.state.lightId, 'track_spot5', '120cm max-wattage track_spot5 (100W) must never downgrade');
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.lightId = 'high_wrgb';
+  SJ.state.lightBrightness = 30;
+  SJ.state.plantItems = [{ uid: 'pl_1', id: 'pl_rotala', size: 'M', nx: 0.5, ny: 0.85 }];
+  SJ.state.plantCounts = { pl_rotala: 1 };
+  SJ.calculateEcosystem();
+  const hiGaps = SJ.getTankGearGaps();
+  assert.ok(hiGaps.some(g => g.action?.kind === 'bright'), 'Dimmed strong light on tank60 should suggest raising brightness first');
+  SJ.autoFixAllGearGaps();
+  assert.equal(SJ.state.lightId, 'high_wrgb', 'Dimmed strong light must stay high_wrgb after autoFix');
+  assert.ok(SJ.state.lightBrightness >= 45, `Brightness should be raised (got ${SJ.state.lightBrightness})`);
+
+  // 2. Live tankStress() uses current dissolvedO2 / stockingPct (not stale previous preset)
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.stockCounts = { tr_goldfish: 12 };
+  SJ.calculateEcosystem();
+  SJ.applySetupPreset('beginner_shrimp', true);
+  assert.ok(!SJ.state.computed.diagnostics.some(d => /스트레스가 높아/.test(d.text)), 'Switching to healthy preset must not emit stale overcrowding stress warning');
+
+  // 3. planSpeciesFix prioritizes cheaper gear/wavemaker fixes over tankPresetId upgrade
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.wavePumpId = 'wave_m';
+  SJ.state.heaterId = 'heater_25';
+  SJ.calculateEcosystem();
+  const bettaPlan = SJ.planSpeciesFix(SJ.SPECIES.find(s => s.id === 'tr_betta'));
+  assert.ok(bettaPlan && !bettaPlan.changes.some(c => c.key === 'tankPresetId'), `Betta on tank60 with wavemaker should fix flow without upgrading tank (got ${JSON.stringify(bettaPlan?.changes)})`);
+
+  // 4. Harem sex ratio maintains female majority on even counts >= 4
+  for (const cnt of [3, 4, 6, 8]) {
+    SJ.setEmptyTank();
+    SJ.state.stockCounts = { tr_guppy: cnt };
+    SJ.syncEntitiesWithStock();
+    const sc = SJ.sexCounts('tr_guppy');
+    assert.ok(sc.f > sc.m && sc.m >= 1, `Guppy count=${cnt} should keep harem female majority (got ♂${sc.m} ♀${sc.f})`);
+  }
+
+  // 5. Effective breeding cap scales consistently with tank netL
+  const gRule = SJ.breedRule(SJ.SPECIES.find(s => s.id === 'tr_guppy'));
+  assert.ok(SJ.effectiveBreedCap(gRule, 20) < gRule.cap, 'Small 20L tank effectiveBreedCap must be below base cap');
+  assert.ok(SJ.effectiveBreedCap(gRule, 120) > gRule.cap, 'Large 120L tank effectiveBreedCap must exceed base cap');
+
+  // 6. Turtle swap_topper 1-click action & turtle-aware algae message
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank45';
+  SJ.state.waterLevel = 0.4;
+  SJ.state.stockCounts = { tt_map_turtle: 1 };
+  SJ.state.hardscapeItems = [{ uid: 'hs_fl', id: 'tt_float_dock', size: 'M', nx: 0.7, ny: 0.15 }];
+  SJ.state.algaeLevel = 65;
+  SJ.calculateEcosystem();
+  const tGaps = SJ.getTankGearGaps();
+  assert.ok(tGaps.some(g => g.action?.kind === 'swap_topper'), 'Low tank with floating dock & large turtle should offer 1-click swap_topper');
+  assert.ok(!SJ.state.computed.diagnostics.some(d => /오토싱|야마토새우|Nerite|Otocinclus/.test(d.text)), 'Turtle tank algae advice must not suggest edible cleanup crew');
+  SJ.applyGearAction('swap_topper', 'tt_topper');
+  assert.ok(SJ.state.hardscapeItems.some(it => it.id === 'tt_topper') && !SJ.state.hardscapeItems.some(it => it.id === 'tt_float_dock'), 'swap_topper must replace floating dock with topper');
+  assert.equal(SJ.state.waterLevel, 0.8, 'swap_topper must restore water level to 80%');
+
+  // 7. calcPlantBalance dim floor 20% & strict decrease
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank30';
+  SJ.state.lightId = 'high_wrgb';
+  SJ.state.lightBrightness = 20;
+  SJ.state.plantItems = [{ uid: 'pl_1', id: 'pl_anubias', size: 'M', nx: 0.5, ny: 0.85 }];
+  SJ.state.plantCounts = { pl_anubias: 1 };
+  SJ.calculateEcosystem();
+  const pb20 = SJ.calcPlantBalance();
+  assert.ok(!pb20.fixes.some(f => f.act.startsWith('dim:')), 'At 20% brightness, calcPlantBalance must not suggest a no-op dim button');
+
+  // 8. Unified isShrimpOnlyTank excludes crayfish and includes shrimp+snail
+  SJ.setEmptyTank();
+  SJ.state.stockCounts = { sh_cherry: 5, sh_nerite: 2 };
+  assert.equal(SJ.isShrimpOnlyTank(), true, 'Shrimp + snail tank should be shrimp-only');
+  SJ.state.stockCounts = { sh_cpo: 1 };
+  assert.equal(SJ.isShrimpOnlyTank(), false, 'Crayfish tank must not be classified as shrimp-only');
+
+  // 9. predictWaterFor mirrors calcareous hardscape hsScale
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank120';
+  SJ.state.substrateId = 'river_sand';
+  SJ.state.hardscapeItems = [{ uid: 'hs_s1', id: 'st_seiryu', size: 'S', nx: 0.5, ny: 0.85 }];
+  SJ.calculateEcosystem();
+  const pred = SJ.predictWaterFor(SJ.getSubstrate());
+  assert.equal(pred.ph, SJ.state.computed.ph, `predictWaterFor pH (${pred.ph}) must match live calculateEcosystem pH (${SJ.state.computed.ph})`);
+  assert.equal(pred.gh, SJ.state.computed.gh, `predictWaterFor GH (${pred.gh}) must match live calculateEcosystem GH (${SJ.state.computed.gh})`);
+
+  // 10. Pre-aged presets include beginner_betta & b_wafrica (while keeping beginner_shrimp at 0)
+  SJ.applySetupPreset('beginner_betta', true);
+  assert.ok((SJ.state.fishAge?.tr_betta_0 || 0) > 0, 'beginner_betta should be pre-aged');
+  SJ.applySetupPreset('b_wafrica', true);
+  assert.ok(Object.values(SJ.state.fishAge || {}).some(a => a > 0), 'b_wafrica should be pre-aged');
+
+  // 11. Care first-slot migration checks `every` (not `.last`)
+  const slotsSrc = fs.readFileSync(path.join(ROOT, 'app/features/slots.js'), 'utf8');
+  assert.ok(slotsSrc.includes('Object.keys(defCare.every || {}).length > 0'), 'slots.js must check defCare.every, not dead defCare.last');
+  assert.ok(!slotsSrc.includes('defCare.last'), 'slots.js must not reference non-existent defCare.last');
+
+  // 12. Artwork REAL_GUPPY.f does not reuse male thumbUrl; CSS keeps 32px fav-btn & portrait modal un-rotation
+  const artSrc = fs.readFileSync(path.join(ROOT, 'app/render/artwork.js'), 'utf8');
+  const guppyFLine = artSrc.split('\n').find(l => l.includes('tr_guppy_f_fins.webp')) || '';
+  assert.ok(!guppyFLine.includes('tr_guppy_real.webp'), 'REAL_GUPPY.f must not use male tr_guppy_real.webp thumbUrl');
+  const cssSrc = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.ok(cssSrc.includes('body.tank-full.tank-rot:has(.modal-backdrop.open'), 'styles.css must un-rotate canvas-shell when portrait modal is open');
+  assert.ok(cssSrc.includes('body.sel-docked:not(.tank-full):has(.sel-dock:not(.top)) .acclim-float-pill'), 'Acclim pill offset must only apply when sel-dock is at bottom');
+  assert.ok(!/\.fav-btn\s*\{\s*min-width:\s*28px/.test(cssSrc), 'styles.css must keep mobile .fav-btn at >=32px');
+
+  // 13. EN articles have clean W×D×H cm cells without double-parenthetical unit bugs
+  for (const rel of ['en/article-tank-size.html', 'en/article-temperature.html']) {
+    const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.ok(!/\dcm\s*\(\d+×\d+×\d+\)/i.test(html), `${rel} must not contain unconverted (W×D×H) after cm`);
+  }
+
+  // 14. Static page.js preserves query+hash on lang hint & resets guide condition chip on hashchange
+  const pageSrc = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8');
+  assert.ok(pageSrc.includes('baseHref + (location.search || \'\') + (location.hash || \'\')'), 'page.js lang hint must preserve search + hash');
+  assert.ok(pageSrc.includes("active = '';\n      syncPressed();"), 'page.js focusHashCard must reset active condition chip on hashchange');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r333 test: ${JSON.stringify(errors)}`);
+});

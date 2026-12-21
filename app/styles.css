@@ -823,6 +823,10 @@ body.tank-full.tank-rot .canvas-shell { inset: auto; top: 0; left: 0; width: 100
 body.tank-full.tank-rot #aquariumCanvas { height: 100vw !important; }
 body.tank-full.tank-rot-ccw .canvas-shell { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: top left; transform: translateY(100vh) rotate(-90deg); transform: translateY(100dvh) rotate(-90deg); }
 body.tank-full.tank-rot-ccw #aquariumCanvas { height: 100vw !important; }
+body.tank-full.tank-rot:has(.modal-backdrop.open, #reportSheet:not([hidden]), #paSheet:not([hidden])) .canvas-shell,
+body.tank-full.tank-rot-ccw:has(.modal-backdrop.open, #reportSheet:not([hidden]), #paSheet:not([hidden])) .canvas-shell { inset: 0; top: 0; left: 0; width: auto; height: auto; transform: none; }
+body.tank-full.tank-rot:has(.modal-backdrop.open, #reportSheet:not([hidden]), #paSheet:not([hidden])) #aquariumCanvas,
+body.tank-full.tank-rot-ccw:has(.modal-backdrop.open, #reportSheet:not([hidden]), #paSheet:not([hidden])) #aquariumCanvas { height: 100vh !important; height: 100dvh !important; }
 .ov-sex { margin-left: 2px; font-weight: 800; }
 body.tank-full { --fs-sat: env(safe-area-inset-top, 0px); --fs-sab: env(safe-area-inset-bottom, 0px); --fs-sal: env(safe-area-inset-left, 0px); --fs-sar: env(safe-area-inset-right, 0px); }
 body.tank-full.tank-rot { --fs-sat: env(safe-area-inset-right, 0px); --fs-sab: env(safe-area-inset-left, 0px); --fs-sal: env(safe-area-inset-top, 0px); --fs-sar: env(safe-area-inset-bottom, 0px); }
@@ -2856,7 +2860,7 @@ summary:focus-visible,
 .acclim-float-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 62; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(45, 212, 191, 0.7); background: rgba(11, 23, 42, 0.94); color: #99f6e4; font: inherit; font-weight: 700; font-size: 13px; line-height: 1.2; box-shadow: 0 6px 20px rgba(2, 6, 23, 0.5); cursor: pointer; font-variant-numeric: tabular-nums; backdrop-filter: blur(8px); white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
 html:has(.modal-backdrop.open) .acclim-float-pill, html:has(#replaceConfirm) .acclim-float-pill { display: none; }
 body.tank-full .acclim-float-pill { z-index: 410; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
-body.sel-docked:not(.tank-full) .acclim-float-pill { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+body.sel-docked:not(.tank-full):has(.sel-dock:not(.top)) .acclim-float-pill { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 @media (pointer: coarse), (max-width: 720px) {
   .start-close { min-width: 34px; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; }
   .search-clear { width: 32px; height: 32px; }
@@ -3005,7 +3009,7 @@ body.sel-docked:not(.tank-full) .acclim-float-pill { bottom: calc(92px + env(saf
   .pa-cnt { width: 30px; height: 30px; font-size: 13px; }
   .cnt-btn { width: 34px; height: 34px; }
   .cat-sz-btn { min-width: 28px; min-height: 28px; padding: 2px 7px; }
-  .fav-btn { min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .fav-btn { min-width: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .buy-row a { min-height: 34px; display: inline-flex; align-items: center; padding: 4px 10px; }
   .buy-clear { min-height: 30px; padding: 4px 9px; }
 }

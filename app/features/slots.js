@@ -99,12 +99,13 @@
     }
     if (activate && wasDetached && store.slots.length === 1 && typeof SJ.careLoad === 'function' && typeof SJ.careSave === 'function') {
       const defCare = SJ.careLoad('default');
-      const hasDefCare = defCare && ((defCare.log && defCare.log.length > 0) || Object.keys(defCare.last || {}).length > 0);
+      const hasDefCare = defCare && ((defCare.log && defCare.log.length > 0) || Object.keys(defCare.every || {}).length > 0);
       const tgtCare = SJ.careLoad(item.id);
-      const hasTgtCare = tgtCare && ((tgtCare.log && tgtCare.log.length > 0) || Object.keys(tgtCare.last || {}).length > 0);
+      const hasTgtCare = tgtCare && ((tgtCare.log && tgtCare.log.length > 0) || Object.keys(tgtCare.every || {}).length > 0);
       if (hasDefCare && !hasTgtCare) {
-        SJ.careSave(defCare, item.id);
-        try { localStorage.removeItem('aq_care'); } catch (_) {}
+        if (SJ.careSave(defCare, item.id)) {
+          try { localStorage.removeItem('aq_care'); } catch (_) {}
+        }
       }
     }
     saveToSlot._lastErr = null;
@@ -296,7 +297,12 @@
   function slotCompareMetrics(data) {
     const pw = estimatePowerForSetup(data);
     const { w, d, h, netL, flts, lt, ht, clr, bk, watts, cost } = pw;
-    const subCm = data.substrateId === 'bare' ? 0 : (Number(data.substrateDepthCm) || 0);
+    let moundCm = 0;
+    if (data.substrateId !== 'bare' && data.substrateShape && data.substrateShape !== 'flat' && Number(data.substrateShapeCm) > 0 && typeof SJ.terrainProfile === 'function') {
+      for (let i = 0; i <= 40; i++) moundCm += SJ.terrainProfile(data.substrateShape, i / 40) * Number(data.substrateShapeCm);
+      moundCm /= 41;
+    }
+    const subCm = data.substrateId === 'bare' ? 0 : (Number(data.substrateDepthCm) || 0) + moundCm * 0.6;
     const subDens = SJ.SUB_CALC?.[data.substrateId]?.kgPerL ?? 1.45;
     const glassMm = w >= 150 ? 12 : (w >= 120 ? 10 : (w >= 75 ? 8 : (w >= 55 ? 6 : 5)));
     const areaM2 = (w * d + 2 * (w * h + d * h)) / 10000;

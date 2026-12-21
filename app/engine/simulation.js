@@ -356,14 +356,21 @@
   }
 
   // 🤖 auto care while time runs: food once a day, a weekly water change (20% for shrimp-only, 50% otherwise; fishless cycling only changes when NO3 > 40 and before re-dosing NH3)
+  function isShrimpOnlyTank() {
+    const activeEntries = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0);
+    if (!activeEntries.length) return false;
+    const sps = activeEntries.map(([sid]) => SPECIES.find(x => x.id === sid));
+    return sps.some(sp => sp && sp.shape === 'shrimp') && sps.every(sp => sp && (sp.shape === 'shrimp' || sp.shape === 'snail'));
+  }
   function autoCareDay(batch = false) {
     if (!state.autoCare) return;
     const activeEntries = Object.entries(state.stockCounts).filter(([, n]) => n > 0);
     const hasStock = activeEntries.length > 0;
-    const allShrimp = hasStock && activeEntries.every(([sid]) => { const sp = SPECIES.find(x => x.id === sid); return sp && sp.shape === 'shrimp'; });
+    const allShrimp = isShrimpOnlyTank();
     if (state.simDay % 7 === 0) {
       if (hasStock) { waterChangeCore(allShrimp ? 0.2 : 0.5); state._autoWc = (state._autoWc || 0) + 1; }
       else if ((state.nitrate || 0) > 40) { waterChangeCore(0.5); state._autoWc = (state._autoWc || 0) + 1; }
+      if (state.algaeLevel >= 55) state.algaeLevel = Number(Math.max(15, state.algaeLevel - 35).toFixed(1));
     }
     if (state.simDay % 28 === 0 && state.selectedFilterIds.length && (state.filterClog || 0) >= 0.4) {
       state.filterClog = 0;
@@ -481,7 +488,7 @@
       for (let i = 0; i < count; i++) {
         const k = `${sid}_${i}`;
         if (state.fishSex[k]) continue;
-        const x = maleOnly ? 'm' : (m < f ? 'm' : (f < m ? 'f' : (preferHarem && m >= 1 ? 'f' : (i % 2 ? 'f' : 'm'))));   // showcase colorful male at count=1, 1:2 harem at count=3 for livebearers/cichlids
+        const x = maleOnly ? 'm' : (preferHarem ? (m === 0 || f > m * 2 ? 'm' : 'f') : (m < f ? 'm' : (f < m ? 'f' : (i % 2 ? 'f' : 'm'))));   // showcase colorful male at count=1, harem (1:2, 1:3, 2:4, 3:5...) at count>=3 for livebearers/cichlids
         state.fishSex[k] = x; if (x === 'm') m++; else f++;
       }
     });
@@ -583,6 +590,9 @@
     larvae: ['포란 후 유생', 'carries eggs, larvae drift', '抱卵→浮遊幼生'], eggs_above: ['수면 위 벽에 알덩이', 'egg clutch above the waterline', '水面上に卵塊'], berried: ['배에 알을 품음', 'carries eggs under the tail', '腹に抱卵'],
     bubble: ['거품집 산란', 'bubble-nest builder', '泡巣産卵'], cave: ['동굴 산란·수컷이 지킴', 'cave spawner, male guards', '洞窟産卵・オスが守る'], mouth: ['입에 품어 기름', 'mouthbrooder', 'マウスブルーダー'], guard: ['알·치어를 부부가 지킴', 'pair guards eggs and fry', 'ペアで卵と稚魚を守る']
   };
+  function effectiveBreedCap(rule, netL) {
+    return Math.max(6, Math.round(rule.cap * Math.min(1.5, Math.max(0.45, (netL || state.computed?.netL || 55) / 55))));
+  }
   // what stops a species from breeding right now (empty = it can)
   function breedBlockers(sp, rule, env) {
     const out = [];
@@ -620,8 +630,7 @@
         : L('물살이 세서 차분하게 산란·포란하기 어려워요', 'the current is too strong to spawn calmly', '水流が強く落ち着いて産卵・抱卵できません'));
     }
     if (rule.cave && !(state.hardscapeItems || []).some(it => CAVE_IDS.has(it.id))) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
-    const capScaled = Math.max(6, Math.round(rule.cap * Math.min(2.0, Math.max(0.45, (env.netL || state.computed?.netL || 55) / 55))));
-    if (n >= Math.min(rule.cap, capScaled)) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
+    if (n >= effectiveBreedCap(rule, env.netL)) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
     if ((env.stockingPct || 0) >= 130 || (env.stockingPctAdult || state.computed?.stockingPctAdult || 0) >= 115) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));
     if (Object.keys(state.fishSick || {}).some(k => k.startsWith(sp.id + '_') && /^\d+$/.test(k.slice(sp.id.length + 1)))) out.push(L('병든 개체가 있어요', 'some are sick', '病気の個体がいます'));
     return out;
@@ -655,7 +664,7 @@
       delete state.fishPreg[k];
       state._dueBirths = state._dueBirths || {}; state._dueBirths[sid] = (state._dueBirths[sid] || 0) + 1;
     });
-    const env = { temp: state.computed.temp, turnover: state.computed.turnover, stockingPct: state.computed.stockingPct };
+    const env = { temp: state.computed.temp, turnover: state.computed.turnover, stockingPct: state.computed.stockingPct, stockingPctAdult: state.computed.stockingPctAdult, netL: state.computed.netL };
     const cover = fryCover();
     const tw = getTankDims().w;
     Object.entries(state.stockCounts).forEach(([sid, cnt]) => {
@@ -696,8 +705,13 @@
         }
       } else for (let f = 0; f < females; f++) if (Math.random() < 1 / rule.period) born += brood();
       const due = state._dueBirths?.[sid] || 0;
-      if (due) { delete state._dueBirths[sid]; for (let d = 0; d < due; d++) born += brood(); }
-      born = Math.min(born, Math.max(0, rule.cap - cnt));
+      if (due) {
+        delete state._dueBirths[sid];
+        if ((state.computed?.stockingPctAdult || 0) < 135) {
+          for (let d = 0; d < due; d++) born += brood();
+        }
+      }
+      born = Math.min(born, Math.max(0, effectiveBreedCap(rule, state.computed?.netL) - cnt));
       if (!born) return;
       for (let b = 0; b < born; b++) addIndividual(sid, Math.random() < 0.5 ? 'm' : 'f', -FRY_DAYS, state.simDay);
       addEvent('birth', { id: sid, n: born });
@@ -720,12 +734,12 @@
 
   // ---- sickness: stress from water, crowding, temperature and new arrivals → white spot, fin rot, fungus.
   // a simple game model for learning care habits, not a veterinary diagnosis
-  const canSicken = (sp) => !isInvert(sp) && sp.cat !== 'turtle' && sp.shape !== 'axolotl';
+  const canSicken = (sp) => !!sp && !isInvert(sp) && sp.cat !== 'turtle' && sp.shape !== 'axolotl';
   const SICK_NAME = { ich: ['백점병', 'white spot (ich)', '白点病'], fin: ['지느러미 썩음병', 'fin rot', '尾ぐされ病'], fungus: ['솜털병(수생균)', 'fungus', '水カビ病'], toxic: ['수질 중독(NH₃·NO₂)', 'ammonia/nitrite toxicity', '水質中毒（NH₃・NO₂）'] };
   const sickName = (t) => loc({ ko: SICK_NAME[t][0], en: SICK_NAME[t][1], ja: SICK_NAME[t][2] });
   const SICK_GROW = { ich: 0.07, fin: 0.05, fungus: 0.06 }, SICK_HEAL = { ich: 0.02, fin: 0.09, fungus: 0.05 };
-  function tankStress() {
-    const c = state.computed || {};
+  function tankStress(env = null) {
+    const c = env || state.computed || {};
     const out = []; let s = 0;
     const add = (v, why) => { if (v > 0.01) { s += v; out.push(why); } };
     add(Math.min(0.6, (state.ammonia - 0.2) * 1.0), L('암모니아', 'ammonia', 'アンモニア'));
@@ -1939,6 +1953,6 @@
 
 
   Object.assign(SJ, {
-    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, simStepHours, canSicken, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
+    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, simStepHours, canSicken, isShrimpOnlyTank, effectiveBreedCap, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

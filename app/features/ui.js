@@ -520,16 +520,24 @@
         drawFishIllustration(dCtx, sp, dCvs.width * 0.78, dCvs.height * 0.78);
         dCtx.restore();
       }
-      [['detailSexM', 'm'], ['detailSexF', 'f']].forEach(([cid, sx]) => {   // adult male and female side by side
-        const cv = document.getElementById(cid); if (!cv) return;
-        const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.save(); g.translate(cv.width / 2, cv.height / 2);
-        const T = sexTraits(sp, sx, true, null);
-        const rs = SJ.REAL_SPRITES?.[sp.id];
-        const look = Object.assign({}, sp, { _sex: sx, _forceVec: !!(rs && rs.m?.url === rs.f?.url), _prof: T.prof || undefined, _marks: T.marks || undefined, _plain: !!T.plain, color: T.color || sp.color, finColor: T.fin || sp.finColor });
-        const k = Math.min(1.15, T.scale);
-        drawFishIllustration(g, look, cv.width * 0.8 * k, cv.height * 0.8 * k);
-        g.restore();
-      });
+      const drawDetailSex = (sp0) => {
+        [['detailSexM', 'm'], ['detailSexF', 'f']].forEach(([cid, sx]) => {   // adult male and female side by side
+          const cv = document.getElementById(cid); if (!cv) return;
+          const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.save(); g.translate(cv.width / 2, cv.height / 2);
+          const T = sexTraits(sp0, sx, true, null);
+          const rs = SJ.REAL_SPRITES?.[sp0.id];
+          const look = Object.assign({}, sp0, { _sex: sx, _forceVec: !!(rs && rs.m?.url === rs.f?.url), _prof: T.prof || undefined, _marks: T.marks || undefined, _plain: !!T.plain, color: T.color || sp0.color, finColor: T.fin || sp0.finColor });
+          const k = Math.min(1.15, T.scale);
+          drawFishIllustration(g, look, cv.width * 0.8 * k, cv.height * 0.8 * k);
+          g.restore();
+        });
+      };
+      drawDetailSex(sp);
+      SJ.redrawDetailArt = () => {
+        if (state.detailOpen?.kind !== 'fish' || !document.getElementById('detailModal')?.classList.contains('open')) return;
+        const sp0 = SPECIES.find(x => x.id === state.detailOpen.id);
+        if (sp0) drawDetailSex(sp0);
+      };
     } else {
       const item = kind === 'hardscape' ? HARDSCAPES.find(h => h.id === id) : PLANTS.find(p => p.id === id);
       if (!item) return;
@@ -2627,19 +2635,6 @@
         });
         return;
       }
-      const pbFix = e.target.closest('[data-pb-fix]')?.dataset.pbFix;
-      if (pbFix) {
-        const [fk, fv] = pbFix.split(':');
-        SJ.historyCheckpoint?.();
-        if (fk === 'dim') state.lightBrightness = Math.max(20, Math.min(100, Number(fv) || 60));
-        else if (fk === 'co2') state.co2Mode = fv || 'pressurized';
-        else if (fk === 'fert') state.liquidFert = fv === '1';
-        else if (fk === 'light') state.lightId = fv || 'wrgb_plant';
-        recalcAndRenderAll(true);
-        SJ.historyCheckpoint?.();
-        showToast(L('🌿 수초 밸런스 권장 조정을 적용했어요 · ↶ 로 되돌리기', '🌿 Applied Plant Balance fix · ↶ to undo', '🌿 水草バランス調整を適用しました · ↶で戻す'), 'ok');
-        return;
-      }
       const zb = e.target.closest('[data-fish-zone]');
       if (zb) {
         const z = zb.dataset.fishZone || '';
@@ -2654,8 +2649,12 @@
         const act = ra.dataset.reportAct;
         if (act === 'autofix') { SJ.autoFixAllGearGaps?.(); }
         else if (act === 'wc') {
-          const stEntries = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0);
-          const shrimpOnly = stEntries.length > 0 && stEntries.every(([id]) => (SPECIES.find(s => s.id === id) || {}).cat === 'shrimp');
+          const shrimpOnly = typeof SJ.isShrimpOnlyTank === 'function'
+            ? SJ.isShrimpOnlyTank()
+            : (() => {
+                const stEntries = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0);
+                return stEntries.length > 0 && stEntries.every(([id]) => { const sp0 = SPECIES.find(s => s.id === id); return sp0 && (sp0.shape === 'shrimp' || sp0.shape === 'snail'); });
+              })();
           if (shrimpOnly && typeof SJ.doWaterChange === 'function') SJ.doWaterChange(0.2);
           else doWaterChange50();
         }
@@ -2673,6 +2672,20 @@
         else if (act === 'symptom') { reportSheet.hidden = true; SJ.openToolsModal?.('symptom'); }
         else if (act === 'info') { reportSheet.hidden = true; document.getElementById('btnTankInfo')?.click(); }
       }
+    });
+    // Plant Balance 1-click fixes work both in Report sheet and Gear -> Light & CO2
+    document.addEventListener('click', (e) => {
+      const pbFix = e.target.closest('[data-pb-fix]')?.dataset.pbFix;
+      if (!pbFix) return;
+      const [fk, fv] = pbFix.split(':');
+      SJ.historyCheckpoint?.();
+      if (fk === 'dim') state.lightBrightness = Math.max(20, Math.min(100, Number(fv) || 60));
+      else if (fk === 'co2') state.co2Mode = fv || 'pressurized';
+      else if (fk === 'fert') state.liquidFert = fv === '1';
+      else if (fk === 'light') state.lightId = fv || 'wrgb_plant';
+      recalcAndRenderAll(true);
+      SJ.historyCheckpoint?.();
+      showToast(L('🌿 수초 밸런스 권장 조정을 적용했어요 · ↶ 로 되돌리기', '🌿 Applied Plant Balance fix · ↶ to undo', '🌿 水草バランス調整を適用しました · ↶で戻す'), 'ok');
     });
     document.getElementById('btnResetDay').addEventListener('click', () => {
       const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'chemHistory'];
@@ -2933,7 +2946,12 @@
       else if (k === 'edit') {
         state._fsEdit = !state._fsEdit;
         if (state._fsEdit) document.body.classList.remove('fs-quiet');
-        else { state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; }
+        else {
+          state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null;
+          state.zoom = 1; state.panX = 0; state.panY = 0;
+          const zb = document.getElementById('stageZoomBadge'); if (zb) zb.textContent = t('zoomLabel')(1);
+        }
+        SJ.fsLayout?.();
         renderFsHud(); renderSelectionBar();
         showToast(state._fsEdit ? L('✏️ 전체화면 직접 편집 모드 — 돌·수초를 바로 드래그하거나 탭해 조절하세요', '✏️ Fullscreen direct edit ON — drag or tap items directly', '✏️ 全画面直接編集オン — 石・水草をそのままドラッグできます') : L('👁 감상 모드로 돌아왔어요', '👁 Back to Watch mode', '👁 鑑賞モードに戻しました'), 'ok');
       }
@@ -3044,6 +3062,7 @@
           uid, was, x, y, moved: 0, pt: getNormalizedPointFromEvent(e),
           base: G.map(u => {
             const it = findPlacedItem(u); if (!it) return null;
+            const origNx = it.nx, origNy = it.ny, origFall = it.fall;
             let nx = it.nx, ny = it.ny;
             const bd = (state._itemBounds || []).find(b => b.uid === u);
             if (bd && state.plantItems.includes(it)) {
@@ -3054,7 +3073,7 @@
                 nx = Math.max(0.03, Math.min(0.97, (bd.baseX - tkGrp.x) / tkGrp.w));
               }
             }
-            return { it, nx, ny };
+            return { it, nx, ny, origNx, origNy, origFall };
           }).filter(Boolean)
         };
         if (e.cancelable && e.touches) e.preventDefault();
@@ -3317,7 +3336,7 @@
       if (pinch) return;   // a third finger
       const s0 = state._pinchStart; state._pinchStart = null; state._dragStart = null;
       if (s0 && s0.it) { s0.it.nx = s0.nx; s0.it.ny = s0.ny; s0.it.rot = s0.rot; if (s0.fall === undefined) delete s0.it.fall; else s0.it.fall = s0.fall; }
-      if (state._grpDrag) state._grpDrag.base.forEach(b => { b.it.nx = b.nx; b.it.ny = b.ny; });
+      if (state._grpDrag) state._grpDrag.base.forEach(b => { b.it.nx = b.origNx ?? b.nx; b.it.ny = b.origNy ?? b.ny; if (b.origFall === undefined) delete b.it.fall; else b.it.fall = b.origFall; });
       const sb0 = state._selBefore; state._selBefore = null;   // what the first finger picked is let go again (it was the start of a pinch, not a tap)
       const prevGrp = Array.isArray(sb0?.g) ? sb0.g : null;
       const grpChanged = prevGrp && JSON.stringify(prevGrp) !== JSON.stringify(state.groupUids || []);

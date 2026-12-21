@@ -1099,13 +1099,18 @@
     }
 
     if (state.algaeLevel >= 50) {
+      const hasTurtAlgae = turtleStock().length > 0;
       diagnostics.push({
         level: 'warn',
-        text: state.lang === 'en'
-          ? `Glass algae reached ${Math.round(state.algaeLevel)}%. Use Clean Algae or add Nerite/Otocinclus/Amano.`
-          : (state.lang === 'ja'
-            ? `ガラス面のコケが ${Math.round(state.algaeLevel)}% に達しました。コケ掃除や掃除生体をご活用ください。`
-            : `유리벽 이끼가 ${Math.round(state.algaeLevel)}% 번식했습니다. 이끼 청소 또는 오토싱·야마토새우·달팽이를 활용하세요.`)
+        text: hasTurtAlgae
+          ? L(`유리벽 이끼가 ${Math.round(state.algaeLevel)}% 번식했습니다. 거북이항은 청소생물이 잡혀 먹히므로 이끼 청소(스크래퍼)·조명 시간 단축·부분 환수로 관리하세요.`,
+            `Glass algae reached ${Math.round(state.algaeLevel)}%. Skip small cleanup crew in a turtle tank — use Clean Algae, shorter lighting, and water changes.`,
+            `ガラス面のコケが ${Math.round(state.algaeLevel)}% に達しました。カメ水槽では掃除生体が食べられるため、コケ掃除・点灯時間短縮・換水で管理してください。`)
+          : (state.lang === 'en'
+            ? `Glass algae reached ${Math.round(state.algaeLevel)}%. Use Clean Algae or add Nerite/Otocinclus/Amano.`
+            : (state.lang === 'ja'
+              ? `ガラス面のコケが ${Math.round(state.algaeLevel)}% に達しました。コケ掃除や掃除生体をご活用ください。`
+              : `유리벽 이끼가 ${Math.round(state.algaeLevel)}% 번식했습니다. 이끼 청소 또는 오토싱·야마토새우·달팽이를 활용하세요.`))
       });
     }
 
@@ -1148,7 +1153,7 @@
         });
         if (state.realMode && Math.max(...keys.map(k => S[k].sev)) >= 0.7) diagnostics.push({ level: 'bad', text: L('☠️ 현실 모드: 병이 깊은 개체가 있어요. 치료하지 않으면 며칠 안에 죽을 수 있어요.', '☠️ Real mode: some fish are seriously ill and may die within days without treatment.', '☠️ リアルモード：重い病気の個体がいます。治療しないと数日で死ぬことがあります。') });
       } else if (Object.entries(state.stockCounts || {}).some(([sid, n]) => n > 0 && SJ.canSicken?.(SPECIES.find(s => s.id === sid)))) {
-        const ts = SJ.tankStress();
+        const ts = SJ.tankStress({ dissolvedO2, stockingPct });
         if (ts.s >= 0.35) diagnostics.push({ level: 'warn', text: L(`😰 물고기 스트레스가 높아 병에 걸리기 쉬워요(${ts.why.join('·')}). 원인을 먼저 해결하세요.`, `😰 Fish are stressed and likely to fall sick (${ts.why.join(', ')}). Fix the cause first.`, `😰 魚のストレスが高く病気になりやすい状態です（${ts.why.join('・')}）。原因を先に解決してください。`) });
       }
     }
@@ -1627,7 +1632,7 @@
         : null;
       const n = spgPick
         ? { level: 'bad', text: L(`약수류 어종용 스펀지 여과기 → ${loc(spgPick.name)}`, `Gentle sponge filter for low-flow fish → ${loc(spgPick.name)}`, `弱水流魚向けスポンジ → ${loc(spgPick.name)}`), action: { kind: 'filter', id: spgPick.id } }
-        : flowNeed(5);
+        : flowNeed(stock.some(o => o.sp.flowPref === 'high') ? 6 : 5);
       gaps.push({ ...(n || {}), level: 'bad', text: L('여과기 없음', 'No filter', 'ろ過器なし') + (n?.action ? ` → ${loc(FILTERS.find(f => f.id === n.action.id).name)}` : ''), action: n?.action || null });
     } else if (c.turnover < 4) {
       const allLowFlow = stock.length > 0 && stock.every(o => o.sp.flowPref === 'low');
@@ -1676,10 +1681,27 @@
         gaps.push({ level: 'warn', text: L('CO₂ 필수 수초 있음 → 고압 이탄 추가', 'CO₂-requiring plants present → add pressurized CO₂', 'CO₂必須の水草あり → CO₂添加をオン'), action: { kind: 'co2', id: 'pressurized' } });
       }
       const hasHiLight = state.plantItems.some(it => PLANTS.find(p => p.id === it.id)?.lightNeed?.ko === '고광');
-      const curLvG = SJ.lightLevelFor ? SJ.lightLevelFor(getLight(), state.lightBrightness) : 2;
+      const curLightG = getLight();
+      const curLvG = SJ.lightLevelFor ? SJ.lightLevelFor(curLightG, state.lightBrightness) : 2;
       if (hasHiLight && curLvG < 3) {
-        const hiLight = LIGHTS.find(l => l.watts >= Math.max(28, c.netL * 0.56)) || LIGHTS.find(l => l.id === 'wrgb_plant');
-        gaps.push({ level: 'warn', text: L('고광량 수초 대비 조명 약함 → 수초용 고광량 조명 권장', 'High-light plants need stronger lighting', '強光水草に対して光量不足 → 強光ライト推奨'), action: hiLight && hiLight.id !== getLight().id ? { kind: 'light', id: hiLight.id } : null });
+        const needW = Math.max(28, c.netL * 0.56);
+        const curB = state.lightBrightness ?? 80;
+        const targetPct = curLightG.watts > 0 ? Math.min(100, Math.ceil((needW / curLightG.watts) * 100 / 5) * 5) : 101;
+        if (curLightG.watts > 0 && targetPct <= 100 && targetPct > curB) {
+          gaps.push({
+            level: 'warn',
+            text: L(`고광량 수초 대비 조명 밝기가 낮음(${curB}%) → 밝기 ${targetPct}%로 올리기`, `High-light plants need more brightness (${curB}%) → raise to ${targetPct}%`, `強光水草に対して明るさ不足(${curB}%) → 明るさ${targetPct}%へ`),
+            action: { kind: 'bright', id: String(targetPct) }
+          });
+        } else {
+          const stronger = LIGHTS.filter(l => l.watts > (curLightG.watts || 0)).sort((a, b) => a.watts - b.watts);
+          const hiLight = stronger.find(l => l.watts >= needW) || stronger[stronger.length - 1] || null;
+          gaps.push({
+            level: 'warn',
+            text: L('고광량 수초 대비 조명 약함 → 수초용 고광량 조명 권장', 'High-light plants need stronger lighting', '強光水草に対して光量不足 → 強光ライト推奨'),
+            action: hiLight ? { kind: 'light', id: hiLight.id } : null
+          });
+        }
       }
     }
     if (stock.some(o => o.sp.cat === 'axolotl') && (sub.id === 'gravel' || sub.softSoil || sub.id === 'coral_sand')) {
@@ -1695,7 +1717,9 @@
     if (getHeater().watts > 0 && !getHeater().cooling) {
       const hs = SJ.heaterSpec();
       if (!hs.fits) {
-        const dimsH = getTankDims().h, subD = getSubstrate().id === 'bare' ? 0 : (state.substrateDepthCm || 0);
+        const dimsH = getTankDims().h;
+        const moundH = (getSubstrate().id !== 'bare' && SJ.terrainOn?.() && SJ.terrainProfile) ? SJ.terrainProfile(state.substrateShape, 0.9) * (state.substrateShapeCm || 0) : 0;
+        const subD = getSubstrate().id === 'bare' ? 0 : (state.substrateDepthCm || 0) + moundH;
         const needLvl = Math.min(1, Math.max(0.6, Math.ceil(((subD + 6.5) / Math.max(1, dimsH * 0.92)) * 20) / 20));
         const turtleCap = tStockNow.length ? safeTurtleLevel(tStockNow) : 1;
         const canRaise = needLvl > (state.waterLevel ?? 1) + 0.01 && needLvl <= turtleCap + 1e-6;
@@ -1732,7 +1756,16 @@
     const safeLvl = safeTurtleLevel(list);
     const rawLvl = rawTurtleLevel(list);
     if ((state.waterLevel ?? 1) > safeLvl + 1e-6) out.push({ level: 'bad', text: L(`🐢 탈출 위험 → 수위 ${Math.round(safeLvl * 100)}%로 낮추기`, `🐢 Escape risk → lower water to ${Math.round(safeLvl * 100)}%`, `🐢 脱走の危険 → 水位を${Math.round(safeLvl * 100)}%に`), action: { kind: 'water', id: String(safeLvl) } });
-    else if (rawLvl < 0.4) out.push({ level: 'bad', text: L('🐢 수위 40%에서도 탈출 위험 → 상단 아크릴 육지(탑퍼)나 더 높은 수조 필요', '🐢 Escape risk even at 40% water → switch to above-tank topper or taller tank', '🐢 水位40%でも脱走の危険 → 上部陸地トッパーか背の高い水槽が必要'), action: null });
+    else if (rawLvl < 0.4) {
+      const hasFloatDock = state.hardscapeItems.some(it => FLOAT_IDS.has(it.id));
+      out.push({
+        level: 'bad',
+        text: hasFloatDock
+          ? L('🐢 수위 40%에서도 탈출 위험 → 상단 아크릴 육지(탑퍼)로 교체', '🐢 Escape risk even at 40% water → switch to above-tank topper', '🐢 水位40%でも脱走の危険 → 上部陸地トッパーへ変更')
+          : L('🐢 수위 40%에서도 탈출 위험 → 상단 아크릴 육지(탑퍼)나 더 높은 수조 필요', '🐢 Escape risk even at 40% water → switch to above-tank topper or taller tank', '🐢 水位40%でも脱走の危険 → 上部陸地トッパーか背の高い水槽が必要'),
+        action: hasFloatDock ? { kind: 'swap_topper', id: 'tt_topper' } : null
+      });
+    }
     else if (safeLvl >= 0.8 && (state.waterLevel ?? 1) > 0.85) out.push({ level: 'info', text: L('🐢 거북이항은 보통 수위 80% → 적용', '🐢 Turtle tanks are usually filled to 80% → apply', '🐢 カメ水槽は水位80%が一般的 → 適用'), action: { kind: 'water', id: '0.8' } });
     if (getSubstrate().id === 'gravel') {
       const subId = list.some(t => t.brackish) ? 'coral_sand' : 'river_sand';
@@ -1744,7 +1777,7 @@
   function actionLabel(kind) {
     if (kind === 'dock') return L('＋ 추가', '＋ Add', '＋ 追加');
     if (kind === 'filter') return L('＋ 추가', '＋ Add', '＋ 追加');
-    if (kind === 'substrate') return L('변경', 'Switch', '変更');
+    if (kind === 'substrate' || kind === 'swap_topper') return L('교체', 'Switch', '変更');
     return L('적용', 'Apply', '適用');
   }
 
@@ -1776,7 +1809,7 @@
 
   // ---- "apply recommended conditions": search gear/tank/substrate options that clear a species' warnings ----
   const FIX_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'heaterId', 'coolerId', 'substrateId', 'co2Mode', 'airPumpId', 'wavePumpId', 'baskLampId', 'waterLevel', 'selectedFilterIds'];
-  const UNFIXABLE_RX = /잡아먹|싸움|지느러미|합사|겹치지 않음|단독|집게|잡힐|복어|무리 생활|사냥|생태계교란|경쟁자|쫓|eat|fight|nip|alone|crayfish|shared temperature|Social|hunt|invasive|rival|chase|捕食|争|ヒレ|混泳|重なり|単独|ザリガニ|フグ|群れ|狩|撹乱|ライバル|追い回/i;
+  const UNFIXABLE_RX = /잡아먹|싸움|지느러미|합사|겹치지 않음|단독|집게|잡힐|복어|무리 생활|사냥|생태계교란|경쟁자|쫓|날카로운|긁힐|eat|fight|nip|alone|crayfish|shared temperature|Social|hunt|invasive|rival|chase|sharp rock|tear|捕食|争|ヒレ|混泳|重なり|単独|ザリガニ|フグ|群れ|狩|撹乱|ライバル|追い回|尖った|傷つく/i;
 
   function fixScore(sp, selfOnly) {
     calculateEcosystem();
@@ -1839,7 +1872,7 @@
     let best = total();
     for (let pass = 0; pass < 3; pass++) {
       let improved = false;
-      ['heaterId', 'coolerId', 'substrateId', 'co2Mode', 'selectedFilterIds', 'airPumpId', 'wavePumpId', 'baskLampId', 'waterLevel', 'tankPresetId'].forEach(k => {
+      const tryKey = (k) => {
         opts[k].forEach(v => {
           const keep = cur[k];
           const keepCooler = cur.coolerId;
@@ -1850,7 +1883,9 @@
           if (s < best - 1e-6) { best = s; improved = true; } else { cur[k] = keep; cur.coolerId = keepCooler; }
         });
         restore(cur);
-      });
+      };
+      // Try gear, substrate & water adjustments BEFORE considering an expensive tank upgrade
+      ['heaterId', 'coolerId', 'substrateId', 'co2Mode', 'selectedFilterIds', 'airPumpId', 'wavePumpId', 'baskLampId', 'waterLevel'].forEach(tryKey);
       // Joint (selectedFilterIds, wavePumpId='none') step for low-flow species trapped in high-flow filter+wavemaker setups
       if (sp.flowPref === 'low' && cur.wavePumpId !== 'none') {
         let keepF = cur.selectedFilterIds, keepWp = cur.wavePumpId;
@@ -1862,6 +1897,20 @@
         }
         restore(cur);
       }
+      // Joint heater+cooler step so disabling a warm heater while enabling a summer cooler escapes local minima
+      if (roomTempC() > sp.temp[1] && cur.heaterId !== 'none') {
+        let keepH = cur.heaterId, keepC = cur.coolerId;
+        for (const cid of opts.coolerId) {
+          if (cid === 'none') continue;
+          cur.heaterId = 'none'; cur.coolerId = cid; restore(cur);
+          const s = total();
+          if (s < best - 1e-6) { best = s; improved = true; keepH = cur.heaterId; keepC = cur.coolerId; }
+          else { cur.heaterId = keepH; cur.coolerId = keepC; }
+        }
+        restore(cur);
+      }
+      // Only consider a tank size upgrade after cheaper equipment fixes have been tried
+      tryKey('tankPresetId');
       // Joint (tankPresetId, selectedFilterIds) step so upgrading a small tank pairs with a matching filter instead of hitting a turnover penalty
       if (fixScore(sp, selfOnly) >= 3) {
         let keepT = cur.tankPresetId, keepF = cur.selectedFilterIds;
@@ -1879,18 +1928,6 @@
             if (s < best - 1e-6) { best = s; improved = true; keepT = tid; keepF = [f.id]; }
             else { cur.tankPresetId = keepT; cur.selectedFilterIds = keepF; }
           }
-        }
-        restore(cur);
-      }
-      // Joint heater+cooler step so disabling a warm heater while enabling a summer cooler escapes local minima
-      if (roomTempC() > sp.temp[1] && cur.heaterId !== 'none') {
-        let keepH = cur.heaterId, keepC = cur.coolerId;
-        for (const cid of opts.coolerId) {
-          if (cid === 'none') continue;
-          cur.heaterId = 'none'; cur.coolerId = cid; restore(cur);
-          const s = total();
-          if (s < best - 1e-6) { best = s; improved = true; keepH = cur.heaterId; keepC = cur.coolerId; }
-          else { cur.heaterId = keepH; cur.coolerId = keepC; }
         }
         restore(cur);
       }
@@ -2026,7 +2063,15 @@
       name = loc(sb.name);
     } else if (kind === 'light') {
       const l = LIGHTS.find(x => x.id === id); if (!l) return;
-      state.lightId = id; name = loc(l.name);
+      state.lightId = id;
+      if (l.watts > 0 && state.plantItems.some(it => PLANTS.find(p => p.id === it.id)?.lightNeed?.ko === '고광')) {
+        const needPct = Math.min(100, Math.ceil((Math.max(28, (state.computed?.netL || 55) * 0.56) / l.watts) * 100 / 5) * 5);
+        state.lightBrightness = Math.max(state.lightBrightness ?? 80, needPct);
+      }
+      name = loc(l.name);
+    } else if (kind === 'bright') {
+      state.lightBrightness = Math.max(20, Math.min(100, Number(id) || 80));
+      name = L(`조명 밝기 ${state.lightBrightness}%`, `Light brightness ${state.lightBrightness}%`, `照明明るさ ${state.lightBrightness}%`);
     } else if (kind === 'air') {
       const ap = AIR_PUMPS.find(x => x.id === id); if (!ap) return;
       state.airPumpId = id; name = loc(ap.name);
@@ -2042,6 +2087,14 @@
     } else if (kind === 'dock') {
       const def = HARDSCAPES.find(x => x.id === id); if (!def) return;
       state.hardscapeItems.push({ uid: nextUid('hs'), id, size: 'M', nx: SJ.findFreeNx('hardscape', id, 'M'), ny: (FLOAT_IDS.has(id) || TOP_IDS.has(id)) ? 0.15 : 0.85 });
+      name = loc(def.name);
+    } else if (kind === 'swap_topper') {
+      const def = HARDSCAPES.find(x => x.id === 'tt_topper'); if (!def) return;
+      state.hardscapeItems = state.hardscapeItems.filter(it => !FLOAT_IDS.has(it.id));
+      if (!state.hardscapeItems.some(it => TOP_IDS.has(it.id))) {
+        state.hardscapeItems.push({ uid: nextUid('hs'), id: 'tt_topper', size: 'M', nx: SJ.findFreeNx('hardscape', 'tt_topper', 'M'), ny: 0.15 });
+      }
+      state.waterLevel = 0.8;
       name = loc(def.name);
     } else return;
 
@@ -2165,7 +2218,7 @@
     const appliedList = [];
     const seen = new Set();
     let checkpointed = false;
-    const KIND_ORDER = { dock: 0, water: 1, substrate: 2, filter: 3, heater: 4, cooler: 5, bask: 6, light: 7, air: 8, co2: 9 };
+    const KIND_ORDER = { swap_topper: 0, dock: 0, water: 1, substrate: 2, filter: 3, heater: 4, cooler: 5, bask: 6, light: 7, bright: 7, air: 8, co2: 9 };
     const recordApplied = (kind, label) => {
       if (kind !== 'filter' && kind !== 'dock') {
         const prevIdx = appliedList.findIndex(x => x.kind === kind);
@@ -2218,7 +2271,17 @@
           }
         } else if (g.action.kind === 'light') {
           const l = LIGHTS.find(x => x.id === g.action.id);
-          if (l) { state.lightId = l.id; recordApplied('light', loc(l.name).split(' (')[0].split('（')[0]); passCount++; }
+          if (l) {
+            state.lightId = l.id;
+            if (l.watts > 0 && state.plantItems.some(it => PLANTS.find(p => p.id === it.id)?.lightNeed?.ko === '고광')) {
+              const needPct = Math.min(100, Math.ceil((Math.max(28, (state.computed?.netL || 55) * 0.56) / l.watts) * 100 / 5) * 5);
+              state.lightBrightness = Math.max(state.lightBrightness ?? 80, needPct);
+            }
+            recordApplied('light', loc(l.name).split(' (')[0].split('（')[0]); passCount++;
+          }
+        } else if (g.action.kind === 'bright') {
+          state.lightBrightness = Math.max(20, Math.min(100, Number(g.action.id) || 80));
+          recordApplied('bright', L(`밝기 ${state.lightBrightness}%`, `Brightness ${state.lightBrightness}%`, `明るさ${state.lightBrightness}%`)); passCount++;
         } else if (g.action.kind === 'air') {
           const ap = AIR_PUMPS.find(x => x.id === g.action.id);
           if (ap) { state.airPumpId = ap.id; recordApplied('air', loc(ap.name).split(' (')[0].split('（')[0]); passCount++; }
@@ -2236,6 +2299,17 @@
             state.hardscapeItems.push({ uid: nextUid('hs'), id: dk.id, size: 'M', nx: SJ.findFreeNx('hardscape', dk.id, 'M'), ny: (FLOAT_IDS.has(dk.id) || TOP_IDS.has(dk.id)) ? 0.15 : 0.85 });
             recordApplied('dock', loc(dk.name).split(' (')[0].split('（')[0]); passCount++;
             calculateEcosystem(); // recompute safeTurtleLevel immediately after adding dock so subsequent water/filter steps use updated level
+          }
+        } else if (g.action.kind === 'swap_topper') {
+          const dk = HARDSCAPES.find(x => x.id === 'tt_topper');
+          if (dk) {
+            state.hardscapeItems = state.hardscapeItems.filter(it => !FLOAT_IDS.has(it.id));
+            if (!state.hardscapeItems.some(it => TOP_IDS.has(it.id))) {
+              state.hardscapeItems.push({ uid: nextUid('hs'), id: 'tt_topper', size: 'M', nx: SJ.findFreeNx('hardscape', 'tt_topper', 'M'), ny: 0.15 });
+            }
+            state.waterLevel = 0.8;
+            recordApplied('swap_topper', loc(dk.name).split(' (')[0].split('（')[0]); passCount++;
+            calculateEcosystem();
           }
         } else if (g.action.kind === 'water') {
           const lv = Math.max(0.4, Math.min(1, Number(g.action.id) || 0.8));
@@ -2588,7 +2662,7 @@
     hud.classList.toggle('panel', panel);
     const topH = document.getElementById('fsTop').offsetHeight || (compact ? 32 : 36);   // chips wrap to more rows on narrow phones
     hud._topH = document.getElementById('fsTop').offsetHeight;
-    { const d = getTankDims(); hud._dimKey = `${d.w}|${d.h}|${getLight().style}|${state.hardscapeItems.some(it => it.id === 'tt_topper')}`; }
+    { const d = getTankDims(); hud._dimKey = `${d.w}|${d.h}|${getLight().style}|${state.baskLampId}|${state.hardscapeItems.some(it => it.id === 'tt_topper')}`; }
     hud.style.setProperty('--fs-toph', topH + 'px');
     const sheetW = Math.round(Math.min(440, Math.max(300, W * 0.44))), sheetH = Math.round(Math.min(560, H * 0.5));
     hud.style.setProperty('--fs-sheet-w', sheetW + 'px');
@@ -2982,7 +3056,9 @@
     const light = getLight();
     if (state.lightId === 'off' || !light || !light.watts) return 0;
     const need = { '저광': 1, '중광': 2, '고광': 3 }[def.lightNeed?.ko] || 2;
-    let lv = SJ.lightLevelFor(light) * Math.max(0.2, (state.lightBrightness ?? 80) / 80);
+    const netL = Math.max(10, state.computed?.netL || 55);
+    const effWpl = ((light.watts || 0) * ((state.lightBrightness ?? 80) / 100)) / netL;
+    let lv = Math.max(0.35, Math.min(3.4, effWpl / 0.18));
     if (def.zone !== 'fl') lv *= 1 - Math.min(0.6, (cover ?? 0) * 0.55);        // a floating carpet shades the plants below
     const lightF = Math.max(0.15, Math.min(1.3, lv / need));
     const co2 = def.co2Need?.ko, hasCo2 = state.co2Mode !== 'none';
@@ -3240,13 +3316,15 @@
   const tri = (a) => L(a[0], a[1], a[2]);
 
   function predictWaterFor(sub) {
+    const netL = Math.max(20, state.computed?.netL || 55);
     let hardPhDelta = 0;
     let hardGhDelta = 0;
     state.hardscapeItems.forEach(item => {
       const def = HARDSCAPES.find(h => h.id === item.id);
       if (def) {
-        hardPhDelta += def.phDelta * 0.65;
-        if (def.phDelta >= 0.15) hardGhDelta += def.phDelta * 3.2;
+        const hsScale = def.phDelta >= 0.15 ? Math.min(1.4, Math.max(0.4, (sizeFactor(item.size) * 55) / netL)) : 1;
+        hardPhDelta += def.phDelta * 0.65 * hsScale;
+        if (def.phDelta >= 0.15) hardGhDelta += def.phDelta * 3.2 * hsScale;
       }
     });
     const pump = getAirPump();
@@ -3785,11 +3863,16 @@
     const fertScore = Math.min(100, fertBase);
     let status = 'ok', risk = 'none', tip = L('광량·CO₂·영양 균형이 안정적이에요. 현재 점등 시간과 환수 주기를 유지하면 수초가 건강하게 자랍니다.', 'Light, CO₂, and nutrients are well balanced. Keep your current photoperiod and weekly water changes.', '光量・CO₂・栄養のバランスが良好です。今の点灯時間と換水ペースを維持しましょう。');
     const fixes = [];
+    const curB = state.lightBrightness ?? 80;
+    const dimTo = (ratio) => Math.max(20, Math.min(curB - 5, Math.round(curB * ratio / 5) * 5));
     if (plantCount === 0) {
       status = (state.liquidFert || lightScore >= 55) ? 'warn' : 'ok';
       risk = state.liquidFert ? 'diatom' : (lightScore >= 55 ? 'gsa' : 'none');
       if (state.liquidFert) fixes.push({ act: 'fert:0', label: L('🧪 액비 끄기', '🧪 Fert OFF', '🧪 液肥オフ') });
-      if (lightScore >= 55) fixes.push({ act: 'dim:45', label: L('☀️ 밝기 45%', '☀️ Dim 45%', '☀️ 明るさ45%') });
+      if (lightScore >= 55 && curB > 20) {
+        const sb = Math.max(20, Math.min(45, curB - 10));
+        fixes.push({ act: `dim:${sb}`, label: L(`☀️ 밝기 ${sb}%`, `☀️ Dim ${sb}%`, `☀️ 明るさ${sb}%`) });
+      }
       tip = state.liquidFert
         ? L('수초가 없는데 액비가 켜져 있어요 → 남은 양분이 이끼만 키우니 액비를 꺼 주세요.', 'Liquid fertilizer is ON with no plants — excess nutrients only fuel algae. Turn fertilizer off.', '水草がないのに液肥がオンです — 余分な栄養がコケを育てるためオフにしましょう。')
         : (lightScore >= 55
@@ -3801,12 +3884,16 @@
       tip = L('수초가 있지만 조명이 꺼져 있어요 → 광합성을 못 해 잎이 녹을 수 있습니다. 장비 → 조명에서 수초에 맞는 조명을 켜 주세요.', 'Plants are placed but lighting is OFF — plants cannot photosynthesize and will melt. Turn on a light under Equipment → Lighting.', '水草がありますが照明がオフです — 光合成できず枯れる恐れがあります。機材→照明でライトを点けてください。');
     } else if (lightScore >= 68 && co2Score < 42) {
       status = 'bad'; risk = 'bba';
-      const sugBright = Math.max(40, Math.round((state.lightBrightness || 80) * 0.72 / 5) * 5);
-      fixes.push({ act: `dim:${sugBright}`, label: L(`☀️ 밝기 ${sugBright}%`, `☀️ Dim to ${sugBright}%`, `☀️ 明るさ${sugBright}%`) });
+      const sugBright = dimTo(0.72);
+      if (curB > 20) fixes.push({ act: `dim:${sugBright}`, label: L(`☀️ 밝기 ${sugBright}%`, `☀️ Dim to ${sugBright}%`, `☀️ 明るさ${sugBright}%`) });
       fixes.push({ act: 'co2:pressurized', label: L('🫧 CO₂ 켜기', '🫧 Add CO₂', '🫧 CO₂オン') });
-      tip = L(`광량(${lightScore}) 대비 CO₂(${co2Score})가 크게 부족해요 → 붓이끼(BBA)·실이끼 위험! 조명 밝기를 ${sugBright}%로 낮추거나 CO₂ 추가를 권장합니다.`,
-        `High light (${lightScore}) with low CO₂ (${co2Score}) triggers BBA & hair algae! Dim brightness to ${sugBright}% or add CO₂.`,
-        `光量(${lightScore})に対してCO₂(${co2Score})が不足→黒ヒゲゴケ・糸状ゴケのリスク！明るさを${sugBright}%に下げるかCO₂追加をおすすめします。`);
+      tip = curB > 20
+        ? L(`광량(${lightScore}) 대비 CO₂(${co2Score})가 크게 부족해요 → 붓이끼(BBA)·실이끼 위험! 조명 밝기를 ${sugBright}%로 낮추거나 CO₂ 추가를 권장합니다.`,
+          `High light (${lightScore}) with low CO₂ (${co2Score}) triggers BBA & hair algae! Dim brightness to ${sugBright}% or add CO₂.`,
+          `光量(${lightScore})に対してCO₂(${co2Score})が不足→黒ヒゲゴケ・糸状ゴケのリスク！明るさを${sugBright}%に下げるかCO₂追加をおすすめします。`)
+        : L(`광량(${lightScore}) 대비 CO₂(${co2Score})가 크게 부족해요 → 붓이끼(BBA)·실이끼 위험! CO₂ 추가나 저출력 조명으로 교체를 권장합니다.`,
+          `High light (${lightScore}) with low CO₂ (${co2Score}) triggers BBA & hair algae! Add CO₂ or switch to a lower-wattage light.`,
+          `光量(${lightScore})に対してCO₂(${co2Score})が不足→黒ヒゲゴケ・糸状ゴケのリスク！CO₂追加または低出力ライトへの変更をおすすめします。`);
     } else if (lightScore >= 60 && fertScore < 35) {
       status = 'warn'; risk = 'gsa';
       fixes.push({ act: 'fert:1', label: L('🧪 액비 켜기', '🧪 Fert ON', '🧪 液肥オン') });
@@ -3821,8 +3908,8 @@
         '栄養過多に対し光量が弱めです。茶ゴケ・藍藻を防ぐため液肥を半分にするか換水を増やしましょう。');
     } else if (state.algaeLevel >= 40) {
       status = 'warn'; risk = 'hair';
-      const sugBright = Math.max(40, Math.round((state.lightBrightness || 80) * 0.85 / 5) * 5);
-      fixes.push({ act: `dim:${sugBright}`, label: L(`☀️ 밝기 ${sugBright}%`, `☀️ Dim to ${sugBright}%`, `☀️ 明るさ${sugBright}%`) });
+      const sugBright = dimTo(0.85);
+      if (curB > 20) fixes.push({ act: `dim:${sugBright}`, label: L(`☀️ 밝기 ${sugBright}%`, `☀️ Dim to ${sugBright}%`, `☀️ 明るさ${sugBright}%`) });
       tip = L('수조 내 이끼 지수가 올라가는 중이에요. 조명 밝기 10~20% 낮추기 + 환수 30% + 오토싱·야마토새우 투입이 효과적입니다.',
         'Algae pressure is rising. Dim light by 10–20%, do a 30% water change, and enlist Amano shrimp or Otocinclus.',
         'コケの勢いが上がっています。明るさを10〜20%下げる＋30%換水＋ヤマトヌマエビやオトシンクルス投入が効果的です。');

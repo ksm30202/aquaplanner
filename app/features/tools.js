@@ -662,7 +662,10 @@
     return `
       <div class="tl-sec">
         <h4>🧂 ${L('소금욕 · 약품 투여량 계산', 'Salt bath & liquid dosing', '塩浴・液体添加量の計算')}</h4>
-        <div class="tl-sym-chips" style="margin-bottom:6px;">${volChips.map(([v, lb, isMain], i) => `<button type="button" class="tl-chip ${(!dr && i === 0) || (dr && Math.abs(Number(curVolVal) - Number(v)) < 0.05) ? 'on' : ''}" data-calc-vol="${v}" data-calc-main="${isMain}">${lb}</button>`).join('')}</div>
+        <div class="tl-sym-chips" style="margin-bottom:6px;">${volChips.map(([v, lb, isMain], i) => {
+          const isOn = (!dr && i === 0) || (dr && Math.abs(Number(curVolVal) - Number(v)) < 0.05 && (dr.main == null || (isMain === 1) === Boolean(dr.main)));
+          return `<button type="button" class="tl-chip ${isOn ? 'on' : ''}" data-calc-vol="${v}" data-calc-main="${isMain}">${lb}</button>`;
+        }).join('')}</div>
         <div class="tl-form-row">
           <label>${isEn ? 'Bath / tank volume (gal)' : L('약욕·격리 수량 (L)', 'Bath / tub volume (L)', '薬浴・隔離水量 (L)')}<input id="tlVol" type="number" inputmode="decimal" min="0.1" max="5000" step="any" value="${curVolVal}" data-vol-unit="${isEn ? 'gal' : 'L'}"></label>
           <label>${L('소금 농도 (%)', 'Salt level (%)', '塩分濃度 (%)')}<select id="tlSaltPct">
@@ -1216,17 +1219,19 @@
         const slotSnap = typeof SJ.getCareSlot === 'function' ? SJ.getCareSlot() : 'default';
         const res = SJ.careQuickLog?.('wc', noteStr);
         if (res) {
+          const undoSlot = (typeof res === 'object' && res.slotId) ? res.slotId : slotSnap;
+          const undoDate = (typeof res === 'object' && res.date) ? res.date : (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
           const nm = (typeof res === 'object' && res.tankName) ? ` (${res.tankName})` : '';
           showToast?.(L(`📒 실제 어항 관리 수첩${nm}에 오늘 환수(${pct}%)를 기록했어요`, `📒 Logged today's ${pct}% water change in Care Notebook${nm}`, `📒 今日の換水(${pct}%)をお世話ノート${nm}に記録しました`), 'ok', {
             label: L('되돌리기', 'Undo', '元に戻す'),
             epoch: false,
             fn: () => {
               if (typeof SJ.careLoad !== 'function' || typeof SJ.careSave !== 'function') return;
-              const cur = SJ.careLoad(slotSnap);
-              const idx = (cur.log || []).findIndex(x => x.k === 'wc' && x.v === noteStr);
+              const cur = SJ.careLoad(undoSlot);
+              const idx = (cur.log || []).findIndex(x => x.d === undoDate && x.k === 'wc' && x.v === noteStr);
               if (idx >= 0) {
                 cur.log.splice(idx, 1);
-                SJ.careSave(cur, slotSnap);
+                SJ.careSave(cur, undoSlot);
                 SJ.renderCare?.();
                 showToast?.(L('↩ 응급 환수 기록을 취소했어요', '↩ Undid emergency WC log', '↩ 緊急換水記録を取り消しました'), 'ok');
               }

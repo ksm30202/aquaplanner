@@ -580,7 +580,7 @@
   // u/v are 0..1 across the photo, the fin lines are where each fin joins the body
   const REAL_GUPPY = {
     m: { url: 'img/sprite/tr_guppy_m_fins.webp', thumbUrl: 'img/sprite/fish/tr_guppy_real.webp', tail: 0.29, mid: 0.47, dorsal: [[0.31, 0.35], [0.57, 0.245]], ventral: [[0.44, 0.615], [0.72, 0.69]], pect: [0.77, 0.5] },
-    f: { url: 'img/sprite/tr_guppy_f_fins.webp', thumbUrl: 'img/sprite/fish/tr_guppy_real.webp', tail: 0.255, mid: 0.5, dorsal: [[0.33, 0.345], [0.57, 0.245]], ventral: [[0.42, 0.695], [0.685, 0.795]], pect: [0.775, 0.56] }
+    f: { url: 'img/sprite/tr_guppy_f_fins.webp', tail: 0.255, mid: 0.5, dorsal: [[0.33, 0.345], [0.57, 0.245]], ventral: [[0.42, 0.695], [0.685, 0.795]], pect: [0.775, 0.56] }
   };
   // experiment: the red guppies (and the mixed fancy guppies of the starter set-ups) share the Full Red photos for now
   // otocinclus: one photo for both sexes; a calm fish, so its fins move less (amp)
@@ -988,7 +988,7 @@
   }
   function realImg(url, onload) {   // null until loaded; redraws whatever caches the drawn look
     let im = _realImg[url];
-    if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); SHAPE_CACHE.clear(); } catch (_) {} clearTimeout(realImg._t); realImg._t = setTimeout(() => { try { SJ.drawAllThumbnails(); } catch (_) {} try { SJ.drawSubstrateSwatches(); } catch (_) {} }, 60); }; im.src = url; }   // (thumbnails drawn before the picture arrived are redrawn with it)
+    if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); SHAPE_CACHE.clear(); } catch (_) {} clearTimeout(realImg._t); realImg._t = setTimeout(() => { try { SJ.drawAllThumbnails(); } catch (_) {} try { SJ.drawSubstrateSwatches(); } catch (_) {} try { SJ.redrawDetailArt?.(); } catch (_) {} }, 60); }; im.src = url; }   // (thumbnails drawn before the picture arrived are redrawn with it)
     return im.complete && im.naturalWidth ? im : null;
   }
   // a photo plant: cut into thin rows that bend with the current, the base stays put (a floating plant hangs from its leaves)
@@ -1488,11 +1488,12 @@
 
   function drawFishIllustration(ctx, sp, w, h, phase = 0) {
     if (REAL_FX && !sp._forceVec) {
-      const rim = realSprite(sp);
-      if (!phase && rim && !rim.cfg.single && rim.cfg.thumbUrl) {
-        const tim = realImg(rim.cfg.thumbUrl);
+      const set0 = REAL_SPRITES[sp.id];
+      const cfg0 = set0 ? set0[(sp._sex === 'f' || sp._plain) ? 'f' : 'm'] : null;
+      if (!phase && cfg0 && !cfg0.single && cfg0.thumbUrl) {
+        const tim = realImg(cfg0.thumbUrl);
         if (tim && tim.naturalWidth && tim.naturalHeight) {
-          const sc = Math.min((w * (rim.cfg.scale ?? 1.05)) / tim.naturalWidth, (h * 0.94) / tim.naturalHeight);
+          const sc = Math.min((w * (cfg0.scale ?? 1.05)) / tim.naturalWidth, (h * 0.94) / tim.naturalHeight);
           const dw = tim.naturalWidth * sc, dh = tim.naturalHeight * sc;
           ctx.save(); ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(tim, -dw / 2, -dh / 2, dw, dh);
@@ -1500,6 +1501,7 @@
           return;
         }
       }
+      const rim = realSprite(sp);
       if (rim && rim.cfg.single && rim.im.naturalWidth && rim.im.naturalHeight) {
         const IW = rim.im.naturalWidth, IH = rim.im.naturalHeight;
         const sc = Math.min((w * (rim.cfg.scale ?? 1.08)) / IW, (h * 0.94) / IH);

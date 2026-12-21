@@ -35,7 +35,12 @@
     const sub = SUBSTRATES.find(x => x.id === p.cfg.substrateId);
     const co2 = { none: L('CO₂ 없음', 'No CO₂', 'CO₂なし'), diy: L('자작 CO₂', 'DIY CO₂', '発酵式CO₂'), pressurized: L('고압 CO₂', 'Pressurised CO₂', '添加式CO₂') }[p.cfg.co2Mode];
     const fishN = Object.values(p.fish).reduce((a, b) => a + b, 0);
-    const pw = typeof SJ.estimatePowerForSetup === 'function' ? SJ.estimatePowerForSetup(p.cfg) : null;
+    const pw = typeof SJ.estimatePowerForSetup === 'function' ? SJ.estimatePowerForSetup({
+      ...p.cfg,
+      roomTemp: 21,
+      hardscapeItems: (p.hard || []).map(([id, size]) => ({ id, size })),
+      stockCounts: p.fish || {}
+    }) : null;
     const kwh = pw ? pw.kwh : (
       flts.reduce((a, x) => a + (x.watts || 0), 0) * 24
       + (lt?.watts || 0) * 8 * ((p.cfg.lightBrightness ?? 100) / 100)
@@ -286,7 +291,7 @@
     state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
     state.stockCounts = { ...p.fish };
     state.fishAge = {}; state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
-    if (['starter_live', 'advanced_apisto', 'advanced_wildbetta', 'intermediate_guppy', 'n_bitterling'].includes(p.id)) {
+    if (['starter_live', 'advanced_apisto', 'advanced_wildbetta', 'intermediate_guppy', 'n_bitterling', 'beginner_betta', 'b_wafrica'].includes(p.id)) {
       Object.entries(p.fish || {}).forEach(([sid, cnt]) => {
         const sp = (SJ.SPECIES || []).find(s => s.id === sid);
         const adultAge = sp && typeof SJ.fishMatureDays === 'function' ? Math.ceil(SJ.fishMatureDays(sp) * 0.75) : 90;
