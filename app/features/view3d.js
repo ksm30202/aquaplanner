@@ -37,7 +37,7 @@
 
   // give a cut-out card real thickness: the further a point lies inside the painted shape, the further it
   // bulges toward the viewer (and away, on the back half), so stones and wood keep their body when turned
-  function reliefGeo(canvas, wCm, hCm, depthCm, seg) {
+  function reliefGeo(canvas, wCm, hCm, depthCm, seg, lens) {
     const cw = canvas.width, ch = canvas.height;
     const nx = cw >= ch ? seg : Math.max(6, Math.round(seg * cw / ch)), ny = ch > cw ? seg : Math.max(6, Math.round(seg * ch / cw));
     const sc = document.createElement('canvas'); sc.width = nx; sc.height = ny;
@@ -59,6 +59,9 @@
     const front = new THREE.PlaneGeometry(wCm, hCm, nx - 1, ny - 1), pos = front.attributes.position;
     // round profile, never thicker than the piece is wide there (thin roots stay thin)
     const cell = wCm / (nx - 1);
+    if (lens) {   // animals: thickest along the middle of the body, fins and tail stay thin
+      for (let i = 0; i < pos.count; i++) { const q = mx > 0 ? dist[i] / mx : 0; pos.setZ(i, q <= 0 ? 0 : depthCm * Math.pow(Math.min(1, q * 1.15), 1.35)); }
+    } else
     for (let i = 0; i < pos.count; i++) { const d = dist[i] * cell; pos.setZ(i, d <= 0 ? 0 : Math.min(depthCm, d * 0.9, Math.sqrt(Math.max(0, d * (2 * depthCm - d))))); }
     front.computeVertexNormals();
     const back = front.clone(), bp = back.attributes.position, bn = back.attributes.normal;
@@ -112,8 +115,8 @@
     st_ohko: { m: 'img/models/ph_stone_01.glb', sat: 0.9, tint: [1.02, 0.9, 0.8] },
     st_lava: { m: 'img/models/ph_stone_01.glb', sat: 0.45, tint: [0.5, 0.33, 0.3] },
     st_white: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.08, tint: [1.18, 1.18, 1.16] },
-    bio_rock_pile: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.6, tint: [0.95, 0.95, 0.95] },
-    bio_cobble: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.35, tint: [0.9, 0.88, 0.86] },
+    bio_rock_pile: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.6, tint: [0.95, 0.95, 0.95], flat: true },
+    bio_cobble: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.35, tint: [0.9, 0.88, 0.86], flat: true },
     dw_root: { m: 'img/models/ph_single_root.glb', sat: 0.85, tint: [0.78, 0.62, 0.5], wood: true },
     dw_log: { m: 'img/models/ph_dead_tree_trunk_02.glb', sat: 0.8, tint: [0.92, 0.8, 0.68], wood: true },
     dw_branch: { m: 'img/models/ph_dead_tree_trunk.glb', sat: 0.75, tint: [0.95, 0.82, 0.7], wood: true },
@@ -640,7 +643,7 @@
           const sc2 = Math.abs(Math.log(ex[0] / ex[1]) - want) + (k ? 0.35 : 0);
           if (sc2 < bestS) { bestS = sc2; bestR = k; }
         });
-        if (PROC_WOOD[it.id]) bestR = 0;   // grown upright already
+        if (PROC_WOOD[it.id] || md.flat) bestR = 0;   // grown upright already / a set of loose stones stays on the ground
         if (md.wood) bestR = [s0.y, s0.x, s0.z].indexOf(Math.min(s0.y, s0.x, s0.z));   // thinnest side up: the piece lies down
         if (bestR === 1) o.rotation.z = Math.PI / 2; else if (bestR === 2) o.rotation.x = Math.PI / 2;
         o.updateMatrixWorld(true); const s0r = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
@@ -744,7 +747,7 @@
     }
 
     // fish: one texture per species, a bending card per animal
-    const fishTex = new Map(), fish = new Map();
+    const fishTex = new Map(), fish = new Map(), fishLight = 1.05 / (AMB + SUN * 0.45);
     const bend = (sh, u) => {
       sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;')
@@ -761,6 +764,10 @@
       let out = null;
       if (x1 > x0 && y1 > y0) { out = document.createElement('canvas'); out.width = x1 - x0 + 4; out.height = y1 - y0 + 4; out.getContext('2d').drawImage(c, x0 - 2, y0 - 2, out.width, out.height, 0, 0, out.width, out.height); }
       const r = out ? { tex: keep(texOf(out)), asp: out.height / out.width } : null;
+      if (r && REAL && !lowEnd) {   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
+        const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * (sp.category === 'turtle' ? 1.6 : 1), g = reliefGeo(out, 1, asp, thick, 36, true);
+        r.front = keep(g.front); r.back = keep(g.back);
+      }
       fishTex.set(sp.id, r); return r;
     };
     // a soft dark patch on the floor under each fish, fainter the higher it swims
@@ -775,10 +782,17 @@
         if (fish.has(ent.key)) continue;
         const tx = texFor(sp); if (!tx) continue;
         const u = { t: { value: 0 }, amp: { value: 0 } };
-        const mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.6 + bright * 0.4) });
-        mat.onBeforeCompile = (sh) => bend(sh, u);
-        const geo = keep(new THREE.PlaneGeometry(1, tx.asp, 16, 1));
-        const m = new THREE.Mesh(geo, mat); root.add(m);
+        let m, mat;
+        if (tx.front) {
+          mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
+          mat.onBeforeCompile = (sh) => bend(sh, u);
+          m = new THREE.Group(); const a = new THREE.Mesh(tx.front, mat), b2 = new THREE.Mesh(tx.back, mat); a.castShadow = true; m.add(a); m.add(b2);
+        } else {
+          mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.6 + bright * 0.4) });
+          mat.onBeforeCompile = (sh) => bend(sh, u);
+          m = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, tx.asp, 16, 1)), mat);
+        }
+        root.add(m);
         const bm = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 });
         const blob = new THREE.Mesh(blobGeo, bm); root.add(blob);
         const seed = hash(ent.key);
