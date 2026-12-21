@@ -1030,8 +1030,10 @@
       if (!it.top) { const nx = inGlass(grp.position.x, ext.x0, ext.x1, W), nz = inGlass(grp.position.z, ext.z0, ext.z1, D);
         if (!it.float && it.zone !== 'fl') grp.position.y += floorAt(nx + cx, nz) - floorAt(grp.position.x + cx, grp.position.z);
         grp.position.x = nx; grp.position.z = nz; }
-      // a plant never ends up under the substrate: the 3D floor rises toward the back and can stand higher than the drawing's
-      if (!solid && !it.top && !it.float && it.zone !== 'fl') { const fy = floorAt(grp.position.x + cx, grp.position.z) - (l3Im ? 0.1 : hCm * 0.05); if (grp.position.y + bottom < fy) grp.position.y = fy - bottom; }
+      // a rooted plant stands on the substrate where it is, neither buried nor hovering: the 3D floor rises toward the back
+      // and differs from the drawing's, so its own height there decides (plants tied onto wood or stone keep their perch)
+      if (!solid && !it.top && !it.float && it.zone !== 'fl') { const fy = floorAt(grp.position.x + cx, grp.position.z) - (l3Im ? 0.1 : rpIms.length ? hCm * 0.05 : hCm * 0.06);
+        if (!it.tied || grp.position.y + bottom < fy) grp.position.y = fy - bottom; }
       // the dark patch on the floor under it, and what dragging it needs to know
       const grounded = !it.top && !it.float && it.zone !== 'fl';
       const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
