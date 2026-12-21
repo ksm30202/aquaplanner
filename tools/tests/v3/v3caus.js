@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: 430, height: 860 }, isMobile: true, hasTouch: true }); await attach(ctx);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://sj.test/' + (process.argv[3] || '')); await p.waitForTimeout(1500);
+  if (process.argv[2] && process.argv[2] !== '-') await p.evaluate((id) => window.__SJ.applySetupPreset(id, true), process.argv[2]);
+  await p.click('#btnView3D'); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(2500);
+  const box = await p.locator('#view3d canvas').boundingBox(); const cx = box.width / 2, cy = box.height / 2;
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx - 150, cy + 60, { steps: 6 }); await p.mouse.up();
+  await p.waitForTimeout(1800); await p.screenshot({ path: 'ux/k1.png' }); await p.waitForTimeout(1200); await p.screenshot({ path: 'ux/k2.png' });
+  console.log('errs', errs); await b.close(); })();
