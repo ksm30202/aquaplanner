@@ -992,7 +992,7 @@
         solidDepth = depth;
         const ms = [];
         for (const g of [r.front, r.back]) { keep(g); const m = new THREE.Mesh(g, mat); m.position.set(cx, cy, 0); m.castShadow = true; m.receiveShadow = true; grp.add(m); ms.push(m); }
-        if (hIm) solids.push({ grp, ms, alpha: alphaOf(hIm), x0: cx - wCm / 2, x1: cx + wCm / 2 });
+        if (!it.top) solids.push({ grp, ms, alpha: alphaOf(hIm || canvas), x0: cx - wCm / 2, x1: cx + wCm / 2 });
       } else if (l3Im) {
         // plants with real leaf sheets: built leaf by leaf (or pad by pad on the surface) instead of standing photos
         if (it.zone === 'fl') topPlant(grp, l3, l3Im, it, cx, wCm); else if (l3.form === 'mound' || l3.form === 'carpet') mossPlant(grp, l3, l3Im, it, cx, bottom, wCm, hCm); else leafPlant(grp, l3, l3Im, it, cx, bottom, wCm, hCm);
@@ -1008,6 +1008,7 @@
         const mat = keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color().setScalar(shade) }));
         const geo = keep(new THREE.PlaneGeometry(wCm, hCm));
         const m0 = new THREE.Mesh(geo, mat); m0.position.set(cx, cy, 0); m0.castShadow = it.zone !== 'fl'; grp.add(m0);
+        if (it.tied) tiedPl.push({ grp, cx, bottom: 0 });
         if (it.zone !== 'fl' && hCm > 2.5) {
           const dim = keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color().setScalar(shade * 0.8) }));
           [-1, 1].forEach(sg => { const piv = new THREE.Group(); piv.position.x = cx; piv.rotation.y = sg * (0.95 + 0.25 * hash(it.uid + sg)); const m = new THREE.Mesh(geo, dim); m.position.set(0, cy, 0); m.castShadow = true; m.scale.set(-0.82, 0.94, 1); piv.add(m); grp.add(piv); });
@@ -1035,7 +1036,9 @@
       // built plants are measured from their lowest point; a drawn or photographed card from its planting line (the pivot),
       // because the picture carries its roots below that line and they belong under the substrate
       if (!solid && !it.top && !it.float && it.zone !== 'fl') { const built = !!(l3Im || rpIms.length), ref = built ? bottom : 0;
-        const fy = floorAt(grp.position.x + cx, grp.position.z) - (l3Im ? 0.1 : built ? hCm * 0.05 : 0.15);
+        // a drawn card goes as deep as the drawing had it planted (the 2D substrate is painted over its foot), so its roots stay under
+        const dug = built ? 0 : clamp(floorAt(X(it.px) + cx, D / 2) - Y(it.baseY), 0.15, Math.max(0.15, hCm * 0.22));
+        const fy = floorAt(grp.position.x + cx, grp.position.z) - (l3Im ? 0.1 : built ? hCm * 0.05 : dug);
         if (!it.tied || grp.position.y + ref < fy) grp.position.y = fy - ref; }
       // the dark patch on the floor under it, and what dragging it needs to know
       const grounded = !it.top && !it.float && it.zone !== 'fl';
@@ -1047,37 +1050,29 @@
       cards.push({ grp, turn, sway: !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
     }
 
-    // drawn look: a plant tied onto a stone or wood stays on it. It takes its host's depth (just in front, so it shows)
-    // and moves up or down by as much as the host did when it was bedded into the 3D floor
-    for (const c of moveCards) {
-      if (!c.tied || !c.drawn || c.solid) continue;
-      const px = c.grp.position.x + c.cx; let host = null, best = 1e9;
-      for (const h of moveCards) { if (!h.solid || h.top) continue; const d = Math.abs(h.grp.position.x + h.cx - px); if (d < h.w * 0.6 && d < best) { best = d; host = h; } }
-      if (host) { c.grp.position.y = c.y2d + (host.grp.position.y - host.y2d); c.grp.position.z = inGlass(host.grp.position.z + 0.5, c.ext.z0, c.ext.z1, D); if (c.blob) c.blob.visible = false; }
-      else { c.grp.position.y = floorAt(px, c.grp.position.z) - 0.15; if (c.blob) c.blob.position.set(px, floorAt(px, c.grp.position.z) + 0.04, c.grp.position.z); }
-    }
-    if (tiedPl.length && solids.length) {
-      root.updateMatrixWorld(true);
-      const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
-      for (const tp of tiedPl) {
-        const wx = tp.grp.position.x + tp.cx, wy = tp.grp.position.y + tp.bottom;
-        let best = null;
-        for (const so of solids) {
-          const sx0 = so.grp.position.x + so.x0, sx1 = so.grp.position.x + so.x1;
-          if (wx < sx0 || wx > sx1) continue;
-          ray.set(new THREE.Vector3(wx, wy + 2, so.grp.position.z), down);
-          for (const h of ray.intersectObjects(so.ms, false)) {
-            if (so.alpha) { if (!h.uv) continue;
+    // a plant tied onto wood or stone sits on that piece's real surface (the 3D piece is shaped and bedded differently
+    // from the drawing); with nothing under it, it stands on the floor. Used when the tank is built and after a drag
+    const seatRay = new THREE.Raycaster(), seatDown = new THREE.Vector3(0, -1, 0);
+    const seatTied = (tp, fromY, zLim) => {
+      const wx = tp.grp.position.x + tp.cx, wy = tp.grp.position.y + tp.bottom; let best = null;
+      for (const so of solids) {
+        if (wx < so.grp.position.x + so.x0 || wx > so.grp.position.x + so.x1 || Math.abs(so.grp.position.z - tp.grp.position.z) > zLim) continue;
+        seatRay.set(new THREE.Vector3(wx, fromY, so.grp.position.z), seatDown);
+        for (const h of seatRay.intersectObjects(so.ms, false)) {
+          if (so.alpha) { if (!h.uv) continue;
             const a = so.alpha, px = clamp(Math.floor(h.uv.x * a.n), 0, a.n - 1), py = clamp(Math.floor((1 - h.uv.y) * a.n), 0, a.n - 1);
             if (a.d[(py * a.n + px) * 4 + 3] < 110) continue; }
-            if (!best || h.point.y > best.y) best = { y: h.point.y, z: so.grp.position.z };
-            break;
-          }
+          if (!best || h.point.y > best.y) best = { y: h.point.y, z: so.grp.position.z };
+          break;
         }
-        if (best) { tp.grp.position.y += best.y - wy - 0.25; tp.grp.position.z = best.z + 0.4; const c = tp.grp.userData.card; if (c?.blob) { c.blob.visible = false; } }
-        else tp.grp.position.y += Math.min(0, floorAt(wx, tp.grp.position.z) - wy);   // nothing under it any more: down to the floor
       }
-    }
+      const c = tp.grp.userData.card; tp.on = !!best;
+      if (best) { tp.grp.position.y += best.y - wy - 0.25; tp.grp.position.z = c ? inGlass(best.z + 0.4, c.ext.z0, c.ext.z1, D) : best.z + 0.4; }
+      else tp.grp.position.y += floorAt(wx, tp.grp.position.z) - 0.15 - wy;
+      if (c?.blob) { c.blob.visible = !best; c.blob.position.set(wx, floorAt(wx, tp.grp.position.z) + 0.04, tp.grp.position.z); }
+    };
+    root.updateMatrixWorld(true);
+    for (const tp of tiedPl) { const c = tp.grp.userData.card; if (c) c.tp = tp; seatTied(tp, tp.grp.position.y + tp.bottom + 2, 1e9); if (!tp.on) seatTied(tp, H, 1e9); }
 
     // fish: one texture per species, a bending card per animal
     const fishTex = new Map(), fish = new Map(), fishLight = 1.05 / (AMB + SUN * 0.45);
@@ -1182,6 +1177,8 @@
       const dy = floorAt(gx + c.cx, gz) - floorAt(g.position.x + c.cx, g.position.z), ddx = gx - g.position.x, ddz = gz - g.position.z;
       for (const f of c.riders || []) f.grp.position.set(inGlass(f.grp.position.x + ddx, f.ext.x0, f.ext.x1, W), f.grp.position.y + dy, inGlass(f.grp.position.z + ddz, f.ext.z0, f.ext.z1, D));   // moss and ferns tied on it come along
       g.position.set(gx, g.position.y + dy, gz); g.userData.conform?.();
+      if (c.tp && !c.solid) { root.updateMatrixWorld(true); seatTied(c.tp, H, Math.max(4, D * 0.2)); }
+      for (const f of c.riders || []) if (f.blob) f.blob.position.set(f.grp.position.x + f.cx, floorAt(f.grp.position.x + f.cx, f.grp.position.z) + 0.04, f.grp.position.z);
       if (c.blob) c.blob.position.set(gx + c.cx, floorAt(gx + c.cx, gz) + 0.04, gz);
       shadowDirty = true;
     };
@@ -1284,7 +1281,7 @@
         return { n, bad };
       },
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
-      dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
+      dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       stats: () => ({ real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
