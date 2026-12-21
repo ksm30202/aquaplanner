@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await attach(ctx);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://sj.test/'); await p.waitForTimeout(2000);
+  const info = await p.evaluate(() => [...document.querySelectorAll('button, a')].filter(e => /생물 추가|관리 수첩|직접 꾸미기/.test(e.textContent)).map(e => e.tagName + '#' + e.id + '.' + e.className + ' ' + e.textContent.trim().slice(0, 20)));
+  console.log(info);
+  await p.locator('text=실제 어항 관리 수첩').first().click(); await p.waitForTimeout(800); await p.screenshot({ path: 'ux/20_care.png' });
+  console.log('scrollY', await p.evaluate(() => scrollY));
+  await p.goto('http://sj.test/'); await p.waitForTimeout(1500);
+  await p.locator('button:has-text("생물 추가")').first().click(); await p.waitForTimeout(800); await p.screenshot({ path: 'ux/21_add.png' });
+  console.log('errs', errs); await b.close(); })();
