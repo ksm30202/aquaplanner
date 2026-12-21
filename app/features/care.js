@@ -392,7 +392,7 @@
             label: L('되돌리기', 'Undo', '元に戻す'),
             fn: () => {
               const cur = careLoad(slotSnap);
-              const idx = cur.log.findIndex(x => x.k === k && x.d === entry.d && !x.v);
+              const idx = cur.log.findIndex(x => x.k === k && x.d === entry.d && !x.v && x.ph === undefined && x.no3 === undefined && x.tds === undefined && x.temp === undefined && x.nh3 === undefined && x.no2 === undefined);
               if (idx >= 0) {
                 cur.log.splice(idx, 1);
                 let clearedEdit = false;

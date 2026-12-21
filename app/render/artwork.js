@@ -640,7 +640,7 @@
   const REAL_MOSS = { kind: 'mound', urls: ['img/sprite/pl_moss_real.webp'], tied: 'img/sprite/pl_moss_real_tied.webp' };   // tied: ragged lower edge, for moss on wood
   const REAL_JAVAFERN = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_javafern_real.webp'], hScale: 0.94, sway: 0.028, sink: 0.06, upright: 0.78, rootTrim: { ySide: 0.86, yMid: 0.80, fade: 0.08 } };
   const REAL_ANUBIAS = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_anubias_real.webp'], hScale: 0.92, sway: 0.016, sink: 0.05, upright: 0.82, rootTrim: { ySide: 0.76, yMid: 0.65, fade: 0.09 } };
-  const REAL_VALLIS = { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_vallisneria_real.webp'], sink: 0.09 };
+  const REAL_VALLIS = { kind: 'stem', stems: 1, maxStemW: 1.32, urls: ['img/sprite/pl_vallisneria_real.webp'], sink: 0.14, noTier: true };
   const REAL_ROTALA = { kind: 'stem', stems: 1, maxStemW: 1.34, urls: ['img/sprite/pl_rotala_real.webp'], sink: 0.02 };
   const REAL_CRYPTO = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_crypto_real.webp'], hScale: 0.92, sway: 0.025, sink: 0.03, upright: 0.78 };
   const REAL_SWORD = { kind: 'rosette', count: 1, urls: ['img/sprite/pl_sword_real.webp'], hScale: 0.96, maxW: 1.42, sway: 0.022, sink: 0.03, upright: 0.72 };
@@ -1039,21 +1039,15 @@
         if (tr) {   // grown past the water line: up to the surface, over, and spreading along it (the photo follows the bend)
           const P2 = trailPath(x, base, tr, (f, hv) => ({ x: x + Math.sin(time * (1.45 + flow) + ph + f * 2.5) * f * f * w * 0.09, y: base - f * hv }), time, i);
           const Lt = P2[P2.length - 1].s, IW = im.naturalWidth, IH = im.naturalHeight, M = Math.max(40, Math.round(Lt / 2.5));
-          // photo rows along the path at the photo's own scale: the root part, then the middle of the stem repeated, and the tip at the far end
-          const tw = ww, natH = Math.min(hh, tw / Math.max(0.15, imgAsp * 0.82)), vBase = Math.max(0.85, 1 - sinkF), rootL = natH * 0.58, tipL = natH * 0.4, band = natH * 0.36;
-          const vAt = (sv) => {
-            if (Lt <= natH) return vBase * (1 - sv / Lt);
-            if (sv <= rootL) return vBase - (sv / natH) * vBase;
-            if (sv >= Lt - tipL) return (Lt - sv) / natH;
-            return 0.4 + (band - (sv - rootL) % band) / natH;
-          };
+          // Map photo smoothly and monotonically from crown (vBase) to tip (0) along the full trail — zero modulo chop seams
+          const tw = ww, vBase = Math.max(0.80, 1 - sinkF);
+          const vAt = (sv) => vBase * (1 - sv / Math.max(1, Lt));
           for (let k = 0; k < M; k++) {
             const s0 = Lt * k / M, s1 = Lt * (k + 1) / M, q = pathAt(P2, (s0 + s1) / 2);
-            let v1 = vAt(s0), v0 = vAt(s1);   // photo rows: root at the bottom … tip at the top
-            if (v1 <= v0) v1 = v0 + (s1 - s0) / Math.max(natH, Lt <= natH ? Lt : natH);
+            const v1 = vAt(s0), v0 = vAt(s1);   // photo rows: root at the bottom … tip at the top
             ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.ang + Math.PI / 2);
             if (flipS) ctx.scale(-1, 1);
-            ctx.drawImage(im, 0, Math.max(0, v0) * IH, IW, Math.min(1, v1 - v0) * IH + 0.5, -tw / 2, -(s1 - s0) / 2 - 0.4, tw, (s1 - s0) + 0.8);
+            ctx.drawImage(im, 0, Math.max(0, v0) * IH, IW, Math.max(0.5, (v1 - v0) * IH + 0.5), -tw / 2, -(s1 - s0) / 2 - 0.5, tw, (s1 - s0) + 1.0);
             ctx.restore();
           }
           continue;
@@ -1067,7 +1061,7 @@
           const up = Math.pow(yFrac, 1.45);
           return up * hh * (wave(yFrac, 0.088 * flex, 1.45, ph) + bias * 0.62);
         };
-        if (hh > tierH * 1.12 && imgAsp >= 0.36) {
+        if (!P.noTier && hh > tierH * 1.12 && imgAsp >= 0.36) {
           const topY = base - hh + sinkY;
           const uw = ww * 0.94;
           ctx.save();
@@ -1262,10 +1256,28 @@
         const pill = document.createElement('div');
         pill.id = 'devRealBadge';
         pill.className = 'dev-real-badge';
-        const pCnt = Object.keys(REAL_PLANTS).length, sCnt = Object.keys(REAL_SUB).length, hCnt = Object.keys(REAL_HARD).length, fCnt = Object.keys(REAL_SPRITES).length;
-        const fullInfo = L(`수초 ${pCnt}/81 · 바닥재 ${sCnt}/7 · 하드 ${hCnt}/39 · 생물 ${fCnt}/226`, `${pCnt}/81 plants · ${sCnt}/7 sub · ${hCnt}/39 hard · ${fCnt}/226 fauna`, `水草${pCnt}/81・底床${sCnt}/7・石流木${hCnt}/39・生体${fCnt}/226`);
-        pill.title = `DEV 실사 (${fullInfo})`;
-        pill.innerHTML = `<button type="button" class="drb-toggle" aria-expanded="false">🧪 <span>${L('실사', 'Real', '実写')}</span><span class="drb-detail" hidden> · ${fullInfo}</span></button><button type="button" class="drb-gear" aria-pressed="false" title="${L('실사 촬영 모드: 어항 내부 장치 숨기기/표시', 'Photo mode: hide or show in-tank gear', '撮影モード：水槽内器具の表示切替')}">${L('장치 숨김', 'Hide gear', '器具非表示')}</button><button type="button" class="drb-off" aria-label="${L('실사 끄기', 'Turn off photoreal', '実写オフ')}">${L('끄기', 'Off', 'オフ')}</button>`;
+        const syncBadge = () => {
+          const pCnt = Object.keys(REAL_PLANTS).length, sCnt = Object.keys(REAL_SUB).length, hCnt = Object.keys(REAL_HARD).length, fCnt = Object.keys(REAL_SPRITES).length;
+          const fullInfo = L(`수초 ${pCnt}/81 · 바닥재 ${sCnt}/7 · 하드 ${hCnt}/39 · 생물 ${fCnt}/226`, `${pCnt}/81 plants · ${sCnt}/7 sub · ${hCnt}/39 hard · ${fCnt}/226 fauna`, `水草${pCnt}/81・底床${sCnt}/7・石流木${hCnt}/39・生体${fCnt}/226`);
+          pill.title = `DEV ${L('실사', 'Real', '実写')} (${fullInfo})`;
+          const tSpan = pill.querySelector('.drb-toggle > span:first-child');
+          const dSpan = pill.querySelector('.drb-detail');
+          const gBtn = pill.querySelector('.drb-gear');
+          const oBtn = pill.querySelector('.drb-off');
+          if (tSpan) tSpan.textContent = L('실사', 'Real', '実写');
+          if (dSpan) dSpan.textContent = ` · ${fullInfo}`;
+          if (gBtn) {
+            gBtn.title = L('실사 촬영 모드: 어항 내부 장치 숨기기/표시', 'Photo mode: hide or show in-tank gear', '撮影モード：水槽内器具の表示切替');
+            gBtn.textContent = SJ.HIDE_GEAR_REAL ? L('장치 표시', 'Show gear', '器具表示') : L('장치 숨김', 'Hide gear', '器具非表示');
+          }
+          if (oBtn) {
+            oBtn.setAttribute('aria-label', L('실사 끄기', 'Turn off photoreal', '実写オフ'));
+            oBtn.textContent = L('끄기', 'Off', 'オフ');
+          }
+        };
+        pill.innerHTML = `<button type="button" class="drb-toggle" aria-expanded="false">🧪 <span></span><span class="drb-detail" hidden></span></button><button type="button" class="drb-gear" aria-pressed="false"></button><button type="button" class="drb-off"></button>`;
+        syncBadge();
+        SJ.syncRealBadge = syncBadge;
         pill.querySelector('.drb-toggle').addEventListener('click', (e) => {
           const d = pill.querySelector('.drb-detail');
           const open = d.hidden;
@@ -1274,9 +1286,8 @@
         });
         pill.querySelector('.drb-gear').addEventListener('click', (e) => {
           SJ.HIDE_GEAR_REAL = !SJ.HIDE_GEAR_REAL;
-          const b = e.currentTarget;
-          b.setAttribute('aria-pressed', String(!!SJ.HIDE_GEAR_REAL));
-          b.textContent = SJ.HIDE_GEAR_REAL ? L('장치 표시', 'Show gear', '器具表示') : L('장치 숨김', 'Hide gear', '器具非表示');
+          e.currentTarget.setAttribute('aria-pressed', String(!!SJ.HIDE_GEAR_REAL));
+          syncBadge();
         });
         pill.querySelector('.drb-off').addEventListener('click', () => {
           try { localStorage.removeItem('aq_real_dev'); } catch (_) {}

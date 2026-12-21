@@ -534,7 +534,8 @@
       else if (f.type === 'sponge') out.push({ x: spongeXOf(tank, fid), s: 0.45, kind: 'bubble', dir: 0 });
       else if (f.type === 'internal') {
         const ix = internalXOf(tank, fid), dir = ix < tank.x + tank.w * 0.5 ? 1 : -1;
-        const iy = Math.max(wY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, tank.y + tank.h * ((CANISTER_OUT_NY[state.filterPositions.internal_h] || 0.14) + 0.02)));
+        const ihKey = state.filterPositions['internal_h_' + fid] || state.filterPositions.internal_h;
+        const iy = Math.max(wY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, tank.y + tank.h * ((CANISTER_OUT_NY[ihKey] || 0.14) + 0.02)));
         out.push({ x: (dir > 0 ? ix + 40 : ix - 26), y: iy + 6, s: 0.4 * fl, kind: 'push', dir });
       } else if (f.type === 'overhead') out.push({ x: (state.filterPositions.overhead_outflow === 'left' ? tank.x + tank.w * 0.2 : tank.x + tank.w * 0.6) + 18, s: 0.8 * fl, kind: 'splash', dir: 0 });
       else if (f.type === 'sump') {
@@ -926,7 +927,8 @@
       const isRealTop = TOP_IDS.has(def.id) && !!(REAL_FX && SJ.REAL_HARD?.[def.id] && realImg(SJ.REAL_HARD[def.id].url));
       const baseY = TOP_IDS.has(def.id) ? tank.y + itemH * (isRealTop ? 0.62 : 0.57) : FLOAT_IDS.has(def.id) ? tank.y + tank.h * surfNy() + itemH * 0.87 - Math.min(itemH * 0.32, tank.h * 0.055) : (side ? Math.min(tank.y + tank.h * 0.95, tank.y + item.ny * tank.h) : groundY(tank, item.ny, item.nx, null));   // wood and stone always stand on the substrate
       const centerY = baseY - itemH * 0.45;
-      const rot = side ? 0 : (item.rot || 0) * Math.PI / 180;
+      const noRot = side || TOP_IDS.has(def.id) || def.id === 'tt_cork';
+      const rot = noRot ? 0 : (item.rot || 0) * Math.PI / 180;
       const fx = side ? side : (item.flip ? -1 : 1);
       // real outline of the art, rotated about the base pivot → keep it inside the glass and know when it touches a side wall
       let wall = null, hullRel = null, edgesRel = null, topsRel = null, shpHull = null;
@@ -1772,7 +1774,7 @@
         if (ny < waveY - 4) jet(outX + dir * 9, ny + 2, dir); else streaks(outX, ny, dir);
       } else if (f.type === 'sponge') {
         const sx = spongeXOf(tank, fid);
-        const sy = tank.y + tank.h * 0.72;
+        const sy = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 26, Math.max(waveY + 26, tank.y + tank.h * 0.72));
         if (REAL_FX) {
           suctionCup(sx, sy + 6, 4.8);
           suctionCup(sx, sy - 14, 4.0);
@@ -1810,8 +1812,8 @@
           line(sx, sy - 22, sx, tank.y - 4);
         }
         ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
-        const spRise = Math.max(16, (sy - 24) - (waveY + 4));
-        for (let b = 0; b < 4; b++) {
+        const spRise = Math.max(0, (sy - 24) - (waveY + 4));
+        if (spRise > 3) for (let b = 0; b < 4; b++) {
           const by = sy - 24 - ((t * 28 + b * 24) % spRise);
           if (SJ.NATURAL || REAL_FX) { nvBubble(ctx, sx + Math.sin(t + b) * 2.5, by, 2.0, 0.9); continue; }
           ctx.beginPath();
@@ -1886,8 +1888,9 @@
         }
         ctx.fillStyle = 'rgba(186, 230, 253, 0.7)';
         const ox = state.filterPositions.overhead_outflow === 'left' ? tank.x + tank.w * 0.2 : tank.x + tank.w * 0.6;
+        const ohFall = Math.max(tank.h * 0.08, (waveY + 2) - tank.y);
         for (let k = 0; k < 6; k++) {
-          const dy = (t * 25 + k * 9) % (tank.h * 0.08);
+          const dy = (t * 25 + k * 9) % ohFall;
           ctx.fillRect(ox + k * 7, tank.y + dy, 1.6, 3);
         }
       } else if (f.type === 'sump') {
@@ -2131,7 +2134,7 @@
 
     if (!hideGear && state.co2Mode !== 'none') {
       const cx = tank.x + tank.w - 18;
-      const cy = tank.y + tank.h * 0.75;
+      const cy = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 10, Math.max(waveY + 12, tank.y + tank.h * 0.75));
       if (REAL_FX) {
         // Borosilicate glass J-pipe + suction cup + flared diffuser bell + white ceramic disc + fine mist
         const gx = cx + 7;
@@ -2151,8 +2154,8 @@
         ctx.beginPath(); ctx.ellipse(cx, cy, 5.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
         // Fine CO2 mist plume (stays below lowered waterline)
-        const co2Rise = Math.max(14, (cy - 2) - (waveY + 4));
-        for (let i = 0; i < 12; i++) {
+        const co2Rise = Math.max(0, (cy - 2) - (waveY + 4));
+        if (co2Rise > 3) for (let i = 0; i < 12; i++) {
           const prog = ((t * 0.26 + i / 12) % 1);
           const by = cy - 2 - prog * co2Rise;
           const bx = cx + Math.sin(t * 2.5 + i * 1.9) * (2 + prog * 7);
@@ -2164,8 +2167,8 @@
         ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
-        const co2Rise = Math.max(14, cy - (waveY + 4));
-        for (let i = 0; i < 5; i++) {
+        const co2Rise = Math.max(0, cy - (waveY + 4));
+        if (co2Rise > 3) for (let i = 0; i < 5; i++) {
           const by = cy - ((t * 22 + i * 22) % co2Rise);
           if (SJ.NATURAL) { nvBubble(ctx, cx + Math.sin(t * 2 + i) * 2.5, by, 1.5, 1); continue; }
           ctx.beginPath();
@@ -3326,6 +3329,12 @@
     const tpNow = (SJ.TANK_PRESETS || []).find(x => x.id === state.tankPresetId);
     if (tpNow && state.tankGroup !== tpNow.group) state.tankGroup = tpNow.group;
     if (state.selectedUid && !findPlacedItem(state.selectedUid)) state.selectedUid = null;
+    if (Array.isArray(state.groupUids) && state.groupUids.length) {
+      state.groupUids = state.groupUids.filter(u => findPlacedItem(u));
+      if (state._multi && !state.groupUids.length) SJ.endMultiSelect?.();
+    }
+    FLOAT_DRIFT.clear();
+    if (typeof syncWiringAuto === 'function') syncWiringAuto();
     if (state.selectedFishId && !(state.stockCounts[state.selectedFishId] > 0)) { state.selectedFishId = null; state.selectedFishKey = null; }
     else if (state.selectedFishKey && state.selectedFishId) {
       const idx = Number(String(state.selectedFishKey).split('_').pop());

@@ -861,7 +861,7 @@ body.tank-full.fs-quiet #aquariumCanvas { cursor: none; }
 .fs-hud.sheet-open.side .fs-info { display: none; }
 /* wide screens: the status line lives in the info panel, which is always open (the chips come back beside an open sheet) */
 .fs-hud.panel .fs-top { display: none; }
-.fs-hud.panel .fs-info { top: calc(58px + env(safe-area-inset-top, 0px)); max-height: calc(100% - 58px - var(--fs-tab) - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; scrollbar-width: none; }
+.fs-hud.panel .fs-info { top: calc(58px + var(--fs-sat, 0px)); max-height: calc(100% - 58px - var(--fs-tab) - 24px - var(--fs-sat, 0px) - var(--fs-sab, 0px)); overflow-y: auto; scrollbar-width: none; }
 .fs-hud.panel .fs-info::-webkit-scrollbar { display: none; }
 .fs-hud.panel .fs-info-body { padding-top: 9px; }
 .fs-stat { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding-bottom: 8px; margin-bottom: 3px; border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
@@ -903,12 +903,12 @@ body.tank-full.fs-quiet #aquariumCanvas { cursor: none; }
 .fs-hud.narrow .fs-tabs { flex: 1 1 auto; }
 .fs-hud.narrow .fs-sim .fs-chip { padding: 0 10px; }
 .fs-sim em { font-style: normal; }
-.fs-hud .sel-bar { position: absolute; top: calc(var(--fs-toph, 36px) + 16px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); flex-wrap: wrap; row-gap: 4px; z-index: 4; color: var(--text); }
-.fs-hud.panel:not(.sheet-open) .sel-bar { left: calc((100% - 212px) / 2); max-width: calc(100% - 224px); }
+.fs-hud .sel-bar { position: absolute; top: calc(var(--fs-toph, 36px) + 16px + var(--fs-sat, 0px)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); flex-wrap: wrap; row-gap: 4px; z-index: 4; color: var(--text); }
+.fs-hud.panel:not(.sheet-open) .sel-bar { top: calc(10px + var(--fs-sat, 0px)); left: calc((100% - 212px) / 2); max-width: calc(100% - 224px); }
 .fs-hud.side.sheet-open .sel-bar { left: calc((100% - var(--fs-sheet-w, 420px) - 16px) / 2); max-width: calc(100% - var(--fs-sheet-w, 420px) - 24px); }
 .fs-sheet { position: absolute; z-index: 3; left: calc(8px + var(--fs-sal, 0px)); right: calc(8px + var(--fs-sar, 0px)); bottom: calc(var(--fs-tab) + 16px + var(--fs-sab, 0px)); height: var(--fs-sheet-h, 50%); display: flex; flex-direction: column; border-radius: 16px; border: 1px solid rgba(56, 189, 248, 0.5); background: var(--bg-elevated); color: var(--text); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45); overflow: hidden; font-size: 14px; }
 .fs-sheet[hidden] { display: none; }
-.fs-hud.side .fs-sheet { left: auto; width: var(--fs-sheet-w, 420px); top: calc(var(--fs-toph, 36px) + 16px + env(safe-area-inset-top, 0px)); height: auto; }
+.fs-hud.side .fs-sheet { left: auto; width: var(--fs-sheet-w, 420px); top: calc(var(--fs-toph, 36px) + 16px + var(--fs-sat, 0px)); height: auto; }
 .fs-hud.narrow .fs-top { flex-wrap: wrap; overflow: visible; }
 .fs-hud.narrow .fs-chip { padding: 0 9px; gap: 4px; }
 .fs-sheet-head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--border); font-weight: 800; font-size: 14px; }
@@ -2011,6 +2011,8 @@ body.sel-docked:has(.sel-dock:not(.top)) .acclim-float-pill { bottom: calc(var(-
   .app-split #aquariumCanvas { height: max(150px, calc(100vh - 176px)); height: max(150px, calc(100svh - 176px)); }   /* svh: stays the same while the browser's address bar slides in and out on scroll */
   .app-split .pinned-tank-band.wiring #aquariumCanvas { height: max(170px, calc(100vh - 96px)); height: max(170px, calc(100svh - 96px)); }
   .app-split .pinned-tank-band.collapsed #aquariumCanvas { height: 0px; }
+  .app-split .view-tools { flex-wrap: wrap; gap: 3px; }
+  .app-split .view-tools .vt-btn { min-width: 30px; padding: 3px 5px; }
   .app-split > main.container { max-width: none; padding: 8px 0 28px; min-width: 0; margin: 0; }
 }
 /* ===== LIGHT THEME =====

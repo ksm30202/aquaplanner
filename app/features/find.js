@@ -753,7 +753,7 @@
       vis: { id: 'prot_tungsari', shape: 'catfish', color: '#9e6830', finColor: '#7a4d1e', _pat: '', tr: { eyeScale: 0.55, tailEdge: '#f3e1a6', dorsalEdge: '#f3e1a6' }, prof: { depth: 0.26, fore: 0.34, tail: 'round', tailLen: 0.16 } } },
     { id: 'prot_nakdong_loach', grade: 'I', photoQ: '얼룩새코미꾸리', lookKo: '새코미꾸리', name: () => L('얼룩새코미꾸리', 'Nakdong Nose Loach', 'オルルクセコミクリ'), sci: 'Koreocobitis naktongensis', look: () => L('새코미꾸리', 'Korean nose loach', 'セコミクリ'), sys: () => L('낙동강 중상류', 'Mid–upper Nakdong River', '洛東江中上流'), key: () => L('몸 옆 큰 갈색 반점이 뚜렷, 낙동강 고유', 'Large distinct brown side blotches; Nakdong endemic', '体側の大きな褐色斑が明瞭、洛東江固有'),
       vis: { id: 'prot_nakdong_loach', shape: 'weatherloach', color: '#c9a155', finColor: '#d9b56c', _pat: 'saddles:9:0.22', _snout: 0.5, tr: { barbelColor: '#d97706', finDots: true }, prof: { depth: 0.15 } } },
-    { id: 'prot_nambang', grade: 'I', photoQ: '남방동사리', lookKo: '동사리·얼록동사리', name: () => L('남방동사리', 'Dark Sleeper (Geoje)', 'ナンバンドンサリ'), sci: 'Odontobutis obscura', look: () => L('동사리·얼록동사리', 'Korean sleepers', 'ドンコ類'), sys: () => L('거제도 하천', 'Geoje Island streams', '巨済島の河川'), key: () => L('거제도 한정 서식, 배지느러미 분리', 'Restricted to Geoje Island; separated pelvic fins', '巨済島限定生息、腹びれが左右分離'),
+    { id: 'prot_nambang', grade: 'I', photoQ: '남방동사리', lookKo: '동사리·얼룩동사리', name: () => L('남방동사리', 'Dark Sleeper (Geoje)', 'ナンバンドンサリ'), sci: 'Odontobutis obscura', look: () => L('동사리·얼룩동사리', 'Korean sleepers', 'ドンコ類'), sys: () => L('거제도 하천', 'Geoje Island streams', '巨済島の河川'), key: () => L('거제도 한정 서식, 배지느러미 분리', 'Restricted to Geoje Island; separated pelvic fins', '巨済島限定生息、腹びれが左右分離'),
       vis: { id: 'prot_nambang', shape: 'sleeper', color: '#6e5838', finColor: '#8a714b', _pat: 'saddles:3:0.24:0.1', tr: { finDots: true, eye: 'stern' }, prof: { depth: 0.28 } } },
     { id: 'prot_yeoul', grade: 'I', photoQ: '여울마자', lookKo: '돌마자·배가사리', name: () => L('여울마자', 'Riffle Gudgeon', 'ヨウルマジャ'), sci: 'Microphysogobio rapidus', look: () => L('돌마자·배가사리', 'Small riffle gudgeons', 'カマツカ類'), sys: () => L('낙동강 수계 여울', 'Nakdong basin riffles', '洛東江水系の瀬'), key: () => L('빠른 자갈 여울, 옆줄 위 작은 점줄', 'Fast gravel riffles; fine dot line above lateral line', '速い砂利の瀬、側線上に小点列'),
       vis: { id: 'prot_yeoul', shape: 'gudgeon', color: '#c6ba92', finColor: '#d9d0ad', _pat: 'dashline', _snout: 0.4, tr: { eyeScale: 1.2, finDots: true }, prof: { depth: 0.19 } } },
@@ -890,11 +890,12 @@
   function buildTameoCafeText(tr) {
     const sysLbl = RIVER_INFO[tr.sys] ? RIVER_INFO[tr.sys].name() : L('국내 하천', 'Korean stream', '韓国の川');
     const shortNm = (id) => loc((SPECIES.find(x => x.id === id) || {}).name || {}).split(' (')[0].split('（')[0];
+    const uniqIds = [...new Set((tr.fish || []).map(f => f.id))];
     const lines = [
       `[${tr.date}] ${sysLbl}${tr.place ? ` · ${tr.place}` : ''} ${L('탐어 기록', 'Field Trip Log', '採集記録')}`,
       tr.temp != null ? `🌡️ ${L('현장 수온', 'Stream temp', '現地水温')}: ${SJ.fmtTemp ? SJ.fmtTemp(tr.temp) : `${tr.temp}°C`}` : '',
       tr.memo ? `📝 ${tr.memo}` : '',
-      `🐟 ${L(`확인 어종 총 ${(tr.fish || []).length}종`, `Total ${(tr.fish || []).length} species observed`, `確認魚種 ${(tr.fish || []).length}種`)}:`
+      `🐟 ${L(`확인 어종 총 ${uniqIds.length}종`, `Total ${uniqIds.length} species observed`, `確認魚種 ${uniqIds.length}種`)}:`
     ].filter(Boolean);
     (tr.fish || []).forEach((f, i) => {
       const end = FIND_KEY[f.id]?.[3] ? ` [${L('한국 고유종', 'Endemic', '固有種')}]` : '';
@@ -962,10 +963,11 @@
     const maxLineW = W - P * 2;
     x.fillStyle = '#f8fafc'; x.font = F(44, 800);
     x.fillText(`${sysLbl}${tr.place ? ` · ${tr.place}` : ''}`, P, P + 38, maxLineW);
-    const endCnt = allFish.filter(f => FIND_KEY[f.id]?.[3]).length;
+    const uniqIds = [...new Set(allFish.map(f => f.id))];
+    const endCnt = uniqIds.filter(id => FIND_KEY[id]?.[3]).length;
     const tempDisp = tr.temp != null ? (typeof SJ.fmtTemp === 'function' ? SJ.fmtTemp(tr.temp) : `${tr.temp}°C`) : '';
     x.fillStyle = '#94a3b8'; x.font = F(24, 600);
-    x.fillText(`${tr.date}${tempDisp ? `  ·  🌡️ ${tempDisp}` : ''}  ·  ${L(`총 ${allFish.length}종 (고유종 ${endCnt}종)`, `${allFish.length} species (${endCnt} endemic)`, `計${allFish.length}種（固有${endCnt}種）`)}`, P, P + 94, maxLineW);
+    x.fillText(`${tr.date}${tempDisp ? `  ·  🌡️ ${tempDisp}` : ''}  ·  ${L(`총 ${uniqIds.length}종 (고유종 ${endCnt}종)`, `${uniqIds.length} species (${endCnt} endemic)`, `計${uniqIds.length}種（固有${endCnt}種）`)}`, P, P + 94, maxLineW);
     if (memoTxt) {
       x.fillStyle = '#cbd5e1'; x.font = F(21, 500);
       const maxChars = 54;
@@ -1028,7 +1030,7 @@
       if (basePreset === 'n_pond' && maxAdult >= 8) {
         state.tankPresetId = 'tank60';
         state.selectedFilterIds = ['qq_bc600'];
-      } else if (maxAdult >= 28) {
+      } else if (maxAdult >= 22) {
         state.tankPresetId = 'tank120';
         state.selectedFilterIds = ['eheim_2217'];
       }
@@ -1415,8 +1417,8 @@
       if (pairBtn) { findState.pair = findState.pair === pairBtn.dataset.findPair ? null : pairBtn.dataset.findPair; renderFind(); return; }
       const warnProtectedKeep = (sid) => {
         const koWith = (s) => {
-          const t = String(s || '').trim();
-          const c = t.charCodeAt(t.length - 1);
+          const t = String(s || '').replace(/\s*\([^)]*\)\s*$/g, '').replace(/[^가-힣]+$/g, '');
+          const c = t ? t.charCodeAt(t.length - 1) : 0;
           return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0) ? '과' : '와';
         };
         const hitPair = FIND_PAIRS.find(p => (p.a.id === sid && p.b.protected) || (p.b.id === sid && p.a.protected));
@@ -1488,9 +1490,15 @@
       }
       const dtog = e.target.closest('[data-tameo-draft-toggle]');
       if (dtog) {
-        const f = findState.draft.fish[Number(dtog.dataset.tameoDraftToggle)];
+        const idx = Number(dtog.dataset.tameoDraftToggle);
+        const f = findState.draft.fish[idx];
         if (f) {
           f.keep = !f.keep;
+          const dupIdx = findState.draft.fish.findIndex((o, j) => j !== idx && o.id === f.id && o.keep === f.keep);
+          if (dupIdx >= 0) {
+            findState.draft.fish[dupIdx].n = Math.min(99, (findState.draft.fish[dupIdx].n || 1) + (f.n || 1));
+            findState.draft.fish.splice(idx, 1);
+          }
           if (f.keep) warnProtectedKeep(f.id);
           saveDraft();
           renderFind();

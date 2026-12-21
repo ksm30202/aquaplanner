@@ -285,18 +285,21 @@
     const sub = getSubstrate();
     const fertMult = state.liquidFert ? 1.35 : 1.0;
     const co2Mult = state.co2Mode === 'pressurized' ? 1.4 : (state.co2Mode === 'diy' ? 1.2 : 1.0);
-    const lightMult = lit ? (state.lightBrightness / 80) : 0.15;
-    const plantUptake = plantCount * 0.15 * sub.plantBoost * fertMult * co2Mult * lightMult * step;
+    const lightObj = getLight();
+    const lightTier = SJ.lightLevelFor ? SJ.lightLevelFor(lightObj, state.lightBrightness) : (lightObj.id === 'off' ? 0 : 1.5);
+    const lightMult = lit ? (state.lightBrightness / 80) * Math.max(0.5, lightTier / 2) : 0.15;
+    const netL = Math.max(10, state.computed.netL);
+    const volScale = Math.min(2.5, Math.max(0.1, 55 / netL));
+    const plantUptake = plantCount * 0.15 * sub.plantBoost * fertMult * co2Mult * lightMult * volScale * step;
 
     state.nitrate = Math.max(0, Math.min(120, state.nitrate + nitriteConverted * 1.15 - plantUptake));
 
     // algae: light × nutrients (nitrate, fertiliser, fish waste, leftover food), held back by healthy plants,
     // grazed by the clean-up crew in proportion to how much algae there is and how crowded the tank is
-    const netL = Math.max(10, state.computed.netL);
-    const lightAlgae = lit ? state.lightBrightness / 70 : 0.04;
+    const lightAlgae = lit ? (state.lightBrightness / 70) * Math.max(0.45, lightTier / 2) : 0.04;
     const nutrient = 0.35 + state.nitrate / 15 + (state.liquidFert ? 0.5 : 0) + (bioLoadVal / netL) * 3 + leftoverCount * 0.15;
-    const unbalanced = state.co2Mode === 'none' && state.lightBrightness > 75 ? 1.25 : 1;   // strong light without CO₂
-    const plantComp = lit ? Math.min(0.55, plantCount * 0.025 * co2Mult * sub.plantBoost) : 0;
+    const unbalanced = lit && state.co2Mode === 'none' && lightTier >= 2.5 ? 1.25 : 1;   // strong light without CO₂
+    const plantComp = lit ? Math.min(0.55, plantCount * 0.025 * co2Mult * sub.plantBoost * volScale) : 0;
     const algaeGrowth = lightAlgae * nutrient * 0.9 * (1 - plantComp) * unbalanced * step;
 
     let grazers = 0;
@@ -554,11 +557,14 @@
     if (id === 'tr_betta_albimarginata') return { mode: 'mouth', period: 30, brood: [8, 20], surv: 0.5, cap: 20 };   // wild mouthbrooding betta: the male carries the eggs
     if (id === 'tr_silver_arowana' || id === 'tr_motoro_ray') return { mode: 'none', why: L('수 미터 규모의 전용 수조와 전문 브리딩이 필요해 일반 어항에서는 다루지 않아요', 'needs a huge dedicated tank and specialist breeding, so it is not simulated here', '数メートル級の専用水槽と専門的な繁殖が必要なため扱いません') };
     if (id === 'tr_betta' || id === 'tr_betta_plakat') return { mode: 'none', quiet: true, why: L('수컷 단독 사육 품종이라 일반 어항 번식은 다루지 않아요', 'kept as single males, so breeding is not simulated in a community tank', 'オス単独飼育品種のため一般水槽での繁殖は扱いません') };
+    if (id === 'tr_chocolate_gourami') return { mode: 'mouth', period: 35, brood: [15, 40], surv: 0.35, cap: 20, calm: true };
     if (sh === 'betta' || sh === 'gourami') return { mode: 'bubble', period: 21, brood: [20, 60], surv: 0.05, cap: 20, eatsOwn: true, calm: true };
     if (sh === 'cory') return { mode: 'scatter', period: 21, brood: [8, 20], surv: 0.06, cap: 30, eatsOwn: true };
     if (id === 'tr_ancistrus') return { mode: 'cave', period: 30, brood: [10, 30], surv: 0.35, cap: 20, cave: true };
     if (id === 'tr_electric_yellow' || id === 'tr_acei' || id === 'tr_demasoni' || id === 'tr_red_zebra') return { mode: 'mouth', period: 35, brood: [10, 25], surv: 0.45, cap: 25 };
     if (id === 'tr_oscar' || id === 'tr_flowerhorn' || sh === 'discus') return { mode: 'none', why: L('큰 수조와 따로 꾸린 번식 세팅이 필요해 일반 어항에서는 다루지 않아요', 'needs a big, dedicated breeding setup, so it isn\'t simulated in a community tank', '大型の専用繁殖水槽が必要なため、一般水槽では扱いません') };
+    if (id === 'tr_redtail_shark') return { mode: 'none', quiet: true, why: L('영역 다툼이 심한 단독 사육 어종이라 일반 어항 번식은 다루지 않아요', 'highly territorial solitary species — home-tank breeding is not simulated', '縄張り争いが激しい単独飼育種のため一般水槽での繁殖は扱いません') };
+    if (id === 'tr_sae') return { mode: 'none', quiet: true, why: L('자연 수계의 대규모 회유 산란이 필요해 일반 어항에서는 번식하지 않아요', 'requires large river conditions and does not breed in home aquariums', '自然河川の条件が必要で一般水槽では繁殖しません') };
     if (sh === 'cichlid' || sh === 'angel') return { mode: 'guard', period: 30, brood: [20, 60], surv: 0.12, cap: 20, cave: !['tr_angelfish', 'tr_altum_angel', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_bolivian_ram', 'wn_us_pygmy_sunfish', 'wn_us_okefenokee_pygmy'].includes(id) };
     if ((sh === 'tetra' || sh === 'danio' || sh === 'barb' || sh === 'goldfish') && sp.cat !== 'native' || id === 'kr_crucian') return { mode: 'scatter', period: 14, brood: [20, 60], surv: 0.012, cap: 40, eatsOwn: true, plantEggs: true };
     return { mode: 'none', why: sp.cat === 'turtle' ? L('알을 낳을 육지 둥지와 부화 온도 관리가 따로 필요해요', 'needs a land nesting box and egg incubation', '産卵用の陸地と卵の温度管理が別に必要です')
@@ -585,8 +591,9 @@
     }
     if (state.ammonia >= 0.25 || state.nitrite >= 0.25 || state.nitrate >= 50) out.push(L('수질이 나빠요', 'water quality is poor', '水質が悪いです'));
     if (rule.soft && !getSubstrate().softSoil) out.push(L('약산성 소일이 필요해요', 'needs soft acidic soil', '弱酸性ソイルが必要です'));
-    const onlySpongeB = state.selectedFilterIds.length > 0 && state.selectedFilterIds.every(fid => (SJ.FILTERS || []).find(f => f.id === fid)?.type === 'sponge') && !state._wave;
-    if (rule.calm && (env.turnover > (onlySpongeB ? 20 : 7) || state._wave)) out.push(L('물살이 세서 거품집이 흩어져요', 'the current breaks up the bubble nest', '水流が強く泡巣が壊れます'));
+    const hasWave = !!(state.wavePumpId && state.wavePumpId !== 'none');
+    const onlySpongeB = state.selectedFilterIds.length > 0 && state.selectedFilterIds.every(fid => (SJ.FILTERS || []).find(f => f.id === fid)?.type === 'sponge') && !hasWave;
+    if (rule.calm && (env.turnover > (onlySpongeB ? 20 : 7) || hasWave)) out.push(L('물살이 세서 거품집이 흩어져요', 'the current breaks up the bubble nest', '水流が強く泡巣が壊れます'));
     if (rule.cave && !(state.hardscapeItems || []).some(it => CAVE_IDS.has(it.id))) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
     if (n >= rule.cap) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
     if ((env.stockingPct || 0) >= 130) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));
@@ -666,6 +673,7 @@
       born = Math.min(born, Math.max(0, rule.cap - cnt));
       if (!born) return;
       for (let b = 0; b < born; b++) addIndividual(sid, Math.random() < 0.5 ? 'm' : 'f', -FRY_DAYS, state.simDay);
+      addEvent('birth', { id: sid, n: born });
       (state._births = state._births || []).push({ sid, n: born });
     });
     state._dueBirths = {};
@@ -675,7 +683,7 @@
     state._births = [];
     if (!B.length) return '';
     const m = {}; B.forEach(b => { m[b.sid] = (m[b.sid] || 0) + b.n; });
-    Object.entries(m).forEach(([id, n]) => addEvent('birth', { id, n })); evSnap();
+    evSnap();
     const txt = '🐣 ' + Object.entries(m).map(([sid, n]) => { const sp = SPECIES.find(s => s.id === sid); return L(`${loc(sp?.name).split(' (')[0]} 새끼 ${n}마리`, `${n} baby ${loc(sp?.name).split(' (')[0]}`, `${loc(sp?.name).split('（')[0]}の${jaYoung(sid)} ${n}匹`); }).join(', ') + L('가 태어났어요', ' born', 'が生まれました');
     state.logs.unshift(`[Day ${tankClock().day}] ${txt}`); if (state.logs.length > 40) state.logs.length = 40;
     syncEntitiesWithStock(); calculateEcosystem(); SJ.renderSelectionBar(); SJ.renderHomeStock(true);
@@ -903,6 +911,8 @@
     if (id === 'tr_betta_plakat') return L('짧고 단단한 지느러미를 가진 플라캇 베타예요. 수컷은 색이 진하고 지느러미 끝이 각지며, 암컷은 배 아래에 흰 산란관 점이 보여요.', 'Short-finned plakat betta: males show deeper colours and fuller finnage; females have a white egg spot under the belly.', '短いヒレが特徴のプラカットベタです。オスは発色が濃く、メスはお腹に白い産卵管の点があります。');
     if (id === 'tr_betta_albimarginata') return L('야생 마우스브리더 베타예요. 수컷은 붉은빛 몸과 지느러미 흰 테두리가 선명하며 입에 알을 품고, 암컷은 갈색빛으로 수수해요.', 'Wild mouthbrooding betta: males show vivid red-brown bodies with crisp white fin margins and brood eggs in their mouth; females are paler.', '野生のマウスブルーダーベタです。オスは赤みとヒレの白い縁取りが鮮やかで口内保育し、メスは淡い褐色です。');
     if (sh === 'betta') return L('수컷은 지느러미가 길게 늘어지고 색이 진해요. 암컷은 지느러미가 짧고, 배 아래에 흰 산란관 점이 보여요.', 'Males have long flowing fins and deeper colour; females have short fins and a white egg spot under the belly.', 'オスはヒレが長く色が濃く、メスはヒレが短くお腹に白い産卵管の点があります。');
+    if (id === 'tr_chocolate_gourami') return L('암컷이 입에 알을 품는 마우스브리더예요. 수컷은 등·뒷지느러미 끝이 뾰족하고 색이 더 진하며, 암컷은 턱이 둥글고 갈색빛이에요.', 'Female mouthbrooder: males have more pointed dorsal/anal fins and deeper colour; females are warm brown with a fuller jaw.', 'メスが口内保育するマウスブルーダーです。オスは背・尻ビレが尖り色が濃く、メスは褐色が強く顎に丸みがあります。');
+    if (id === 'kr_paradise_fish') return L('수컷은 꼬리·등·뒷지느러미가 길게 뻗고 붉은·푸른 줄무늬가 화려해요. 암컷은 지느러미가 짧고 옅은 갈회색이에요.', 'Males have long flowing fins with vivid red and blue bars; females have shorter fins and muted brownish-grey colour.', 'オスはヒレが長く赤青の縞が鮮やか、メスはヒレが短く淡い灰褐色です。');
     if (sh === 'gourami') return L(`수컷은 색이 진하고 등지느러미가 길어요${id === 'tr_pearl_gourami' ? '(번식기엔 목이 붉어짐)' : id === 'tr_honey_gourami' ? '(목·배가 검게 짙어짐)' : ''}. 암컷은 은회색으로 수수해요.`, `Males are more colourful with a longer dorsal fin${id === 'tr_pearl_gourami' ? ' (red throat when breeding)' : id === 'tr_honey_gourami' ? ' (dark throat and belly)' : ''}; females are a plain silvery grey.`, `オスは色が濃く背ビレが長い${id === 'tr_pearl_gourami' ? '（繁殖期は喉が赤い）' : id === 'tr_honey_gourami' ? '（喉と腹が黒い）' : ''}。メスは地味な銀灰色です。`);
     if (id === 'tr_apisto_cacatuoides' || id === 'tr_apisto_agassizii') return L('수컷은 훨씬 크고 지느러미가 길고 화려해요. 암컷은 작고 노란빛이에요.', 'Males are much bigger with long, colourful fins; females are small and yellowish.', 'オスはずっと大きくヒレが長く派手、メスは小さく黄色っぽいです。');
     if (id === 'tr_ramirezi' || id === 'tr_ram_electric_blue' || id === 'tr_bolivian_ram' || id === 'tr_kribensis') return L(`수컷이 더 크고 지느러미가 뾰족해요. 암컷은 배가 ${id === 'tr_kribensis' ? '보라색' : '분홍색'}으로 물들어요.`, `Males are bigger with pointed fins; females have a ${id === 'tr_kribensis' ? 'purple' : 'pink'} belly.`, `オスが大きくヒレが尖り、メスはお腹が${id === 'tr_kribensis' ? '紫' : 'ピンク'}色です。`);
@@ -1890,7 +1900,7 @@
       ent.ny += vy + fw.vy * 0.0011 * susc * dt;
       if (ent.nx < 0.07) { ent.nx = 0.07; ent.angle = Math.atan2(Math.sin(ent.angle), Math.abs(Math.cos(ent.angle))); ent.angV = 0; }
       else if (ent.nx > 0.93) { ent.nx = 0.93; ent.angle = Math.atan2(Math.sin(ent.angle), -Math.abs(Math.cos(ent.angle))); ent.angV = 0; }
-      const minY = surfNy() + 0.08, maxY = floorNy - terrainNy(ent.nx) - 0.06;
+      const minY = surfNy() + 0.04, maxY = Math.max(minY, floorNy - terrainNy(ent.nx) - 0.04);
       if (ent.ny < minY) { ent.ny = minY; ent.angle = Math.atan2(Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); ent.angV *= 0.4; }
       else if (ent.ny > maxY) { ent.ny = maxY; ent.angle = Math.atan2(-Math.abs(Math.sin(ent.angle)), Math.cos(ent.angle)); ent.angV *= 0.4; }
       if (Math.abs(vx) > 0.00018) ent.facing = vx >= 0 ? 1 : -1;

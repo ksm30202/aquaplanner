@@ -1620,6 +1620,7 @@
       renderLogs();
       SJ.syncScrollFabLabels?.();
       SJ.updateAcclimPill?.();
+      SJ.syncRealBadge?.();
       if (document.getElementById('findModal')?.classList.contains('open')) SJ.renderFind?.();
       if (document.getElementById('toolsModal')?.classList.contains('open')) (SJ.renderToolsModal || SJ.openToolsModal)?.();
       if (document.getElementById('presetModal')?.classList.contains('open')) openPresetModal();
@@ -1693,11 +1694,11 @@
       if (e.ctrlKey || e.metaKey) {
         if (k === 'z') { e.preventDefault(); historyStep(e.shiftKey ? 1 : -1); return; }
         if (k === 'y') { e.preventDefault(); historyStep(1); return; }
-        if (k === 'd' && state.selectedUid && typeof SJ.duplicateSelectedItem === 'function') { e.preventDefault(); SJ.duplicateSelectedItem(); return; }
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && (state.selectedUid || state.selectedFishId) && typeof SJ.deleteSelectedItem === 'function') {
+        if (k === 'd' && !state.tankCollapsed && state.selectedUid && typeof SJ.duplicateSelectedItem === 'function') { e.preventDefault(); SJ.duplicateSelectedItem(); return; }
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && !state.tankCollapsed && (state.selectedUid || state.selectedFishId) && typeof SJ.deleteSelectedItem === 'function') {
         e.preventDefault();
         SJ.deleteSelectedItem();
-      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && state.selectedUid && !state._multi) {
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !state.tankCollapsed && state.selectedUid && !state._multi) {
         if (k === 'f') { e.preventDefault(); SJ.flipSelectedItem?.(); }
         else if (k === 'q') { e.preventDefault(); SJ.rotateSelectedItem?.(-15); }
         else if (k === 'e') { e.preventDefault(); SJ.rotateSelectedItem?.(15); }
@@ -1908,6 +1909,7 @@
       state.tankCollapsed = !state.tankCollapsed;
       document.getElementById('pinnedTankBand').classList.toggle('collapsed', state.tankCollapsed);
       updateAllDisplays();
+      SJ.placeSelDock?.();
     });
 
     // Home ↔ Shop navigation
@@ -2807,7 +2809,7 @@
       setTankFull(false);
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !document.body.classList.contains('tank-full') || document.querySelector('#replaceConfirm, #keysHintPop, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+      if (e.key !== 'Escape' || !document.body.classList.contains('tank-full') || document.querySelector('#replaceConfirm, #keysHintPop, #startOverlay:not([hidden]), .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
       if (state._multi || state.selectedUid || state.selectedFishId || document.body.classList.contains('care-panel')) return;
       e.stopImmediatePropagation();
       if (SJ.fsTab) fsClose(); else setTankFull(false);
@@ -2975,23 +2977,25 @@
       if (uid) {
         if (e.cancelable && e.touches) e.preventDefault();
         const pt = getNormalizedPointFromEvent(e);
+        const q0 = getCanvasXY(e);
         const it = findPlacedItem(uid);
+        let baseNx = it.nx, baseNy = it.ny, clearDrift = false;
         if (it && ATTACHED_PLANTS.has(it.id) && state.plantItems.includes(it)) {
-          // a tied-on plant is drawn on the wood, not at its stored height → drag from where its base really is
+          // defer mutating it.nx/it.ny until pointer actually drags >=3px so pure clicks never create phantom Undo/dirty state
           const bd = (state._itemBounds || []).find(b => b.uid === uid);
           const tk = get2DTankBounds({ width: canvas.offsetWidth, height: canvas.offsetHeight });
-          if (bd) {   // (a little above the base, so letting go in place lands back on the same limb even on a slope)
-            it.nx = Math.max(0.06, Math.min(0.94, (bd.baseX - tk.x) / tk.w));
-            it.ny = Math.max(0.10, Math.min(0.97, (bd.baseY - tk.y) / tk.h - 0.03));
+          if (bd) {
+            baseNx = Math.max(0.06, Math.min(0.94, (bd.baseX - tk.x) / tk.w));
+            baseNy = Math.max(0.10, Math.min(0.97, (bd.baseY - tk.y) / tk.h - 0.03));
           }
         }
         if (it && state.plantItems.includes(it) && FLOAT_DRIFT.has(uid)) {
-          // a floating plant the current has carried: pick it up from where it is shown
           const bd = (state._itemBounds || []).find(b => b.uid === uid), tk = get2DTankBounds({ width: canvas.offsetWidth, height: canvas.offsetHeight });
-          if (bd) it.nx = Math.max(0.03, Math.min(0.97, (bd.baseX - tk.x) / tk.w));
-          FLOAT_DRIFT.delete(uid);
+          if (bd) baseNx = Math.max(0.03, Math.min(0.97, (bd.baseX - tk.x) / tk.w));
+          clearDrift = true;
         }
-        state.dragOffset = { dx: it.nx - pt.nx, dy: it.ny - pt.ny };
+        state._dragStart = { x: q0.x, y: q0.y, moved: false, clearDrift };
+        state.dragOffset = { dx: baseNx - pt.nx, dy: baseNy - pt.ny };
       } else if ((!e.touches || e.touches.length === 1) && (state.zoom || 1) > 1.01) {
         const tPt = e.touches ? e.touches[0] : e;
         if (!tPt) return;
@@ -3071,6 +3075,13 @@
       }
       canvas.style.cursor = 'grabbing';
       if (e.cancelable) e.preventDefault();
+      const ds = state._dragStart;
+      if (ds && !ds.moved) {
+        const q = getCanvasXY(e);
+        if (Math.hypot(q.x - ds.x, q.y - ds.y) < 3) return;
+        ds.moved = true;
+        if (ds.clearDrift) FLOAT_DRIFT.delete(state.draggingUid);
+      }
       const pt = getNormalizedPointFromEvent(e);
       const target = findPlacedItem(state.draggingUid);
       const off = state.dragOffset || { dx: 0, dy: 0 };
@@ -3104,14 +3115,16 @@
         renderSelectionBar();
         return;
       }
-      setTimeout(historyCheckpoint, 0);
+      const didMutate = !!(state.rotatingUid || (state.draggingUid && state._dragStart?.moved));
+      state._dragStart = null;
+      if (didMutate) setTimeout(historyCheckpoint, 0);
       if (state.rotatingUid) {
         state.rotatingUid = null;
         state._rotPivot = null;
         renderSelectionBar();
       }
       const cf = document.querySelector('.comp-fold');   // the composition advice follows the main subject
-      if (state.draggingUid && cf) { cf.outerHTML = renderCompHTML(); drawAllThumbnails(document.querySelector('.comp-fold')); }
+      if (state.draggingUid && didMutate && cf) { cf.outerHTML = renderCompHTML(); drawAllThumbnails(document.querySelector('.comp-fold')); }
       const tc = state._tapCycle;
       state._tapCycle = null;
       if (tc && state.draggingUid === tc.uid && state.selectedUid === tc.uid) {   // a tap on overlapping things: the next one under the finger
@@ -3120,8 +3133,10 @@
           renderSelectionBar();
         }
       }
+      const wasDragging = !!state.draggingUid;
       state.draggingUid = null;
       canvas.style.cursor = '';
+      if (wasDragging && didMutate) requestAnimationFrame(() => SJ.placeSelDock?.());
     };
 
     canvas.addEventListener('mousedown', startDrag);
@@ -3143,7 +3158,7 @@
       window.addEventListener('blur', stop);
       document.addEventListener('keydown', (e) => {
         const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-        if (!d || e.ctrlKey || e.metaKey || e.altKey || !state.selectedUid) return;
+        if (!d || e.ctrlKey || e.metaKey || e.altKey || state.tankCollapsed || !state.selectedUid) return;
         const ae = document.activeElement;
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(ae?.tagName || '') || ae?.isContentEditable) return;
         if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;

@@ -2938,3 +2938,154 @@ test('Photoreal turtle topper ladder + 59-item full audit fixes (r327)', async (
 
   assert.deepEqual(errors, [], `Unexpected errors in r327 test: ${JSON.stringify(errors)}`);
 });
+
+test('r328: photoreal guide, Vallisneria continuity, and 45-item user audit fixes', () => {
+  const { SJ, doc, errors } = bootAppInVm({ lang: 'ko' });
+
+  // 1. Photoreal Guide map covers every species/plant/hardscape & mapped files exist
+  const mapCtx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'app/data/guide-real-map.js'), 'utf8'), mapCtx);
+  const gMap = mapCtx.window.GUIDE_REAL_MAP;
+  assert.ok(gMap && typeof gMap === 'object', 'GUIDE_REAL_MAP must be defined');
+  const allGuideIds = [...SJ.SPECIES.map(s => s.id), ...SJ.PLANTS.map(p => p.id), ...SJ.HARDSCAPES.map(h => h.id)];
+  for (const id of allGuideIds) {
+    assert.ok(gMap[id], `guide-real-map.js must map ${id}`);
+    assert.ok(fs.existsSync(path.join(ROOT, gMap[id])), `Mapped real image must exist: ${gMap[id]}`);
+  }
+  for (const rel of ['guide.html', 'en/guide.html', 'ja/guide.html']) {
+    const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.ok(html.includes('guide-real-map.js?v='), `${rel} must load guide-real-map.js`);
+  }
+  assert.ok(fs.statSync(path.join(ROOT, 'img/sprite/pl_vallisneria_real.webp')).size > 15000, 'pl_vallisneria_real.webp must be a valid WebP');
+  const artworkSrc = fs.readFileSync(path.join(ROOT, 'app/render/artwork.js'), 'utf8');
+  assert.ok(artworkSrc.includes("noTier: true") && !artworkSrc.includes('(sv - rootL) % band'), 'Vallisneria surfTrail must use smooth monotonic mapping without % band sawtooth');
+
+  // 2. P0 Korean copy typo fixed ("음경 수초" -> "음성 수초")
+  for (const rel of ['article-plants-beginner.html', 'articles.html']) {
+    const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.ok(!html.includes('음경 수초'), `${rel} must not contain the typo "음경 수초"`);
+    assert.ok(html.includes('음성 수초'), `${rel} must contain "음성 수초"`);
+  }
+
+  // 3. Ecosystem: summer planSpeciesFix heater/chiller + large turtle topper + substrate calc rooted check
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.roomTemp = 30;
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.coolerId = 'none';
+  SJ.calculateEcosystem();
+  const crsSp = SJ.SPECIES.find(s => s.id === 'sh_crs');
+  const planCrs = SJ.planSpeciesFix(crsSp);
+  assert.equal(planCrs.cur.heaterId, 'none', 'planSpeciesFix for cool shrimp (<=24°C) in 30°C summer should turn off 25°C heater');
+  assert.ok(planCrs.cur.coolerId && planCrs.cur.coolerId !== 'none', `planSpeciesFix should enable a summer cooler (got ${planCrs.cur.coolerId})`);
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank90';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.calculateEcosystem();
+  const terrSp = SJ.SPECIES.find(s => s.id === 'tt_terrapin');
+  const planTerr = SJ.planSpeciesFix(terrSp);
+  assert.equal(planTerr.dockId, 'tt_topper', '15cm+ turtle fix should recommend tt_topper');
+  assert.equal(planTerr.cur.substrateId, 'coral_sand', 'Brackish terrapin fix should recommend coral_sand');
+  SJ.applySpeciesFix('tt_terrapin');
+  SJ.state.stockCounts = { tt_terrapin: 1 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.hardscapeItems.some(h => h.id === 'tt_topper'), 'tt_topper must be placed');
+
+  // Substrate depth check passes plant ID string (not object)
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.substrateId = 'soil';
+  SJ.state.substrateDepthCm = 1;
+  SJ.state.plantItems = [{ uid: 'p1', id: 'pl_rotala', nx: 0.5, ny: 0.85, s: 1 }];
+  SJ.calculateEcosystem();
+  const subHtml = SJ.renderSubstrateCalcHTML();
+  assert.ok(/얕아요|thin|浅/.test(subHtml), 'renderSubstrateCalcHTML must warn when substrate is 1cm with rooted plants');
+
+  // 4. Compatibility & diagnostics symmetry (crayfish+cory, redtail+cory, terrapin+freshwater, multi-turtle)
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank90';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.stockCounts = { sh_blue_cray: 1 };
+  SJ.calculateEcosystem();
+  assert.notEqual(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'tr_cory_panda')).level, 'ok', 'Crayfish + corydoras must warn in shop compat');
+
+  SJ.state.stockCounts = { tr_redtail_shark: 1 };
+  SJ.calculateEcosystem();
+  assert.notEqual(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'tr_cory_panda')).level, 'ok', 'Red-tail shark + corydoras must warn in shop compat');
+
+  SJ.state.stockCounts = { tt_terrapin: 1 };
+  SJ.calculateEcosystem();
+  assert.equal(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'tr_neon')).level, 'bad', 'Brackish terrapin + freshwater fish must be bad in shop compat');
+
+  SJ.state.stockCounts = { tt_pink_belly: 2 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => /다마리|영역 다툼/.test(d.text)), 'Two turtles must emit territorial warning in active diagnostics');
+
+  // 5. Simulation: breedRule updates & wavePump blocker check & pea puffer pH
+  const peaSp = SJ.SPECIES.find(s => s.id === 'tr_pea_puffer');
+  assert.deepEqual([...peaSp.ph], [6.5, 7.6], 'Pea puffer pH range should be [6.5, 7.6]');
+  assert.equal(SJ.breedRule(SJ.SPECIES.find(s => s.id === 'tr_chocolate_gourami')).mode, 'mouth', 'Chocolate gourami should be a mouthbrooder');
+  assert.equal(SJ.breedRule(SJ.SPECIES.find(s => s.id === 'tr_redtail_shark')).mode, 'none', 'Red-tail shark should not breed in home tank');
+  assert.equal(SJ.breedRule(SJ.SPECIES.find(s => s.id === 'tr_sae')).mode, 'none', 'Siamese algae eater should not breed in home tank');
+  assert.ok(SJ.sexHintText(SJ.SPECIES.find(s => s.id === 'tr_chocolate_gourami')).includes('입'), 'Chocolate gourami sexHintText should mention mouthbrooding');
+
+  // 6. Scape templates & canvas guardrails (floating plants at surface, tt_cork no rotation, history prunes groupUids)
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.applyScapeTemplate('pond');
+  const floaters = SJ.state.plantItems.filter(p => (SJ.PLANTS.find(d => d.id === p.id) || {}).zone === 'fl');
+  assert.ok(floaters.length > 0 && floaters.every(p => p.ny <= 0.2), 'Pond template must place floating plants near water surface');
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.hardscapeItems = [{ uid: 'cork1', id: 'tt_cork', nx: 0.5, ny: 0.4, s: 1 }];
+  SJ.state.selectedUid = 'cork1';
+  assert.equal(SJ.rotateSelectedItem(15), false, 'tt_cork basking platform must not rotate');
+
+  SJ.historyCheckpoint();
+  SJ.state.hardscapeItems.push({ uid: 'r2', id: 'st_seiryu', nx: 0.3, ny: 0.8, s: 1 });
+  SJ.state.groupUids = ['cork1', 'r2'];
+  SJ.state._multi = true;
+  SJ.historyStep(-1);
+  assert.ok(!SJ.state.groupUids.includes('r2'), 'Undo must prune removed uids from state.groupUids');
+
+  // 7. Tools: shrimp_safe exclusions, solitary puffers, EN °F zero drift, acclim idle after done
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank90';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.stockCounts = { sh_cherry: 10 };
+  SJ.calculateEcosystem();
+  const recSh = SJ.recommendTankmates(60, 'shrimp_safe');
+  const shIds = [...recSh.groups.swim, ...recSh.groups.bottom, ...recSh.groups.algae].map(x => x.sp.id);
+  for (const badId of ['sh_kr_palaemon', 'tr_ancistrus', 'tr_clown_pleco', 'tr_serpae', 'tr_black_skirt', 'tr_tiger_barb']) {
+    assert.ok(!shIds.includes(badId), `shrimp_safe must exclude ${badId}`);
+  }
+  const wcRes = SJ.calcWaterChangeTemp((74 - 32) * 5 / 9, (74 - 32) * 5 / 9, 30);
+  assert.equal((wcRes.rawAfterC * 9 / 5 + 32).toFixed(1), '74.0', 'EN 74°F + 74°F water change must stay exact 74.0°F');
+
+  // 8. Find (Tameo): 얼룩동사리 spelling, tank120 threshold at 22cm, Cafe text unique species count
+  const nambang = SJ.PROTECTED_LIST.find(p => p.id === 'prot_nambang');
+  assert.ok(nambang && nambang.lookKo.includes('얼룩동사리') && nambang.look().includes('얼룩동사리'), 'prot_nambang must spell 얼룩동사리 correctly');
+  SJ.setEmptyTank();
+  SJ.applyTameoToTank({ fish: [{ id: 'kr_catfish', n: 1, keep: true }], place: '한강' });
+  assert.equal(SJ.state.tankPresetId, 'tank120', 'applyTameoToTank must pick tank120 for 25cm kr_catfish');
+  const cafeTxt = SJ.buildTameoCafeText({
+    date: '2026-12-20', sys: 'han', spot: '테스트', hab: 'riffle',
+    fish: [{ id: 'kr_shiri', n: 2, keep: false }, { id: 'kr_shiri', n: 1, keep: false }]
+  });
+  assert.ok(cafeTxt.includes('총 1종'), `Cafe text must count unique species (총 1종), got: ${cafeTxt}`);
+
+  // 9. Static pages: 404.html & article-acclimation.html (KO/EN/JA)
+  const h404 = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8');
+  assert.ok(h404.includes('/stats.js') && h404.includes('href="/en/"') && h404.includes('href="/ja/"') && h404.includes('--bg:'), '404.html must include /stats.js, localized /en/ & /ja/ links, and dark CSS vars');
+  for (const rel of ['article-acclimation.html', 'en/article-acclimation.html', 'ja/article-acclimation.html']) {
+    const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.ok(html.includes('?tool=acclimate'), `${rel} CTA must link to ?tool=acclimate`);
+  }
+
+  assert.deepEqual(errors, [], `Unexpected errors in r328 test: ${JSON.stringify(errors)}`);
+});

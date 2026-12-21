@@ -544,6 +544,7 @@
               evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
               SJ.syncWiringAuto?.();
               SJ.recalcAndRenderAll(true); renderSelectionBar(); SJ.renderLogs();
+              try { historyCheckpoint(); } catch (_) {}
               if (SJ.autoSaveOn()) SJ.saveSetupNow();
               showToast(L('↩ 되돌리기 전 편집 상태를 복구했어요', '↩ Restored unsaved edits', '↩ 編集内容を復元しました'), 'ok');
             }

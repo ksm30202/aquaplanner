@@ -314,6 +314,7 @@
     if (act === 'remove') { removePhoto(); showToast(L('🖼️ 사진 밑그림을 제거했어요', '🖼️ Photo removed', '🖼️ 下絵を削除しました')); return; }
     if (act === 'substrate' && photo.analysis?.subGuess) {
       state.substrateId = photo.analysis.subGuess;
+      if (state.substrateId !== 'bare' && !(state.substrateDepthCm > 0)) state.substrateDepthCm = 4;
       SJ.recalcAndRenderAll(true);
       historyCheckpoint();
       renderPhotoBar();
@@ -1293,7 +1294,7 @@
     const ae = document.activeElement;
     let focusSel = null;
     if (ae && sh.contains(ae)) {
-      if (ae.dataset.paIdx != null) focusSel = `[data-pa-idx="${ae.dataset.paIdx}"]`;
+      if (ae.dataset.paGroup != null) focusSel = `[data-pa-group="${ae.dataset.paGroup}"]`;
       else if (ae.dataset.paFish != null) focusSel = `[data-pa-fish="${ae.dataset.paFish}"]`;
       else if (ae.dataset.paSub != null) focusSel = '[data-pa-sub]';
       else if (ae.dataset.photoAct) focusSel = `[data-photo-act="${ae.dataset.photoAct}"]`;
@@ -1319,7 +1320,7 @@
   function placeSelDock() {
     const dock = document.getElementById('selDock'), bar = document.getElementById('selBar');
     if (!dock || !bar) return;
-    const on = !bar.hidden && bar.parentElement === dock;
+    const on = !bar.hidden && bar.parentElement === dock && !state.tankCollapsed;
     document.body.classList.toggle('sel-docked', on);
     if (!on) { dock.classList.remove('top'); return; }
     const vw = document.documentElement.clientWidth, vh = window.innerHeight;
@@ -1406,10 +1407,11 @@
       const def = kind === 'hardscape' ? HARDSCAPES.find(h => h.id === it.id) : PLANTS.find(p => p.id === it.id);
       const size = it.size || 'M';
       const isSide = SJ.SIDE_IDS?.has(it.id);
+      const noRot = isSide || SJ.TOP_IDS?.has(it.id) || it.id === 'tt_cork';
       const moreOpen = !!(state._selMore || state._selLayer || state._selNudge || state._selSwap === it.uid);
       bar.hidden = false;
       bar.innerHTML = `
-        <span class="sel-name" title="${loc(def?.name)}"><canvas class="sel-thumb" width="80" height="60" data-thumb-kind="${kind === 'hardscape' ? 'hardscape' : 'plant'}" data-thumb-id="${it.id}"></canvas><span class="sel-txt"><span class="sel-l1">${loc(def?.name)}</span><small class="sel-l2">${size} ${getItemCm(it.id, size).w}×${getItemCm(it.id, size).h}cm${!isSide && it.rot ? ` · ${it.rot}°` : ''}${kind !== 'hardscape' && (it.gr || 1) > 1.02 ? ` · 🌱${Math.round((it.gr || 1) * 100)}%` : ''}</small></span></span>
+        <span class="sel-name" title="${loc(def?.name)}"><canvas class="sel-thumb" width="80" height="60" data-thumb-kind="${kind === 'hardscape' ? 'hardscape' : 'plant'}" data-thumb-id="${it.id}"></canvas><span class="sel-txt"><span class="sel-l1">${loc(def?.name)}</span><small class="sel-l2">${size} ${getItemCm(it.id, size).w}×${getItemCm(it.id, size).h}cm${!noRot && it.rot ? ` · ${it.rot}°` : ''}${kind !== 'hardscape' && (it.gr || 1) > 1.02 ? ` · 🌱${Math.round((it.gr || 1) * 100)}%` : ''}</small></span></span>
         ${SIZE_VARIANTS.map(v => {
           const f = checkItemFit(kind, it.id, v.id);
           return `<button type="button" class="sel-btn ${size === v.id ? 'active' : ''} ${f.level === 'bad' ? 'bad' : ''}" data-sel-size="${v.id}" title="${f.cm.w}×${f.cm.h}cm">${v.id}</button>`;
@@ -1422,7 +1424,7 @@
         <button type="button" class="sel-btn danger" data-sel-act="delete" title="${L('삭제', 'Remove', '削除')}" aria-label="${L('삭제', 'Remove', '削除')}">🗑</button>
         <button type="button" class="sel-btn" data-sel-act="close" title="${L('선택 해제', 'Deselect', '選択解除')}" aria-label="${L('선택 해제', 'Deselect', '選択解除')}">✕</button>
         ${moreOpen ? `<span class="sel-adv">
-          ${isSide ? '' : `<button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲ -15°</button>
+          ${noRot ? '' : `<button type="button" class="sel-btn" data-sel-act="rotl" title="${L('왼쪽으로 15° 회전', 'Rotate 15° left', '左に15°回転')}">⟲ -15°</button>
           <button type="button" class="sel-btn" data-sel-act="rotr" title="${L('오른쪽으로 15° 회전', 'Rotate 15° right', '右に15°回転')}">⟳ +15°</button>
           ${it.rot ? `<button type="button" class="sel-btn" data-sel-act="rot0" title="${L('회전 각도를 0°로 초기화', 'Reset rotation to 0°', '角度を0°に戻す')}">↺ 0°</button>` : ''}`}
           <button type="button" class="sel-btn ${state._selSwap === it.uid ? 'active' : ''}" data-sel-act="swap">🔁 ${L('교체', 'Swap', '入替')}</button>
@@ -1482,6 +1484,7 @@
     if (from && floats(from) !== floats(to)) it.ny = kind === 'hardscape' ? (floats(to) ? 0.15 : 0.85) : (floats(to) ? 0.12 : 0.88);   // surface <-> floor
     if (kind !== 'hardscape') { state.plantCounts[it.id] = Math.max(0, (state.plantCounts[it.id] || 0) - 1); state.plantCounts[id] = (state.plantCounts[id] || 0) + 1; }
     it.id = id; delete it.gr;   // the newcomer starts at planting size
+    if (SJ.SIDE_IDS?.has(id) || SJ.TOP_IDS?.has(id) || id === 'tt_cork') delete it.rot;
     state._flash = { uid: it.uid, t0: performance.now() };
     SJ.recalcAndRenderAll(true); historyCheckpoint();
     const fit = checkItemFit(kind, id, it.size || 'M'), bad = fit.reasons.find(r => r.level === 'bad');
@@ -1510,11 +1513,12 @@
     list.forEach(b => {
       b.nx = Math.round((b.nx + mx) * 10000) / 10000; b.ny = Math.round((b.ny + my) * 10000) / 10000;
       if (ATTACHED_PLANTS.has(b.id) && state.plantItems.includes(b)) b.fall = true;
+      SJ.FLOAT_DRIFT?.delete(b.uid);
     });
     const lab = document.getElementById('selNudgePos');
     if (lab && !state._multi) lab.textContent = nudgePosText(it);
     clearTimeout(nudgeSelected._t);
-    nudgeSelected._t = setTimeout(() => { historyCheckpoint(); const cf = document.querySelector('.comp-fold'); if (cf) { cf.outerHTML = renderCompHTML(); SJ.drawAllThumbnails(document.querySelector('.comp-fold')); } }, 500);
+    nudgeSelected._t = setTimeout(() => { historyCheckpoint(); placeSelDock(); const cf = document.querySelector('.comp-fold'); if (cf) { cf.outerHTML = renderCompHTML(); SJ.drawAllThumbnails(document.querySelector('.comp-fold')); } }, 500);
     return true;
   }
   function endMultiSelect() { state._multi = false; state.groupUids = []; state._grpDrag = null; }
@@ -1788,7 +1792,7 @@
   }
   function rotateSelectedItem(deg) {
     const it = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
-    if (!it || SJ.SIDE_IDS?.has(it.id)) return false;
+    if (!it || SJ.SIDE_IDS?.has(it.id) || SJ.TOP_IDS?.has(it.id) || it.id === 'tt_cork') return false;
     return triggerSelAction(deg < 0 ? 'rotl' : 'rotr');
   }
   function layerSelectedItem(act) {

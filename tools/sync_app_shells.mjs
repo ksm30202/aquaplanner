@@ -145,7 +145,8 @@ function syncOrCheckContentPageVersions(mode, ver, errors) {
       checked++;
       const next = cur
         .replace(/(href="(?:\.\.\/)?app\/page\.css)(?:\?v=[^"]*)?"/g, `$1?v=${ver}"`)
-        .replace(/(src="(?:\.\.\/)?app\/page\.js)(?:\?v=[^"]*)?"/g, `$1?v=${ver}"`);
+        .replace(/(src="(?:\.\.\/)?app\/page\.js)(?:\?v=[^"]*)?"/g, `$1?v=${ver}"`)
+        .replace(/(src="(?:\.\.\/)?app\/data\/guide-real-map\.js)(?:\?v=[^"]*)?"/g, `$1?v=${ver}"`);
       if (next !== cur) {
         if (mode === 'sync') {
           fs.writeFileSync(p, next, 'utf8');

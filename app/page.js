@@ -265,6 +265,75 @@
       + '<button type="button" class="gc-chip gc-reset" data-greset="1">' + resetLbl + '</button>';
     var search = document.getElementById('gSearch');
     tools.insertBefore(row, search || tools.firstChild);
+
+    // 5-B. 2D Guide vs Photoreal Guide mode switch (346/346 sprites via window.GUIDE_REAL_MAP)
+    (function () {
+      var realMap = window.GUIDE_REAL_MAP;
+      if (!realMap) return;
+      var subDir = /^\/(?:en|ja)\//i.test(location.pathname) || /\/(?:en|ja)\/guide\.html$/i.test(location.pathname);
+      var prefix = subDir ? '../' : '';
+      var ML = ({
+        ko: { grp: '도감 보기 모드', m2d: '🎨 2D 도감', mreal: '📷 실사 도감', h2d: '생물·수초 도감', hreal: '생물·수초 실사 도감', realTag: '실사' },
+        en: { grp: 'Guide image mode', m2d: '🎨 2D Guide', mreal: '📷 Photoreal Guide', h2d: 'Species & Plant Guide', hreal: 'Photoreal Species & Plant Guide', realTag: 'photo' },
+        ja: { grp: '図鑑表示モード', m2d: '🎨 2D図鑑', mreal: '📷 実写図鑑', h2d: '生体・水草図鑑', hreal: '実写 生体・水草図鑑', realTag: '実写' }
+      })[lg] || { grp: 'Guide mode', m2d: '🎨 2D Guide', mreal: '📷 Photoreal Guide', h2d: 'Species & Plant Guide', hreal: 'Photoreal Species & Plant Guide', realTag: 'photo' };
+      var bar = document.createElement('div');
+      bar.className = 'gmode-bar';
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', ML.grp);
+      bar.innerHTML = '<button type="button" class="gmode-btn" data-gmode="2d" aria-pressed="true">' + ML.m2d + '</button>'
+        + '<button type="button" class="gmode-btn" data-gmode="real" aria-pressed="false">' + ML.mreal + '</button>';
+      tools.insertBefore(bar, tools.firstChild);
+
+      var h1 = document.querySelector('main > h1');
+      var h1Base = h1 ? h1.textContent : ML.h2d;
+      var applyMode = function (mode, save) {
+        var isReal = mode === 'real';
+        document.body.classList.toggle('guide-real', isReal);
+        bar.querySelectorAll('[data-gmode]').forEach(function (b) {
+          var on = b.dataset.gmode === (isReal ? 'real' : '2d');
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        if (h1) h1.textContent = isReal ? ML.hreal : h1Base;
+        listEl.querySelectorAll('.card.g').forEach(function (c) {
+          var img = c.querySelector('img');
+          if (!img) return;
+          if (!img.dataset.src2d) {
+            img.dataset.src2d = img.getAttribute('src') || '';
+            img.dataset.alt2d = img.getAttribute('alt') || '';
+          }
+          var rPath = realMap[c.id];
+          if (isReal && rPath) {
+            img.classList.remove('noimg');
+            img.onerror = function () {
+              this.onerror = null;
+              if (this.dataset.src2d) this.src = this.dataset.src2d;
+            };
+            var wantSrc = prefix + rPath;
+            if (img.getAttribute('src') !== wantSrc) img.src = wantSrc;
+            var nm = c.querySelector('h2');
+            if (nm) img.alt = nm.textContent + ' ' + ML.realTag;
+          } else {
+            if (img.dataset.src2d && img.getAttribute('src') !== img.dataset.src2d) img.src = img.dataset.src2d;
+            if (img.dataset.alt2d) img.alt = img.dataset.alt2d;
+          }
+        });
+        if (save) { try { localStorage.setItem('aq_guide_mode', isReal ? 'real' : '2d'); } catch (_) {} }
+      };
+
+      var qp = new URLSearchParams(location.search);
+      var qMode = qp.get('mode') === 'real' || qp.get('real') === '1' ? 'real' : (qp.get('mode') === '2d' || qp.get('real') === '0' ? '2d' : '');
+      var savedMode = '';
+      try { savedMode = localStorage.getItem('aq_guide_mode') || ''; } catch (_) {}
+      applyMode(qMode || (savedMode === 'real' ? 'real' : '2d'), !!qMode);
+
+      bar.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-gmode]');
+        if (!b) return;
+        applyMode(b.dataset.gmode, true);
+      });
+    })();
     if (search && !search.parentElement.classList.contains('page-search-wrap')) {
       var sw = document.createElement('div');
       sw.className = 'page-search-wrap';
