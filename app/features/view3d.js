@@ -1041,12 +1041,21 @@
       const grounded = !it.top && !it.float && it.zone !== 'fl';
       const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
       grp.userData.conform?.();
-      const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied };
+      const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
       grp.userData.card = card; moveCards.push(card);
       if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, grp.position.z) + 0.04, grp.position.z);
       cards.push({ grp, turn, sway: !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
     }
 
+    // drawn look: a plant tied onto a stone or wood stays on it. It takes its host's depth (just in front, so it shows)
+    // and moves up or down by as much as the host did when it was bedded into the 3D floor
+    for (const c of moveCards) {
+      if (!c.tied || !c.drawn || c.solid) continue;
+      const px = c.grp.position.x + c.cx; let host = null, best = 1e9;
+      for (const h of moveCards) { if (!h.solid || h.top) continue; const d = Math.abs(h.grp.position.x + h.cx - px); if (d < h.w * 0.6 && d < best) { best = d; host = h; } }
+      if (host) { c.grp.position.y = c.y2d + (host.grp.position.y - host.y2d); c.grp.position.z = inGlass(host.grp.position.z + 0.5, c.ext.z0, c.ext.z1, D); if (c.blob) c.blob.visible = false; }
+      else { c.grp.position.y = floorAt(px, c.grp.position.z) - 0.15; if (c.blob) c.blob.position.set(px, floorAt(px, c.grp.position.z) + 0.04, c.grp.position.z); }
+    }
     if (tiedPl.length && solids.length) {
       root.updateMatrixWorld(true);
       const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
@@ -1275,7 +1284,7 @@
         return { n, bad };
       },
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
-      dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
+      dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       stats: () => ({ real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
