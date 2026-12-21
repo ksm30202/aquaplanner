@@ -161,7 +161,7 @@
     pl_blyxa: ROS('blyxa', 0.085, [22, 32], [1.45, 0.6], 0.45, 1), pl_eriocaulon: ROS('eriocaulon', 0.05, [34, 46], [1.45, 0.25], 0.3, 0.5),
     // broad-leaved crowns
     pl_crypto_green: ROS('crypto_green', 0.227, [10, 16], [1.4, 0.55], 0.75, 0.8), pl_crypto_parva: ROS('crypto_parva', 0.21, [9, 14], [1.35, 0.55], 0.6, 0.6),
-    pl_aponogeton: ROS('aponogeton', 0.22, [9, 14], [1.45, 0.8], 0.7, 1.2), pl_echinodorus_ozelot: ROS('sword', 0.3, [9, 14], [1.4, 0.55], 0.8, 0.8),
+    pl_aponogeton: ROS('aponogeton', 0.22, [9, 14], [1.45, 0.8], 0.7, 1.2), pl_echinodorus_ozelot: ROS('echinodorus_ozelot', 0.335, [9, 14], [1.4, 0.55], 0.8, 0.8),
     pl_buce_red: ROS('buce_red', 0.335, [8, 13], [1.15, 0.4], 0.6, 0.4, 0.3), pl_javafern_windelov: ROS('javafern_windelov', 0.33, [9, 15], [1.4, 0.8], 0.55, 0.8, 0.3),
     pl_javafern_trident: ROS('javafern_trident', 0.37, [10, 16], [1.4, 0.8], 0.55, 0.9, 0.3), pl_pogostemon: ROS('pogostemon', 0.24, [16, 24], [1.3, 0.3], 0.5, 0.4),
     pl_hygro_pinnatifida: ROS('hygro_pinnatifida', 0.32, [9, 14], [1.3, 0.5], 0.6, 0.6, 0.3), pl_water_sprite: ROS('water_wisteria', 0.39, [10, 15], [1.4, 0.7], 0.6, 0.9),
