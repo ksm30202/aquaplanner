@@ -114,7 +114,10 @@
     st_white: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.08, tint: [1.18, 1.18, 1.16] },
     bio_rock_pile: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.6, tint: [0.95, 0.95, 0.95] },
     bio_cobble: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.35, tint: [0.9, 0.88, 0.86] },
-    dw_root: { m: 'img/models/ph_single_root.glb', sat: 0.85, tint: [0.78, 0.62, 0.5] }
+    dw_root: { m: 'img/models/ph_single_root.glb', sat: 0.85, tint: [0.78, 0.62, 0.5], wood: true },
+    dw_log: { m: 'img/models/ph_dead_tree_trunk_02.glb', sat: 0.8, tint: [0.92, 0.8, 0.68], wood: true },
+    dw_branch: { m: 'img/models/ph_dead_tree_trunk.glb', sat: 0.75, tint: [0.95, 0.82, 0.7], wood: true },
+    bio_twigs: { m: 'img/models/ph_dry_branches_medium_01.glb', sat: 0.6, tint: [0.75, 0.62, 0.5], wood: true }
   };
   let gltfLoader = null;
   async function preloadModels(cap) {
@@ -482,17 +485,24 @@
       if (solid && mdl) {
         // a scanned stone/root: lay its longest side along the slot, fit it to the drawing's size, give each copy its own turn
         const md = MODELS3D[it.id], o = mdl.clone(true), b0 = new THREE.Box3().setFromObject(o), s0 = b0.getSize(new THREE.Vector3());
-        const piv = new THREE.Group(); piv.add(o);
+        const piv = new THREE.Group(), mid = new THREE.Group(); mid.add(o); piv.add(mid);
         // stand it the way that best matches the drawing's shape (a tall stone upright, a flat one lying), lying flat if it's close
         const want = Math.log(wCm / hCm); let bestR = 0, bestS = 1e9;
+        if (md.wood) bestS = -1;   // wood lies along its length (and may lean, below), never stood on end
         [[0, 0, 0], [0, 0, Math.PI / 2], [Math.PI / 2, 0, 0]].forEach((r, k) => {
           const ex = k === 1 ? [s0.y, s0.x] : k === 2 ? [Math.max(s0.x, s0.y), s0.z] : [Math.max(s0.x, s0.z), s0.y];
           const sc2 = Math.abs(Math.log(ex[0] / ex[1]) - want) + (k ? 0.35 : 0);
           if (sc2 < bestS) { bestS = sc2; bestR = k; }
         });
+        if (md.wood) bestR = [s0.y, s0.x, s0.z].indexOf(Math.min(s0.y, s0.x, s0.z));   // thinnest side up: the piece lies down
         if (bestR === 1) o.rotation.z = Math.PI / 2; else if (bestR === 2) o.rotation.x = Math.PI / 2;
         o.updateMatrixWorld(true); const s0r = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
-        if (s0r.z > s0r.x * 1.15) piv.rotation.y = Math.PI / 2;
+        if (s0r.z > s0r.x * 1.15) mid.rotation.y = Math.PI / 2;   // longest side along x
+        if (md.wood) {
+          // a long piece in a tall slot leans with one end on the floor, the way driftwood is usually set
+          const len = Math.max(s0r.x, s0r.z), thick = s0r.y;
+          if (len > thick * 2.5 && hCm > wCm * 0.35) { const tilt = clamp(Math.atan2(hCm - thick * (wCm / len), wCm) * 0.95, 0, 0.85); piv.rotation.z = (hash(it.uid + 't') < 0.5 ? 1 : -1) * tilt; }
+        }
         piv.rotation.y += (hash(it.uid + 'y') - 0.5) * 0.7 + (hash(it.uid + 'f') < 0.5 ? Math.PI : 0);
         piv.updateMatrixWorld(true);
         const b1 = new THREE.Box3().setFromObject(piv), s1 = b1.getSize(new THREE.Vector3());

@@ -1,6 +1,6 @@
 # 3D models (3D view, photo look)
 
-Scanned stones and a root from [Poly Haven](https://polyhaven.com/models), released under **CC0** (public domain).
+Scanned stones, roots, logs and twigs from [Poly Haven](https://polyhaven.com/models), released under **CC0** (public domain).
 Slimmed for phones here: fewer triangles, quantized, base colour texture 512px WebP, normal map 256px, other maps removed.
 
 | file | Poly Haven asset | used for |
@@ -11,5 +11,8 @@ Slimmed for phones here: fewer triangles, quantized, base colour texture 512px W
 | ph_namaqualand_boulder_05.glb | namaqualand_boulder_05 | st_mountain, st_white |
 | ph_rock_moss_set_01.glb | rock_moss_set_01 | bio_rock_pile, bio_cobble |
 | ph_single_root.glb | single_root | dw_root |
+| ph_dead_tree_trunk_02.glb | dead_tree_trunk_02 | dw_log |
+| ph_dead_tree_trunk.glb | dead_tree_trunk | dw_branch |
+| ph_dry_branches_medium_01.glb | dry_branches_medium_01 | bio_twigs |
 
 Loaded by `app/features/view3d.js` (`MODELS3D`) with the vendored three.js GLTFLoader (`app/vendor/GLTFLoader.min.js`, MIT).
