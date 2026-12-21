@@ -169,11 +169,27 @@
       return Math.max(0.3, (1 - floorNy + t) * H) + rise;
     };
     {
-      const sub = SJ.getSubstrate();
-      const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
-      g.fillStyle = sub.color || '#7a6a55'; g.fillRect(0, 0, 512, 256);
+      // the substrate: one seamless 8 cm tile of grains at their real size (sand ≈ 1 mm, soil balls ≈ 3 mm, gravel ≈ 5 mm),
+      // each grain shaded round with a lit top and a dark underside, repeated over the floor
+      const sub = SJ.getSubstrate(), sid = sub.id || '';
+      const TILE = 8, PX = 512, pxCm = PX / TILE;
+      const kind = /gravel/.test(sid) ? [0.32, 0.62, 520, 0.9] : /soil|akadama/.test(sid) ? [0.16, 0.26, 2600, 1] : /coral/.test(sid) ? [0.08, 0.3, 3800, 0.75] : sid === 'bare' ? [0, 0, 0, 0] : [0.05, 0.12, 9000, 0.85];
+      const c = document.createElement('canvas'); c.width = c.height = PX; const g = c.getContext('2d');
+      const base = new THREE.Color(sub.color || '#7a6a55'), hi = new THREE.Color(sub.grain || '#9a8a75');
+      g.fillStyle = '#' + base.clone().multiplyScalar(0.72).getHexString(); g.fillRect(0, 0, PX, PX);
       const rnd = SJ.seededRandom ? SJ.seededRandom(7) : Math.random;
-      for (let i = 0; i < 2600; i++) { g.fillStyle = i % 3 ? (sub.grain || 'rgba(0,0,0,0.25)') : 'rgba(255,255,255,0.16)'; const r = 0.6 + rnd() * 1.8; g.fillRect(rnd() * 512, rnd() * 256, r, r * 0.8); }
+      const gravelHues = ['#8d7b68', '#b9a58c', '#6e6a66', '#a38f7a', '#d3c4ad', '#5f5248'];
+      for (let n = 0; n < kind[2]; n++) {
+        const r = (kind[0] + rnd() * (kind[1] - kind[0])) * pxCm, x = rnd() * PX, y = rnd() * PX, a = rnd() * Math.PI;
+        const col = /gravel/.test(sid) ? new THREE.Color(gravelHues[(rnd() * gravelHues.length) | 0]) : base.clone().lerp(hi, rnd() * kind[3]);
+        const lit = '#' + col.clone().lerp(new THREE.Color(1, 1, 1), 0.25).getHexString(), mid = '#' + col.getHexString(), dark = '#' + col.clone().multiplyScalar(0.45).getHexString();
+        for (const ox of [-PX, 0, PX]) for (const oy of [-PX, 0, PX]) {   // wrap so the tile has no seam
+          const X0 = x + ox, Y0 = y + oy; if (X0 < -r * 2 || X0 > PX + r * 2 || Y0 < -r * 2 || Y0 > PX + r * 2) continue;
+          const gr = g.createRadialGradient(X0 - r * 0.35, Y0 - r * 0.35, r * 0.1, X0, Y0, r * 1.05);
+          gr.addColorStop(0, lit); gr.addColorStop(0.55, mid); gr.addColorStop(1, dark);
+          g.fillStyle = gr; g.beginPath(); g.ellipse(X0, Y0, r, r * (0.7 + 0.3 * rnd()), a, 0, Math.PI * 2); g.fill();
+        }
+      }
       const subIm = pics.get(realSubUrl());
       let floorTex = null;
       let frontTex = null;
@@ -188,12 +204,17 @@
         let fh = 0; for (let k = 0; k <= 8; k++) fh += floorAt((k / 8 - 0.5) * W, D / 2) / 9;
         frontTex = keep(floorTex.clone()); frontTex.repeat.set(W / tw, Math.max(1, fh / th)); frontTex.needsUpdate = true;
       }
+      if (!floorTex) {
+        floorTex = keep(texOf(c)); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(W / TILE, D / TILE);
+        let fh = 0; for (let k = 0; k <= 8; k++) fh += floorAt((k / 8 - 0.5) * W, D / 2) / 9;
+        frontTex = keep(floorTex.clone()); frontTex.repeat.set(W / TILE, Math.max(0.2, fh / TILE)); frontTex.needsUpdate = true;
+      }
       const geo = keep(new THREE.PlaneGeometry(W, D, 64, 20)); geo.rotateX(-Math.PI / 2);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) pos.setY(i, floorAt(pos.getX(i), pos.getZ(i)));
       geo.computeVertexNormals();
       // lit like the stones (so it can take their shadows), scaled to look as bright as before where the lamp reaches
-      const mat = keep(new THREE.MeshLambertMaterial({ map: floorTex || keep(texOf(c)), color: new THREE.Color().setScalar(1 / (AMB + SUN * sunUp)) }));
+      const mat = keep(new THREE.MeshLambertMaterial({ map: floorTex, color: new THREE.Color().setScalar(1 / (AMB + SUN * sunUp)) }));
       mat.onBeforeCompile = (sh) => {
         sh.uniforms.uTime = uTime; sh.uniforms.uCaus = { value: lit ? 0.2 * bright : 0.0 };
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -204,7 +225,7 @@
       // the substrate seen through the front glass: a solid band down to the bottom
       const fg = keep(new THREE.PlaneGeometry(W, 1, 64, 1)), fp = fg.attributes.position;
       for (let i = 0; i < fp.count; i++) { const x = fp.getX(i); fp.setY(i, fp.getY(i) > 0 ? floorAt(x, D / 2) : 0); }
-      const front = new THREE.Mesh(fg, keep(new THREE.MeshBasicMaterial({ map: frontTex || keep(texOf(c)), color: new THREE.Color().setScalar(0.4 + bright * 0.35) })));
+      const front = new THREE.Mesh(fg, keep(new THREE.MeshBasicMaterial({ map: frontTex, color: new THREE.Color().setScalar(0.4 + bright * 0.35) })));
       front.position.z = D / 2 - 0.02; root.add(front);
     }
     // glass, rim, stand and the light above
@@ -493,7 +514,7 @@
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
-    const close = () => { if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open'); document.removeEventListener('keydown', onKey); };
+    const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open'); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     ov.querySelector('.v3-close').addEventListener('click', close);
     document.addEventListener('keydown', onKey);
@@ -505,7 +526,7 @@
       const pics = await preloadReal();
       if (!live) return;
       const v = build(ov.querySelector('.v3-stage'), pics);
-      live = v; SJ._view3d = v;
+      live = v; SJ._view3d = v; SJ._view3dOn = true;
       ov.querySelector('.v3-load').remove();
       setTimeout(() => ov.querySelector('.v3-hint')?.classList.add('fade'), 3500);
       window.sjTrack?.('view_3d', {});

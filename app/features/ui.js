@@ -3675,6 +3675,13 @@
 
     // schedule first so a single bad frame can never stop the animation
     requestAnimationFrame(mainLoop);
+    // 3D view open: the fish keep swimming (whether or not the 2D tank is in view), but the 2D picture is not drawn under it
+    if (SJ._view3dOn) {
+      const edt = FC.last ? Math.min(3, (now - FC.last) / 16.67) : dt;
+      FC.last = now; SJ.FRAME_DT = edt;
+      try { updateEntities(edt); } catch (_) {}
+      return;
+    }
     if (!FC.seen || state.tankCollapsed) { FC.off++; return; }   // folded: the canvas shrinks to nothing, which still counts as 'in view'   // nothing to see: the simulation above still runs, the drawing waits
     if (FC.cap && !FC.held && FC.last && now - FC.last < 28) return;
     const edt = FC.last ? Math.min(3, (now - FC.last) / 16.67) : dt;
