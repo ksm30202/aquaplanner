@@ -1032,8 +1032,11 @@
         grp.position.x = nx; grp.position.z = nz; }
       // a rooted plant stands on the substrate where it is, neither buried nor hovering: the 3D floor rises toward the back
       // and differs from the drawing's, so its own height there decides (plants tied onto wood or stone keep their perch)
-      if (!solid && !it.top && !it.float && it.zone !== 'fl') { const fy = floorAt(grp.position.x + cx, grp.position.z) - (l3Im ? 0.1 : rpIms.length ? hCm * 0.05 : hCm * 0.06);
-        if (!it.tied || grp.position.y + bottom < fy) grp.position.y = fy - bottom; }
+      // built plants are measured from their lowest point; a drawn or photographed card from its planting line (the pivot),
+      // because the picture carries its roots below that line and they belong under the substrate
+      if (!solid && !it.top && !it.float && it.zone !== 'fl') { const built = !!(l3Im || rpIms.length), ref = built ? bottom : 0;
+        const fy = floorAt(grp.position.x + cx, grp.position.z) - (l3Im ? 0.1 : built ? hCm * 0.05 : 0.15);
+        if (!it.tied || grp.position.y + ref < fy) grp.position.y = fy - ref; }
       // the dark patch on the floor under it, and what dragging it needs to know
       const grounded = !it.top && !it.float && it.zone !== 'fl';
       const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
