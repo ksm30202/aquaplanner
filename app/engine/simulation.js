@@ -286,9 +286,10 @@
     const fertMult = state.liquidFert ? 1.35 : 1.0;
     const co2Mult = state.co2Mode === 'pressurized' ? 1.4 : (state.co2Mode === 'diy' ? 1.2 : 1.0);
     const lightObj = getLight();
-    const lightTier = SJ.lightLevelFor ? SJ.lightLevelFor(lightObj, state.lightBrightness) : (lightObj.id === 'off' ? 0 : 1.5);
-    const lightMult = lit ? (state.lightBrightness / 80) * Math.max(0.5, lightTier / 2) : 0.15;
     const netL = Math.max(10, state.computed.netL);
+    const effWpl = lightObj.id === 'off' ? 0 : ((lightObj.watts || 0) * ((state.lightBrightness ?? 80) / 100)) / netL;
+    const lightTier = SJ.lightLevelFor ? SJ.lightLevelFor(lightObj, state.lightBrightness) : (lightObj.id === 'off' ? 0 : 1.5);
+    const lightMult = lit ? Math.max(0.4, Math.min(1.65, 0.35 + (effWpl / 0.55) * 0.85)) : 0.15;
     const volScale = Math.min(2.5, Math.max(0.1, 55 / netL));
     const plantUptake = plantCount * 0.15 * sub.plantBoost * fertMult * co2Mult * lightMult * volScale * step;
 
@@ -296,7 +297,7 @@
 
     // algae: light × nutrients (nitrate, fertiliser, fish waste, leftover food), held back by healthy plants,
     // grazed by the clean-up crew in proportion to how much algae there is and how crowded the tank is
-    const lightAlgae = lit ? (state.lightBrightness / 70) * Math.max(0.45, lightTier / 2) : 0.04;
+    const lightAlgae = lit ? Math.max(0.35, Math.min(1.85, 0.3 + (effWpl / 0.50) * 0.95)) : 0.04;
     const nutrient = 0.35 + state.nitrate / 15 + (state.liquidFert ? 0.5 : 0) + (bioLoadVal / netL) * 3 + leftoverCount * 0.15;
     const unbalanced = lit && state.co2Mode === 'none' && lightTier >= 2.5 ? 1.25 : 1;   // strong light without CO₂
     const plantComp = lit ? Math.min(0.55, plantCount * 0.025 * co2Mult * sub.plantBoost * volScale) : 0;
@@ -475,10 +476,12 @@
       let m = 0, f = 0;
       for (let i = 0; i < count; i++) { const x = state.fishSex[`${sid}_${i}`]; if (x === 'm') m++; else if (x === 'f') f++; }
       const maleOnly = sid === 'tr_betta' || sid === 'tr_betta_plakat';
+      const spSex = SPECIES.find(x => x.id === sid);
+      const preferHarem = count >= 3 && spSex && ['guppy', 'platy', 'swordtail', 'cichlid'].includes(spSex.shape);
       for (let i = 0; i < count; i++) {
         const k = `${sid}_${i}`;
         if (state.fishSex[k]) continue;
-        const x = maleOnly ? 'm' : (m < f ? 'm' : (f < m ? 'f' : (i % 2 ? 'f' : 'm')));   // keep each species close to 1:1, showcasing colorful male when count=1
+        const x = maleOnly ? 'm' : (m < f ? 'm' : (f < m ? 'f' : (preferHarem && m >= 1 ? 'f' : (i % 2 ? 'f' : 'm'))));   // showcase colorful male at count=1, 1:2 harem at count=3 for livebearers/cichlids
         state.fishSex[k] = x; if (x === 'm') m++; else f++;
       }
     });
@@ -617,8 +620,9 @@
         : L('물살이 세서 차분하게 산란·포란하기 어려워요', 'the current is too strong to spawn calmly', '水流が強く落ち着いて産卵・抱卵できません'));
     }
     if (rule.cave && !(state.hardscapeItems || []).some(it => CAVE_IDS.has(it.id))) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
-    if (n >= rule.cap) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
-    if ((env.stockingPct || 0) >= 130) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));
+    const capScaled = Math.max(6, Math.round(rule.cap * Math.min(2.0, Math.max(0.45, (env.netL || state.computed?.netL || 55) / 55))));
+    if (n >= Math.min(rule.cap, capScaled)) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
+    if ((env.stockingPct || 0) >= 130 || (env.stockingPctAdult || state.computed?.stockingPctAdult || 0) >= 115) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));
     if (Object.keys(state.fishSick || {}).some(k => k.startsWith(sp.id + '_') && /^\d+$/.test(k.slice(sp.id.length + 1)))) out.push(L('병든 개체가 있어요', 'some are sick', '病気の個体がいます'));
     return out;
   }

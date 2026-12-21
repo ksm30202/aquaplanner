@@ -3391,3 +3391,143 @@ test('42-item user audit fixes across engine, UI/canvas, care, tools, tameo, gui
 
   assert.deepEqual(errors, [], `Unexpected errors in r331 test: ${JSON.stringify(errors)}`);
 });
+
+test('40-item user audit fixes across engine, UI/canvas, slots, share, care, tools, tameo & guide (r332)', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. P1-7: planSpeciesFix joint (tank, filter) & (filter, wavePump='none') escape local minima
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'cube20';
+  SJ.state.selectedFilterIds = [];
+  SJ.calculateEcosystem();
+  const discus = SJ.SPECIES.find(s => s.id === 'tr_discus');
+  const dPlan = SJ.planSpeciesFix(discus, true);
+  const dTank = SJ.TANK_PRESETS.find(t => t.id === dPlan.cur.tankPresetId);
+  assert.ok(dTank && dTank.w >= 90, `planSpeciesFix for discus from cube20 must upgrade tank to >=90cm (got ${dTank?.id} ${dTank?.w}cm)`);
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.wavePumpId = 'koralia_nano_425';
+  SJ.calculateEcosystem();
+  const crs = SJ.SPECIES.find(s => s.id === 'sh_crs');
+  const crsPlan = SJ.planSpeciesFix(crs, true);
+  assert.equal(crsPlan.cur.wavePumpId, 'none', 'planSpeciesFix for CRS must disable wave pump in high-flow tank');
+  assert.ok(!crsPlan.leftover.some(r => /수류|flow/i.test(r.text)), `CRS flow warning must be cleared (leftover: ${JSON.stringify(crsPlan.leftover)})`);
+
+  // 2. P1-8: autoFixAllGearGaps — no orphan double-chiller, no redundant filter stacking, tropical heater steps down
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.roomTemp = 29;
+  SJ.state.stockCounts = { ax_leucistic: 1 };
+  SJ.calculateEcosystem();
+  SJ.autoFixAllGearGaps();
+  if (SJ.HEATERS.find(h => h.id === SJ.state.heaterId)?.cooling) {
+    assert.equal(SJ.state.coolerId, 'none', 'Setting a cooling heater (chiller_18) must clear state.coolerId');
+  }
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank90';
+  SJ.state.selectedFilterIds = [];
+  SJ.state.heaterId = 'heater_28';
+  SJ.state.stockCounts = { tr_cardinal: 20, tr_cory_sterbai: 8, tr_discus: 3 };
+  SJ.calculateEcosystem();
+  SJ.autoFixAllGearGaps();
+  assert.equal(SJ.state.selectedFilterIds.length, 1, `autoFixAllGearGaps must not stack redundant filters on tank90 (got ${JSON.stringify(SJ.state.selectedFilterIds)})`);
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['qq_bc600'];
+  SJ.state.heaterId = 'heater_28';
+  SJ.state.roomTemp = 29;
+  SJ.state.stockCounts = { tr_neon: 10 };
+  SJ.calculateEcosystem();
+  SJ.autoFixAllGearGaps();
+  assert.notEqual(SJ.state.heaterId, 'none', 'Summer cooler fix for tropical fish must step down heater rather than deleting it');
+
+  // 3. P1-9: Herbivore plecos/SAE must NOT trigger shrimp predation warnings
+  SJ.applySetupPreset('intermediate', true);
+  SJ.state.stockCounts.tr_ancistrus = 1;
+  SJ.calculateEcosystem();
+  const plecoShWarn = SJ.state.computed.diagnostics.filter(d => /새우 포식|Shrimp predation/i.test(d.text));
+  assert.equal(plecoShWarn.length, 0, `Herbivore tr_ancistrus must not trigger shrimp predation warning: ${JSON.stringify(plecoShWarn)}`);
+
+  // 4. P1-10: Low 25cm tank turtle auto-fix picks topper instead of floating dock
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank45s';
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.stockCounts = { tt_common_musk: 1 };
+  SJ.calculateEcosystem();
+  SJ.autoFixAllGearGaps();
+  assert.ok(SJ.state.hardscapeItems.some(it => it.id === 'tt_topper'), 'Low 25cm tank with musk turtle must pick above-tank topper');
+
+  // 5. P1-11 & P1-12: Resident single Betta compat (forAdd: false) + Adult stocking warn (forAdd: true)
+  SJ.applySetupPreset('beginner_betta', true);
+  SJ.calculateEcosystem();
+  const bettaSp = SJ.SPECIES.find(s => s.id === 'tr_betta');
+  const resCompat = SJ.checkSpeciesCompat(bettaSp, { forAdd: false });
+  assert.equal(resCompat.level, 'ok', `Existing single Betta with forAdd:false must be ok (got ${JSON.stringify(resCompat)})`);
+  const addCompat = SJ.checkSpeciesCompat(bettaSp, { forAdd: true });
+  assert.equal(addCompat.level, 'bad', 'Adding a second male Betta must still be bad');
+
+  SJ.applySetupPreset('beginner', true);
+  SJ.calculateEcosystem();
+  const bigFish = SJ.SPECIES.find(s => s.id === 'tr_ancistrus');
+  const adultCompat = SJ.checkSpeciesCompat(bigFish, { forAdd: true });
+  assert.ok(adultCompat.reasons.some(r => /성체|Adult stocking|成体/.test(r.text)), `Adding fish pushing adult stocking >100% must warn (got ${JSON.stringify(adultCompat.reasons)})`);
+
+  // 6. P1-4 & P1-5: Slots power/weight alignment + Share payload preserves fishSex & manual light
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.heaterId = 'none';
+  SJ.state.coolerId = 'chiller_comp';
+  SJ.state.roomTemp = 26;
+  SJ.state.stockCounts = { ax_leucistic: 1 };
+  SJ.calculateEcosystem();
+  const liveKwh = SJ.state.computed.monthlyKwh;
+  const slotPw = SJ.estimatePowerForSetup(SJ.setupData());
+  assert.ok(Math.abs(liveKwh - slotPw.kwh) <= 1.5, `Slots chiller kWh (${slotPw.kwh}) must match live heatCalc (${liveKwh}) on coldwater tank`);
+
+  SJ.applySetupPreset('beginner', true);
+  SJ.state.fishSex = { tr_neon_0: 'm', tr_neon_1: 'f' };
+  SJ.state.nightMode = true;
+  SJ.state.lightChosen = true;
+  const sharePl = SJ.buildSharePayload();
+  assert.equal(sharePl.fishSex?.tr_neon_0, 'm', 'Share payload must preserve fishSex male');
+  assert.equal(sharePl.fishSex?.tr_neon_1, 'f', 'Share payload must preserve fishSex female');
+  assert.equal(sharePl.nightMode, true, 'Share payload must preserve nightMode');
+  SJ.applySharePayload(sharePl);
+  assert.equal(SJ.state.fishSex.tr_neon_0, 'm', 'applySharePayload must restore fishSex');
+  assert.equal(SJ.state.nightMode, true, 'applySharePayload must restore nightMode');
+
+  // 7. P1-13, P1-15, P2-11, P2-14, P2-16: units.js inch ", harem sex ratio, ICS SEQUENCE, sw.js favicon-32
+  const unitsSrc = fs.readFileSync(path.join(ROOT, 'units.js'), 'utf8');
+  assert.ok(unitsSrc.includes('["″]'), 'units.js must recognize inch quotes to avoid double conversion');
+  const cssSrc = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.ok(cssSrc.includes('body.tank-full .modal-backdrop { z-index: 420; }'), 'styles.css must lift modal-backdrop above fullscreen canvas');
+  const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(swSrc.includes('/img/favicon-32.png'), 'sw.js must precache favicon-32.png');
+
+  SJ.setEmptyTank();
+  SJ.state.stockCounts = { tr_apisto_agassizii: 3 };
+  SJ.syncEntitiesWithStock();
+  const apSex = SJ.sexCounts('tr_apisto_agassizii');
+  assert.equal(apSex.m, 1, `3-fish harem species must spawn 1 male (got ♂${apSex.m} ♀${apSex.f})`);
+  assert.equal(apSex.f, 2, `3-fish harem species must spawn 2 females (got ♂${apSex.m} ♀${apSex.f})`);
+
+  const ics = SJ.buildCareIcs();
+  assert.ok(ics.includes('SEQUENCE:'), 'Care ICS export must include RFC 5545 SEQUENCE for re-import updates');
+
+  // 8. P1-2: showToast automatic _tankEpoch guard blocks stale Undo after tank switch
+  SJ.setEmptyTank();
+  let undone = false;
+  SJ.showToast('test undo', '', { label: 'Undo', fn: () => { undone = true; } });
+  SJ.state._tankEpoch = (SJ.state._tankEpoch || 0) + 1;
+  const toastBtn = doc.getElementById('toast')?.children?.find?.(c => c.className === 'toast-action');
+  if (toastBtn) toastBtn.click();
+  assert.equal(undone, false, 'Stale toast Undo must be blocked after state._tankEpoch changes');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r332 test: ${JSON.stringify(errors)}`);
+});

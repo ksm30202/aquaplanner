@@ -814,6 +814,9 @@ body.compact .view-tools .canvas-hint > .light-btn { flex: 0 0 auto !important; 
 body.tank-full { overflow: hidden; }
 body.tank-full .top-pinned-shell, body.tank-full .pinned-tank-band { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transform: none !important; filter: none !important; }
 body.tank-full .canvas-shell { position: fixed !important; inset: 0; z-index: 400; border-radius: 0; border: 0; background: #02060f; }
+body.tank-full .report-sheet, body.tank-full .pa-sheet { z-index: 415; }
+body.tank-full .modal-backdrop { z-index: 420; }
+body.tank-full .modal-backdrop.on-top { z-index: 430; }
 body.tank-full #aquariumCanvas { height: 100vh !important; height: 100dvh !important; }
 body.tank-full .canvas-detail-btn { display: none !important; }
 body.tank-full.tank-rot .canvas-shell { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: top left; transform: translateX(100vw) rotate(90deg); }
@@ -2853,6 +2856,14 @@ summary:focus-visible,
 .acclim-float-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 62; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(45, 212, 191, 0.7); background: rgba(11, 23, 42, 0.94); color: #99f6e4; font: inherit; font-weight: 700; font-size: 13px; line-height: 1.2; box-shadow: 0 6px 20px rgba(2, 6, 23, 0.5); cursor: pointer; font-variant-numeric: tabular-nums; backdrop-filter: blur(8px); white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
 html:has(.modal-backdrop.open) .acclim-float-pill, html:has(#replaceConfirm) .acclim-float-pill { display: none; }
 body.tank-full .acclim-float-pill { z-index: 410; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+body.sel-docked:not(.tank-full) .acclim-float-pill { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+@media (pointer: coarse), (max-width: 720px) {
+  .start-close { min-width: 34px; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+  .search-clear { width: 32px; height: 32px; }
+  .fav-btn { min-width: 32px; min-height: 32px; padding: 4px 6px; display: inline-flex; align-items: center; justify-content: center; margin: -4px 2px -4px -4px; }
+  .photo-bar .sel-btn { min-height: 32px; padding: 4px 8px; }
+  .pa-cnt { min-width: 32px; min-height: 32px; }
+}
 .acclim-float-pill:hover { border-color: #38bdf8; color: #ffffff; }
 .tm-draft-pill { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 999px; background: rgba(45, 212, 191, 0.25); color: #5eead4; font-size: 10.5px; font-weight: 800; }
 .fc-prot-alert { margin: 4px 0 2px; }

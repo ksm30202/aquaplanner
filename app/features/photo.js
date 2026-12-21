@@ -1020,6 +1020,7 @@
       fishPicked.forEach(f => { state.stockCounts[f.id] = (state.stockCounts[f.id] || 0) + f.count; });
     }
     state.selectedUid = null;
+    endMultiSelect();
     photo.proposal = null;
     photo.showProposal = false;
     photo.opacity = Math.min(photo.opacity, 0.35);   // keep the photo faintly visible for comparison

@@ -166,6 +166,7 @@
       lines.push(
         'BEGIN:VEVENT',
         `UID:sujoda-${uidScope}-${task.k}@sujoda.kr`,
+        `SEQUENCE:${Math.floor(Date.now() / 1000)}`,
         `DTSTAMP:${stamp}`,
         `DTSTART:${dtStart}`,
         `DTEND:${dtEnd}`,
@@ -243,7 +244,7 @@
     const ago = (n) => n === 0 ? L('오늘', 'today', '今日') : L(`${n}일 전`, `${n} d ago`, `${n}日前`);
     const ovTag = (item) => slots.length ? `[${esc(item.slotName)}] ` : '';
     const ovBadge = ov.late.length
-      ? `<span class="care-alert-pill late">🔴 ${ovTag(ov.late[0])}${ov.late[0].task.name()} D+${ov.late[0].days} ${L('지남', 'overdue', '超過')}${ov.late.length > 1 ? ` +${ov.late.length - 1}` : ''}</span>`
+      ? `<span class="care-alert-pill late">🔴 ${ovTag(ov.late[0])}${ov.late[0].task.name()} ${L(`D+${ov.late[0].days} 지남`, `${ov.late[0].days}d overdue`, `${ov.late[0].days}日超過`)}${ov.late.length > 1 ? ` +${ov.late.length - 1}` : ''}</span>`
       : ov.due.length
         ? `<span class="care-alert-pill due">🟡 ${ovTag(ov.due[0])}${L('오늘', 'Due today:', '本日予定:')} ${ov.due[0].task.name()}${ov.due.length > 1 ? ` +${ov.due.length - 1}` : ''}</span>`
         : '';
@@ -397,12 +398,29 @@
       const done = e.target.closest('[data-care-done]'), del = e.target.closest('[data-care-del]');
       if (done) {
         const k = done.dataset.careDone, slotSnap = _careSlotId, c = careLoad(slotSnap);
-        if (c.log.some(x => x.k === k && x.d === careToday())) { showToast(L('오늘은 이미 기록했어요', 'Already logged today', '今日はすでに記録済みです')); return; }
-        const entry = { d: careToday(), k };
+        const todayStr = careToday();
+        const existIdx = c.log.findIndex(x => x.k === k && x.d === todayStr);
+        if (existIdx >= 0) {
+          const ex = c.log[existIdx];
+          const isPlain = !ex.v && ex.ph === undefined && ex.no3 === undefined && ex.tds === undefined && ex.temp === undefined && ex.nh3 === undefined && ex.no2 === undefined;
+          showToast(L('오늘은 이미 기록했어요', 'Already logged today', '今日はすでに記録済みです'), '', isPlain ? {
+            label: L('오늘 완료 취소', 'Undo today', '今日の完了を取消'),
+            epoch: false,
+            fn: () => {
+              const cur = careLoad(slotSnap);
+              const idx = cur.log.findIndex(x => x.k === k && x.d === todayStr && !x.v && x.ph === undefined && x.no3 === undefined && x.tds === undefined && x.temp === undefined && x.nh3 === undefined && x.no2 === undefined);
+              if (idx >= 0) { cur.log.splice(idx, 1); careSave(cur, slotSnap); renderCare(); showToast(L('↩ 오늘 완료 기록을 취소했어요', '↩ Removed today\'s log', '↩ 今日の完了記録を取り消しました'), 'ok'); }
+            }
+          } : null);
+          el.querySelector(`.care-row[data-care-row="${existIdx}"]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
+        const entry = { d: todayStr, k };
         if (add(entry, slotSnap)) {
           window.sjTrack?.('care_log', { kind: k });
           showToast(L('✅ 기록했어요', '✅ Logged', '✅ 記録しました'), 'ok', {
             label: L('되돌리기', 'Undo', '元に戻す'),
+            epoch: false,
             fn: () => {
               const cur = careLoad(slotSnap);
               const idx = cur.log.findIndex(x => x.k === k && x.d === entry.d && !x.v && x.ph === undefined && x.no3 === undefined && x.tds === undefined && x.temp === undefined && x.nh3 === undefined && x.no2 === undefined);
@@ -431,6 +449,7 @@
         c.log.splice(idx, 1); careSave(c, slotSnap); renderCare(wasEditingThis ? { clearForm: true } : undefined);
         showToast(L('🗑️ 관리 기록을 삭제했어요', '🗑️ Care entry deleted', '🗑️ 記録を削除しました'), '', {
           label: L('되돌리기', 'Undo', '元に戻す'),
+          epoch: false,
           fn: () => {
             const cur = careLoad(slotSnap);
             cur.log.splice(Math.min(idx, cur.log.length), 0, removed);
@@ -445,9 +464,9 @@
       }
       else if (e.target.closest('[data-care-all]')) { el.dataset.all = e.target.closest('[data-care-all]').dataset.careAll; renderCare(); }
       else if (e.target.closest('[data-care-go-filter]')) {
-        if (typeof SJ.openShop === 'function') SJ.openShop('layout');
-        state.mainTab = 'gear'; state.gearSubTab = 'filter';
-        SJ.renderControlTab?.();
+        state.gearStep = 'filter';
+        if (typeof SJ.openShop === 'function') SJ.openShop('layout', 'gear');
+        else { state.mainTab = 'gear'; SJ.renderControlTab?.(); }
         document.getElementById('tabContent')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
       }
       else if (e.target.closest('[data-care-sug]')) {

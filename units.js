@@ -14,7 +14,7 @@
   var gal = function (l) { var v = num(l) / 3.785; return v >= 1000 ? big(v) : r(v); };
   var degF = function (c) { return String(Math.round(num(c) * 9 / 5 + 32)); };
   var stepF = function (c) { return r(num(c) * 1.8); };   // a difference in degrees, not a reading
-  var N = '(\\d+(?:\\.\\d+)?)', NC = '(\\d[\\d,]*(?:\\.\\d+)?)', DASH = '\\s*(?:[~–—-]|to)\\s*', END = '(?![A-Za-z0-9²³/×]|\\s*\\([^)]*(?:°F|\\bin\\b|\\bgal\\b|\\bGPH\\b|\\blb\\b))';
+  var N = '(\\d+(?:\\.\\d+)?)', NC = '(\\d[\\d,]*(?:\\.\\d+)?)', DASH = '\\s*(?:[~–—-]|to)\\s*', END = '(?![A-Za-z0-9²³/×]|\\s*\\([^)]*(?:°F|\\bin\\b|["″]|\\bgal\\b|\\bGPH\\b|\\blb\\b))';
   var RX = {
     dims: new RegExp(N + '\\s*[×x]\\s*' + N + '(?:\\s*[×x]\\s*' + N + ')?\\s*cm' + END, 'g'),
     tSlash: new RegExp(N + '(?:/' + N + ')+\\s*°C' + END, 'g'),

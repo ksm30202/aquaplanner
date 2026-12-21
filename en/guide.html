@@ -34,7 +34,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
   </script>
-  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r331" />
+  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r332" />
   <script defer src="../stats.js"></script>
   <script defer src="../units.js"></script>
 </head>
@@ -2143,12 +2143,13 @@
   var tools = document.getElementById('guideTools');
   function stick(){ var hdr=document.querySelector('header.site'); tools.style.top = (hdr && getComputedStyle(hdr).position==='sticky' ? hdr.getBoundingClientRect().height : 0) + 'px'; }
   stick(); window.addEventListener('resize', stick);
-  function list(){ var qs=q.replace(/\s+/g,''); return cards.filter(function(c){ var txt = c.dataset.stxt || c.textContent.toLowerCase(); return (cat==='all'||c.dataset.cat===cat) && (!q||c.dataset.q.indexOf(q)>=0||(qs&&c.dataset.q.replace(/\s+/g,'').indexOf(qs)>=0)||txt.indexOf(q)>=0) && (!window.__guideCond||window.__guideCond(c)); }); }
+  function list(){ var qs=q.replace(/\s+/g,''), toks=q?q.split(/\s+/).filter(Boolean):[]; return cards.filter(function(c){ var txt = c.dataset.stxt || c.textContent.toLowerCase(); var dq = (c.dataset.q||'').toLowerCase(); var dqs = dq.replace(/\s+/g,''); return (cat==='all'||c.dataset.cat===cat) && (!toks.length||(qs&&dqs.indexOf(qs)>=0)||toks.every(function(tk){ return dq.indexOf(tk)>=0||dqs.indexOf(tk)>=0||txt.indexOf(tk)>=0; })) && (!window.__guideCond||window.__guideCond(c)); }); }
   function needsScroll(){ var gl = document.getElementById('guideList'); return !!(gl && gl.getBoundingClientRect().top < tools.getBoundingClientRect().bottom); }
   window.__guideRefresh = function(){ page=1; render(needsScroll()); };
+  window.__guideGoHash = function(id){ var el=id?document.getElementById(id):null; if(!el||!el.classList.contains('g')) return false; cat='all'; q=''; var gi=document.getElementById('gSearch'); if(gi) gi.value=''; document.querySelectorAll('.gt').forEach(function(x){x.classList.toggle('on', x.dataset.cat==='all'); x.setAttribute('aria-pressed', x.dataset.cat==='all'?'true':'false');}); var L=list(); var idx=L.indexOf(el); if(idx<0) idx=cards.indexOf(el); page=Math.floor(Math.max(0,idx)/PER)+1; render(false, true); return true; };
   function render(scroll, keepHash){
     var L = list(), pages = Math.max(1, Math.ceil(L.length/PER)); if(page>pages) page=pages;
-    cards.forEach(function(c){ c.hidden = true; });
+    cards.forEach(function(c){ c.hidden = true; if(!keepHash && c.style.outline) c.style.outline = ''; });
     L.slice((page-1)*PER, page*PER).forEach(function(c){ c.hidden = false; });
     info.textContent = L.length ? OF.replace('{n}',L.length).replace('{a}',(page-1)*PER+1).replace('{b}',Math.min(page*PER,L.length)) : "No results";
     var h = '', from = Math.max(1, page-2), to = Math.min(pages, from+4); from = Math.max(1, to-4);
@@ -2177,7 +2178,7 @@
 </script>
 </main>
 <footer class="site"><b>Sujoda</b> — Aquarium Simulator · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="index.html">Simulator</a><a href="guide.html">Species & Plant Guide</a><a href="articles.html">Aquarium Guides</a><a href="about.html">About & Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></nav></footer>
-<script defer src="../app/data/guide-real-map.js?v=2026.12.02-r331"></script>
-<script defer src="../app/page.js?v=2026.12.02-r331"></script>
+<script defer src="../app/data/guide-real-map.js?v=2026.12.02-r332"></script>
+<script defer src="../app/page.js?v=2026.12.02-r332"></script>
 </body>
 </html>

@@ -579,12 +579,12 @@
   // each photo is cut into 5 stacked layers (body, tail, dorsal, ventral, pectoral) so the fins can move on their own;
   // u/v are 0..1 across the photo, the fin lines are where each fin joins the body
   const REAL_GUPPY = {
-    m: { url: 'img/sprite/tr_guppy_m_fins.webp', tail: 0.29, mid: 0.47, dorsal: [[0.31, 0.35], [0.57, 0.245]], ventral: [[0.44, 0.615], [0.72, 0.69]], pect: [0.77, 0.5] },
-    f: { url: 'img/sprite/tr_guppy_f_fins.webp', tail: 0.255, mid: 0.5, dorsal: [[0.33, 0.345], [0.57, 0.245]], ventral: [[0.42, 0.695], [0.685, 0.795]], pect: [0.775, 0.56] }
+    m: { url: 'img/sprite/tr_guppy_m_fins.webp', thumbUrl: 'img/sprite/fish/tr_guppy_real.webp', tail: 0.29, mid: 0.47, dorsal: [[0.31, 0.35], [0.57, 0.245]], ventral: [[0.44, 0.615], [0.72, 0.69]], pect: [0.77, 0.5] },
+    f: { url: 'img/sprite/tr_guppy_f_fins.webp', thumbUrl: 'img/sprite/fish/tr_guppy_real.webp', tail: 0.255, mid: 0.5, dorsal: [[0.33, 0.345], [0.57, 0.245]], ventral: [[0.42, 0.695], [0.685, 0.795]], pect: [0.775, 0.56] }
   };
   // experiment: the red guppies (and the mixed fancy guppies of the starter set-ups) share the Full Red photos for now
   // otocinclus: one photo for both sexes; a calm fish, so its fins move less (amp)
-  const REAL_OTO_CFG = { url: 'img/sprite/tr_otocinclus_fins.webp', scale: 0.96, tail: 0.19, mid: 0.6, dorsal: [[0.45, 0.37], [0.6, 0.29]], ventral: [[0.33, 0.8], [0.62, 0.86]], pect: [0.8, 0.75], dU: [0.42, 0.64], vU: [0.32, 0.64], amp: 0.7, pAmp: 0.35 };   // its pectoral lies along the belly: small beats only
+  const REAL_OTO_CFG = { url: 'img/sprite/tr_otocinclus_fins.webp', thumbUrl: 'img/sprite/fish/tr_otocinclus_real.webp', scale: 0.96, tail: 0.19, mid: 0.6, dorsal: [[0.45, 0.37], [0.6, 0.29]], ventral: [[0.33, 0.8], [0.62, 0.86]], pect: [0.8, 0.75], dU: [0.42, 0.64], vU: [0.32, 0.64], amp: 0.7, pAmp: 0.35 };   // its pectoral lies along the belly: small beats only
   // single-frame right-facing side-profile photoreal animal sprite helper (strictly dev-only ?real=1)
   const rf = (file, opts = {}) => { const cfg = { url: `img/sprite/fish/${file}`, single: true, ...opts }; return { m: cfg, f: cfg }; };
   const REAL_FISH_SCALE = {
@@ -916,7 +916,7 @@
     let url = '', rt = null;
     if (kind === 'plant' && REAL_PLANTS[id]) { url = REAL_PLANTS[id].urls[0]; rt = REAL_PLANTS[id].rootTrim || null; }
     else if (kind === 'hardscape' && REAL_HARD[id]) url = realHardUrl(id);
-    else if (kind === 'fish' && REAL_SPRITES[id]?.m?.single) url = REAL_SPRITES[id].m.url;
+    else if (kind === 'fish' && REAL_SPRITES[id]?.m) url = REAL_SPRITES[id].m.thumbUrl || (REAL_SPRITES[id].m.single ? REAL_SPRITES[id].m.url : '');
     if (!url) return false;
     const im = realImg(url);
     if (!im) return false;
@@ -1489,6 +1489,17 @@
   function drawFishIllustration(ctx, sp, w, h, phase = 0) {
     if (REAL_FX && !sp._forceVec) {
       const rim = realSprite(sp);
+      if (!phase && rim && !rim.cfg.single && rim.cfg.thumbUrl) {
+        const tim = realImg(rim.cfg.thumbUrl);
+        if (tim && tim.naturalWidth && tim.naturalHeight) {
+          const sc = Math.min((w * (rim.cfg.scale ?? 1.05)) / tim.naturalWidth, (h * 0.94) / tim.naturalHeight);
+          const dw = tim.naturalWidth * sc, dh = tim.naturalHeight * sc;
+          ctx.save(); ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(tim, -dw / 2, -dh / 2, dw, dh);
+          ctx.restore();
+          return;
+        }
+      }
       if (rim && rim.cfg.single && rim.im.naturalWidth && rim.im.naturalHeight) {
         const IW = rim.im.naturalWidth, IH = rim.im.naturalHeight;
         const sc = Math.min((w * (rim.cfg.scale ?? 1.08)) / IW, (h * 0.94) / IH);

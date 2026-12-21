@@ -132,10 +132,13 @@
     }
 
     const SOLITARY_IDS = new Set(['tr_betta', 'tr_betta_plakat', 'tr_redtail_shark', 'tr_flowerhorn', 'tr_oscar', 'tr_silver_arowana', 'kr_snakehead', 'kr_ssogari', 'tr_pea_puffer', 'tr_redeye_puffer', 'tr_amazon_puffer', 'tr_dwarf_gourami', 'kr_paradise_fish']);
+    const PLANT_EATERS_REC = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'kr_crucian', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
+    const hasSoftPlants = (state.plantItems || []).some(it => !SJ.ATTACHED_PLANTS?.has(it.id) && ((SJ.PLANTS || []).find(p => p.id === it.id)?.zone !== 'fl'));
     const isSolitary = (sp) => SOLITARY_IDS.has(sp.id) || sp.cat === 'turtle' || sp.cat === 'axolotl' || sp.shape === 'crayfish';
     for (const sp of SPECIES) {
       if ((state.stockCounts?.[sp.id] || 0) > 0) continue;
       if (sp.id === 'sh_kr_mussel') continue; // filter-feeding mussel starves in clean aquariums; never auto-recommend
+      if (hasSoftPlants && (PLANT_EATERS_REC.has(sp.id) || sp.shape === 'crayfish')) continue;
       if (isTurtleSp(sp) && !allowTurtle) continue;
       if (filter === 'beginner' && !BEGINNER_REC_IDS.has(sp.id)) continue;
       if (filter === 'shrimp_safe' && !isShrimpSafeSp(sp)) continue;
@@ -614,7 +617,8 @@
     const isEn = state.lang === 'en';
     const netL = Math.max(1, r1((state.computed || {}).netL || 40));
     const tankC = r1((state.computed || {}).temp || 25);
-    const curSig = `${netL}|${tankC}`;
+    const actSlotId = typeof SJ.slotsLoad === 'function' ? (SJ.slotsLoad().activeId || 'default') : 'default';
+    const curSig = `${actSlotId}|${netL}|${tankC}`;
     const dr = calcDraft && calcDraft.sig === curSig ? calcDraft : null;
     const toF = (c) => r1(c * 9 / 5 + 32);
     const toGal = (l) => Math.max(0.1, Math.round((l / 3.78541) * 10) / 10);
@@ -622,7 +626,6 @@
     const fmtT = (c, fb) => (c === '' || c == null ? fb : (isEn ? toF(c) : r1(c)));
     let lastTds = 260;
     try {
-      const actSlotId = typeof SJ.slotsLoad === 'function' ? (SJ.slotsLoad().activeId || 'default') : 'default';
       const cLog = typeof SJ.careLoad === 'function' ? (SJ.careLoad(actSlotId).log || []) : [];
       const hit = cLog.find(e => typeof e.tds === 'number' && Number.isFinite(e.tds));
       if (hit) lastTds = Math.round(hit.tds);
@@ -1086,7 +1089,8 @@
     else if (activeTab === 'weight') { delete body.dataset.calcSig; body.innerHTML = renderWeightTab(); }
     else if (activeTab === 'calc') {
       body.innerHTML = renderCalcTab();
-      body.dataset.calcSig = `${Math.max(1, r1((state.computed || {}).netL || 40))}|${r1((state.computed || {}).temp || 25)}`;
+      const actSlotId = typeof SJ.slotsLoad === 'function' ? (SJ.slotsLoad().activeId || 'default') : 'default';
+      body.dataset.calcSig = `${actSlotId}|${Math.max(1, r1((state.computed || {}).netL || 40))}|${r1((state.computed || {}).temp || 25)}`;
       updateCalcOutputs();
     }
     else if (activeTab === 'acclimate') { delete body.dataset.calcSig; body.innerHTML = renderAcclimTab(); }
@@ -1208,10 +1212,26 @@
       const careWcBtn = e.target.closest('[data-tool-care-wc]');
       if (careWcBtn) {
         const pct = Number(careWcBtn.dataset.toolCareWc) || 30;
-        const res = SJ.careQuickLog?.('wc', L(`응급 환수 ${pct}%`, `Emergency ${pct}% WC`, `緊急換水 ${pct}%`));
+        const noteStr = L(`응급 환수 ${pct}%`, `Emergency ${pct}% WC`, `緊急換水 ${pct}%`);
+        const slotSnap = typeof SJ.getCareSlot === 'function' ? SJ.getCareSlot() : 'default';
+        const res = SJ.careQuickLog?.('wc', noteStr);
         if (res) {
           const nm = (typeof res === 'object' && res.tankName) ? ` (${res.tankName})` : '';
-          showToast?.(L(`📒 실제 어항 관리 수첩${nm}에 오늘 환수(${pct}%)를 기록했어요`, `📒 Logged today's ${pct}% water change in Care Notebook${nm}`, `📒 今日の換水(${pct}%)をお世話ノート${nm}に記録しました`), 'ok');
+          showToast?.(L(`📒 실제 어항 관리 수첩${nm}에 오늘 환수(${pct}%)를 기록했어요`, `📒 Logged today's ${pct}% water change in Care Notebook${nm}`, `📒 今日の換水(${pct}%)をお世話ノート${nm}に記録しました`), 'ok', {
+            label: L('되돌리기', 'Undo', '元に戻す'),
+            epoch: false,
+            fn: () => {
+              if (typeof SJ.careLoad !== 'function' || typeof SJ.careSave !== 'function') return;
+              const cur = SJ.careLoad(slotSnap);
+              const idx = (cur.log || []).findIndex(x => x.k === 'wc' && x.v === noteStr);
+              if (idx >= 0) {
+                cur.log.splice(idx, 1);
+                SJ.careSave(cur, slotSnap);
+                SJ.renderCare?.();
+                showToast?.(L('↩ 응급 환수 기록을 취소했어요', '↩ Undid emergency WC log', '↩ 緊急換水記録を取り消しました'), 'ok');
+              }
+            }
+          });
         }
         return;
       }

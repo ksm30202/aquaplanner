@@ -31,7 +31,8 @@
     const padX = full ? (canvas._roomy ? Math.max(6, canvas.width * 0.006) : Math.max(8, canvas.width * 0.025)) : Math.max(20, canvas.width * 0.05) + (wiring ? 12 : 0);
     const topper = state.hardscapeItems.some(it => it.id === 'tt_topper');
     const ceilingLamp = ['track', 'hanging'].includes(getLight().style);
-    const padTop = (full ? (canvas._fsInner ? Math.max(6, canvas.height * 0.02) : Math.max(18, canvas.height * 0.045)) : Math.max(wiring ? 26 : 22, canvas.height * (wiring ? 0.07 : 0.09))) + (topper || ceilingLamp ? canvas.height * (topper ? 0.24 : 0.16) : 0);
+    const baskOn = !!(state.baskLampId && state.baskLampId !== 'none');
+    const padTop = (full ? (canvas._fsInner ? Math.max(6, canvas.height * 0.02) : Math.max(18, canvas.height * 0.045)) : Math.max(wiring ? 26 : 22, canvas.height * (wiring ? 0.07 : 0.09))) + (topper || ceilingLamp || baskOn ? canvas.height * (topper ? 0.24 : (ceilingLamp ? 0.16 : 0.12)) : 0);
     const padBot = full ? (canvas._fsInner ? Math.max(4, canvas.height * 0.01) : Math.max(18, canvas.height * 0.03)) : (wiring ? canvas.height * 0.36 : Math.max(18, canvas.height * 0.05)); // hint row now sits below the canvas
     const maxW = canvas.width - padX * 2;
     const maxH = canvas.height - padTop - padBot;
@@ -1611,11 +1612,12 @@
     return tank.x + tank.w * 0.9;
   }
   // heater stays fully under water: hangs just below the surface, tilts / lies down when the water is shallow
-  function heaterSpec() {
+  function heaterSpec(nx = 0.9) {
     const dims = getTankDims();
     const lenCm = Math.max(16, Math.min(32, dims.h * 0.42));
     const sub = getSubstrate();
-    const floorCm = dims.h * (1 - 0.92) * 0 + (sub.id === 'bare' ? 0 : state.substrateDepthCm);
+    const moundCm = (sub.id !== 'bare' && SJ.terrainOn?.() && SJ.terrainProfile) ? SJ.terrainProfile(state.substrateShape, Math.max(0, Math.min(1, nx))) * (state.substrateShapeCm || 0) : 0;
+    const floorCm = sub.id === 'bare' ? 0 : (state.substrateDepthCm + moundCm);
     const waterCm = dims.h * 0.92 * Math.max(0.4, Math.min(1, state.waterLevel ?? 1));
     const depthCm = waterCm - floorCm - 2.5;          // usable depth below the surface margin
     let ang = 0.12;
@@ -1624,9 +1626,9 @@
   }
   function heaterGeom(tank) {
     const dims = getTankDims();
-    const hs = heaterSpec();
-    const pxPerCm = tank.h / dims.h;
     const x = heaterXOf(tank);
+    const hs = heaterSpec((x - tank.x) / Math.max(1, tank.w));
+    const pxPerCm = tank.h / dims.h;
     // a tilted / lying heater leans toward the middle of the tank, whichever side it hangs on
     const ang = x < tank.x + tank.w / 2 ? -hs.ang : hs.ang;
     return { x, y: tank.y + tank.h * surfNy() + 2.5 * pxPerCm * 0.6, len: hs.lenCm * pxPerCm, ang, spec: hs };
@@ -1782,17 +1784,19 @@
         if (ny < waveY - 4) jet(outX + dir * 9, ny + 2, dir); else streaks(outX, ny, dir);
       } else if (f.type === 'sponge') {
         const sx = spongeXOf(tank, fid);
-        const sy = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 26, Math.max(waveY + 26, tank.y + tank.h * 0.72));
+        const floorBotSp = tank.y + tank.h * (state._floorNy ?? 0.9);
+        const sy = Math.min(floorBotSp - 24, Math.max(waveY + 14, tank.y + tank.h * 0.72));
+        const liftTop = Math.max(waveY + 4, sy - 24);
         if (REAL_FX) {
           suctionCup(sx, sy + 6, 4.8);
-          suctionCup(sx, sy - 14, 4.0);
+          suctionCup(sx, Math.max(waveY + 6, sy - 14), 4.0);
           // Translucent silicone airline
           ctx.save();
-          ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)'; ctx.lineWidth = 1.8; line(sx + 1, sy - 20, sx + 1, tank.y - 4);
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 0.6; line(sx + 0.4, sy - 20, sx + 0.4, tank.y - 4);
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)'; ctx.lineWidth = 1.8; line(sx + 1, liftTop + 2, sx + 1, tank.y - 4);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 0.6; line(sx + 0.4, liftTop + 2, sx + 0.4, tank.y - 4);
           ctx.restore();
           // Translucent acrylic lift tube + T-bar
-          glassTube(sx, sy - 24, sx, sy + 12, 4.6);
+          glassTube(sx, liftTop, sx, sy + 12, 4.6);
           matteBox(sx - 12, sy + 5, 24, 5, 2);
           // Two cylindrical porous charcoal-black foam sponges
           [-16, 4].forEach(dx => {
@@ -1814,15 +1818,15 @@
           ctx.fillRect(sx - 16, sy, 12, 24);
           ctx.fillRect(sx + 4, sy, 12, 24);
           ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(sx - 2.5, sy - 22, 5, 25);
+          ctx.fillRect(sx - 2.5, liftTop, 5, Math.max(8, sy + 3 - liftTop));
           ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
           ctx.lineWidth = 1.2;
-          line(sx, sy - 22, sx, tank.y - 4);
+          line(sx, liftTop, sx, tank.y - 4);
         }
         ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
-        const spRise = Math.max(0, (sy - 24) - (waveY + 4));
-        if (spRise > 3) for (let b = 0; b < 4; b++) {
-          const by = sy - 24 - ((t * 28 + b * 24) % spRise);
+        const spRise = Math.max(0, liftTop - (waveY + 2));
+        if (spRise > 2) for (let b = 0; b < 4; b++) {
+          const by = liftTop - ((t * 28 + b * 24) % spRise);
           if (SJ.NATURAL || REAL_FX) { nvBubble(ctx, sx + Math.sin(t + b) * 2.5, by, 2.0, 0.9); continue; }
           ctx.beginPath();
           ctx.arc(sx + Math.sin(t + b) * 2.5, by, 2, 0, Math.PI * 2);
@@ -1863,8 +1867,8 @@
         const ix = internalXOf(tank, fid);
         const ihKey = state.filterPositions['internal_h_' + fid] || state.filterPositions.internal_h;
         const floorBot = tank.y + tank.h * (state._floorNy ?? 0.9);
-        const ih = Math.min(50, Math.max(24, floorBot - (waveY + 6) - 4));
-        const iy = Math.max(waveY + 6, Math.min(floorBot - ih - 4, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[ihKey] || 0.14) + 0.02), waveY + 6)));   // an internal filter must sit under the water line
+        const ih = Math.min(50, Math.max(14, floorBot - (waveY + 6) - 4));
+        const iy = Math.max(waveY + 4, Math.min(floorBot - ih - 3, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[ihKey] || 0.14) + 0.02), waveY + 5)));   // an internal filter must sit under the water line without burying in substrate
         const dir = ix < tank.x + tank.w * 0.5 ? 1 : -1;
         if (REAL_FX) {
           ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)'; ctx.lineWidth = 1.4; line(ix + 7, iy, ix + 7, tank.y - 4);
@@ -2150,7 +2154,10 @@
     }
 
     if (!hideGear && state.co2Mode !== 'none') {
-      const cx = tank.x + tank.w - 18;
+      const busy = equipBusyXs(tank);
+      if (getHeater().watts > 0 && !getHeater().cooling) busy.push([heaterXOf(tank), 16]);
+      const co2Slots = [tank.x + tank.w - 18, tank.x + tank.w * 0.84, tank.x + tank.w * 0.76, tank.x + 18, tank.x + tank.w * 0.18];
+      const cx = co2Slots.find(x => busy.every(([bx, half]) => Math.abs(x - bx) >= half + 10)) ?? (tank.x + tank.w - 18);
       const cy = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 10, Math.max(waveY + 12, tank.y + tank.h * 0.75));
       if (REAL_FX) {
         // Borosilicate glass J-pipe + suction cup + flared diffuser bell + white ceramic disc + fine mist
@@ -2342,7 +2349,7 @@
     const x = tank.x + (spot ? spot.cx : 0.78) * tank.w;
     const r = Math.max(8, tank.w * 0.045);
     const roofY = spot && spot.roof != null ? tank.y + spot.roof * tank.h - r * 1.4 : tank.y - tank.h * 0.1;
-    const y = Math.max(r * 1.15, Math.min(roofY, tank.y + (spot ? spot.top * tank.h : 0) - r * 5.5));
+    const y = Math.max(r * 1.85, Math.min(roofY, tank.y + (spot ? spot.top * tank.h : 0) - r * 5.5));
     const on = !!(state.computed.isBaskLampOn || state.computed.isLightActuallyOn);
     if (on) {
       const tgtY = Math.max(y + tank.h * 0.3, spot ? tank.y + spot.top * tank.h : tank.y + tank.h * 0.2);   // beam never shorter than ~⅓ of the tank
@@ -2444,7 +2451,15 @@
     });
     const heater = getHeater();
     const hasRimFan = heater.cooling || (state.coolerId === 'fan_1' || state.coolerId === 'fan_cross');
-    const fanX = tank.x + tank.w * 0.62;
+    const rimBusy = [];
+    state.selectedFilterIds.forEach(fid => {
+      const flt = FILTERS.find(x => x.id === fid);
+      if (flt?.type === 'hob') rimBusy.push([hobXOf(tank, fid), 28]);
+      else if (flt?.type === 'overhead') rimBusy.push([tank.x + tank.w * 0.5, tank.w * 0.39]);
+    });
+    state.hardscapeItems.filter(it => it.id === 'tt_topper').forEach(it => rimBusy.push([tank.x + it.nx * tank.w, tank.w * 0.22]));
+    const fanSlots = [0.62, 0.38, 0.92, 0.08, 0.78, 0.22].map(f => tank.x + tank.w * f);
+    const fanX = fanSlots.find(x => rimBusy.every(([bx, half]) => Math.abs(x - bx) >= half + 16)) ?? (tank.x + tank.w * 0.62);
     if (!hideRim && hasRimFan) {
       if (REAL_FX) {
         const fg = ctx.createLinearGradient(fanX - 15, rimY - 24, fanX + 15, rimY - 24);
@@ -2703,25 +2718,30 @@
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(226, 232, 240, 0.92)';
     const stripTotalW = Math.round(devs.reduce((a, b) => a + b.watts, 0) * 10) / 10;
-    const stripLabel = `🔌 ${L('멀티탭', 'Power strip', '電源タップ')} ${sockets}${L('구', '', '口')} · ${stripTotalW}W`;
+    const canvasW = ctx.canvas ? ctx.canvas.width : (tank.x + tank.w + 40);
+    const truncW = (txt, maxW) => { let s = txt; while (s.length > 4 && ctx.measureText(s).width > maxW) s = s.slice(0, -2) + '…'; return s; };
+    const stripLabel = truncW(`🔌 ${L('멀티탭', 'Power strip', '電源タップ')} ${sockets}${L('구', '', '口')} · ${stripTotalW}W`, Math.max(80, canvasW - 24));
     const slw = ctx.measureText(stripLabel).width;
+    const stripBoxX = Math.max(8, Math.min(canvasW - slw - 16, stripX + stripW - slw - 6));
     ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
     ctx.beginPath();
-    ctx.roundRect(stripX + stripW - slw - 6, stripY - 16, slw + 8, 14, 4);
+    ctx.roundRect(stripBoxX, stripY - 16, slw + 8, 14, 4);
     ctx.fill();
     ctx.fillStyle = 'rgba(226, 232, 240, 0.95)';
-    ctx.fillText(stripLabel, stripX + stripW - 2, stripY - 5);
     ctx.textAlign = 'left';
-    const status = mode === 'neat'
+    ctx.fillText(stripLabel, stripBoxX + 4, stripY - 5);
+    const statusRaw = mode === 'neat'
       ? L('✅ 드립 루프 · 케이블 타이 · 벽면 고정', '✅ Drip loops · cable ties · wall-mounted', '✅ ドリップループ・結束・壁面固定')
       : L('⚠️ 드립 루프 없음 · 엉킴 · 바닥에 둔 멀티탭', '⚠️ No drip loops · tangled · strip on floor', '⚠️ ドリップループなし・絡まり・床置き');
+    const status = truncW(statusRaw, Math.max(90, canvasW - 26));
     const sw = ctx.measureText(status).width;
+    const statBoxX = Math.max(8, Math.min(canvasW - sw - 18, cabX));
     ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
     ctx.beginPath();
-    ctx.roundRect(cabX, cabY + cabH + 3, sw + 10, 15, 5);
+    ctx.roundRect(statBoxX, cabY + cabH + 3, sw + 10, 15, 5);
     ctx.fill();
     ctx.fillStyle = mode === 'neat' ? '#6ee7b7' : '#fca5a5';
-    ctx.fillText(status, cabX + 5, cabY + cabH + 14);
+    ctx.fillText(status, statBoxX + 5, cabY + cabH + 14);
     ctx.textAlign = 'start';
   }
 
@@ -2765,8 +2785,8 @@
       else add('ok', L(`생물 여과 여유 ${100 - c.stockingPct}%`, `${100 - c.stockingPct}% bio headroom`, `生物ろ過の余裕 ${100 - c.stockingPct}%`));
 
       if (c.dissolvedO2 < 5.5) add('warn', L(`용존산소 ${c.dissolvedO2}mg/L → 수면 흔들림·기포기 필요`, `DO ${c.dissolvedO2}mg/L → add surface agitation`, `溶存酸素 ${c.dissolvedO2}mg/L → 水面攪拌が必要`));
-      const hasShrimp = stock.some(o => o.sp.shape === 'shrimp');
-      if (hasShrimp && types.some(tp => tp !== 'sponge') && !types.includes('sponge')) {
+      const hasBreedingShrimp = stock.some(o => o.sp.shape === 'shrimp' && !['sh_amano', 'sh_pinocchio'].includes(o.sp.id));
+      if (hasBreedingShrimp && types.some(tp => tp !== 'sponge') && !types.includes('sponge')) {
         add('warn', L('새우가 있으면 입수구에 스펀지 필수 (치비 흡입 방지)', 'With shrimp, fit an intake sponge', 'エビがいるなら吸水口にスポンジ必須'));
       }
     }

@@ -54,7 +54,7 @@
     bar.setAttribute('role', 'note');
     bar.style.cssText = 'max-width:880px;margin:10px auto 0;padding:8px 12px;display:flex;align-items:center;gap:10px;border:1px solid rgba(125,211,252,.35);border-radius:12px;background:#0d1628;font-size:14px;box-sizing:border-box;width:calc(100% - 32px)';
     var go = document.createElement('a');
-    go.href = a.getAttribute('href');
+    go.href = a.getAttribute('href') + (location.hash || '');
     go.textContent = '\uD83C\uDF10 ' + msg + ' \u2192';
     go.style.cssText = 'flex:1;color:#7dd3fc;text-decoration:none;font-weight:700';
     go.addEventListener('click', function () { set(pref); });
@@ -68,6 +68,19 @@
     bar.appendChild(x);
     var h = document.querySelector('header.site');
     (h && h.parentNode ? h.parentNode.insertBefore(bar, h.nextSibling) : document.body.prepend(bar));
+  })();
+
+  // 2-B. Preserve query & hash when switching language via .lang-sel on any static page
+  (function () {
+    var selLangEl = document.querySelector('.lang-sel');
+    if (selLangEl && !selLangEl.dataset.hashBound) {
+      selLangEl.dataset.hashBound = '1';
+      selLangEl.onchange = function () {
+        var opt = selLangEl.options[selLangEl.selectedIndex];
+        try { if (opt && opt.dataset.l) localStorage.setItem('aq_lang', opt.dataset.l); } catch (e) {}
+        location.href = selLangEl.value + (location.search || '') + (location.hash || '');
+      };
+    }
   })();
 
   // 3. Dark / light theme toggle button + system preference sync
@@ -158,10 +171,13 @@
     var artInp = document.getElementById('artSearch'), artClr = document.getElementById('artSearchClear');
     function apply() {
       var shown = 0;
-      var isCho = q && /^[ㄱ-ㅎ\s]+$/.test(q);
-      var qn = q.replace(/\s+/g, '');
+      var toks = q ? q.split(/\s+/).filter(Boolean) : [];
       cards.forEach(function (c) {
-        var hit = !q || c.dataset.aq.indexOf(q) >= 0 || (isCho && (c.dataset.ac || '').replace(/\s+/g, '').indexOf(qn) >= 0);
+        var hay = c.dataset.aq || '';
+        var hayCho = (c.dataset.ac || '').replace(/\s+/g, '');
+        var hit = !toks.length || toks.every(function (tk) {
+          return hay.indexOf(tk) >= 0 || (/^[ㄱ-ㅎ]+$/.test(tk) && hayCho.indexOf(tk) >= 0);
+        });
         var ok = (cur === 'all' || c.dataset.acat === cur) && hit;
         c.hidden = !ok;
         if (ok) shown++;
@@ -384,21 +400,25 @@
     syncStick();
     window.addEventListener('resize', syncStick);
     // Single authoritative deep-link scroll after chip row injection & stick sync (avoids double-jump)
-    var initHash = location.hash ? location.hash.slice(1) : '';
-    if (initHash && initHash.indexOf('=') < 0) {
+    var focusHashCard = function () {
+      var initHash = location.hash ? location.hash.slice(1) : '';
+      if (!initHash || initHash.indexOf('=') >= 0) return;
       var targetCard = document.getElementById(initHash);
-      if (targetCard && targetCard.classList.contains('g')) {
-        window.__guideDeepLinked = true;
-        setTimeout(function () {
-          syncStick();
-          var hdr = document.querySelector('header.site');
-          var hh = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.getBoundingClientRect().height : 0;
-          var y = targetCard.getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - hh - 8;
-          scrollTo({ top: Math.max(0, y) });
-          targetCard.style.outline = '2px solid #22d3ee';
-        }, 40);
-      }
-    }
+      if (!targetCard || !targetCard.classList.contains('g')) return;
+      window.__guideDeepLinked = true;
+      if (typeof window.__guideGoHash === 'function') window.__guideGoHash(initHash);
+      setTimeout(function () {
+        syncStick();
+        listEl.querySelectorAll('.card.g').forEach(function (c) { if (c !== targetCard) c.style.outline = ''; });
+        var hdr = document.querySelector('header.site');
+        var hh = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.getBoundingClientRect().height : 0;
+        var y = targetCard.getBoundingClientRect().top + scrollY - tools.getBoundingClientRect().height - hh - 8;
+        scrollTo({ top: Math.max(0, y) });
+        targetCard.style.outline = '2px solid #22d3ee';
+      }, 40);
+    };
+    focusHashCard();
+    window.addEventListener('hashchange', focusHashCard);
     var syncPressed = function () {
       row.querySelectorAll('[data-gcond]').forEach(function (x) {
         var on = x.dataset.gcond === active;
@@ -419,8 +439,7 @@
           else if (!isPlantCond && (newCat === 'plant' || newCat === 'hardscape')) active = '';
         }
         syncPressed();
-        if (typeof window.__guideRefresh === 'function') window.__guideRefresh();
-      });
+      }, true);
     });
     row.addEventListener('click', function (e) {
       if (e.target.closest('[data-greset]')) {

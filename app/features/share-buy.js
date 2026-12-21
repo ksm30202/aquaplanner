@@ -18,6 +18,17 @@
     const o = { v: 1 };
     SHARE_KEYS.forEach(k => { if (state[k] !== undefined) o[k] = state[k]; });
     o.stockCounts = Object.fromEntries(Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0));
+    const fsx = {};
+    Object.entries(state.fishSex || {}).forEach(([k, v]) => {
+      if (v !== 'm' && v !== 'f') return;
+      const sid = k.slice(0, k.lastIndexOf('_'));
+      const idx = Number(k.slice(k.lastIndexOf('_') + 1));
+      if (o.stockCounts[sid] > 0 && idx >= 0 && idx < o.stockCounts[sid]) fsx[k] = v;
+    });
+    if (Object.keys(fsx).length) o.fishSex = fsx;
+    if (state.nightMode) o.nightMode = true;
+    if (state.lightForceOn) o.lightForceOn = true;
+    if (state.lightChosen) o.lightChosen = true;
     const pack = (it) => { const a = [it.id, it.size || 'M', r3(it.nx), r3(it.ny)]; if (it.rot || it.flip || it.fall) { a.push(it.rot || 0); if (it.flip || it.fall) a.push(it.flip ? 1 : 0); if (it.fall) a.push(1); } if (typeof it.z === 'number') { while (a.length < 7) a.push(0); a.push(Math.round(it.z * 1e4) / 1e4); } return a; };   // fall: a tied-on plant placed by hand on a lower limb
     o.h = state.hardscapeItems.map(pack);
     o.p = state.plantItems.map(pack);
@@ -127,6 +138,19 @@
     state.plantItems = (Array.isArray(o.p) ? o.p : []).filter(a => Array.isArray(a) && PLANTS.some(p => p.id === a[0])).map(unpack('pl'));
     state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
     state.stockCounts = Object.fromEntries(Object.entries(o.stockCounts || {}).filter(([id, n]) => Number(n) > 0 && SPECIES.some(s => s.id === id)).map(([id, n]) => [id, Math.min(200, Math.max(1, Math.round(Number(n))))]));
+    state.fishSex = {};
+    if (isPlainObj(o.fishSex)) {
+      Object.entries(o.fishSex).forEach(([k, v]) => {
+        if ((v === 'm' || v === 'f') && typeof k === 'string' && k.length <= 48) {
+          const sid = k.slice(0, k.lastIndexOf('_'));
+          const idx = Number(k.slice(k.lastIndexOf('_') + 1));
+          if (state.stockCounts[sid] > 0 && idx >= 0 && idx < state.stockCounts[sid]) state.fishSex[k] = v;
+        }
+      });
+    }
+    state.nightMode = !!o.nightMode;
+    state.lightForceOn = !!o.lightForceOn;
+    state.lightChosen = !!o.lightChosen;
     state.cycleMaturity = 100;   // a shared setup opens as a settled (cycled) tank
     state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; state.draggingUid = null;
     state.previewDays = 0; state.zoom = 1; state.panX = 0; state.panY = 0;
@@ -215,7 +239,7 @@
     const cardTitle = customTitle || (actSlot ? `${actSlot.name}` : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック'));
     const lit = (state.computed && state.computed.netL) || Math.round(d.w * d.d * d.h / 1000);   // the same water volume the tank's own label shows
     const dimsTxt = state.lang === 'en'
-      ? `${Math.round(d.w / 2.54)}×${Math.round(d.d / 2.54)}×${Math.round(d.h / 2.54)} in (${d.w}×${d.d}×${d.h}cm) · ${Math.round(lit / 3.78541)} gal`
+      ? `${Math.round(d.w / 2.54)}×${Math.round(d.d / 2.54)}×${Math.round(d.h / 2.54)} in (${d.w}×${d.d}×${d.h}cm) · ${Math.max(0.1, Number((lit / 3.78541).toFixed(lit < 20 ? 1 : 0)))} gal`
       : `${d.w}×${d.d}×${d.h}cm · ${fmtVol(lit)}`;
     x.font = F(state.lang === 'en' ? 24 : 30, 600);
     const dimsW = Math.min(tw * 0.56, x.measureText(dimsTxt).width);
@@ -730,6 +754,7 @@
         m.querySelector('[data-buy-chk], [data-list-act="close"]')?.focus?.();
         showToast(L('보유 체크를 모두 해제했어요', 'Cleared all checkmarks', 'チェックをすべて解除しました'), '', prevOwned.size ? {
           label: L('되돌리기', 'Undo', '元に戻す'),
+          epoch: false,
           fn: () => {
             buyOwnedSave(prevOwned, slotId);
             if (currentBuySlotId() === slotId) { _hideOwned = prevHide; renderListModalBody(); }

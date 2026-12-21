@@ -261,12 +261,12 @@
     if (bk) row.append(no, bk, yes); else row.append(no, yes);
     card.append(h, t, row); bd.appendChild(card); document.body.appendChild(bd); no.focus();
   }
-  function applySetupPreset(id, quiet) {
+  function applySetupPreset(id, quiet, opts = {}) {
     if (!quiet) window.sjTrack?.('preset_apply', { preset: String(id) });
     const p = SETUP_PRESETS.find(x => x.id === id);
     if (!p) return;
     SJ.detachActiveSlot?.();
-    historyCheckpoint();
+    if (!opts.skipPreCheckpoint) historyCheckpoint();
     state.baskLampId = 'none';
     state.coolerId = 'none';
     state.waterLevel = 1;
@@ -286,7 +286,7 @@
     state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
     state.stockCounts = { ...p.fish };
     state.fishAge = {}; state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
-    if (['starter_live', 'advanced_apisto', 'advanced_wildbetta', 'intermediate_guppy'].includes(p.id)) {
+    if (['starter_live', 'advanced_apisto', 'advanced_wildbetta', 'intermediate_guppy', 'n_bitterling'].includes(p.id)) {
       Object.entries(p.fish || {}).forEach(([sid, cnt]) => {
         const sp = (SJ.SPECIES || []).find(s => s.id === sid);
         const adultAge = sp && typeof SJ.fishMatureDays === 'function' ? Math.ceil(SJ.fishMatureDays(sp) * 0.75) : 90;
@@ -305,7 +305,7 @@
     if (typeof syncWiringAuto === 'function') syncWiringAuto();
     SJ.recalcAndRenderAll(true);
     SJ.renderSelectionBar();
-    historyCheckpoint();
+    if (!opts.skipPostCheckpoint) historyCheckpoint();
     state._presetSig = tankSig();
     document.getElementById('presetModal').classList.remove('open');
     if (quiet) return;   // the example tank of a first visit: shown without a word

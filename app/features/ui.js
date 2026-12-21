@@ -1661,6 +1661,7 @@
       const kp = document.getElementById('keysHintPop');
       if (kp && kp.parentNode) {
         const prev = kp._prevFocus;
+        if (kp._onDocClick) document.removeEventListener('click', kp._onDocClick, true);
         kp.remove();
         if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
         return;
@@ -1678,14 +1679,26 @@
       }
       const pa = document.getElementById('paSheet');
       if (pa && !pa.hidden && (photo.proposal || pa.innerHTML)) {
+        const prev = pa._prevFocus;
         if (photo.proposal) handlePhotoAction('pa-cancel');
         else pa.hidden = true;
+        if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
         return;
       }
       const rs = document.getElementById('reportSheet');
-      if (rs && !rs.hidden) { rs.hidden = true; return; }
+      if (rs && !rs.hidden) {
+        rs.hidden = true;
+        const prev = rs._prevFocus;
+        if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
+        return;
+      }
       const openCare = CARE_PANELS.map(id => document.getElementById(id)).find(el => el && !el.hidden);
-      if (openCare) { openCarePanel(null); return; }
+      if (openCare) {
+        const prev = openCare._prevFocus;
+        openCarePanel(null);
+        if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
+        return;
+      }
       const so = document.getElementById('startOverlay');
       if (so && !so.hidden) { startDismissed = true; updateStartOverlay(); return; }
       if (state._multi) { endMultiSelect(); renderSelectionBar(); return; }
@@ -1726,6 +1739,7 @@
       const old = document.getElementById('keysHintPop');
       if (old) {
         const prev = old._prevFocus;
+        if (old._onDocClick) document.removeEventListener('click', old._onDocClick, true);
         old.remove();
         if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
         return;
@@ -1752,11 +1766,20 @@
       pop.addEventListener('click', (ev) => {
         if (ev.target.closest('[data-keys-close]')) {
           const prev = pop._prevFocus;
+          if (pop._onDocClick) document.removeEventListener('click', pop._onDocClick, true);
           pop.remove();
           if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
         }
       });
       document.body.appendChild(pop);
+      const onDocClick = (ev) => {
+        if (!pop.isConnected) { document.removeEventListener('click', onDocClick, true); return; }
+        if (pop.contains(ev.target) || ev.target.closest?.('#btnKeysHint')) return;
+        document.removeEventListener('click', onDocClick, true);
+        pop.remove();
+      };
+      pop._onDocClick = onDocClick;
+      setTimeout(() => { if (pop.isConnected) document.addEventListener('click', onDocClick, true); }, 0);
       pop.querySelector('[data-keys-close]')?.focus?.({ preventScroll: true });
     }
     document.getElementById('btnKeysHint')?.addEventListener('click', toggleKeysHint);
@@ -2221,6 +2244,11 @@
       }
       const pick = e.target.closest('[data-hs-pick]');
       if (pick) {
+        if (state.tankCollapsed) {
+          state.tankCollapsed = false;
+          document.getElementById('pinnedTankBand')?.classList.remove('collapsed');
+          updateAllDisplays();
+        }
         const [kind, id] = pick.dataset.hsPick.split(':');
         if (kind === 'fish') { state.selectedUid = null; state.selectedFishKey = null; state.selectedFishId = state.selectedFishId === id ? null : id; }
         else {
@@ -2568,10 +2596,50 @@
       showToast(state.breeding ? L('🐣 번식을 켰어요. 리포트에서 종별 번식 조건을 볼 수 있어요', '🐣 Breeding on. See each species\' conditions in the report', '🐣 繁殖をオンにしました。種ごとの条件はレポートで確認できます') : L('🚫 번식을 껐어요', '🚫 Breeding off', '🚫 繁殖をオフにしました'), 'ok');
     });
     const reportSheet = document.getElementById('reportSheet');
-    document.getElementById('btnReport').addEventListener('click', () => { reportSheet.hidden = !reportSheet.hidden; });
+    document.getElementById('btnReport').addEventListener('click', () => {
+      const opening = reportSheet.hidden;
+      if (opening) reportSheet._prevFocus = document.activeElement;
+      reportSheet.hidden = !opening;
+    });
     reportSheet.addEventListener('click', (e) => {
-      if (e.target.closest('[data-report-close]')) reportSheet.hidden = true;
+      if (e.target.closest('[data-report-close]')) {
+        reportSheet.hidden = true;
+        const prev = reportSheet._prevFocus;
+        if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
+      }
       if (e.target.closest('[data-ev-more]')) { state._evShow = (state._evShow || 30) + 50; renderEvents(); }
+      const dAct = e.target.closest('[data-diag-act]')?.dataset.diagAct;
+      if (dAct === 'dose_nh3') { document.getElementById('btnDoseNH3')?.click(); return; }
+      if (dAct === 'autocare') {
+        state.autoCare = true;
+        calculateEcosystem(); updateAllDisplays();
+        showToast(L('🤖 자동 관리를 켰어요 (매일 암모니아 보충 및 관리)', '🤖 Auto-Care enabled', '🤖 自動管理をオンにしました'), 'ok');
+        return;
+      }
+      const dRoom = e.target.closest('[data-diag-room]')?.dataset.diagRoom;
+      if (dRoom) {
+        const prevR = state.roomTemp;
+        state.roomTemp = Number(dRoom);
+        recalcAndRenderAll(true);
+        showToast(L(`🌡️ 실내 온도를 ${state.roomTemp}°C로 시뮬레이션 중이에요`, `🌡️ Testing room temperature at ${fmtTemp(state.roomTemp)}`, `🌡️ 室温${state.roomTemp}°Cでテスト中`), 'ok', {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          fn: () => { state.roomTemp = prevR; recalcAndRenderAll(true); }
+        });
+        return;
+      }
+      const pbFix = e.target.closest('[data-pb-fix]')?.dataset.pbFix;
+      if (pbFix) {
+        const [fk, fv] = pbFix.split(':');
+        SJ.historyCheckpoint?.();
+        if (fk === 'dim') state.lightBrightness = Math.max(20, Math.min(100, Number(fv) || 60));
+        else if (fk === 'co2') state.co2Mode = fv || 'pressurized';
+        else if (fk === 'fert') state.liquidFert = fv === '1';
+        else if (fk === 'light') state.lightId = fv || 'wrgb_plant';
+        recalcAndRenderAll(true);
+        SJ.historyCheckpoint?.();
+        showToast(L('🌿 수초 밸런스 권장 조정을 적용했어요 · ↶ 로 되돌리기', '🌿 Applied Plant Balance fix · ↶ to undo', '🌿 水草バランス調整を適用しました · ↶で戻す'), 'ok');
+        return;
+      }
       const zb = e.target.closest('[data-fish-zone]');
       if (zb) {
         const z = zb.dataset.fishZone || '';
@@ -2680,7 +2748,8 @@
       state.treatUntil = state.simDay + 7;
       addEvent('treat');
       calculateEcosystem(); updateAllDisplays();
-      const steps = types.map(tp => ({ ich: L('백점병: 수온을 천천히 28–30°C로 올리고 약을 넣음', 'white spot: heat raised slowly to 28–30°C plus remedy', '白点病：水温をゆっくり28–30°Cに上げて投薬'), fin: L('지느러미 썩음병: 환수 후 항균제 약욕', 'fin rot: water change, then antibacterial bath', '尾ぐされ病：換水後に抗菌剤で薬浴'), fungus: L('솜털병: 격리 후 수생균 약욕', 'fungus: isolated and treated for fungus', '水カビ病：隔離して薬浴') }[tp]));
+      const hasColdFish = Object.entries(state.stockCounts || {}).some(([sid, n]) => n > 0 && (SPECIES.find(s => s.id === sid)?.temp?.[1] ?? 30) <= 24);
+      const steps = types.map(tp => ({ ich: hasColdFish ? L('백점병: 냉수종 포함 — 고온 가열 대신 서서히 적정 상한까지만 유지하고 백점병 약욕', 'white spot: cold-water species present — keep within safe max temp instead of overheating, plus remedy', '白点病：冷水種あり — 高温にせず適正上限内で白点病薬浴') : L('백점병: 수온을 천천히 28–30°C로 올리고 약을 넣음', 'white spot: heat raised slowly to 28–30°C plus remedy', '白点病：水温をゆっくり28–30°Cに上げて投薬'), fin: L('지느러미 썩음병: 환수 후 항균제 약욕', 'fin rot: water change, then antibacterial bath', '尾ぐされ病：換水後に抗菌剤で薬浴'), fungus: L('솜털병: 격리 후 수생균 약욕', 'fungus: isolated and treated for fungus', '水カビ病：隔離して薬浴') }[tp]));
       showToast(L(`💊 7일 동안 치료해요 · ${steps.join(' / ')}. 실제로는 약 설명서를 따르고, 새우·달팽이·수초가 있으면 격리 수조에서 하세요. (게임용 단순 모델이며 진단이 아니에요)`,
         `💊 Treating for 7 days · ${steps.join(' / ')}. In a real tank follow the label, and treat in a hospital tank if you keep shrimp, snails or plants. (A simple game model, not a diagnosis)`,
         `💊 7日間治療します · ${steps.join(' / ')}。実際は薬の説明書に従い、エビ・貝・水草がいる場合は隔離水槽で。（ゲーム用の簡易モデルで診断ではありません）`), 'ok', { label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { Object.assign(state, prev); calculateEcosystem(); updateAllDisplays(); } });
@@ -2861,6 +2930,13 @@
       if (!a) return;
       const k = a.dataset.fsAct;
       if (k === 'close') fsClose();
+      else if (k === 'edit') {
+        state._fsEdit = !state._fsEdit;
+        if (state._fsEdit) document.body.classList.remove('fs-quiet');
+        else { state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; }
+        renderFsHud(); renderSelectionBar();
+        showToast(state._fsEdit ? L('✏️ 전체화면 직접 편집 모드 — 돌·수초를 바로 드래그하거나 탭해 조절하세요', '✏️ Fullscreen direct edit ON — drag or tap items directly', '✏️ 全画面直接編集オン — 石・水草をそのままドラッグできます') : L('👁 감상 모드로 돌아왔어요', '👁 Back to Watch mode', '👁 鑑賞モードに戻しました'), 'ok');
+      }
       else if (k === 'report') document.getElementById('btnReport').click();
       else if (k === 'time' || k === 'light') { if (SJ.fsTab !== 'care') fsOpen('care'); openCarePanel(k === 'time' ? 'timeBar' : 'lightBar'); }
       else if (k === 'info') { state._fsInfo = !fsInfoOpen(); renderFsHud(); }
@@ -3093,11 +3169,16 @@
         const g = state._grpDrag, q = getCanvasXY(e), pt = getNormalizedPointFromEvent(e);
         g.moved = Math.max(g.moved, Math.hypot(q.x - g.x, q.y - g.y));
         if (g.moved < 4) return;
-        // one shift for all, stopped where the first member would leave the tank
+        // one shift for all, stopped where the first member would leave the tank; surface-locked items stay at water surface
+        const isSurfLock = (it) => !!(it && (FLOAT_IDS.has(it.id) || SJ.TOP_IDS?.has(it.id) || it.id === 'tt_cork' || PLANTS.find(p => p.id === it.id)?.zone === 'fl'));
         let dx = pt.nx - g.pt.nx, dy = pt.ny - g.pt.ny;
-        g.base.forEach(b => { dx = Math.max(Math.min(0.01, b.nx) - b.nx, Math.min(Math.max(0.99, b.nx) - b.nx, dx)); dy = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, dy)); });
         g.base.forEach(b => {
-          b.it.nx = b.nx + dx; b.it.ny = b.ny + dy;
+          dx = Math.max(Math.min(0.01, b.nx) - b.nx, Math.min(Math.max(0.99, b.nx) - b.nx, dx));
+          if (!isSurfLock(b.it)) dy = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, dy));
+        });
+        g.base.forEach(b => {
+          b.it.nx = b.nx + dx;
+          if (!isSurfLock(b.it)) b.it.ny = b.ny + dy;
           if (ATTACHED_PLANTS.has(b.it.id)) b.it.fall = true;
           FLOAT_DRIFT.delete(b.it.uid);
         });
@@ -3215,7 +3296,8 @@
       window.addEventListener('blur', stop);
       document.addEventListener('keydown', (e) => {
         const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-        if (!d || e.ctrlKey || e.metaKey || e.altKey || state.tankCollapsed || !state.selectedUid) return;
+        const fsWatchArrow = document.body.classList.contains('tank-full') && !state._fsEdit && !SJ.fsTab;
+        if (!d || e.ctrlKey || e.metaKey || e.altKey || fsWatchArrow || state.tankCollapsed || !state.selectedUid) return;
         const ae = document.activeElement;
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(ae?.tagName || '') || ae?.isContentEditable) return;
         if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden]), #keysHintPop:not([hidden])')) return;
@@ -3237,8 +3319,11 @@
       if (s0 && s0.it) { s0.it.nx = s0.nx; s0.it.ny = s0.ny; s0.it.rot = s0.rot; if (s0.fall === undefined) delete s0.it.fall; else s0.it.fall = s0.fall; }
       if (state._grpDrag) state._grpDrag.base.forEach(b => { b.it.nx = b.nx; b.it.ny = b.ny; });
       const sb0 = state._selBefore; state._selBefore = null;   // what the first finger picked is let go again (it was the start of a pinch, not a tap)
-      if (sb0 && (sb0.u !== state.selectedUid || sb0.f !== state.selectedFishId || sb0.g !== (state.groupUids || []).length)) {
-        state.selectedUid = sb0.u; state.selectedFishId = sb0.f; state.selectedFishKey = sb0.k; if (state.groupUids) state.groupUids.length = Math.min(state.groupUids.length, sb0.g);
+      const prevGrp = Array.isArray(sb0?.g) ? sb0.g : null;
+      const grpChanged = prevGrp && JSON.stringify(prevGrp) !== JSON.stringify(state.groupUids || []);
+      if (sb0 && (sb0.u !== state.selectedUid || sb0.f !== state.selectedFishId || grpChanged)) {
+        state.selectedUid = sb0.u; state.selectedFishId = sb0.f; state.selectedFishKey = sb0.k;
+        if (prevGrp) state.groupUids = [...prevGrp];
         renderSelectionBar(); renderHomeStock(true);
       }
       state.draggingUid = null; state.rotatingUid = null; state._rotPivot = null; state._grpDrag = null; state._tapCycle = null; state._fsPanDrag = null; state._zoomPanDrag = null;
@@ -3256,7 +3341,7 @@
     }, { passive: false, capture: true });
     document.addEventListener('touchend', (e) => { if (pinch && e.touches.length < 2) { pinch = null; updateAllDisplays(); SJ.placeSelDock?.(); } }, true);
     document.addEventListener('touchcancel', () => { if (pinch) { pinch = null; updateAllDisplays(); SJ.placeSelDock?.(); } }, true);
-    canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 1) state._selBefore = { u: state.selectedUid, f: state.selectedFishId, k: state.selectedFishKey, g: (state.groupUids || []).length }; }, { passive: true });
+    canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 1) state._selBefore = { u: state.selectedUid, f: state.selectedFishId, k: state.selectedFishKey, g: [...(state.groupUids || [])] }; }, { passive: true });
     canvas.addEventListener('touchstart', startDrag, { passive: false });
     canvas.addEventListener('touchstart', (e) => {   // where a one-finger drag or turn began, for a second finger to put it back
       const u = e.touches.length === 1 && (state.draggingUid || state.rotatingUid), it = u && findPlacedItem(u);
