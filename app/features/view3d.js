@@ -95,11 +95,20 @@
     }`;
 
   // photo-real look (the planner's developer preview, ?real=1): which pictures the 3D tank wants
-  const realFishUrl = (sp) => { const r = SJ.REAL_FX && SJ.REAL_SPRITES?.[sp.id]; const c = r && (r.m || r.f); return c ? (c.single ? c.url : c.thumbUrl || null) : null; };
-  const realSubUrl = () => (SJ.REAL_FX && SJ.REAL_SUB) ? (SJ.REAL_SUB[state.substrateId] || null) : null;
-  function preloadReal() {
-    if (!SJ.REAL_FX) return Promise.resolve(new Map());
+  // 3D look: 'real' (default) builds the tank from the planner's photo sprites wherever one exists; 'illust' keeps the drawings
+  const LOOK_KEY = 'aq_3d_look';
+  const getLook = () => { try { return localStorage.getItem(LOOK_KEY) === 'illust' ? 'illust' : 'real'; } catch (_) { return 'real'; } };
+  let REAL = false;   // set per build
+  const hardUrl = (id) => { const r = SJ.REAL_HARD?.[id]; return r ? (typeof r === 'string' ? r : r.url) : null; };
+  const realFishUrl = (sp) => { const r = REAL && SJ.REAL_SPRITES?.[sp.id]; const c = r && (r.m || r.f); return c ? (c.single ? c.url : c.thumbUrl || null) : null; };
+  const realSubUrl = () => (REAL && SJ.REAL_SUB) ? (SJ.REAL_SUB[state.substrateId] || null) : null;
+  function preloadReal(cap) {
+    if (!REAL) return Promise.resolve(new Map());
     const urls = new Set([realSubUrl(), SJ.REAL_BG]);
+    for (const it of cap.items) {
+      if (it.kind === 'plant') (SJ.REAL_PLANTS?.[it.id]?.urls || []).forEach(u => urls.add(u));
+      else urls.add(hardUrl(it.id));
+    }
     for (const e of state.entities || []) if (e.sp) urls.add(realFishUrl(e.sp));
     const out = new Map();
     return Promise.all([...urls].filter(Boolean).map(u => new Promise(res => {
@@ -108,10 +117,10 @@
     }))).then(() => out);
   }
 
-  function build(host, pics) {
+  function build(host, pics, cap) {
     pics = pics || new Map();
     const dims = SJ.getTankDims(), W = dims.w, D = dims.d, H = dims.h;
-    const cap = capture(), T = cap.tank || { x: 0, y: 0, w: 1, h: 1 };
+    cap = cap || capture(); const T = cap.tank || { x: 0, y: 0, w: 1, h: 1 };
     const cmPerPx = W / T.w, cmPerPxY = H / T.h;
     const X = (px) => ((px - T.x) / T.w - 0.5) * W, Y = (py) => (T.y + T.h - py) * cmPerPxY;
     const lit = !!state.computed?.isLightActuallyOn;
@@ -311,23 +320,104 @@
       const big = clamp(it.itemH / T.h, 0, 1);
       return -D * 0.12 + (h - 0.5) * D * 0.28 - big * D * 0.12;
     };
+    // ---- photo plants as living clumps -------------------------------------------------------------
+    // one material per photo; leaves sway more toward the tips, each stem on its own beat (from where it stands)
+    const plantMats = new Map();
+    const plantLight = 1 / (AMB + SUN * 0.35);   // vertical leaves catch little of the overhead lamp: lift them back up
+    const plantMat = (im, tint) => {
+      const key = im.src + tint.toFixed(2); if (plantMats.has(key)) return plantMats.get(key);
+      const m = keep(new THREE.MeshLambertMaterial({ map: keep(texOf(im)), alphaTest: 0.5, side: THREE.DoubleSide, color: new THREE.Color().setScalar(plantLight * tint) }));
+      m.alphaToCoverage = !lowEnd;
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = uTime;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vec4 sjO = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+            float sjT = pow(clamp(uv.y, 0.0, 1.0), 1.6);
+            float sjP = sjO.x * 0.37 + sjO.z * 0.61;
+            transformed.x += sjT * (sin(uTime * 0.9 + sjP) * 0.9 + sin(uTime * 2.1 + sjP * 2.3) * 0.25) * 0.045;
+            transformed.z += sjT * cos(uTime * 0.7 + sjP * 1.3) * 0.03;`);
+      };
+      plantMats.set(key, m); return m;
+    };
+    const geoCache = new Map();
+    const unitGeo = (asp) => {   // a card 1 tall, standing on its bottom edge, split upward so it can bend
+      const k = Math.round(asp * 50); if (geoCache.has(k)) return geoCache.get(k);
+      const g = keep(new THREE.PlaneGeometry(asp, 1, 1, 6)); g.translate(0, 0.5, 0); geoCache.set(k, g); return g;
+    };
+    function realClump(grp, rp, ims, it, cx, bottom, wCm, hCm) {
+      const rnd = SJ.seededRandom ? SJ.seededRandom(Math.floor(hash(it.uid) * 1e6)) : Math.random;
+      const kind = rp.kind || 'stem', fl = it.zone === 'fl';
+      const depth = Math.max(2.5, Math.min(D * 0.35, wCm * (kind === 'carpet' ? 0.9 : 0.45)));
+      const tints = [0.86, 0.94, 1.02];
+      const put = (im, h, x, z, yaw, ti, sx) => {
+        const asp = im.naturalWidth / im.naturalHeight, m = new THREE.Mesh(unitGeo(asp), plantMat(im, tints[ti % 3]));
+        m.scale.set(h * (sx || 1), h, h); m.position.set(x, bottom, z); m.rotation.y = yaw;
+        m.castShadow = !fl; m.receiveShadow = true; grp.add(m); return m;
+      };
+      const pick = () => ims[(rnd() * ims.length) | 0];
+      if (fl) {   // floating plants: crowns spread over the surface, the photo's own roots hanging below
+        const n = Math.max(2, Math.round(wCm / Math.max(2, hCm * 1.2)));
+        for (let i = 0; i < n; i++) put(pick(), hCm, cx + (rnd() - 0.5) * wCm, (rnd() - 0.5) * depth, rnd() * Math.PI, i, rnd() < 0.5 ? -1 : 1);
+        return;
+      }
+      if (kind === 'rosette') {   // one crown seen from three sides, plus smaller offsets when the spot is wide
+        const im = pick(), asp = im.naturalWidth / im.naturalHeight, h = Math.min(hCm, wCm * 1.1 / asp);
+        for (let i = 0; i < 3; i++) put(im, h * (1 - i * 0.06), cx + (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 0.6, i * Math.PI / 3 + rnd() * 0.3, 2 - i, i % 2 ? -1 : 1);
+        if (wCm > h * asp * 1.6) for (let i = 0; i < 2; i++) put(im, h * 0.72, cx + (i ? -1 : 1) * wCm * 0.3, (rnd() - 0.5) * depth * 0.6, rnd() * Math.PI, i, -1);
+        return;
+      }
+      // stems, moss mounds and carpets: many plants over the footprint, a little taller toward the back of the clump
+      const im0 = ims[0], asp0 = im0.naturalWidth / im0.naturalHeight;
+      const unitW = Math.max(0.6, hCm * asp0 * (kind === 'stem' ? 0.55 : 0.7));
+      const n = Math.round(clamp(wCm / unitW * (kind === 'carpet' ? 3 : kind === 'mound' ? 2 : 1.6), 3, lowEnd ? 14 : 26));
+      for (let i = 0; i < n; i++) {
+        const u = (i + rnd()) / n, zf = rnd() - 0.5;
+        const h = hCm * (kind === 'stem' ? 0.72 + 0.28 * rnd() - zf * 0.12 : 0.8 + 0.25 * rnd());
+        put(pick(), h, cx + (u - 0.5) * wCm * 0.92, zf * depth, rnd() * Math.PI, (rnd() * 3) | 0, rnd() < 0.5 ? -1 : 1);
+      }
+    }
+
+    // photo wood is shaped differently from the drawing: plants tied onto wood settle onto the photo's real surface
+    const solids = [], tiedPl = [];
+    const alphaOf = (im) => { const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(im, 0, 0, n, n); return { n, d: g.getImageData(0, 0, n, n).data }; };
     for (const it of cap.items) {
       const res = clamp(420 / Math.max(it.itemW, it.itemH, 1), 1, 5);
       const p = paintCard(it.draw, -it.itemW * 1.05, -it.itemH * 1.45, it.itemW * 2.1, it.itemH * 1.75, res);
       if (!p) continue;
-      const tex = keep(texOf(p.canvas));
-      const wCm = p.w * cmPerPx, hCm = p.h * cmPerPxY;
+      let tex = keep(texOf(p.canvas)), canvas = p.canvas;
+      let wCm = p.w * cmPerPx, hCm = p.h * cmPerPxY;
       const grp = new THREE.Group();
-      // card centre relative to the pivot (y up in 3D)
-      const cx = (p.l + p.w / 2) * cmPerPx, cy = -(p.t + p.h / 2) * cmPerPxY;
+      // card centre relative to the pivot (y up in 3D); the drawing's own bottom is where the piece meets the floor
+      let cx = (p.l + p.w / 2) * cmPerPx, cy = -(p.t + p.h / 2) * cmPerPxY;
+      const bottom = cy - hCm / 2;
       const solid = it.kind !== 'plant';
+      const rp = REAL && !solid ? SJ.REAL_PLANTS?.[it.id] : null, rpIms = rp ? (rp.urls || []).map(u => pics.get(u)).filter(Boolean) : [];
+      const hIm = REAL && solid ? pics.get(hardUrl(it.id)) : null;
+      if (hIm) {
+        // the photo of this stone or wood, as wide as the drawing and standing on the same spot
+        // sized the way the planner's own photo mode sizes it: as wide as the slot allows, as tall as the slot allows
+        const asp = hIm.naturalWidth / hIm.naturalHeight, rh = typeof SJ.REAL_HARD[it.id] === 'string' ? {} : SJ.REAL_HARD[it.id];
+        const dw = Math.min(it.itemW * (rh.wScale ?? 1), it.itemH * (rh.hScale ?? 0.96) * asp);
+        wCm = dw * cmPerPx; hCm = wCm / asp;
+        cy = bottom + hCm / 2; canvas = hIm; tex = keep(texOf(hIm));
+      }
+      let turn = solid ? 0.15 : 0.35;
       if (solid) {
         // stones and wood: a body of their own, lit from above
-        const depth = Math.min(wCm, hCm) * (it.top ? 0.12 : 0.34), r = reliefGeo(p.canvas, wCm, hCm, depth, lowEnd ? 56 : 80);
+        const depth = Math.min(wCm, hCm) * (it.top ? 0.12 : 0.34), r = reliefGeo(canvas, wCm, hCm, depth, lowEnd ? 56 : 80);
         const mat = keep(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide }));
-        for (const g of [r.front, r.back]) { keep(g); const m = new THREE.Mesh(g, mat); m.position.set(cx, cy, 0); m.castShadow = true; grp.add(m); }
+        mat.alphaToCoverage = !lowEnd;
+        const ms = [];
+        for (const g of [r.front, r.back]) { keep(g); const m = new THREE.Mesh(g, mat); m.position.set(cx, cy, 0); m.castShadow = true; m.receiveShadow = true; grp.add(m); ms.push(m); }
+        if (hIm) solids.push({ grp, ms, alpha: alphaOf(hIm), x0: cx - wCm / 2, x1: cx + wCm / 2 });
+      } else if (rpIms.length) {
+        // photo plants: a real clump of separate stems / crowns spread over the plant's footprint in width and depth
+        realClump(grp, rp, rpIms, it, cx, bottom, wCm, hCm);
+        if (it.tied) tiedPl.push({ grp, cx, bottom });
+        turn = 0;
       } else {
-        // plants: the same art on three crossed cards, so a clump stays a clump from the side
+        // drawn plants: the same art on three crossed cards, so a clump stays a clump from the side
         const mat = keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color().setScalar(shade) }));
         const geo = keep(new THREE.PlaneGeometry(wCm, hCm));
         const m0 = new THREE.Mesh(geo, mat); m0.position.set(cx, cy, 0); m0.castShadow = it.zone !== 'fl'; grp.add(m0);
@@ -343,7 +433,30 @@
       if (it.top) grp.position.y = H + 1.2 - (cy + hCm / 2);
       grp.rotation.z = -(it.rot || 0);
       root.add(grp);
-      cards.push({ grp, turn: solid ? 0.15 : 0.35, sway: it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
+      cards.push({ grp, turn, sway: !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
+    }
+
+    if (tiedPl.length && solids.length) {
+      root.updateMatrixWorld(true);
+      const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+      for (const tp of tiedPl) {
+        const wx = tp.grp.position.x + tp.cx, wy = tp.grp.position.y + tp.bottom;
+        let best = null;
+        for (const so of solids) {
+          const sx0 = so.grp.position.x + so.x0, sx1 = so.grp.position.x + so.x1;
+          if (wx < sx0 || wx > sx1) continue;
+          ray.set(new THREE.Vector3(wx, wy + 2, so.grp.position.z), down);
+          for (const h of ray.intersectObjects(so.ms, false)) {
+            if (!h.uv) continue;
+            const a = so.alpha, px = clamp(Math.floor(h.uv.x * a.n), 0, a.n - 1), py = clamp(Math.floor((1 - h.uv.y) * a.n), 0, a.n - 1);
+            if (a.d[(py * a.n + px) * 4 + 3] < 110) continue;
+            if (!best || h.point.y > best.y) best = { y: h.point.y, z: so.grp.position.z };
+            break;
+          }
+        }
+        if (best) { tp.grp.position.y += best.y - wy - 0.25; tp.grp.position.z = best.z + 0.4; }
+        else tp.grp.position.y += Math.min(0, floorAt(wx, tp.grp.position.z) - wy);   // nothing under it any more: down to the floor
+      }
     }
 
     // fish: one texture per species, a bending card per animal
@@ -492,7 +605,7 @@
     };
     raf = requestAnimationFrame(loop);
     return {
-      stats: () => ({ cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
+      stats: () => ({ real: REAL, plantMats: plantMats.size, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }
@@ -510,22 +623,28 @@
     const ov = document.createElement('div');
     ov.id = 'view3d'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
     ov.innerHTML = `<div class="v3-stage"></div>
-      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></div>
+      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-look">${getLook() === 'real' ? L('🎨 일러스트로', '🎨 Drawn', '🎨 イラスト') : L('📷 실사로', '📷 Photo', '📷 実写')}</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
     const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open'); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     ov.querySelector('.v3-close').addEventListener('click', close);
+    ov.querySelector('.v3-look').addEventListener('click', () => {
+      try { localStorage.setItem(LOOK_KEY, getLook() === 'real' ? 'illust' : 'real'); } catch (_) {}
+      close(); setTimeout(open3D, 0);
+    });
     document.addEventListener('keydown', onKey);
     live = { dispose: null };
     try {
       if (!THREE) THREE = await import(new URL('app/vendor/three.module.min.js', document.baseURI).href);
       if (!live) return;   // closed while loading
       await new Promise(r => requestAnimationFrame(r));
-      const pics = await preloadReal();
+      REAL = getLook() === 'real' && !!SJ.REAL_PLANTS;
+      const cap = capture();
+      const pics = await preloadReal(cap);
       if (!live) return;
-      const v = build(ov.querySelector('.v3-stage'), pics);
+      const v = build(ov.querySelector('.v3-stage'), pics, cap);
       live = v; SJ._view3d = v; SJ._view3dOn = true;
       ov.querySelector('.v3-load').remove();
       setTimeout(() => ov.querySelector('.v3-hint')?.classList.add('fade'), 3500);
