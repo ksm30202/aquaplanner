@@ -627,9 +627,6 @@
   };
   const REAL_SPRITES = {
     tr_guppy: REAL_GUPPY,
-    tr_guppy_albino_red: REAL_GUPPY,
-    tr_guppy_dumbo_red: REAL_GUPPY,
-    tr_guppy_fancy: REAL_GUPPY,
     tr_otocinclus: { m: REAL_OTO_CFG, f: REAL_OTO_CFG }
   };
   // register all 221 remaining catalog species with single-frame photoreal WebP cutouts (strictly dev-only ?real=1)

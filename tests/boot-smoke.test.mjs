@@ -2950,6 +2950,7 @@ test('r328: photoreal guide, Vallisneria continuity, and 45-item user audit fixe
   const allGuideIds = [...SJ.SPECIES.map(s => s.id), ...SJ.PLANTS.map(p => p.id), ...SJ.HARDSCAPES.map(h => h.id)];
   for (const id of allGuideIds) {
     assert.ok(gMap[id], `guide-real-map.js must map ${id}`);
+    assert.ok(!/_fins\.webp$/i.test(gMap[id]), `guide-real-map.js must not map ${id} to a multi-part _fins sheet (${gMap[id]})`);
     assert.ok(fs.existsSync(path.join(ROOT, gMap[id])), `Mapped real image must exist: ${gMap[id]}`);
   }
   for (const rel of ['guide.html', 'en/guide.html', 'ja/guide.html']) {

@@ -25,14 +25,17 @@ const map = {};
 const missing = [];
 
 for (const sp of (SJ.SPECIES || [])) {
-  const rec = (SJ.REAL_SPRITES || {})[sp.id];
-  let url = '';
-  if (typeof rec === 'string') url = rec;
-  else if (rec && typeof rec === 'object') {
-    const entry = rec.m || rec.f || rec;
-    url = typeof entry === 'string' ? entry : (entry?.url || entry?.frames?.[0] || '');
+  const wholePath = `img/sprite/fish/${sp.id}_real.webp`;
+  let url = fs.existsSync(path.join(ROOT, wholePath)) ? wholePath : '';
+  if (!url) {
+    const rec = (SJ.REAL_SPRITES || {})[sp.id];
+    if (typeof rec === 'string') url = rec;
+    else if (rec && typeof rec === 'object') {
+      const entry = rec.m || rec.f || rec;
+      url = typeof entry === 'string' ? entry : (entry?.url || entry?.frames?.[0] || '');
+    }
   }
-  if (!url || !fs.existsSync(path.join(ROOT, url))) missing.push(`species:${sp.id} (${url})`);
+  if (!url || /_fins\.webp$/i.test(url) || !fs.existsSync(path.join(ROOT, url))) missing.push(`species:${sp.id} (${url})`);
   else map[sp.id] = url;
 }
 
