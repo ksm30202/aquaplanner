@@ -83,15 +83,15 @@
       vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
       for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
         vec2 g = vec2(float(x), float(y)), o = sjHash2(i + g);
-        o = 0.5 + 0.42 * sin(t * 0.8 + 6.2831 * o);
+        o = 0.5 + 0.42 * sin(t * 1.7 + 6.2831 * o);
         float d = length(g + o - f);
         if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
       }
       return 1.0 - smoothstep(0.0, 0.09, d2 - d1);
     }
     float sjCaustic(vec2 p, float t) {
-      vec2 q = p * 0.22 + vec2(sin(p.y * 0.07 + t * 0.3), cos(p.x * 0.06 - t * 0.25)) * 0.6;
-      return sjWeb(q, t) * 0.7 + sjWeb(q * 1.9 + 3.1, t * 1.3) * 0.3;
+      vec2 q = p * 0.22 + vec2(t * 0.11, t * 0.07) + vec2(sin(p.y * 0.09 + t * 0.9), cos(p.x * 0.08 - t * 0.8)) * 0.45;
+      return sjWeb(q, t) * 0.7 + sjWeb(q * 1.9 + 3.1 - vec2(t * 0.09, t * 0.05), t * 1.4) * 0.3;
     }`;
 
   // photo-real look (the planner's developer preview, ?real=1): which pictures the 3D tank wants
@@ -236,6 +236,14 @@
       for (let i = 0; i < fp.count; i++) { const x = fp.getX(i); fp.setY(i, fp.getY(i) > 0 ? floorAt(x, D / 2) : 0); }
       const front = new THREE.Mesh(fg, keep(new THREE.MeshBasicMaterial({ map: frontTex, color: new THREE.Color().setScalar(0.4 + bright * 0.35) })));
       front.position.z = D / 2 - 0.02; root.add(front);
+      // and through the side glass: the same cut, following the floor as it rises toward the back
+      const sideTex = keep(frontTex.clone()); sideTex.repeat.set(frontTex.repeat.x * D / W, frontTex.repeat.y); sideTex.needsUpdate = true;
+      const sideMat = keep(new THREE.MeshBasicMaterial({ map: sideTex, color: new THREE.Color().setScalar(0.36 + bright * 0.32), side: THREE.DoubleSide }));
+      [-1, 1].forEach(sx => {
+        const sgeo = keep(new THREE.PlaneGeometry(D, 1, 32, 1)), sp = sgeo.attributes.position;
+        for (let i = 0; i < sp.count; i++) { const z = -sp.getX(i); sp.setY(i, sp.getY(i) > 0 ? floorAt(sx * W / 2, z) : 0); }
+        const m = new THREE.Mesh(sgeo, sideMat); m.rotation.y = Math.PI / 2; m.position.x = sx * (W / 2 - 0.02); root.add(m);
+      });
     }
     // glass, rim, stand and the light above
     {
@@ -550,7 +558,7 @@
     let raf = 0, last = performance.now(), t = 0, frames = 0, slow = 0;
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
-      const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += dt; uTime.value = t; frames++;
+      const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += Math.min(0.25, raw); uTime.value = t; frames++;   // water keeps real time even when frames are slow
       // a slow phone gets a lighter picture instead of a stutter
       if (frames > 10 && frames <= 130) { slow += raw > 0.042 ? 1 : 0; if (frames === 130 && slow > 70 && pixRatio > 1) { pixRatio = 1; renderer.setPixelRatio(1); resize(); } }
       view.idle += dt;
@@ -578,7 +586,7 @@
         f.m.scale.set(len * (Math.abs(f.face) < 0.08 ? 0.08 * Math.sign(f.face || 1) : f.face), len, len);
         f.m.rotation.z = -(e.tilt || 0) * 0.6;
         f.m.rotation.y = view.aYaw * 0.35;
-        f.u.t.value += dt * (5 + moving * 7);
+        f.u.t.value += Math.min(0.25, raw) * (5 + moving * 7);
         f.u.amp.value = 0.035 + moving * 0.06;
         const fy = floorAt(x, f.z), hgt = Math.max(0, y - fy);
         f.blob.position.set(x, fy + 0.06, f.z); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));
