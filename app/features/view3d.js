@@ -119,6 +119,95 @@
     dw_branch: { m: 'img/models/ph_dead_tree_trunk.glb', sat: 0.75, tint: [0.95, 0.82, 0.7], wood: true },
     bio_twigs: { m: 'img/models/ph_dry_branches_medium_01.glb', sat: 0.6, tint: [0.75, 0.62, 0.5], wood: true }
   };
+  // driftwood kinds with no fitting free scan are grown here instead: tapered, wandering branches (all our own code)
+  const PROC_WOOD = {
+    dw_redmoor: { sat: 1, tint: [0.78, 0.46, 0.36], stems: 4, depth: 3, r0: 0.035, spread: 0.75, wig: 0.16, kids: [2, 3], up: 0.85 },
+    dw_manzanita: { sat: 1, tint: [0.72, 0.42, 0.3], stems: 3, depth: 3, r0: 0.045, spread: 0.8, wig: 0.12, kids: [1, 3], up: 0.8, smooth: true },
+    dw_mangrove: { sat: 1, tint: [0.6, 0.48, 0.38], mangrove: true, r0: 0.05, wig: 0.1 },
+    dw_arch: { sat: 1, tint: [0.62, 0.5, 0.4], arch: true, r0: 0.075, wig: 0.08 }
+  };
+  let barkTex = null, barkSmooth = null;
+  const barkOf = (smooth) => {
+    if (smooth ? barkSmooth : barkTex) return smooth ? barkSmooth : barkTex;
+    const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), rnd = SJ.seededRandom ? SJ.seededRandom(smooth ? 7 : 3) : Math.random;
+    g.fillStyle = '#b8b0a6'; g.fillRect(0, 0, 64, 256);
+    for (let i = 0; i < (smooth ? 40 : 160); i++) {   // long fibres and cracks running along the wood
+      const x = rnd() * 64, w = 0.6 + rnd() * (smooth ? 1.5 : 2.6), v = smooth ? 150 + rnd() * 70 : 70 + rnd() * 120;
+      g.strokeStyle = `rgba(${v},${v * 0.95},${v * 0.9},${smooth ? 0.35 : 0.7})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, 0);
+      for (let y = 0; y <= 256; y += 16) g.lineTo(x + Math.sin(y * 0.05 + i) * 2.5, y); g.stroke();
+    }
+    for (let i = 0; i < (smooth ? 6 : 18); i++) { g.fillStyle = 'rgba(60,45,35,0.45)'; g.beginPath(); g.ellipse(rnd() * 64, rnd() * 256, 2 + rnd() * 3, 3 + rnd() * 6, 0, 0, 6.3); g.fill(); }   // knots
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+    if (smooth) barkSmooth = t; else barkTex = t; return t;
+  };
+  // one tapered tube along a wandering curve
+  function taperTube(pts, r0, r1, radial, mat) {
+    const curve = new THREE.CatmullRomCurve3(pts), n = Math.max(6, pts.length * 3), pos = [], nor = [], uv = [], idx = [];
+    const frames = curve.computeFrenetFrames(n, false), len = curve.getLength();
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, P = curve.getPointAt(t), N = frames.normals[i], B = frames.binormals[i], r = r0 + (r1 - r0) * Math.pow(t, 0.8);
+      for (let j = 0; j <= radial; j++) {
+        const a = j / radial * Math.PI * 2, cx = Math.cos(a), sx = Math.sin(a);
+        const nx = cx * N.x + sx * B.x, ny = cx * N.y + sx * B.y, nz = cx * N.z + sx * B.z;
+        pos.push(P.x + r * nx, P.y + r * ny, P.z + r * nz); nor.push(nx, ny, nz); uv.push(j / radial, t * len * 2.2);
+      }
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < radial; j++) { const a = i * (radial + 1) + j, b = a + radial + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    // cap the thick end so a cut end does not show the hollow inside
+    return new THREE.Mesh(g, mat);
+  }
+  function makeWood(id, seed, lowEnd) {
+    const P = PROC_WOOD[id], rnd = SJ.seededRandom ? SJ.seededRandom(seed) : Math.random, grp = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({ map: barkOf(!!P.smooth) }), radial = lowEnd ? 5 : 7;
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const wander = (from, dir, len, segs, wig) => {
+      const pts = [from.clone()], d = dir.clone().normalize(); let p = from.clone();
+      for (let i = 1; i <= segs; i++) { d.add(V((rnd() - 0.5) * wig * 2, (rnd() - 0.5) * wig, (rnd() - 0.5) * wig * 2)).normalize(); p = p.clone().addScaledVector(d, len / segs); pts.push(p); }
+      return pts;
+    };
+    const grow = (from, dir, len, r, depth) => {
+      const pts = wander(from, dir, len, 4, P.wig);
+      grp.add(taperTube(pts, r, Math.max(0.004, r * 0.35), radial, mat));
+      if (depth <= 0) return;
+      const curve = new THREE.CatmullRomCurve3(pts), kd = P.kids || [1, 2], k = kd[0] + Math.floor(rnd() * (kd[1] - kd[0] + 1));
+      for (let i = 0; i < k; i++) {
+        const t = 0.35 + rnd() * 0.5, at = curve.getPointAt(t), tan = curve.getTangentAt(t);
+        const side = V(rnd() - 0.5, (rnd() - 0.2) * 0.6, rnd() - 0.5).normalize(), nd = tan.clone().multiplyScalar(0.6).add(side.multiplyScalar(0.8)).normalize();
+        if (nd.y < -0.1) nd.y = 0.1 + rnd() * 0.3;
+        grow(at, nd, len * (0.5 + rnd() * 0.25), r * (0.55 + 0.2 * (1 - t)), depth - 1);
+      }
+    };
+    if (P.arch) {
+      // one bowed limb from floor to floor, a little twisted, with a few short side shoots
+      const pts = []; const tw = (rnd() - 0.5) * 0.3;
+      for (let i = 0; i <= 8; i++) { const t = i / 8, a = Math.PI * t; pts.push(V(-Math.cos(a) * 0.55 + (rnd() - 0.5) * 0.04, Math.sin(a) * 0.62 * (0.9 + rnd() * 0.15), Math.sin(a * 2) * tw)); }
+      grp.add(taperTube(pts, P.r0, P.r0 * 0.6, radial, mat));
+      // a thinner second limb wound loosely along it, as arch wood usually is
+      const pts2 = pts.map((q, i) => V(q.x * 0.92, q.y * 0.86 + 0.02, q.z + Math.sin(i * 1.3) * 0.06));
+      grp.add(taperTube(pts2, P.r0 * 0.55, P.r0 * 0.35, radial, mat));
+      const c = new THREE.CatmullRomCurve3(pts);
+      for (let i = 0; i < 3; i++) { const t = 0.25 + rnd() * 0.5; grow(c.getPointAt(t), V(rnd() - 0.5, 0.8, rnd() - 0.5), 0.25 + rnd() * 0.15, P.r0 * 0.4, 0); }
+    } else if (P.mangrove) {
+      // a short trunk on a ring of arching stilt roots
+      const hub = V(0, 0.55, 0);
+      grp.add(taperTube(wander(hub, V(0.15, 1, 0), 0.4, 4, P.wig), P.r0 * 1.3, P.r0 * 0.5, radial, mat));
+      const n = 5 + Math.floor(rnd() * 3);
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + rnd() * 0.5, reach = 0.35 + rnd() * 0.25, pts = [];
+        for (let j = 0; j <= 6; j++) { const t = j / 6; pts.push(V(Math.cos(a) * reach * t * 1.3, hub.y * (1 - t * t) + Math.sin(t * Math.PI) * 0.12, Math.sin(a) * reach * t * 0.7)); }
+        grp.add(taperTube(pts, P.r0 * 0.75, P.r0 * 0.4, radial, mat));
+      }
+      for (let i = 0; i < 3; i++) grow(V(0, 0.75 + rnd() * 0.15, 0), V(rnd() - 0.5, 0.7, rnd() - 0.5), 0.3, P.r0 * 0.45, 1);
+    } else {
+      // a bundle of limbs rising from one base, branching as they go
+      for (let i = 0; i < P.stems; i++) {
+        const a = rnd() * Math.PI * 2, tilt = P.spread * (0.4 + rnd() * 0.6);
+        grow(V((rnd() - 0.5) * 0.08, 0, (rnd() - 0.5) * 0.06), V(Math.cos(a) * tilt, P.up, Math.sin(a) * tilt * 0.6), 0.55 + rnd() * 0.3, P.r0 * (0.8 + rnd() * 0.4), P.depth);
+      }
+    }
+    return grp;
+  }
   let gltfLoader = null;
   async function preloadModels(cap) {
     const out = new Map();
@@ -470,7 +559,7 @@
       const bottom = cy - hCm / 2;
       const solid = it.kind !== 'plant';
       const rp = REAL && !solid ? SJ.REAL_PLANTS?.[it.id] : null, rpIms = rp ? (rp.urls || []).map(u => pics.get(u)).filter(Boolean) : [];
-      const mdl = REAL && solid && !it.top && MODELS3D[it.id] ? models.get(MODELS3D[it.id].m) : null;
+      const mdl = !(REAL && solid && !it.top) ? null : MODELS3D[it.id] ? models.get(MODELS3D[it.id].m) : PROC_WOOD[it.id] ? makeWood(it.id, Math.floor(hash(it.uid) * 1e6) + 11, lowEnd) : null;
       const hIm = REAL && solid ? pics.get(hardUrl(it.id)) : null;
       if (hIm) {
         // the photo of this stone or wood, as wide as the drawing and standing on the same spot
@@ -484,7 +573,7 @@
       const sinkS = mdl ? 0.25 : hIm ? ((typeof SJ.REAL_HARD[it.id] === 'object' ? SJ.REAL_HARD[it.id].sink : 0) ?? 0.04) * hCm + 0.3 : 0.15;
       if (solid && mdl) {
         // a scanned stone/root: lay its longest side along the slot, fit it to the drawing's size, give each copy its own turn
-        const md = MODELS3D[it.id], o = mdl.clone(true), b0 = new THREE.Box3().setFromObject(o), s0 = b0.getSize(new THREE.Vector3());
+        const md = MODELS3D[it.id] || PROC_WOOD[it.id], o = MODELS3D[it.id] ? mdl.clone(true) : mdl, b0 = new THREE.Box3().setFromObject(o), s0 = b0.getSize(new THREE.Vector3());
         const piv = new THREE.Group(), mid = new THREE.Group(); mid.add(o); piv.add(mid);
         // stand it the way that best matches the drawing's shape (a tall stone upright, a flat one lying), lying flat if it's close
         const want = Math.log(wCm / hCm); let bestR = 0, bestS = 1e9;
@@ -494,6 +583,7 @@
           const sc2 = Math.abs(Math.log(ex[0] / ex[1]) - want) + (k ? 0.35 : 0);
           if (sc2 < bestS) { bestS = sc2; bestR = k; }
         });
+        if (PROC_WOOD[it.id]) bestR = 0;   // grown upright already
         if (md.wood) bestR = [s0.y, s0.x, s0.z].indexOf(Math.min(s0.y, s0.x, s0.z));   // thinnest side up: the piece lies down
         if (bestR === 1) o.rotation.z = Math.PI / 2; else if (bestR === 2) o.rotation.x = Math.PI / 2;
         o.updateMatrixWorld(true); const s0r = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
@@ -507,6 +597,7 @@
         piv.updateMatrixWorld(true);
         const b1 = new THREE.Box3().setFromObject(piv), s1 = b1.getSize(new THREE.Vector3());
         let sc = Math.min(wCm / s1.x, (hCm * 1.08) / s1.y);
+        if (PROC_WOOD[it.id]) sc = Math.min(sc, (D * 0.42) / s1.z);   // grown wood keeps its round limbs: shrink rather than flatten
         const dep = Math.min(s1.z * sc, D * 0.42), sz = dep / (s1.z * sc);
         piv.scale.set(sc, sc, sc * sz);
         piv.position.set(cx - (b1.min.x + b1.max.x) / 2 * sc, bottom - b1.min.y * sc, -(b1.min.z + b1.max.z) / 2 * sc * sz);
