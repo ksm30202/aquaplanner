@@ -140,6 +140,7 @@
   const LF = (n) => `img/leaf/${n}.webp`;
   const ROS = (n, asp, cnt, rise, arch, stiff, rz) => ({ u: LF('leaf_' + n), form: 'rosette', asp, n: cnt, rise, arch, stiff, rz: rz || 0 });
   const STM = (n, asp, leaf, node, stem, rise) => ({ u: LF('leaf_' + n), form: 'stem', asp, leaf, node, stem, rise: rise || 0.55 });
+  const WHL = (n, r, gap, stem) => ({ u: LF('whorl_' + n), form: 'whorl', r, gap, stem, rise: 0.5 });
   const LEAF3D = {
     pl_javafern: ROS('javafern', 0.205, [9, 15], [1.4, 0.8], 0.55, 0.8, 0.3), pl_javafern_narrow: ROS('javafern', 0.125, [12, 20], [1.4, 0.8], 0.6, 0.9, 0.3),
     pl_anubias: ROS('anubias', 0.337, [6, 10], [1.25, 0.5], 0.75, 0.35, 0.3), pl_anubias_barteri: ROS('anubias', 0.337, [6, 10], [1.25, 0.5], 0.75, 0.35, 0.3),
@@ -152,16 +153,42 @@
     pl_rotala: STM('rotala_rotundifolia', 0.33, 1.6, 0.9, 0xb0605a), pl_bacopa: STM('bacopa', 0.49, 2.0, 1.3, 0x6f9440, 0.4),
     pl_alternanthera: STM('alternanthera', 0.318, 4.0, 2.2, 0x8a2f3f), pl_alternanthera_mini: STM('alternanthera', 0.318, 2.4, 1.2, 0x8a2f3f, 0.45),
     pl_ludwigia_repens: STM('ludwigia', 0.433, 2.8, 1.5, 0x9a5a3a), pl_ludwigia_palustris: STM('ludwigia', 0.433, 2.4, 1.4, 0x9a5a3a),
-    pl_rotala_hra: STM('rotala_rotundifolia', 0.33, 1.6, 0.9, 0xb0605a), pl_anubias_coffeefolia: ROS('anubias', 0.337, [6, 10], [1.25, 0.5], 0.75, 0.35, 0.3)
+    pl_rotala_hra: STM('rotala_rotundifolia', 0.33, 1.6, 0.9, 0xb0605a), pl_anubias_coffeefolia: ROS('anubias', 0.337, [6, 10], [1.25, 0.5], 0.75, 0.35, 0.3),
+    // ribbons and grassy crowns
+    pl_vallisneria: ROS('vallisneria', 0.075, [12, 18], [1.5, 1.2], 0.35, 1.5), pl_vallisneria_spiralis: ROS('vallisneria', 0.06, [12, 18], [1.52, 1.3], 0.25, 1.5),
+    pl_sagittaria: ROS('sagittaria', 0.13, [10, 16], [1.45, 0.95], 0.5, 1.1), pl_dwarf_sag: ROS('sagittaria', 0.12, [10, 16], [1.4, 0.8], 0.55, 1),
+    pl_crinum: ROS('crinum', 0.055, [9, 14], [1.5, 1.1], 0.5, 1.5), pl_crypto_balansae: ROS('crypto_balansae', 0.1, [9, 14], [1.5, 1.15], 0.4, 1.3),
+    pl_blyxa: ROS('blyxa', 0.085, [22, 32], [1.45, 0.6], 0.45, 1), pl_eriocaulon: ROS('eriocaulon', 0.05, [34, 46], [1.45, 0.25], 0.3, 0.5),
+    // broad-leaved crowns
+    pl_crypto_green: ROS('crypto_green', 0.227, [10, 16], [1.4, 0.55], 0.75, 0.8), pl_crypto_parva: ROS('crypto_parva', 0.21, [9, 14], [1.35, 0.55], 0.6, 0.6),
+    pl_aponogeton: ROS('aponogeton', 0.22, [9, 14], [1.45, 0.8], 0.7, 1.2), pl_echinodorus_ozelot: ROS('sword', 0.3, [9, 14], [1.4, 0.55], 0.8, 0.8),
+    pl_buce_red: ROS('buce_red', 0.335, [8, 13], [1.15, 0.4], 0.6, 0.4, 0.3), pl_javafern_windelov: ROS('javafern_windelov', 0.33, [9, 15], [1.4, 0.8], 0.55, 0.8, 0.3),
+    pl_javafern_trident: ROS('javafern_trident', 0.37, [10, 16], [1.4, 0.8], 0.55, 0.9, 0.3), pl_pogostemon: ROS('pogostemon', 0.24, [16, 24], [1.3, 0.3], 0.5, 0.4),
+    pl_hygro_pinnatifida: ROS('hygro_pinnatifida', 0.32, [9, 14], [1.3, 0.5], 0.6, 0.6, 0.3), pl_water_sprite: ROS('water_wisteria', 0.39, [10, 15], [1.4, 0.7], 0.6, 0.9),
+    // stems
+    pl_water_wisteria: STM('water_wisteria', 0.39, 5.0, 2.6, 0x7a9a45), pl_rotala_macrandra: STM('rotala_macrandra', 0.4, 2.4, 1.3, 0xa03a48),
+    pl_ammannia: STM('rotala_macrandra', 0.2, 3.4, 1.6, 0x9a4a30), pl_pennywort: STM('pennywort', 0.45, 3.6, 1.5, 0x8fae5a, 0.5),
+    pl_heteranthera: STM('heteranthera', 0.2, 3.4, 1.2, 0x7fa045, 0.5), pl_potamogeton: STM('potamogeton', 0.196, 5.5, 2.4, 0x7a7a3a, 0.6),
+    pl_proserpinaca: STM('proserpinaca', 0.306, 3.2, 1.3, 0x9a5a30), pl_pearlweed: STM('pearlweed', 0.357, 1.1, 0.7, 0x86aa48, 0.45),
+    // fine-leaved stems, one whorl seen from above at every node
+    pl_hornwort: WHL('hornwort', 2.6, 0.34, 0x5f7f35), pl_myriophyllum: WHL('hornwort', 2.4, 0.3, 0x6a5a35), pl_limnophila: WHL('limnophila', 3.0, 0.34, 0x6f9440),
+    pl_cabomba: WHL('limnophila', 3.4, 0.38, 0x5f8a3a), pl_egeria: WHL('egeria', 1.9, 0.3, 0x4f8a35), pl_hydrilla: WHL('egeria', 1.5, 0.32, 0x3f7a30),
+    pl_rotala_wallichii: WHL('rotala_wallichii', 1.7, 0.3, 0xa85060), pl_pogostemon_stellatus: WHL('rotala_wallichii', 3.2, 0.36, 0x8a6a50), pl_ludwigia_arcuata: WHL('rotala_wallichii', 2.2, 0.4, 0xa8553a),
+    // grassy tufts photographed from the side
+    pl_hairgrass: { u: LF('tuft_hairgrass'), form: 'tuft', stiff: 0.8 }, pl_eleocharis_vivipara: { u: LF('tuft_hairgrass'), form: 'tuft', stiff: 1.3 }, pl_flame_moss: { u: LF('tuft_flame_moss'), form: 'tuft', stiff: 0.5 }
   };
   const TOP3D = {
     pl_salvinia: { u: LF('top_salvinia'), d: 6, root: 3, rc: '#6b5a3c' }, pl_frogbit: { u: LF('top_frogbit'), d: 5.5, root: 6, rc: '#d6cfb8' },
-    pl_waterlettuce: { u: LF('top_waterlettuce'), d: 7.5, root: 8, rc: '#5d4d3c' }, pl_duckweed: { u: LF('top_duckweed'), d: 7, root: 0 }
+    pl_waterlettuce: { u: LF('top_waterlettuce'), d: 7.5, root: 8, rc: '#5d4d3c' }, pl_duckweed: { u: LF('top_duckweed'), d: 7, root: 0 },
+    pl_redroot: { u: LF('top_redroot'), d: 5.5, root: 5, rc: '#b0473f' }, pl_azolla: { u: LF('top_azolla'), d: 6, root: 2, rc: '#6b4a3c' }, pl_trapa: { u: LF('top_trapa'), d: 9, root: 5, rc: '#5a4a3a' },
+    pl_mosaic: { u: LF('top_mosaic'), d: 9, root: 4, rc: '#8a4a3a' }, pl_water_hyacinth: { u: LF('top_water_hyacinth'), d: 11, root: 9, rc: '#3a3040' }
   };
   const MOSS3D = {
     pl_moss: { u: LF('tex_moss'), form: 'mound', tint: 1 }, pl_christmas_moss: { u: LF('tex_moss'), form: 'mound', tint: 0.92 },
     pl_weeping_moss: { u: LF('tex_moss'), form: 'mound', tint: 1.06 }, pl_monte: { u: LF('tex_montecarlo'), form: 'carpet', tint: 1 }, pl_cuba: { u: LF('tex_montecarlo'), form: 'carpet', tint: 1.05 },
-    pl_glosso: { u: LF('tex_montecarlo'), form: 'carpet', tint: 0.95 }
+    pl_glosso: { u: LF('tex_montecarlo'), form: 'carpet', tint: 0.95 },
+    pl_fissidens: { u: LF('tex_fissidens'), form: 'mound', tint: 1.05 }, pl_riccia: { u: LF('tex_riccia'), form: 'mound', tint: 1.1 }, pl_pellia: { u: LF('tex_pellia'), form: 'mound', tint: 1.05 },
+    pl_subwassertang: { u: LF('tex_pellia'), form: 'mound', tint: 1.15 }, pl_marsilea: { u: LF('tex_marsilea'), form: 'carpet', tint: 1 }, pl_hydrocotyle_trip: { u: LF('tex_hydrocotyle'), form: 'carpet', tint: 1 }
   };
   // a drawn texture stands in until the real one has loaded
   const swapIn = (t, name) => { if (typeof Image === 'undefined') return; const im = new Image(); im.onload = () => { t.source = new THREE.Source(im); t.needsUpdate = true; }; im.src = new URL(LF(name), document.baseURI).href; };
@@ -716,7 +743,8 @@
     function leafPlant(grp, P, im, it, cx, bottom, wCm, hCm) {
       const rnd = SJ.seededRandom ? SJ.seededRandom(Math.floor(hash(it.uid) * 1e6) + 5) : Math.random;
       const L = newBuf(), S = newBuf(), depth = Math.max(2.5, Math.min(D * 0.35, wCm * 0.45)), y0 = bottom - 0.3;
-      const leafMat = swayMat('L' + P.u, { map: keep(texOf(im)), alphaTest: 0.5, side: THREE.DoubleSide, color: new THREE.Color().setScalar(plantLight * 0.96) });
+      const fine = P.form === 'whorl' || P.form === 'tuft';   // thin needles and blades fade out of a half-way cut when seen small
+      const leafMat = swayMat('L' + P.u, { map: keep(texOf(im)), alphaTest: fine ? 0.2 : 0.5, side: THREE.DoubleSide, color: new THREE.Color().setScalar(plantLight * 0.96) });
       if (P.form === 'stem') {
         // stems rising from the footprint, leaves in opposite pairs, each pair turned a quarter from the last
         let leaf = Math.min(P.leaf * 1.15, hCm * 0.34), node = P.node * 0.62 * leaf / P.leaf;
@@ -733,6 +761,32 @@
             const q = at(k / nn), top = nn - k, f = (top < 3 ? 0.45 + 0.2 * top : 0.85 + 0.25 * rnd()), yaw = ya + k * 1.5708 + (rnd() - 0.5) * 0.4, ll = leaf * f;
             for (let sd = 0; sd < 2; sd++) addLeaf(L, q[0], q[1], q[2], yaw + sd * Math.PI, P.rise + (top < 3 ? 0.4 : 0) + (rnd() - 0.5) * 0.3, 0.45 + 0.3 * rnd(), ll, ll * P.asp, (rnd() * 3) | 0, (rnd() - 0.5) * 0.5, 0.06, lowEnd ? 2 : 3);
           }
+        }
+      } else if (P.form === 'whorl') {
+        // fine-leaved stems: at every node a ring of leaves (one real whorl seen from above) opened like a shallow funnel
+        const r = Math.min(P.r, hCm * 0.22), ns = Math.round(clamp(wCm * depth / (r * r * 1.6), 5, lowEnd ? 7 : 14)), seg = lowEnd ? 5 : 8, cap = lowEnd ? 110 : 380;
+        let node = r * P.gap; const tot = ns * hCm / node; if (tot > cap) node *= tot / cap;
+        for (let si = 0; si < ns; si++) {
+          const ux = ((si + rnd()) / ns - 0.5) * 0.85, uz = (rnd() + rnd()) / 2 - 0.5, edge = Math.min(1, Math.hypot(ux * 2.2, uz * 2));
+          const h = Math.max(hCm * 0.4, hCm * (1 - 0.3 * edge - uz * 0.1) * (0.85 + 0.15 * rnd()));
+          const bx = cx + ux * wCm, bz = uz * depth * 1.2, lx = ux * h * 0.22 + (rnd() - 0.5) * h * 0.1, lz = uz * h * 0.15 + (rnd() - 0.5) * h * 0.1;
+          const at = (t) => [bx + lx * t * t, y0 + h * t, bz + lz * t * t], pts = []; for (let k = 0; k <= 6; k++) pts.push(at(k / 6));
+          addTube(S, pts, 0.09, 0.05);
+          const nn = Math.max(3, Math.floor(h / node));
+          for (let k = 1; k <= nn; k++) {
+            const q = at(k / nn), top = nn - k, rr = r * (top < 2 ? 0.5 + 0.22 * top : 0.82 + 0.3 * rnd()), ri = P.rise + (top < 2 ? 0.4 : 0) + (rnd() - 0.5) * 0.2, yaw = rnd() * 6.28;
+            const rc = Math.cos(ri) * rr, ry = Math.sin(ri) * rr, b0 = L.pos.length / 3; L.pos.push(q[0], q[1], q[2]); L.uv.push(0.5, 0.5);
+            for (let j = 0; j < seg; j++) { const a = yaw + j / seg * 6.2832, u = j / seg * 6.2832; L.pos.push(q[0] + Math.cos(a) * rc, q[1] + ry, q[2] + Math.sin(a) * rc); L.uv.push(0.5 + 0.5 * Math.cos(u), 0.5 + 0.5 * Math.sin(u)); L.idx.push(b0, b0 + 1 + (j + 1) % seg, b0 + 1 + j); }
+          }
+        }
+      } else if (P.form === 'tuft') {
+        // grassy tufts: a real clump photographed from the side, each one two crossed sheets, many over the footprint
+        const asp = im.naturalWidth / im.naturalHeight, th = Math.max(3, hCm * 1.08), n = Math.round(clamp(wCm * depth / (th * asp * th * asp * 0.1), 4, lowEnd ? 9 : 24));
+        for (let i = 0; i < n; i++) {
+          const ux = ((i + rnd()) / n - 0.5) * 0.9, uz = rnd() - 0.5, edge = Math.min(1, Math.hypot(ux * 2, uz * 2)), h = th * (1 - 0.25 * edge) * (0.78 + 0.3 * rnd()), hw = h * asp / 2;
+          const x = cx + ux * wCm, z = uz * depth * 1.2, ya = rnd() * 3.14, fl = rnd() < 0.5;
+          for (let k = 0; k < 2; k++) { const a = ya + k * 1.5708, dx = Math.cos(a) * hw, dz = Math.sin(a) * hw, q = L.pos.length / 3;
+            L.pos.push(x - dx, y0, z - dz, x + dx, y0, z + dz, x + dx, y0 + h, z + dz, x - dx, y0 + h, z - dz); L.uv.push(fl ? 1 : 0, 0, fl ? 0 : 1, 0, fl ? 0 : 1, 1, fl ? 1 : 0, 1); L.idx.push(q, q + 1, q + 2, q, q + 2, q + 3); }
         }
       } else if (P.form === 'lily') {
         // pads on long stalks from one bulb, at different heights
