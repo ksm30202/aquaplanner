@@ -392,6 +392,7 @@
 
     // photo wood is shaped differently from the drawing: plants tied onto wood settle onto the photo's real surface
     const solids = [], tiedPl = [], moveCards = [];
+    const inGlass = (p, lo, hi, size) => { const m = 0.6, a = -size / 2 + m - lo, b = size / 2 - m - hi; return a > b ? (a + b) / 2 : clamp(p, a, b); };
     const alphaOf = (im) => { const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(im, 0, 0, n, n); return { n, d: g.getImageData(0, 0, n, n).data }; };
     // where each piece stands front-to-back: the visitor's own choice (moved in 3D) wins; otherwise stones and wood
     // take a depth by size, and plants gather around the nearest one: tall ones behind it, low ones in front
@@ -479,12 +480,21 @@
       if (it.top) grp.position.y = H + 1.2 - (cy + hCm / 2);
       grp.rotation.z = -(it.rot || 0);
       root.add(grp);
+      // keep the whole clump/stone inside the glass: measure how far its leaves reach from its centre
+      // (it turns a little toward the camera as you look around, so measure it at both ends of that turn)
+      const ext = { x0: 0, x1: 0, z0: 0, z1: 0 }, bb = new THREE.Box3();
+      for (const ry of [-1, 0, 1]) { grp.rotation.y = ry * 1.0 * turn; grp.updateMatrixWorld(true); bb.setFromObject(grp);
+        ext.x0 = Math.min(ext.x0, bb.min.x - grp.position.x); ext.x1 = Math.max(ext.x1, bb.max.x - grp.position.x); ext.z0 = Math.min(ext.z0, bb.min.z - grp.position.z); ext.z1 = Math.max(ext.z1, bb.max.z - grp.position.z); }
+      grp.rotation.y = 0;
+      if (!it.top) { const nx = inGlass(grp.position.x, ext.x0, ext.x1, W), nz = inGlass(grp.position.z, ext.z0, ext.z1, D);
+        if (!it.float && it.zone !== 'fl') grp.position.y += floorAt(nx + cx, nz) - floorAt(grp.position.x + cx, grp.position.z);
+        grp.position.x = nx; grp.position.z = nz; }
       // the dark patch on the floor under it, and what dragging it needs to know
       const grounded = !it.top && !it.float && it.zone !== 'fl';
       const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
-      const card = { uid: it.uid, grp, cx, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied };
+      const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied };
       grp.userData.card = card; moveCards.push(card);
-      if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, z) + 0.04, z);
+      if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, grp.position.z) + 0.04, grp.position.z);
       cards.push({ grp, turn, sway: !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
     }
 
@@ -599,9 +609,9 @@
     };
     const floorHit = (e, y) => { toNdc(e); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), hitP) ? hitP.clone() : null; };
     const placeCard = (c, x, z) => {
-      const g = c.grp, gx = clamp(x, -W / 2 + 1, W / 2 - 1) - c.cx, gz = clamp(z, -D / 2 + 1.5, D / 2 - 1.5);
+      const g = c.grp, gx = inGlass(x - c.cx, c.ext.x0, c.ext.x1, W), gz = inGlass(z, c.ext.z0, c.ext.z1, D);
       const dy = floorAt(gx + c.cx, gz) - floorAt(g.position.x + c.cx, g.position.z), ddx = gx - g.position.x, ddz = gz - g.position.z;
-      for (const f of c.riders || []) f.grp.position.set(f.grp.position.x + ddx, f.grp.position.y + dy, f.grp.position.z + ddz);   // moss and ferns tied on it come along
+      for (const f of c.riders || []) f.grp.position.set(inGlass(f.grp.position.x + ddx, f.ext.x0, f.ext.x1, W), f.grp.position.y + dy, inGlass(f.grp.position.z + ddz, f.ext.z0, f.ext.z1, D));   // moss and ferns tied on it come along
       g.position.set(gx, g.position.y + dy, gz);
       if (c.blob) c.blob.position.set(gx + c.cx, floorAt(gx + c.cx, gz) + 0.04, gz);
       shadowDirty = true;
@@ -696,6 +706,14 @@
     raf = requestAnimationFrame(loop);
     return {
       setEdit(on) { editMode = !!on; },
+      edgeCheck() {   // test hook: push each piece into the corners and count leaves outside the glass
+        let bad = 0, n = 0; const bb = new THREE.Box3();
+        for (const c of moveCards.filter(k => k.movable)) for (const [x, z] of [[-W, -D], [W, D], [-W, D], [W, -D]]) {
+          placeCard(c, x, z); c.grp.updateMatrixWorld(true); bb.setFromObject(c.grp); n++;
+          if (bb.min.x < -W / 2 - 0.05 || bb.max.x > W / 2 + 0.05 || bb.min.z < -D / 2 - 0.05 || bb.max.z > D / 2 + 0.05) bad++;
+        }
+        return { n, bad };
+      },
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
       stats: () => ({ real: REAL, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
