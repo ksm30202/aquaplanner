@@ -102,6 +102,35 @@
   const hardUrl = (id) => { const r = SJ.REAL_HARD?.[id]; return r ? (typeof r === 'string' ? r : r.url) : null; };
   const realFishUrl = (sp) => { const r = REAL && SJ.REAL_SPRITES?.[sp.id]; const c = r && (r.m || r.f); return c ? (c.single ? c.url : c.thumbUrl || null) : null; };
   const realSubUrl = () => (REAL && SJ.REAL_SUB) ? (SJ.REAL_SUB[state.substrateId] || null) : null;
+  // true 3D stones and wood for the photo look: scanned models (Poly Haven, CC0), slimmed down for phones.
+  // One scan serves several stone kinds, recoloured (sat = how much of the scan's own colour is kept, tint = multiplied in)
+  const MODELS3D = {
+    st_seiryu: { m: 'img/models/ph_rock_07.glb', sat: 0.12, tint: [0.66, 0.7, 0.74] },
+    st_mountain: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.12, tint: [0.74, 0.74, 0.76] },
+    st_river: { m: 'img/models/ph_rock_07.glb', sat: 0.3, tint: [0.86, 0.84, 0.8] },
+    st_slate: { m: 'img/models/ph_rock_09.glb', sat: 0.25, tint: [0.56, 0.57, 0.6] },
+    st_ohko: { m: 'img/models/ph_stone_01.glb', sat: 0.9, tint: [1.02, 0.9, 0.8] },
+    st_lava: { m: 'img/models/ph_stone_01.glb', sat: 0.45, tint: [0.5, 0.33, 0.3] },
+    st_white: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.08, tint: [1.18, 1.18, 1.16] },
+    bio_rock_pile: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.6, tint: [0.95, 0.95, 0.95] },
+    bio_cobble: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.35, tint: [0.9, 0.88, 0.86] },
+    dw_root: { m: 'img/models/ph_single_root.glb', sat: 0.85, tint: [0.78, 0.62, 0.5] }
+  };
+  let gltfLoader = null;
+  async function preloadModels(cap) {
+    const out = new Map();
+    if (!REAL) return out;
+    const want = new Set(cap.items.filter(it => it.kind !== 'plant' && !it.top && MODELS3D[it.id]).map(it => MODELS3D[it.id].m));
+    if (!want.size) return out;
+    try {
+      if (!gltfLoader) { const mod = await import(new URL('app/vendor/GLTFLoader.min.js', document.baseURI).href); gltfLoader = new mod.GLTFLoader(); }
+      await Promise.all([...want].map(u => Promise.race([
+        gltfLoader.loadAsync(new URL(u, document.baseURI).href).then(g => out.set(u, g.scene)).catch(() => {}),
+        new Promise(r => setTimeout(r, 9000))])));
+    } catch (_) {}
+    return out;
+  }
+
   function preloadReal(cap) {
     if (!REAL) return Promise.resolve(new Map());
     const urls = new Set([realSubUrl(), SJ.REAL_BG]);
@@ -117,8 +146,8 @@
     }))).then(() => out);
   }
 
-  function build(host, pics, cap) {
-    pics = pics || new Map();
+  function build(host, pics, cap, models) {
+    pics = pics || new Map(); models = models || new Map();
     const dims = SJ.getTankDims(), W = dims.w, D = dims.d, H = dims.h;
     cap = cap || capture(); const T = cap.tank || { x: 0, y: 0, w: 1, h: 1 };
     const cmPerPx = W / T.w, cmPerPxY = H / T.h;
@@ -438,6 +467,7 @@
       const bottom = cy - hCm / 2;
       const solid = it.kind !== 'plant';
       const rp = REAL && !solid ? SJ.REAL_PLANTS?.[it.id] : null, rpIms = rp ? (rp.urls || []).map(u => pics.get(u)).filter(Boolean) : [];
+      const mdl = REAL && solid && !it.top && MODELS3D[it.id] ? models.get(MODELS3D[it.id].m) : null;
       const hIm = REAL && solid ? pics.get(hardUrl(it.id)) : null;
       if (hIm) {
         // the photo of this stone or wood, as wide as the drawing and standing on the same spot
@@ -448,8 +478,40 @@
         cy = bottom + hCm / 2; canvas = hIm; tex = keep(texOf(hIm));
       }
       let turn = solid ? 0.15 : 0.35, solidDepth = 0;
-      const sinkS = hIm ? ((typeof SJ.REAL_HARD[it.id] === 'object' ? SJ.REAL_HARD[it.id].sink : 0) ?? 0.04) * hCm + 0.3 : 0.15;
-      if (solid) {
+      const sinkS = mdl ? 0.25 : hIm ? ((typeof SJ.REAL_HARD[it.id] === 'object' ? SJ.REAL_HARD[it.id].sink : 0) ?? 0.04) * hCm + 0.3 : 0.15;
+      if (solid && mdl) {
+        // a scanned stone/root: lay its longest side along the slot, fit it to the drawing's size, give each copy its own turn
+        const md = MODELS3D[it.id], o = mdl.clone(true), b0 = new THREE.Box3().setFromObject(o), s0 = b0.getSize(new THREE.Vector3());
+        const piv = new THREE.Group(); piv.add(o);
+        // stand it the way that best matches the drawing's shape (a tall stone upright, a flat one lying), lying flat if it's close
+        const want = Math.log(wCm / hCm); let bestR = 0, bestS = 1e9;
+        [[0, 0, 0], [0, 0, Math.PI / 2], [Math.PI / 2, 0, 0]].forEach((r, k) => {
+          const ex = k === 1 ? [s0.y, s0.x] : k === 2 ? [Math.max(s0.x, s0.y), s0.z] : [Math.max(s0.x, s0.z), s0.y];
+          const sc2 = Math.abs(Math.log(ex[0] / ex[1]) - want) + (k ? 0.35 : 0);
+          if (sc2 < bestS) { bestS = sc2; bestR = k; }
+        });
+        if (bestR === 1) o.rotation.z = Math.PI / 2; else if (bestR === 2) o.rotation.x = Math.PI / 2;
+        o.updateMatrixWorld(true); const s0r = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+        if (s0r.z > s0r.x * 1.15) piv.rotation.y = Math.PI / 2;
+        piv.rotation.y += (hash(it.uid + 'y') - 0.5) * 0.7 + (hash(it.uid + 'f') < 0.5 ? Math.PI : 0);
+        piv.updateMatrixWorld(true);
+        const b1 = new THREE.Box3().setFromObject(piv), s1 = b1.getSize(new THREE.Vector3());
+        let sc = Math.min(wCm / s1.x, (hCm * 1.08) / s1.y);
+        const dep = Math.min(s1.z * sc, D * 0.42), sz = dep / (s1.z * sc);
+        piv.scale.set(sc, sc, sc * sz);
+        piv.position.set(cx - (b1.min.x + b1.max.x) / 2 * sc, bottom - b1.min.y * sc, -(b1.min.z + b1.max.z) / 2 * sc * sz);
+        const ms = [];
+        o.traverse(m => {
+          if (!m.isMesh) return;
+          const src = m.material, mat = keep(new THREE.MeshLambertMaterial({ map: src.map || null, normalMap: lowEnd ? null : (src.normalMap || null), color: new THREE.Color(md.tint[0], md.tint[1], md.tint[2]) }));
+          mat.onBeforeCompile = (sh) => { groundShade(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+            { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${md.sat.toFixed(2)}); }`); };
+          m.material = mat; m.castShadow = true; m.receiveShadow = true; ms.push(m);
+        });
+        grp.add(piv); solidDepth = dep / 2;
+        hCm = s1.y * sc; wCm = s1.x * sc;
+        solids.push({ grp, ms, alpha: null, x0: cx - wCm / 2, x1: cx + wCm / 2 });
+      } else if (solid) {
         // stones and wood: a body of their own, lit from above
         const depth = Math.min(wCm, hCm) * (it.top ? 0.12 : 0.34), r = reliefGeo(canvas, wCm, hCm, depth, lowEnd ? 56 : 80);
         const mat = keep(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide }));
@@ -476,6 +538,7 @@
       const z = placeZ(it);
       grp.position.set(X(it.px), Y(it.baseY), z);
       if (!it.top && !it.float && solid) grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6) - sinkS;
+      if (mdl) grp.position.y = floorAt(grp.position.x + cx, z) - bottom - Math.min(0.6, 0.12 * hCm);   // a scanned stone sits on the real floor, a little bedded in
       // hang-on pieces (basking dock, hang-on filter) sit with their top at the rim, not above the lamp
       if (it.top) grp.position.y = H + 1.2 - (cy + hCm / 2);
       grp.rotation.z = -(it.rot || 0);
@@ -509,9 +572,9 @@
           if (wx < sx0 || wx > sx1) continue;
           ray.set(new THREE.Vector3(wx, wy + 2, so.grp.position.z), down);
           for (const h of ray.intersectObjects(so.ms, false)) {
-            if (!h.uv) continue;
+            if (so.alpha) { if (!h.uv) continue;
             const a = so.alpha, px = clamp(Math.floor(h.uv.x * a.n), 0, a.n - 1), py = clamp(Math.floor((1 - h.uv.y) * a.n), 0, a.n - 1);
-            if (a.d[(py * a.n + px) * 4 + 3] < 110) continue;
+            if (a.d[(py * a.n + px) * 4 + 3] < 110) continue; }
             if (!best || h.point.y > best.y) best = { y: h.point.y, z: so.grp.position.z };
             break;
           }
@@ -715,7 +778,7 @@
         return { n, bad };
       },
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
-      stats: () => ({ real: REAL, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
+      stats: () => ({ real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }
@@ -758,9 +821,9 @@
       await new Promise(r => requestAnimationFrame(r));
       REAL = getLook() === 'real' && !!SJ.REAL_PLANTS;
       const cap = capture();
-      const pics = await preloadReal(cap);
+      const [pics, models] = await Promise.all([preloadReal(cap), preloadModels(cap)]);
       if (!live) return;
-      const v = build(ov.querySelector('.v3-stage'), pics, cap);
+      const v = build(ov.querySelector('.v3-stage'), pics, cap, models);
       live = v; SJ._view3d = v; SJ._view3dOn = true;
       ov.querySelector('.v3-load').remove();
       setTimeout(() => ov.querySelector('.v3-hint')?.classList.add('fade'), 3500);
