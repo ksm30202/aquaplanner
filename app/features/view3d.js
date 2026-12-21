@@ -35,6 +35,38 @@
     return t;
   }
 
+  // give a cut-out card real thickness: the further a point lies inside the painted shape, the further it
+  // bulges toward the viewer (and away, on the back half), so stones and wood keep their body when turned
+  function reliefGeo(canvas, wCm, hCm, depthCm, seg) {
+    const cw = canvas.width, ch = canvas.height;
+    const nx = cw >= ch ? seg : Math.max(6, Math.round(seg * cw / ch)), ny = ch > cw ? seg : Math.max(6, Math.round(seg * ch / cw));
+    const sc = document.createElement('canvas'); sc.width = nx; sc.height = ny;
+    const sg = sc.getContext('2d'); sg.drawImage(canvas, 0, 0, nx, ny);
+    const a = sg.getImageData(0, 0, nx, ny).data;
+    const INF = 1e6, dist = new Float32Array(nx * ny);
+    for (let i = 0; i < nx * ny; i++) dist[i] = a[i * 4 + 3] > 100 ? INF : 0;
+    // two-pass chamfer distance to the outline
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = y * nx + x; if (!dist[i]) continue; let d = dist[i];
+      if (x > 0) d = Math.min(d, dist[i - 1] + 1); else d = Math.min(d, 1);
+      if (y > 0) d = Math.min(d, dist[i - nx] + 1); else d = Math.min(d, 1);
+      if (x > 0 && y > 0) d = Math.min(d, dist[i - nx - 1] + 1.414); if (x < nx - 1 && y > 0) d = Math.min(d, dist[i - nx + 1] + 1.414);
+      if (x === nx - 1 || y === ny - 1) d = Math.min(d, 1); dist[i] = d; }
+    let mx = 0;
+    for (let y = ny - 1; y >= 0; y--) for (let x = nx - 1; x >= 0; x--) { const i = y * nx + x; if (!dist[i]) continue; let d = dist[i];
+      if (x < nx - 1) d = Math.min(d, dist[i + 1] + 1); if (y < ny - 1) d = Math.min(d, dist[i + nx] + 1);
+      if (x < nx - 1 && y < ny - 1) d = Math.min(d, dist[i + nx + 1] + 1.414); if (x > 0 && y < ny - 1) d = Math.min(d, dist[i + nx - 1] + 1.414);
+      dist[i] = d; if (d > mx) mx = d; }
+    const front = new THREE.PlaneGeometry(wCm, hCm, nx - 1, ny - 1), pos = front.attributes.position;
+    // round profile, never thicker than the piece is wide there (thin roots stay thin)
+    const cell = wCm / (nx - 1);
+    for (let i = 0; i < pos.count; i++) { const d = dist[i] * cell; pos.setZ(i, d <= 0 ? 0 : Math.min(depthCm, d * 0.9, Math.sqrt(Math.max(0, d * (2 * depthCm - d))))); }
+    front.computeVertexNormals();
+    const back = front.clone(), bp = back.attributes.position, bn = back.attributes.normal;
+    for (let i = 0; i < bp.count; i++) { bp.setZ(i, -bp.getZ(i)); bn.setZ(i, -bn.getZ(i)); }
+    const idx = back.index.array; for (let i = 0; i < idx.length; i += 3) { const t = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = t; }
+    return { front, back };
+  }
+
   function capture() {
     const was = state.tankCollapsed; state.tankCollapsed = false;
     SJ._cap3d = []; SJ._cap3dTank = null;
@@ -62,7 +94,22 @@
       return sjWeb(q, t) * 0.7 + sjWeb(q * 1.9 + 3.1, t * 1.3) * 0.3;
     }`;
 
-  function build(host) {
+  // photo-real look (the planner's developer preview, ?real=1): which pictures the 3D tank wants
+  const realFishUrl = (sp) => { const r = SJ.REAL_FX && SJ.REAL_SPRITES?.[sp.id]; const c = r && (r.m || r.f); return c ? (c.single ? c.url : c.thumbUrl || null) : null; };
+  const realSubUrl = () => (SJ.REAL_FX && SJ.REAL_SUB) ? (SJ.REAL_SUB[state.substrateId] || null) : null;
+  function preloadReal() {
+    if (!SJ.REAL_FX) return Promise.resolve(new Map());
+    const urls = new Set([realSubUrl(), SJ.REAL_BG]);
+    for (const e of state.entities || []) if (e.sp) urls.add(realFishUrl(e.sp));
+    const out = new Map();
+    return Promise.all([...urls].filter(Boolean).map(u => new Promise(res => {
+      const im = new Image(); im.onload = () => { out.set(u, im); res(); }; im.onerror = () => res(); im.src = new URL(u, document.baseURI).href;
+      setTimeout(res, 6000);
+    }))).then(() => out);
+  }
+
+  function build(host, pics) {
+    pics = pics || new Map();
     const dims = SJ.getTankDims(), W = dims.w, D = dims.d, H = dims.h;
     const cap = capture(), T = cap.tank || { x: 0, y: 0, w: 1, h: 1 };
     const cmPerPx = W / T.w, cmPerPxY = H / T.h;
@@ -70,8 +117,10 @@
     const lit = !!state.computed?.isLightActuallyOn;
     const bright = lit ? 0.45 + (state.lightBrightness || 70) / 100 * 0.55 : 0.28;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+    const renderer = new THREE.WebGLRenderer({ antialias: !lowEnd, alpha: false, powerPreference: 'high-performance' });
+    let pixRatio = lowEnd ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
+    renderer.setPixelRatio(pixRatio);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -82,6 +131,10 @@
     const disposables = [];
     const keep = (o) => { disposables.push(o); return o; };
     const uTime = { value: 0 };
+    // light for the pieces with a body: mostly from the lamp above, a little from the room in front
+    const shade = 0.55 + bright * 0.45;
+    scene.add(new THREE.AmbientLight(0xffffff, Math.PI * 0.62 * shade));
+    const sun = new THREE.DirectionalLight(0xfff6e8, Math.PI * (lit ? 0.62 : 0.3) * shade); sun.position.set(W * 0.2, H * 3, D * 1.2); scene.add(sun);
 
     // water: a glowing back wall with depth, a gradient, and fog toward the back
     {
@@ -91,7 +144,10 @@
       gr.addColorStop(0.5, `rgb(${Math.round(16 * bright)},${Math.round(110 * bright)},${Math.round(160 * bright)})`);
       gr.addColorStop(1, `rgb(${Math.round(6 * bright)},${Math.round(48 * bright)},${Math.round(82 * bright)})`);
       g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
-      const back = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, H)), keep(new THREE.MeshBasicMaterial({ map: keep(texOf(c)) })));
+      const bgIm = pics.get(SJ.REAL_BG);
+      const back = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, H)), keep(new THREE.MeshBasicMaterial(bgIm
+        ? { map: keep(texOf(bgIm)), color: new THREE.Color().setScalar(0.5 + bright * 0.5) }
+        : { map: keep(texOf(c)) })));
       back.position.set(0, H / 2, -D / 2 + 0.05); scene.add(back);
     }
     // the floor: substrate colour with grain, a front-to-back rise, and dancing light
@@ -108,11 +164,25 @@
       g.fillStyle = sub.color || '#7a6a55'; g.fillRect(0, 0, 512, 256);
       const rnd = SJ.seededRandom ? SJ.seededRandom(7) : Math.random;
       for (let i = 0; i < 2600; i++) { g.fillStyle = i % 3 ? (sub.grain || 'rgba(0,0,0,0.25)') : 'rgba(255,255,255,0.16)'; const r = 0.6 + rnd() * 1.8; g.fillRect(rnd() * 512, rnd() * 256, r, r * 0.8); }
+      const subIm = pics.get(realSubUrl());
+      let floorTex = null;
+      let frontTex = null;
+      if (subIm) {
+        // the planner's substrate photo is a side-on strip with a soft top edge: use its solid lower part,
+        // tiled at its true grain size and mirrored so no seam shows
+        const iw = subIm.naturalWidth, ih = subIm.naturalHeight, y0 = ih * 0.38, y1 = ih * 0.96, tc = document.createElement('canvas');
+        tc.width = Math.min(1024, iw); tc.height = Math.max(8, Math.round(tc.width * (y1 - y0) / iw));
+        tc.getContext('2d').drawImage(subIm, 0, y0, iw, y1 - y0, 0, 0, tc.width, tc.height);
+        const tw = 24, th = tw * tc.height / tc.width;
+        floorTex = keep(texOf(tc)); floorTex.wrapS = floorTex.wrapT = THREE.MirroredRepeatWrapping; floorTex.repeat.set(W / tw, D / th);
+        let fh = 0; for (let k = 0; k <= 8; k++) fh += floorAt((k / 8 - 0.5) * W, D / 2) / 9;
+        frontTex = keep(floorTex.clone()); frontTex.repeat.set(W / tw, Math.max(1, fh / th)); frontTex.needsUpdate = true;
+      }
       const geo = keep(new THREE.PlaneGeometry(W, D, 64, 20)); geo.rotateX(-Math.PI / 2);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) pos.setY(i, floorAt(pos.getX(i), pos.getZ(i)));
       geo.computeVertexNormals();
-      const mat = keep(new THREE.MeshBasicMaterial({ map: keep(texOf(c)), color: new THREE.Color().setScalar(0.55 + bright * 0.45) }));
+      const mat = keep(new THREE.MeshBasicMaterial({ map: floorTex || keep(texOf(c)), color: new THREE.Color().setScalar(0.55 + bright * 0.45) }));
       mat.onBeforeCompile = (sh) => {
         sh.uniforms.uTime = uTime; sh.uniforms.uCaus = { value: lit ? 0.2 * bright : 0.0 };
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -123,7 +193,7 @@
       // the substrate seen through the front glass: a solid band down to the bottom
       const fg = keep(new THREE.PlaneGeometry(W, 1, 64, 1)), fp = fg.attributes.position;
       for (let i = 0; i < fp.count; i++) { const x = fp.getX(i); fp.setY(i, fp.getY(i) > 0 ? floorAt(x, D / 2) : 0); }
-      const front = new THREE.Mesh(fg, keep(new THREE.MeshBasicMaterial({ map: keep(texOf(c)), color: new THREE.Color().setScalar(0.4 + bright * 0.35) })));
+      const front = new THREE.Mesh(fg, keep(new THREE.MeshBasicMaterial({ map: frontTex || keep(texOf(c)), color: new THREE.Color().setScalar(0.4 + bright * 0.35) })));
       front.position.z = D / 2 - 0.02; scene.add(front);
     }
     // glass, rim, stand and the light above
@@ -189,18 +259,34 @@
       const p = paintCard(it.draw, -it.itemW * 1.05, -it.itemH * 1.45, it.itemW * 2.1, it.itemH * 1.75, res);
       if (!p) continue;
       const tex = keep(texOf(p.canvas));
-      const mat = keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.55 + bright * 0.45) }));
-      const geo = keep(new THREE.PlaneGeometry(p.w * cmPerPx, p.h * cmPerPxY));
-      const mesh = new THREE.Mesh(geo, mat);
-      // card centre relative to the pivot (y up in 3D)
-      mesh.position.set((p.l + p.w / 2) * cmPerPx, -(p.t + p.h / 2) * cmPerPxY, 0);
+      const wCm = p.w * cmPerPx, hCm = p.h * cmPerPxY;
       const grp = new THREE.Group();
-      const z = zoneZ(it);
+      // card centre relative to the pivot (y up in 3D)
+      const cx = (p.l + p.w / 2) * cmPerPx, cy = -(p.t + p.h / 2) * cmPerPxY;
+      const solid = it.kind !== 'plant';
+      if (solid) {
+        // stones and wood: a body of their own, lit from above
+        const depth = Math.min(wCm, hCm) * (it.top ? 0.12 : 0.34), r = reliefGeo(p.canvas, wCm, hCm, depth, lowEnd ? 56 : 80);
+        const mat = keep(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide }));
+        for (const g of [r.front, r.back]) { keep(g); const m = new THREE.Mesh(g, mat); m.position.set(cx, cy, 0); grp.add(m); }
+      } else {
+        // plants: the same art on three crossed cards, so a clump stays a clump from the side
+        const mat = keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color().setScalar(shade) }));
+        const geo = keep(new THREE.PlaneGeometry(wCm, hCm));
+        const m0 = new THREE.Mesh(geo, mat); m0.position.set(cx, cy, 0); grp.add(m0);
+        if (it.zone !== 'fl' && hCm > 2.5) {
+          const dim = keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color().setScalar(shade * 0.8) }));
+          [-1, 1].forEach(sg => { const piv = new THREE.Group(); piv.position.x = cx; piv.rotation.y = sg * (0.95 + 0.25 * hash(it.uid + sg)); const m = new THREE.Mesh(geo, dim); m.position.set(0, cy, 0); m.scale.set(-0.82, 0.94, 1); piv.add(m); grp.add(piv); });
+        }
+      }
+      const z = it.top ? -D * 0.32 : zoneZ(it);
       grp.position.set(X(it.px), Y(it.baseY), z);
-      if (!it.top && !it.float && it.kind !== 'plant') grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6);
+      if (!it.top && !it.float && solid) grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6);
+      // hang-on pieces (basking dock, hang-on filter) sit with their top at the rim, not above the lamp
+      if (it.top) grp.position.y = H + 1.2 - (cy + hCm / 2);
       grp.rotation.z = -(it.rot || 0);
-      grp.add(mesh); scene.add(grp);
-      cards.push({ grp, sway: it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
+      scene.add(grp);
+      cards.push({ grp, turn: solid ? 0.15 : 0.35, sway: it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
     }
 
     // fish: one texture per species, a bending card per animal
@@ -213,8 +299,9 @@
     const texFor = (sp) => {
       if (fishTex.has(sp.id)) return fishTex.get(sp.id);
       const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
-      g.translate(256, 256);
-      try { SJ.drawFishIllustration(g, sp, 360, 220, 0); } catch (_) {}
+      const ph = pics.get(realFishUrl(sp));
+      if (ph) { const k = Math.min(500 / ph.naturalWidth, 500 / ph.naturalHeight); g.drawImage(ph, 256 - ph.naturalWidth * k / 2, 256 - ph.naturalHeight * k / 2, ph.naturalWidth * k, ph.naturalHeight * k); }
+      else { g.translate(256, 256); try { SJ.drawFishIllustration(g, sp, 360, 220, 0); } catch (_) {} }
       const d = g.getImageData(0, 0, 512, 512).data; let x0 = 512, y0 = 512, x1 = -1, y1 = -1;
       for (let y = 0; y < 512; y += 2) for (let x = 0; x < 512; x += 2) if (d[(y * 512 + x) * 4 + 3] > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       let out = null;
@@ -273,7 +360,7 @@
     el.addEventListener('pointermove', (e) => {
       const p = pts.get(e.pointerId); if (!p) return;
       if (pts.size === 2) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) view.zoom = clamp(zoom0 * pinch0 / d, 0.55, 1.5); return; }
-      view.yaw = clamp(view.yaw - (e.clientX - p.x) * 0.005, -0.75, 0.75);
+      view.yaw = clamp(view.yaw - (e.clientX - p.x) * 0.005, -0.95, 0.95);
       view.pitch = clamp(view.pitch + (e.clientY - p.y) * 0.004, -0.2, 0.42);
       p.x = e.clientX; p.y = e.clientY; view.idle = 0;
     });
@@ -281,10 +368,12 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', (e) => { e.preventDefault(); view.zoom = clamp(view.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.55, 1.5); view.idle = 0; }, { passive: false });
 
-    let raf = 0, last = performance.now(), t = 0, frames = 0;
+    let raf = 0, last = performance.now(), t = 0, frames = 0, slow = 0;
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; uTime.value = t; frames++;
+      const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += dt; uTime.value = t; frames++;
+      // a slow phone gets a lighter picture instead of a stutter
+      if (frames > 10 && frames <= 130) { slow += raw > 0.042 ? 1 : 0; if (frames === 130 && slow > 70 && pixRatio > 1) { pixRatio = 1; renderer.setPixelRatio(1); resize(); } }
       view.idle += dt;
       if (view.idle > 4) view.yaw = Math.sin(t * 0.12) * 0.4;   // left alone: a slow walk past the glass
       view.aYaw += (view.yaw - view.aYaw) * Math.min(1, dt * 4); view.aPitch += (view.pitch - view.aPitch) * Math.min(1, dt * 4); view.aZoom += (view.zoom - view.aZoom) * Math.min(1, dt * 5);
@@ -292,7 +381,7 @@
       camera.position.set(target.x + Math.sin(view.aYaw) * Math.cos(view.aPitch) * dist, target.y + Math.sin(view.aPitch) * dist, target.z + Math.cos(view.aYaw) * Math.cos(view.aPitch) * dist);
       camera.lookAt(target);
       // cards turn a little toward the viewer so they never show as a thin edge
-      for (const c of cards) { c.grp.rotation.y = view.aYaw * 0.55; if (c.sway) c.grp.rotation.z = c.rz + Math.sin(t * 0.9 + c.ph) * c.sway; }
+      for (const c of cards) { c.grp.rotation.y = view.aYaw * c.turn; if (c.sway) c.grp.rotation.z = c.rz + Math.sin(t * 0.9 + c.ph) * c.sway; }
       for (const s of shafts) s.rotation.z = s.userData.rz + Math.sin(t * 0.25 + s.userData.ph) * 0.06;
       if (frames % 30 === 0) syncFish();
       const dims2 = SJ.getTankDims();
@@ -324,7 +413,7 @@
     };
     raf = requestAnimationFrame(loop);
     return {
-      stats: () => ({ cards: cards.length, fish: fish.size, frames, W, D, H }),
+      stats: () => ({ cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
         for (const f of fish.values()) f.mat.dispose();
@@ -355,7 +444,9 @@
       if (!THREE) THREE = await import(new URL('app/vendor/three.module.min.js', document.baseURI).href);
       if (!live) return;   // closed while loading
       await new Promise(r => requestAnimationFrame(r));
-      const v = build(ov.querySelector('.v3-stage'));
+      const pics = await preloadReal();
+      if (!live) return;
+      const v = build(ov.querySelector('.v3-stage'), pics);
       live = v; SJ._view3d = v;
       ov.querySelector('.v3-load').remove();
       setTimeout(() => ov.querySelector('.v3-hint')?.classList.add('fade'), 3500);
