@@ -1,0 +1,14 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: 430, height: 860 } }); await attach(ctx);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://sj.test/?real=0'); await p.waitForTimeout(1500);
+  await p.click('#btnView3D'); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(800);
+  console.log('first', JSON.stringify(await p.evaluate(() => window.__SJ._view3d.stats().real)));
+  await p.click('.v3-look'); await p.waitForTimeout(500); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(800);
+  console.log('after toggle', JSON.stringify(await p.evaluate(() => [window.__SJ._view3d.stats().real, document.querySelector('.v3-look').textContent, document.querySelectorAll('#view3d').length])));
+  await p.click('.v3-close'); await p.waitForTimeout(300);
+  await p.click('#btnView3D'); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(500);
+  console.log('reopen keeps look', await p.evaluate(() => window.__SJ._view3d.stats().real));
+  await p.click('.v3-look'); await p.waitForTimeout(500); await p.waitForSelector('#view3d canvas', { timeout: 60000 });
+  console.log('back', await p.evaluate(() => window.__SJ._view3d.stats().real), 'errs', errs); await b.close(); })();

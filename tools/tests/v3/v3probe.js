@@ -1,0 +1,17 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: 430, height: 860 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await attach(ctx);
+  await ctx.addInitScript(() => { try { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); } catch (_) {} });
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+  await p.goto('http://sj.test/' + (process.argv[3] || '')); await p.waitForTimeout(2000);
+  if (process.argv[2] && process.argv[2] !== '-') await p.evaluate((id) => window.__SJ.applySetupPreset(id, true), process.argv[2]);
+  await p.waitForTimeout(800);
+  const st = () => p.evaluate(() => { const s = window.__SJ.state; return { sub: s.substrateId, ents: (s.entities || []).length, e0: (s.entities || []).slice(0, 3).map(e => [+e.nx.toFixed(3), +e.ny.toFixed(3)]) }; });
+  console.log('2D', JSON.stringify(await st()));
+  if (process.env.COLLAPSE) await p.evaluate(() => { window.scrollTo(0, 3000); });
+  const t0 = Date.now(); await p.evaluate(() => window.__SJ.open3D ? window.__SJ.open3D() : document.getElementById('btnView3D').click()); await p.evaluate(() => document.getElementById('btnView3D').click()); await p.waitForTimeout(4000);
+  console.log('3D t0', JSON.stringify(await st()));
+  await p.waitForTimeout(3000);
+  console.log('3D t3', JSON.stringify(await st()), JSON.stringify(await p.evaluate(() => window.__SJ._view3d?.stats())));
+  await p.screenshot({ path: 'ux/probe.png' });
+  console.log('errs', errs); await b.close(); })();
