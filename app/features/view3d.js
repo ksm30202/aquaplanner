@@ -124,7 +124,9 @@
     dw_redmoor: { sat: 1, tint: [0.78, 0.46, 0.36], stems: 4, depth: 3, r0: 0.035, spread: 0.75, wig: 0.16, kids: [2, 3], up: 0.85 },
     dw_manzanita: { sat: 1, tint: [0.72, 0.42, 0.3], stems: 3, depth: 3, r0: 0.045, spread: 0.8, wig: 0.12, kids: [1, 3], up: 0.8, smooth: true },
     dw_mangrove: { sat: 1, tint: [0.6, 0.48, 0.38], mangrove: true, r0: 0.05, wig: 0.1 },
-    dw_arch: { sat: 1, tint: [0.62, 0.5, 0.4], arch: true, r0: 0.075, wig: 0.08 }
+    dw_arch: { sat: 1, tint: [0.62, 0.5, 0.4], arch: true, r0: 0.075, wig: 0.08 },
+    dw_bonsai: { sat: 1, tint: [0.6, 0.5, 0.42], bonsai: true, r0: 0.075, wig: 0.1 },
+    dw_cholla: { sat: 1, tint: [0.92, 0.8, 0.62], cholla: true, wood: true }
   };
   let barkTex = null, barkSmooth = null;
   const barkOf = (smooth) => {
@@ -139,6 +141,31 @@
     for (let i = 0; i < (smooth ? 6 : 18); i++) { g.fillStyle = 'rgba(60,45,35,0.45)'; g.beginPath(); g.ellipse(rnd() * 64, rnd() * 256, 2 + rnd() * 3, 3 + rnd() * 6, 0, 0, 6.3); g.fill(); }   // knots
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
     if (smooth) barkSmooth = t; else barkTex = t; return t;
+  };
+  // moss for the bonsai's pads: fine speckle of greens
+  let mossTex = null;
+  const mossOf = () => {
+    if (mossTex) return mossTex;
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), rnd = SJ.seededRandom ? SJ.seededRandom(41) : Math.random;
+    g.fillStyle = '#3f6b2c'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 1400; i++) { const v = rnd(); g.fillStyle = v < 0.4 ? '#2c5222' : v < 0.75 ? '#5b8a37' : v < 0.93 ? '#7aa847' : '#9cc45e'; g.fillRect(rnd() * 128, rnd() * 128, 1 + rnd() * 2.5, 1 + rnd() * 2.5); }
+    mossTex = new THREE.CanvasTexture(c); mossTex.wrapS = mossTex.wrapT = THREE.RepeatWrapping; mossTex.colorSpace = THREE.SRGBColorSpace; return mossTex;
+  };
+  // cholla skeleton: pale woody mesh with rows of diamond holes (transparent)
+  let chollaTex = null;
+  const chollaOf = () => {
+    if (chollaTex) return chollaTex;
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d'), rnd = SJ.seededRandom ? SJ.seededRandom(53) : Math.random;
+    g.fillStyle = '#c9b89c'; g.fillRect(0, 0, 128, 256);
+    for (let i = 0; i < 90; i++) { const v = 120 + rnd() * 90; g.strokeStyle = `rgba(${v},${v * 0.9},${v * 0.75},0.6)`; g.lineWidth = 0.8 + rnd() * 1.6; g.beginPath(); const x = rnd() * 128; g.moveTo(x, 0); g.bezierCurveTo(x + 10, 80, x - 10, 170, x + (rnd() - 0.5) * 20, 256); g.stroke(); }
+    g.globalCompositeOperation = 'destination-out';
+    const cols = 4, rows = 6;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      const x = (k + (r % 2 ? 0.5 : 0)) * 128 / cols + (rnd() - 0.5) * 6, y = (r + 0.5) * 256 / rows + (rnd() - 0.5) * 8, w = 9 + rnd() * 6, h = 15 + rnd() * 8;
+      g.beginPath(); g.moveTo(x, y - h); g.quadraticCurveTo(x + w * 0.9, y - h * 0.2, x, y + h); g.quadraticCurveTo(x - w * 0.9, y - h * 0.2, x, y - h); g.fill();
+      if (x < 14) { g.save(); g.translate(128, 0); g.beginPath(); g.moveTo(x, y - h); g.quadraticCurveTo(x + w * 0.9, y - h * 0.2, x, y + h); g.quadraticCurveTo(x - w * 0.9, y - h * 0.2, x, y - h); g.fill(); g.restore(); }
+    }
+    chollaTex = new THREE.CanvasTexture(c); chollaTex.wrapS = chollaTex.wrapT = THREE.RepeatWrapping; chollaTex.colorSpace = THREE.SRGBColorSpace; return chollaTex;
   };
   // one tapered tube along a wandering curve
   function taperTube(pts, r0, r1, radial, mat) {
@@ -178,7 +205,37 @@
         grow(at, nd, len * (0.5 + rnd() * 0.25), r * (0.55 + 0.2 * (1 - t)), depth - 1);
       }
     };
-    if (P.arch) {
+    if (P.bonsai) {
+      // a twisting trunk with a flared base, limbs reaching out, each ending in a cushion of moss
+      const top = wander(V(0, 0, 0), V(0.35 * (rnd() < 0.5 ? 1 : -1), 1, 0.1), 0.92, 7, P.wig * 1.6);
+      grp.add(taperTube(top, P.r0, P.r0 * 0.4, radial, mat));
+      for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + rnd(); grp.add(taperTube(wander(V(0, 0.06, 0), V(Math.cos(a), -0.25, Math.sin(a) * 0.7), 0.16 + rnd() * 0.08, 3, 0.1), P.r0 * 0.7, P.r0 * 0.2, radial, mat)); }
+      const mossMat = new THREE.MeshLambertMaterial({ map: mossOf(), color: 0xffffff }); mossMat.userData.own = true;
+      const blobGeo = new THREE.IcosahedronGeometry(1, lowEnd ? 1 : 2);
+      { const pa = blobGeo.attributes.position, q = new THREE.Vector3(); for (let i = 0; i < pa.count; i++) { q.fromBufferAttribute(pa, i); const n = 1 + 0.16 * Math.sin(q.x * 9 + q.z * 7) * Math.cos(q.y * 8) + 0.08 * Math.sin(q.x * 23 - q.z * 19 + q.y * 17); pa.setXYZ(i, q.x * n, q.y * n * (q.y < 0 ? 0.55 : 1), q.z * n); } blobGeo.computeVertexNormals(); }
+      const pad = (at, size) => {
+        // a domed cushion: a few bigger lumps underneath, smaller ones piled on top
+        const n = 6 + Math.floor(rnd() * 3);
+        for (let k = 0; k < n; k++) { const up = k / n, m = new THREE.Mesh(blobGeo, mossMat), sp = size * (1 - up * 0.6);
+          m.position.set(at.x + (rnd() - 0.5) * sp, at.y + up * size * 0.32 + rnd() * size * 0.05, at.z + (rnd() - 0.5) * sp * 0.75);
+          const r = size * (0.32 - up * 0.12) * (0.8 + rnd() * 0.4); m.scale.set(r, r * (0.55 + rnd() * 0.2), r * (0.8 + rnd() * 0.3)); m.rotation.y = rnd() * 3; m.castShadow = true; grp.add(m); }
+      };
+      const curve = new THREE.CatmullRomCurve3(top), limbs = 3 + Math.floor(rnd() * 2);
+      for (let i = 0; i < limbs; i++) {
+        // tiers: low limbs reach far, high ones stay short, sides alternate
+        const t = 0.4 + i / limbs * 0.42, at = curve.getPointAt(t), side = (i % 2 ? 1 : -1);
+        const pts = wander(at, V(side * (0.9 + rnd() * 0.3), 0.18 + rnd() * 0.2, (rnd() - 0.5) * 0.9), 0.42 - t * 0.25 + rnd() * 0.08, 3, 0.14);
+        grp.add(taperTube(pts, P.r0 * (0.6 - t * 0.25), P.r0 * 0.15, radial, mat));
+        pad(pts[pts.length - 1].clone().add(V(0, 0.02, 0)), 0.3 - t * 0.14);
+      }
+      pad(top[top.length - 1].clone().add(V(0, 0.02, 0)), 0.2);
+    } else if (P.cholla) {
+      // a hollow, holed cactus skeleton: an open tube, slightly bent, seen through its holes
+      const len = 1, pts = []; const bend = (rnd() - 0.5) * 0.14;
+      for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(V(-len / 2 + t * len, 0.13 + Math.sin(t * Math.PI) * bend, Math.sin(t * Math.PI) * bend * 0.6)); }
+      const cm = new THREE.MeshLambertMaterial({ map: chollaOf(), alphaTest: 0.5, side: THREE.DoubleSide }); cm.userData.proc = true;
+      grp.add(taperTube(pts, 0.12, 0.105, lowEnd ? 10 : 14, cm));
+    } else if (P.arch) {
       // one bowed limb from floor to floor, a little twisted, with a few short side shoots
       const pts = []; const tw = (rnd() - 0.5) * 0.3;
       for (let i = 0; i <= 8; i++) { const t = i / 8, a = Math.PI * t; pts.push(V(-Math.cos(a) * 0.55 + (rnd() - 0.5) * 0.04, Math.sin(a) * 0.62 * (0.9 + rnd() * 0.15), Math.sin(a * 2) * tw)); }
@@ -604,7 +661,8 @@
         const ms = [];
         o.traverse(m => {
           if (!m.isMesh) return;
-          const src = m.material, mat = keep(new THREE.MeshLambertMaterial({ map: src.map || null, normalMap: lowEnd ? null : (src.normalMap || null), color: new THREE.Color(md.tint[0], md.tint[1], md.tint[2]) }));
+          const src = m.material, own = !!src.userData?.own, pr = !!src.userData?.proc;
+          const mat = keep(new THREE.MeshLambertMaterial({ map: src.map || null, normalMap: lowEnd ? null : (src.normalMap || null), color: own ? src.color.clone() : new THREE.Color(md.tint[0], md.tint[1], md.tint[2]), alphaTest: pr ? src.alphaTest : 0, side: pr ? src.side : THREE.FrontSide }));
           mat.onBeforeCompile = (sh) => { groundShade(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
             { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${md.sat.toFixed(2)}); }`); };
           m.material = mat; m.castShadow = true; m.receiveShadow = true; ms.push(m);
