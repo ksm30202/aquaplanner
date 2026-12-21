@@ -133,8 +133,18 @@
     const uTime = { value: 0 };
     // light for the pieces with a body: mostly from the lamp above, a little from the room in front
     const shade = 0.55 + bright * 0.45;
-    scene.add(new THREE.AmbientLight(0xffffff, Math.PI * 0.62 * shade));
-    const sun = new THREE.DirectionalLight(0xfff6e8, Math.PI * (lit ? 0.62 : 0.3) * shade); sun.position.set(W * 0.2, H * 3, D * 1.2); scene.add(sun);
+    const AMB = 0.62, SUN = lit ? 0.5 : 0.2;   // underwater light is soft: shadows stay gentle
+    scene.add(new THREE.AmbientLight(0xffffff, Math.PI * AMB * shade));
+    const sun = new THREE.DirectionalLight(0xfff6e8, Math.PI * SUN * shade); sun.position.set(W * 0.25, H * 3, -D * 0.45); scene.add(sun);   // the lamp sits above, a little behind the front glass: shadows fall toward the viewer
+    const sunUp = sun.position.clone().normalize().y;
+    // shadows: plants, stones and wood darken the floor under the lamp (lighter phones: drawn once, still)
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+    sun.castShadow = true; sun.shadow.mapSize.set(lowEnd ? 1024 : 2048, lowEnd ? 1024 : 2048);
+    { const c = sun.shadow.camera, r = Math.max(W, D) * 0.75; c.left = -r; c.right = r; c.top = r; c.bottom = -r; c.near = 1; c.far = H * 8; }
+    sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; sun.shadow.radius = 4;
+    // everything in the tank hangs on one root, so it can be mirrored in the water surface
+    const root = new THREE.Group(); scene.add(root);
+    const out = (o) => { o.userData.out = 1; return o; };   // not seen in the mirror (glass, stand, lamp, the surface itself)
 
     // water: a glowing back wall with depth, a gradient, and fog toward the back
     {
@@ -148,7 +158,7 @@
       const back = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, H)), keep(new THREE.MeshBasicMaterial(bgIm
         ? { map: keep(texOf(bgIm)), color: new THREE.Color().setScalar(0.5 + bright * 0.5) }
         : { map: keep(texOf(c)) })));
-      back.position.set(0, H / 2, -D / 2 + 0.05); scene.add(back);
+      back.position.set(0, H / 2, -D / 2 + 0.05); root.add(back);
     }
     // the floor: substrate colour with grain, a front-to-back rise, and dancing light
     const floorNy = state._floorNy ?? 0.9;
@@ -182,47 +192,73 @@
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) pos.setY(i, floorAt(pos.getX(i), pos.getZ(i)));
       geo.computeVertexNormals();
-      const mat = keep(new THREE.MeshBasicMaterial({ map: floorTex || keep(texOf(c)), color: new THREE.Color().setScalar(0.55 + bright * 0.45) }));
+      // lit like the stones (so it can take their shadows), scaled to look as bright as before where the lamp reaches
+      const mat = keep(new THREE.MeshLambertMaterial({ map: floorTex || keep(texOf(c)), color: new THREE.Color().setScalar(1 / (AMB + SUN * sunUp)) }));
       mat.onBeforeCompile = (sh) => {
         sh.uniforms.uTime = uTime; sh.uniforms.uCaus = { value: lit ? 0.2 * bright : 0.0 };
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\nuniform float uCaus;\n' + CAUSTIC)
           .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb += vec3(0.8, 0.96, 1.0) * uCaus * pow(sjCaustic(vW.xz, uTime), 2.4);');
       };
-      const floor = new THREE.Mesh(geo, mat); scene.add(floor);
+      const floor = new THREE.Mesh(geo, mat); floor.receiveShadow = true; root.add(floor);
       // the substrate seen through the front glass: a solid band down to the bottom
       const fg = keep(new THREE.PlaneGeometry(W, 1, 64, 1)), fp = fg.attributes.position;
       for (let i = 0; i < fp.count; i++) { const x = fp.getX(i); fp.setY(i, fp.getY(i) > 0 ? floorAt(x, D / 2) : 0); }
       const front = new THREE.Mesh(fg, keep(new THREE.MeshBasicMaterial({ map: frontTex || keep(texOf(c)), color: new THREE.Color().setScalar(0.4 + bright * 0.35) })));
-      front.position.z = D / 2 - 0.02; scene.add(front);
+      front.position.z = D / 2 - 0.02; root.add(front);
     }
     // glass, rim, stand and the light above
     {
       const box = keep(new THREE.BoxGeometry(W, H, D)); box.translate(0, H / 2, 0);
       const edges = new THREE.LineSegments(keep(new THREE.EdgesGeometry(box)), keep(new THREE.LineBasicMaterial({ color: 0x9fb8c8, transparent: true, opacity: 0.55 })));
-      scene.add(edges);
+      root.add(out(edges));
       const glassMat = keep(new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide }));
       [[W, H, 0, H / 2, -D / 2, 0], [D, H, -W / 2, H / 2, 0, Math.PI / 2], [D, H, W / 2, H / 2, 0, -Math.PI / 2]].forEach(([w, h, x, y, z, ry]) => {
-        const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), glassMat); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
+        const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), glassMat); m.position.set(x, y, z); m.rotation.y = ry; root.add(out(m));
       });
       // side walls tinted as water seen edge-on
       const sideMat = keep(new THREE.MeshBasicMaterial({ color: waterCol, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
-      [-1, 1].forEach(s => { const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(D, H)), sideMat); m.position.set(s * W / 2, H / 2, 0); m.rotation.y = Math.PI / 2; scene.add(m); });
+      [-1, 1].forEach(s => { const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(D, H)), sideMat); m.position.set(s * W / 2, H / 2, 0); m.rotation.y = Math.PI / 2; root.add(out(m)); });
       const stand = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 1.04, H * 0.06 + 2, D * 1.06)), keep(new THREE.MeshBasicMaterial({ color: 0x141c24 })));
-      stand.position.y = -(H * 0.06 + 2) / 2; scene.add(stand);
+      stand.position.y = -(H * 0.06 + 2) / 2; root.add(out(stand));
       if (SJ.getLight && SJ.getLight().id !== 'off') {
         const lamp = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 0.94, 1.6, Math.min(12, D * 0.3))), keep(new THREE.MeshBasicMaterial({ color: 0x1b2530 })));
-        lamp.position.set(0, H + 3, 0); scene.add(lamp);
-        if (lit) { const glow = new THREE.Mesh(keep(new THREE.PlaneGeometry(W * 0.9, Math.min(10, D * 0.26))), keep(new THREE.MeshBasicMaterial({ color: 0xeaf6ff }))); glow.rotation.x = Math.PI / 2; glow.position.set(0, H + 2.15, 0); scene.add(glow); }
+        lamp.position.set(0, H + 3, 0); root.add(out(lamp));
+        if (lit) { const glow = new THREE.Mesh(keep(new THREE.PlaneGeometry(W * 0.9, Math.min(10, D * 0.26))), keep(new THREE.MeshBasicMaterial({ color: 0xeaf6ff }))); glow.rotation.x = Math.PI / 2; glow.position.set(0, H + 2.15, 0); root.add(out(glow)); }
       }
     }
     // the water surface: a sheet just below the rim that shimmers
     const surfY = H * (1 - (SJ.surfNy ? SJ.surfNy() : 0.06));
+    // the surface from below mirrors the tank (total internal reflection at a slant), from above it glints;
+    // the mirror image is the tank drawn flipped about the surface into a half-size picture (skipped on lighter phones)
+    const reflRT = lowEnd ? null : keep(new THREE.WebGLRenderTarget(4, 4, { samples: 0 }));
+    const surfU = { tRefl: { value: reflRT ? reflRT.texture : null }, uHas: { value: reflRT ? 1 : 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uTime, uSurf: { value: surfY },
+      uWater: { value: waterCol.clone().multiplyScalar(1.6) }, uLit: { value: lit ? 1 : 0.35 } };
+    const surfMat = keep(new THREE.ShaderMaterial({ uniforms: surfU, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform sampler2D tRefl; uniform float uHas, uTime, uSurf, uLit; uniform vec2 uRes; uniform vec3 uWater; varying vec3 vW;
+        void main() {
+          vec2 p = vW.xz;
+          vec2 wv = vec2(sin(p.x * 0.55 + uTime * 1.2) + 0.6 * sin(p.y * 0.9 - uTime * 0.9 + p.x * 0.3), cos(p.y * 0.5 + uTime * 1.0) + 0.5 * cos(p.x * 1.1 + uTime * 0.7));
+          vec3 V = normalize(cameraPosition - vW); float c = abs(V.y);
+          float glint = pow(max(0.0, sin(p.x * 0.42 + uTime * 0.9 + wv.y * 1.4) * sin(p.y * 0.36 - uTime * 0.7 + wv.x * 1.4)), 6.0) * uLit;
+          vec4 col;
+          if (cameraPosition.y < uSurf) {
+            float tir = smoothstep(0.74, 0.5, c);
+            vec3 refl = uHas > 0.5 ? texture2D(tRefl, gl_FragCoord.xy / uRes + wv * 0.006).rgb : uWater;
+            col = vec4(mix(uWater, refl * 0.92 + uWater * 0.1, tir) + glint * 0.35, mix(0.2, 0.9, tir));
+          } else {
+            float fr = pow(1.0 - c, 3.0);
+            col = vec4(vec3(0.72, 0.88, 0.97) + glint * 0.3, 0.07 + 0.35 * fr + glint * 0.12);
+          }
+          gl_FragColor = col;
+          #include <colorspace_fragment>
+        }`
+    }));
     {
-      const m = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.6, 0.85, 0.95), transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
-      const s = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D)), m); s.rotation.x = -Math.PI / 2; s.position.y = surfY; scene.add(s);
+      const s = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D)), surfMat); s.rotation.x = -Math.PI / 2; s.position.y = surfY; root.add(out(s));
       const line = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, 0.35)), keep(new THREE.MeshBasicMaterial({ color: 0xd9f2ff, transparent: true, opacity: 0.6 })));
-      line.position.set(0, surfY, D / 2 + 0.05); scene.add(line);
+      line.position.set(0, surfY, D / 2 + 0.05); root.add(out(line));
     }
     // sun shafts from the light, swaying slowly
     const shafts = [];
@@ -236,7 +272,7 @@
       for (let i = 0; i < 5; i++) {
         const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(W * (0.08 + 0.06 * hash('s' + i)), surfY * 0.95)), keep(new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.05 + 0.05 * bright, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
         m.position.set((hash('x' + i) - 0.5) * W * 0.8, surfY - surfY * 0.475, (hash('z' + i) - 0.5) * D * 0.7); m.rotation.z = (hash('r' + i) - 0.5) * 0.35;
-        m.userData = { ph: hash('p' + i) * 6.28, rz: m.rotation.z }; scene.add(m); shafts.push(m);
+        m.userData = { ph: hash('p' + i) * 6.28, rz: m.rotation.z }; root.add(m); out(m); shafts.push(m);
       }
     }
 
@@ -268,15 +304,15 @@
         // stones and wood: a body of their own, lit from above
         const depth = Math.min(wCm, hCm) * (it.top ? 0.12 : 0.34), r = reliefGeo(p.canvas, wCm, hCm, depth, lowEnd ? 56 : 80);
         const mat = keep(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide }));
-        for (const g of [r.front, r.back]) { keep(g); const m = new THREE.Mesh(g, mat); m.position.set(cx, cy, 0); grp.add(m); }
+        for (const g of [r.front, r.back]) { keep(g); const m = new THREE.Mesh(g, mat); m.position.set(cx, cy, 0); m.castShadow = true; grp.add(m); }
       } else {
         // plants: the same art on three crossed cards, so a clump stays a clump from the side
         const mat = keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color().setScalar(shade) }));
         const geo = keep(new THREE.PlaneGeometry(wCm, hCm));
-        const m0 = new THREE.Mesh(geo, mat); m0.position.set(cx, cy, 0); grp.add(m0);
+        const m0 = new THREE.Mesh(geo, mat); m0.position.set(cx, cy, 0); m0.castShadow = it.zone !== 'fl'; grp.add(m0);
         if (it.zone !== 'fl' && hCm > 2.5) {
           const dim = keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color().setScalar(shade * 0.8) }));
-          [-1, 1].forEach(sg => { const piv = new THREE.Group(); piv.position.x = cx; piv.rotation.y = sg * (0.95 + 0.25 * hash(it.uid + sg)); const m = new THREE.Mesh(geo, dim); m.position.set(0, cy, 0); m.scale.set(-0.82, 0.94, 1); piv.add(m); grp.add(piv); });
+          [-1, 1].forEach(sg => { const piv = new THREE.Group(); piv.position.x = cx; piv.rotation.y = sg * (0.95 + 0.25 * hash(it.uid + sg)); const m = new THREE.Mesh(geo, dim); m.position.set(0, cy, 0); m.castShadow = true; m.scale.set(-0.82, 0.94, 1); piv.add(m); grp.add(piv); });
         }
       }
       const z = it.top ? -D * 0.32 : zoneZ(it);
@@ -285,7 +321,7 @@
       // hang-on pieces (basking dock, hang-on filter) sit with their top at the rim, not above the lamp
       if (it.top) grp.position.y = H + 1.2 - (cy + hCm / 2);
       grp.rotation.z = -(it.rot || 0);
-      scene.add(grp);
+      root.add(grp);
       cards.push({ grp, turn: solid ? 0.15 : 0.35, sway: it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
     }
 
@@ -309,6 +345,10 @@
       const r = out ? { tex: keep(texOf(out)), asp: out.height / out.width } : null;
       fishTex.set(sp.id, r); return r;
     };
+    // a soft dark patch on the floor under each fish, fainter the higher it swims
+    const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+      const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.9)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return keep(texOf(c)); })();
+    const blobGeo = keep(new THREE.PlaneGeometry(1, 0.42)); blobGeo.rotateX(-Math.PI / 2);
     const syncFish = () => {
       const seen = new Set();
       for (const ent of state.entities || []) {
@@ -320,11 +360,13 @@
         const mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.6 + bright * 0.4) });
         mat.onBeforeCompile = (sh) => bend(sh, u);
         const geo = keep(new THREE.PlaneGeometry(1, tx.asp, 16, 1));
-        const m = new THREE.Mesh(geo, mat); scene.add(m);
+        const m = new THREE.Mesh(geo, mat); root.add(m);
+        const bm = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 });
+        const blob = new THREE.Mesh(blobGeo, bm); root.add(blob);
         const seed = hash(ent.key);
-        fish.set(ent.key, { m, mat, u, seed, face: ent.facing || 1, z: (seed - 0.5) * D * 0.7, ent });
+        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: ent.facing || 1, z: (seed - 0.5) * D * 0.7, ent });
       }
-      for (const [k, f] of fish) if (!seen.has(k)) { scene.remove(f.m); f.mat.dispose(); fish.delete(k); }
+      for (const [k, f] of fish) if (!seen.has(k)) { root.remove(f.m); root.remove(f.blob); f.mat.dispose(); f.bm.dispose(); fish.delete(k); }
     };
     syncFish();
 
@@ -337,7 +379,7 @@
       const c = document.createElement('canvas'); c.width = c.height = 32; const cg = c.getContext('2d');
       cg.strokeStyle = 'rgba(230,248,255,0.95)'; cg.lineWidth = 3; cg.beginPath(); cg.arc(16, 16, 12, 0, 6.3); cg.stroke(); cg.fillStyle = 'rgba(255,255,255,0.9)'; cg.beginPath(); cg.arc(11, 11, 3, 0, 6.3); cg.fill();
       bubbles = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.9, transparent: true, depthWrite: false })));
-      bubbles.userData.speed = sp; scene.add(bubbles);
+      bubbles.userData.speed = sp; root.add(bubbles);
     }
 
     // camera: in front of the glass, swings left/right and up/down by drag, zooms by pinch / wheel
@@ -347,9 +389,12 @@
       const a = camera.aspect, f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       return Math.max((W * (a < 1 ? 0.53 : 0.6)) / (f * a), (H * 0.66) / f) + D * 0.5;
     };
+    const mirrorClip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -surfY)];
     const resize = () => {
       const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
-      renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+      renderer.setSize(w, h, false);
+      const db = renderer.getDrawingBufferSize(new THREE.Vector2()); surfU.uRes.value.copy(db);
+      if (reflRT) reflRT.setSize(Math.max(4, Math.round(db.x / 2)), Math.max(4, Math.round(db.y / 2))); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
       camera.aspect = w / h; camera.updateProjectionMatrix();
     };
     resize();
@@ -401,6 +446,9 @@
         f.m.rotation.y = view.aYaw * 0.35;
         f.u.t.value += dt * (5 + moving * 7);
         f.u.amp.value = 0.035 + moving * 0.06;
+        const fy = floorAt(x, f.z), hgt = Math.max(0, y - fy);
+        f.blob.position.set(x, fy + 0.06, f.z); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));
+        f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hgt / (H * 0.75), 0, 1);
       }
       if (bubbles) {
         const p = bubbles.geometry.attributes.position, sp = bubbles.userData.speed;
@@ -409,6 +457,16 @@
       }
       scene.fog = scene.fog || new THREE.Fog(waterCol, 1, 2);
       scene.fog.near = dist - D * 0.4; scene.fog.far = dist + D * 2.6;
+      if (reflRT && camera.position.y < surfY) {
+        // mirror pass: flip the tank about the surface, keep only what lies under the water, draw it small
+        const hid = []; root.traverse(o => { if (o.userData.out && o.visible) { o.visible = false; hid.push(o); } });
+        root.scale.y = -1; root.position.y = 2 * surfY; root.updateMatrixWorld(true);
+        renderer.clippingPlanes = mirrorClip; renderer.setRenderTarget(reflRT); renderer.render(scene, camera);
+        renderer.setRenderTarget(null); renderer.clippingPlanes = [];
+        root.scale.y = 1; root.position.y = 0; root.updateMatrixWorld(true);
+        hid.forEach(o => { o.visible = true; });
+      }
+      if (lowEnd ? frames < 3 : frames % 2 === 0) renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, camera);
     };
     raf = requestAnimationFrame(loop);
@@ -416,7 +474,7 @@
       stats: () => ({ cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
-        for (const f of fish.values()) f.mat.dispose();
+        for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }
         disposables.forEach(o => { try { o.dispose(); } catch (_) {} });
         renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
       }
