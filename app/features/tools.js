@@ -43,8 +43,8 @@
       const def = HARDSCAPES.find(h => h.id === it.id);
       if (!def) continue;
       const mult = it.size === 'L' ? 1.45 : it.size === 'S' ? 0.65 : 1;
-      const dens = def.cat === 'stone' ? 2.5 : def.cat === 'wood' ? 0.9 : 1.4;
-      decorKg += (def.volL || 1) * mult * dens;
+      const dens = def.cat === 'stone' ? 2.5 : def.cat === 'wood' ? 1.05 : 1.4;
+      decorKg += (def.volL ?? 0) * Math.pow(mult, 3) * dens;
     }
     const gearKg = (state.selectedFilterIds || []).length * 0.8 + (getLight().id !== 'off' ? 0.6 : 0) + (state.heaterId && state.heaterId !== 'none' ? 0.3 : 0);
     const totalKg = glassKg + waterKg + subKg + decorKg + gearKg;
@@ -106,10 +106,10 @@
   // =========================================================================
   const ALGAE_IDS = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_clown_pleco', 'tr_hillstream', 'tr_sae', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_bloody_mary', 'sh_orange_sunkist', 'sh_pinocchio', 'sh_crs', 'sh_blue_bolt', 'sh_kr_shrimp', 'sh_nerite', 'sh_horn_snail', 'sh_apple_snail', 'sh_kr_snail', 'sh_kr_mud_snail']);
   const BEGINNER_REC_IDS = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_pygmy_cory', 'tr_otocinclus', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
-  const BOTTOM_SHAPES = new Set(['cory', 'loach', 'weatherloach', 'gudgeon', 'goby', 'catfish', 'sleeper', 'pleco']);
+  const BOTTOM_SHAPES = new Set(['cory', 'loach', 'weatherloach', 'gudgeon', 'goby', 'catfish', 'sleeper', 'pleco', 'crayfish', 'eel', 'stingray']);
   const isShrimpSafeSp = (sp) => {
     if (!sp) return false;
-    if (sp.cat === 'shrimp') return sp.shape !== 'crayfish' && sp.id !== 'sh_kr_palaemon';
+    if (sp.cat === 'shrimp') return sp.shape !== 'crayfish' && sp.id !== 'sh_kr_palaemon' && sp.id !== 'sh_kr_mussel';
     if (sp.cat === 'turtle' || sp.cat === 'axolotl') return false;
     if (sp.diet === 'carnivore') return false;
     if (['tr_serpae', 'tr_black_skirt', 'tr_tiger_barb'].includes(sp.id)) return false;
@@ -134,6 +134,7 @@
     const isSolitary = (sp) => SOLITARY_IDS.has(sp.id) || sp.cat === 'turtle' || sp.cat === 'axolotl' || sp.shape === 'crayfish';
     for (const sp of SPECIES) {
       if ((state.stockCounts?.[sp.id] || 0) > 0) continue;
+      if (sp.id === 'sh_kr_mussel') continue; // filter-feeding mussel starves in clean aquariums; never auto-recommend
       if (isTurtleSp(sp) && !allowTurtle) continue;
       if (filter === 'beginner' && !BEGINNER_REC_IDS.has(sp.id)) continue;
       if (filter === 'shrimp_safe' && !isShrimpSafeSp(sp)) continue;
@@ -155,9 +156,9 @@
       const score = Math.abs(tempMid - curTemp) * 2 + (sp.sizeCm > 10 ? 4 : 0) + (sp.cat === 'world_native' ? 2 : 0);
 
       const entry = { sp, recCount, score };
-      if (ALGAE_IDS.has(sp.id) || (isInvert(sp) && sp.shape !== 'crayfish')) {
+      if (ALGAE_IDS.has(sp.id)) {
         groups.algae.push(entry);
-      } else if (BOTTOM_SHAPES.has(sp.shape)) {
+      } else if (BOTTOM_SHAPES.has(sp.shape) || sp.cat === 'shrimp') {
         groups.bottom.push(entry);
       } else {
         groups.swim.push(entry);
@@ -350,8 +351,8 @@
       },
       actions: {
         ko: ['수온을 하루 1~2°C씩 천천히 28°C 안팎까지 올려 주세요(냉수어·새우 제외).', '위 "💊 소금욕·수온·TDS" 탭에서 실수량에 맞는 0.3% 소금욕 또는 전용 약품 용량을 계산하세요.', '수초·새우·코리도라스가 있으면 본항 대신 격리항에서 약욕하는 것이 안전합니다.'],
-        en: ['Raise temperature gently by 1–2°C per day toward ~28°C if all species tolerate it.', 'Use the Dosing tab above to calculate a 0.3% salt bath or dedicated ich medication.', 'Quarantine before medicating if the tank has shrimp, snails, plants or scaleless fish.'],
-        ja: ['対応魚種であれば1日1〜2°Cずつ28°C前後までゆっくり加温します。', '上の「塩浴・計算」タブで実水量に合う0.3%塩浴や専用薬の量を計算してください。', 'エビ・水草・コリドラスがいる場合は隔離容器での治療が安全です。'],
+        en: ['Raise temperature gently by 1–2°C per day toward ~28°C if all species tolerate it.', 'Use the Salt · Temp · TDS tab above to calculate a 0.3% salt bath or dedicated ich medication.', 'Quarantine before medicating if the tank has shrimp, snails, plants or scaleless fish.'],
+        ja: ['対応魚種であれば1日1〜2°Cずつ28°C前後までゆっくり加温します。', '上の「塩浴・水温・TDS」タブで実水量に合う0.3%塩浴や専用薬の量を計算してください。', 'エビ・水草・コリドラスがいる場合は隔離容器での治療が安全です。'],
       },
       article: 'article-disease.html',
       articleLabel: { ko: '물고기 질병 증상·성분별 치료 가이드', en: 'Fish disease & medication guide', ja: '魚の病気と薬ガイド' },
@@ -493,9 +494,9 @@
         ja: ['水流の淀み（止水域）と底床有機物の腐敗', '硝酸塩不足に対するリン酸塩過多'],
       },
       actions: {
-        ko: ['실은 세균(박테리아)입니다! 가는 호스로 청록색 막을 통째로 빨아내고 40% 환수하세요.', '출수구 각도를 조정하거나 수류 모터를 추가해 정체 구간을 없애세요.', '심하면 3일간 완전 암막(빛 차단 + 에어레이션) 후 50% 환수가 매우 효과적입니다.'],
-        en: ['It is actually bacteria! Siphon out every blue-green mat and change 40% water.', 'Eliminate dead spots by re-aiming filter outflow or adding gentle circulation.', 'For severe outbreaks, a 3-day total blackout (with strong aeration) + 50% WC works wonders.'],
-        ja: ['正体は細菌です！細いホースで青緑の膜を丸ごと吸い出し40%換水します。', '排水の向きを変えるか水流ポンプで淀みを解消してください。', 'ひどい場合は3日間の完全遮光（エアレーション強化）＋50%換水が有効です。'],
+        ko: ['실은 세균(박테리아)입니다! 가는 호스로 청록색 막을 통째로 빨아내고 30% 이상 환수하세요.', '출수구 각도를 조정하거나 수류 모터를 추가해 정체 구간을 없애세요.', '심하면 3일간 완전 암막(빛 차단 + 에어레이션) 후 50% 환수가 매우 효과적입니다.'],
+        en: ['It is actually bacteria! Siphon out every blue-green mat and change 30%+ water.', 'Eliminate dead spots by re-aiming filter outflow or adding gentle circulation.', 'For severe outbreaks, a 3-day total blackout (with strong aeration) + 50% WC works wonders.'],
+        ja: ['正体は細菌です！細いホースで青緑の膜を丸ごと吸い出し30%以上換水します。', '排水の向きを変えるか水流ポンプで淀みを解消してください。', 'ひどい場合は3日間の完全遮光（エアレーション強化）＋50%換水が有効です。'],
       },
       article: 'article-algae.html',
       articleLabel: { ko: '남조류 완전 제거 가이드', en: 'Cyanobacteria blackout guide', ja: '藍藻の完全駆除ガイド' },

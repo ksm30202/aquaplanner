@@ -215,12 +215,12 @@
     const cardTitle = customTitle || (actSlot ? `${actSlot.name}` : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック'));
     const lit = (state.computed && state.computed.netL) || Math.round(d.w * d.d * d.h / 1000);   // the same water volume the tank's own label shows
     const dimsTxt = state.lang === 'en'
-      ? `${d.w}×${d.d}×${d.h}cm (${Math.round(d.w / 2.54)}×${Math.round(d.d / 2.54)}×${Math.round(d.h / 2.54)} in) · ${fmtVol(lit)}`
+      ? `${Math.round(d.w / 2.54)}×${Math.round(d.d / 2.54)}×${Math.round(d.h / 2.54)} in (${d.w}×${d.d}×${d.h}cm) · ${Math.round(lit / 3.78541)} gal`
       : `${d.w}×${d.d}×${d.h}cm · ${fmtVol(lit)}`;
-    x.font = F(30, 600);
-    const dimsW = x.measureText(dimsTxt).width;
-    x.fillStyle = '#93c5fd'; x.textAlign = 'right'; x.fillText(dimsTxt, W - P, y + 12); x.textAlign = 'left';
-    x.fillStyle = '#f1f5f9'; x.font = F(44, 800); x.fillText(trunc(cardTitle, Math.max(220, tw - dimsW - 24)), P, y);
+    x.font = F(state.lang === 'en' ? 24 : 30, 600);
+    const dimsW = Math.min(tw * 0.56, x.measureText(dimsTxt).width);
+    x.fillStyle = '#93c5fd'; x.textAlign = 'right'; x.fillText(trunc(dimsTxt, tw * 0.56), W - P, y + (state.lang === 'en' ? 16 : 12)); x.textAlign = 'left';
+    x.fillStyle = '#f1f5f9'; x.font = F(44, 800); x.fillText(trunc(cardTitle, Math.max(240, tw - dimsW - 28)), P, y);
     y += 70 + 18;
     x.save(); const r = 22; x.beginPath(); x.moveTo(P + r, y); x.arcTo(P + tw, y, P + tw, y + th, r); x.arcTo(P + tw, y + th, P, y + th, r); x.arcTo(P, y + th, P, y, r); x.arcTo(P, y, P + tw, y, r); x.closePath(); x.clip();
     x.fillStyle = '#123a5c'; x.fillRect(P, y, tw, th); x.imageSmoothingQuality = 'high'; x.drawImage(src, P, y, tw, th); x.restore();

@@ -406,7 +406,12 @@
       const acts = [];
       const gaps = typeof SJ.getTankGearGaps === 'function' ? SJ.getTankGearGaps().filter(g => g && g.action && g.action.kind && g.action.id) : [];
       if (gaps.length) acts.push(`<button type="button" class="btn btn-teal btn-sm" data-report-act="autofix">✨ ${L(`부족 장비 맞추기 (${gaps.length})`, `Auto-fix gear (${gaps.length})`, `不足機材を自動設定 (${gaps.length})`)}</button>`);
-      if (state.ammonia >= 0.25 || state.nitrite >= 0.25 || state.nitrate >= 40) acts.push(`<button type="button" class="btn btn-sm" data-report-act="wc">💧 ${L('50% 환수 실행', '50% Water change', '50%換水を実行')}</button>`);
+      const stockEntries = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0);
+      const isShrimpOnly = stockEntries.length > 0 && stockEntries.every(([id]) => (SPECIES.find(s => s.id === id) || {}).cat === 'shrimp');
+      if (state.ammonia >= 0.25 || state.nitrite >= 0.25 || state.nitrate >= 35 || (state.detritus || 0) >= 45) {
+        acts.push(`<button type="button" class="btn btn-sm" data-report-act="wc">💧 ${isShrimpOnly ? L('20% 환수 실행 (새우 안전)', '20% Water change (shrimp-safe)', '20%換水を実行（エビ安心）') : L('50% 환수 실행', '50% Water change', '50%換水を実行')}</button>`);
+      }
+      if ((state.plantItems || []).length === 0 && state.liquidFert) acts.push(`<button type="button" class="btn btn-sm" data-report-act="fertoff">🧪 ${L('액비 끄기', 'Turn fert OFF', '液肥をオフ')}</button>`);
       if ((state.algaeLevel || 0) >= 30) acts.push(`<button type="button" class="btn btn-sm" data-report-act="algae">🧽 ${L('이끼 청소', 'Clean algae', 'コケ掃除')}</button>`);
       if ((state.filterClog || 0) >= 0.45) acts.push(`<button type="button" class="btn btn-sm" data-report-act="filter">🧰 ${L('여과기 청소', 'Rinse filter', 'ろ過器掃除')}</button>`);
       if (plantsNeedingTrim().length > 0) acts.push(`<button type="button" class="btn btn-sm" data-report-act="trim">✂️ ${L('수초 트리밍', 'Trim plants', '水草トリミング')}</button>`);
@@ -1108,14 +1113,15 @@
       })
         .map(sp => ({ sp, compat: checkSpeciesCompat(sp) }))
         .filter(r => !state.fishCompatOnly || r.compat.level === 'ok' || (state.stockCounts[r.sp.id] || 0) > 0);
-      // Snapshot which species were already stocked when entering this view/filter so tapping + (0 -> 1) never teleports the card out from under the user's thumb
+      // Snapshot stocked IDs & initial compat sort ranks when entering this view/filter so tapping + (0 -> 1) on self-conflicting fish (e.g. Betta/Shark) never teleports the card
       const fishPageKey = 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '') + ':' + (state.fishZone || '') + ':' + (state.fishSort || '') + ':' + !!state.fishFavOnly + ':' + !!state.fishInTankOnly;
-      if (state._fishPinKey !== fishPageKey || !state._fishPinnedStock) {
+      if (state._fishPinKey !== fishPageKey || !state._fishPinnedStock || !state._fishPinnedRank) {
         state._fishPinKey = fishPageKey;
         state._fishPinnedStock = new Set(Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id]) => id));
+        state._fishPinnedRank = new Map(rows.map(r => [r.sp.id, state._fishPinnedStock.has(r.sp.id) ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2)]));
       }
       const isPinned = (id) => state._fishPinnedStock.has(id);
-      const rank = (r) => isPinned(r.sp.id) ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2);
+      const rank = (r) => state._fishPinnedRank.has(r.sp.id) ? state._fishPinnedRank.get(r.sp.id) : (isPinned(r.sp.id) ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2));
       if (state.fishSort === 'small') rows.sort((a, b) => (isPinned(b.sp.id) - isPinned(a.sp.id)) || (a.sp.sizeCm - b.sp.sizeCm));
       else if (state.fishSort === 'large') rows.sort((a, b) => (isPinned(b.sp.id) - isPinned(a.sp.id)) || (b.sp.sizeCm - a.sp.sizeCm));
       else rows.sort((a, b) => rank(a) - rank(b));
@@ -1689,7 +1695,7 @@
     });
     document.addEventListener('keydown', (e) => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable) return;
-      if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+      if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden]), #keysHintPop:not([hidden])')) return;
       const k = (e.key || '').toLowerCase();
       if (e.ctrlKey || e.metaKey) {
         if (k === 'z') { e.preventDefault(); historyStep(e.shiftKey ? 1 : -1); return; }
@@ -1910,6 +1916,7 @@
       document.getElementById('pinnedTankBand').classList.toggle('collapsed', state.tankCollapsed);
       updateAllDisplays();
       SJ.placeSelDock?.();
+      if (!state.tankCollapsed) setTimeout(() => SJ.placeSelDock?.(), 220);
     });
 
     // Home ↔ Shop navigation
@@ -2564,7 +2571,19 @@
       if (ra) {
         const act = ra.dataset.reportAct;
         if (act === 'autofix') { SJ.autoFixAllGearGaps?.(); }
-        else if (act === 'wc') { doWaterChange50(); }
+        else if (act === 'wc') {
+          const stEntries = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0);
+          const shrimpOnly = stEntries.length > 0 && stEntries.every(([id]) => (SPECIES.find(s => s.id === id) || {}).cat === 'shrimp');
+          if (shrimpOnly && typeof SJ.doWaterChange === 'function') SJ.doWaterChange(0.2);
+          else doWaterChange50();
+        }
+        else if (act === 'fertoff') {
+          SJ.historyCheckpoint?.();
+          state.liquidFert = false;
+          recalcAndRenderAll(true);
+          SJ.historyCheckpoint?.();
+          showToast(L('🧪 수초 액비 투여를 껐어요', '🧪 Liquid fertilizer turned OFF', '🧪 液肥をオフにしました'), 'ok');
+        }
         else if (act === 'algae') { scrapeAlgae(); }
         else if (act === 'filter') { document.getElementById('btnFilterClean')?.click(); }
         else if (act === 'trim') { document.getElementById('btnTrim')?.click(); }
@@ -2712,7 +2731,7 @@
       fsQuietT = setTimeout(() => {
         if (!document.body.classList.contains('tank-full') || state._fsEdit || SJ.fsTab || state._fsPanDrag) return;
         if (!document.getElementById('startOverlay').hidden) return;
-        if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+        if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden]), #keysHintPop:not([hidden])')) return;
         document.body.classList.add('fs-quiet');
       }, 5000);
     };
@@ -2875,9 +2894,9 @@
       updateAllDisplays();
     });
 
-    document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(2.5, Number((state.zoom + 0.15).toFixed(2))); updateAllDisplays(); });
-    document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoom = Math.max(0.75, Number((state.zoom - 0.15).toFixed(2))); updateAllDisplays(); });
-    document.getElementById('btnZoomReset').addEventListener('click', () => { state.zoom = 1.0; state.panX = state.panY = 0; updateAllDisplays(); });
+    document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(2.5, Number((state.zoom + 0.15).toFixed(2))); updateAllDisplays(); requestAnimationFrame(() => SJ.placeSelDock?.()); });
+    document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoom = Math.max(0.75, Number((state.zoom - 0.15).toFixed(2))); updateAllDisplays(); requestAnimationFrame(() => SJ.placeSelDock?.()); });
+    document.getElementById('btnZoomReset').addEventListener('click', () => { state.zoom = 1.0; state.panX = state.panY = 0; updateAllDisplays(); requestAnimationFrame(() => SJ.placeSelDock?.()); });
 
     const canvas = document.getElementById('aquariumCanvas');
     const getCanvasXY = stageXY;
@@ -2923,7 +2942,24 @@
         const G = state.groupUids, was = G.includes(uid);
         if (!was) G.push(uid);
         state.selectedUid = uid;
-        state._grpDrag = { uid, was, x, y, moved: 0, pt: getNormalizedPointFromEvent(e), base: G.map(u => { const it = findPlacedItem(u); return it ? { it, nx: it.nx, ny: it.ny } : null; }).filter(Boolean) };
+        const tkGrp = get2DTankBounds({ width: canvas.offsetWidth, height: canvas.offsetHeight });
+        state._grpDrag = {
+          uid, was, x, y, moved: 0, pt: getNormalizedPointFromEvent(e),
+          base: G.map(u => {
+            const it = findPlacedItem(u); if (!it) return null;
+            let nx = it.nx, ny = it.ny;
+            const bd = (state._itemBounds || []).find(b => b.uid === u);
+            if (bd && state.plantItems.includes(it)) {
+              if (ATTACHED_PLANTS.has(it.id) && !it.fall) {
+                nx = Math.max(0.06, Math.min(0.94, (bd.baseX - tkGrp.x) / tkGrp.w));
+                ny = Math.max(0.10, Math.min(0.97, (bd.baseY - tkGrp.y) / tkGrp.h - 0.03));
+              } else if (FLOAT_DRIFT.has(u)) {
+                nx = Math.max(0.03, Math.min(0.97, (bd.baseX - tkGrp.x) / tkGrp.w));
+              }
+            }
+            return { it, nx, ny };
+          }).filter(Boolean)
+        };
         if (e.cancelable && e.touches) e.preventDefault();
         renderSelectionBar();
         return;
@@ -3093,7 +3129,7 @@
     };
 
     const endDrag = () => {
-      if (state._zoomPanDrag) { state._zoomPanDrag = null; canvas.style.cursor = ''; return; }
+      if (state._zoomPanDrag) { state._zoomPanDrag = null; canvas.style.cursor = ''; requestAnimationFrame(() => SJ.placeSelDock?.()); return; }
       if (state._fsPanDrag) {
         const g = state._fsPanDrag;
         state._fsPanDrag = null;
@@ -3161,7 +3197,7 @@
         if (!d || e.ctrlKey || e.metaKey || e.altKey || state.tankCollapsed || !state.selectedUid) return;
         const ae = document.activeElement;
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(ae?.tagName || '') || ae?.isContentEditable) return;
-        if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden])')) return;
+        if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden]), #keysHintPop:not([hidden])')) return;
         if (nudgeSelected(d[0], d[1], e.shiftKey)) e.preventDefault();
       });
     }
@@ -3176,7 +3212,7 @@
       if (e.touches.length < 2 || state.tankCollapsed || pinchOff() || (!pinch && !overTank(e))) return;
       if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation();
       if (pinch) return;   // a third finger
-      const s0 = state._dragStart; state._dragStart = null;
+      const s0 = state._pinchStart; state._pinchStart = null; state._dragStart = null;
       if (s0 && s0.it) { s0.it.nx = s0.nx; s0.it.ny = s0.ny; s0.it.rot = s0.rot; if (s0.fall === undefined) delete s0.it.fall; else s0.it.fall = s0.fall; }
       if (state._grpDrag) state._grpDrag.base.forEach(b => { b.it.nx = b.nx; b.it.ny = b.ny; });
       const sb0 = state._selBefore; state._selBefore = null;   // what the first finger picked is let go again (it was the start of a pinch, not a tap)
@@ -3203,7 +3239,7 @@
     canvas.addEventListener('touchstart', startDrag, { passive: false });
     canvas.addEventListener('touchstart', (e) => {   // where a one-finger drag or turn began, for a second finger to put it back
       const u = e.touches.length === 1 && (state.draggingUid || state.rotatingUid), it = u && findPlacedItem(u);
-      state._dragStart = it ? { it, nx: it.nx, ny: it.ny, rot: it.rot, fall: it.fall } : null;
+      state._pinchStart = it ? { it, nx: it.nx, ny: it.ny, rot: it.rot, fall: it.fall } : null;
     }, { passive: true });
     canvas.addEventListener('touchmove', moveDrag, { passive: false });
     canvas.addEventListener('touchend', endDrag);
@@ -3218,6 +3254,7 @@
       state.panX = q.x - W / 2 - (wx - W / 2) * state.zoom; state.panY = q.y - H / 2 - (wy - H / 2) * state.zoom; stagePan(W, H);
       const zb = document.getElementById('stageZoomBadge'); if (zb) zb.textContent = t('zoomLabel')(state.zoom);
       const zr = document.getElementById('btnZoomReset'); if (zr) zr.textContent = `${Math.round(state.zoom * 100)}%`;
+      requestAnimationFrame(() => SJ.placeSelDock?.());
     }, { passive: false });
 
     document.querySelector('.header-actions')?.addEventListener('click', (e) => {

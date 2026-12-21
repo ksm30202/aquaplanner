@@ -228,7 +228,7 @@
     const c = careLoad();
     const st = CARE_TASKS.map(t => [t, careStatus(c, t)]);
     const ago = (n) => n === 0 ? L('오늘', 'today', '今日') : L(`${n}일 전`, `${n} d ago`, `${n}日前`);
-    const ovTag = (item) => (slots.length && (item.slotId !== 'default' || item.slotId !== _careSlotId)) ? `[${esc(item.slotName)}] ` : '';
+    const ovTag = (item) => slots.length ? `[${esc(item.slotName)}] ` : '';
     const ovBadge = ov.late.length
       ? `<span class="care-alert-pill late">🔴 ${ovTag(ov.late[0])}${ov.late[0].task.name()} D+${ov.late[0].days} ${L('지남', 'overdue', '超過')}${ov.late.length > 1 ? ` +${ov.late.length - 1}` : ''}</span>`
       : ov.due.length
@@ -265,7 +265,7 @@
       <div class="care-plan-body">
         <div class="care-plan-grid">
           <div><span>💧 ${L('권장 환수', 'Water change', '推奨換水')}</span><b>${L(`매 ${plan.wcDays}일 · ${plan.wcPct}% (약 ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'})`, `Every ${plan.wcDays}d · ${plan.wcPct}% · ≈ ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'}`, `${plan.wcDays}日毎・${plan.wcPct}%（約${plan.wcL}L）`)}</b></div>
-          <div><span>🧰 ${L('여과기 세척', 'Filter rinse', 'ろ過掃除')}</span><b>${L(`${plan.filterDays}일마다`, `Every ${plan.filterDays}d`, `${plan.filterDays}日毎`)}</b></div>
+          <div><span>🧰 ${L('여과기 세척', 'Filter rinse', 'ろ過掃除')}</span><b>${plan.filterDays > 0 ? L(`${plan.filterDays}일마다`, `Every ${plan.filterDays}d`, `${plan.filterDays}日毎`) : L('여과기 설치 후 설정', 'Set after adding a filter', 'ろ過器設置後に設定')}</b></div>
         </div>
         <div class="care-plan-line">🍽️ <b>${L('먹이 조합', 'Feeding mix', 'エサ構成')}:</b> ${plan.feedItems.map(esc).join(' + ')}</div>
         <div class="care-plan-line">🧰 ${esc(plan.filterTip)}</div>
@@ -436,11 +436,13 @@
         const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(careSlotTankData()) : null;
         if (!plan) return;
         const c = careLoad();
-        c.every.wc = plan.wcDays;
-        c.every.filter = plan.filterDays;
+        if (plan.wcDays >= 1) c.every.wc = plan.wcDays;
+        if (plan.filterDays >= 1) c.every.filter = plan.filterDays;
         careSave(c);
         renderCare();
-        showToast(L(`✅ 환수 ${plan.wcDays}일 / 여과기 ${plan.filterDays}일 주기로 수첩을 맞췄어요`, `✅ Schedule updated: WC every ${plan.wcDays}d, filter every ${plan.filterDays}d`, `✅ 換水${plan.wcDays}日・ろ過${plan.filterDays}日周期に更新しました`), 'ok');
+        showToast(plan.filterDays >= 1
+          ? L(`✅ 환수 ${plan.wcDays}일 / 여과기 ${plan.filterDays}일 주기로 수첩을 맞췄어요`, `✅ Schedule updated: WC every ${plan.wcDays}d, filter every ${plan.filterDays}d`, `✅ 換水${plan.wcDays}日・ろ過${plan.filterDays}日周期に更新しました`)
+          : L(`✅ 환수 ${plan.wcDays}일 주기로 수첩을 맞췄어요 (여과기 설치 후 세척 주기도 자동 맞춰져요)`, `✅ Schedule updated: WC every ${plan.wcDays}d (install a filter to set rinse cycle)`, `✅ 換水${plan.wcDays}日周期に更新しました`), 'ok');
       }
       else if (e.target.closest('[data-care-ics]')) {
         const curSlot = (typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad().slots : []).find(s => s.id === _careSlotId);

@@ -1507,6 +1507,21 @@
     if (!it) return false;
     const t = getTankDims(), k = big ? 5 : 1;
     const list = state._multi && (state.groupUids || []).length ? state.groupUids.map(u => findPlacedItem(u)).filter(Boolean) : [it];
+    const cv = document.getElementById('aquariumCanvas');
+    const tk = cv && typeof SJ.get2DTankBounds === 'function' ? SJ.get2DTankBounds({ width: cv.offsetWidth, height: cv.offsetHeight }) : null;
+    if (tk && tk.w > 0 && tk.h > 0) {
+      list.forEach(b => {
+        if (!state.plantItems.includes(b)) return;
+        const bd = (state._itemBounds || []).find(x => x.uid === b.uid);
+        if (!bd) return;
+        if (ATTACHED_PLANTS.has(b.id) && !b.fall) {
+          b.nx = Math.max(0.06, Math.min(0.94, (bd.baseX - tk.x) / tk.w));
+          b.ny = Math.max(0.10, Math.min(0.97, (bd.baseY - tk.y) / tk.h - 0.03));
+        } else if (SJ.FLOAT_DRIFT?.has(b.uid)) {
+          b.nx = Math.max(0.03, Math.min(0.97, (bd.baseX - tk.x) / tk.w));
+        }
+      });
+    }
     let mx = dx * k / t.w, my = dy * k / t.h;
     list.forEach(b => { mx = Math.max(Math.min(0.01, b.nx) - b.nx, Math.min(Math.max(0.99, b.nx) - b.nx, mx)); my = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, my)); });
     if (Math.abs(mx) < 1e-6 && Math.abs(my) < 1e-6) return true;   // against the glass

@@ -273,20 +273,23 @@
       var subDir = /^\/(?:en|ja)\//i.test(location.pathname) || /\/(?:en|ja)\/guide\.html$/i.test(location.pathname);
       var prefix = subDir ? '../' : '';
       var ML = ({
-        ko: { grp: '도감 보기 모드', m2d: '🎨 2D 도감', mreal: '📷 실사 도감', h2d: '생물·수초 도감', hreal: '생물·수초 실사 도감', realTag: '실사' },
-        en: { grp: 'Guide image mode', m2d: '🎨 2D Guide', mreal: '📷 Photoreal Guide', h2d: 'Species & Plant Guide', hreal: 'Photoreal Species & Plant Guide', realTag: 'photo' },
-        ja: { grp: '図鑑表示モード', m2d: '🎨 2D図鑑', mreal: '📷 実写図鑑', h2d: '生体・水草図鑑', hreal: '実写 生体・水草図鑑', realTag: '実写' }
-      })[lg] || { grp: 'Guide mode', m2d: '🎨 2D Guide', mreal: '📷 Photoreal Guide', h2d: 'Species & Plant Guide', hreal: 'Photoreal Species & Plant Guide', realTag: 'photo' };
+        ko: { grp: '도감 보기 모드', m2d: '🎨 2D 도감', mreal: '📷 실사 도감', h2d: '생물·수초 도감', hreal: '생물·수초 실사 도감', realTag: '실사', lead2d: '그림은 시뮬레이터 속 일러스트입니다.', leadReal: '실사 도감 모드에서는 실물 기준 스튜디오 이미지를 보여 줍니다.' },
+        en: { grp: 'Guide image mode', m2d: '🎨 2D Guide', mreal: '📷 Photoreal Guide', h2d: 'Species & Plant Guide', hreal: 'Photoreal Species & Plant Guide', realTag: 'photo', lead2d: "Pictures are the simulator's own illustrations.", leadReal: 'Photoreal Guide mode displays studio-rendered photorealistic images.' },
+        ja: { grp: '図鑑表示モード', m2d: '🎨 2D図鑑', mreal: '📷 実写図鑑', h2d: '生体・水草図鑑', hreal: '実写 生体・水草図鑑', realTag: '実写', lead2d: '絵はシミュレーター内のイラストです。', leadReal: '実写図鑑モードでは実物ベースのスタジオ画像を表示します。' }
+      })[lg] || { grp: 'Guide mode', m2d: '🎨 2D Guide', mreal: '📷 Photoreal Guide', h2d: 'Species & Plant Guide', hreal: 'Photoreal Species & Plant Guide', realTag: 'photo', lead2d: "Pictures are the simulator's own illustrations.", leadReal: 'Photoreal Guide mode displays studio-rendered photorealistic images.' };
       var bar = document.createElement('div');
       bar.className = 'gmode-bar';
       bar.setAttribute('role', 'group');
       bar.setAttribute('aria-label', ML.grp);
       bar.innerHTML = '<button type="button" class="gmode-btn" data-gmode="2d" aria-pressed="true">' + ML.m2d + '</button>'
         + '<button type="button" class="gmode-btn" data-gmode="real" aria-pressed="false">' + ML.mreal + '</button>';
-      tools.insertBefore(bar, tools.firstChild);
+      if (tools.parentNode) tools.parentNode.insertBefore(bar, tools);
 
       var h1 = document.querySelector('main > h1');
       var h1Base = h1 ? h1.textContent : ML.h2d;
+      var titleBase = document.title;
+      var leadEl = document.querySelector('main > p.lead');
+      var leadHtmlBase = leadEl ? leadEl.innerHTML : '';
       var applyMode = function (mode, save) {
         var isReal = mode === 'real';
         document.body.classList.toggle('guide-real', isReal);
@@ -296,6 +299,8 @@
           b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
         if (h1) h1.textContent = isReal ? ML.hreal : h1Base;
+        if (titleBase) document.title = isReal ? titleBase.replace(h1Base, ML.hreal) : titleBase;
+        if (leadEl && leadHtmlBase) leadEl.innerHTML = isReal ? leadHtmlBase.replace(ML.lead2d, ML.leadReal) : leadHtmlBase;
         listEl.querySelectorAll('.card.g').forEach(function (c) {
           var img = c.querySelector('img');
           if (!img) return;
@@ -319,7 +324,17 @@
             if (img.dataset.alt2d) img.alt = img.dataset.alt2d;
           }
         });
-        if (save) { try { localStorage.setItem('aq_guide_mode', isReal ? 'real' : '2d'); } catch (_) {} }
+        if (save) {
+          try { localStorage.setItem('aq_guide_mode', isReal ? 'real' : '2d'); } catch (_) {}
+          if (typeof history !== 'undefined' && history.replaceState) {
+            try {
+              var u = new URL(location.href);
+              if (isReal) { u.searchParams.set('mode', 'real'); u.searchParams.delete('real'); }
+              else { u.searchParams.delete('mode'); u.searchParams.delete('real'); }
+              history.replaceState(null, '', u.pathname + u.search + u.hash);
+            } catch (_) {}
+          }
+        }
       };
 
       var qp = new URLSearchParams(location.search);
@@ -430,6 +445,96 @@
         }
       }
       if (typeof window.__guideRefresh === 'function') window.__guideRefresh();
+    });
+  })();
+
+  // 5-C. Species care pages (fish-*.html): synced 2D / Photoreal image toggle
+  (function () {
+    if (document.getElementById('guideList')) return;
+    var fig = document.querySelector('main > figure.ph');
+    if (!fig) return;
+    var img = fig.querySelector('img');
+    if (!img) return;
+    var src2d = img.getAttribute('src') || '';
+    var m = src2d.match(/^(.*?img\/)((?:tr|kr|wn|ax|sh|tt)_[a-z0-9_]+)\.jpg$/i);
+    if (!m) return;
+    var imgPrefix = m[1], speciesId = m[2];
+    var realSrc = imgPrefix + 'sprite/fish/' + speciesId + '_real.webp';
+    var alt2d = img.getAttribute('alt') || '';
+    var cap = fig.querySelector('figcaption');
+    var capBase = cap ? cap.innerHTML : '';
+    var lg = (document.documentElement.lang || 'ko').slice(0, 2);
+    var ML = ({
+      ko: { grp: '이미지 보기 모드', m2d: '🎨 2D', mreal: '📷 실사', c2d: '(일러스트)', cReal: '(실사)', a2d: '일러스트', aReal: '실사' },
+      en: { grp: 'Image mode', m2d: '🎨 2D', mreal: '📷 Photoreal', c2d: '(illustration)', cReal: '(photo)', a2d: 'illustration', aReal: 'photo' },
+      ja: { grp: '画像表示モード', m2d: '🎨 2D', mreal: '📷 実写', c2d: '(イラスト)', cReal: '(実写)', a2d: 'イラスト', aReal: '実写' }
+    })[lg] || { grp: 'Image mode', m2d: '🎨 2D', mreal: '📷 Photoreal', c2d: '(illustration)', cReal: '(photo)', a2d: 'illustration', aReal: 'photo' };
+
+    var bar = document.createElement('div');
+    bar.className = 'gmode-bar gmode-bar-fish';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', ML.grp);
+    bar.innerHTML = '<button type="button" class="gmode-btn" data-gmode="2d" aria-pressed="true">' + ML.m2d + '</button>'
+      + '<button type="button" class="gmode-btn" data-gmode="real" aria-pressed="false">' + ML.mreal + '</button>';
+    fig.parentNode.insertBefore(bar, fig);
+
+    var guideLinks = Array.prototype.slice.call(document.querySelectorAll('main a[href*="guide.html"]'));
+    guideLinks.forEach(function (a) { a.dataset.baseHref = a.getAttribute('href') || ''; });
+
+    var applyFishMode = function (mode, save) {
+      var isReal = mode === 'real';
+      document.body.classList.toggle('guide-real', isReal);
+      img.classList.toggle('fish-real-img', isReal);
+      bar.querySelectorAll('[data-gmode]').forEach(function (b) {
+        var on = b.dataset.gmode === (isReal ? 'real' : '2d');
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      if (isReal) {
+        img.onerror = function () {
+          this.onerror = null;
+          this.classList.remove('fish-real-img');
+          this.src = src2d;
+        };
+        if (img.getAttribute('src') !== realSrc) img.src = realSrc;
+        img.alt = alt2d.replace(ML.a2d, ML.aReal);
+        if (cap && capBase) cap.innerHTML = capBase.replace(ML.c2d, ML.cReal);
+      } else {
+        if (img.getAttribute('src') !== src2d) img.src = src2d;
+        img.alt = alt2d;
+        if (cap && capBase) cap.innerHTML = capBase;
+      }
+      guideLinks.forEach(function (a) {
+        var base = a.dataset.baseHref || '';
+        if (!base) return;
+        var hashIdx = base.indexOf('#');
+        var pathPart = hashIdx >= 0 ? base.slice(0, hashIdx) : base;
+        var hashPart = hashIdx >= 0 ? base.slice(hashIdx) : '';
+        a.setAttribute('href', isReal ? (pathPart + '?mode=real' + hashPart) : base);
+      });
+      if (save) {
+        try { localStorage.setItem('aq_guide_mode', isReal ? 'real' : '2d'); } catch (_) {}
+        if (typeof history !== 'undefined' && history.replaceState) {
+          try {
+            var u = new URL(location.href);
+            if (isReal) { u.searchParams.set('mode', 'real'); u.searchParams.delete('real'); }
+            else { u.searchParams.delete('mode'); u.searchParams.delete('real'); }
+            history.replaceState(null, '', u.pathname + u.search + u.hash);
+          } catch (_) {}
+        }
+      }
+    };
+
+    var qp = new URLSearchParams(location.search);
+    var qMode = qp.get('mode') === 'real' || qp.get('real') === '1' ? 'real' : (qp.get('mode') === '2d' || qp.get('real') === '0' ? '2d' : '');
+    var savedMode = '';
+    try { savedMode = localStorage.getItem('aq_guide_mode') || ''; } catch (_) {}
+    applyFishMode(qMode || (savedMode === 'real' ? 'real' : '2d'), !!qMode);
+
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-gmode]');
+      if (!b) return;
+      applyFishMode(b.dataset.gmode, true);
     });
   })();
 

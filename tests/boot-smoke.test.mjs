@@ -3090,3 +3090,165 @@ test('r328: photoreal guide, Vallisneria continuity, and 45-item user audit fixe
 
   assert.deepEqual(errors, [], `Unexpected errors in r328 test: ${JSON.stringify(errors)}`);
 });
+
+test('27-item user audit fixes across engine, canvas, tools, care, tameo & photoreal guide (r330)', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. P0 #2: applyGearAction('cooler') from species detail modal turns off warm heater
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.coolerId = 'none';
+  SJ.state.detailOpen = { kind: 'fish', id: 'ax_leucistic' };
+  SJ.calculateEcosystem();
+  SJ.applyGearAction('cooler', 'chiller_comp');
+  assert.equal(SJ.state.heaterId, 'none', 'Applying cooler from species detail modal must turn off 25°C heater');
+  assert.equal(SJ.state.coolerId, 'chiller_comp', 'Cooler should be set to chiller_comp');
+  SJ.state.detailOpen = null;
+
+  // 2. P0 #3: planSpeciesFix does not double-count stocking or pick undersized sponge_twin on 120cm tank
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.calculateEcosystem();
+  const planAx = SJ.planSpeciesFix(SJ.SPECIES.find(s => s.id === 'ax_leucistic'));
+  assert.equal(planAx.leftover.length, 0, `planSpeciesFix for ax_leucistic should leave 0 leftover warnings (got ${JSON.stringify(planAx.leftover)})`);
+  const planTt = SJ.planSpeciesFix(SJ.SPECIES.find(s => s.id === 'tt_terrapin'));
+  assert.ok(!planTt.cur.selectedFilterIds.includes('sponge_twin'), `120cm turtle fix must not keep sponge_twin (got ${planTt.cur.selectedFilterIds})`);
+
+  // 3. P0 #4: Care plan without filter never writes filter=0 into careData
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank45';
+  SJ.state.selectedFilterIds = [];
+  SJ.calculateEcosystem();
+  const cplan = SJ.buildTankCarePlan();
+  assert.equal(cplan.filterDays, 0, 'No-filter tank should compute filterDays=0');
+  const cd0 = SJ.careLoad();
+  const prevFilterEvery = cd0.every.filter;
+  SJ.renderCare();
+  const careEl = doc.getElementById('careCard');
+  assert.ok(careEl.innerHTML.includes('여과기 설치 후 설정'), 'No-filter care card should display filter-install notice instead of 0 days');
+  careEl.dispatchEvent({ type: 'click', target: { closest: (sel) => sel === '[data-care-apply-plan]' ? {} : null } });
+  const cd1 = SJ.careLoad();
+  assert.notEqual(cd1.every.filter, 0, `Applying no-filter care plan must never write every.filter = 0 (got ${cd1.every.filter})`);
+  assert.equal(cd1.every.filter, prevFilterEvery, 'No-filter care plan should leave existing filter interval unchanged');
+
+  // 4. P0 #5: Relative-size predation, Flowerhorn solitary/aggression, Malawi Mbuna warning
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank120';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.stockCounts = { tr_oscar: 1 };
+  SJ.calculateEcosystem();
+  assert.equal(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'tr_cory_panda')).level, 'bad', 'Oscar (30cm) + Panda Cory (5cm) must be bad in shop compat');
+  SJ.state.stockCounts = { tr_oscar: 1, tr_cory_panda: 3 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.level === 'bad' && /포식|잡아먹|삼킬|먹/.test(d.text)), 'Oscar + Panda Cory must emit bad predation diagnostic');
+
+  SJ.state.stockCounts = { tr_flowerhorn: 1 };
+  SJ.calculateEcosystem();
+  assert.equal(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'tr_angelfish')).level, 'bad', 'Flowerhorn + Angelfish must be bad');
+  SJ.state.stockCounts = { tr_demasoni: 2 };
+  SJ.calculateEcosystem();
+  assert.notEqual(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'tr_guppy')).level, 'ok', 'Malawi Mbuna Demasoni + Guppy must warn');
+
+  // 5. #14: Incompatible temperature overlap emits non-actionable bad immediately without suggesting useless cooler
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.coolerId = 'none';
+  SJ.state.stockCounts = { tr_neon: 6, ax_leucistic: 1 };
+  SJ.calculateEcosystem();
+  const gaps = SJ.getTankGearGaps();
+  const hNeed = gaps.find(g => /수온 장비|No heater|水温機器/.test(g.text));
+  assert.ok(hNeed && hNeed.level === 'bad' && !hNeed.action, `Impossible temp overlap must return non-actionable bad (got ${JSON.stringify(gaps)})`);
+
+  // 6. #15: calcTankWeight uses cubic hardscape scaling & wood never reduces tank weight
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.calculateEcosystem();
+  const wBase = SJ.calcTankWeight().totalKg;
+  SJ.state.hardscapeItems = [{ uid: 's1', id: 'st_mountain', size: 'M', nx: 0.5, ny: 0.8 }];
+  SJ.calculateEcosystem();
+  const wStoneM = SJ.calcTankWeight().decorKg;
+  SJ.state.hardscapeItems = [{ uid: 's1', id: 'st_mountain', size: 'L', nx: 0.5, ny: 0.8 }];
+  SJ.calculateEcosystem();
+  const wStoneL = SJ.calcTankWeight().decorKg;
+  assert.ok(wStoneL > wStoneM * 2.5, `L mountain stone must scale cubically vs M (${wStoneM}kg -> ${wStoneL}kg)`);
+  SJ.state.hardscapeItems = [{ uid: 'w1', id: 'dw_root', size: 'L', nx: 0.5, ny: 0.8 }];
+  SJ.calculateEcosystem();
+  const wWoodBig = SJ.calcTankWeight().totalKg;
+  assert.ok(wWoodBig >= wBase, `Driftwood must never reduce total tank weight (${wWoodBig} < ${wBase})`);
+
+  // 7. #16a / #16b / #16c: Light-off plant balance, nano sponge calm flow, brackish reverse symmetry
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.lightId = 'off';
+  SJ.state.plantItems = [{ uid: 'p1', id: 'pl_anubias', nx: 0.5, ny: 0.8, s: 1 }];
+  SJ.calculateEcosystem();
+  const pb = SJ.calcPlantBalance();
+  assert.equal(pb.status, 'warn', 'Plants with light off must report warn status');
+  assert.equal(pb.co2Score, 12, 'Plants with light off must floor co2Score at 12');
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'cube20';
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.state.stockCounts = { sh_crs: 5 };
+  SJ.calculateEcosystem();
+  assert.ok(!SJ.state.computed.diagnostics.some(d => /수류가 너무 강/.test(d.text)), 'cube20 + sponge_twin + CRS should not trigger false strong-flow warning');
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank120';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.stockCounts = { tr_neon: 6 };
+  SJ.calculateEcosystem();
+  assert.equal(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'tt_terrapin')).level, 'bad', 'Adding brackish terrapin to freshwater tank must be bad');
+
+  // 8. #9 & #25: Tankmate classifier (bottom shapes, mussel excluded) & mouthbrooder blocker copy
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank90';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.stockCounts = { tr_neon: 6 };
+  SJ.calculateEcosystem();
+  const rec = SJ.recommendTankmates(80, 'all');
+  const allAlgaeIds = rec.groups.algae.map(x => x.sp.id);
+  const allSwimIds = rec.groups.swim.map(x => x.sp.id);
+  assert.ok(!allAlgaeIds.includes('sh_kr_mussel'), 'Freshwater mussel must never be recommended as an algae eater');
+  assert.ok(!allSwimIds.includes('tr_kuhli') && !allSwimIds.includes('sh_blue_cray'), 'Eel/crayfish shapes must not be classified into swim group');
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.wavePumpId = 'koralia_nano_240';
+  SJ.state.stockCounts = { tr_chocolate_gourami: 2 };
+  SJ.calculateEcosystem();
+  const spCh = SJ.SPECIES.find(s => s.id === 'tr_chocolate_gourami');
+  const chBlockers = SJ.breedBlockers(spCh, SJ.breedRule(spCh), SJ.state.computed).join(' ');
+  assert.ok(/차분하게|spawn calmly|落ち着いて/.test(chBlockers) && !/거품집|bubble nest|泡巣/i.test(chBlockers), `Mouthbrooder chocolate gourami blockers must use calm-water copy, not bubble nest (got: ${chBlockers})`);
+
+  // 9. #6, #1, #10, #16a static & source checks
+  for (const [rel, badTag] of [
+    ['guide.html', '수초를 뜯기도 함'],
+    ['en/guide.html', 'May eat soft plants'],
+    ['ja/guide.html', '柔らかい水草を食べる']
+  ]) {
+    const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    const cherryBlk = html.match(/<article class="card g" id="sh_cherry"[\s\S]*?<\/article>/)?.[0] || '';
+    const otoBlk = html.match(/<article class="card g" id="tr_otocinclus"[\s\S]*?<\/article>/)?.[0] || '';
+    const appleBlk = html.match(/<article class="card g" id="sh_apple_snail"[\s\S]*?<\/article>/)?.[0] || '';
+    assert.ok(cherryBlk && !cherryBlk.includes(badTag), `${rel} sh_cherry must not have "${badTag}"`);
+    assert.ok(otoBlk && !otoBlk.includes(badTag), `${rel} tr_otocinclus must not have "${badTag}"`);
+    assert.ok(appleBlk && appleBlk.includes(badTag), `${rel} sh_apple_snail should retain "${badTag}"`);
+  }
+  const uiSrc = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.ok(uiSrc.includes('state._pinchStart') && uiSrc.includes('_fishPinnedRank'), 'ui.js must isolate _pinchStart and pin fish rank');
+  const tankSrc = fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8');
+  assert.ok(tankSrc.includes('state._dragStart?.moved') && tankSrc.includes("light.id !== 'off'"), 'tank.js must gate drag HUD/drift on moved and CO2 solenoid on light');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r330 test: ${JSON.stringify(errors)}`);
+});

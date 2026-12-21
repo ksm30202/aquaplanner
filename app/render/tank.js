@@ -1046,7 +1046,7 @@
         const X = (k) => px + fx * k * itemW, Y = (k) => centerY + k * itemH;
         rampPath = [N(X(0.47), Y(0.5)), N(X(0.18), Y(-0.4)), N(ax, ay)];
       } else if (def.id === 'tt_cork') {
-        rampPath = [N(ax + itemW * 0.42, tank.y + tank.h * surfNy() + 3), N(ax, ay)];
+        rampPath = [N(ax + fx * itemW * 0.42, tank.y + tank.h * surfNy() + 3), N(ax, ay)];
       }
       const polyN = hullRel ? hullRel.map(([X, Y]) => [(px + X - tank.x) / tank.w, (baseY + Y - tank.y) / tank.h]) : null;
       const perchTop = (!anchor && polyN) ? polyTopAt(polyN, (ax - tank.x) / tank.w) : null;   // stones: animals rest on the real outline
@@ -1157,10 +1157,11 @@
         // the surface current slowly carries a floating plant downstream; the layer gathers toward the far glass, keeping its order (display only: the saved place does not change)
         const now = performance.now() / 1000, fd = FLOAT_DRIFT.get(item.uid) || { d: 0, t: now };
         const fv = flowAt(item.nx, surfNy() + 0.05).vx || 0, f = Math.min(0.35, Math.abs(fv) * 1.3);
-        const want = item.uid === state.draggingUid ? 0 : (fv > 0 ? (1 - item.nx) * f : -item.nx * f);
+        const activeFlDrag = item.uid === state.draggingUid && !!state._dragStart?.moved;
+        const want = activeFlDrag ? 0 : (fv > 0 ? (1 - item.nx) * f : -item.nx * f);
         const dt = Math.max(0, Math.min(0.1, now - fd.t));
-        fd.d = item.uid === state.draggingUid ? 0 : fd.d + (want - fd.d) * (1 - Math.exp(-dt / 4)); fd.t = now; FLOAT_DRIFT.set(item.uid, fd);
-        const bob = item.uid === state.draggingUid ? 0 : Math.sin(now * 0.5 + item.nx * 9) * 0.004 * Math.min(1, 0.3 + f * 4);
+        fd.d = activeFlDrag ? 0 : fd.d + (want - fd.d) * (1 - Math.exp(-dt / 4)); fd.t = now; FLOAT_DRIFT.set(item.uid, fd);
+        const bob = activeFlDrag ? 0 : Math.sin(now * 0.5 + item.nx * 9) * 0.004 * Math.min(1, 0.3 + f * 4);
         px = Math.max(tank.x + itemW * 0.38, Math.min(tank.x + tank.w - itemW * 0.38, tank.x + (item.nx + fd.d + bob) * tank.w));
         if (window.__flDbg) window.__flDbg[item.uid] = { nx: item.nx, d: fd.d, want, vx: fv, px: (px - tank.x) / tank.w };
         centerY = tank.y + tank.h * surfNy() + itemH * 0.20 - Math.max(1, itemW * 0.02);   // the pads ride on the water line, just breaking the surface
@@ -1188,7 +1189,7 @@
           SJ.PLANT_SURF = { y: sY - centerY + 1, over, maxExt: Math.min(tank.w * 0.3, Math.max(px - tank.x, tank.x + tank.w - px) - 6) };
         }
       }
-      if (item.uid === state.draggingUid && ATTACHED_PLANTS.has(def.id) && def.zone !== 'fl') state._dragTie = { uid: item.uid, tied: !!rested };   // shown beside the plant while it is dragged
+      if (item.uid === state.draggingUid && !!state._dragStart?.moved && ATTACHED_PLANTS.has(def.id) && def.zone !== 'fl') state._dragTie = { uid: item.uid, tied: !!rested };   // shown beside the plant while it is dragged
       if (window.__dbgAttach && rested) { const m = ctx.getTransform(); window.__dbgAttach.push({ id: def.id, px, rootY: centerY + itemH * 0.46, prof: rested.prof, lo: rested.lo, hi: rested.hi, m: [m.a, m.b, m.c, m.d, m.e, m.f] }); }   // test hook
       const rot = (item.rot || 0) * Math.PI / 180;
       const pivotY = def.zone === 'fl' ? centerY : centerY + itemH * 0.46;
@@ -1822,18 +1823,21 @@
         }
       } else if (f.type === 'hob') {
         const hx = hobXOf(tank, fid);
+        const floorBot = tank.y + tank.h * (state._floorNy ?? 0.9);
+        const hobBot = Math.min(floorBot - 16, Math.max(tank.y + tank.h * 0.55, waveY + 14));
+        const hobLen = Math.max(12, hobBot - tank.y);
         if (REAL_FX) {
           const pg = ctx.createLinearGradient(hx + 11, tank.y, hx + 17, tank.y);
           pg.addColorStop(0, '#0f172a'); pg.addColorStop(0.4, '#475569'); pg.addColorStop(1, '#111827');
           ctx.fillStyle = pg;
-          ctx.fillRect(hx + 11.5, tank.y, 5, tank.h * 0.55);
-          matteBox(hx + 9.5, tank.y + tank.h * 0.54, 9, 14, 3);
+          ctx.fillRect(hx + 11.5, tank.y, 5, hobLen);
+          matteBox(hx + 9.5, hobBot - 2, 9, 14, 3);
           ctx.strokeStyle = 'rgba(2, 6, 12, 0.7)'; ctx.lineWidth = 1;
-          for (let k = 0; k < 4; k++) line(hx + 10.5, tank.y + tank.h * 0.54 + 3 + k * 2.8, hx + 17.5, tank.y + tank.h * 0.54 + 3 + k * 2.8);
+          for (let k = 0; k < 4; k++) line(hx + 10.5, hobBot + 1 + k * 2.8, hx + 17.5, hobBot + 1 + k * 2.8);
         } else {
           ctx.fillStyle = '#475569';
-          ctx.fillRect(hx + 12, tank.y, 4, tank.h * 0.55);
-          ctx.fillRect(hx + 10, tank.y + tank.h * 0.55, 8, 12);
+          ctx.fillRect(hx + 12, tank.y, 4, hobLen);
+          ctx.fillRect(hx + 10, hobBot, 8, 12);
         }
         // waterfall from the lip: longer when the water level is low, thinner when the filter is clogged
         ctx.strokeStyle = `rgba(224, 242, 254, ${0.25 + 0.35 * fl})`;
@@ -1851,40 +1855,46 @@
       } else if (f.type === 'internal') {
         const ix = internalXOf(tank, fid);
         const ihKey = state.filterPositions['internal_h_' + fid] || state.filterPositions.internal_h;
-        const iy = Math.max(waveY + 6, Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 56, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[ihKey] || 0.14) + 0.02), waveY + 6)));   // an internal filter must sit under the water line
+        const floorBot = tank.y + tank.h * (state._floorNy ?? 0.9);
+        const ih = Math.min(50, Math.max(24, floorBot - (waveY + 6) - 4));
+        const iy = Math.max(waveY + 6, Math.min(floorBot - ih - 4, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[ihKey] || 0.14) + 0.02), waveY + 6)));   // an internal filter must sit under the water line
         const dir = ix < tank.x + tank.w * 0.5 ? 1 : -1;
         if (REAL_FX) {
           ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)'; ctx.lineWidth = 1.4; line(ix + 7, iy, ix + 7, tank.y - 4);
-          suctionCup(ix + (dir > 0 ? 1 : 13), iy + 11, 3.6);
-          suctionCup(ix + (dir > 0 ? 1 : 13), iy + 39, 3.6);
-          matteBox(ix, iy, 15, 50, 3.5);
+          suctionCup(ix + (dir > 0 ? 1 : 13), iy + Math.min(11, ih * 0.25), 3.6);
+          suctionCup(ix + (dir > 0 ? 1 : 13), iy + ih - Math.min(11, ih * 0.25), 3.6);
+          matteBox(ix, iy, 15, ih, 3.5);
           ctx.fillStyle = '#020617';
-          ctx.fillRect(ix + 1, iy + 13, 13, 1.4);   // motor head seam
-          for (let k = 0; k < 6; k++) {
-            ctx.fillStyle = 'rgba(2, 6, 12, 0.85)'; ctx.fillRect(ix + 2.5, iy + 18 + k * 4.8, 10, 2.2);
-            ctx.fillStyle = 'rgba(148, 163, 184, 0.18)'; ctx.fillRect(ix + 2.5, iy + 20.2 + k * 4.8, 10, 0.7);
+          ctx.fillRect(ix + 1, iy + Math.min(13, ih * 0.28), 13, 1.4);   // motor head seam
+          const nSl = Math.max(2, Math.floor((ih - 18) / 4.8));
+          for (let k = 0; k < nSl; k++) {
+            ctx.fillStyle = 'rgba(2, 6, 12, 0.85)'; ctx.fillRect(ix + 2.5, iy + 16 + k * 4.8, 10, 2.2);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.18)'; ctx.fillRect(ix + 2.5, iy + 18.2 + k * 4.8, 10, 0.7);
           }
           matteBox(dir > 0 ? ix + 14 : ix - 6, iy + 4.5, 7, 5.5, 1.5);
         } else {
           ctx.fillStyle = '#1e293b';
           ctx.beginPath();
-          ctx.roundRect(ix, iy, 14, 48, 3);
+          ctx.roundRect(ix, iy, 14, Math.max(22, ih - 2), 3);
           ctx.fill();
           ctx.fillStyle = 'rgba(45, 212, 191, 0.35)';
-          for (let k = 0; k < 4; k++) ctx.fillRect(ix + 2, iy + 12 + k * 9, 10, 5);
+          const nSl = Math.max(2, Math.floor((ih - 14) / 9));
+          for (let k = 0; k < nSl; k++) ctx.fillRect(ix + 2, iy + 11 + k * 9, 10, 5);
           ctx.fillStyle = '#334155';
           ctx.fillRect(dir > 0 ? ix + 14 : ix - 6, iy + 4, 6, 5);
         }
         streaks(dir > 0 ? ix + 18 : ix - 4, iy + 6, dir);
       } else if (f.type === 'overhead') {
         const px = state.filterPositions.overhead_intake === 'right' ? tank.x + tank.w * 0.82 : tank.x + tank.w * 0.18;
+        const floorBot = tank.y + tank.h * (state._floorNy ?? 0.9);
+        const ohBot = Math.min(floorBot - 14, Math.max(tank.y + tank.h * 0.62, waveY + 14));
         if (REAL_FX) {
-          glassTube(px, tank.y - 4, px, tank.y + tank.h * 0.62, 4.6);
-          matteBox(px - 4, tank.y + tank.h * 0.6, 8, 12, 2);
+          glassTube(px, tank.y - 4, px, ohBot, 4.6);
+          matteBox(px - 4, ohBot - 4, 8, 12, 2);
         } else {
           ctx.strokeStyle = '#64748b';
           ctx.lineWidth = 4;
-          line(px, tank.y - 4, px, tank.y + tank.h * 0.62);
+          line(px, tank.y - 4, px, ohBot);
         }
         ctx.fillStyle = 'rgba(186, 230, 253, 0.7)';
         const ox = state.filterPositions.overhead_outflow === 'left' ? tank.x + tank.w * 0.2 : tank.x + tank.w * 0.6;
@@ -1956,7 +1966,7 @@
     // 🌀 circulation pump: magnet-mounted body on the side glass, a cone of moving streaks shows direction and strength
     state._pj = ((state.computed.flowPat || {}).jets || []).filter(j => !j.wave && j.ny <= 0.5).map(j => ({ nx: j.nx, dx: j.dx, reach: Math.min(1.1, j.reach), S: Math.min(1, j.S), lift: ((FILTERS.find(f => f.id === j.fid) || {}).type === 'sponge') }));
     state._fj = ((state.computed.flowPat || {}).jets || []).filter(j => j.dx && !j.wave).map(j => ({ nx: j.nx, ny: Math.max(j.ny, surfNy() + 0.04), dx: j.dx, reach: Math.min(0.95, j.reach), S: j.S * 0.55, aspect: tank.h / tank.w }));
-    drawFlowClash(ctx, tank);
+    if (!hideGear) drawFlowClash(ctx, tank);
     state._wave = null;
     if (getWavePump().id !== 'none') {
       const wg = waveGeom(tank);
@@ -2090,8 +2100,8 @@
           ctx.fillStyle = REAL_FX ? '#0f172a' : '#334155'; ctx.fillRect(x0 - 1, floorY - 8, 3, 6); ctx.fillRect(x0 + barL - 2, floorY - 8, 3, 6);   // end caps
           const n = Math.round((16 + strength * 16) * Math.max(1, barL / 45));
           const hsh = (v) => { const q = Math.sin(v) * 43758.5453; return q - Math.floor(q); };
-          const rise = Math.max(12, floorY - 10 - (waveY + 3));
-          for (let i = 0; i < n; i++) {
+          const rise = Math.max(0, floorY - 10 - (waveY + 3));
+          if (rise > 3) for (let i = 0; i < n; i++) {
             const prog = ((t * (0.2 + strength * 0.07) * (0.85 + hsh(i * 3.7 + si) * 0.3) + hsh(i * 78.233 + si * 9.1)) % 1);
             const by = floorY - 9 - prog * rise;
             const bxx = x0 + 3 + hsh(i * 12.9898 + si * 4.3) * (barL - 6) + Math.sin(t * 2.3 + i * 1.7) * (1 + prog * 5);
@@ -2118,8 +2128,8 @@
         ctx.roundRect(sx - 7, floorY - 9, 14, 8, 3);
         ctx.fill();
         const n = Math.round(8 + strength * 9);
-        const rise = Math.max(12, floorY - 10 - (waveY + 3));
-        for (let i = 0; i < n; i++) {
+        const rise = Math.max(0, floorY - 10 - (waveY + 3));
+        if (rise > 3) for (let i = 0; i < n; i++) {
           const prog = ((t * (0.18 + strength * 0.06) + i / n + si * 0.37) % 1);
           const by = floorY - 10 - prog * rise;
           const bxx = sx + Math.sin(t * 2 + i * 1.7) * (2 + prog * 6);
@@ -2203,7 +2213,7 @@
     if (cooler && cooler.id !== 'none' && !heater.cooling) list.push({ key: 'cooler', type: 'chiller', name: loc(cooler.name), watts: cooler.watts });
     const light = getLight();
     if (light.id !== 'off') list.push({ key: 'light', type: 'light', name: loc(light.name), watts: light.watts });
-    if (state.co2Mode === 'pressurized') list.push({ key: 'co2', type: 'co2', name: L('CO₂ 솔레노이드 밸브', 'CO₂ solenoid valve', 'CO₂ソレノイドバルブ'), watts: 3 });
+    if (state.co2Mode === 'pressurized' && light.id !== 'off') list.push({ key: 'co2', type: 'co2', name: L('CO₂ 솔레노이드 밸브', 'CO₂ solenoid valve', 'CO₂ソレノイドバルブ'), watts: 3 });
     const ap = getAirPump();
     if (ap.id !== 'none') list.push({ key: 'air', type: 'air', name: loc(ap.name), watts: ap.watts });
     const bl = getBaskLamp();
@@ -3177,7 +3187,8 @@
     }
     // a rhizome plant being dragged: say whether letting go here ties it onto the stone / wood or leaves it on the floor
     const dt = state._dragTie;
-    if (dt && dt.uid === b.uid && state.draggingUid === b.uid && !state.rotatingUid) {
+    const isMovingSel = state.draggingUid === b.uid && !!state._dragStart?.moved && !state.rotatingUid;
+    if (dt && dt.uid === b.uid && isMovingSel) {
       ctx.save();
       ctx.font = `800 ${11 / z}px system-ui, sans-serif`;
       const txt = dt.tied ? L('🪢 여기에 활착', '🪢 Ties on here', '🪢 ここに活着') : L('바닥 · 돌·유목 위로 끌면 활착', 'On the floor · drag onto stone or wood to tie', '底床 · 石や流木の上へドラッグで活着');
@@ -3192,7 +3203,7 @@
       ctx.fillText(txt, lx + 6 / z, ly + bh / 2 + 0.5 / z);
       if (dt.tied) { ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2 / z; ctx.beginPath(); ctx.arc(b.baseX, b.baseY, 7 / z, 0, Math.PI * 2); ctx.stroke(); }
       ctx.restore();
-    } else if (state.draggingUid === b.uid && !state.rotatingUid) {
+    } else if (isMovingSel) {
       const it = findPlacedItem(b.uid);
       if (it) {
         const dims = getTankDims();

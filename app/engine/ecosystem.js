@@ -716,8 +716,8 @@
       if (!sp) return;
       const spName = loc(sp.name);
       if (temp < sp.temp[0] || temp > sp.temp[1]) {
-        const hot = temp > sp.temp[1], hh = getHeater(), heating = hh.watts > 0 && !hh.cooling && hh.target > roomTempC();
-        const coolTip = !hot || hh.cooling ? ''
+        const hot = temp > sp.temp[1], hh = getHeater(), cl = getCooler(), heating = hh.watts > 0 && !hh.cooling && hh.target > roomTempC();
+        const coolTip = !hot || hh.cooling || cl.id !== 'none' ? ''
           : ' ' + (heating ? L('🔥 히터 때문에 따뜻해요. 히터 온도를 낮추거나 빼 주세요.', '🔥 The heater is warming it: lower the setting or remove it.', '🔥 ヒーターで温まっています。設定温度を下げるか外してください。')
             : L('❄️ 냉각팬·칠러를 달거나 시원한 방으로 옮겨 주세요.', '❄️ Add a fan or chiller, or move the tank to a cooler room.', '❄️ 冷却ファン・クーラーを付けるか、涼しい部屋に移してください。'));
         diagnostics.push({
@@ -740,7 +740,8 @@
         });
       }
       const onlySponge = activeFilters.length > 0 && activeFilters.every(f => f.type === 'sponge') && !waveLph;
-      if (sp.flowPref === 'low' && circTurnover > (onlySponge ? 28 : 9.5)) {
+      const gentleNanoSponge = onlySponge && netL < 12 && totalFlowLph <= 200;
+      if (sp.flowPref === 'low' && !gentleNanoSponge && circTurnover > (onlySponge ? 28 : 9.5)) {
         const waveNote = waveLph > 0 ? L(' (수류모터 포함)', ' (incl. wave pump)', '（水流ポンプ込み）') : '';
         diagnostics.push({
           level: 'warn',
@@ -808,6 +809,20 @@
           diagnostics.push({ level: 'warn', text: L(`⚔️ 레드테일 블랙샤크 영역 주의: 바닥 영역을 지키며 ${joinNames(chased)}을(를) 쫓을 수 있습니다.`, `⚔️ Red-tailed Black Shark territory: Guards the bottom and may chase ${joinNames(chased)}.`, `⚔️ レッドテールブラックシャーク注意：底の縄張りを守り${joinNames(chased)}を追い回す恐れ。`) });
         }
       }
+      if ((state.stockCounts.tr_flowerhorn || 0) >= 2) {
+        diagnostics.push({ level: 'bad', text: L('⚔️ 플라워혼 합사 위험: 플라워혼은 영역성이 매우 강해 동종끼리 심하게 싸웁니다 (1수조 1마리 단독 사육).', '⚔️ Flowerhorn conflict: Flowerhorns fight fiercely — keep strictly solo (1 per tank).', '⚔️ フラワーホーン混泳危険：縄張り意識が非常に強いため単独飼育（1水槽1匹）が必要です。') });
+      }
+      if ((state.stockCounts.tr_flowerhorn || 0) >= 1 && activeList.some(o => o.sp.id !== 'tr_flowerhorn')) {
+        const fhMates = activeList.filter(o => o.sp.id !== 'tr_flowerhorn');
+        diagnostics.push({ level: 'bad', text: L(`⚔️ 플라워혼 공격 위험: 극도로 사나워 ${joinNames(fhMates)}을(를) 공격하거나 죽일 수 있어요 (단독 사육 권장).`, `⚔️ Flowerhorn aggression: Extremely territorial — likely to injure or kill ${joinNames(fhMates)} (keep solo).`, `⚔️ フラワーホーン攻撃危険：非常に気性が荒く${joinNames(fhMates)}を攻撃する恐れがあります（単独飼育推奨）。`) });
+      }
+      const MBUNA_IDS_D = new Set(['tr_demasoni', 'tr_red_zebra', 'tr_acei', 'tr_electric_yellow']);
+      if (activeList.some(o => MBUNA_IDS_D.has(o.sp.id))) {
+        const softMates = activeList.filter(o => !MBUNA_IDS_D.has(o.sp.id) && !['pleco', 'snail'].includes(o.sp.shape) && o.sp.shape !== 'cichlid');
+        if (softMates.length) {
+          diagnostics.push({ level: 'warn', text: L(`⚔️ 음부나 시클리드 공격 주의: 말라위 음부나 시클리드는 영역성이 강해 온순한 ${joinNames(softMates)}을(를) 공격할 수 있어요 (말라위 전용항 권장).`, `⚔️ Mbuna cichlid aggression: Aggressive Lake Malawi mbuna may harass peaceful ${joinNames(softMates)} (keep in a Malawi-only tank).`, `⚔️ ムブナ攻撃注意：マラウイシクリッドは気性が荒く温和な${joinNames(softMates)}を攻撃する恐れがあります。`) });
+        }
+      }
       if (hasAxolotl && activeList.some(o => isFishSp(o.sp))) {
         diagnostics.push({ level: 'warn', text: L('🦎 우파루파 합사 주의: 물고기가 우파루파의 아가미를 쪼아 다치게 할 수 있어요 (단독 사육 권장).', '🦎 Axolotl hazard: Fish may nip axolotl gills — keep axolotls alone.', '🦎 ウーパールーパー注意：魚がエラをかじる恐れがあるため単独飼育を推奨します。') });
       }
@@ -818,7 +833,7 @@
           diagnostics.push({ level: 'warn', text: L('🐢 거북 다마리 합사 주의: 거북끼리 영역 다툼으로 발·꼬리·목을 물 수 있어요 (단독 사육 권장).', '🐢 Multiple turtles: Turtles kept together may fight and bite legs or tails (keep singly).', '🐢 カメの複数飼育注意：カメ同士は縄張り争いで足や尾を噛む恐れがあります（単独飼育推奨）。') });
         }
         const maxTurtleCm = Math.max(...tList.map(t => t.sizeCm || 0));
-        const tPrey = activeList.filter(o => !isTurtleSp(o.sp) && !isPreySp(o.sp) && o.sp.sizeCm < maxTurtleCm * 0.7);
+        const tPrey = activeList.filter(o => !isTurtleSp(o.sp) && !(isPreySp(o.sp) && maxTurtleCm >= o.sp.sizeCm * 2.5) && o.sp.sizeCm < maxTurtleCm * 0.7);
         if (tPrey.length) {
           diagnostics.push({ level: 'warn', text: L(`🐢 거북 합사 포식 주의: 거북이 ${joinNames(tPrey)}을(를) 사냥하거나 지느러미를 물 수 있습니다.`, `🐢 Turtle predation risk: Turtles may hunt or bite ${joinNames(tPrey)}.`, `🐢 カメ捕食注意：カメが${joinNames(tPrey)}を狩る・噛む恐れがあります。`) });
         }
@@ -847,6 +862,26 @@
       if (brackishList.length && (activeList.some(o => !o.sp.brackish) || state.plantItems.length > 0)) {
         diagnostics.push({ level: 'warn', text: L(`🧂 기수·담수 충돌: ${joinNames(brackishList)}은(는) 기수(약간 짠물)를 선호해 일반 담수 생물·수초와 수질이 맞지 않습니다.`, `🧂 Brackish mismatch: ${joinNames(brackishList)} prefers brackish water, conflicting with freshwater tankmates/plants.`, `🧂 汽水・淡水の不一致：${joinNames(brackishList)}は汽水を好むため淡水生体・水草と合いません。`) });
       }
+      // Pairwise predator-prey check using relative size ratio (pred >= prey * 2.5) so monster carnivores catch >=5cm prey too
+      const preds = activeList.filter(o => isPredatorSp(o.sp));
+      const eatenPairs = [];
+      for (const p of preds) {
+        for (const q of activeList) {
+          if (p.sp.id === q.sp.id || (isTurtleSp(p.sp) && isTurtleSp(q.sp))) continue;
+          if (q.sp.shape === 'snail' || isTurtleSp(q.sp)) continue;
+          if (p.sp.sizeCm >= q.sp.sizeCm * 2.5) eatenPairs.push(q);
+        }
+      }
+      if (eatenPairs.length) {
+        diagnostics.push({
+          level: 'bad',
+          text: state.lang === 'en'
+            ? `Predation risk: Large carnivores may eat smaller tankmates (${joinNames(eatenPairs)}).`
+            : (state.lang === 'ja'
+              ? `混泳注意：肉食大型生体が小型の生体（${joinNames(eatenPairs)}）を捕食する可能性があります。`
+              : `합사 주의: 육식성 대형 개체가 작은 생물(${joinNames(eatenPairs)})을(를) 포식할 수 있습니다.`)
+        });
+      }
     }
     // summer: without a chiller the water follows the room; Korean rooms reach ~29°C without air conditioning
     if (!getHeater().cooling && getCooler().id === 'none' && roomTempC() < 27) {
@@ -855,17 +890,6 @@
         const top = Math.min(...cold.map(sp => sp.temp[1])), names = cold.sort((a, b) => a.temp[1] - b.temp[1]).slice(0, 3).map(sp => loc(sp.name).split(' (')[0].split('（')[0]).join('·');
         diagnostics.push({ level: 'info', text: L(`☀️ 여름 대비: 에어컨 없는 방은 한여름에 29°C 안팎까지 올라 수온도 따라가요. ${names}(최고 ${top}°C)에게는 위험하니 ❄️ 냉각팬·칠러를 준비하거나 시원한 곳에 두세요. (실내 온도는 🌡️ 히터 설정에서 바꿔 볼 수 있어요)`, `☀️ Summer check: a room without air conditioning can reach about ${fmtTemp(29)} in midsummer, and the water follows. That is dangerous for ${names} (max ${fmtTemp(top)}): plan a ❄️ fan or chiller, or a cooler spot. (Try a different room temperature in the 🌡️ heater settings)`, `☀️ 夏の備え：エアコンのない部屋は真夏に29°C前後になり、水温もそれに近づきます。${names}（最高${top}°C）には危険なので、❄️ 冷却ファン・クーラーを用意するか涼しい場所に置いてください。（室温は🌡️ヒーター設定で変えられます）`) });
       }
-    }
-
-    if (hasPredator && hasSmallPrey) {
-      diagnostics.push({
-        level: 'bad',
-        text: state.lang === 'en'
-          ? 'Predation risk: Large carnivores (mandarin fish, axolotl, angelfish) may eat small fish or shrimp.'
-          : (state.lang === 'ja'
-            ? '混泳注意：肉食大型生体が小型魚やエビを捕食する可能性があります。'
-            : '합사 주의: 육식성 대형 개체가 소형 어류·새우를 포식할 수 있습니다.')
-      });
     }
 
     if (hasAxolotl && sub.id === 'gravel') {
@@ -908,23 +932,32 @@
     // Real-world aquarist check: shrimplet survival when dwarf shrimp share a tank with fish
     {
       const DWARF_SHRIMP = new Set(['sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_bloody_mary', 'sh_crs', 'sh_blue_bolt', 'sh_orange_sunkist', 'sh_kr_shrimp']);
+      const LARGE_SHRIMP = new Set(['sh_amano', 'sh_pinocchio', 'sh_kr_palaemon']);
       const hasDwarfShrimp = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && DWARF_SHRIMP.has(sid));
+      const hasLargeShrimp = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && LARGE_SHRIMP.has(sid));
       const GENTLE_WITH_FRY = new Set(['tr_otocinclus', 'tr_pygmy_cory', 'tr_cory_hastatus', 'tr_cory_habrosus']);
       const shrimpletHunters = Object.entries(state.stockCounts).filter(([sid, n]) => {
         if (n <= 0) return false;
         const sp = SPECIES.find(s => s.id === sid);
         return sp && sp.cat !== 'shrimp' && !GENTLE_WITH_FRY.has(sid) && sp.sizeCm >= 3.0;
       });
-      const adultShrimpHunters = shrimpletHunters.map(([sid]) => SPECIES.find(s => s.id === sid)).filter(sp => sp && (sp.sizeCm >= 10 || sp.shape === 'betta' || sp.shape === 'cichlid' || (sp.shape === 'gourami' && sp.sizeCm >= 6)));
-      if (hasDwarfShrimp && adultShrimpHunters.length && !hasPredator && !Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(s => s.id === sid)?.shape === 'puffer')) {
-        const hNames = adultShrimpHunters.slice(0, 2).map(s => loc(s.name).split(' (')[0].split('（')[0]).join('·');
+      const adultShrimpHunters = shrimpletHunters.map(([sid]) => SPECIES.find(s => s.id === sid)).filter(sp => sp && (sp.sizeCm >= 10 || sp.shape === 'betta' || sp.shape === 'cichlid' || sp.id === 'tr_redtail_shark' || (sp.shape === 'gourami' && sp.sizeCm >= 6)));
+      const largeShrimpHunters = adultShrimpHunters.filter(sp => sp.sizeCm >= 10 || sp.shape === 'betta' || sp.id === 'tr_redtail_shark' || (sp.shape === 'cichlid' && sp.sizeCm >= 8));
+      const hasPufferActive = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(s => s.id === sid)?.shape === 'puffer');
+      const activeHunters = hasDwarfShrimp ? adultShrimpHunters : (hasLargeShrimp ? largeShrimpHunters : []);
+      if ((hasDwarfShrimp || hasLargeShrimp) && activeHunters.length && !hasPredator && !hasPufferActive) {
+        const hNames = activeHunters.slice(0, 2).map(s => loc(s.name).split(' (')[0].split('（')[0]).join('·');
         diagnostics.push({
           level: 'warn',
-          text: L(`🦐 새우 포식 주의: ${hNames}은(는) 성체·치비(새끼 새우) 생이·체리새우를 잡아먹을 수 있어요. 새우를 지키려면 단독 사육하거나 은신처를 빽빽히 두세요.`,
-            `🦐 Shrimp predation risk: ${hNames} can hunt both adult and baby dwarf shrimp. Keep shrimp in a separate tank or provide dense cover.`,
-            `🦐 エビ捕食注意：${hNames}は成体・稚エビとも捕食する恐れがあります。単独飼育か密な隠れ家を用意してください。`)
+          text: hasDwarfShrimp
+            ? L(`🦐 새우 포식 주의: ${hNames}은(는) 성체·치비(새끼 새우) 생이·체리새우를 잡아먹을 수 있어요. 새우를 지키려면 단독 사육하거나 은신처를 빽빽히 두세요.`,
+              `🦐 Shrimp predation risk: ${hNames} can hunt both adult and baby dwarf shrimp. Keep shrimp in a separate tank or provide dense cover.`,
+              `🦐 エビ捕食注意：${hNames}は成体・稚エビとも捕食する恐れがあります。単独飼育か密な隠れ家を用意してください。`)
+            : L(`🦐 새우 포식 주의: ${hNames}은(는) 새우를 공격하거나 잡아먹을 수 있어요. 새우를 지키려면 단독 사육하거나 은신처를 빽빽히 두세요.`,
+              `🦐 Shrimp predation risk: ${hNames} can attack or eat shrimp. Keep shrimp in a separate tank or provide dense cover.`,
+              `🦐 エビ捕食注意：${hNames}はエビを襲ったり捕食する恐れがあります。単独飼育か密な隠れ家を用意してください。`)
         });
-      } else if (hasDwarfShrimp && shrimpletHunters.length && !hasPredator && !Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(s => s.id === sid)?.shape === 'puffer')) {
+      } else if (hasDwarfShrimp && shrimpletHunters.length && !hasPredator && !hasPufferActive) {
         const hasMossCover = state.plantItems.some(it => ['pl_moss', 'pl_christmas_moss', 'pl_weeping_moss', 'pl_fissidens', 'pl_flame_moss', 'pl_pellia', 'pl_subwassertang', 'pl_riccia', 'pl_pearlweed'].includes(it.id))
           || state.hardscapeItems.some(it => it.id === 'dc_shrimp_tube' || it.id === 'dw_cholla');
         diagnostics.push({
@@ -1162,10 +1195,10 @@
     }
 
     if (isPredatorSp(sp)) {
-      const preys = others.filter(o => isPreySp(o.sp) && sp.sizeCm >= o.sp.sizeCm * 2.5);
+      const preys = others.filter(o => o.sp.shape !== 'snail' && !isTurtleSp(o.sp) && sp.sizeCm >= o.sp.sizeCm * 2.5);
       if (preys.length) add('bad', L(`기존 ${joinNames(preys)}을(를) 잡아먹을 수 있음`, `May eat your ${joinNames(preys)}`, `既存の${joinNames(preys)}を捕食する恐れ`));
     }
-    if (isPreySp(sp)) {
+    if (sp.shape !== 'snail' && !isTurtleSp(sp)) {
       const preds = others.filter(o => isPredatorSp(o.sp) && o.sp.sizeCm >= sp.sizeCm * 2.5);
       if (preds.length) add('bad', L(`기존 ${joinNames(preds)}에게 잡아먹힐 수 있음`, `May be eaten by ${joinNames(preds)}`, `既存の${joinNames(preds)}に捕食される恐れ`));
     }
@@ -1187,10 +1220,17 @@
       if (state.plantItems.length) add('info', L('수초를 뜯어 먹거나 뽑을 수 있어요 — 아누비아스·자바펀처럼 질긴 수초 추천', 'May eat or uproot plants — tough Anubias / Java fern recommended', '水草を食べたり抜いたりします — アヌビアス等の丈夫な種推奨'));
       const safeLvl = safeTurtleLevel([sp]);
       if ((state.waterLevel ?? 1) > safeLvl + 1e-6) add('bad', L(`육지에서 수조 위 끝까지 ${Math.max(0, dockGapCm())}cm뿐이라 탈출 위험 → 수위 ${Math.round(safeLvl * 100)}% 이하`, `Only ${Math.max(0, dockGapCm())}cm from the dock to the rim — escape risk → water ${Math.round(safeLvl * 100)}% or lower`, `陸地から縁まで${Math.max(0, dockGapCm())}cmで脱走の危険 → 水位${Math.round(safeLvl * 100)}%以下`));
-      if (sp.brackish) add('info', L('기수(약간 짠물)를 좋아해요 — 해수염으로 비중 1.005~1.012, 염분계로 확인', 'Prefers brackish water — marine salt to SG 1.005–1.012, check with a hydrometer', '汽水を好みます — 海水の素で比重1.005〜1.012'));
+      if (sp.brackish) {
+        const fwMates = others.filter(o => !o.sp.brackish);
+        if (fwMates.length || state.plantItems.length) {
+          add('warn', L(`기수(약간 짠물)를 선호해 기존 담수 생물·수초와 수질이 맞지 않음`, `Prefers brackish water — conflicts with existing freshwater tankmates/plants`, `汽水を好むため既存の淡水生体・水草と水質が合いません`));
+        } else {
+          add('info', L('기수(약간 짠물)를 좋아해요 — 해수염으로 비중 1.005~1.012, 염분계로 확인', 'Prefers brackish water — marine salt to SG 1.005–1.012, check with a hydrometer', '汽水を好みます — 海水の素で比重1.005〜1.012'));
+        }
+      }
       if (sub.id === 'gravel') add('bad', L('굵은 자갈 삼킴 위험 → 고운 모래나 맨바닥', 'Gravel swallowing risk → fine sand or bare', '大粒砂利の誤飲リスク → 細砂か底床なし'));
     } else {
-      const tt = others.filter(o => isTurtleSp(o.sp) && o.sp.sizeCm > sp.sizeCm * 1.4);
+      const tt = others.filter(o => isTurtleSp(o.sp) && sp.sizeCm < o.sp.sizeCm * 0.7);
       if (tt.length) add('warn', L(`함께 있는 ${joinNames(tt)}에게 사냥당하거나 물릴 수 있음`, `May be hunted or bitten by ${joinNames(tt)}`, `${joinNames(tt)}に狩られる・噛まれる恐れ`));
       const brk = !sp.brackish ? others.filter(o => o.sp.brackish) : [];
       if (brk.length) add('warn', L(`함께 있는 ${joinNames(brk)}은(는) 기수(약간 짠물)를 선호해 담수 어종과 수질이 맞지 않음`, `${joinNames(brk)} prefers brackish water, conflicting with freshwater fish`, `${joinNames(brk)}は汽水を好むため淡水魚と水質が合いません`));
@@ -1231,6 +1271,19 @@
     } else if ((isBottomDwellerSp(sp) || sp.shape === 'pleco') && others.some(o => o.sp.id === 'tr_redtail_shark')) {
       add('warn', L('기존 레드테일 블랙샤크가 바닥 영역을 지키며 쫓을 수 있음', 'The Red-tailed Black Shark guards the bottom and may chase it', 'レッドテールブラックシャークに底の縄張りから追い払われる恐れ'));
     }
+    if (sp.id === 'tr_flowerhorn') {
+      if ((state.stockCounts.tr_flowerhorn || 0) >= 1) add('bad', L('플라워혼끼리는 심하게 싸워 1수조 1마리만 길러야 함', 'Flowerhorns fight fiercely — keep strictly 1 per tank', 'フラワーホーン同士は激しく争うため1匹のみ'));
+      if (others.length) add('bad', L(`극도로 사나워 기존 ${joinNames(others)}을(를) 공격할 수 있음 (단독 사육 권장)`, `Extremely aggressive — may attack ${joinNames(others)} (keep solo)`, `非常に攻撃的で${joinNames(others)}を襲う恐れ（単独推奨）`));
+    } else if (others.some(o => o.sp.id === 'tr_flowerhorn')) {
+      add('bad', L('기존 플라워혼이 극도로 사나워 합사가 매우 위험함 (단독 사육 어종)', 'Existing Flowerhorn is extremely aggressive — solo-only species', '既存のフラワーホーンが非常に攻撃的で混泳危険'));
+    }
+    const MBUNA_IDS_C = new Set(['tr_demasoni', 'tr_red_zebra', 'tr_acei', 'tr_electric_yellow']);
+    if (MBUNA_IDS_C.has(sp.id)) {
+      const soft = others.filter(o => !MBUNA_IDS_C.has(o.sp.id) && !['pleco', 'snail', 'cichlid'].includes(o.sp.shape));
+      if (soft.length) add('warn', L(`말라위 음부나 시클리드는 공격성이 강해 ${joinNames(soft)}과(와) 합사 주의`, `Aggressive Malawi mbuna may harass ${joinNames(soft)}`, `攻撃的なマラウイシクリッドのため${joinNames(soft)}との混泳注意`));
+    } else if (!['pleco', 'snail', 'cichlid'].includes(sp.shape) && others.some(o => MBUNA_IDS_C.has(o.sp.id))) {
+      add('warn', L('기존 말라위 음부나 시클리드에게 공격받을 수 있음', 'May be harassed by existing Malawi mbuna cichlids', '既存のマラウイシクリッドに攻撃される恐れ'));
+    }
     const isMaleBetta = (s) => s.id === 'tr_betta' || s.id === 'tr_betta_plakat';
     if (isMaleBetta(sp) && ((state.stockCounts[sp.id] || 0) >= 1 || others.some(o => isMaleBetta(o.sp)))) {
       add('bad', L('수컷 베타끼리는 심하게 싸움', 'Male bettas fight each other', 'オスのベタ同士は激しく争います'));
@@ -1261,7 +1314,8 @@
     }
 
     const onlySpongeC = state.selectedFilterIds.length > 0 && state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge') && !(c.waveLph > 0);
-    if (sp.flowPref === 'low' && (c.circTurnover ?? c.turnover) > (onlySpongeC ? 28 : 9.5)) {
+    const gentleNanoSpongeC = onlySpongeC && (c.netL || 0) < 12 && (c.totalFlowLph || 0) <= 200;
+    if (sp.flowPref === 'low' && !gentleNanoSpongeC && (c.circTurnover ?? c.turnover) > (onlySpongeC ? 28 : 9.5)) {
       add('warn', L(`약한 수류 선호 · 현재 수류 ${c.circTurnover ?? c.turnover}회/h로 강함${c.waveLph ? ' (수류 모터 포함 · 세기를 낮추거나 방향을 바꿔 보세요)' : ''}`, `Prefers gentle flow · circulation ${c.circTurnover ?? c.turnover}x/h${c.waveLph ? ' (incl. the pump — turn it down or re-aim it)' : ''}`, `弱い水流を好む · 現在の水流 ${c.circTurnover ?? c.turnover}回/h`));
     }
     if (sp.flowPref === 'high' && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6) {
@@ -1333,6 +1387,13 @@
   }
 
   function heaterNeed(ranges, heating) {
+    if (ranges.length > 1) {
+      const maxLo0 = Math.max(...ranges.map(r => r[0]));
+      const minHi0 = Math.min(...ranges.map(r => r[1]));
+      if (maxLo0 > minHi0) {
+        return { level: 'bad', text: L('맞는 수온 장비가 없음 → 합사 조합 재검토', 'No heater fits everyone → rethink the mix', '全員に合う水温機器なし → 組み合わせを再検討'), action: null };
+      }
+    }
     if (!heating) {
       const noHeat = HEATERS[0];
       const curH = getHeater();
@@ -1581,6 +1642,11 @@
     const w = { bad: 10, warn: 3 };
     let sc = 0;
     checkSpeciesCompat(sp).reasons.forEach(r => { sc += w[r.level] || 0; });
+    if (state.selectedFilterIds.length) {
+      const onlySp = state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
+      const tv = state.computed.turnover || 0;
+      if (tv < 4 && !(sp.flowPref === 'low' && onlySp && tv >= 2.5)) sc += 3;
+    }
     if (selfOnly) return sc;
     // don't break what already lives there (pretend the new one is in, so the others see it)
     const had = state.stockCounts[sp.id] || 0;
@@ -1591,7 +1657,7 @@
       const o = SPECIES.find(s => s.id === id);
       if (o) checkSpeciesCompat(o).reasons.forEach(r => { if (!/1마리 추가|after adding|1匹追加/.test(r.text)) sc += (w[r.level] || 0) * 0.8; });
     });
-    if (!had) delete state.stockCounts[sp.id];
+    if (!had) { delete state.stockCounts[sp.id]; calculateEcosystem(); }
     return sc;
   }
 
@@ -1666,6 +1732,7 @@
     }
     restore(cur);
     const endScore = fixScore(sp, selfOnly);
+    calculateEcosystem();
     const after = checkSpeciesCompat(sp);
     restore(orig);
     if (addDock) state.hardscapeItems = state.hardscapeItems.filter(x => x.uid !== '__plan_dock');
@@ -1755,7 +1822,7 @@
       state.coolerId = id;
       const curH = getHeater();
       const stockMaxT = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)?.temp?.[1]).filter(Number.isFinite);
-      if (state.detailOpen?.kind === 'species') {
+      if (['fish', 'species'].includes(state.detailOpen?.kind)) {
         const detSp = SPECIES.find(x => x.id === state.detailOpen.id);
         if (detSp && Number.isFinite(detSp.temp?.[1])) stockMaxT.push(detSp.temp[1]);
       }
@@ -1954,7 +2021,7 @@
         } else if (g.action.kind === 'dock') {
           const dk = HARDSCAPES.find(x => x.id === g.action.id);
           if (dk && !hasBaskSpot()) {
-            state.hardscapeItems.push({ uid: nextUid('hs'), id: dk.id, size: 'M', nx: SJ.findFreeNx('hardscape', dk.id, 'M'), ny: FLOAT_IDS.has(dk.id) ? 0.15 : 0.85 });
+            state.hardscapeItems.push({ uid: nextUid('hs'), id: dk.id, size: 'M', nx: SJ.findFreeNx('hardscape', dk.id, 'M'), ny: (FLOAT_IDS.has(dk.id) || TOP_IDS.has(dk.id)) ? 0.15 : 0.85 });
             applied.push(loc(dk.name).split(' (')[0].split('（')[0]); passCount++;
           }
         } else if (g.action.kind === 'water') {
@@ -2051,7 +2118,11 @@
       const reqWOf = (s) => FISH_MIN_W[s.id] || Math.round(s.sizeCm * (isTurtleSp(s) ? 4 : 3.5));
       const big = stock.reduce((a, b) => (reqWOf(b) > reqWOf(a) ? b : a));
       const minW = reqWOf(big);
-      lines.push([dims.w >= minW ? 'ok' : (dims.w >= minW * 0.65 ? 'info' : (dims.w < minW * 0.45 ? 'bad' : 'warn')), L(`지금 생물 중 공간 요구가 가장 큰 ${loc(big.name).split(' (')[0]}(${big.sizeCm}cm) 기준 가로 ${minW}cm 이상 권장 · 현재 ${dims.w}cm`, `Most space-demanding resident ${loc(big.name).split(' (')[0]} (${big.sizeCm}cm) → ${minW}cm+ wide recommended · now ${dims.w}cm`, `最もスペースが必要な ${loc(big.name).split('（')[0]}（${big.sizeCm}cm）基準で幅${minW}cm以上推奨・現在${dims.w}cm`)]);
+      const hasRecW = !!FISH_MIN_W[big.id];
+      const lv = dims.w >= minW ? 'ok'
+        : hasRecW ? (dims.w >= minW * 0.65 ? 'info' : (dims.w < minW * 0.45 ? 'bad' : 'warn'))
+          : (dims.w < minW * 0.7 ? 'bad' : 'warn');
+      lines.push([lv, L(`지금 생물 중 공간 요구가 가장 큰 ${loc(big.name).split(' (')[0]}(${big.sizeCm}cm) 기준 가로 ${minW}cm 이상 권장 · 현재 ${dims.w}cm`, `Most space-demanding resident ${loc(big.name).split(' (')[0]} (${big.sizeCm}cm) → ${minW}cm+ wide recommended · now ${dims.w}cm`, `最もスペースが必要な ${loc(big.name).split('（')[0]}（${big.sizeCm}cm）基準で幅${minW}cm以上推奨・現在${dims.w}cm`)]);
     }
     const pct = state.computed.stockingPct;
     lines.push([pct > 100 ? 'bad' : (pct > 80 ? 'warn' : 'ok'), L(`생물 수용률 ${pct}% (${state.computed.totalAnimals}마리)`, `Stocking ${pct}% (${state.computed.totalAnimals} animals)`, `収容率 ${pct}%（${state.computed.totalAnimals}匹）`)]);
@@ -2438,6 +2509,12 @@
     if (wasCare && typeof SJ.openCarePanel === 'function') SJ.openCarePanel(null);
     fsRestore(fsMovedSheet);
     SJ.fsTab = null;
+    if (!state._fsEdit) {
+      state.selectedUid = null;
+      state.selectedFishId = null;
+      if (state._multi && typeof SJ.endMultiSelect === 'function') SJ.endMultiSelect();
+      if (typeof SJ.renderSelectionBar === 'function') SJ.renderSelectionBar();
+    }
     const sh = document.getElementById('fsSheet'); if (sh) sh.hidden = true;
     const hud = document.getElementById('fsHud'); if (hud) hud.classList.remove('sheet-open');
     fsLayout(); renderFsHud();
@@ -3461,7 +3538,7 @@
     const lv = SJ.lightLevelFor ? SJ.lightLevelFor(light, state.lightBrightness) : (light.id === 'off' ? 0 : 1);
     const hours = SJ.PHOTO_LEN || 8;
     const lightScore = light.id === 'off' ? 0 : Math.min(100, Math.round((lv * 26 + (state.lightBrightness || 80) * 0.22) * (hours / 8)));
-    const co2Raw = state.co2Mode === 'pressurized' ? Math.min(100, 58 + (state.co2Bps || 1.5) * 18) : (state.co2Mode === 'diy' ? Math.min(68, 32 + (state.co2Bps || 1.0) * 16) : 12);
+    const co2Raw = (state.co2Mode === 'pressurized' && light.id !== 'off') ? Math.min(100, 58 + (state.co2Bps || 1.5) * 18) : (state.co2Mode === 'diy' ? Math.min(68, 32 + (state.co2Bps || 1.0) * 16) : 12);
     const hasSpF = (state.selectedFilterIds || []).some(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
     const airPenalty = getAirPump().ratedL ? 0.65 : (hasSpF ? 0.82 : 1);
     const co2Score = Math.round(co2Raw * airPenalty);
@@ -3477,6 +3554,9 @@
         : (lightScore >= 55
           ? L('수초 없이 조명이 밝아요 → 유리벽 녹점이끼·갈조가 쉽게 낍니다. 조명 밝기를 40~50%로 낮추거나 야간 소등을 챙겨 주세요.', 'Bright light with no plants invites glass algae & diatoms. Dim brightness to 40–50% and avoid leaving lights on extra hours.', '水草なしで照明が強めです。ガラス面のコケが出やすいので明るさを40〜50%に下げましょう。')
           : L('수초가 없는 구성입니다. 조명을 너무 강하게 켜지 않으면 이끼를 줄일 수 있어요.', 'No plants placed. Keep lighting brightness modest to minimize algae.', '水草なしのレイアウトです。照明を控えめにするとコケを抑えられます。'));
+    } else if (light.id === 'off') {
+      status = 'warn'; risk = 'none';
+      tip = L('수초가 있지만 조명이 꺼져 있어요 → 광합성을 못 해 잎이 녹을 수 있습니다. 장비 → 조명에서 수초에 맞는 조명을 켜 주세요.', 'Plants are placed but lighting is OFF — plants cannot photosynthesize and will melt. Turn on a light under Equipment → Lighting.', '水草がありますが照明がオフです — 光合成できず枯れる恐れがあります。機材→照明でライトを点けてください。');
     } else if (lightScore >= 68 && co2Score < 42) {
       status = 'bad'; risk = 'bba';
       const sugBright = Math.max(45, Math.round((state.lightBrightness || 80) * 0.72 / 5) * 5);

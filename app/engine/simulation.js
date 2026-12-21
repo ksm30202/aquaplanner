@@ -593,7 +593,11 @@
     if (rule.soft && !getSubstrate().softSoil) out.push(L('약산성 소일이 필요해요', 'needs soft acidic soil', '弱酸性ソイルが必要です'));
     const hasWave = !!(state.wavePumpId && state.wavePumpId !== 'none');
     const onlySpongeB = state.selectedFilterIds.length > 0 && state.selectedFilterIds.every(fid => (SJ.FILTERS || []).find(f => f.id === fid)?.type === 'sponge') && !hasWave;
-    if (rule.calm && (env.turnover > (onlySpongeB ? 20 : 7) || hasWave)) out.push(L('물살이 세서 거품집이 흩어져요', 'the current breaks up the bubble nest', '水流が強く泡巣が壊れます'));
+    if (rule.calm && (env.turnover > (onlySpongeB ? 20 : 7) || hasWave)) {
+      out.push(rule.mode === 'bubble'
+        ? L('물살이 세서 거품집이 흩어져요', 'the current breaks up the bubble nest', '水流が強く泡巣が壊れます')
+        : L('물살이 세서 차분하게 산란·포란하기 어려워요', 'the current is too strong to spawn calmly', '水流が強く落ち着いて産卵・抱卵できません'));
+    }
     if (rule.cave && !(state.hardscapeItems || []).some(it => CAVE_IDS.has(it.id))) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
     if (n >= rule.cap) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
     if ((env.stockingPct || 0) >= 130) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));

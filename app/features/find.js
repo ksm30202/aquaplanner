@@ -61,7 +61,7 @@
     kr_striped_gudgeon: ['몸 옆 가운데에 뚜렷한 검은 세로줄 하나, 그 위아래로 가는 줄', 'One clear dark stripe along the middle of the side, with fine lines above and below', '体側中央に明瞭な黒い縦線が1本、その上下に細い線', 0],
     kr_dwarf_minnow: ['5cm 안팎으로 작고 입수염이 없음. 옆줄이 몸 앞쪽에만 있음', 'About 5 cm, no barbels. The lateral line runs only on the front of the body', '5cmほどで口ひげがない。側線は体の前半だけ', 0],
     kr_sarcocheilichthys: ['등지느러미에만 굵은 검은 띠. 몸 옆에 불규칙한 검은 얼룩(어린 것은 넓은 암갈색 세로줄), 아가미 뒤가 주황색', 'A broad black band on the dorsal fin only. Irregular black blotches on the side (a broad dark-brown stripe when young), orange behind the gill', '背びれだけに太い黒い帯。体側に不規則な黒いまだら（幼魚は太い暗褐色の縦帯）、えらの後ろが橙色', 1],
-    kr_rainbow_gudgeon: ['참중고기와 비슷하나 등지느러미 띠가 흐리고 몸이 더 통통함', 'Like the Korean oily shinner but with a fainter dorsal band and a stouter body', 'チャムジュンゴギに似るが背びれの帯が薄く、体がより太い', 0],
+    kr_rainbow_gudgeon: ['참중고기와 비슷하나 등지느러미 띠가 흐리고 몸이 더 통통함', 'Like the Korean oily shiner but with a fainter dorsal band and a stouter body', 'チャムジュンゴギに似るが背びれの帯が薄く、体がより太い', 0],
     kr_sand_loach: ['주둥이가 길고 뾰족함. 몸 옆에 큰 검은 반점 8~9개가 줄지어 있고 모래 속으로 파고듦', 'Long pointed snout. Eight or nine large dark blotches in a row on the side; dives into sand', '吻が長くとがる。体側に大きな黒斑が8〜9個並び、砂に潜る', 0],
     kr_false_gudgeon: ['모래무지보다 주둥이가 짧고 뭉툭함. 등·꼬리지느러미에 작은 점 줄무늬', 'Shorter, blunter snout than the sand gudgeon. Rows of small dots on the dorsal and tail fins', 'モレムジより吻が短く丸い。背・尾びれに小点の列', 0],
     kr_abbottina: ['5~6cm로 작고 통통함. 버들매치와 비슷하나 주둥이가 더 짧고 등이 솟음', '5–6 cm, small and stout. Like the false gudgeon but with a shorter snout and a humped back', '5〜6cmで小さく太い。ボドゥルメチに似るが吻がより短く背が盛り上がる', 1],
@@ -1284,8 +1284,10 @@
     const li = state.lang === 'en' ? 1 : state.lang === 'ja' ? 2 : 0;
     const nAns = Object.keys(findState.q).length, an = findState.an, bxs = findState.box;
     const idQ = (findState.idQ || '').trim().toLowerCase();
+    const qKeys0 = Object.keys(findState.q || {});
+    const onlyRH0 = !g && !findState.url && !idQ && qKeys0.length > 0 && qKeys0.every(k => k === 'sys' || k === 'hab');
     const photo = !!findState.url, byPhoto = !!(an && an.url === findState.url && an.ok && findState.q.ratio), no = photo ? '' : '3. ';
-    const moreOpen = findState.more !== undefined ? findState.more : photo ? (!!an && an.url === findState.url && !byPhoto) : !!(g || nAns);
+    const moreOpen = findState.more !== undefined ? findState.more : photo ? (!!an && an.url === findState.url && !byPhoto) : (!onlyRH0 && !!(g || nAns));
     const renderIdList = () => {
       const curQ = (findState.idQ || '').trim().toLowerCase();
       const qKeys = Object.keys(findState.q || {});
@@ -1309,13 +1311,19 @@
           if (p.a.id === sid && p.b.protected) return { pair: p, prot: p.b };
           if (p.b.id === sid && p.a.protected) return { pair: p, prot: p.a };
         }
+        const spObj = SPECIES.find(x => x.id === sid);
+        const baseKo = ((spObj?.name?.ko) || '').replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, '').trim();
+        if (baseKo) {
+          const pr = PROTECTED_LIST.find(p => (p.lookKo || '').split(/[·,\s/]+/).some(tok => tok && (tok === baseKo || (tok.length >= 2 && baseKo.includes(tok)))));
+          if (pr) return { pair: null, prot: pr };
+        }
         return null;
       };
       return `<b id="findListHead">${curQ ? L(`"${esc(findState.idQ.trim())}" 검색 결과 ${curRanked.length}종`, `${curRanked.length} matches for "${esc(findState.idQ.trim())}"`, `「${esc(findState.idQ.trim())}」の検索結果 ${curRanked.length}種`) : g ? L(`${no}${g.name()} 후보 ${curRanked.length}종`, `${no}${g.name()}: ${curRanked.length} candidates`, `${no}${g.name()} の候補 ${curRanked.length}種`) : onlyRH ? L(`선택한 수계·포인트 출현 어종 ${curRanked.length}종`, `${curRanked.length} species in selected river & habitat`, `選択した水系・ポイントの出現魚種 ${curRanked.length}種`) : L(`${no}64종 가운데 잘 맞는 ${curRanked.length}종`, `${no}The ${curRanked.length} best fits among all 64`, `${no}64種のうちよく合う${curRanked.length}種`)}</b>
         ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
         <div class="find-list">${curRanked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id); const protLA = protLookAlikeFor(id);
           return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.sim != null ? `<span class="find-tag">📷 ${L(`실사 닮음 ${r.sim}%`, `Visual ${r.sim}%`, `実写類似 ${r.sim}%`)}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''} ${seen ? `<span class="find-tag seen">✓ ${L('관찰됨', 'Observed', '観察済')}</span>` : ''}
-            ${protLA ? `<div class="fc-prot-alert"><button type="button" class="find-chip find-prot-chip" data-find-pair-jump="${protLA.pair.k}">🚨 ${L(`보호종 · ${protLA.prot.name()} 혼동 주의 · 1:1 비교 ›`, `Protected look-alike: ${protLA.prot.name()} · Compare ›`, `保護種・${protLA.prot.name()}と混同注意・比較 ›`)}</button></div>` : ''}
+            ${protLA ? `<div class="fc-prot-alert">${protLA.pair ? `<button type="button" class="find-chip find-prot-chip" data-find-pair-jump="${protLA.pair.k}">🚨 ${L(`보호종 · ${protLA.prot.name()} 혼동 주의 · 1:1 비교 ›`, `Protected look-alike: ${protLA.prot.name()} · Compare ›`, `保護種・${protLA.prot.name()}と混同注意・比較 ›`)}</button>` : `<button type="button" class="find-chip find-prot-chip" data-find-tab="guide">🚨 ${L(`보호종 · ${protLA.prot.name()} 혼동 주의 · 법규 보기 ›`, `Protected look-alike: ${protLA.prot.name()} · Rules ›`, `保護種・${protLA.prot.name()}と混同注意・法規 ›`)}</button>`}</div>` : ''}
             ${r.m ? `<div class="fc-why" aria-label="${L('맞는 항목과 다른 항목', 'What fits and what does not', '合う項目と違う項目')}">${r.why.map(([wk, ok]) => `<span class="${ok ? 'ok' : 'no'}" data-why="${wk}">${ok ? '✓' : '✗'} ${FIND_WHY[wk]()}</span>`).join('')}</div>` : ''}
             <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링 사진 ↗', 'Naturing ↗', '実物写真 ↗')}</a><button type="button" class="find-chip" data-find-log-add="${id}">＋ ${L('탐어 기록', 'Log catch', '採集記録')}</button><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '水槽に入れると？ ›')}</button></div></div></div>`; }).join('') || `<div class="find-note">${L('일치하는 어종이 없습니다.', 'No matching species.', '一致する魚種がありません。')}</div>`}</div>
         <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>`;
@@ -1361,8 +1369,9 @@
         : an.box ? `🔎 ${L('노란 틀이 물고기 모양(길쭉한 모양)이 아니에요. 모서리를 끌어 물고기의 머리끝부터 꼬리끝까지, 등에서 배까지 맞추고, 비스듬한 물고기는 둥근 손잡이로 틀을 돌려 주세요. 아래 질문은 직접 고를 수 있어요.', 'The yellow frame is not fish-shaped (longer than deep). Drag its corners so it fits the fish from snout to tail tip and from back to belly, and turn it with the round handle for a slanted fish. You can still answer the questions below.', '黄色い枠が魚の形（細長い形）ではありません。角をドラッグして、頭の先から尾の先まで、背から腹まで合わせ、斜めの魚は丸いつまみで枠を回してください。下の質問は自分で選べます。')}`
         : `🔎 ${L('사진에서 물고기를 가려내지 못했어요. 사진에서 물고기를 터치해 노란 틀로 직접 지정해 보세요.', 'The fish could not be told from the background. Try touching the fish in the photo and fitting the yellow frame to it yourself.', '写真から魚を見分けられませんでした。写真の魚をタッチして、黄色い枠で範囲を指定してみてください。')} ${L(' 관찰통·손바닥·흰 통처럼 배경이 단순한 곳에서 물고기가 가운데 오게 찍으면 잘 돼요. 아래 질문은 직접 고를 수 있어요.', 'A plain background (viewing box, palm, white tray) with the fish in the middle works best. You can still answer the questions below.', '観察ケース・手のひら・白い容器など単純な背景で、魚が中央に来るように撮るとうまくいきます。下の質問は自分で選べます。')}`}</div>` : ''}
       ${riverBar}
+      ${onlyRH0 ? list : ''}
       ${pairBar}
-      ${idQ ? `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` : (photo ? list + `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${byPhoto ? L('찾는 물고기가 없나요? 모양과 특징을 골라 비슷한 종을 찾아보세요', 'Not there? Pick a shape and traits to look for similar fishes', '見つかりませんか？形と特徴を選んで似た種をさがしましょう') : L('모양과 특징을 골라 비슷한 종을 직접 찾아보세요', 'Pick a shape and traits to look for similar fishes yourself', '形と特徴を選んで、似た種を自分でさがしましょう')}</summary>${pick}</details>` : `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` + list)}
+      ${idQ || onlyRH0 ? `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` : (photo ? list + `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${byPhoto ? L('찾는 물고기가 없나요? 모양과 특징을 골라 비슷한 종을 찾아보세요', 'Not there? Pick a shape and traits to look for similar fishes', '見つかりませんか？形と特徴を選んで似た種をさがしましょう') : L('모양과 특징을 골라 비슷한 종을 직접 찾아보세요', 'Pick a shape and traits to look for similar fishes yourself', '形と特徴を選んで、似た種を自分でさがしましょう')}</summary>${pick}</details>` : `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` + list)}
       <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
     SJ.drawAllThumbnails(body);
     drawProtectedThumbnails(body);
@@ -1690,8 +1699,9 @@
               cv.toBlob(async (blob) => {
                 if (!blob) { dlUrl(cv.toDataURL('image/png'), false); return; }
                 try {
+                  const isTouch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
                   const file = typeof File === 'function' ? new File([blob], fname, { type: 'image/png' }) : null;
-                  if (file && navigator.canShare?.({ files: [file] }) && typeof navigator.share === 'function') {
+                  if (isTouch && file && navigator.canShare?.({ files: [file] }) && typeof navigator.share === 'function') {
                     await navigator.share({ files: [file], title: fname });
                     return;
                   }

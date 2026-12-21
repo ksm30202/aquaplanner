@@ -539,6 +539,11 @@
           showToast(L('↩ 저장된 슬롯 상태로 되돌렸어요', '↩ Reverted to saved slot', '↩ 保存済みスロットに戻しました'), 'ok', {
             label: L('되돌리기', 'Undo', '元に戻す'),
             fn: () => {
+              const curSt = slotsLoad();
+              if (curSt.activeId !== id) {
+                showToast(L('⚠️ 이미 다른 슬롯으로 전환되어 되돌리기를 취소했어요', '⚠️ Switched to another slot — revert undo cancelled', '⚠️ 別のスロットに切替済のため取消しました'), 'warn');
+                return;
+              }
               delete unsavedSnap.lang;
               SJ.applySavedData(unsavedSnap);
               evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
@@ -546,6 +551,7 @@
               SJ.recalcAndRenderAll(true); renderSelectionBar(); SJ.renderLogs();
               try { historyCheckpoint(); } catch (_) {}
               if (SJ.autoSaveOn()) SJ.saveSetupNow();
+              if (m.classList.contains('open')) renderSlotsModal();
               showToast(L('↩ 되돌리기 전 편집 상태를 복구했어요', '↩ Restored unsaved edits', '↩ 編集内容を復元しました'), 'ok');
             }
           });
