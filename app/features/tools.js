@@ -83,18 +83,19 @@
     const w = calcTankWeight();
     const sc = w.subCalc;
     const bagTxt = sc && sc.plan
-      ? `${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')} · ${r1(sc.plan.total)}${sc.cfg.unit}`
+      ? `${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit} × ${n}`).join(' + ')} · ${r1(sc.plan.total)}${sc.cfg.unit}`
       : '';
+    const kg = (v) => (typeof SJ.fmtKg === 'function' ? SJ.fmtKg(v) : `${v}kg`);
     box.innerHTML = `<div class="wt-card wt-${w.level}">
       <div class="wt-head">
         <span>⚖️ ${L('예상 총 무게 (가구 하중)', 'Estimated total weight', '予想総重量（設置耐荷重）')}</span>
-        <strong>${typeof SJ.fmtKg === 'function' ? SJ.fmtKg(w.totalKg) : `${w.totalKg.toLocaleString()} kg`}</strong>
+        <strong>${kg(w.totalKg)}</strong>
       </div>
       <div class="wt-parts">
-        <span>💧 ${L('물', 'Water', '水')} ${w.waterKg}kg</span>
-        <span>🪟 ${L(`유리(${w.glassMm}T)`, `Glass (${w.glassMm}mm)`, `ガラス(${w.glassMm}mm)`)} ${w.glassKg}kg</span>
-        <span>🟫 ${L('바닥재', 'Substrate', '底床')} ${w.subKg}kg${bagTxt ? ` · ${esc(bagTxt)}` : ''}</span>
-        <span>🪨 ${L('구조물·장비', 'Decor & gear', '素材・機材')} ${w.decorKg}kg</span>
+        <span>💧 ${L('물', 'Water', '水')} ${kg(w.waterKg)}</span>
+        <span>🪟 ${L(`유리(${w.glassMm}T)`, `Glass (${w.glassMm}mm)`, `ガラス(${w.glassMm}mm)`)} ${kg(w.glassKg)}</span>
+        <span>🟫 ${L('바닥재', 'Substrate', '底床')} ${kg(w.subKg)}${bagTxt ? ` · ${esc(bagTxt)}` : ''}</span>
+        <span>🪨 ${L('구조물·장비', 'Decor & gear', '素材・機材')} ${kg(w.decorKg)}</span>
       </div>
       <p class="wt-advice">${esc(w.advice)}</p>
       <div class="wt-foot"><button type="button" class="btn btn-sm" data-tools-open="weight">⚖️ ${L('상세 하중·계산기 ›', 'Load & calculators ›', '詳細重量・計算機 ›')}</button></div>
@@ -189,8 +190,11 @@
       if (present.some(isInvert)) {
         warnings.push(L('🦐 현재 어항에 새우·달팽이가 있어요. 소금욕이나 구리 성분 약품은 치명적이니 별도 격리항에서 약욕하세요.', '🦐 Shrimp or snails are in this tank. Salt or copper meds can be fatal — treat in a separate quarantine tank.', '🦐 エビ・貝が入っています。塩浴や銅成分の薬は致命的なため、別の隔離水槽で行ってください。'));
       }
-      if (present.some(s => ['cory', 'loach', 'weatherloach', 'pleco', 'catfish'].includes(s.shape))) {
-        warnings.push(L('🐟 코리도라스·안시·미꾸리류는 소금에 민감해요. 본항 투여는 0.1% 이하로 낮추거나 격리항을 쓰세요.', '🐟 Corydoras, loaches and plecos are salt-sensitive. Keep main-tank salt ≤0.1% or use a hospital tank.', '🐟 コリドラス・プレコ・ドジョウ類は塩分に敏感です。0.1%以下にするか隔離水槽を使ってください。'));
+      if (present.some(s => ['cory', 'loach', 'weatherloach', 'pleco', 'catfish', 'eel', 'stingray'].includes(s.shape))) {
+        warnings.push(L('🐟 코리도라스·안시·로치·가오리 등 무비늘/바닥 어종은 소금에 민감해요. 본항 투여는 0.1% 이하로 낮추거나 격리항을 쓰세요.', '🐟 Corydoras, loaches, plecos, eels, and stingrays are salt-sensitive. Keep main-tank salt ≤0.1% or use a hospital tank.', '🐟 コリドラス・プレコ・ドジョウ・エイ類は塩分に敏感です。0.1%以下にするか隔離水槽を使ってください。'));
+      }
+      if (present.some(s => s.cat === 'axolotl')) {
+        warnings.push(L('🦎 우파루파는 일반 어항 소금욕에 매우 민감합니다. 본항에 소금을 넣지 말고 별도 냉수 격리·전용 지침을 따르세요.', '🦎 Axolotls are highly sensitive to standard fish aquarium salt. Never dose salt into an axolotl main tank.', '🦎 ウーパールーパーは通常の魚用塩浴に非常に敏感です。本水槽に塩を入れないでください。'));
       }
       if ((state.plantItems || []).length > 0 && P >= 0.3) {
         warnings.push(L('🌿 수초가 있는 어항에 0.3% 이상 소금을 넣으면 수초가 녹을 수 있어요. 환수통·격리항에서 약욕하는 편이 안전해요.', '🌿 Salt at 0.3%+ can melt live plants. Treating in a separate bucket or quarantine tank is safer.', '🌿 水草水槽に0.3%以上の塩を入れると水草が傷みます。別容器での塩浴が安全です。'));
@@ -590,12 +594,14 @@
   let calcDraft = null;
   function saveCalcDraft() {
     const g = (id) => document.getElementById(id);
-    if (!g('tlVol')) return;
+    const body = g('toolsBody');
+    const domSig = body?.dataset?.calcSig || '';
+    if (!g('tlVol') || !domSig) return;
     const GAL_TO_L = 3.78541;
     const toL = (id) => { const el = g(id); if (!el || el.value === '') return ''; const v = Number(el.value); return Number.isFinite(v) ? (el.dataset.volUnit === 'gal' ? Math.round(v * GAL_TO_L * 100) / 100 : v) : ''; };
     const toC = (id) => { const el = g(id); if (!el || el.value === '') return ''; const v = Number(el.value); return Number.isFinite(v) ? (el.dataset.tempUnit === 'F' ? Math.round(((v - 32) * 5 / 9) * 1000) / 1000 : v) : ''; };
     calcDraft = {
-      sig: `${r1((state.computed || {}).netL || 40)}|${r1((state.computed || {}).temp || 25)}`,
+      sig: domSig,
       main: calcTargetMain,
       volL: toL('tlVol'), saltPct: g('tlSaltPct')?.value ?? '0.3',
       doseMl: g('tlDoseMl')?.value ?? '', dosePerL: toL('tlDosePerL'),
@@ -1074,13 +1080,17 @@
     document.getElementById('toolsTabs').innerHTML = tabs.map(([id, lbl]) =>
       `<button type="button" class="tl-tab ${id === activeTab ? 'on' : ''}" data-tools-tab="${id}">${lbl}</button>`
     ).join('');
-    if (activeTab === 'calc') saveCalcDraft();
     const body = document.getElementById('toolsBody');
-    if (activeTab === 'recommend') body.innerHTML = renderRecommendTab();
-    else if (activeTab === 'weight') body.innerHTML = renderWeightTab();
-    else if (activeTab === 'calc') { body.innerHTML = renderCalcTab(); updateCalcOutputs(); }
-    else if (activeTab === 'acclimate') body.innerHTML = renderAcclimTab();
-    else body.innerHTML = renderSymptomTab();
+    if (activeTab === 'calc') saveCalcDraft();
+    if (activeTab === 'recommend') { delete body.dataset.calcSig; body.innerHTML = renderRecommendTab(); }
+    else if (activeTab === 'weight') { delete body.dataset.calcSig; body.innerHTML = renderWeightTab(); }
+    else if (activeTab === 'calc') {
+      body.innerHTML = renderCalcTab();
+      body.dataset.calcSig = `${Math.max(1, r1((state.computed || {}).netL || 40))}|${r1((state.computed || {}).temp || 25)}`;
+      updateCalcOutputs();
+    }
+    else if (activeTab === 'acclimate') { delete body.dataset.calcSig; body.innerHTML = renderAcclimTab(); }
+    else { delete body.dataset.calcSig; body.innerHTML = renderSymptomTab(); }
     document.getElementById('toolsActions').innerHTML = `<button type="button" class="btn btn-sm" data-tools-close="1">${L('닫기', 'Close', '閉じる')}</button>`;
   }
 

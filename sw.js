@@ -1,5 +1,6 @@
 // sw.js — Lightweight offline-ready Service Worker for Sujoda (sujoda.kr)
-const CACHE = 'sujoda-2026.12.02-r330';
+const CACHE = 'sujoda-2026.12.02-r331';
+const IMG_CACHE = 'sujoda-img-v1';
 const V = CACHE.slice(7);
 const SHELL = [
   '/', '/index.html', '/en/', '/ja/',
@@ -26,7 +27,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sujoda-') && k !== CACHE).map(k => caches.delete(k))))
+    caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sujoda-') && k !== CACHE && k !== IMG_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -44,7 +45,7 @@ self.addEventListener('fetch', (e) => {
       : (url.pathname.startsWith('/ja/') || url.pathname === '/ja' ? '/ja/' : '/index.html');
     e.respondWith(
       fetch(req).then(res => {
-        if (res && res.ok) {
+        if (res && res.ok && !res.redirected && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(url.pathname, copy)).catch(() => {});
         }
@@ -58,14 +59,15 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Same-origin static assets (app/*, img/*, units.js, manifests): stale-while-revalidate
+  // Same-origin static assets (app/*, img/*, units.js, manifests): stale-while-revalidate (images live in persistent IMG_CACHE)
   if (url.pathname.startsWith('/app/') || url.pathname.startsWith('/img/') || url.pathname === '/units.js' || url.pathname.endsWith('/manifest.webmanifest')) {
+    const targetCache = url.pathname.startsWith('/img/') ? IMG_CACHE : CACHE;
     e.respondWith(
       caches.match(req).then(hit => {
         const net = fetch(req).then(res => {
-          if (res && res.ok) {
+          if (res && res.ok && !res.redirected && res.type === 'basic') {
             const copy = res.clone();
-            caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+            caches.open(targetCache).then(c => c.put(req, copy)).catch(() => {});
           }
           return res;
         }).catch(() => hit || new Response('', { status: 503 }));

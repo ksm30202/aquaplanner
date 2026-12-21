@@ -3252,3 +3252,142 @@ test('27-item user audit fixes across engine, canvas, tools, care, tameo & photo
 
   assert.deepEqual(errors, [], `Unexpected errors in r330 test: ${JSON.stringify(errors)}`);
 });
+
+test('42-item user audit fixes across engine, UI/canvas, care, tools, tameo, guide & SW (r331)', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const doc = win.document;
+
+  // 1. P0 #1: Care careSuggest('filter') returns null on filterless tank & careLoad strips invalid every.filter=0
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = [];
+  SJ.state.stockCounts = { tr_neon: 6 };
+  SJ.calculateEcosystem();
+  SJ.careSave({ log: [], every: { filter: 0, wc: 7 } });
+  const healed = SJ.careLoad();
+  assert.equal(healed.every.filter, undefined, 'careLoad must strip corrupted every.filter=0');
+  SJ.renderCare();
+  assert.ok(!doc.getElementById('careCard').innerHTML.includes('0일마다'), 'No-filter care card must never suggest 0일마다');
+  assert.ok(doc.getElementById('careCard').innerHTML.includes('data-care-go-filter'), 'No-filter care plan should expose actionable filter link');
+
+  // 2. P0 #2: planSpeciesFix swaps filter instead of shrinking 60cm tank to cube45 for low-flow betta
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2213'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.substrateId = 'aqua_soil';
+  SJ.calculateEcosystem();
+  const planBetta = SJ.planSpeciesFix(SJ.SPECIES.find(s => s.id === 'tr_betta'));
+  assert.equal(planBetta.cur.tankPresetId, 'tank60', `planSpeciesFix for Betta on tank60 must keep tank60, not shrink to ${planBetta.cur.tankPresetId}`);
+
+  // 3. P0 #3: heatCalc honors previewed cold-water species for coolTarget
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['sponge_large'];
+  SJ.state.roomTemp = 22;
+  SJ.state.heaterId = 'none';
+  SJ.state.coolerId = 'fan_cross';
+  SJ.calculateEcosystem();
+  const axCompat = SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'ax_leucistic'));
+  assert.ok(!axCompat.reasons.some(r => /현재 수온/.test(r.text)), `Axolotl preview with active fan_cross at 22°C room should cool to 20°C without temp warning (got ${JSON.stringify(axCompat.reasons)})`);
+
+  // 4. P0 #4: Substrate picker marks coarse gravel as bad for turtles
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank90';
+  SJ.state.stockCounts = { tt_common_musk: 1 };
+  SJ.calculateEcosystem();
+  const grCompat = SJ.checkSubstrateCompat(SJ.SUBSTRATES.find(s => s.id === 'gravel'));
+  assert.equal(grCompat.level, 'bad', 'Coarse gravel must be marked bad for turtles in substrate picker');
+
+  // 5. P0 #5: Malawi Mbuna does not exempt pygmy sunfish or otocinclus
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank90';
+  SJ.state.selectedFilterIds = ['eheim_2217'];
+  SJ.state.heaterId = 'heater_25';
+  SJ.state.substrateId = 'coral_sand';
+  SJ.state.stockCounts = { tr_electric_yellow: 2 };
+  SJ.calculateEcosystem();
+  assert.notEqual(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'wn_us_pygmy_sunfish')).level, 'ok', 'Mbuna + Pygmy Sunfish must warn');
+  assert.notEqual(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === 'tr_otocinclus')).level, 'ok', 'Mbuna + Otocinclus must warn');
+
+  // 6. P0 #6: Turtle escape warning persists at 40% water when floating dock clearance < shell*1.2
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.waterLevel = 0.4;
+  SJ.state.hardscapeItems = [{ uid: 'fd1', id: 'tt_float_dock', size: 'M', nx: 0.5, ny: 0.15 }];
+  SJ.state.stockCounts = { tt_softshell: 1 };
+  SJ.calculateEcosystem();
+  assert.ok(SJ.state.computed.diagnostics.some(d => d.level === 'bad' && /탈출 위험/.test(d.text)), '25cm softshell on floating dock in 36cm tank must keep bad escape warning even at 40% water');
+
+  // 7. P1 #8, #9, #10, #13, #15: Tropical heater step-down, preset mature fish, nano sponge breedBlockers, unclamped predictWaterFor, forest on cube20
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.selectedFilterIds = ['eheim_2213'];
+  SJ.state.roomTemp = 22;
+  SJ.state.heaterId = 'heater_28';
+  SJ.state.stockCounts = { tr_neon: 6 };
+  SJ.calculateEcosystem();
+  const hGap = SJ.getTankGearGaps().find(g => g.action && g.action.kind === 'heater');
+  assert.equal(hGap?.action?.id, 'heater_25', `Tropical fish with 28°C heater in 22°C room should step down to heater_25 (got ${hGap?.action?.id})`);
+
+  SJ.applySetupPreset('starter_live', true);
+  assert.ok(Object.values(SJ.state.fishAge).every(a => a > 0), 'Preset fish should start young-adult so breeding presets do not show ♂0 ♀0');
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'cube20';
+  SJ.state.selectedFilterIds = ['sponge_twin'];
+  SJ.state.stockCounts = { tr_sparkling_gourami: 2 };
+  SJ.calculateEcosystem();
+  const sgSp = SJ.SPECIES.find(s => s.id === 'tr_sparkling_gourami');
+  const sgBlk = SJ.breedBlockers(sgSp, SJ.breedRule(sgSp), SJ.state.computed).join(' ');
+  assert.ok(!/물살이 세서/.test(sgBlk), `cube20 + sponge_twin should exempt sparkling gourami from strong-flow breed blocker (got: ${sgBlk})`);
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'cube20';
+  SJ.applyScapeTemplate('forest');
+  assert.ok(!SJ.state.computed.diagnostics.some(d => d.level === 'bad' && /튀어나옴|taller/.test(d.text)), 'forest template on cube20 must substitute shorter wood so nothing pokes out of tank');
+
+  // 8. P1 #16 & #23 & #25: Pressurized CO2 in shopping list when light off + Slots power + Calc draft tank switch + Salt axolotl/kuhli
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.lightId = 'off';
+  SJ.state.co2Mode = 'pressurized';
+  SJ.calculateEcosystem();
+  const buyG = SJ.buyListGroups();
+  assert.ok(buyG.some(g => g.k === 'gear' && g.rows.some(r => r.ck === 'co2')), 'Pressurized CO2 kit must stay in shopping list even when light is off');
+  const pwOff = SJ.estimatePowerForSetup({ tankPresetId: 'tank60', lightId: 'off', co2Mode: 'pressurized', selectedFilterIds: [] });
+  assert.equal(pwOff.watts, 0, 'Slots power estimate must not count 3W CO2 solenoid when light is off');
+
+  SJ.setEmptyTank();
+  SJ.state.tankPresetId = 'tank60';
+  SJ.state.heaterId = 'heater_25';
+  SJ.calculateEcosystem();
+  SJ.openToolsModal('calc');
+  const toolsBody = doc.getElementById('toolsBody');
+  const sig60 = toolsBody?.dataset?.calcSig || '';
+  const vol60 = Number((toolsBody?.innerHTML || '').match(/id="tlVol"[^>]*value="([^"]+)"/)?.[1]);
+  doc.getElementById('toolsModal')?.classList.remove('open');
+  SJ.state.tankPresetId = 'nano30';
+  SJ.state.heaterId = 'none';
+  SJ.calculateEcosystem();
+  SJ.openToolsModal('calc');
+  const sig30 = toolsBody?.dataset?.calcSig || '';
+  const vol30 = Number((toolsBody?.innerHTML || '').match(/id="tlVol"[^>]*value="([^"]+)"/)?.[1]);
+  assert.ok(sig60 && sig30 && sig60 !== sig30, `Tools calc signature must update on tank switch (${sig60} -> ${sig30})`);
+  assert.ok(vol60 > 40 && vol30 > 0 && vol30 < vol60 * 0.6, `Reopening calc on smaller tank must reset volume (${vol60}L -> ${vol30}L)`);
+
+  SJ.state.stockCounts = { tr_kuhli: 3, ax_leucistic: 1 };
+  SJ.calculateEcosystem();
+  const saltW = SJ.calcSaltDose(20, 0.3, true).warnings.join(' ');
+  assert.ok(saltW.includes('무비늘') && saltW.includes('우파루파'), `Salt bath must warn for kuhli loach and axolotl (got: ${saltW})`);
+
+  // 9. P1 #26 & P2 source checks: sw.js redirect guard + IMG_CACHE, tt_cork flip:false, units.js tSlash
+  const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(swSrc.includes('!res.redirected') && swSrc.includes("IMG_CACHE = 'sujoda-img-v1'"), 'sw.js must skip redirected responses and isolate image cache');
+  const artSrc = fs.readFileSync(path.join(ROOT, 'app/render/artwork.js'), 'utf8');
+  assert.ok(artSrc.includes("tt_cork: { url: 'img/sprite/tt_cork_real.webp', flip: false"), 'tt_cork photoreal sprite must set flip: false');
+  const unitsSrc = fs.readFileSync(path.join(ROOT, 'units.js'), 'utf8');
+  assert.ok(unitsSrc.includes('tSlash:'), 'units.js must handle slash-separated temperature lists cleanly');
+
+  assert.deepEqual(errors, [], `Unexpected errors in r331 test: ${JSON.stringify(errors)}`);
+});

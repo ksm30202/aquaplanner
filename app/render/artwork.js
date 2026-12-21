@@ -775,7 +775,7 @@
     bio_rock_pile: { url: 'img/sprite/bio_rock_pile_real.webp', flip: true, sink: 0.04, wScale: 1.14, hScale: 0.98 },
     bio_bamboo: { url: 'img/sprite/bio_bamboo_real.webp', flip: true, sink: 0.04, wScale: 1.12, hScale: 0.98, shadow: false },
     tt_float_dock: { url: 'img/sprite/tt_float_dock_real.webp', flip: false, float: true, wScale: 1.06, hScale: 0.98, shadow: false },
-    tt_cork: { url: 'img/sprite/tt_cork_real.webp', flip: true, float: true, wScale: 1.12, hScale: 0.98, shadow: false },
+    tt_cork: { url: 'img/sprite/tt_cork_real.webp', flip: false, float: true, wScale: 1.12, hScale: 0.98, shadow: false },
     tt_topper: { url: 'img/sprite/tt_topper_real.webp', flip: false, float: true, wScale: 1.0, hScale: 0.98, shadow: false },
     tt_hide: { url: 'img/sprite/tt_hide_real.webp', flip: true, sink: 0.04, wScale: 1.10, hScale: 0.96 }
   };

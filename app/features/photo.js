@@ -1459,14 +1459,23 @@
     const dims = getTankDims(), wN = Math.min(0.9, getItemCm(it.id, it.size || 'M').w / dims.w), step = Math.max(0.04, wN * 0.8);
     const lo = 0.04, hi = 0.96, list = kind === 'hardscape' ? state.hardscapeItems : state.plantItems;
     const taken = (x, tol) => list.some(o => o.id === it.id && Math.abs(o.nx - x) < tol && Math.abs((o.ny ?? 0) - (it.ny ?? 0)) < 0.08);
+    let srcNx = it.nx;
+    if (kind !== 'hardscape' && SJ.FLOAT_DRIFT?.has(it.uid)) {
+      const cvD = document.getElementById('aquariumCanvas');
+      const tkD = cvD && typeof SJ.get2DTankBounds === 'function' ? SJ.get2DTankBounds({ width: cvD.offsetWidth, height: cvD.offsetHeight }) : null;
+      const bdD = (state._itemBounds || []).find(x => x.uid === it.uid);
+      if (tkD && tkD.w > 0 && bdD) srcNx = Math.max(lo, Math.min(hi, (bdD.baseX - tkD.x) / tkD.w));
+    }
     let nx = null;
     // nearest free spot, right first; when the row is full, tuck it in between at half, then quarter spacing
-    for (const div of [1, 2, 4]) { const st = step / div; for (let k = 1; k <= 12 * div && nx == null; k++) for (const d of [1, -1]) { const x = it.nx + d * st * k; if (x >= lo && x <= hi && !taken(x, st * 0.5)) { nx = x; break; } } if (nx != null) break; }
-    if (nx == null) nx = Math.min(hi, Math.max(lo, it.nx + (it.nx < 0.5 ? step : -step) * 0.37));
+    for (const div of [1, 2, 4]) { const st = step / div; for (let k = 1; k <= 12 * div && nx == null; k++) for (const d of [1, -1]) { const x = srcNx + d * st * k; if (x >= lo && x <= hi && !taken(x, st * 0.5)) { nx = x; break; } } if (nx != null) break; }
+    if (nx == null) nx = Math.min(hi, Math.max(lo, srcNx + (srcNx < 0.5 ? step : -step) * 0.37));
     historyCheckpoint();
     const copy = { uid: nextUid(kind === 'hardscape' ? 'hs' : 'pl'), id: it.id, size: it.size || 'M', nx: Math.round(nx * 1000) / 1000, ny: it.ny };
     if (it.rot) copy.rot = it.rot;
     if (it.flip) copy.flip = it.flip;
+    if (it.fall) copy.fall = true;
+    if (typeof it.z === 'number') copy.z = it.z;
     list.push(copy);
     if (kind !== 'hardscape') state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1;
     state.selectedUid = copy.uid; state._selSwap = null;
@@ -1493,20 +1502,28 @@
   }
 
   // ✥ fine move: one step is 1 cm of the tank (Shift or a held button: 5 cm). Works on the one selected thing or on the whole ☑ group
+  const isSurfaceLocked = (x) => !!(x && (FLOAT_IDS.has(x.id) || SJ.TOP_IDS?.has(x.id) || PLANTS.find(p => p.id === x.id)?.zone === 'fl'));
   function nudgePosText(it) {
     const t = getTankDims();
-    const xCm = Math.round((it.nx || 0) * t.w), hCm = Math.max(0, Math.round((1 - (it.ny || 0)) * t.h));
+    const xCm = Math.round((it.nx || 0) * t.w);
+    if (isSurfaceLocked(it)) {
+      return L(`왼쪽에서 ${xCm}cm · 수면 고정`, `${xCm} cm from left · Surface`, `左から${xCm}cm · 水面固定`);
+    }
+    const hCm = Math.max(0, Math.round((1 - (it.ny || 0)) * t.h));
     return L(`왼쪽에서 ${xCm}cm · 바닥에서 ${hCm}cm`, `${xCm} cm from left · ${hCm} cm from bottom`, `左から${xCm}cm · 底から${hCm}cm`);
   }
   function nudgeRowHTML(it) {
-    const b = (dx, dy, ch, ko, en, ja) => `<button type="button" class="sel-btn" data-sel-nudge="${dx},${dy}" aria-label="${L(ko, en, ja)}" title="${L(ko, en, ja)} 1cm">${ch}</button>`;
-    return `<span class="sel-nudge">${b(-1, 0, '◀', '왼쪽으로', 'Left', '左へ')}${b(0, -1, '▲', '위로', 'Up', '上へ')}${b(0, 1, '▼', '아래로', 'Down', '下へ')}${b(1, 0, '▶', '오른쪽으로', 'Right', '右へ')}<small class="sel-nudge-pos" id="selNudgePos">${it ? nudgePosText(it) : L('1cm씩 · 길게 누르면 계속', '1 cm each · hold to keep going', '1cmずつ · 長押しで連続')}</small></span>`;
+    const lockY = !state._multi && isSurfaceLocked(it);
+    const b = (dx, dy, ch, ko, en, ja, dis = false) => `<button type="button" class="sel-btn" data-sel-nudge="${dx},${dy}" aria-label="${L(ko, en, ja)}" title="${L(ko, en, ja)} 1cm"${dis ? ' disabled style="opacity:.35;pointer-events:none"' : ''}>${ch}</button>`;
+    return `<span class="sel-nudge">${b(-1, 0, '◀', '왼쪽으로', 'Left', '左へ')}${b(0, -1, '▲', '위로', 'Up', '上へ', lockY)}${b(0, 1, '▼', '아래로', 'Down', '下へ', lockY)}${b(1, 0, '▶', '오른쪽으로', 'Right', '右へ')}<small class="sel-nudge-pos" id="selNudgePos">${it ? nudgePosText(it) : L('1cm씩 · 길게 누르면 계속', '1 cm each · hold to keep going', '1cmずつ · 長押しで連続')}</small></span>`;
   }
   function nudgeSelected(dx, dy, big) {
     const it = state.selectedUid ? findPlacedItem(state.selectedUid) : null;
     if (!it) return false;
     const t = getTankDims(), k = big ? 5 : 1;
     const list = state._multi && (state.groupUids || []).length ? state.groupUids.map(u => findPlacedItem(u)).filter(Boolean) : [it];
+    const allLockY = list.every(isSurfaceLocked);
+    if (allLockY && dx === 0 && dy !== 0) return true;
     const cv = document.getElementById('aquariumCanvas');
     const tk = cv && typeof SJ.get2DTankBounds === 'function' ? SJ.get2DTankBounds({ width: cv.offsetWidth, height: cv.offsetHeight }) : null;
     if (tk && tk.w > 0 && tk.h > 0) {
@@ -1522,11 +1539,15 @@
         }
       });
     }
-    let mx = dx * k / t.w, my = dy * k / t.h;
-    list.forEach(b => { mx = Math.max(Math.min(0.01, b.nx) - b.nx, Math.min(Math.max(0.99, b.nx) - b.nx, mx)); my = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, my)); });
+    let mx = dx * k / t.w, my = allLockY ? 0 : (dy * k / t.h);
+    list.forEach(b => {
+      mx = Math.max(Math.min(0.01, b.nx) - b.nx, Math.min(Math.max(0.99, b.nx) - b.nx, mx));
+      if (!isSurfaceLocked(b)) my = Math.max(Math.min(0.10, b.ny) - b.ny, Math.min(Math.max(0.97, b.ny) - b.ny, my));
+    });
     if (Math.abs(mx) < 1e-6 && Math.abs(my) < 1e-6) return true;   // against the glass
     list.forEach(b => {
-      b.nx = Math.round((b.nx + mx) * 10000) / 10000; b.ny = Math.round((b.ny + my) * 10000) / 10000;
+      b.nx = Math.round((b.nx + mx) * 10000) / 10000;
+      if (!isSurfaceLocked(b)) b.ny = Math.round((b.ny + my) * 10000) / 10000;
       if (ATTACHED_PLANTS.has(b.id) && state.plantItems.includes(b)) b.fall = true;
       SJ.FLOAT_DRIFT?.delete(b.uid);
     });
@@ -1639,9 +1660,14 @@
         state.stockCounts[id] = 0; state.selectedFishId = null; state.selectedFishKey = null;
         SJ.recalcAndRenderAll(true);
         historyCheckpoint();
+        const ep = state._tankEpoch || 0;
         showToast(L(`🗑 ${loc(sp?.name)} ${before}마리 모두 뺐어요`, `🗑 Removed all ${before} ${loc(sp?.name)}`, `🗑 ${loc(sp?.name)} ${before}匹をすべて外しました`), '', {
           label: L('되돌리기', 'Undo', '元に戻す'),
           fn: () => {
+            if ((state._tankEpoch || 0) !== ep) {
+              showToast(L('다른 어항으로 전환되어 되돌리기를 취소했어요', 'Switched tanks — undo cancelled', '別の水槽に切り替わったため元に戻すを中止しました'), 'warn');
+              return;
+            }
             state.stockCounts[id] = before;
             metaMaps.forEach(m => { if (!state[m]) state[m] = {}; Object.assign(state[m], snapMeta[m]); });
             state.selectedFishId = id;

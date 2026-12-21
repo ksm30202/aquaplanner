@@ -17,6 +17,7 @@
   var N = '(\\d+(?:\\.\\d+)?)', NC = '(\\d[\\d,]*(?:\\.\\d+)?)', DASH = '\\s*(?:[~–—-]|to)\\s*', END = '(?![A-Za-z0-9²³/×]|\\s*\\([^)]*(?:°F|\\bin\\b|\\bgal\\b|\\bGPH\\b|\\blb\\b))';
   var RX = {
     dims: new RegExp(N + '\\s*[×x]\\s*' + N + '(?:\\s*[×x]\\s*' + N + ')?\\s*cm' + END, 'g'),
+    tSlash: new RegExp(N + '(?:/' + N + ')+\\s*°C' + END, 'g'),
     tRange: new RegExp('(-?\\d+(?:\\.\\d+)?)' + DASH + N + '\\s*°C' + END, 'g'),
     tOne: new RegExp('(-?\\d+(?:\\.\\d+)?)\\s*°C' + END, 'g'),
     cmRange: new RegExp(N + DASH + N + '\\s*cm' + END, 'g'),
@@ -35,6 +36,10 @@
     if (!HINT.test(t)) return t;
     return t
       .replace(RX.dims, function (m, a, b, c) { return m + ' (' + inch(a) + ' × ' + inch(b) + (c ? ' × ' + inch(c) : '') + ' in)'; })
+      .replace(RX.tSlash, function (m) {
+        var nums = m.replace(/\s*°C.*$/, '').split('/');
+        return m + ' (' + nums.map(degF).join('/') + '°F)';
+      })
       .replace(RX.tRange, function (m, a, b, off, all) {
         var pre = all.slice(0, off);
         var d = BEFORE.test(pre) || AFTER.test(all.slice(off + m.length));

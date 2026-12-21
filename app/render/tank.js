@@ -556,7 +556,8 @@
         for (let k = -1; k <= 1; k++) out.push({ x: x + k * bl * 0.33, s: Math.min(1, 0.25 + st * 0.3), kind: 'bubble', dir: 0 });
       });
     }
-    if (state.co2Mode !== 'none') out.push({ x: tank.x + tank.w - 16, s: 0.08, kind: 'bubble', dir: 0 });
+    const co2FlowSrc = state.co2Mode === 'diy' || (state.co2Mode === 'pressurized' && state.computed?.isLightActuallyOn);
+    if (co2FlowSrc) out.push({ x: tank.x + tank.w - 16, s: 0.08, kind: 'bubble', dir: 0 });
     return out;
   }
   // overall agitation 0…~1.5: turnover, circulation pump and air
@@ -1079,7 +1080,8 @@
     });
 
     const mainCtx = ctx, ZR = { bg: 0, mg: 1, fg: 2, fl: 3 };
-    let plantList = state.previewDays ? previewPlants(state.previewDays) : state.plantItems;
+    const pvDays = state._cleanCapture ? 0 : (state.previewDays || 0);
+    let plantList = pvDays ? previewPlants(pvDays) : state.plantItems;
     let nvLayer = null;
     let nvZone = null;
     const nvFlush = () => {   // light the layer, then lay it down; background plants also get a veil of the water's colour (seen through more water)
@@ -1250,7 +1252,7 @@
       const px = tank.x + (ent.nx + (ent.jx || 0)) * tank.w;
       const py = tank.y + ent.ny * tank.h;
       // real-scale length: species size (cm) against the tank width (cm)
-      const ageNow = fishAgeOf(ent.key, state.previewDays || 0);
+      const ageNow = fishAgeOf(ent.key, state._cleanCapture ? 0 : (state.previewDays || 0));
       const look = sexLook(ent, ageNow);
       const fishLen = Math.max(ent.sp.cat === 'turtle' ? 16 : (ageNow != null && ageNow < 0 ? 3 : 7), (ent.sp.sizeCm * fishSizeFrac(ent.sp, ageNow) * look.scale / tankDimsCm.w) * tank.w);
       // benthic animals rest their belly / foot on the surface they sit on
@@ -1327,12 +1329,16 @@
     const dims = getTankDims();
     // size label sits just under the tank (right-aligned) so it never covers the filter, pipes or heater
     if (state.wiringMode === 'off' && !state._fsPad && !state._cleanCapture) {   // (the full-screen info card shows it instead)
-    const dimTxt = state.lang === 'en'
+    let dimTxt = state.lang === 'en'
       ? `${dims.w}×${dims.d}×${dims.h}cm (${Math.round(dims.w / 2.54)}×${Math.round(dims.d / 2.54)}×${Math.round(dims.h / 2.54)}") · ${state.computed.netL}L (${Math.round(state.computed.netL / 3.785)} gal)`
       : `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L`;   // drawn text: units.js cannot reach it
     ctx.font = '600 10px sans-serif';
-    const tw = ctx.measureText(dimTxt).width;
-    const lx = tank.x + tank.w - tw - 10, ly = tank.y + tank.h + 2;
+    let tw = ctx.measureText(dimTxt).width;
+    if (state.lang === 'en' && tw > W - 16) {
+      dimTxt = `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L (${Math.round(state.computed.netL / 3.785)} gal)`;
+      tw = ctx.measureText(dimTxt).width;
+    }
+    const lx = Math.max(8, Math.min(W - tw - 8, tank.x + tank.w - tw - 10)), ly = tank.y + tank.h + 2;
     ctx.fillStyle = 'rgba(4, 12, 24, 0.72)';
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(lx - 6, ly, tw + 12, 13, 6); else ctx.rect(lx - 6, ly, tw + 12, 13);
@@ -1730,7 +1736,8 @@
       if (f.type === 'canister') {
         const pos = ensureCanisterPosKey(fid);
         const { intakeX, outX } = canisterPipeX(tank, pos);
-        const inBot = tank.y + tank.h * 0.72;
+        const floorYAtIn = tank.y + tank.h * (typeof SJ.floorNyAt === 'function' ? SJ.floorNyAt((intakeX - tank.x) / Math.max(1, tank.w)) : (state._floorNy ?? 0.9));
+        const inBot = Math.max(tank.y + 18, Math.min(floorYAtIn - 20, tank.y + tank.h * 0.72));
         const ny = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 16, tank.y + tank.h * (CANISTER_OUT_NY[pos.h] || 0.14));
         const dir = outX < tank.x + tank.w / 2 ? 1 : -1;
         if (REAL_FX) {
@@ -2163,9 +2170,10 @@
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath(); ctx.ellipse(cx, cy, 5.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-        // Fine CO2 mist plume (stays below lowered waterline)
+        // Fine CO2 mist plume (solenoid stops pressurized CO2 when lights are off; stays below lowered waterline)
+        const co2Flowing = state.co2Mode === 'diy' || (state.co2Mode === 'pressurized' && state.computed?.isLightActuallyOn);
         const co2Rise = Math.max(0, (cy - 2) - (waveY + 4));
-        if (co2Rise > 3) for (let i = 0; i < 12; i++) {
+        if (co2Flowing && co2Rise > 3) for (let i = 0; i < 12; i++) {
           const prog = ((t * 0.26 + i / 12) % 1);
           const by = cy - 2 - prog * co2Rise;
           const bx = cx + Math.sin(t * 2.5 + i * 1.9) * (2 + prog * 7);
@@ -2177,8 +2185,9 @@
         ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
+        const co2Flowing = state.co2Mode === 'diy' || (state.co2Mode === 'pressurized' && state.computed?.isLightActuallyOn);
         const co2Rise = Math.max(0, cy - (waveY + 4));
-        if (co2Rise > 3) for (let i = 0; i < 5; i++) {
+        if (co2Flowing && co2Rise > 3) for (let i = 0; i < 5; i++) {
           const by = cy - ((t * 22 + i * 22) % co2Rise);
           if (SJ.NATURAL) { nvBubble(ctx, cx + Math.sin(t * 2 + i) * 2.5, by, 1.5, 1); continue; }
           ctx.beginPath();

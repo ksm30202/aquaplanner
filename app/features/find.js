@@ -761,7 +761,7 @@
       vis: { id: 'prot_eoreumchi', shape: 'gudgeon', color: '#cfd4ca', finColor: '#d8d8c4', _pat: 'spots_dark', _snout: 0.72, tr: { finDots: true, lips: true }, prof: { depth: 0.24, fore: 0.26 } } },
     { id: 'prot_gold_ssogari', grade: '천연', photoQ: '황쏘가리', lookKo: '쏘가리', name: () => L('황쏘가리', 'Golden Mandarin Fish', '黄金コウライケツギョ'), sci: 'Siniperca scherzeri (golden)', look: () => L('쏘가리', 'Mandarin fish', 'コウライケツギョ'), sys: () => L('한강(천연기념물 190호)', 'Han River (Monument #190)', '漢江（天然記念物190号）'), key: () => L('온몸이 선명한 황금색인 쏘가리 변이', 'Bright golden colour morph of mandarin fish', '全身が鮮やかな黄金色の変異個体'),
       vis: { id: 'prot_gold_ssogari', shape: 'perch', color: '#facc15', finColor: '#fde047', _pat: 'spots_dark', _snout: 0.8, tr: { finDots: true, iris: '#dc2626', fins: { dorsal: '#fde047', tail: '#fde047', anal: '#fde047', pelvic: '#fde047', pec: '#fde047' } }, prof: { depth: 0.3 } } },
-    { id: 'prot_muknap', grade: 'II', photoQ: '묵납자루', lookKo: '칼납자루·납자루', name: () => L('묵납자루', 'Korean Dark Bitterling', 'ムクナプチャル'), sci: 'Acheilognathus signifer', look: () => L('칼납자루·납자루', 'Sword / Lanceolate bitterling', 'ヤリタナゴ類'), sys: () => L('한강·임진강', 'Han & Imjin rivers', '漢江・臨津江'), key: () => L('어두운 갈색 몸, 수컷 등지느러미 흰/검은 띠', 'Dark brown body; white & black band on male dorsal', '暗褐色の体、オスの背びれに白黒帯'),
+    { id: 'prot_muknap', grade: 'II', photoQ: '묵납자루', lookKo: '칼납자루·납자루·줄납자루', name: () => L('묵납자루', 'Korean Dark Bitterling', 'ムクナプチャル'), sci: 'Acheilognathus signifer', look: () => L('칼납자루·납자루·줄납자루', 'Sword / Lanceolate / Striped bitterling', 'ヤリタナゴ類'), sys: () => L('한강·임진강', 'Han & Imjin rivers', '漢江・臨津江'), key: () => L('어두운 갈색 몸, 수컷 등지느러미 흰/검은 띠', 'Dark brown body; white & black band on male dorsal', '暗褐色の体、オスの背びれに白黒帯'),
       vis: { id: 'prot_muknap', shape: 'bitterling', color: '#665b46', finColor: '#4b4232', _pat: 'bitterling', tr: { dorsalEdge: '#f8fafc', analEdge: '#111827', upperIris: '#ef4444', fins: { dorsal: '#334155', anal: '#374151', tail: '#94a3b8' } }, prof: { depth: 0.38 } } },
     { id: 'prot_slender_gamdol', grade: 'II', photoQ: '가는돌고기', lookKo: '돌고기·쉬리', name: () => L('가는돌고기', 'Slender Black Shiner', 'カヌンドルコギ'), sci: 'Pseudopungtungia tenuicorpa', look: () => L('돌고기·쉬리', 'Striped gudgeon / Shiri', 'ムギツク・シュリ'), sys: () => L('한강·임진강', 'Han & Imjin rivers', '漢江・臨津江'), key: () => L('돌고기보다 몸이 훨씬 가늘고 날씬함', 'Noticeably slimmer body than striped gudgeon', 'ムギツクよりはるかに細長い体型'),
       vis: { id: 'prot_slender_gamdol', shape: 'danio', color: '#b49f70', finColor: '#d8cca0', _pat: 'pungtungia', _snout: 0.78, tr: { finBands: 1, finBandW: 0.9, tailBands: 1, tailBandW: 1.0 }, prof: { depth: 0.165, fore: 0.2, tailLen: 0.22 } } },
@@ -781,6 +781,19 @@
       vis: { id: 'prot_imsil_nap', shape: 'bitterling', color: '#96845c', finColor: '#d99e42', _pat: 'bitterling', tr: { dorsalEdge: '#fde047', analEdge: '#1f2937', fins: { dorsal: '#b48a3e', anal: '#9c722c' } }, prof: { depth: 0.37 } } }
   ];
   const PROT_BY_ID = Object.fromEntries(PROTECTED_LIST.map(p => [p.id, p]));
+  function findProtectedLookAlike(sid) {
+    for (const p of FIND_PAIRS) {
+      if (p.a.id === sid && p.b.protected) return { pair: p, prot: p.b };
+      if (p.b.id === sid && p.a.protected) return { pair: p, prot: p.a };
+    }
+    const spObj = SPECIES.find(x => x.id === sid);
+    const baseKo = ((spObj?.name?.ko) || '').replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, '').trim();
+    if (baseKo) {
+      const pr = PROTECTED_LIST.find(p => String(p.lookKo || '').split(/[·,\s/]+/).map(s => s.trim()).includes(baseKo));
+      if (pr) return { pair: null, prot: pr };
+    }
+    return null;
+  }
   const naturingPhotoUrl = (koName) => `https://www.naturing.net/o/card?observation_name=${encodeURIComponent(koName)}`;
   function drawProtectedThumbnails(root) {
     if (!root || typeof SJ.drawFishIllustration !== 'function') return;
@@ -1306,24 +1319,11 @@
       if (onlyRH) curRanked = curRanked.filter(r => !r.out && r.n === r.m);
       else if (!g && !curQ) curRanked = curRanked.slice(0, 12);
       if (!(g || nAns || curQ)) return '';
-      const protLookAlikeFor = (sid) => {
-        for (const p of FIND_PAIRS) {
-          if (p.a.id === sid && p.b.protected) return { pair: p, prot: p.b };
-          if (p.b.id === sid && p.a.protected) return { pair: p, prot: p.a };
-        }
-        const spObj = SPECIES.find(x => x.id === sid);
-        const baseKo = ((spObj?.name?.ko) || '').replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, '').trim();
-        if (baseKo) {
-          const pr = PROTECTED_LIST.find(p => (p.lookKo || '').split(/[·,\s/]+/).some(tok => tok && (tok === baseKo || (tok.length >= 2 && baseKo.includes(tok)))));
-          if (pr) return { pair: null, prot: pr };
-        }
-        return null;
-      };
       return `<b id="findListHead">${curQ ? L(`"${esc(findState.idQ.trim())}" 검색 결과 ${curRanked.length}종`, `${curRanked.length} matches for "${esc(findState.idQ.trim())}"`, `「${esc(findState.idQ.trim())}」の検索結果 ${curRanked.length}種`) : g ? L(`${no}${g.name()} 후보 ${curRanked.length}종`, `${no}${g.name()}: ${curRanked.length} candidates`, `${no}${g.name()} の候補 ${curRanked.length}種`) : onlyRH ? L(`선택한 수계·포인트 출현 어종 ${curRanked.length}종`, `${curRanked.length} species in selected river & habitat`, `選択した水系・ポイントの出現魚種 ${curRanked.length}種`) : L(`${no}64종 가운데 잘 맞는 ${curRanked.length}종`, `${no}The ${curRanked.length} best fits among all 64`, `${no}64種のうちよく合う${curRanked.length}種`)}</b>
         ${g ? `<div class="find-warn">⚠️ ${g.warn()}</div>` : `<div class="find-note">${L('모양 무리를 고르면 닮은 보호종 주의도 함께 보여요.', 'Pick a shape group to also see the protected look-alikes.', '形のグループを選ぶと、似た保護種の注意も表示されます。')}</div>`}
-        <div class="find-list">${curRanked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id); const protLA = protLookAlikeFor(id);
+        <div class="find-list">${curRanked.map(r => { const id = r.id, k = FIND_KEY[id] || [], sp = SPECIES.find(x => x.id === id) || {}; const ko = (sp.name || {}).ko || ''; const seen = obsSet.has(id); const protLA = findProtectedLookAlike(id);
           return `<div class="find-card ${r.out ? 'out' : ''}" data-find-id="${id}" data-find-n="${r.n}"><canvas width="224" height="144" data-thumb-kind="fish" data-thumb-id="${id}" aria-hidden="true"></canvas><div><b>${nameOf(id)}</b> ${r.m ? `<span class="find-score ${r.n === r.m ? 'full' : ''}">${L('일치', 'Fits', '一致')} ${r.n}/${r.m}</span>` : ''} ${r.sim != null ? `<span class="find-tag">📷 ${L(`실사 닮음 ${r.sim}%`, `Visual ${r.sim}%`, `実写類似 ${r.sim}%`)}</span>` : ''} ${r.out ? `<span class="find-out">${L('이 수계에는 없는 것으로 알려짐', 'Not known from this river system', 'この水系には分布しないとされる')}</span>` : ''} ${k[3] ? `<span class="find-tag">${L('한국 고유종', 'Korean endemic', '韓国固有種')}</span>` : ''} ${seen ? `<span class="find-tag seen">✓ ${L('관찰됨', 'Observed', '観察済')}</span>` : ''}
-            ${protLA ? `<div class="fc-prot-alert">${protLA.pair ? `<button type="button" class="find-chip find-prot-chip" data-find-pair-jump="${protLA.pair.k}">🚨 ${L(`보호종 · ${protLA.prot.name()} 혼동 주의 · 1:1 비교 ›`, `Protected look-alike: ${protLA.prot.name()} · Compare ›`, `保護種・${protLA.prot.name()}と混同注意・比較 ›`)}</button>` : `<button type="button" class="find-chip find-prot-chip" data-find-tab="guide">🚨 ${L(`보호종 · ${protLA.prot.name()} 혼동 주의 · 법규 보기 ›`, `Protected look-alike: ${protLA.prot.name()} · Rules ›`, `保護種・${protLA.prot.name()}と混同注意・法規 ›`)}</button>`}</div>` : ''}
+            ${protLA ? `<div class="fc-prot-alert">${protLA.pair ? `<button type="button" class="find-chip find-prot-chip" data-find-pair-jump="${protLA.pair.k}">🚨 ${L(`보호종 · ${protLA.prot.name()} 혼동 주의 · 1:1 비교 ›`, `Protected look-alike: ${protLA.prot.name()} · Compare ›`, `保護種・${protLA.prot.name()}と混同注意・比較 ›`)}</button>` : `<button type="button" class="find-chip find-prot-chip" data-find-prot-jump="${esc(protLA.prot.photoQ || protLA.prot.name())}">🚨 ${L(`보호종 · ${protLA.prot.name()} 혼동 주의 · 법규 보기 ›`, `Protected look-alike: ${protLA.prot.name()} · Rules ›`, `保護種・${protLA.prot.name()}と混同注意・法規 ›`)}</button>`}</div>` : ''}
             ${r.m ? `<div class="fc-why" aria-label="${L('맞는 항목과 다른 항목', 'What fits and what does not', '合う項目と違う項目')}">${r.why.map(([wk, ok]) => `<span class="${ok ? 'ok' : 'no'}" data-why="${wk}">${ok ? '✓' : '✗'} ${FIND_WHY[wk]()}</span>`).join('')}</div>` : ''}
             <div class="fc-key">${k[li] || ''}</div><div class="fc-meta"><span>${L('다 자라면', 'Adult', '成魚')} ${sp.sizeCm || '?'}cm</span><a href="https://www.naturing.net/o/card?observation_name=${encodeURIComponent(id === 'kr_medaka' ? '송사리' : ko.replace(/\s*\(.*$/, '').replace(/^토종\s*/, '').replace(/^한국산\s*/, ''))}" target="_blank" rel="noopener noreferrer">${L('네이처링 사진 ↗', 'Naturing ↗', '実物写真 ↗')}</a><button type="button" class="find-chip" data-find-log-add="${id}">＋ ${L('탐어 기록', 'Log catch', '採集記録')}</button><button type="button" class="find-chip" data-find-try="${id}">${L('내 수조에 넣으면? ›', 'In my tank? ›', '水槽に入れると？ ›')}</button></div></div></div>`; }).join('') || `<div class="find-note">${L('일치하는 어종이 없습니다.', 'No matching species.', '一致する魚種がありません。')}</div>`}</div>
         <div class="find-note">${L('보호종 여부는 환경부 멸종위기 야생생물 목록이 기준이며 바뀔 수 있어요. 확실하지 않은 물고기는 잡은 자리에서 바로 놓아주세요.', 'Protected status follows the Ministry of Environment list of endangered wildlife and can change. If you are not sure, release the fish where you caught it.', '保護種かどうかは環境部の絶滅危惧野生生物リストが基準で、変わることがあります。確信が持てない魚は採った場所ですぐ放してください。')}</div>`;
@@ -1415,6 +1415,14 @@
     m.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-find-tab]');
       if (tabBtn) { findState.tab = tabBtn.dataset.findTab; renderFind(); return; }
+      const protJump = e.target.closest('[data-find-prot-jump]');
+      if (protJump) {
+        findState.tab = 'guide';
+        findState.guideQ = protJump.dataset.findProtJump || '';
+        renderFind();
+        m.querySelector('#tmGuideResults')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        return;
+      }
       const pairJump = e.target.closest('[data-find-pair-jump]');
       if (pairJump) {
         findState.pair = pairJump.dataset.findPairJump;
@@ -1430,16 +1438,9 @@
           const c = t ? t.charCodeAt(t.length - 1) : 0;
           return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0) ? '과' : '와';
         };
-        const hitPair = FIND_PAIRS.find(p => (p.a.id === sid && p.b.protected) || (p.b.id === sid && p.a.protected));
-        if (hitPair) {
-          const pName = (hitPair.a.protected ? hitPair.a : hitPair.b).name();
-          showToast(L(`🚨 보호종 · ${pName}${koWith(pName)} 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${pName}! Release if not 100% certain`, `🚨 保護種・${pName}に似た種です！確信が持てない場合は放流してください`), 'warn');
-          return;
-        }
-        const ko = (SPECIES.find(s => s.id === sid)?.name?.ko || '').split(' (')[0].trim();
-        const hitProt = ko ? PROTECTED_LIST.find(p => String(p.lookKo || '').split(/[·,]/).map(s => s.trim()).includes(ko)) : null;
-        if (hitProt) {
-          const pName = hitProt.name();
+        const hit = findProtectedLookAlike(sid);
+        if (hit && hit.prot) {
+          const pName = hit.prot.name();
           showToast(L(`🚨 보호종 · ${pName}${koWith(pName)} 닮은 어종이에요! 확실히 구분되지 않으면 방생해 주세요`, `🚨 Look-alike of protected ${pName}! Release if not 100% certain`, `🚨 保護種・${pName}に似た種です！確信が持てない場合は放流してください`), 'warn');
         }
       };
@@ -1528,14 +1529,24 @@
       }
       const ddel = e.target.closest('[data-tameo-draft-del]');
       if (ddel) { findState.draft.fish.splice(Number(ddel.dataset.tameoDraftDel), 1); saveDraft(); renderFind(); return; }
+      const placeIdResults = (res) => {
+        const hasQ = !!(findState.idQ || '').trim();
+        const sRow = document.getElementById('tmIdSearchRow');
+        const moreEl = document.getElementById('findMore');
+        const riverEl = m.querySelector('.tm-quick-river');
+        const qKeys = Object.keys(findState.q || {}).filter(k => findState.q[k] != null && k !== 'sig' && k !== 'fin');
+        const isOnlyRH = !findState.group && !findState.url && qKeys.length > 0 && qKeys.every(k => k === 'sys' || k === 'hab');
+        if (hasQ && sRow && sRow.parentNode) sRow.after(res);
+        else if (isOnlyRH && riverEl && riverEl.parentNode) riverEl.after(res);
+        else if (moreEl && moreEl.parentNode) { if (findState.url) moreEl.before(res); else moreEl.after(res); }
+      };
       if (e.target.closest('[data-find-clear-idq]')) {
         findState.idQ = '';
         const inp = document.getElementById('tmIdSearch'); if (inp && inp.parentNode) { inp.value = ''; inp.focus(); }
         const clr = m.querySelector('[data-find-clear-idq]'); if (clr) clr.hidden = true;
         const res = document.getElementById('tmIdResults');
-        const moreEl = document.getElementById('findMore');
         if (res && res.parentNode && findState._renderIdList) {
-          if (moreEl && moreEl.parentNode) { if (findState.url) moreEl.before(res); else moreEl.after(res); }
+          placeIdResults(res);
           res.innerHTML = findState._renderIdList();
           SJ.drawAllThumbnails(res);
         } else renderFind();
@@ -1777,8 +1788,12 @@
         const res = document.getElementById('tmIdResults');
         const sRow = document.getElementById('tmIdSearchRow');
         const moreEl = document.getElementById('findMore');
+        const riverEl = m.querySelector('.tm-quick-river');
+        const qKeys = Object.keys(findState.q || {}).filter(k => findState.q[k] != null && k !== 'sig' && k !== 'fin');
+        const isOnlyRH = !findState.group && !findState.url && qKeys.length > 0 && qKeys.every(k => k === 'sys' || k === 'hab');
         if (res && res.parentNode && findState._renderIdList) {
           if (hasQ && sRow && sRow.parentNode) sRow.after(res);
+          else if (isOnlyRH && riverEl && riverEl.parentNode) riverEl.after(res);
           else if (!hasQ && moreEl && moreEl.parentNode) { if (findState.url) moreEl.before(res); else moreEl.after(res); }
           res.innerHTML = findState._renderIdList();
           SJ.drawAllThumbnails(res);

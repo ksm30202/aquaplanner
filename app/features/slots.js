@@ -257,7 +257,7 @@
     const wvPct = Math.max(0.3, Number(data.wavePump?.power ?? 70) / 100);
     const wvW = (wv && wv.id !== 'none') ? (wv.watts || 0) * wvPct : 0;
     const bkW = (bk && bk.id !== 'none') ? (bk.watts || 0) : 0;
-    const co2W = data.co2Mode === 'pressurized' ? 3 : 0;
+    const co2W = (data.co2Mode === 'pressurized' && lt && lt.id !== 'off') ? 3 : 0;
     const avgWatts = Math.round(fltW + apW + wvW + (ltW * 8 / 24) + (bkW * 10 / 24) + (co2W * 8 / 24) + heatAvgW + coolAvgW);
     const kwh = (
       (fltW + apW + wvW) * 24

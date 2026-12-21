@@ -184,11 +184,14 @@
   const getBaskLamp = () => BASK_LAMPS.find(b => b.id === state.baskLampId) || BASK_LAMPS[0];
   const isTurtleSp = (s) => s && s.cat === 'turtle';
   // highest water level that keeps a turtle on a floating/side dock from reaching the rim
-  function safeTurtleLevel(list) {
+  function rawTurtleLevel(list) {
     if (!list.length || !state.hardscapeItems.some(it => FLOAT_IDS.has(it.id))) return 1;
     const dims = getTankDims();
     const need = Math.max(...list.map(t => t.sizeCm)) * 1.2 + 3;   // rim must be ≥ 1.2× shell above the dock
-    const lvl = (dims.h - need) / (dims.h * 0.92);
+    return (dims.h - need) / (dims.h * 0.92);
+  }
+  function safeTurtleLevel(list) {
+    const lvl = rawTurtleLevel(list);
     return Math.max(0.4, Math.min(1, Math.floor(lvl * 20) / 20));
   }
   const dockGapCm = () => Math.round(getTankDims().h * surfNy() - 3);
@@ -253,7 +256,7 @@
     return side * 9 + floor * 2.5 + floor * 12;   // glass walls, bottom on its stand, water surface (some evaporation)
   }
   // what the chosen temperature gear (heater + optional summer cooler) does in this room
-  function heatCalc(h = getHeater(), c = getCooler(), netLOverride = null) {
+  function heatCalc(h = getHeater(), c = getCooler(), netLOverride = null, extraRanges = null) {
     const room = roomTempC(), ua = tankUA();
     const d = getTankDims();
     const surfM2 = (d.w * d.d) / 10000;
@@ -262,13 +265,17 @@
       .filter(([, n]) => n > 0)
       .map(([sid]) => SPECIES.find(x => x.id === sid))
       .filter(Boolean);
-    const coldLimits = activeSp
-      .filter(sp => sp.temp && sp.temp[1] < 24 && sp.cat !== 'turtle')
-      .map(sp => sp.temp[1]);
-    const coldCap = coldLimits.length ? Math.max(18, Math.min(...coldLimits)) : null;
-    const warmFloor = coldCap == null && activeSp.length
-      ? Math.max(...activeSp.filter(sp => sp.temp).map(sp => sp.temp[0]))
-      : null;
+    const extraSp = Array.isArray(extraRanges) ? extraRanges : [];
+    const allColdRanges = [
+      ...activeSp.filter(sp => sp.temp && sp.temp[1] < 24 && sp.cat !== 'turtle').map(sp => sp.temp[1]),
+      ...extraSp.map(x => Array.isArray(x) ? x[1] : (x && x.temp && x.cat !== 'turtle' ? x.temp[1] : null)).filter(hi => Number.isFinite(hi) && hi < 24)
+    ];
+    const coldCap = allColdRanges.length ? Math.max(18, Math.min(...allColdRanges)) : null;
+    const allWarmFloors = [
+      ...activeSp.filter(sp => sp.temp).map(sp => sp.temp[0]),
+      ...extraSp.map(x => Array.isArray(x) ? x[0] : (x && x.temp ? x.temp[0] : null)).filter(Number.isFinite)
+    ];
+    const warmFloor = coldCap == null && allWarmFloors.length ? Math.max(...allWarmFloors) : null;
     const coolTarget = h.watts && !h.cooling ? h.target : (coldCap != null ? coldCap : (warmFloor != null && warmFloor > 24 ? Math.min(28, warmFloor) : 24));
     const coolerOn = !!(c && c.dropC > 0 && !h.cooling && room > coolTarget);
     const coolScale = coolerOn ? Math.min(1, Math.max(0.45, (c.maxL || 60) / Math.max(20, netL))) : 0;
@@ -817,8 +824,9 @@
         diagnostics.push({ level: 'bad', text: L(`⚔️ 플라워혼 공격 위험: 극도로 사나워 ${joinNames(fhMates)}을(를) 공격하거나 죽일 수 있어요 (단독 사육 권장).`, `⚔️ Flowerhorn aggression: Extremely territorial — likely to injure or kill ${joinNames(fhMates)} (keep solo).`, `⚔️ フラワーホーン攻撃危険：非常に気性が荒く${joinNames(fhMates)}を攻撃する恐れがあります（単独飼育推奨）。`) });
       }
       const MBUNA_IDS_D = new Set(['tr_demasoni', 'tr_red_zebra', 'tr_acei', 'tr_electric_yellow']);
+      const isMbunaSafeD = (s) => MBUNA_IDS_D.has(s.id) || s.shape === 'snail' || s.id === 'tr_ancistrus' || s.id === 'tr_clown_pleco';
       if (activeList.some(o => MBUNA_IDS_D.has(o.sp.id))) {
-        const softMates = activeList.filter(o => !MBUNA_IDS_D.has(o.sp.id) && !['pleco', 'snail'].includes(o.sp.shape) && o.sp.shape !== 'cichlid');
+        const softMates = activeList.filter(o => !isMbunaSafeD(o.sp));
         if (softMates.length) {
           diagnostics.push({ level: 'warn', text: L(`⚔️ 음부나 시클리드 공격 주의: 말라위 음부나 시클리드는 영역성이 강해 온순한 ${joinNames(softMates)}을(를) 공격할 수 있어요 (말라위 전용항 권장).`, `⚔️ Mbuna cichlid aggression: Aggressive Lake Malawi mbuna may harass peaceful ${joinNames(softMates)} (keep in a Malawi-only tank).`, `⚔️ ムブナ攻撃注意：マラウイシクリッドは気性が荒く温和な${joinNames(softMates)}を攻撃する恐れがあります。`) });
         }
@@ -833,7 +841,7 @@
           diagnostics.push({ level: 'warn', text: L('🐢 거북 다마리 합사 주의: 거북끼리 영역 다툼으로 발·꼬리·목을 물 수 있어요 (단독 사육 권장).', '🐢 Multiple turtles: Turtles kept together may fight and bite legs or tails (keep singly).', '🐢 カメの複数飼育注意：カメ同士は縄張り争いで足や尾を噛む恐れがあります（単独飼育推奨）。') });
         }
         const maxTurtleCm = Math.max(...tList.map(t => t.sizeCm || 0));
-        const tPrey = activeList.filter(o => !isTurtleSp(o.sp) && !(isPreySp(o.sp) && maxTurtleCm >= o.sp.sizeCm * 2.5) && o.sp.sizeCm < maxTurtleCm * 0.7);
+        const tPrey = activeList.filter(o => !isTurtleSp(o.sp) && !(maxTurtleCm >= o.sp.sizeCm * 2.5) && o.sp.sizeCm < maxTurtleCm * 0.7);
         if (tPrey.length) {
           diagnostics.push({ level: 'warn', text: L(`🐢 거북 합사 포식 주의: 거북이 ${joinNames(tPrey)}을(를) 사냥하거나 지느러미를 물 수 있습니다.`, `🐢 Turtle predation risk: Turtles may hunt or bite ${joinNames(tPrey)}.`, `🐢 カメ捕食注意：カメが${joinNames(tPrey)}を狩る・噛む恐れがあります。`) });
         }
@@ -848,8 +856,11 @@
           diagnostics.push({ level: 'warn', text: L('☀️ 거북 UVB 램프 없음: 등껍질과 뼈 건강을 위해 UVB 램프를 설치해 주세요.', '☀️ No UVB lamp: Turtles need UVB lighting for healthy shells and bones.', '☀️ UVBライトなし：甲羅と骨の健康のためUVBライトを設置してください。') });
         }
         const safeLvl = safeTurtleLevel(tList);
+        const rawLvl = rawTurtleLevel(tList);
         if ((state.waterLevel ?? 1) > safeLvl + 1e-6) {
           diagnostics.push({ level: 'bad', text: L(`🐢 거북 탈출 위험: 육지에서 수조 상단까지 ${Math.max(0, dockGapCm())}cm뿐입니다. 수위를 ${Math.round(safeLvl * 100)}% 이하로 낮춰 주세요.`, `🐢 Turtle escape risk: Only ${Math.max(0, dockGapCm())}cm from dock to rim — lower water level to ${Math.round(safeLvl * 100)}% or less.`, `🐢 カメ脱走の危険：陸地から縁まで${Math.max(0, dockGapCm())}cmです。水位を${Math.round(safeLvl * 100)}%以下に下げてください。`) });
+        } else if (rawLvl < 0.4) {
+          diagnostics.push({ level: 'bad', text: L(`🐢 거북 탈출 위험: 수위 40%에서도 부상 육지에서 상단까지 ${Math.max(0, dockGapCm())}cm뿐입니다. 수조 위 아크릴 육지(탑퍼)로 바꾸거나 더 높은 수조를 사용해 주세요.`, `🐢 Turtle escape risk: Even at 40% water, rim clearance is only ${Math.max(0, dockGapCm())}cm — switch to an above-tank topper or a taller tank.`, `🐢 カメ脱走の危険：水位40%でも縁まで${Math.max(0, dockGapCm())}cmしかありません。上部陸地（トッパー）か背の高い水槽に変更してください。`) });
         }
         if (sub.id === 'gravel') {
           diagnostics.push({ level: 'bad', text: L('🐢 거북 자갈 삼킴 위험: 굵은 자갈을 삼킬 수 있습니다. 고운 모래나 맨바닥으로 바꿔 주세요.', '🐢 Turtle gravel hazard: Coarse gravel can be swallowed. Switch to fine sand or bare bottom.', '🐢 カメの砂利誤飲危険：大粒砂利を飲み込む恐れがあります。細砂かベアタンクに変更してください。') });
@@ -933,8 +944,13 @@
     {
       const DWARF_SHRIMP = new Set(['sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_bloody_mary', 'sh_crs', 'sh_blue_bolt', 'sh_orange_sunkist', 'sh_kr_shrimp']);
       const LARGE_SHRIMP = new Set(['sh_amano', 'sh_pinocchio', 'sh_kr_palaemon']);
-      const hasDwarfShrimp = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && DWARF_SHRIMP.has(sid));
-      const hasLargeShrimp = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && LARGE_SHRIMP.has(sid));
+      const predListNow = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(s => s.id === sid)).filter(sp => sp && isPredatorSp(sp));
+      const shrimpNotEatenByPred = (sid) => {
+        const sh = SPECIES.find(s => s.id === sid);
+        return sh && !predListNow.some(p => p.sizeCm >= sh.sizeCm * 2.5);
+      };
+      const hasDwarfShrimp = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && DWARF_SHRIMP.has(sid) && shrimpNotEatenByPred(sid));
+      const hasLargeShrimp = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && LARGE_SHRIMP.has(sid) && shrimpNotEatenByPred(sid));
       const GENTLE_WITH_FRY = new Set(['tr_otocinclus', 'tr_pygmy_cory', 'tr_cory_hastatus', 'tr_cory_habrosus']);
       const shrimpletHunters = Object.entries(state.stockCounts).filter(([sid, n]) => {
         if (n <= 0) return false;
@@ -945,7 +961,7 @@
       const largeShrimpHunters = adultShrimpHunters.filter(sp => sp.sizeCm >= 10 || sp.shape === 'betta' || sp.id === 'tr_redtail_shark' || (sp.shape === 'cichlid' && sp.sizeCm >= 8));
       const hasPufferActive = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(s => s.id === sid)?.shape === 'puffer');
       const activeHunters = hasDwarfShrimp ? adultShrimpHunters : (hasLargeShrimp ? largeShrimpHunters : []);
-      if ((hasDwarfShrimp || hasLargeShrimp) && activeHunters.length && !hasPredator && !hasPufferActive) {
+      if ((hasDwarfShrimp || hasLargeShrimp) && activeHunters.length && !hasPufferActive) {
         const hNames = activeHunters.slice(0, 2).map(s => loc(s.name).split(' (')[0].split('（')[0]).join('·');
         diagnostics.push({
           level: 'warn',
@@ -957,7 +973,7 @@
               `🦐 Shrimp predation risk: ${hNames} can attack or eat shrimp. Keep shrimp in a separate tank or provide dense cover.`,
               `🦐 エビ捕食注意：${hNames}はエビを襲ったり捕食する恐れがあります。単独飼育か密な隠れ家を用意してください。`)
         });
-      } else if (hasDwarfShrimp && shrimpletHunters.length && !hasPredator && !hasPufferActive) {
+      } else if (hasDwarfShrimp && shrimpletHunters.length && !hasPufferActive) {
         const hasMossCover = state.plantItems.some(it => ['pl_moss', 'pl_christmas_moss', 'pl_weeping_moss', 'pl_fissidens', 'pl_flame_moss', 'pl_pellia', 'pl_subwassertang', 'pl_riccia', 'pl_pearlweed'].includes(it.id))
           || state.hardscapeItems.some(it => it.id === 'dc_shrimp_tube' || it.id === 'dw_cholla');
         diagnostics.push({
@@ -1056,9 +1072,12 @@
       if (keys.length) {
         const byT = {}; keys.forEach(k => { const x = S[k]; (byT[x.t] = byT[x.t] || []).push(x.sev); });
         const treated = (state.treatUntil || 0) >= state.simDay;
+        const hasColdFish = Object.entries(state.stockCounts || {}).some(([sid, n]) => n > 0 && (SPECIES.find(s => s.id === sid)?.temp?.[1] ?? 30) < 26);
         Object.entries(byT).forEach(([tp, arr]) => {
           const worst = Math.max(...arr);
-          const how = { ich: L('수온을 하루 1°C씩 28–30°C까지 올리고 백점병 약을 규정량 넣으세요(새우·달팽이는 약에 약하니 따로 옮기기)', 'raise the heat 1°C a day to 28–30°C and dose a white-spot remedy (move shrimp and snails out first)', '水温を1日1°Cずつ28–30°Cに上げ、白点病の薬を規定量（エビ・貝は別の容器へ）'),
+          const how = { ich: hasColdFish
+            ? L('냉수어는 28~30°C 고온 가온이 위험하니 종의 안전 상한 수온 이하로 유지하며 기포를 늘리고 백점병 약을 규정량 사용하세요(새우·달팽이는 따로 옮기기)', 'avoid 28–30°C heat for cold-water fish — keep within their safe upper limit, boost aeration, and use a white-spot remedy (move shrimp/snails out first)', '冷水魚は28–30°Cの高温加温が危険です。安全な上限水温以下でエアレーションを強め、白点病薬を規定量使用してください（エビ・貝は別容器へ）')
+            : L('수온을 하루 1°C씩 28–30°C까지 올리고 백점병 약을 규정량 넣으세요(새우·달팽이는 약에 약하니 따로 옮기기)', 'raise the heat 1°C a day to 28–30°C and dose a white-spot remedy (move shrimp and snails out first)', '水温を1日1°Cずつ28–30°Cに上げ、白点病の薬を規定量（エビ・貝は別の容器へ）'),
             fin: L('환수로 수질을 먼저 잡고, 낫지 않으면 항균제로 약욕하세요', 'fix the water with water changes first; if it doesn\'t heal, use an antibacterial bath', '換水で水質を整え、治らなければ抗菌剤で薬浴'),
             fungus: L('아픈 개체를 격리해 수생균 약으로 약욕하고 바닥을 청소하세요', 'move the sick fish to a hospital tank, treat for fungus, and clean the substrate', '病魚を隔離して水カビ用の薬で薬浴し、底床を掃除') }[tp];
           diagnostics.push({ level: worst >= 0.6 && !treated ? 'bad' : 'warn', text: L(`🤒 ${SJ.sickName(tp)} ${arr.length}마리${treated ? ' · 치료 중' : ''}. ${how}. 💊 치료 버튼으로 진행할 수 있어요.`, `🤒 ${SJ.sickName(tp)}: ${arr.length}${treated ? ' · being treated' : ''}. ${how}. Use 💊 Treat to do it.`, `🤒 ${SJ.sickName(tp)} ${arr.length}匹${treated ? ' · 治療中' : ''}。${how}。💊 治療ボタンで行えます。`),
@@ -1170,12 +1189,15 @@
       add('warn', L('여과기를 먼저 골라 주세요', 'Choose a filter first', '先にろ過器を選んでください'));
     }
 
-    if (c.temp < sp.temp[0] || c.temp > sp.temp[1]) {
-      const diff = c.temp < sp.temp[0] ? sp.temp[0] - c.temp : c.temp - sp.temp[1];
+    const effTemp = ((state.stockCounts[sp.id] || 0) > 0 || !state.coolerId || state.coolerId === 'none')
+      ? c.temp
+      : heatCalc(getHeater(), getCooler(), c.netL, [sp]).temp;
+    if (effTemp < sp.temp[0] || effTemp > sp.temp[1]) {
+      const diff = effTemp < sp.temp[0] ? sp.temp[0] - effTemp : effTemp - sp.temp[1];
       add(diff > 3 ? 'bad' : 'warn', L(
-        `현재 수온 ${c.temp}°C · 적정 ${sp.temp[0]}~${sp.temp[1]}°C`,
-        `Water ${fmtTemp(c.temp)} · ideal ${sp.temp[0]}–${sp.temp[1]}°C (${Math.round(sp.temp[0] * 9 / 5 + 32)}–${Math.round(sp.temp[1] * 9 / 5 + 32)}°F)`,
-        `現在水温 ${c.temp}°C · 適正 ${sp.temp[0]}〜${sp.temp[1]}°C`));
+        `현재 수온 ${effTemp}°C · 적정 ${sp.temp[0]}~${sp.temp[1]}°C`,
+        `Water ${fmtTemp(effTemp)} · ideal ${sp.temp[0]}–${sp.temp[1]}°C (${Math.round(sp.temp[0] * 9 / 5 + 32)}–${Math.round(sp.temp[1] * 9 / 5 + 32)}°F)`,
+        `現在水温 ${effTemp}°C · 適正 ${sp.temp[0]}〜${sp.temp[1]}°C`));
     }
 
     if (c.ph < sp.ph[0] || c.ph > sp.ph[1]) {
@@ -1214,12 +1236,14 @@
       if (sp.bask > 0 && !hasBaskSpot()) add(sp.bask >= 0.3 ? 'bad' : 'warn', L('일광욕 육지(바스킹 자리)가 필요해요 → 레이아웃 🐢 거북 탭', 'Needs a basking spot → Layout 🐢 Turtle tab', 'バスキング用の陸地が必要 → レイアウト🐢タブ'));
       if (sp.bask > 0 && !lamp.heat) add(sp.bask >= 0.3 ? 'bad' : 'warn', L('일광욕 스팟 램프가 필요해요', 'Needs a basking heat lamp', 'バスキングライトが必要'));
       else if (sp.uvb && !lamp.uvb) add('warn', L('UVB 램프가 필요해요 (등껍질·뼈 건강)', 'Needs UVB (shell and bone health)', 'UVBライトが必要（甲羅・骨の健康）'));
-      const prey = others.filter(o => !isTurtleSp(o.sp) && o.sp.sizeCm < sp.sizeCm * 0.7);
+      const prey = others.filter(o => !isTurtleSp(o.sp) && !(sp.sizeCm >= o.sp.sizeCm * 2.5) && o.sp.sizeCm < sp.sizeCm * 0.7);
       if (prey.length) add('warn', L(`${joinNames(prey)}을(를) 사냥하거나 물 수 있음`, `May hunt or bite ${joinNames(prey)}`, `${joinNames(prey)}を狩る・噛む恐れ`));
       if (others.some(o => isTurtleSp(o.sp))) add('warn', L('다른 거북과 합사하면 다투거나 발·꼬리를 물 수 있어요 (단독 사육 권장)', 'Turtles kept together may fight or bite (keep singly)', 'カメ同士は争い噛み合う恐れ（単独飼育推奨）'));
       if (state.plantItems.length) add('info', L('수초를 뜯어 먹거나 뽑을 수 있어요 — 아누비아스·자바펀처럼 질긴 수초 추천', 'May eat or uproot plants — tough Anubias / Java fern recommended', '水草を食べたり抜いたりします — アヌビアス等の丈夫な種推奨'));
       const safeLvl = safeTurtleLevel([sp]);
+      const rawLvl = rawTurtleLevel([sp]);
       if ((state.waterLevel ?? 1) > safeLvl + 1e-6) add('bad', L(`육지에서 수조 위 끝까지 ${Math.max(0, dockGapCm())}cm뿐이라 탈출 위험 → 수위 ${Math.round(safeLvl * 100)}% 이하`, `Only ${Math.max(0, dockGapCm())}cm from the dock to the rim — escape risk → water ${Math.round(safeLvl * 100)}% or lower`, `陸地から縁まで${Math.max(0, dockGapCm())}cmで脱走の危険 → 水位${Math.round(safeLvl * 100)}%以下`));
+      else if (rawLvl < 0.4) add('bad', L(`수위 40%에서도 부상 육지 여유가 ${Math.max(0, dockGapCm())}cm뿐이라 탈출 위험 → 상단 육지(탑퍼)나 더 높은 수조 필요`, `Even at 40% water, rim clearance is only ${Math.max(0, dockGapCm())}cm — switch to an above-tank topper or taller tank`, `水位40%でも縁まで${Math.max(0, dockGapCm())}cmで脱走の危険 → 上部陸地トッパーか背の高い水槽が必要`));
       if (sp.brackish) {
         const fwMates = others.filter(o => !o.sp.brackish);
         if (fwMates.length || state.plantItems.length) {
@@ -1230,7 +1254,7 @@
       }
       if (sub.id === 'gravel') add('bad', L('굵은 자갈 삼킴 위험 → 고운 모래나 맨바닥', 'Gravel swallowing risk → fine sand or bare', '大粒砂利の誤飲リスク → 細砂か底床なし'));
     } else {
-      const tt = others.filter(o => isTurtleSp(o.sp) && sp.sizeCm < o.sp.sizeCm * 0.7);
+      const tt = others.filter(o => isTurtleSp(o.sp) && !(o.sp.sizeCm >= sp.sizeCm * 2.5) && sp.sizeCm < o.sp.sizeCm * 0.7);
       if (tt.length) add('warn', L(`함께 있는 ${joinNames(tt)}에게 사냥당하거나 물릴 수 있음`, `May be hunted or bitten by ${joinNames(tt)}`, `${joinNames(tt)}に狩られる・噛まれる恐れ`));
       const brk = !sp.brackish ? others.filter(o => o.sp.brackish) : [];
       if (brk.length) add('warn', L(`함께 있는 ${joinNames(brk)}은(는) 기수(약간 짠물)를 선호해 담수 어종과 수질이 맞지 않음`, `${joinNames(brk)} prefers brackish water, conflicting with freshwater fish`, `${joinNames(brk)}は汽水を好むため淡水魚と水質が合いません`));
@@ -1278,10 +1302,11 @@
       add('bad', L('기존 플라워혼이 극도로 사나워 합사가 매우 위험함 (단독 사육 어종)', 'Existing Flowerhorn is extremely aggressive — solo-only species', '既存のフラワーホーンが非常に攻撃的で混泳危険'));
     }
     const MBUNA_IDS_C = new Set(['tr_demasoni', 'tr_red_zebra', 'tr_acei', 'tr_electric_yellow']);
+    const isMbunaSafeC = (s) => MBUNA_IDS_C.has(s.id) || s.shape === 'snail' || s.id === 'tr_ancistrus' || s.id === 'tr_clown_pleco';
     if (MBUNA_IDS_C.has(sp.id)) {
-      const soft = others.filter(o => !MBUNA_IDS_C.has(o.sp.id) && !['pleco', 'snail', 'cichlid'].includes(o.sp.shape));
+      const soft = others.filter(o => !isMbunaSafeC(o.sp));
       if (soft.length) add('warn', L(`말라위 음부나 시클리드는 공격성이 강해 ${joinNames(soft)}과(와) 합사 주의`, `Aggressive Malawi mbuna may harass ${joinNames(soft)}`, `攻撃的なマラウイシクリッドのため${joinNames(soft)}との混泳注意`));
-    } else if (!['pleco', 'snail', 'cichlid'].includes(sp.shape) && others.some(o => MBUNA_IDS_C.has(o.sp.id))) {
+    } else if (!isMbunaSafeC(sp) && others.some(o => MBUNA_IDS_C.has(o.sp.id))) {
       add('warn', L('기존 말라위 음부나 시클리드에게 공격받을 수 있음', 'May be harassed by existing Malawi mbuna cichlids', '既存のマラウイシクリッドに攻撃される恐れ'));
     }
     const isMaleBetta = (s) => s.id === 'tr_betta' || s.id === 'tr_betta_plakat';
@@ -1299,7 +1324,7 @@
     }
     // shrimp are food to most fish that can fit one in their mouth: bigger fish and meat-eaters (plant-eaters, corydoras and kuhli loaches leave them alone)
     const eatsShrimp = (s) => isFishSp(s) && s.shape !== 'puffer' && s.shape !== 'cory' && s.id !== 'tr_kuhli' && s.diet !== 'herbivore' && (s.sizeCm > 5.5 || s.diet === 'carnivore');
-    const shrimpCovered = (f, sh) => isPredatorSp(f) && isPreySp(sh) && f.sizeCm >= sh.sizeCm * 2.5;   // already reported above as 'may eat'
+    const shrimpCovered = (f, sh) => isPredatorSp(f) && f.sizeCm >= sh.sizeCm * 2.5;   // already reported above as 'may eat'
     const isLargeSafeShrimp = (f, sh) => sh.sizeCm >= 4 && f.sizeCm < sh.sizeCm * 2.5 && f.diet !== 'carnivore';
     const NO_FW_SHRIMPLETS = new Set(['sh_amano', 'sh_pinocchio']);
     if (sp.shape === 'shrimp') {
@@ -1352,7 +1377,7 @@
   }
 
   function suggestHeaterFor(ranges) {
-    const fits = (h, r) => { const T = heatCalc(h).temp; return T >= r[0] && T <= r[1]; };
+    const fits = (h, r) => { const T = heatCalc(h, getCooler(), null, ranges).temp; return T >= r[0] && T <= r[1]; };
     return HEATERS.find(h => ranges.every(r => fits(h, r))) || HEATERS.find(h => fits(h, ranges[0])) || null;
   }
 
@@ -1362,14 +1387,14 @@
     const curH = getHeater();
     const maxHi = Math.min(...ranges.map(r => r[1]));
     const hBase = (!curH.cooling && curH.watts > 0 && curH.target <= maxHi) ? curH : HEATERS[0];
-    const fits = (c, r) => { const T = heatCalc(hBase, c).temp; return T >= r[0] && T <= r[1]; };
+    const fits = (c, r) => { const T = heatCalc(hBase, c, null, ranges).temp; return T >= r[0] && T <= r[1]; };
     const exact = list.find(c => ranges.every(r => fits(c, r))) || list.find(c => fits(c, ranges[0]));
     if (exact) return exact;
     // Heatwave fallback: pick the strongest cooler that minimizes overshoot above maxHi when room is hotter
-    const baseTemp = heatCalc(hBase, COOLERS[0]).temp;
+    const baseTemp = heatCalc(hBase, COOLERS[0], null, ranges).temp;
     if (baseTemp > maxHi) {
       const best = list
-        .map(c => ({ c, t: heatCalc(hBase, c).temp }))
+        .map(c => ({ c, t: heatCalc(hBase, c, null, ranges).temp }))
         .filter(x => x.t < baseTemp - 0.5)
         .sort((a, b) => Math.abs(a.t - maxHi) - Math.abs(b.t - maxHi))[0];
       if (best) return best.c;
@@ -1397,8 +1422,23 @@
     if (!heating) {
       const noHeat = HEATERS[0];
       const curH = getHeater();
+      const maxLoAll = Math.max(...ranges.map(r => r[0]));
+      // For tropical fish (min temp >= 22°C), prefer stepping down to a lower warm heater over shutting heat off on their cold floor
+      if (maxLoAll >= 22 && curH.watts > 0 && !curH.cooling) {
+        const lowerH = HEATERS.find(h => h.watts > 0 && !h.cooling && h.id !== curH.id && h.target < curH.target && ranges.every(([lo, hi]) => {
+          const T = heatCalc(h, getCooler(), null, ranges).temp;
+          return T >= lo && T <= hi;
+        }));
+        if (lowerH) {
+          return {
+            level: 'bad',
+            text: L(`히터 설정 변경 필요 → ${loc(lowerH.name)}`, `Lower heater setting → ${loc(lowerH.name)}`, `ヒーター設定を下げる → ${loc(lowerH.name)}`),
+            action: { kind: 'heater', id: lowerH.id }
+          };
+        }
+      }
       if (noHeat && curH.id !== noHeat.id && !curH.cooling) {
-        const tNoHeat = heatCalc(noHeat, getCooler()).temp;
+        const tNoHeat = heatCalc(noHeat, getCooler(), null, ranges).temp;
         if (ranges.every(([lo, hi]) => tNoHeat >= lo && tNoHeat <= hi)) {
           return {
             level: 'bad',
@@ -1592,7 +1632,9 @@
     const lamp = getBaskLamp();
     if ((list.some(t => t.bask > 0) && !lamp.heat) || (list.some(t => t.uvb) && !lamp.uvb)) out.push({ level: 'warn', text: L('🐢 거북 램프 → 스팟 50W + UVB T5', '🐢 Turtle lamp → Spot 50W + UVB T5', '🐢 カメ用ランプ → スポット50W＋UVB'), action: { kind: 'bask', id: 'bask_spot_uvb' } });
     const safeLvl = safeTurtleLevel(list);
+    const rawLvl = rawTurtleLevel(list);
     if ((state.waterLevel ?? 1) > safeLvl + 1e-6) out.push({ level: 'bad', text: L(`🐢 탈출 위험 → 수위 ${Math.round(safeLvl * 100)}%로 낮추기`, `🐢 Escape risk → lower water to ${Math.round(safeLvl * 100)}%`, `🐢 脱走の危険 → 水位を${Math.round(safeLvl * 100)}%に`), action: { kind: 'water', id: String(safeLvl) } });
+    else if (rawLvl < 0.4) out.push({ level: 'bad', text: L('🐢 수위 40%에서도 탈출 위험 → 상단 아크릴 육지(탑퍼)나 더 높은 수조 필요', '🐢 Escape risk even at 40% water → switch to above-tank topper or taller tank', '🐢 水位40%でも脱走の危険 → 上部陸地トッパーか背の高い水槽が必要'), action: null });
     else if (safeLvl >= 0.8 && (state.waterLevel ?? 1) > 0.85) out.push({ level: 'info', text: L('🐢 거북이항은 보통 수위 80% → 적용', '🐢 Turtle tanks are usually filled to 80% → apply', '🐢 カメ水槽は水位80%が一般的 → 適用'), action: { kind: 'water', id: '0.8' } });
     if (getSubstrate().id === 'gravel') {
       const subId = list.some(t => t.brackish) ? 'coral_sand' : 'river_sand';
@@ -1686,7 +1728,7 @@
       baskLampId: BASK_LAMPS.map(b => b.id),
       waterLevel: [0.8, 1, 0.9, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4],
       selectedFilterIds: [orig.selectedFilterIds, ...FILTERS.map(f => [f.id]), ...FILTERS.filter(f => !orig.selectedFilterIds.includes(f.id)).map(f => [...orig.selectedFilterIds, f.id])],
-      tankPresetId: TANK_PRESETS.filter(t => t.id !== 'custom' && t.w * t.d >= origDims.w * origDims.d * 0.99).map(t => t.id)
+      tankPresetId: TANK_PRESETS.filter(t => t.id !== 'custom' && t.w >= origDims.w * 0.99 && t.w * t.d >= origDims.w * origDims.d * 0.99).map(t => t.id)
     };
     const cur = JSON.parse(JSON.stringify(orig));
     const total = () => fixScore(sp, selfOnly) + FIX_KEYS.reduce((a, k) => a + cost(k, cur[k]), 0);
@@ -1694,7 +1736,7 @@
     let best = total();
     for (let pass = 0; pass < 3; pass++) {
       let improved = false;
-      ['tankPresetId', 'heaterId', 'coolerId', 'substrateId', 'co2Mode', 'selectedFilterIds', 'airPumpId', 'wavePumpId', 'baskLampId', 'waterLevel'].forEach(k => {
+      ['heaterId', 'coolerId', 'substrateId', 'co2Mode', 'selectedFilterIds', 'airPumpId', 'wavePumpId', 'baskLampId', 'waterLevel', 'tankPresetId'].forEach(k => {
         opts[k].forEach(v => {
           const keep = cur[k];
           cur[k] = v; restore(cur);
@@ -1976,11 +2018,21 @@
     if (el) el.innerHTML = renderNeedList(getTankGearGaps());
   }
   function autoFixAllGearGaps() {
-    const applied = [];
+    const appliedList = [];
     const seen = new Set();
     let checkpointed = false;
+    const KIND_ORDER = { dock: 0, water: 1, substrate: 2, filter: 3, heater: 4, cooler: 5, bask: 6, light: 7, air: 8, co2: 9 };
+    const recordApplied = (kind, label) => {
+      if (kind !== 'filter' && kind !== 'dock') {
+        const prevIdx = appliedList.findIndex(x => x.kind === kind);
+        if (prevIdx >= 0) { appliedList[prevIdx].label = label; return; }
+      }
+      appliedList.push({ kind, label });
+    };
     for (let pass = 0; pass < 2; pass++) {
-      const gaps = getTankGearGaps().filter(g => g && g.action && g.action.kind && g.action.id);
+      const gaps = getTankGearGaps()
+        .filter(g => g && g.action && g.action.kind && g.action.id)
+        .sort((a, b) => (KIND_ORDER[a.action.kind] ?? 99) - (KIND_ORDER[b.action.kind] ?? 99));
       if (!gaps.length) break;
       if (!checkpointed) { try { SJ.historyCheckpoint?.(); } catch (_) {} checkpointed = true; }
       let passCount = 0;
@@ -1990,10 +2042,10 @@
         seen.add(key);
         if (g.action.kind === 'filter') {
           const f = FILTERS.find(x => x.id === g.action.id);
-          if (f && !state.selectedFilterIds.includes(f.id)) { state.selectedFilterIds.push(f.id); applied.push(loc(f.name).split(' (')[0].split('（')[0]); passCount++; }
+          if (f && !state.selectedFilterIds.includes(f.id)) { state.selectedFilterIds.push(f.id); recordApplied('filter', loc(f.name).split(' (')[0].split('（')[0]); passCount++; }
         } else if (g.action.kind === 'heater') {
           const h = HEATERS.find(x => x.id === g.action.id);
-          if (h) { state.heaterId = h.id; applied.push(loc(h.name).split(' (')[0].split('（')[0]); passCount++; }
+          if (h) { state.heaterId = h.id; recordApplied('heater', loc(h.name).split(' (')[0].split('（')[0]); passCount++; }
         } else if (g.action.kind === 'cooler') {
           const cl = (COOLERS || []).find(x => x.id === g.action.id);
           if (cl) {
@@ -2002,40 +2054,43 @@
             const stockMaxT = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)?.temp?.[1]).filter(Number.isFinite);
             const minMaxT = stockMaxT.length ? Math.min(...stockMaxT) : Infinity;
             if (curH.cooling || (!curH.cooling && curH.watts > 0 && curH.target > minMaxT)) state.heaterId = 'none';
-            applied.push(loc(cl.name).split(' (')[0].split('（')[0]); passCount++;
+            recordApplied('cooler', loc(cl.name).split(' (')[0].split('（')[0]); passCount++;
           }
         } else if (g.action.kind === 'light') {
           const l = LIGHTS.find(x => x.id === g.action.id);
-          if (l) { state.lightId = l.id; applied.push(loc(l.name).split(' (')[0].split('（')[0]); passCount++; }
+          if (l) { state.lightId = l.id; recordApplied('light', loc(l.name).split(' (')[0].split('（')[0]); passCount++; }
         } else if (g.action.kind === 'air') {
           const ap = AIR_PUMPS.find(x => x.id === g.action.id);
-          if (ap) { state.airPumpId = ap.id; applied.push(loc(ap.name).split(' (')[0].split('（')[0]); passCount++; }
+          if (ap) { state.airPumpId = ap.id; recordApplied('air', loc(ap.name).split(' (')[0].split('（')[0]); passCount++; }
         } else if (g.action.kind === 'co2') {
-          state.co2Mode = g.action.id; applied.push('CO₂'); passCount++;
+          state.co2Mode = g.action.id; recordApplied('co2', 'CO₂'); passCount++;
         } else if (g.action.kind === 'bask') {
           const b = BASK_LAMPS.find(x => x.id === g.action.id);
-          if (b) { state.baskLampId = b.id; applied.push(loc(b.name).split(' (')[0].split('（')[0]); passCount++; }
+          if (b) { state.baskLampId = b.id; recordApplied('bask', loc(b.name).split(' (')[0].split('（')[0]); passCount++; }
         } else if (g.action.kind === 'substrate') {
           const sb = SUBSTRATES.find(x => x.id === g.action.id);
-          if (sb) { state.substrateId = sb.id; if (sb.id !== 'bare' && !(state.substrateDepthCm > 0)) state.substrateDepthCm = 4; applied.push(loc(sb.name).split(' (')[0].split('（')[0]); passCount++; }
+          if (sb) { state.substrateId = sb.id; if (sb.id !== 'bare' && !(state.substrateDepthCm > 0)) state.substrateDepthCm = 4; recordApplied('substrate', loc(sb.name).split(' (')[0].split('（')[0]); passCount++; }
         } else if (g.action.kind === 'dock') {
           const dk = HARDSCAPES.find(x => x.id === g.action.id);
           if (dk && !hasBaskSpot()) {
             state.hardscapeItems.push({ uid: nextUid('hs'), id: dk.id, size: 'M', nx: SJ.findFreeNx('hardscape', dk.id, 'M'), ny: (FLOAT_IDS.has(dk.id) || TOP_IDS.has(dk.id)) ? 0.15 : 0.85 });
-            applied.push(loc(dk.name).split(' (')[0].split('（')[0]); passCount++;
+            recordApplied('dock', loc(dk.name).split(' (')[0].split('（')[0]); passCount++;
+            calculateEcosystem(); // recompute safeTurtleLevel immediately after adding dock so subsequent water/filter steps use updated level
           }
         } else if (g.action.kind === 'water') {
           const lv = Math.max(0.4, Math.min(1, Number(g.action.id) || 0.8));
           state.waterLevel = lv;
-          applied.push(L(`수위 ${Math.round(lv * 100)}%`, `Water ${Math.round(lv * 100)}%`, `水位${Math.round(lv * 100)}%`)); passCount++;
+          recordApplied('water', L(`수위 ${Math.round(lv * 100)}%`, `Water ${Math.round(lv * 100)}%`, `水位${Math.round(lv * 100)}%`)); passCount++;
+          calculateEcosystem();
         } else {
           applyGearAction(g.action.kind, g.action.id);
-          applied.push(g.action.kind); passCount++;
+          recordApplied(g.action.kind, g.action.kind); passCount++;
         }
       }
       if (!passCount) break;
       calculateEcosystem();
     }
+    const applied = appliedList.map(x => x.label);
     if (!applied.length) {
       showToast(L('✅ 현재 수조에 부족한 장비가 없어요', '✅ No missing equipment detected', '✅ 不足している機材はありません'), 'ok');
       return 0;
@@ -2850,7 +2905,7 @@
   // 🐟 LIVESTOCK GROWTH — new animals arrive young and grow to adult size
   // =========================================================================
   const isInvert = (sp) => ['shrimp', 'snail', 'crayfish'].includes(sp.shape);
-  const fishMatureDays = (sp) => sp.cat === 'turtle' ? 730 : (isInvert(sp) ? 60 : (sp.sizeCm <= 4 ? 60 : (sp.sizeCm <= 8 ? 120 : (sp.sizeCm <= 15 ? 240 : 365))));
+  const fishMatureDays = (sp) => sp.cat === 'turtle' ? 730 : (isInvert(sp) ? 60 : (['guppy', 'platy', 'swordtail'].includes(sp.shape) || sp.sizeCm <= 4 ? 60 : (sp.sizeCm <= 8 ? 120 : (sp.sizeCm <= 15 ? 240 : 365))));
   const fishStartFrac = (sp) => sp.cat === 'turtle' ? 0.45 : (isInvert(sp) ? 0.5 : (sp.sizeCm > 10 ? 0.4 : 0.6));
   const FRY_DAYS = 24;   // newborns reach shop-juvenile size in about three and a half weeks
   function fishSizeFrac(sp, age) {
@@ -3023,15 +3078,24 @@
   const tri = (a) => L(a[0], a[1], a[2]);
 
   function predictWaterFor(sub) {
-    const cur = getSubstrate();
-    const c = state.computed;
+    let hardPhDelta = 0;
     let hardGhDelta = 0;
     state.hardscapeItems.forEach(item => {
       const def = HARDSCAPES.find(h => h.id === item.id);
-      if (def && def.phDelta >= 0.15) hardGhDelta += def.phDelta * 3.2;
+      if (def) {
+        hardPhDelta += def.phDelta * 0.65;
+        if (def.phDelta >= 0.15) hardGhDelta += def.phDelta * 3.2;
+      }
     });
+    const pump = getAirPump();
+    const hasSp = (state.selectedFilterIds || []).some(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
+    const co2Eff = pump.ratedL ? 0.6 : (hasSp ? 0.8 : 1);
+    let co2PhDelta = 0;
+    if (state.co2Mode === 'diy') co2PhDelta = -0.25 * ((state.co2Bps || 1.5) / 1.5) * co2Eff;
+    else if (state.co2Mode === 'pressurized' && getLight().id !== 'off') co2PhDelta = -0.45 * ((state.co2Bps || 1.5) / 1.5) * co2Eff;
+    const rawPh = 7.0 + sub.phDelta + hardPhDelta + co2PhDelta;
     return {
-      ph: Number(Math.max(5.2, Math.min(8.6, c.ph - cur.phDelta + sub.phDelta)).toFixed(2)),
+      ph: Number(Math.max(5.2, Math.min(8.6, rawPh)).toFixed(2)),
       gh: Number(Math.max(1.0, Math.min(18.0, 5.0 + sub.ghDelta + hardGhDelta)).toFixed(1))
     };
   }
@@ -3051,6 +3115,9 @@
     if (has(s => s.cat === 'axolotl').length) {
       if (sub.id === 'gravel') add('bad', L('우파루파가 자갈을 삼켜 장폐색 위험', 'Axolotls can swallow gravel (impaction)', 'ウーパーが砂利を誤飲する危険'));
       else if (sub.softSoil || sub.id === 'coral_sand') add('warn', L('우파루파 입자 삼킴 우려 → 맨바닥·고운 모래 권장', 'Axolotls may swallow grains → bare or fine sand', 'ウーパーの誤飲注意→ベア・細砂推奨'));
+    }
+    if (has(isTurtleSp).length && sub.id === 'gravel') {
+      add('bad', L('거북이 굵은 자갈을 삼켜 장폐색 위험 → 고운 모래·맨바닥 권장', 'Turtles can swallow coarse gravel (impaction) → fine sand or bare bottom', 'カメが大粒砂利を誤飲する危険 → 細砂・ベアタンク推奨'));
     }
     const bottom = has(isBottomDwellerSp);
     if (bottom.length && (sub.id === 'gravel' || sub.id === 'coral_sand')) {
@@ -3415,11 +3482,18 @@
     const innerH = getTankSpace().innerH;
     state.hardscapeItems = state.hardscapeItems.filter(it => FLOAT_IDS.has(it.id) || TOP_IDS.has(it.id)).concat(
       t.hard.map(([hid, size, nx], i) => {   // the group keeps its real spacing (cm) around the main piece, whatever the tank width
+        let hidUse = hid;
         let s2 = sz(size, true);
         if (i && size !== t.hard[0][1] && s2 === sz(t.hard[0][1], true)) s2 = size;   // the main piece stays the biggest
-        while (s2 !== 'S' && getItemCm(hid, s2).h > innerH) s2 = s2 === 'L' ? 'M' : 'S';
+        while (s2 !== 'S' && getItemCm(hidUse, s2).h > innerH) s2 = s2 === 'L' ? 'M' : 'S';
+        if (getItemCm(hidUse, s2).h > innerH) {
+          const cat0 = HARDSCAPES.find(h => h.id === hidUse)?.cat;
+          const shorter = HARDSCAPES.filter(h => h.cat === cat0 && !FLOAT_IDS.has(h.id) && !TOP_IDS.has(h.id) && getItemCm(h.id, 'S').h <= innerH)
+            .sort((a, b) => getItemCm(b.id, 'S').h - getItemCm(a.id, 'S').h)[0];
+          if (shorter) { hidUse = shorter.id; s2 = 'S'; }
+        }
         const anchor = t.hard[0][2], k = (60 / W) * sizeFactor(s2) / sizeFactor(size);
-        return { uid: nextUid('hs'), id: hid, size: s2, nx: Math.max(0.06, Math.min(0.94, anchor + (nx - anchor) * k)), ny: 0.85 };
+        return { uid: nextUid('hs'), id: hidUse, size: s2, nx: Math.max(0.06, Math.min(0.94, anchor + (nx - anchor) * k)), ny: 0.85 };
       }));
     state.plantItems = [];
     t.plants.forEach(([pid, size, a, b]) => {
@@ -3600,8 +3674,8 @@
     if (!sp) return 'mid';
     if (sp.id === 'tr_glass_catfish') return 'mid';
     if (sp.cat === 'shrimp' || sp.cat === 'axolotl' || sp.cat === 'turtle') return 'bot';
-    if (['cory', 'pleco', 'loach', 'weatherloach', 'eel', 'gudgeon', 'goby', 'sleeper', 'catfish', 'snakehead', 'stingray', 'crayfish'].includes(sp.shape)) return 'bot';
-    if (['kr_medaka', 'wn_jp_medaka_youkihi', 'tr_silver_arowana', 'tr_betta', 'tr_betta_plakat', 'tr_betta_albimarginata', 'tr_dwarf_gourami', 'tr_pearl_gourami', 'tr_honey_gourami', 'tr_sparkling_gourami', 'tr_blue_gourami', 'tr_chocolate_gourami', 'kr_paradise_fish', 'tr_zebra_danio', 'tr_leopard_danio', 'tr_white_cloud', 'tr_killi_gardneri', 'wn_us_golden_topminnow', 'tr_endlers_guppy', 'tr_pencilfish', 'wn_au_blue_eye'].includes(sp.id) || sp.shape === 'guppy') return 'top';
+    if (['cory', 'pleco', 'loach', 'weatherloach', 'eel', 'gudgeon', 'goby', 'sleeper', 'catfish', 'snakehead', 'stingray', 'crayfish'].includes(sp.shape) || sp.id === 'tr_redtail_shark') return 'bot';
+    if (['kr_medaka', 'wn_jp_medaka_youkihi', 'tr_silver_arowana', 'tr_betta', 'tr_betta_plakat', 'tr_betta_albimarginata', 'tr_dwarf_gourami', 'tr_pearl_gourami', 'tr_honey_gourami', 'tr_sparkling_gourami', 'tr_blue_gourami', 'tr_chocolate_gourami', 'kr_paradise_fish', 'tr_zebra_danio', 'tr_leopard_danio', 'tr_white_cloud', 'tr_killi_gardneri', 'wn_us_golden_topminnow', 'tr_endlers_guppy', 'tr_pencilfish', 'wn_au_blue_eye', 'tr_blueeye'].includes(sp.id) || sp.shape === 'guppy') return 'top';
     return 'mid';
   }
 
@@ -3742,6 +3816,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

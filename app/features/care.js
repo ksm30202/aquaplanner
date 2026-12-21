@@ -21,7 +21,19 @@
     { k: 'trim', icon: '✂️', name: () => L('수초 트리밍', 'Plant trimming', '水草トリミング'), every: 14, opts: [7, 14, 21, 30, 45] }
   ];
   function careLoad(slotId = _careSlotId) {
-    try { const o = JSON.parse(localStorage.getItem(careStorageKey(slotId)) || 'null'); if (o && Array.isArray(o.log)) return { log: o.log.filter(e => e && typeof e.d === 'string' && typeof e.k === 'string').slice(0, 200), every: (o.every && typeof o.every === 'object') ? o.every : {} }; } catch (_) {}
+    try {
+      const o = JSON.parse(localStorage.getItem(careStorageKey(slotId)) || 'null');
+      if (o && Array.isArray(o.log)) {
+        const ev = {};
+        if (o.every && typeof o.every === 'object') {
+          for (const [k, v] of Object.entries(o.every)) {
+            const n = Number(v);
+            if (Number.isFinite(n) && n >= 1 && n <= 365) ev[k] = n;
+          }
+        }
+        return { log: o.log.filter(e => e && typeof e.d === 'string' && typeof e.k === 'string').slice(0, 200), every: ev };
+      }
+    } catch (_) {}
     return { log: [], every: {} };
   }
   function careSave(c, slotId = _careSlotId) {
@@ -82,6 +94,7 @@
     const every = plan
       ? (k === 'wc' ? plan.wcDays : plan.filterDays)
       : (k === 'wc' ? (p > 100 ? 3 : p > 80 ? 5 : p > 40 ? 7 : 10) : (p > 100 ? 21 : p > 50 ? 30 : 45));
+    if (!(every >= 1)) return null;
     return { pct: Math.round(p), every };
   }
   function careMetricTargets() {
@@ -265,7 +278,7 @@
       <div class="care-plan-body">
         <div class="care-plan-grid">
           <div><span>💧 ${L('권장 환수', 'Water change', '推奨換水')}</span><b>${L(`매 ${plan.wcDays}일 · ${plan.wcPct}% (약 ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'})`, `Every ${plan.wcDays}d · ${plan.wcPct}% · ≈ ${SJ.fmtVol ? SJ.fmtVol(plan.wcL) : plan.wcL + 'L'}`, `${plan.wcDays}日毎・${plan.wcPct}%（約${plan.wcL}L）`)}</b></div>
-          <div><span>🧰 ${L('여과기 세척', 'Filter rinse', 'ろ過掃除')}</span><b>${plan.filterDays > 0 ? L(`${plan.filterDays}일마다`, `Every ${plan.filterDays}d`, `${plan.filterDays}日毎`) : L('여과기 설치 후 설정', 'Set after adding a filter', 'ろ過器設置後に設定')}</b></div>
+          <div><span>🧰 ${L('여과기 세척', 'Filter rinse', 'ろ過掃除')}</span><b>${plan.filterDays > 0 ? L(`${plan.filterDays}일마다`, `Every ${plan.filterDays}d`, `${plan.filterDays}日毎`) : `<button type="button" class="pb-lnk" data-care-go-filter="1">${L('여과기 설치 후 설정 ›', 'Add a filter first ›', 'ろ過器を設置 ›')}</button>`}</b></div>
         </div>
         <div class="care-plan-line">🍽️ <b>${L('먹이 조합', 'Feeding mix', 'エサ構成')}:</b> ${plan.feedItems.map(esc).join(' + ')}</div>
         <div class="care-plan-line">🧰 ${esc(plan.filterTip)}</div>
@@ -431,7 +444,19 @@
         });
       }
       else if (e.target.closest('[data-care-all]')) { el.dataset.all = e.target.closest('[data-care-all]').dataset.careAll; renderCare(); }
-      else if (e.target.closest('[data-care-sug]')) { const b = e.target.closest('[data-care-sug]'), c = careLoad(); c.every[b.dataset.careSug] = Number(b.dataset.v); careSave(c); window.sjTrack?.('care_suggest', { kind: b.dataset.careSug }); renderCare(); }
+      else if (e.target.closest('[data-care-go-filter]')) {
+        if (typeof SJ.openShop === 'function') SJ.openShop('layout');
+        state.mainTab = 'gear'; state.gearSubTab = 'filter';
+        SJ.renderControlTab?.();
+        document.getElementById('tabContent')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+      }
+      else if (e.target.closest('[data-care-sug]')) {
+        const b = e.target.closest('[data-care-sug]');
+        const v = Number(b.dataset.v);
+        if (!Number.isFinite(v) || v < 1 || v > 365) return;
+        const c = careLoad(); c.every[b.dataset.careSug] = v; careSave(c);
+        window.sjTrack?.('care_suggest', { kind: b.dataset.careSug }); renderCare();
+      }
       else if (e.target.closest('[data-care-apply-plan]')) {
         const plan = typeof SJ.buildTankCarePlan === 'function' ? SJ.buildTankCarePlan(careSlotTankData()) : null;
         if (!plan) return;

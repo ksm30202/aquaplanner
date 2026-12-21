@@ -15,7 +15,18 @@
     const h = p.cfg.tankPresetId === 'custom' ? (Number(p.cfg.customH) || 36) : (tk?.h || 36);
     const wl = Number(p.cfg.waterLevel ?? 1);
     const subCm = p.cfg.substrateId === 'bare' ? 0 : (Number(p.cfg.substrateDepthCm) || 0);
-    const netL = Math.max(1, Math.round((w * d * h * 0.92 * wl - w * d * subCm) / 1000));
+    const sh = p.cfg.substrateShape || 'flat', shCm = Number(p.cfg.substrateShapeCm) || 0;
+    const moundAvg = (p.cfg.substrateId !== 'bare' && sh !== 'flat' && shCm > 0) ? (sh === 'island' ? shCm * 0.48 : shCm * 0.5) : 0;
+    const subVolL = p.cfg.substrateId === 'bare' ? 0 : (w * d * (subCm + moundAvg * 0.6)) / 1000;
+    const HS = SJ.HARDSCAPES || [];
+    const sf = (sz) => (typeof SJ.sizeFactor === 'function' ? SJ.sizeFactor(sz) : (sz === 'L' ? 1.4 : (sz === 'S' ? 0.68 : 1)));
+    let hardVolL = 0;
+    (p.hard || []).forEach(([hid, sz]) => {
+      const def = HS.find(x => x.id === hid);
+      if (def && def.volL) hardVolL += def.volL * Math.pow(sf(sz), 3);
+    });
+    const grossL = (w * d * h * wl) / 1000;
+    const netL = Math.max(Math.min(5, grossL * 0.5), Math.round(grossL * 0.92 - subVolL - hardVolL));
     const flts = (p.cfg.selectedFilterIds || []).map(id => FILTERS.find(x => x.id === id)).filter(Boolean);
     const f = flts[0];
     const lt = LIGHTS.find(x => x.id === p.cfg.lightId);
@@ -183,8 +194,12 @@
   }
   // a recommended setup / layout template replaces the tank (and so the auto-saved one): ask first when it holds the visitor's own work
   function confirmReplace(kind, go) {
-    const own = kind === 'layout' ? (state.plantItems.length || state.hardscapeItems.length) : !SJ.isTankEmpty();
-    if (!own || (kind !== 'reset' && state._presetSig === tankSig())) { go(); return; }
+    const own = kind === 'layout'
+      ? (state.plantItems.length || state.hardscapeItems.length)
+      : kind === 'backup'
+        ? (!SJ.isTankEmpty() || (SJ.slotsLoad?.().slots?.length || 0) > 0)
+        : !SJ.isTankEmpty();
+    if (!own || (kind !== 'reset' && kind !== 'backup' && state._presetSig === tankSig())) { go(); return; }
     const old = document.getElementById('replaceConfirm'); if (old) old.remove();
     const bd = document.createElement('div'); bd.id = 'replaceConfirm'; bd.className = 'rc-bd'; bd.setAttribute('role', 'alertdialog'); bd.setAttribute('aria-modal', 'true');
     const card = document.createElement('div'); card.className = 'rc-card';
@@ -195,7 +210,9 @@
         ? L('⚠️ 지금 어항을 초기화할까요?', '⚠️ Reset this tank?', '⚠️ 今の水槽をリセットしますか？')
         : kind === 'slot'
           ? L('⚠️ 저장된 슬롯으로 바꿀까요?', '⚠️ Switch to this saved slot?', '⚠️ 保存スロットに切り替えますか？')
-          : L('⚠️ 지금 어항이 바뀌어요', '⚠️ This replaces your tank', '⚠️ 今の水槽が置き換わります');
+          : kind === 'backup'
+            ? L('⚠️ 백업 파일로 덮어쓸까요?', '⚠️ Restore from backup file?', '⚠️ バックアップファイルで上書きしますか？')
+            : L('⚠️ 지금 어항이 바뀌어요', '⚠️ This replaces your tank', '⚠️ 今の水槽が置き換わります');
     const t = document.createElement('div'); t.id = 'replaceConfirmText'; t.className = 'rc-body';
     t.textContent = kind === 'layout'
       ? L('지금 심어 둔 수초와 돌·유목 배치가 이 구도로 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 물고기와 장비는 그대로예요. 적용한 뒤 ↶ 로 되돌릴 수 있어요.', 'The plants, rocks and wood you placed are replaced by this layout, and so is the auto-saved tank. Fish and equipment stay. You can undo with ↶ afterwards.', '植えた水草と石・流木の配置がこの構図に置き換わり、自動保存された水槽も一緒に変わります。魚と機材はそのままです。適用後は ↶ で元に戻せます。')
@@ -203,10 +220,12 @@
         ? L('현재 수조의 레이아웃·생물·장비·시뮬레이션 기록이 모두 비워집니다. 계속 진행하기 전에 내 어항 슬롯에 백업해 둘 수 있어요.', 'Your layout, livestock, equipment, and simulation log will be cleared. You can back up this tank to a slot before resetting.', '現在のレイアウト・生体・機材・シミュレーション記録がすべてクリアされます。リセット前にマイ水槽スロットへ保存できます。')
         : kind === 'slot'
           ? L('현재 작업 중인 어항이 선택한 저장 슬롯의 어항으로 바뀝니다. 지금 어항을 먼저 다른 슬롯에 백업해 두고 열 수도 있어요.', 'Your current unsaved tank will be replaced by the selected slot. You can back up this tank to a new slot before switching.', '現在編集中の水槽が選択したスロットに切り替わります。今の水槽を別スロットへ保存してから開くこともできます。')
-          : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
+          : kind === 'backup'
+            ? L('현재 어항과 저장된 슬롯·관리수첩이 백업 파일 내용으로 덮어씌워집니다. 불러온 직후 토스트의 되돌리기로 복구할 수 있어요.', 'Your current tank, saved slots, and care notebook will be replaced by this backup. You can still Undo from the toast right after.', '現在の水槽・保存スロット・お世話ノートがバックアップ内容で上書きされます。読み込み直後のトーストから元に戻せます。')
+            : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
     const row = document.createElement('div'); row.className = 'rc-row';
     const no = document.createElement('button'); no.type = 'button'; no.dataset.rc = 'no'; no.className = 'rc-btn rc-no'; no.textContent = L('취소', 'Cancel', 'キャンセル');
-    const bk = typeof SJ.saveToSlot === 'function' ? document.createElement('button') : null;
+    const bk = (kind !== 'backup' && typeof SJ.saveToSlot === 'function') ? document.createElement('button') : null;
     if (bk) {
       bk.type = 'button'; bk.dataset.rc = 'backup'; bk.className = 'rc-btn rc-bk';
       bk.textContent = kind === 'reset'
@@ -214,7 +233,7 @@
         : L('💾 슬롯 백업 후 바꾸기', '💾 Save to slot & replace', '💾 スロット保存して置換');
     }
     const yes = document.createElement('button'); yes.type = 'button'; yes.dataset.rc = 'yes'; yes.className = 'rc-btn rc-yes';
-    yes.textContent = kind === 'reset' ? L('바로 초기화', 'Reset', 'そのままリセット') : L('바로 바꾸기', 'Replace', 'そのまま置換');
+    yes.textContent = kind === 'reset' ? L('바로 초기화', 'Reset', 'そのままリセット') : (kind === 'backup' ? L('백업 불러오기', 'Restore backup', 'バックアップ復元') : L('바로 바꾸기', 'Replace', 'そのまま置換'));
     const prevFocus = document.activeElement;
     const close = () => {
       bd.remove();
@@ -267,6 +286,13 @@
     state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
     state.stockCounts = { ...p.fish };
     state.fishAge = {}; state.fishSex = {}; state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
+    if (['starter_live', 'advanced_apisto', 'advanced_wildbetta', 'intermediate_guppy'].includes(p.id)) {
+      Object.entries(p.fish || {}).forEach(([sid, cnt]) => {
+        const sp = (SJ.SPECIES || []).find(s => s.id === sid);
+        const adultAge = sp && typeof SJ.fishMatureDays === 'function' ? Math.ceil(SJ.fishMatureDays(sp) * 0.75) : 90;
+        for (let i = 0; i < (cnt || 0); i++) state.fishAge[`${sid}_${i}`] = adultAge;
+      });
+    }
     state.events = []; state._evCounts = {};
     if (typeof SJ.markSetup === 'function') SJ.markSetup();
     else { state.simDay = 1; state.simHour = 0; addEvent('setup'); }
@@ -274,6 +300,7 @@
     state.ammonia = 0; state.nitrite = 0; state.nitrate = 5; state.algaeLevel = 3; state.detritus = 0; state.chemHistory = [];
     state.cycleMaturity = 100;
     state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; state.draggingUid = null; state.zoom = 1.0; state.panX = state.panY = 0; state.previewDays = 0;
+    state._tankEpoch = (state._tankEpoch || 0) + 1;
     if (photo.proposal) { photo.proposal = null; SJ.renderProposalSheet(); SJ.renderPhotoBar?.(); }
     if (typeof syncWiringAuto === 'function') syncWiringAuto();
     SJ.recalcAndRenderAll(true);

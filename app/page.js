@@ -311,8 +311,10 @@
           var rPath = realMap[c.id];
           if (isReal && rPath) {
             img.classList.remove('noimg');
+            img.classList.add('guide-real-img');
             img.onerror = function () {
               this.onerror = null;
+              this.classList.remove('guide-real-img');
               if (this.dataset.src2d) this.src = this.dataset.src2d;
             };
             var wantSrc = prefix + rPath;
@@ -320,6 +322,7 @@
             var nm = c.querySelector('h2');
             if (nm) img.alt = nm.textContent + ' ' + ML.realTag;
           } else {
+            img.classList.remove('guide-real-img');
             if (img.dataset.src2d && img.getAttribute('src') !== img.dataset.src2d) img.src = img.dataset.src2d;
             if (img.dataset.alt2d) img.alt = img.dataset.alt2d;
           }

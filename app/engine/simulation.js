@@ -364,6 +364,10 @@
       if (hasStock) { waterChangeCore(allShrimp ? 0.2 : 0.5); state._autoWc = (state._autoWc || 0) + 1; }
       else if ((state.nitrate || 0) > 40) { waterChangeCore(0.5); state._autoWc = (state._autoWc || 0) + 1; }
     }
+    if (state.simDay % 28 === 0 && state.selectedFilterIds.length && (state.filterClog || 0) >= 0.4) {
+      state.filterClog = 0;
+      state._autoFilter = (state._autoFilter || 0) + 1;
+    }
     if (hasStock) {
       if (!batch) addPellets();   // interactive steps drop visual pellets for fish to eat; multi-day fast-forwards model normal eaten meals without rotting leftover pellets
     } else if (state.cycleMaturity < 100) state.ammonia = Math.max(state.ammonia, 2);   // fishless cycle: keep the bacteria fed
@@ -474,7 +478,7 @@
       for (let i = 0; i < count; i++) {
         const k = `${sid}_${i}`;
         if (state.fishSex[k]) continue;
-        const x = maleOnly ? 'm' : (m < f ? 'm' : (f < m ? 'f' : (i % 2 ? 'm' : 'f')));   // keep each species close to 1:1 (except explicitly male betta entries)
+        const x = maleOnly ? 'm' : (m < f ? 'm' : (f < m ? 'f' : (i % 2 ? 'f' : 'm')));   // keep each species close to 1:1, showcasing colorful male when count=1
         state.fishSex[k] = x; if (x === 'm') m++; else f++;
       }
     });
@@ -580,10 +584,23 @@
   function breedBlockers(sp, rule, env) {
     const out = [];
     const n = state.stockCounts[sp.id] || 0;
-    let mm = 0, mf = 0;
+    let mm = 0, mf = 0, totM = 0, totF = 0, minLeft = Infinity;
     const need = fishMatureDays(sp) * 0.6;
-    for (let i = 0; i < n; i++) { const k = `${sp.id}_${i}`; const a = state.fishAge?.[k]; const adult = a == null || a >= need; if (!adult) continue; if (state.fishSex?.[k] === 'm') mm++; else mf++; }
-    if (!mm || !mf) out.push(L(`다 자란 암수가 필요해요(현재 ♂${mm} ♀${mf})`, `needs an adult male and female (now ♂${mm} ♀${mf})`, `成熟したオスとメスが必要です（現在 ♂${mm} ♀${mf}）`));
+    for (let i = 0; i < n; i++) {
+      const k = `${sp.id}_${i}`;
+      const a = state.fishAge?.[k];
+      const isM = state.fishSex?.[k] === 'm';
+      if (isM) totM++; else totF++;
+      const adult = a == null || a >= need;
+      if (!adult) { minLeft = Math.min(minLeft, Math.max(1, Math.ceil(need - a))); continue; }
+      if (isM) mm++; else mf++;
+    }
+    if (!mm || !mf) {
+      const waitNote = (totM > 0 && totF > 0 && Number.isFinite(minLeft))
+        ? L(` · 약 ${minLeft}일 후 성숙`, ` · ~${minLeft}d to mature`, `・約${minLeft}日で成熟`)
+        : '';
+      out.push(L(`다 자란 암수가 필요해요(성어 ♂${mm} ♀${mf}${waitNote})`, `needs an adult male and female (adults ♂${mm} ♀${mf}${waitNote})`, `成熟したオスとメスが必要です（成体 ♂${mm} ♀${mf}${waitNote}）`));
+    }
     if (env.temp < sp.temp[0] || env.temp > sp.temp[1]) {
       const f = (c) => (SJ.fmtTemp ? SJ.fmtTemp(c) : `${c}°C`);
       const rng = state.lang === 'en' ? `${sp.temp[0]}–${sp.temp[1]}°C (${Math.round(sp.temp[0] * 9 / 5 + 32)}–${Math.round(sp.temp[1] * 9 / 5 + 32)}°F)` : `${sp.temp[0]}–${sp.temp[1]}°C`;
@@ -593,7 +610,8 @@
     if (rule.soft && !getSubstrate().softSoil) out.push(L('약산성 소일이 필요해요', 'needs soft acidic soil', '弱酸性ソイルが必要です'));
     const hasWave = !!(state.wavePumpId && state.wavePumpId !== 'none');
     const onlySpongeB = state.selectedFilterIds.length > 0 && state.selectedFilterIds.every(fid => (SJ.FILTERS || []).find(f => f.id === fid)?.type === 'sponge') && !hasWave;
-    if (rule.calm && (env.turnover > (onlySpongeB ? 20 : 7) || hasWave)) {
+    const gentleNanoSpongeB = onlySpongeB && (state.computed?.netL || 0) < 12 && (state.computed?.totalFlowLph || 0) <= 200;
+    if (rule.calm && !gentleNanoSpongeB && (env.turnover > (onlySpongeB ? 20 : 7) || hasWave)) {
       out.push(rule.mode === 'bubble'
         ? L('물살이 세서 거품집이 흩어져요', 'the current breaks up the bubble nest', '水流が強く泡巣が壊れます')
         : L('물살이 세서 차분하게 산란·포란하기 어려워요', 'the current is too strong to spawn calmly', '水流が強く落ち着いて産卵・抱卵できません'));
@@ -649,7 +667,8 @@
       // anything in the tank big enough to eat the young (adults of the same species too, for most)
       let preds = 0;
       Object.entries(state.stockCounts).forEach(([oid, oc]) => {
-        if (!(oc > 0)) return; const o = SPECIES.find(s => s.id === oid); if (!o || isInvert(o) && o.shape !== 'crayfish') return;
+        if (!(oc > 0)) return; const o = SPECIES.find(s => s.id === oid);
+        if (!o || (isInvert(o) && o.shape !== 'crayfish') || o.diet === 'herbivore' || ['tr_pygmy_cory', 'tr_cory_hastatus', 'tr_cory_habrosus'].includes(oid)) return;
         if (oid === sid && !rule.eatsOwn) return;
         if (o.sizeCm >= sp.sizeCm * 0.6 || o.sizeCm >= 3) preds += oc * Math.min(3, o.sizeCm / 5);
       });

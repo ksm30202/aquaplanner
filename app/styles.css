@@ -1862,7 +1862,9 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
   .sel-dock .sel-bar .sel-adv, .sel-dock .sel-bar .sel-layer, .sel-dock .sel-bar .sel-nudge, .sel-dock .sel-bar .sel-swap { order: 3; }
   .sel-dock .sel-bar .sel-adv .sel-btn { flex: 0 1 auto; width: auto; min-height: 30px; padding: 4px 8px; white-space: nowrap; }
   .sel-dock .sel-bar .sel-layer .sel-btn { flex: 1 1 0; }
+  .sel-dock .sel-bar .sel-nudge { flex-wrap: wrap; }
   .sel-dock .sel-bar .sel-nudge .sel-btn { flex: 1 1 0; max-width: 56px; }
+  .sel-dock .sel-bar .sel-nudge-pos { flex: 1 1 100%; padding-left: 2px; white-space: normal; }
 }
 .sel-dock .sel-bar .sel-multi, .sel-bar .sel-multi { flex: 1 1 0; min-width: 0; }
 .sel-dock .sel-bar:has(.sel-multi) { flex-wrap: wrap; }
@@ -1877,6 +1879,7 @@ body.sel-docked .sel-dock { display: block; }
 body.sel-docked { padding-bottom: calc(var(--sel-h, 90px) + 18px); }
 body.sel-docked .sel-dock:not(.top) ~ .toast { bottom: calc(var(--sel-h, 90px) + 24px + env(safe-area-inset-bottom, 0px)); }
 body.sel-docked:has(.sel-dock:not(.top)) .acclim-float-pill { bottom: calc(var(--sel-h, 90px) + 18px + env(safe-area-inset-bottom, 0px)); }
+body.sel-docked:has(.sel-dock:not(.top)) .page-scroll-fab { bottom: calc(var(--sel-h, 90px) + 18px + env(safe-area-inset-bottom, 0px)); }
 .sel-bar:has(.sel-multi) .sel-btn.danger { flex: 0 0 44px !important; }
 :root[data-theme="light"] .sel-bar .sel-done { color: #0f766e; }
 .sel-swap { flex: 1 1 100%; min-width: 0; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 3px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }

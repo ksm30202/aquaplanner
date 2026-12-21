@@ -148,15 +148,15 @@
         band?.classList.remove('collapsed');
         void src.offsetHeight;
       }
-      const prevZoom = state.zoom, prevPanX = state.panX, prevPanY = state.panY, prevWiring = state.wiringMode, prevFsPad = state._fsPad;
-      state.zoom = 1; state.panX = 0; state.panY = 0; state.wiringMode = 'off'; state._fsPad = null;
+      const prevZoom = state.zoom, prevPanX = state.panX, prevPanY = state.panY, prevWiring = state.wiringMode, prevFsPad = state._fsPad, prevPreview = state.previewDays;
+      state.zoom = 1; state.panX = 0; state.panY = 0; state.wiringMode = 'off'; state._fsPad = null; state.previewDays = 0;
       state._cleanCapture = true;
       try { SJ.drawAquarium2DScene(); } catch (_) {}
       const snap = document.createElement('canvas');
       snap.width = src.width; snap.height = src.height;
       try { snap.getContext('2d').drawImage(src, 0, 0); } catch (_) {}
       state._cleanCapture = false;
-      state.zoom = prevZoom; state.panX = prevPanX; state.panY = prevPanY; state.wiringMode = prevWiring; state._fsPad = prevFsPad;
+      state.zoom = prevZoom; state.panX = prevPanX; state.panY = prevPanY; state.wiringMode = prevWiring; state._fsPad = prevFsPad; state.previewDays = prevPreview;
       if (wasCollapsed) {
         state.tankCollapsed = true;
         band?.classList.add('collapsed');
@@ -365,6 +365,9 @@
       else if (d.ftype === 'sponge' && state.airPumpId === 'none') dispName += L(' (+기포기 필요)', ' (+air pump req.)', '（+エアポンプ必要）');
       return { name: dispName, q: qStr, qty: d.watts ? `${d.watts}W` : '', id: gearId(d), ck: d.type === 'filter' ? 'filter_' + d.ftype : d.type };
     });
+    if (state.co2Mode === 'pressurized' && !gear.some(g => g.ck === 'co2')) {
+      gear.push({ name: L('고압 CO₂ 세트 (실린더·레귤레이터·확산기)', 'Pressurised CO₂ kit (cylinder · regulator · diffuser)', '添加式CO₂セット（ボンベ・レギュレーター・拡散器）'), q: L('어항 고압 CO2 세트', 'aquarium pressurized CO2 kit', '水槽 CO2 添加セット'), qty: '', id: 'co2', ck: 'co2' });
+    }
     if (state.co2Mode === 'diy') gear.push({ name: L('자작 CO₂ 세트', 'DIY CO₂ kit', '発酵式CO₂キット'), q: L('어항 자작 CO2 세트', 'aquarium DIY CO2 kit', '水槽 発酵式 CO2 キット'), qty: '', id: 'co2_diy', ck: 'co2' });
     if (gear.length) G.push({ k: 'gear', title: L('장비', 'Equipment', '機材'), rows: gear });
     const count = (items, defs, k, title, word, ckOf = () => k) => {
@@ -718,18 +721,18 @@
         renderListModalBody();
         m.querySelector('[data-list-act="toggle-hide-owned"]')?.focus?.();
       } else if (act === 'clear-owned') {
-        const prevOwned = buyOwnedLoad();
+        const slotId = currentBuySlotId();
+        const prevOwned = buyOwnedLoad(slotId);
         const prevHide = _hideOwned;
         _hideOwned = false;
-        buyOwnedSave(new Set());
+        buyOwnedSave(new Set(), slotId);
         renderListModalBody();
         m.querySelector('[data-buy-chk], [data-list-act="close"]')?.focus?.();
         showToast(L('보유 체크를 모두 해제했어요', 'Cleared all checkmarks', 'チェックをすべて解除しました'), '', prevOwned.size ? {
           label: L('되돌리기', 'Undo', '元に戻す'),
           fn: () => {
-            _hideOwned = prevHide;
-            buyOwnedSave(prevOwned);
-            renderListModalBody();
+            buyOwnedSave(prevOwned, slotId);
+            if (currentBuySlotId() === slotId) { _hideOwned = prevHide; renderListModalBody(); }
             showToast(L('↩ 보유 체크를 복구했어요', '↩ Restored checkmarks', '↩ チェックを復元しました'), 'ok');
           }
         } : null);

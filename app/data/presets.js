@@ -73,7 +73,7 @@
       tips: { ko: ['람은 은신처(유목·돌)를 넉넉히, 질산염은 20ppm 이하로', '오토싱·야마토는 점적으로 1~2시간 천천히 물맞댐', '먹이는 냉동·소형 알갱이를 나눠서'], en: ['Give rams plenty of cover; keep nitrate under 20 ppm', 'Drip-acclimate otos and Amanos over 1–2 h', 'Feed frozen and small pellets in small portions'], ja: ['ラムには隠れ家（流木・石）を多めに、硝酸塩は20ppm以下', 'オトシン・ヤマトは点滴で1〜2時間かけて水合わせ', '餌は冷凍と小粒を少しずつ'] },
       cfg: { tankPresetId: 'tank60w', substrateId: 'aqua_soil', substrateDepthCm: 5, substrateSlopeCm: 3, substrateShape: 'island', substrateShapeCm: 5, selectedFilterIds: ['eheim_2213'], heaterId: 'heater_27', lightId: 'chihiros_wrgb2_60', lightBrightness: 75, co2Mode: 'diy', co2Bps: 0.8, airPumpId: 'none', liquidFert: true },
       hard: [['dw_bonsai', 'M', 0.38], ['st_ohko', 'M', 0.27], ['st_ohko', 'S', 0.49], ['st_river', 'S', 0.61]],
-      plants: [['pl_monte', 'S', 0.44, 0.74], ['pl_staurogyne', 'S', 0.22], ['pl_christmas_moss', 'S', 0.38], ['pl_buce', 'S', 0.47], ['pl_crypto_green', 'M', 0.76], ['pl_rotala', 'M', 0.03, 0.13], ['pl_ludwigia', 'M', 0.87, 0.97]],
+      plants: [['pl_monte', 'S', 0.44, 0.74], ['pl_staurogyne', 'S', 0.22], ['pl_christmas_moss', 'S', 0.38], ['pl_buce', 'S', 0.47], ['pl_crypto_green', 'M', 0.76], ['pl_rotala_rotundifolia', 'M', 0.03, 0.13], ['pl_ludwigia', 'M', 0.87, 0.97]],
       fish: { tr_ramirezi: 2, tr_ram_electric_blue: 2, tr_cardinal: 12, tr_otocinclus: 6, sh_amano: 6 }
     },
     {
