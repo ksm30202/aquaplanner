@@ -1,0 +1,371 @@
+// app/features/view3d.js — 🧊 3D view (preview): the visitor's own tank in WebGL.
+// Loaded only when the 3D button is pressed (Three.js, MIT, vendored in app/vendor/).
+// Every piece comes from the 2D planner: the renderer reports where it drew each plant and stone
+// (SJ._cap3d), the same artwork is painted onto cut-out cards, and those cards stand at a depth
+// by their zone (front / middle / back). Fish follow the planner's own swimming, with a depth of their own.
+(function (SJ) {
+  'use strict';
+  const { state, L } = SJ;
+  let THREE = null, live = null;
+
+  const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // paint a piece of 2D artwork into its own canvas and trim it to what was painted
+  function paintCard(draw, boxL, boxT, boxW, boxH, res) {
+    const W = Math.max(8, Math.ceil(boxW * res)), H = Math.max(8, Math.ceil(boxH * res));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.setTransform(res, 0, 0, res, -boxL * res, -boxT * res);
+    try { draw(g); } catch (_) { return null; }
+    const d = g.getImageData(0, 0, W, H).data;
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(W - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
+    const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+    out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    // in 2D-canvas units, relative to the draw origin
+    return { canvas: out, l: boxL + x0 / res, t: boxT + y0 / res, w: out.width / res, h: out.height / res };
+  }
+
+  function texOf(canvas) {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
+    return t;
+  }
+
+  function capture() {
+    const was = state.tankCollapsed; state.tankCollapsed = false;
+    SJ._cap3d = []; SJ._cap3dTank = null;
+    try { SJ.drawAquarium2DScene(); } catch (e) { console.warn(e); }
+    const items = SJ._cap3d, tank = SJ._cap3dTank;
+    SJ._cap3d = null; SJ._cap3dTank = null; state.tankCollapsed = was;
+    return { items: items || [], tank };
+  }
+
+  // light focused by the rippling surface: the thin bright web between moving cells (distance to 2nd - 1st nearest point)
+  const CAUSTIC = `
+    vec2 sjHash2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+    float sjWeb(vec2 p, float t) {
+      vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 g = vec2(float(x), float(y)), o = sjHash2(i + g);
+        o = 0.5 + 0.42 * sin(t * 0.8 + 6.2831 * o);
+        float d = length(g + o - f);
+        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+      }
+      return 1.0 - smoothstep(0.0, 0.09, d2 - d1);
+    }
+    float sjCaustic(vec2 p, float t) {
+      vec2 q = p * 0.22 + vec2(sin(p.y * 0.07 + t * 0.3), cos(p.x * 0.06 - t * 0.25)) * 0.6;
+      return sjWeb(q, t) * 0.7 + sjWeb(q * 1.9 + 3.1, t * 1.3) * 0.3;
+    }`;
+
+  function build(host) {
+    const dims = SJ.getTankDims(), W = dims.w, D = dims.d, H = dims.h;
+    const cap = capture(), T = cap.tank || { x: 0, y: 0, w: 1, h: 1 };
+    const cmPerPx = W / T.w, cmPerPxY = H / T.h;
+    const X = (px) => ((px - T.x) / T.w - 0.5) * W, Y = (py) => (T.y + T.h - py) * cmPerPxY;
+    const lit = !!state.computed?.isLightActuallyOn;
+    const bright = lit ? 0.45 + (state.lightBrightness || 70) / 100 * 0.55 : 0.28;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    host.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const roomCol = new THREE.Color(0x0a141d);
+    scene.background = roomCol;
+    const waterCol = new THREE.Color().setRGB(0.05 * bright, 0.36 * bright, 0.5 * bright);
+    const camera = new THREE.PerspectiveCamera(38, 1, 1, 5000);
+    const disposables = [];
+    const keep = (o) => { disposables.push(o); return o; };
+    const uTime = { value: 0 };
+
+    // water: a glowing back wall with depth, a gradient, and fog toward the back
+    {
+      const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, `rgb(${Math.round(70 * bright)},${Math.round(190 * bright)},${Math.round(225 * bright)})`);
+      gr.addColorStop(0.5, `rgb(${Math.round(16 * bright)},${Math.round(110 * bright)},${Math.round(160 * bright)})`);
+      gr.addColorStop(1, `rgb(${Math.round(6 * bright)},${Math.round(48 * bright)},${Math.round(82 * bright)})`);
+      g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+      const back = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, H)), keep(new THREE.MeshBasicMaterial({ map: keep(texOf(c)) })));
+      back.position.set(0, H / 2, -D / 2 + 0.05); scene.add(back);
+    }
+    // the floor: substrate colour with grain, a front-to-back rise, and dancing light
+    const floorNy = state._floorNy ?? 0.9;
+    const floorAt = (x, z) => {
+      const nx = clamp(x / W + 0.5, 0, 1);
+      const t = SJ.terrainNy ? SJ.terrainNy(nx) : 0;
+      const rise = Math.min(5, H * 0.09) * clamp((-z / (D / 2) + 1) / 2, 0, 1);
+      return Math.max(0.3, (1 - floorNy + t) * H) + rise;
+    };
+    {
+      const sub = SJ.getSubstrate();
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+      g.fillStyle = sub.color || '#7a6a55'; g.fillRect(0, 0, 512, 256);
+      const rnd = SJ.seededRandom ? SJ.seededRandom(7) : Math.random;
+      for (let i = 0; i < 2600; i++) { g.fillStyle = i % 3 ? (sub.grain || 'rgba(0,0,0,0.25)') : 'rgba(255,255,255,0.16)'; const r = 0.6 + rnd() * 1.8; g.fillRect(rnd() * 512, rnd() * 256, r, r * 0.8); }
+      const geo = keep(new THREE.PlaneGeometry(W, D, 64, 20)); geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) pos.setY(i, floorAt(pos.getX(i), pos.getZ(i)));
+      geo.computeVertexNormals();
+      const mat = keep(new THREE.MeshBasicMaterial({ map: keep(texOf(c)), color: new THREE.Color().setScalar(0.55 + bright * 0.45) }));
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = uTime; sh.uniforms.uCaus = { value: lit ? 0.2 * bright : 0.0 };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\nuniform float uCaus;\n' + CAUSTIC)
+          .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb += vec3(0.8, 0.96, 1.0) * uCaus * pow(sjCaustic(vW.xz, uTime), 2.4);');
+      };
+      const floor = new THREE.Mesh(geo, mat); scene.add(floor);
+      // the substrate seen through the front glass: a solid band down to the bottom
+      const fg = keep(new THREE.PlaneGeometry(W, 1, 64, 1)), fp = fg.attributes.position;
+      for (let i = 0; i < fp.count; i++) { const x = fp.getX(i); fp.setY(i, fp.getY(i) > 0 ? floorAt(x, D / 2) : 0); }
+      const front = new THREE.Mesh(fg, keep(new THREE.MeshBasicMaterial({ map: keep(texOf(c)), color: new THREE.Color().setScalar(0.4 + bright * 0.35) })));
+      front.position.z = D / 2 - 0.02; scene.add(front);
+    }
+    // glass, rim, stand and the light above
+    {
+      const box = keep(new THREE.BoxGeometry(W, H, D)); box.translate(0, H / 2, 0);
+      const edges = new THREE.LineSegments(keep(new THREE.EdgesGeometry(box)), keep(new THREE.LineBasicMaterial({ color: 0x9fb8c8, transparent: true, opacity: 0.55 })));
+      scene.add(edges);
+      const glassMat = keep(new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide }));
+      [[W, H, 0, H / 2, -D / 2, 0], [D, H, -W / 2, H / 2, 0, Math.PI / 2], [D, H, W / 2, H / 2, 0, -Math.PI / 2]].forEach(([w, h, x, y, z, ry]) => {
+        const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), glassMat); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
+      });
+      // side walls tinted as water seen edge-on
+      const sideMat = keep(new THREE.MeshBasicMaterial({ color: waterCol, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
+      [-1, 1].forEach(s => { const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(D, H)), sideMat); m.position.set(s * W / 2, H / 2, 0); m.rotation.y = Math.PI / 2; scene.add(m); });
+      const stand = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 1.04, H * 0.06 + 2, D * 1.06)), keep(new THREE.MeshBasicMaterial({ color: 0x141c24 })));
+      stand.position.y = -(H * 0.06 + 2) / 2; scene.add(stand);
+      if (SJ.getLight && SJ.getLight().id !== 'off') {
+        const lamp = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 0.94, 1.6, Math.min(12, D * 0.3))), keep(new THREE.MeshBasicMaterial({ color: 0x1b2530 })));
+        lamp.position.set(0, H + 3, 0); scene.add(lamp);
+        if (lit) { const glow = new THREE.Mesh(keep(new THREE.PlaneGeometry(W * 0.9, Math.min(10, D * 0.26))), keep(new THREE.MeshBasicMaterial({ color: 0xeaf6ff }))); glow.rotation.x = Math.PI / 2; glow.position.set(0, H + 2.15, 0); scene.add(glow); }
+      }
+    }
+    // the water surface: a sheet just below the rim that shimmers
+    const surfY = H * (1 - (SJ.surfNy ? SJ.surfNy() : 0.06));
+    {
+      const m = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.6, 0.85, 0.95), transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+      const s = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D)), m); s.rotation.x = -Math.PI / 2; s.position.y = surfY; scene.add(s);
+      const line = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, 0.35)), keep(new THREE.MeshBasicMaterial({ color: 0xd9f2ff, transparent: true, opacity: 0.6 })));
+      line.position.set(0, surfY, D / 2 + 0.05); scene.add(line);
+    }
+    // sun shafts from the light, swaying slowly
+    const shafts = [];
+    if (lit) {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+      const gx = g.createLinearGradient(0, 0, 64, 0); gx.addColorStop(0, 'rgba(0,0,0,1)'); gx.addColorStop(0.5, 'rgba(0,0,0,0)'); gx.addColorStop(1, 'rgba(0,0,0,1)');
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = gx; g.fillRect(0, 0, 64, 256);
+      const tx = keep(texOf(c));
+      for (let i = 0; i < 5; i++) {
+        const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(W * (0.08 + 0.06 * hash('s' + i)), surfY * 0.95)), keep(new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.05 + 0.05 * bright, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+        m.position.set((hash('x' + i) - 0.5) * W * 0.8, surfY - surfY * 0.475, (hash('z' + i) - 0.5) * D * 0.7); m.rotation.z = (hash('r' + i) - 0.5) * 0.35;
+        m.userData = { ph: hash('p' + i) * 6.28, rz: m.rotation.z }; scene.add(m); shafts.push(m);
+      }
+    }
+
+    // plants, stones, wood: the planner's own art on cut-out cards, standing at a depth by zone
+    const cards = [];
+    const zoneZ = (it) => {
+      const h = hash(it.uid);
+      if (it.kind === 'plant') {
+        if (it.zone === 'bg') return -D * 0.36 + h * D * 0.14;
+        if (it.zone === 'fg') return D * 0.16 + h * D * 0.18;
+        if (it.zone === 'fl') return -D * 0.3 + h * D * 0.6;
+        return -D * 0.12 + h * D * 0.22;
+      }
+      if (it.top || it.float) return D * 0.05;
+      const big = clamp(it.itemH / T.h, 0, 1);
+      return -D * 0.12 + (h - 0.5) * D * 0.28 - big * D * 0.12;
+    };
+    for (const it of cap.items) {
+      const res = clamp(420 / Math.max(it.itemW, it.itemH, 1), 1, 5);
+      const p = paintCard(it.draw, -it.itemW * 1.05, -it.itemH * 1.45, it.itemW * 2.1, it.itemH * 1.75, res);
+      if (!p) continue;
+      const tex = keep(texOf(p.canvas));
+      const mat = keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.55 + bright * 0.45) }));
+      const geo = keep(new THREE.PlaneGeometry(p.w * cmPerPx, p.h * cmPerPxY));
+      const mesh = new THREE.Mesh(geo, mat);
+      // card centre relative to the pivot (y up in 3D)
+      mesh.position.set((p.l + p.w / 2) * cmPerPx, -(p.t + p.h / 2) * cmPerPxY, 0);
+      const grp = new THREE.Group();
+      const z = zoneZ(it);
+      grp.position.set(X(it.px), Y(it.baseY), z);
+      if (!it.top && !it.float && it.kind !== 'plant') grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6);
+      grp.rotation.z = -(it.rot || 0);
+      grp.add(mesh); scene.add(grp);
+      cards.push({ grp, sway: it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
+    }
+
+    // fish: one texture per species, a bending card per animal
+    const fishTex = new Map(), fish = new Map();
+    const bend = (sh, u) => {
+      sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * tail * sin(uT - position.x * 5.0);\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 - position.x * 3.0);');
+    };
+    const texFor = (sp) => {
+      if (fishTex.has(sp.id)) return fishTex.get(sp.id);
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
+      g.translate(256, 256);
+      try { SJ.drawFishIllustration(g, sp, 360, 220, 0); } catch (_) {}
+      const d = g.getImageData(0, 0, 512, 512).data; let x0 = 512, y0 = 512, x1 = -1, y1 = -1;
+      for (let y = 0; y < 512; y += 2) for (let x = 0; x < 512; x += 2) if (d[(y * 512 + x) * 4 + 3] > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      let out = null;
+      if (x1 > x0 && y1 > y0) { out = document.createElement('canvas'); out.width = x1 - x0 + 4; out.height = y1 - y0 + 4; out.getContext('2d').drawImage(c, x0 - 2, y0 - 2, out.width, out.height, 0, 0, out.width, out.height); }
+      const r = out ? { tex: keep(texOf(out)), asp: out.height / out.width } : null;
+      fishTex.set(sp.id, r); return r;
+    };
+    const syncFish = () => {
+      const seen = new Set();
+      for (const ent of state.entities || []) {
+        const sp = ent.sp; if (!sp) continue;
+        seen.add(ent.key);
+        if (fish.has(ent.key)) continue;
+        const tx = texFor(sp); if (!tx) continue;
+        const u = { t: { value: 0 }, amp: { value: 0 } };
+        const mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.6 + bright * 0.4) });
+        mat.onBeforeCompile = (sh) => bend(sh, u);
+        const geo = keep(new THREE.PlaneGeometry(1, tx.asp, 16, 1));
+        const m = new THREE.Mesh(geo, mat); scene.add(m);
+        const seed = hash(ent.key);
+        fish.set(ent.key, { m, mat, u, seed, face: ent.facing || 1, z: (seed - 0.5) * D * 0.7, ent });
+      }
+      for (const [k, f] of fish) if (!seen.has(k)) { scene.remove(f.m); f.mat.dispose(); fish.delete(k); }
+    };
+    syncFish();
+
+    // bubbles from the air stone
+    let bubbles = null;
+    if (state.airPumpId && state.airPumpId !== 'none') {
+      const n = 90, g = keep(new THREE.BufferGeometry()), p = new Float32Array(n * 3), sp = [];
+      for (let i = 0; i < n; i++) { p[i * 3] = -W * 0.38 + (Math.random() - 0.5) * 2; p[i * 3 + 1] = Math.random() * surfY; p[i * 3 + 2] = -D * 0.3 + (Math.random() - 0.5) * 2; sp.push(4 + Math.random() * 6); }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      const c = document.createElement('canvas'); c.width = c.height = 32; const cg = c.getContext('2d');
+      cg.strokeStyle = 'rgba(230,248,255,0.95)'; cg.lineWidth = 3; cg.beginPath(); cg.arc(16, 16, 12, 0, 6.3); cg.stroke(); cg.fillStyle = 'rgba(255,255,255,0.9)'; cg.beginPath(); cg.arc(11, 11, 3, 0, 6.3); cg.fill();
+      bubbles = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.9, transparent: true, depthWrite: false })));
+      bubbles.userData.speed = sp; scene.add(bubbles);
+    }
+
+    // camera: in front of the glass, swings left/right and up/down by drag, zooms by pinch / wheel
+    const target = new THREE.Vector3(0, H * 0.48, 0);
+    const view = { yaw: 0.32, pitch: 0.08, zoom: 1, aYaw: 0.32, aPitch: 0.08, aZoom: 1, idle: 0 };
+    const fitDist = () => {
+      const a = camera.aspect, f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      return Math.max((W * (a < 1 ? 0.53 : 0.6)) / (f * a), (H * 0.66) / f) + D * 0.5;
+    };
+    const resize = () => {
+      const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
+      renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    };
+    resize();
+    const ro = new ResizeObserver(resize); ro.observe(host);
+    const pts = new Map(); let pinch0 = 0, zoom0 = 1;
+    const el = renderer.domElement; el.style.touchAction = 'none';
+    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = view.zoom; } view.idle = 0; });
+    el.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      if (pts.size === 2) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) view.zoom = clamp(zoom0 * pinch0 / d, 0.55, 1.5); return; }
+      view.yaw = clamp(view.yaw - (e.clientX - p.x) * 0.005, -0.75, 0.75);
+      view.pitch = clamp(view.pitch + (e.clientY - p.y) * 0.004, -0.2, 0.42);
+      p.x = e.clientX; p.y = e.clientY; view.idle = 0;
+    });
+    const up = (e) => { pts.delete(e.pointerId); pinch0 = 0; };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', (e) => { e.preventDefault(); view.zoom = clamp(view.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.55, 1.5); view.idle = 0; }, { passive: false });
+
+    let raf = 0, last = performance.now(), t = 0, frames = 0;
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; uTime.value = t; frames++;
+      view.idle += dt;
+      if (view.idle > 4) view.yaw = Math.sin(t * 0.12) * 0.4;   // left alone: a slow walk past the glass
+      view.aYaw += (view.yaw - view.aYaw) * Math.min(1, dt * 4); view.aPitch += (view.pitch - view.aPitch) * Math.min(1, dt * 4); view.aZoom += (view.zoom - view.aZoom) * Math.min(1, dt * 5);
+      const dist = fitDist() * view.aZoom;
+      camera.position.set(target.x + Math.sin(view.aYaw) * Math.cos(view.aPitch) * dist, target.y + Math.sin(view.aPitch) * dist, target.z + Math.cos(view.aYaw) * Math.cos(view.aPitch) * dist);
+      camera.lookAt(target);
+      // cards turn a little toward the viewer so they never show as a thin edge
+      for (const c of cards) { c.grp.rotation.y = view.aYaw * 0.55; if (c.sway) c.grp.rotation.z = c.rz + Math.sin(t * 0.9 + c.ph) * c.sway; }
+      for (const s of shafts) s.rotation.z = s.userData.rz + Math.sin(t * 0.25 + s.userData.ph) * 0.06;
+      if (frames % 30 === 0) syncFish();
+      const dims2 = SJ.getTankDims();
+      for (const f of fish.values()) {
+        const e = f.ent, sp = e.sp;
+        const age = SJ.fishAgeOf ? SJ.fishAgeOf(e.key, 0) : null;
+        const len = Math.max(1.2, (sp.sizeCm || 4) * (SJ.fishSizeFrac ? SJ.fishSizeFrac(sp, age) : 1));
+        const x = ((e.nx + (e.jx || 0)) - 0.5) * dims2.w, y = (1 - e.ny) * dims2.h;
+        // depth: each animal drifts between front and back at its own pace; bottom dwellers stay put
+        const zt = e.habit ? (f.seed - 0.5) * D * 0.6 : Math.sin(t * (0.06 + f.seed * 0.08) + f.seed * 20) * D * 0.36;
+        f.z += (zt - f.z) * Math.min(1, dt * 0.8);
+        const want = (e.facing || 1) < 0 ? -1 : 1; f.face += (want - f.face) * Math.min(1, dt * 6);
+        const px = f.m.position.x, moving = Math.min(1, Math.abs(x - px) / Math.max(0.01, dt) / (len * 2 + 1));
+        f.m.position.set(x, y, f.z);
+        f.m.scale.set(len * (Math.abs(f.face) < 0.08 ? 0.08 * Math.sign(f.face || 1) : f.face), len, len);
+        f.m.rotation.z = -(e.tilt || 0) * 0.6;
+        f.m.rotation.y = view.aYaw * 0.35;
+        f.u.t.value += dt * (5 + moving * 7);
+        f.u.amp.value = 0.035 + moving * 0.06;
+      }
+      if (bubbles) {
+        const p = bubbles.geometry.attributes.position, sp = bubbles.userData.speed;
+        for (let i = 0; i < sp.length; i++) { let y = p.getY(i) + sp[i] * dt; let x = p.getX(i) + Math.sin(t * 3 + i) * 0.02; if (y > surfY) { y = floorAt(-W * 0.38, -D * 0.3) + 0.5; } p.setY(i, y); p.setX(i, x); }
+        p.needsUpdate = true;
+      }
+      scene.fog = scene.fog || new THREE.Fog(waterCol, 1, 2);
+      scene.fog.near = dist - D * 0.4; scene.fog.far = dist + D * 2.6;
+      renderer.render(scene, camera);
+    };
+    raf = requestAnimationFrame(loop);
+    return {
+      stats: () => ({ cards: cards.length, fish: fish.size, frames, W, D, H }),
+      dispose() {
+        cancelAnimationFrame(raf); ro.disconnect();
+        for (const f of fish.values()) f.mat.dispose();
+        disposables.forEach(o => { try { o.dispose(); } catch (_) {} });
+        renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
+      }
+    };
+  }
+
+  function webgl2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (_) { return false; } }
+
+  async function open3D() {
+    if (live) return;
+    if (!webgl2()) { SJ.showToast?.(L('이 기기·브라우저는 3D(WebGL 2)를 지원하지 않아요', 'This device or browser does not support 3D (WebGL 2)', 'この端末・ブラウザは3D（WebGL 2）に対応していません'), 'warn'); return; }
+    const ov = document.createElement('div');
+    ov.id = 'view3d'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
+    ov.innerHTML = `<div class="v3-stage"></div>
+      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></div>
+      <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
+      <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
+    document.body.appendChild(ov); document.body.classList.add('v3-open');
+    const close = () => { if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open'); document.removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    ov.querySelector('.v3-close').addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    live = { dispose: null };
+    try {
+      if (!THREE) THREE = await import(new URL('app/vendor/three.module.min.js', document.baseURI).href);
+      if (!live) return;   // closed while loading
+      await new Promise(r => requestAnimationFrame(r));
+      const v = build(ov.querySelector('.v3-stage'));
+      live = v; SJ._view3d = v;
+      ov.querySelector('.v3-load').remove();
+      setTimeout(() => ov.querySelector('.v3-hint')?.classList.add('fade'), 3500);
+      window.sjTrack?.('view_3d', {});
+    } catch (e) {
+      console.warn(e);
+      SJ.showToast?.(L('3D 화면을 열지 못했어요', 'Could not open the 3D view', '3D表示を開けませんでした'), 'warn');
+      close();
+    }
+  }
+
+  SJ.open3D = open3D;
+})(window.__SJ);

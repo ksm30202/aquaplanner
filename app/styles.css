@@ -1260,7 +1260,7 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
   body.compact:not(.hdr-open) .header-actions { display: none; }
   body.compact.hdr-open .header-actions a.btn.hdr-link { display: inline-flex; align-items: center; justify-content: center; }
   body.compact:not(.tools-open):not(.tank-full) .tank-actions { display: none; }
-  body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnMoreTools):not(.vt-keep) { display: none; }
+  body.compact:not(.tools-open) .view-tools > .vt-btn:not(#btnFullTank):not(#btnView3D):not(#btnMoreTools):not(.vt-keep) { display: none; }
   body.compact.hdr-open .hdr-menu-btn, body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
   /* while choosing layout items the tank status line steps aside */
   body.compact.in-shop:not(.tools-open) .tank-status, body.compact.in-shop:not(.tools-open) .view-tools > .ts-report, body.compact.in-shop:not(.tools-open) .view-tools > #btnTankInfo { display: none; }
@@ -1272,7 +1272,7 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
   @media (max-width: 380px) {
     body.compact .view-tools { gap: 3px; }
     body.compact .view-tools > .vt-keep { min-width: 30px; padding: 3px 4px; }
-    body.compact .view-tools > #btnFullTank { min-width: 32px; padding: 3px 5px; }
+    body.compact .view-tools > #btnFullTank, body.compact .view-tools > #btnView3D { min-width: 32px; padding: 3px 5px; }
     body.compact .view-tools > #btnMoreTools { padding: 3px 6px; font-size: 11.5px; }
     body.compact .view-tools #lightStatusBadge { padding: 3px 5px; font-size: 11px; }
   }
@@ -3020,3 +3020,16 @@ body.sel-docked:not(.tank-full):has(.sel-dock:not(.top)) .acclim-float-pill { bo
 
 
 
+
+/* 🧊 3D view (preview) */
+body.v3-open { overflow: hidden; }
+#view3d { position: fixed; inset: 0; z-index: 2000; background: #0a141d; color: #e6f4fb; }
+#view3d .v3-stage { position: absolute; inset: 0; }
+#view3d .v3-stage canvas { display: block; }
+#view3d .v3-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+#view3d .v3-top b { font-size: 15px; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+#view3d .v3-top small { font-weight: 600; font-size: 11px; opacity: 0.75; margin-left: 4px; padding: 1px 6px; border: 1px solid rgba(230,244,251,0.4); border-radius: 999px; }
+#view3d .v3-close { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(230,244,251,0.35); background: rgba(10,20,29,0.6); color: #e6f4fb; font-size: 18px; cursor: pointer; }
+#view3d .v3-hint { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(10,20,29,0.6); font-size: 13px; white-space: nowrap; transition: opacity 0.8s; pointer-events: none; }
+#view3d .v3-hint.fade { opacity: 0; }
+#view3d .v3-load { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; opacity: 0.85; }

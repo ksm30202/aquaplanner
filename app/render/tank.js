@@ -670,6 +670,7 @@
     const sub = getSubstrate();
     const light = getLight();
     const isLit = state.computed.isLightActuallyOn;
+    if (SJ._cap3d) SJ._cap3dTank = { x: tank.x, y: tank.y, w: tank.w, h: tank.h };   // 🧊 3D view: one-off capture of where each piece sits
 
     const waterGrad = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h);
     const nvNow = performance.now();
@@ -974,6 +975,7 @@
         if (hi - lo > cap) { const m = (lo + hi) / 2; lo = m - cap / 2; hi = m + cap / 2; }
         if (hi - lo > 2) heap = { x0: px + lo, x1: px + hi, y: baseY + maxY };
       }
+      if (SJ._cap3d) { const cy = centerY, by = baseY, iw = itemW, ih = itemH; SJ._cap3d.push({ kind: 'hard', id: def.id, uid: item.uid, px, baseY: by, itemW: iw, itemH: ih, rot, fx, top: TOP_IDS.has(def.id), float: FLOAT_IDS.has(def.id), side: !!side, draw: (g) => { g.scale(fx, 1); g.translate(0, cy - by); drawHardscapeCached(g, def.id, iw, ih, item.uid); } }); }
       hardDraws.push(() => {   // drawn later, between the background plants and the rest (see the plant loop)
       if (SJ.NATURAL && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id) && !(REAL_FX && def.id === 'dw_arch')) nvContactShadow(ctx, px, baseY - 1, itemW * 0.8, isLit);   // natural view: soft shadow where it meets the floor
       ctx.save();
@@ -1206,6 +1208,7 @@
         SJ.PLANT_FLOW = { s: Math.min(1, fw.s * 2.2 * fx), bias: Math.max(-0.55, Math.min(0.55, fw.vx * 1.6 * fx * gust)) * (item.flip ? -1 : 1), flex: fx };
         if (window.__pfDbg) window.__pfDbg[item.uid] = { id: def.id, vx: fw.vx, s: SJ.PLANT_FLOW.s, bias: SJ.PLANT_FLOW.bias, flip: !!item.flip }; }
       const attachInfo = rested ? (item.flip ? { lo: -rested.hi * 0.92, hi: -rested.lo * 0.92, prof: rested.prof ? rested.prof.map(([x, y]) => [-x, y]).reverse() : null, slope: -(rested.slope || 0) } : { lo: rested.lo * 0.92, hi: rested.hi * 0.92, prof: rested.prof, slope: rested.slope || 0 }) : null;
+      if (SJ._cap3d) { const ai = attachInfo, tied = !!(rested || attachInfo), cy = centerY, pv = pivotY, iw = itemW, ih = itemH, fl = item.flip ? -1 : 1; SJ._cap3d.push({ kind: 'plant', id: def.id, uid: item.uid, zone: def.zone, px, baseY: pv, itemW: iw, itemH: ih, rot, fx: fl, draw: (g) => { g.scale(fl, 1); g.translate(0, cy - pv); SJ.PLANT_ATTACH = ai; SJ.PLANT_FLOW = { s: 0, bias: 0 }; drawPlantClump(g, def, item, iw, ih, pcm, tied, 0); SJ.PLANT_ATTACH = null; } }); }
       SJ.PLANT_ATTACH = attachInfo;
       drawPlantClump(ctx, def, item, itemW, itemH, pcm, !!(rested || SJ.PLANT_ATTACH), performance.now() / 1000);
       SJ.PLANT_ATTACH = null;

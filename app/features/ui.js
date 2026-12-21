@@ -26,6 +26,7 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     waves: '<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
     expand: '<path d="M8 3H4v4M16 3h4v4M4 16v4h4M20 16v4h-4"/>',
+    cube: '<path d="M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2Z"/><path d="M4 7.2 12 11.6l8-4.4M12 11.6v9.6"/>',
     keys: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/>',
     up: '<path d="m18 15-6-6-6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
@@ -158,6 +159,7 @@
       vt('btnZoomOut', '', L('축소', 'Zoom out', '縮小'), undefined, ic('minus'));
       vt('btnZoomIn', '', L('확대', 'Zoom in', '拡大'), undefined, ic('plus'));
       vt('btnFullTank', '', L('수조 전체 화면으로 보기', 'View the tank full screen', '水槽を全画面で見る'), undefined, `${ic('expand')}<span class="vt-lbl">${L('전체', 'Full', '全画面')}</span>`);
+      vt('btnView3D', '', L('3D로 보기 (미리보기)', '3D view (preview)', '3Dで見る（プレビュー）'), undefined, `${ic('cube')}<span class="vt-lbl">3D</span>`);
       vt('btnNatural', '', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), SJ.NATURAL, `${ic('waves')}<span class="vt-lbl">${L('자연광', 'Natural', '自然光')}</span>`);
       { const bk = document.getElementById('btnKeysHint'); if (bk) { bk.innerHTML = ic('keys'); bk.title = L('키보드 단축키 (?)', 'Keyboard shortcuts (?)', 'ショートカット (?)'); bk.setAttribute('aria-label', bk.title); } }
       vt('btnNvFull', '🌊', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기', 'Natural live view', 'ナチュラルライブビュー'), SJ.NATURAL);
@@ -2904,6 +2906,15 @@
     window.addEventListener('resize', updateTankRot);
     window.addEventListener('orientationchange', () => setTimeout(updateTankRot, 150));
     document.getElementById('btnFullTank').addEventListener('click', () => { window.sjTrack?.('full_screen'); setTankFull(true); });
+    // 🧊 3D view: its code (and Three.js) load only on the first press
+    document.getElementById('btnView3D').addEventListener('click', () => {
+      if (SJ.open3D) { SJ.open3D(); return; }
+      const sc = document.createElement('script');
+      sc.src = new URL(`app/features/view3d.js?v=${encodeURIComponent(window.APP_VERSION || '')}`, document.baseURI).href;
+      sc.onload = () => SJ.open3D && SJ.open3D();
+      sc.onerror = () => showToast(L('3D 화면을 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the 3D view. Check your connection', '3D表示を読み込めませんでした。接続を確認してください'), 'warn');
+      document.head.appendChild(sc);
+    });
     // 🌊 natural live view: only how the tank looks changes (remembered on this device)
     const toggleNatural = () => {
       SJ.NATURAL = !SJ.NATURAL;
