@@ -809,7 +809,7 @@
           addLeaf(U, Math.cos(ry) * o, 0, Math.sin(ry) * o, yaw, th0, P.arch * (0.7 + 0.6 * rnd()), len, len * P.asp, i % 3, (rnd() - 0.5) * 0.6, 0.08, lowEnd ? 4 : 7);
         }
         let xa = 0, ya = 0.01; for (let i = 0; i < U.pos.length; i += 3) { xa = Math.max(xa, Math.abs(U.pos[i]), Math.abs(U.pos[i + 2])); ya = Math.max(ya, U.pos[i + 1]); }
-        const sc = Math.min(Math.max(hCm, wCm * 0.55) / ya, wCm * 0.62 / Math.max(0.01, xa));
+        const sc = Math.min(Math.max(hCm, wCm * 0.55) / ya, Math.min(wCm * 0.62, D * 0.4) / Math.max(0.01, xa));   // a crown is round: it must fit front to back as well
         for (let i = 0; i < U.pos.length; i += 3) { L.pos.push(cx + U.pos[i] * sc, y0 + Math.max(0, U.pos[i + 1]) * sc, U.pos[i + 2] * sc); }
         L.uv = U.uv; L.idx = U.idx;
       }
