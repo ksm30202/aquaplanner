@@ -316,6 +316,8 @@
 
     // plants, stones, wood: the planner's own art on cut-out cards, standing at a depth by zone
     const cards = [];
+    const itemOf = (uid) => (state.hardscapeItems || []).find(x => x.uid === uid) || (state.plantItems || []).find(x => x.uid === uid) || null;
+    const savedZ = (it) => { const o = itemOf(it.uid); return o && typeof o.nz === 'number' ? (clamp(o.nz, 0.03, 0.97) - 0.5) * D : null; };
     const zoneZ = (it) => {
       const h = hash(it.uid);
       if (it.kind === 'plant') {
@@ -337,6 +339,7 @@
       const m = keep(new THREE.MeshLambertMaterial({ map: keep(texOf(im)), alphaTest: 0.5, side: THREE.DoubleSide, color: new THREE.Color().setScalar(plantLight * tint) }));
       m.alphaToCoverage = !lowEnd;
       m.onBeforeCompile = (sh) => {
+        groundShade(sh);
         sh.uniforms.uTime = uTime;
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
           .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -357,10 +360,10 @@
       const rnd = SJ.seededRandom ? SJ.seededRandom(Math.floor(hash(it.uid) * 1e6)) : Math.random;
       const kind = rp.kind || 'stem', fl = it.zone === 'fl';
       const depth = Math.max(2.5, Math.min(D * 0.35, wCm * (kind === 'carpet' ? 0.9 : 0.45)));
-      const tints = [0.86, 0.94, 1.02];
+      const tints = [0.86, 0.94, 1.02], sinkP = (rp.sink ?? 0.03) + 0.02;   // roots go into the substrate
       const put = (im, h, x, z, yaw, ti, sx) => {
         const asp = im.naturalWidth / im.naturalHeight, m = new THREE.Mesh(unitGeo(asp), plantMat(im, tints[ti % 3]));
-        m.scale.set(h * (sx || 1), h, h); m.position.set(x, bottom, z); m.rotation.y = yaw;
+        m.scale.set(h * (sx || 1), h, h); m.position.set(x, bottom - (fl ? 0 : h * sinkP), z); m.rotation.y = yaw;
         m.castShadow = !fl; m.receiveShadow = true; grp.add(m); return m;
       };
       const pick = () => ims[(rnd() * ims.length) | 0];
@@ -380,15 +383,48 @@
       const unitW = Math.max(0.6, hCm * asp0 * (kind === 'stem' ? 0.55 : 0.7));
       const n = Math.round(clamp(wCm / unitW * (kind === 'carpet' ? 3 : kind === 'mound' ? 2 : 1.6), 3, lowEnd ? 14 : 26));
       for (let i = 0; i < n; i++) {
-        const u = (i + rnd()) / n, zf = rnd() - 0.5;
-        const h = hCm * (kind === 'stem' ? 0.72 + 0.28 * rnd() - zf * 0.12 : 0.8 + 0.25 * rnd());
-        put(pick(), h, cx + (u - 0.5) * wCm * 0.92, zf * depth, rnd() * Math.PI, (rnd() * 3) | 0, rnd() < 0.5 ? -1 : 1);
+        const ux = ((i + rnd()) / n - 0.5) * (0.55 + 0.45 * rnd()), uz = (rnd() + rnd()) / 2 - 0.5;
+        const edge = Math.min(1, Math.hypot(ux * 2, uz * 2));
+        const h = hCm * (kind === 'stem' ? (1 - 0.32 * edge - uz * 0.12) * (0.82 + 0.2 * rnd()) : (1 - 0.25 * edge) * (0.85 + 0.2 * rnd()));
+        put(pick(), Math.max(hCm * 0.35, h), cx + ux * wCm, uz * depth * 1.3, rnd() * Math.PI, (rnd() * 3) | 0, rnd() < 0.5 ? -1 : 1);
       }
     }
 
     // photo wood is shaped differently from the drawing: plants tied onto wood settle onto the photo's real surface
-    const solids = [], tiedPl = [];
+    const solids = [], tiedPl = [], moveCards = [];
     const alphaOf = (im) => { const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(im, 0, 0, n, n); return { n, d: g.getImageData(0, 0, n, n).data }; };
+    // where each piece stands front-to-back: the visitor's own choice (moved in 3D) wins; otherwise stones and wood
+    // take a depth by size, and plants gather around the nearest one: tall ones behind it, low ones in front
+    const hardSpots = [];
+    for (const it of cap.items) if (it.kind !== 'plant' && !it.top && !it.float) hardSpots.push({ px: it.px, half: it.itemW * 0.5, z: savedZ(it) ?? zoneZ(it) });
+    const placeZ = (it) => {
+      const sz = savedZ(it); if (sz !== null) return sz;
+      if (it.top) return -D * 0.32;
+      if (it.kind !== 'plant') return zoneZ(it);
+      const h = hash(it.uid + 'z');
+      if (it.zone === 'fl') return zoneZ(it);
+      let host = null, best = 1e9;
+      for (const hs of hardSpots) { const d = Math.abs(it.px - hs.px); if (d < hs.half + it.itemW * 0.35 && d < best) { best = d; host = hs; } }
+      if (host) return it.zone === 'fg' ? Math.min(D * 0.42, host.z + D * (0.1 + 0.08 * h)) : Math.max(-D * 0.42, host.z - D * (0.07 + 0.08 * h));
+      return clamp(zoneZ(it) + Math.sin(it.px * 0.045 + h * 6) * D * 0.06, -D * 0.42, D * 0.42);   // a gentle wave, not a straight row
+    };
+    // floor height for the shader (darkening where things meet the ground): one row along the width, the back rise added in the shader
+    const riseMax = Math.min(5, H * 0.09);
+    const floorHTex = (() => { const n = 256, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const v = Math.round(clamp(floorAt((i / (n - 1) - 0.5) * W, D / 2) / H, 0, 1) * 255); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+      const t = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return keep(t); })();
+    const groundShade = (sh) => {
+      sh.uniforms.uFH = { value: floorHTex }; sh.uniforms.uFS = { value: new THREE.Vector4(W, D, H, riseMax) };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 sjWp;').replace('#include <project_vertex>', '#include <project_vertex>\nsjWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 sjWp;\nuniform sampler2D uFH;\nuniform vec4 uFS;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float sjFh = texture2D(uFH, vec2(sjWp.x / uFS.x + 0.5, 0.5)).r * uFS.z + uFS.w * clamp((-sjWp.z / (uFS.y * 0.5) + 1.0) * 0.5, 0.0, 1.0);
+          diffuseColor.rgb *= mix(0.4, 1.0, smoothstep(-0.3, 1.8, sjWp.y - sjFh));`);
+    };
+    // a soft dark patch where a piece meets the floor
+    const contactTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+      const r = g.createRadialGradient(32, 32, 3, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.85)'); r.addColorStop(0.55, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return keep(texOf(c)); })();
+    const contactGeo = keep(new THREE.PlaneGeometry(1, 1)); contactGeo.rotateX(-Math.PI / 2);
+    const addContact = (w, d, op) => { const m = new THREE.Mesh(contactGeo, keep(new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: op, polygonOffset: true, polygonOffsetFactor: -3 }))); m.scale.set(w, 1, d); m.userData.op = op; root.add(m); return m; };
     for (const it of cap.items) {
       const res = clamp(420 / Math.max(it.itemW, it.itemH, 1), 1, 5);
       const p = paintCard(it.draw, -it.itemW * 1.05, -it.itemH * 1.45, it.itemW * 2.1, it.itemH * 1.75, res);
@@ -410,12 +446,14 @@
         wCm = dw * cmPerPx; hCm = wCm / asp;
         cy = bottom + hCm / 2; canvas = hIm; tex = keep(texOf(hIm));
       }
-      let turn = solid ? 0.15 : 0.35;
+      let turn = solid ? 0.15 : 0.35, solidDepth = 0;
+      const sinkS = hIm ? ((typeof SJ.REAL_HARD[it.id] === 'object' ? SJ.REAL_HARD[it.id].sink : 0) ?? 0.04) * hCm + 0.3 : 0.15;
       if (solid) {
         // stones and wood: a body of their own, lit from above
         const depth = Math.min(wCm, hCm) * (it.top ? 0.12 : 0.34), r = reliefGeo(canvas, wCm, hCm, depth, lowEnd ? 56 : 80);
         const mat = keep(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide }));
-        mat.alphaToCoverage = !lowEnd;
+        mat.alphaToCoverage = !lowEnd; mat.onBeforeCompile = groundShade;
+        solidDepth = depth;
         const ms = [];
         for (const g of [r.front, r.back]) { keep(g); const m = new THREE.Mesh(g, mat); m.position.set(cx, cy, 0); m.castShadow = true; m.receiveShadow = true; grp.add(m); ms.push(m); }
         if (hIm) solids.push({ grp, ms, alpha: alphaOf(hIm), x0: cx - wCm / 2, x1: cx + wCm / 2 });
@@ -434,13 +472,19 @@
           [-1, 1].forEach(sg => { const piv = new THREE.Group(); piv.position.x = cx; piv.rotation.y = sg * (0.95 + 0.25 * hash(it.uid + sg)); const m = new THREE.Mesh(geo, dim); m.position.set(0, cy, 0); m.castShadow = true; m.scale.set(-0.82, 0.94, 1); piv.add(m); grp.add(piv); });
         }
       }
-      const z = it.top ? -D * 0.32 : zoneZ(it);
+      const z = placeZ(it);
       grp.position.set(X(it.px), Y(it.baseY), z);
-      if (!it.top && !it.float && solid) grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6);
+      if (!it.top && !it.float && solid) grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6) - sinkS;
       // hang-on pieces (basking dock, hang-on filter) sit with their top at the rim, not above the lamp
       if (it.top) grp.position.y = H + 1.2 - (cy + hCm / 2);
       grp.rotation.z = -(it.rot || 0);
       root.add(grp);
+      // the dark patch on the floor under it, and what dragging it needs to know
+      const grounded = !it.top && !it.float && it.zone !== 'fl';
+      const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
+      const card = { uid: it.uid, grp, cx, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied };
+      grp.userData.card = card; moveCards.push(card);
+      if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, z) + 0.04, z);
       cards.push({ grp, turn, sway: !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
     }
 
@@ -462,7 +506,7 @@
             break;
           }
         }
-        if (best) { tp.grp.position.y += best.y - wy - 0.25; tp.grp.position.z = best.z + 0.4; }
+        if (best) { tp.grp.position.y += best.y - wy - 0.25; tp.grp.position.z = best.z + 0.4; const c = tp.grp.userData.card; if (c?.blob) { c.blob.visible = false; } }
         else tp.grp.position.y += Math.min(0, floorAt(wx, tp.grp.position.z) - wy);   // nothing under it any more: down to the floor
       }
     }
@@ -543,15 +587,53 @@
     const ro = new ResizeObserver(resize); ro.observe(host);
     const pts = new Map(); let pinch0 = 0, zoom0 = 1;
     const el = renderer.domElement; el.style.touchAction = 'none';
-    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = view.zoom; } view.idle = 0; });
+    // ✋ arrange mode: drag a plant, stone or piece of wood over the floor (left/right and front/back); saved to the layout
+    let editMode = false, drag = null, shadowDirty = false;
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hitP = new THREE.Vector3();
+    const toNdc = (e) => { const r = el.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
+    const pickCard = (e) => {
+      toNdc(e);
+      const hits = ray.intersectObjects(moveCards.filter(c => c.movable).map(c => c.grp), true);
+      for (const h of hits) { let o = h.object; while (o && !o.userData.card) o = o.parent; if (o) return { card: o.userData.card, point: h.point }; }
+      return null;
+    };
+    const floorHit = (e, y) => { toNdc(e); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), hitP) ? hitP.clone() : null; };
+    const placeCard = (c, x, z) => {
+      const g = c.grp, gx = clamp(x, -W / 2 + 1, W / 2 - 1) - c.cx, gz = clamp(z, -D / 2 + 1.5, D / 2 - 1.5);
+      const dy = floorAt(gx + c.cx, gz) - floorAt(g.position.x + c.cx, g.position.z), ddx = gx - g.position.x, ddz = gz - g.position.z;
+      for (const f of c.riders || []) f.grp.position.set(f.grp.position.x + ddx, f.grp.position.y + dy, f.grp.position.z + ddz);   // moss and ferns tied on it come along
+      g.position.set(gx, g.position.y + dy, gz);
+      if (c.blob) c.blob.position.set(gx + c.cx, floorAt(gx + c.cx, gz) + 0.04, gz);
+      shadowDirty = true;
+    };
+    const commitCard = (c) => {
+      const o = itemOf(c.uid); if (!o) return;
+      o.nx = clamp(c.grp.position.x / W + 0.5, 0.02, 0.98); o.nz = clamp(c.grp.position.z / D + 0.5, 0.03, 0.97);
+      for (const f of c.riders || []) { const q = itemOf(f.uid); if (q) { q.nx = clamp(f.grp.position.x / W + 0.5, 0.02, 0.98); q.nz = clamp(f.grp.position.z / D + 0.5, 0.03, 0.97); } }
+      try { SJ.historyCheckpoint?.(); } catch (_) {}
+    };
+    el.addEventListener('pointerdown', (e) => {
+      if (editMode && pts.size === 0) {
+        const pk = pickCard(e);
+        if (pk) {
+          const c = pk.card, fy = floorAt(c.grp.position.x + c.cx, c.grp.position.z), fh = floorHit(e, fy);
+          if (fh && c.solid) { const sx = c.grp.position.x + c.cx; c.riders = moveCards.filter(k => k.tied && Math.abs(k.grp.position.x + k.cx - sx) < c.w * 0.55 && Math.abs(k.grp.position.z - c.grp.position.z) < 6); }
+          if (fh) { el.setPointerCapture(e.pointerId); drag = { id: e.pointerId, c, ox: c.grp.position.x + c.cx - fh.x, oz: c.grp.position.z - fh.z, fy }; if (c.blob) c.blob.material.opacity = 0.85; view.idle = 0; return; }
+        }
+      }
+      el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = view.zoom; } view.idle = 0; });
     el.addEventListener('pointermove', (e) => {
+      if (drag && e.pointerId === drag.id) { const fh = floorHit(e, drag.fy); if (fh) placeCard(drag.c, fh.x + drag.ox, fh.z + drag.oz); view.idle = 0; return; }
       const p = pts.get(e.pointerId); if (!p) return;
       if (pts.size === 2) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) view.zoom = clamp(zoom0 * pinch0 / d, 0.55, 1.5); return; }
       view.yaw = clamp(view.yaw - (e.clientX - p.x) * 0.005, -0.95, 0.95);
       view.pitch = clamp(view.pitch + (e.clientY - p.y) * 0.004, -0.2, 0.42);
       p.x = e.clientX; p.y = e.clientY; view.idle = 0;
     });
-    const up = (e) => { pts.delete(e.pointerId); pinch0 = 0; };
+    const up = (e) => {
+      if (drag && e.pointerId === drag.id) { if (drag.c.blob) drag.c.blob.material.opacity = drag.c.blob.userData.op; commitCard(drag.c); drag = null; return; }
+      pts.delete(e.pointerId); pinch0 = 0;
+    };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', (e) => { e.preventDefault(); view.zoom = clamp(view.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.55, 1.5); view.idle = 0; }, { passive: false });
 
@@ -562,7 +644,7 @@
       // a slow phone gets a lighter picture instead of a stutter
       if (frames > 10 && frames <= 130) { slow += raw > 0.042 ? 1 : 0; if (frames === 130 && slow > 70 && pixRatio > 1) { pixRatio = 1; renderer.setPixelRatio(1); resize(); } }
       view.idle += dt;
-      if (view.idle > 4) view.yaw = Math.sin(t * 0.12) * 0.4;   // left alone: a slow walk past the glass
+      if (view.idle > 4 && !editMode) view.yaw = Math.sin(t * 0.12) * 0.4;   // left alone: a slow walk past the glass
       view.aYaw += (view.yaw - view.aYaw) * Math.min(1, dt * 4); view.aPitch += (view.pitch - view.aPitch) * Math.min(1, dt * 4); view.aZoom += (view.zoom - view.aZoom) * Math.min(1, dt * 5);
       const dist = fitDist() * view.aZoom;
       camera.position.set(target.x + Math.sin(view.aYaw) * Math.cos(view.aPitch) * dist, target.y + Math.sin(view.aPitch) * dist, target.z + Math.cos(view.aYaw) * Math.cos(view.aPitch) * dist);
@@ -608,12 +690,14 @@
         root.scale.y = 1; root.position.y = 0; root.updateMatrixWorld(true);
         hid.forEach(o => { o.visible = true; });
       }
-      if (lowEnd ? frames < 3 : frames % 2 === 0) renderer.shadowMap.needsUpdate = true;
+      if (lowEnd ? (frames < 3 || shadowDirty) : frames % 2 === 0) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
       renderer.render(scene, camera);
     };
     raf = requestAnimationFrame(loop);
     return {
-      stats: () => ({ real: REAL, plantMats: plantMats.size, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
+      setEdit(on) { editMode = !!on; },
+      moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
+      stats: () => ({ real: REAL, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }
@@ -631,13 +715,19 @@
     const ov = document.createElement('div');
     ov.id = 'view3d'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
     ov.innerHTML = `<div class="v3-stage"></div>
-      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-look">${getLook() === 'real' ? L('🎨 일러스트로', '🎨 Drawn', '🎨 イラスト') : L('📷 실사로', '📷 Photo', '📷 実写')}</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
+      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-look">${getLook() === 'real' ? L('🎨 일러스트로', '🎨 Drawn', '🎨 イラスト') : L('📷 실사로', '📷 Photo', '📷 実写')}</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
     const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open'); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     ov.querySelector('.v3-close').addEventListener('click', close);
+    ov.querySelector('.v3-move').addEventListener('click', (e) => {
+      const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false'); live?.setEdit?.(on);
+      const hint = ov.querySelector('.v3-hint');
+      if (hint) { hint.textContent = on ? L('수초·유목·돌을 끌어서 앞뒤·좌우로 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood or stones to move them (front/back too) · drag empty water to turn', '水草・流木・石をドラッグして前後左右に移動 · 何もない所をドラッグで回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); hint.classList.remove('fade'); if (!on) setTimeout(() => hint.classList.add('fade'), 3500); }
+    });
     ov.querySelector('.v3-look').addEventListener('click', () => {
       try { localStorage.setItem(LOOK_KEY, getLook() === 'real' ? 'illust' : 'real'); } catch (_) {}
       close(); setTimeout(open3D, 0);

@@ -3031,6 +3031,9 @@ body.v3-open { overflow: hidden; }
 #view3d .v3-top small { font-weight: 600; font-size: 11px; opacity: 0.75; margin-left: 4px; padding: 1px 6px; border: 1px solid rgba(230,244,251,0.4); border-radius: 999px; }
 #view3d .v3-btns { display: flex; gap: 8px; align-items: center; }
 #view3d .v3-look { pointer-events: auto; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(230,244,251,0.35); background: rgba(10,20,29,0.6); color: #e6f4fb; font-size: 13px; font-weight: 600; cursor: pointer; }
+#view3d .v3-move { pointer-events: auto; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(230,244,251,0.35); background: rgba(10,20,29,0.6); color: #e6f4fb; font-size: 13px; font-weight: 600; cursor: pointer; }
+#view3d .v3-move[aria-pressed="true"] { background: #e6f4fb; color: #0a141d; }
+@media (max-width: 480px) { #view3d .v3-top b small { display: none; } #view3d .v3-move, #view3d .v3-look { padding: 0 9px; font-size: 12px; } }
 #view3d .v3-close { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(230,244,251,0.35); background: rgba(10,20,29,0.6); color: #e6f4fb; font-size: 18px; cursor: pointer; }
 #view3d .v3-hint { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(10,20,29,0.6); font-size: 13px; white-space: nowrap; transition: opacity 0.8s; pointer-events: none; }
 #view3d .v3-hint.fade { opacity: 0; }
