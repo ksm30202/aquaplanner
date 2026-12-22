@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: 300, height: 220 } }); await attach(ctx);
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }));
+  const p = await ctx.newPage(); await p.goto('http://sj.test/?real=1'); await p.waitForTimeout(1500);
+  await p.evaluate(() => { localStorage.setItem('aq_3d_look', 'real'); window.__SJ.applySetupPreset('advanced_monster', true); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const SJ = window.__SJ, st = SJ.state; st.stockCounts = { kr_loach: 1, kr_koreocobitis: 1, kr_goby: 1 }; st.fishAge = { kr_loach_0: 400, kr_koreocobitis_0: 400, kr_goby_0: 400 }; SJ.syncEntitiesWithStock(); });
+  await p.click('#btnView3D'); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(2500);
+  console.log(JSON.stringify(await p.evaluate(() => window.__SJ._view3d.fishDbg().map(f => ({ id: f.id, habit: f.habit, belly: +f.belly.toFixed(2), y: +f.y.toFixed(2) })).concat(window.__SJ.state.entities.map(e => ({ k: e.key, mode: e.mode, ny: +e.ny.toFixed(3), alpha: e.alpha, tilt: e.tilt }))))));
+  await b.close(); })();
