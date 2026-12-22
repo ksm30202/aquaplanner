@@ -702,7 +702,7 @@
     const view = { yaw: y0, pitch: p0, zoom: 0.92, aYaw: y0, aPitch: p0, aZoom: 0.92, idle: 0 };
     const fitDist = () => {
       const a = camera.aspect, f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      return Math.max((W * (a < 1 ? 0.4 : 0.6)) / (f * a), (H * 0.66) / f) + D * 0.5;
+      return Math.max((W * (a < 1 ? 0.5 : 0.6)) / (f * a), (H * 0.66) / f) + D * 0.5;
     };
     const mirrorClip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -surfY)];
     const resize = () => {
@@ -805,7 +805,8 @@
       for (const f of fish.values()) {
         const e = f.ent, sp = e.sp;
         const age = SJ.fishAgeOf ? SJ.fishAgeOf(e.key, 0) : null;
-        const len = Math.max(1.2, (sp.sizeCm || 4) * (SJ.fishSizeFrac ? SJ.fishSizeFrac(sp, age) : 1));
+        if (f.sx == null) { try { f.sx = SJ.sexLook ? (SJ.sexLook(e, age).scale || 1) : 1; } catch (_) { f.sx = 1; } }   // males and females differ in size, as in the 2D view
+        const len = Math.max(1.2, (sp.sizeCm || 4) * f.sx * (SJ.fishSizeFrac ? SJ.fishSizeFrac(sp, age) : 1));
         const x = ((e.nx + (e.jx || 0)) - 0.5) * dims2.w, y = (1 - e.ny) * dims2.h;
         if (f.sw && e.habit) f.sw = null;
         if (f.sw) {   // open-water swimmers: their own path in three dimensions
