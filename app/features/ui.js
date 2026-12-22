@@ -2914,7 +2914,7 @@
       const load = (name, then) => { const sc = document.createElement('script');
         sc.src = new URL(`app/features/${name}.js?v=${encodeURIComponent(window.APP_VERSION || '')}`, document.baseURI).href;
         sc.onload = then; sc.onerror = fail; document.head.appendChild(sc); };
-      const files = ['view3d-fish', 'view3d-wood', 'view3d-plants', 'view3d-place', 'view3d-gear', 'view3d'];
+      const files = ['view3d-fish', 'view3d-fishmodel', 'view3d-wood', 'view3d-plants', 'view3d-place', 'view3d-gear', 'view3d'];
       const next = (i) => (i < files.length ? load(files[i], () => next(i + 1)) : (SJ.open3D && SJ.open3D()));
       next(0);
     });

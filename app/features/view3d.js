@@ -506,9 +506,9 @@
     // fish: one texture per species, a bending card per animal
     const fishTex = new Map(), fish = new Map(), fishLight = 1.05 / (AMB + SUN * 0.45);
     const bend = (sh, u) => {
-      sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * tail * sin(uT - position.x * 5.0) + uCurve * tail * tail;\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 - position.x * 3.0);');
+      sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uLag = u.lag;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uLag;' + (u.model ? '\nattribute float aFin;' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * tail * sin(uT - position.x * 5.0) + uCurve * tail * tail;' + (u.model ? '\ntransformed.z += aFin * (uLag * 0.9 + (0.006 + uAmp * 0.1) * sin(uT * 0.8 - position.x * 9.0 + position.y * 8.0));' : '') + '\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 - position.x * 3.0);');
     };
     const texFor = (sp) => {
       if (fishTex.has(sp.id)) return fishTex.get(sp.id);
@@ -521,7 +521,12 @@
       let out = null;
       if (x1 > x0 && y1 > y0) { out = document.createElement('canvas'); out.width = x1 - x0 + 4; out.height = y1 - y0 + 4; out.getContext('2d').drawImage(c, x0 - 2, y0 - 2, out.width, out.height, 0, 0, out.width, out.height); }
       const r = out ? { tex: keep(texOf(out)), asp: out.height / out.width } : null;
-      if (r && REAL && !lowEnd) {   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
+      if (r && !lowEnd && SJ.View3dFishModel && SJ.View3dFishModel.fits(sp)) {   // a fish: its own 3D body with fins (view3d-fishmodel.js)
+        const md = SJ.View3dFishModel.build(THREE, out, sp);
+        if (md) { r.front = keep(md.front); r.back = keep(md.back); r.model = md; keep(md.pect.geo);
+          r.pectMat = keep(new THREE.MeshLambertMaterial({ color: md.pect.color.multiplyScalar(fishLight), transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })); }
+      }
+      if (r && !r.front && REAL && !lowEnd) {   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
         const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * (sp.category === 'turtle' ? 1.6 : 1), g = reliefGeo(out, 1, asp, thick, 36, true);
         r.front = keep(g.front); r.back = keep(g.back);
       }
@@ -536,6 +541,16 @@
       if (!solidBoxes) { const bb = new THREE.Box3(); solidBoxes = moveCards.filter(c => c.solid && !c.top).map(c => { bb.setFromObject(c.grp);
         return { x: (bb.min.x + bb.max.x) / 2, z: (bb.min.z + bb.max.z) / 2, rx: (bb.max.x - bb.min.x) / 2 * 0.8, rz: (bb.max.z - bb.min.z) / 2, top: bb.max.y - (bb.max.y - bb.min.y) * 0.15 }; }); }
       return solidBoxes; } }) : null;
+    // the parts that move on their own: fins trail behind a turn and catch up; the pectoral fins scull in turn while the
+    // fish holds its place and lie back along the body when it swims
+    const fins = (f, moving, curve, dt) => {
+      f.lagC += (curve - f.lagC) * Math.min(1, dt * 2.2); f.u.lag.value = f.lagC - curve;
+      if (!f.pf) return;
+      const open = 1 - clamp(moving * 1.6, 0, 1), ph = t * (2.2 + 2 * f.seed) + f.seed * 40;
+      for (let k = 0; k < 2; k++) { const sd = k ? -1 : 1, w = Math.sin(ph + k * Math.PI), a = 0.22 + open * (0.55 + 0.4 * w) + (1 - open) * 0.06 * w;
+        f.pf[k].rotation.set(0.25 * open * w, a * sd, 0); }
+    };
+    let dbgFocus = null;
     const syncFish = () => {
       const seen = new Set();
       for (const ent of state.entities || []) {
@@ -543,12 +558,14 @@
         seen.add(ent.key);
         if (fish.has(ent.key)) continue;
         const tx = texFor(sp); if (!tx) continue;
-        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 } };
+        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model }; let pf = null;
         let m, mat;
         if (tx.front) {
           mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
           mat.onBeforeCompile = (sh) => bend(sh, u);
           m = new THREE.Group(); const a = new THREE.Mesh(tx.front, mat), b2 = new THREE.Mesh(tx.back, mat); a.castShadow = true; m.add(a); m.add(b2);
+          mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR');
+          if (tx.model) { const q = tx.model.pect; pf = [1, -1].map(sd => { const fm = new THREE.Mesh(q.geo, tx.pectMat); fm.position.set(q.x, q.y, q.z * sd); fm.rotation.order = 'YXZ'; m.add(fm); return fm; }); }
         } else {
           mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.6 + bright * 0.4) });
           mat.onBeforeCompile = (sh) => bend(sh, u);
@@ -559,7 +576,7 @@
         const blob = new THREE.Mesh(blobGeo, bm); root.add(blob);
         const seed = hash(ent.key);
         m.rotation.order = 'YXZ';
-        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, flat: !tx.front, asp: tx.asp, ent });
+        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, flat: !tx.front, asp: tx.model ? tx.model.half * 2 : tx.asp, pf, lagC: 0, ent });
         if (swim && !ent.habit) { const dm = SJ.getTankDims(); swim.add(fish.get(ent.key), ((ent.nx + (ent.jx || 0)) - 0.5) * dm.w, (1 - ent.ny) * dm.h, (seed - 0.5) * D * 0.7); }
       }
       for (const [k, f] of fish) if (!seen.has(k)) { root.remove(f.m); root.remove(f.blob); f.mat.dispose(); f.bm.dispose(); fish.delete(k); }
@@ -743,6 +760,7 @@
           f.m.rotation.set(s.roll, vy + view.aYaw * 0.3 * Math.cos(s.yaw), s.pitch);
           f.u.t.value += Math.min(0.25, raw) * s.beat;
           f.u.amp.value += (s.amp - f.u.amp.value) * Math.min(1, dt * 6);
+          fins(f, s.moving, s.curve || 0, dt);
           const fy2 = floorAt(s.x, s.z), hg = Math.max(0, s.y - fy2);
           f.blob.position.set(s.x, fy2 + 0.06, s.z); f.blob.scale.setScalar(len * (1 + hg / H * 0.8));
           f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hg / (H * 0.75), 0, 1);
@@ -774,6 +792,7 @@
         f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, -(e.tilt || 0) * 0.6 * f.face);
         f.u.t.value += Math.min(0.25, raw) * (5 + moving * 9 + turning * 6);
         f.u.amp.value = 0.045 + moving * 0.085 + turning * 0.06;
+        fins(f, moving, 0, dt);
         const fy = f3, hgt = Math.max(0, y3 - fy);
         f.blob.position.set(x, fy + 0.06, f.z); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));
         f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hgt / (H * 0.75), 0, 1);
@@ -808,6 +827,8 @@
         hid.forEach(o => { o.visible = true; });
       }
       if (lowEnd ? (frames < 3 || shadowDirty) : frames % 2 === 0) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
+      if (dbgFocus) { const ff = [...fish.values()].filter(q => !dbgFocus.id || q.ent.sp.id === dbgFocus.id)[dbgFocus.i || 0]; if (ff) { const p = ff.m.position, ry = ff.m.rotation.y + (dbgFocus.rel || 0), d = ff.m.scale.x * (dbgFocus.d || 2.2), el = dbgFocus.el || 0;
+        camera.position.set(p.x + Math.cos(ry) * Math.cos(el) * d, p.y + Math.sin(el) * d, p.z - Math.sin(ry) * Math.cos(el) * d); camera.lookAt(p); } }   // test hook: a close look at one fish
       renderer.render(scene, camera);
     };
     raf = requestAnimationFrame(loop);
@@ -824,7 +845,7 @@
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
-      fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - floorAt(f.m.position.x, f.m.position.z), own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
+      focus: (o) => { dbgFocus = o; }, fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - floorAt(f.m.position.x, f.m.position.z), own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
       stats: () => ({ gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
