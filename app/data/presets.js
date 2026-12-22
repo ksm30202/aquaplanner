@@ -27,7 +27,7 @@
       tips: { ko: ['금방 늘어나니 암수를 나누거나 수컷 1 : 암컷 2~3로', '모스·혼와트·부상초를 넉넉히 두면 새끼가 많이 살아남아요', '스펀지 여과기는 새끼가 빨려 들어가지 않아요'], en: ['They multiply fast — separate the sexes or keep 1 male to 2–3 females', 'Plenty of moss, hornwort and floaters means more fry survive', 'A sponge filter won\'t suck in the fry'], ja: ['すぐ増えるので雌雄を分けるか オス1：メス2〜3に', 'モス・マツモ・浮草を多めにすると稚魚が生き残る', 'スポンジフィルターは稚魚を吸い込まない'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_branch', 'M', 0.382], ['st_river', 'S', 0.3]],
-      plants: [['pl_moss', 'S', 0.4], ['pl_anubias', 'M', 0.3], ['pl_hornwort', 'M', 0.04, 0.14], ['pl_water_sprite', 'M', 0.86, 0.95], ['pl_frogbit', 'S', 0.66], ['pl_salvinia', 'S', 0.78]],
+      plants: [['pl_moss', 'S', 0.4], ['pl_anubias', 'M', 0.3], ['pl_hornwort', 'M', 0.04, 0.14], ['pl_water_sprite', 'M', 0.86, 0.95], ['pl_egeria', 'M', 0.5, 0.62, 0.12], ['pl_crypto', 'M', 0.62, null, 0.48], ['pl_dwarf_sag', 'S', 0.5, 0.64, 0.8], ['pl_marsilea', 'S', 0.1, 0.22, 0.84], ['pl_frogbit', 'S', 0.66], ['pl_salvinia', 'S', 0.78]],
       fish: { tr_guppy_fancy: 6, tr_platy: 4, tr_black_molly: 3 }
     },
     // ---- 2 초보: keep 24–26°C and a weekly partial water change
@@ -39,7 +39,7 @@
       tips: { ko: ['테트라는 10마리 이상일 때 가장 아름다워요', '수온 24~26°C, 주 1회 1/3 환수', '코리도라스는 가라앉은 먹이를 먹으니 바닥 먹이도 조금'], en: ['Tetras look best in groups of 10+', '24–26°C, change 1/3 of the water weekly', 'Corydoras eat what sinks — add a little bottom food'], ja: ['テトラは10匹以上で最も美しい', '水温24〜26°C、週1回1/3換水', 'コリドラスは沈んだ餌を食べるので沈下性も少し'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['hob_filter'], heaterId: 'heater_25', lightId: 'wrgb_plant', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
       hard: [['dw_branch', 'M', 0.38], ['st_river', 'S', 0.27], ['st_river', 'S', 0.49]],
-      plants: [['pl_crypto', 'M', 0.21], ['pl_anubias_barteri', 'M', 0.4], ['pl_anubias_petite', 'S', 0.56, 0.8], ['pl_vallisneria', 'M', 0.03, 0.12], ['pl_hygrophila', 'M', 0.86, 0.95], ['pl_salvinia', 'S', 0.62]],
+      plants: [['pl_crypto', 'M', 0.21], ['pl_anubias_barteri', 'M', 0.4], ['pl_anubias_petite', 'S', 0.56, 0.8], ['pl_vallisneria', 'M', 0.03, 0.12], ['pl_hygrophila', 'M', 0.86, 0.95], ['pl_bacopa', 'M', 0.52, 0.64, 0.1], ['pl_crypto_green', 'M', 0.68, null, 0.45], ['pl_dwarf_sag', 'S', 0.08, 0.22, 0.82], ['pl_crypto_parva', 'S', 0.5, 0.66, 0.88], ['pl_salvinia', 'S', 0.62]],
       fish: { tr_neon: 10, tr_cardinal: 6, tr_cory_bronze: 3, tr_cory_albino: 3 }
     },
     {
@@ -61,7 +61,7 @@
       tips: { ko: ['물잡이가 끝난 뒤(4주 이상) 넣어요 — 새우는 암모니아·아질산에 약해요', '구리가 든 약이나 비료는 새우에게 해로워요', '환수는 조금씩(주 1회 1/5), 새 물은 온도를 맞춰서', '먹이는 조금만 — 남은 먹이는 바로 건져요'], en: ['Add them once the tank has cycled (4+ weeks) — shrimp are sensitive to ammonia and nitrite', 'Medicines or fertilisers with copper are harmful to shrimp', 'Change a little water at a time (1/5 weekly), temperature-matched', 'Feed sparingly and remove leftovers'], ja: ['立ち上げが済んでから(4週間以上)入れる — エビはアンモニア・亜硝酸に弱い', '銅を含む薬や肥料はエビに有害', '換水は少しずつ(週1回1/5)、水温を合わせて', '餌は少なめに、残りはすぐ取り出す'] },
       cfg: { tankPresetId: 'tank45', substrateId: 'akadama', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_cholla', 'M', 0.62], ['dw_cholla', 'S', 0.8], ['st_river', 'S', 0.3], ['dc_moss_ball', 'S', 0.38]],
-      plants: [['pl_christmas_moss', 'S', 0.62], ['pl_subwassertang', 'S', 0.8], ['pl_anubias_petite', 'S', 0.44], ['pl_javafern_narrow', 'M', 0.2], ['pl_hornwort', 'M', 0.03, 0.1], ['pl_frogbit', 'S', 0.5]],
+      plants: [['pl_christmas_moss', 'S', 0.62], ['pl_subwassertang', 'S', 0.8], ['pl_anubias_petite', 'S', 0.44], ['pl_javafern_narrow', 'M', 0.2], ['pl_hornwort', 'M', 0.03, 0.1], ['pl_water_sprite', 'M', 0.88, 0.96, 0.14], ['pl_crypto', 'M', 0.32, null, 0.46], ['pl_marsilea', 'S', 0.08, 0.22, 0.84], ['pl_crypto_parva', 'S', 0.5, 0.7, 0.88], ['pl_frogbit', 'S', 0.5]],
       fish: { sh_cherry: 20 }
     },
     // ---- 3 중수: specific water parameters, picky eaters, territory
@@ -73,7 +73,7 @@
       tips: { ko: ['람은 은신처(유목·돌)를 넉넉히, 질산염은 20ppm 이하로', '오토싱·야마토는 점적으로 1~2시간 천천히 물맞댐', '먹이는 냉동·소형 알갱이를 나눠서'], en: ['Give rams plenty of cover; keep nitrate under 20 ppm', 'Drip-acclimate otos and Amanos over 1–2 h', 'Feed frozen and small pellets in small portions'], ja: ['ラムには隠れ家（流木・石）を多めに、硝酸塩は20ppm以下', 'オトシン・ヤマトは点滴で1〜2時間かけて水合わせ', '餌は冷凍と小粒を少しずつ'] },
       cfg: { tankPresetId: 'tank60w', substrateId: 'aqua_soil', substrateDepthCm: 5, substrateSlopeCm: 3, substrateShape: 'island', substrateShapeCm: 5, selectedFilterIds: ['eheim_2213'], heaterId: 'heater_27', lightId: 'chihiros_wrgb2_60', lightBrightness: 75, co2Mode: 'diy', co2Bps: 0.8, airPumpId: 'none', liquidFert: true },
       hard: [['dw_bonsai', 'M', 0.38], ['st_ohko', 'M', 0.27], ['st_ohko', 'S', 0.49], ['st_river', 'S', 0.61]],
-      plants: [['pl_monte', 'S', 0.44, 0.74], ['pl_staurogyne', 'S', 0.22], ['pl_christmas_moss', 'S', 0.38], ['pl_buce', 'S', 0.47], ['pl_crypto_green', 'M', 0.76], ['pl_rotala_rotundifolia', 'M', 0.03, 0.13], ['pl_ludwigia', 'M', 0.87, 0.97]],
+      plants: [['pl_monte', 'S', 0.44, 0.74, 0.74], ['pl_monte', 'S', 0.1, 0.34, 0.86], ['pl_hairgrass', 'S', 0.8, 0.93, 0.8], ['pl_pearlweed', 'M', 0.6, 0.7, 0.34], ['pl_limnophila', 'M', 0.5, 0.62, 0.1], ['pl_staurogyne', 'S', 0.22], ['pl_christmas_moss', 'S', 0.38], ['pl_buce', 'S', 0.47], ['pl_crypto_green', 'M', 0.76], ['pl_rotala_rotundifolia', 'M', 0.03, 0.13], ['pl_ludwigia', 'M', 0.87, 0.97]],
       fish: { tr_ramirezi: 2, tr_ram_electric_blue: 2, tr_cardinal: 12, tr_otocinclus: 6, sh_amano: 6 }
     },
     {
@@ -152,7 +152,7 @@
       tips: { ko: ['송사리는 물살이 약해야 편해요 — 스펀지 여과기면 충분해요', '뚜껑을 덮어 주세요. 놀라면 뛰어오릅니다', '여름 한낮 수온이 28°C를 넘지 않게 그늘진 곳에 두세요'], en: ['Ricefish like gentle flow — a sponge filter is enough', 'Use a lid: they jump when startled', 'Keep it out of the sun so summer afternoons stay under 28°C'], ja: ['メダカは弱い流れを好みます。スポンジフィルターで十分', 'フタを。驚くと飛び出します', '夏の日中に28°Cを超えないよう、日陰に置きます'] },
       cfg: { tankPresetId: 'tank45', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'flat', substrateShapeCm: 0, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_log', 'S', 0.3], ['st_river', 'S', 0.62], ['st_river', 'S', 0.14], ['bio_reed', 'S', 0.9], ['bio_leaf_litter', 'S', 0.46], ['bio_twigs', 'S', 0.74]],
-      plants: [['pl_hydrilla', 'M', 0.04, 0.16], ['pl_myriophyllum', 'M', 0.82, 0.96], ['pl_hornwort', 'M', 0.7], ['pl_moss', 'S', 0.3], ['pl_sagittaria', 'S', 0.44, 0.56], ['pl_duckweed', 'S', 0.24, 0.3], ['pl_trapa', 'S', 0.72]],
+      plants: [['pl_hydrilla', 'M', 0.04, 0.16], ['pl_myriophyllum', 'M', 0.82, 0.96], ['pl_hornwort', 'M', 0.7], ['pl_moss', 'S', 0.3], ['pl_sagittaria', 'S', 0.44, 0.56], ['pl_potamogeton', 'S', 0.46, null, 0.14], ['pl_hydrilla', 'S', 0.58, null, 0.42], ['pl_sagittaria', 'S', 0.12, 0.26, 0.82], ['pl_sagittaria', 'S', 0.64, 0.78, 0.86], ['pl_duckweed', 'S', 0.24, 0.3], ['pl_trapa', 'S', 0.72]],
       fish: { kr_medaka: 8, sh_kr_shrimp: 8, sh_kr_mud_snail: 2 }
     },
     {

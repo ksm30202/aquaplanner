@@ -58,7 +58,7 @@
         const subs = [], { built, cx, bottom, wCm } = o;
         if (it.kind !== 'plant' || it.tied || it.top || it.float || it.zone === 'fl') return subs;
         // as many as the tank can carry: a sparsely planted tank gets fuller stands, a crowded one fewer per plant
-        const nC = lowEnd ? (built ? 0 : 1) : clamp(Math.floor(44 / Math.max(1, nPlants)), 2, 5), ref = built ? bottom : 0, kids = grp.children.slice();
+        const nC = lowEnd ? (built ? 0 : 1) : clamp(Math.floor(40 / Math.max(1, nPlants)), 1, 3), ref = built ? bottom : 0, kids = grp.children.slice();
         for (let i = 0; i < nC; i++) {
           const h1 = hash(it.uid + 'c' + i), h2 = hash(it.uid + 'd' + i), sd = (i ? -1 : 1) * (hash(it.uid + 's') < 0.5 ? -1 : 1);
           // the first two stand close beside it; the rest are young offshoots further out, toward the front and the

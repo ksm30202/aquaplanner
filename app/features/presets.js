@@ -174,14 +174,15 @@
     SJ.drawAllThumbnails();
   }
 
-  // a preset's plant rows: [id, size, nx], or a span [id, size, from, to] filled side by side for the preset's tank width
+  // a preset's plant rows: [id, size, nx], or a span [id, size, from, to] filled side by side for the preset's tank width;
+  // an optional fifth value is where it stands front to back (0 back glass … 1 front glass), so the layout has depth in 3D
   function presetPlantRows(p) {
     const tk = TANK_PRESETS.find(x => x.id === p.cfg.tankPresetId);
     const Wcm = p.cfg.tankPresetId === 'custom' ? (Number(p.cfg.customW) || 60) : (tk?.w || 60);
     const out = [];
-    p.plants.forEach(([pid, size, a, b]) => {
+    p.plants.forEach(([pid, size, a, b, nz]) => {
       const n = b == null ? 1 : Math.max(1, Math.round((b - a) / Math.max(0.04, getItemCm(pid, size).w * 0.9 / Wcm)) + 1);
-      for (let i = 0; i < n; i++) out.push([pid, size, n === 1 ? (b == null ? a : (a + b) / 2) : a + (b - a) * i / (n - 1)]);
+      for (let i = 0; i < n; i++) out.push([pid, size, n === 1 ? (b == null ? a : (a + b) / 2) : a + (b - a) * i / (n - 1), nz == null ? null : Math.max(0.05, Math.min(0.95, nz + (i % 2 ? 0.05 : -0.03) + (i % 3 === 2 ? 0.04 : 0)))]);   // a row is planted a little unevenly
     });
     return out;
   }
@@ -286,7 +287,7 @@
     state.tankGroup = state.tankPresetId === 'custom' ? 'custom' : (TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || null);
     state.prevSubstrateId = null;
     state.hardscapeItems = p.hard.map(([hid, size, nx, ny]) => ({ uid: nextUid('hs'), id: hid, size, nx, ny: ny ?? (FLOAT_IDS.has(hid) ? 0.15 : 0.85) }));
-    state.plantItems = presetPlantRows(p).map(([pid, size, nx]) => ({ uid: nextUid('pl'), id: pid, size, nx, ny: PLANTS.find(x => x.id === pid)?.zone === 'fl' ? 0.12 : 0.88 }));
+    state.plantItems = presetPlantRows(p).map(([pid, size, nx, nz]) => { const it = { uid: nextUid('pl'), id: pid, size, nx, ny: PLANTS.find(x => x.id === pid)?.zone === 'fl' ? 0.12 : 0.88 }; if (nz != null) it.nz = nz; return it; });
     state.plantCounts = {};
     state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
     state.stockCounts = { ...p.fish };

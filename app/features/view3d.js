@@ -713,6 +713,7 @@
       for (const f of c.riders || []) if (f.blob) f.blob.position.set(f.grp.position.x + f.cx, floorAt(f.grp.position.x + f.cx, f.grp.position.z) + 0.04, f.grp.position.z);
       if (c.blob) c.blob.position.set(gx + c.cx, floorAt(gx + c.cx, gz) + 0.04, gz);
       shadowDirty = true; solidBoxes = null; place.dropBoxes();
+      for (const k of cards) if (k.plant) { k.ft = -1; if (k.grp === g) { k.fm = 0; k.kx = k.kz = 0; g.rotation.x = 0; } }   // the current is looked up afresh where it now stands
     };
     const commitCard = (c) => {
       const o = itemOf(c.uid); if (!o) return;
