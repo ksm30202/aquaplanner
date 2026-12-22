@@ -442,8 +442,11 @@
         let sc = Math.min(wCm / s1.x, (hCm * 1.08) / s1.y);
         if (PROC_WOOD[it.id]) sc = Math.min(sc, (D * 0.42) / s1.z);   // grown wood keeps its round limbs: shrink rather than flatten
         const dep = Math.min(s1.z * sc, D * 0.42), sz = dep / (s1.z * sc);
-        piv.scale.set(sc, sc, sc * sz);
-        piv.position.set(cx - (b1.min.x + b1.max.x) / 2 * sc, bottom - b1.min.y * sc, -(b1.min.z + b1.max.z) / 2 * sc * sz);
+        // a piece fitted by its width can come out much lower than the planner draws it (a root
+        // or log lying down, a low stone): it is raised a little toward the drawn height
+        const hy = PROC_WOOD[it.id] ? 1 : clamp(hCm / Math.max(0.01, s1.y * sc), 1, md.wood ? 1.35 : 1.2);
+        piv.scale.set(sc, sc * hy, sc * sz);
+        piv.position.set(cx - (b1.min.x + b1.max.x) / 2 * sc, bottom - b1.min.y * sc * hy, -(b1.min.z + b1.max.z) / 2 * sc * sz);
         const ms = [];
         o.traverse(m => {
           if (!m.isMesh) return;

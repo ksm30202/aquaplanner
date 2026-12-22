@@ -14,8 +14,6 @@
     st_ohko: { m: 'img/models/ph_stone_01.glb', sat: 0.9, tint: [1.02, 0.9, 0.8] },
     st_lava: { m: 'img/models/ph_stone_01.glb', sat: 0.45, tint: [0.5, 0.33, 0.3] },
     st_white: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.08, tint: [1.18, 1.18, 1.16] },
-    bio_rock_pile: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.6, tint: [0.95, 0.95, 0.95], flat: true },
-    bio_cobble: { m: 'img/models/ph_rock_moss_set_01.glb', sat: 0.35, tint: [0.9, 0.88, 0.86], flat: true },
     dw_root: { m: 'img/models/ph_single_root.glb', sat: 0.85, tint: [0.78, 0.62, 0.5], wood: true },
     dw_log: { m: 'img/models/ph_dead_tree_trunk_02.glb', sat: 0.8, tint: [0.92, 0.8, 0.68], wood: true },
     dw_branch: { m: 'img/models/ph_dead_tree_trunk.glb', sat: 0.75, tint: [0.95, 0.82, 0.7], wood: true },
@@ -32,7 +30,7 @@
     dc_moss_ball: { make: 'mossBall' }, dc_shrimp_tube: { make: 'shrimpTube' }, dc_pleco_cave: { make: 'plecoCave' }, dc_ruin_arch: { make: 'ruinArch' },
     bio_coconut: { make: 'coconut' }, bio_bamboo: { make: 'bamboo' }, bio_reed: { make: 'reed' }, bio_roots: { make: 'roots' },
     bio_gravel_pile: { make: 'gravelPile' }, bio_pebbles: { make: 'pebbles' }, bio_alder_cones: { make: 'cones' }, bio_seed_pods: { make: 'pods' },
-    bio_catappa: { make: 'catappa' }, bio_leaf_litter: { make: 'litter' }, tt_hide: { make: 'hide' }
+    bio_rock_pile: { make: 'boulders' }, bio_cobble: { make: 'cobbles' }, bio_catappa: { make: 'catappa' }, bio_leaf_litter: { make: 'litter' }, tt_hide: { make: 'hide' }
   };
   // real leaves photographed flat (three to a sheet, base left / tip right) and assembled into whole plants;
   // floating plants seen from above; moss and carpet as real surface textures
@@ -145,6 +143,13 @@
         grp.add(taperTube(pts, 0.03 + rnd() * 0.02, 0.008, low ? 4 : 6, mat)); } },
     gravelPile(grp, rnd, low) { const g = MAKERS._lump(1, 0.12, 3), t = speckTex('grav', '#8f8a82', ['#6f6a63', '#a9a49b', '#5a554f'], 400); MAKERS._scatter(grp, rnd, low ? 24 : 46, g, [MAKERS._mat(t, 0xc9c2b8), MAKERS._mat(t, 0x9d968c), MAKERS._mat(t, 0xb39b80)], 0.07, 0.75);
       grp.children.forEach(m => { const d = Math.hypot(m.position.x, m.position.z * 1.6); m.position.y += Math.max(0, 0.22 * (1 - d / 0.46)); }); },
+    // a heap of water-worn boulders, as the planner draws it: big rounded stones on the floor, smaller ones resting on and between them
+    _heap(grp, rnd, low, rows, tex, cols) { const g = MAKERS._lump(low ? 2 : 3, 0.07, 1.6), mats = cols.map(c => MAKERS._mat(tex, c));
+      rows.forEach(([n, y, r, span]) => { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(g, mats[Math.floor(rnd() * mats.length)]), rr = r * (0.8 + rnd() * 0.4);
+        m.scale.set(rr * (1 + rnd() * 0.25), rr * (0.72 + rnd() * 0.18), rr * (0.85 + rnd() * 0.25)); m.rotation.set(rnd() * 0.5, rnd() * 6.3, rnd() * 0.5);
+        m.position.set(n === 1 ? (rnd() - 0.5) * 0.12 : ((i + 0.5) / n - 0.5) * span + (rnd() - 0.5) * 0.05, y + rr * 0.7, (rnd() - 0.5) * (y ? 0.12 : 0.3)); grp.add(m); } }); },
+    boulders(grp, rnd, low) { MAKERS._heap(grp, rnd, low, [[4, 0, 0.17, 0.8], [3, 0.2, 0.14, 0.5], [1, 0.4, 0.13, 0], [5, 0, 0.07, 1]], speckTex('bould', '#a39e95', ['#8a857d', '#b9b4aa', '#77726b'], 500), [0xe2ddd3, 0xb9b2a6, 0xc9b8a2, 0x9f9a93]); },
+    cobbles(grp, rnd, low) { MAKERS._heap(grp, rnd, low, [[4, 0, 0.15, 0.78], [2, 0.18, 0.12, 0.36], [4, 0, 0.06, 1]], speckTex('bould', '#a39e95', ['#8a857d', '#b9b4aa', '#77726b'], 500), [0xd6d0c6, 0xa9a39a, 0xbda98f]); },
     pebbles(grp, rnd, low) { const g = MAKERS._lump(1, 0.08, 2.5), t = speckTex('peb', '#8d8880', ['#77726b', '#a39e96'], 300); MAKERS._scatter(grp, rnd, low ? 9 : 14, g, [MAKERS._mat(t, 0xd2ccc2), MAKERS._mat(t, 0x8f8b86), MAKERS._mat(t, 0xb59f88)], 0.11, 0.55); },
     cones(grp, rnd, low) { const g = MAKERS._lump(1, 0.22, 7), t = speckTex('cone', '#3d2a1e', ['#2a1c13', '#5a4030'], 400); MAKERS._scatter(grp, rnd, 6, g, [MAKERS._mat(t, 0xffffff)], 0.1, 1.25); },
     pods(grp, rnd, low) { const g = MAKERS._lump(1, 0.1, 4), t = speckTex('pod', '#6a4a30', ['#523623', '#86603f'], 300); MAKERS._scatter(grp, rnd, 4, g, [MAKERS._mat(t, 0xffffff)], 0.16, 0.6); grp.children.forEach(m => { m.scale.x *= 1.9; }); },
