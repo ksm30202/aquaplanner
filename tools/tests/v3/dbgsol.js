@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: 900, height: 560 } }); await attach(ctx);
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }));
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text().slice(0, 200)); });
+  p.on('requestfailed', r => errs.push('FAIL ' + r.url().slice(-60)));
+  await p.goto('http://sj.test/'); await p.waitForTimeout(1500);
+  await p.evaluate(() => window.__SJ.applySetupPreset('intermediate', true)); await p.waitForTimeout(600);
+  await p.click('#btnView3D'); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(3000);
+  const d = await p.evaluate(() => window.__SJ._view3d.dbg().filter(c => c.solid || /^hs/.test(c.uid)).map(c => [c.uid, c.id, c.min.map(v => Math.round(v)), c.max.map(v => Math.round(v))]));
+  console.log(JSON.stringify(d)); console.log(JSON.stringify(await p.evaluate(() => window.__SJ.state.hardscapeItems.map(h => [h.uid, h.id, h.size, h.nx])))); console.log('errs', errs.slice(0, 6)); await b.close(); })();
