@@ -291,14 +291,16 @@
     const lightTier = SJ.lightLevelFor ? SJ.lightLevelFor(lightObj, state.lightBrightness) : (lightObj.id === 'off' ? 0 : 1.5);
     const lightMult = lit ? Math.max(0.4, Math.min(1.65, 0.35 + (effWpl / 0.55) * 0.85)) : 0.15;
     const volScale = Math.min(2.5, Math.max(0.1, 55 / netL));
-    const plantUptake = plantCount * 0.15 * sub.plantBoost * fertMult * co2Mult * lightMult * volScale * step;
+    // a well planted tank takes up a few ppm of nitrate a day, and less and less as it runs out
+    const plantUptake = plantCount * 0.012 * (state.nitrate / (state.nitrate + 4)) * sub.plantBoost * fertMult * co2Mult * lightMult * volScale * step;
 
-    state.nitrate = Math.max(0, Math.min(120, state.nitrate + nitriteConverted * 1.15 - plantUptake));
+    // 1 ppm of ammonia ends up as about 3.6 ppm of nitrate (the nitrite above is counted at 0.9)
+    state.nitrate = Math.max(0, Math.min(120, state.nitrate + nitriteConverted * 4 - plantUptake));
 
     // algae: light × nutrients (nitrate, fertiliser, fish waste, leftover food), held back by healthy plants,
     // grazed by the clean-up crew in proportion to how much algae there is and how crowded the tank is
     const lightAlgae = lit ? Math.max(0.35, Math.min(1.85, 0.3 + (effWpl / 0.50) * 0.95)) : 0.04;
-    const nutrient = 0.35 + state.nitrate / 15 + (state.liquidFert ? 0.5 : 0) + (bioLoadVal / netL) * 3 + leftoverCount * 0.15;
+    const nutrient = 0.2 + 1.2 * state.nitrate / (state.nitrate + 30) + (state.liquidFert ? 0.5 : 0) + (bioLoadVal / netL) * 3 + leftoverCount * 0.15;
     const unbalanced = lit && state.co2Mode === 'none' && lightTier >= 2.5 ? 1.25 : 1;   // strong light without CO₂
     const plantComp = lit ? Math.min(0.55, plantCount * 0.025 * co2Mult * sub.plantBoost * volScale) : 0;
     const algaeGrowth = lightAlgae * nutrient * 0.9 * (1 - plantComp) * unbalanced * step;
