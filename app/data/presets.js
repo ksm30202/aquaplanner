@@ -16,7 +16,7 @@
       tips: { ko: ['메다카·화이트 클라우드도 놀라면 뛰어오르니 뚜껑을 덮어 주세요', '화이트 클라우드는 5마리 이상 모이면 발색이 살아나요', '주 1회 1/4 환수, 먹이는 2분 안에 먹을 만큼'], en: ['Medaka and white clouds can jump when startled — use a lid', 'White clouds colour up in groups of 5+', 'Change 1/4 of the water weekly; feed what is eaten in 2 min'], ja: ['メダカやアカヒレも驚くと飛び出すのでフタを', 'アカヒレは5匹以上の群れで発色が良くなる', '週1回1/4換水、餌は2分で食べきる量'] },
       cfg: { tankPresetId: 'tank45', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['st_river', 'M', 0.62], ['st_river', 'S', 0.74], ['dc_moss_ball', 'M', 0.34], ['dc_moss_ball', 'S', 0.44]],
-      plants: [['pl_hornwort', 'M', 0.06], ['pl_javafern', 'M', 0.6], ['pl_anubias', 'M', 0.75], ['pl_vallisneria', 'M', 0.86, 0.95], ['pl_frogbit', 'S', 0.3]],
+      plants: [['pl_hornwort', 'M', 0.06], ['pl_javafern', 'M', 0.6], ['pl_anubias', 'M', 0.75], ['pl_vallisneria', 'M', 0.86, 0.95], ['pl_frogbit', 'S', 0.3], ['pl_egeria', 'M', 0.4, 0.5, 0.14], ['pl_crypto', 'M', 0.22, null, 0.5], ['pl_dwarf_sag', 'S', 0.14, 0.28, 0.84], ['pl_crypto_parva', 'S', 0.5, 0.62, 0.88]],
       fish: { wn_jp_medaka_youkihi: 6, tr_white_cloud: 8 }
     },
     {
@@ -95,7 +95,7 @@
       tips: { ko: ['다른 품종과 섞으면 형질이 풀려요(한 품종만)', '새로 들인 개체는 1~2주 격리 후 합류', '수온 변화가 없도록 히터는 고정, 환수 물은 같은 온도로'], en: ['Mixing strains breaks the line — keep one strain', 'Quarantine newcomers for 1–2 weeks', 'Hold the temperature steady; match water-change water'], ja: ['他の品種と混ぜると形質が崩れる（1品種だけ）', '新入りは1〜2週間隔離してから', '水温を一定に、換水の水も同じ温度で'] },
       cfg: { tankPresetId: 'tank45', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 35, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['st_river', 'S', 0.68], ['dc_moss_ball', 'M', 0.5], ['dc_moss_ball', 'S', 0.59], ['dc_moss_ball', 'S', 0.35]],
-      plants: [['pl_moss', 'S', 0.27, 0.33], ['pl_hornwort', 'M', 0.06], ['pl_hornwort', 'M', 0.92], ['pl_salvinia', 'S', 0.44]],
+      plants: [['pl_moss', 'S', 0.27, 0.33], ['pl_hornwort', 'M', 0.06], ['pl_hornwort', 'M', 0.92], ['pl_salvinia', 'S', 0.44], ['pl_egeria', 'M', 0.44, 0.54, 0.14], ['pl_crypto_green', 'M', 0.8, null, 0.5], ['pl_dwarf_sag', 'S', 0.1, 0.24, 0.84], ['pl_marsilea', 'S', 0.72, 0.86, 0.86]],
       fish: { tr_guppy_albino_red: 6, tr_otocinclus: 3 }
     },
     // ---- 4 고수: big tanks, demanding water, breeding, special set-ups
@@ -118,7 +118,7 @@
       tips: { ko: ['RO수를 섞어 경도를 낮추면 산란이 잘 돼요', '알몬드 잎·낙엽을 넣으면 물이 갈색으로 물들어요(pH도 조금 내려가요)', '치어에게는 브라인슈림프 유생을'], en: ['Mixing in RO water lowers hardness and helps spawning', 'Catappa leaves and leaf litter stain the water brown (and lower pH a little)', 'Feed fry newly hatched brine shrimp'], ja: ['RO水を混ぜて硬度を下げると産卵しやすい', 'マジックリーフや落ち葉を入れると水が茶色に染まります（pHも少し下がります）', '稚魚にはブラインシュリンプ幼生を'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'adsorp_soil', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'S', 0.52], ['dw_mangrove', 'M', 0.72], ['bio_coconut', 'S', 0.88], ['bio_catappa', 'S', 0.32], ['bio_pebbles', 'S', 0.24]],
-      plants: [['pl_javafern', 'M', 0.14], ['pl_crypto_parva', 'S', 0.28, 0.44], ['pl_bolbitis', 'M', 0.88], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.5]],
+      plants: [['pl_javafern', 'M', 0.14], ['pl_crypto_parva', 'S', 0.28, 0.44], ['pl_bolbitis', 'M', 0.88], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.5], ['pl_crypto_balansae', 'M', 0.5, 0.58, 0.12], ['pl_crypto', 'M', 0.6, null, 0.5], ['pl_crypto_green', 'M', 0.08, null, 0.35], ['pl_dwarf_sag', 'S', 0.62, 0.78, 0.86]],
       fish: { tr_apisto_agassizii: 3, tr_cardinal: 6 }
     },
     {
@@ -129,7 +129,7 @@
       tips: { ko: ['알몬드 잎·낙엽·유목이 물을 갈색으로 물들여요(블랙워터)', '물살은 거의 없게, 뚜껑으로 수면 위 공기를 따뜻하게', '입에 알을 품는 동안 수컷은 먹지 않으니 방해하지 않아요'], en: ['Leaves and wood stain the water brown (blackwater)', 'Almost no current; a lid keeps the air above warm', 'A brooding male won\'t eat — leave him in peace'], ja: ['マジックリーフや落ち葉、流木が水を茶色に染めます（ブラックウォーター）', '水流はほぼなし、フタで水面上の空気を暖かく', '口内保育中のオスは餌を食べないので邪魔しない'] },
       cfg: { tankPresetId: 'tank45', substrateId: 'adsorp_soil', substrateDepthCm: 3, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 40, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_branch', 'M', 0.382], ['dw_root', 'S', 0.66], ['bio_catappa', 'M', 0.2], ['bio_leaf_litter', 'S', 0.52], ['bio_alder_cones', 'S', 0.84]],
-      plants: [['pl_javafern', 'M', 0.22], ['pl_crypto_parva', 'S', 0.46, 0.58], ['pl_bolbitis', 'M', 0.82], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.6]],
+      plants: [['pl_javafern', 'M', 0.22], ['pl_crypto_parva', 'S', 0.46, 0.58], ['pl_bolbitis', 'M', 0.82], ['pl_frogbit', 'S', 0.3], ['pl_salvinia', 'S', 0.6], ['pl_crypto_balansae', 'M', 0.5, 0.58, 0.12], ['pl_crypto', 'M', 0.12, null, 0.5], ['pl_crypto_green', 'S', 0.72, null, 0.7]],
       fish: { tr_betta_albimarginata: 2 }
     },
     {
@@ -197,7 +197,7 @@
       tips: { ko: ['타나고는 민물조개에 알을 낳아요 — 번식을 보려면 살아 있는 조개가 필요해요', '메다카는 수면의 먹이를 잘 먹으니 뜨는 먹이를 줘요', '여름에 28°C를 넘지 않도록 직사광선을 피해요'], en: ['Tanago lay their eggs in freshwater mussels — you need live mussels to see them breed', 'Medaka feed at the surface, so give floating food', 'Keep it out of direct sun so it stays under 28°C in summer'], ja: ['タナゴは二枚貝に産卵します。繁殖させるには生きた貝が必要です', 'メダカは水面の餌をよく食べるので浮く餌を', '夏に28°Cを超えないよう直射日光を避けます'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_large'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_log', 'S', 0.3], ['st_river', 'S', 0.66], ['st_river', 'S', 0.74], ['bio_reed', 'M', 0.92], ['bio_leaf_litter', 'S', 0.5]],
-      plants: [['pl_hornwort', 'M', 0.04, 0.12], ['pl_vallisneria_spiralis', 'M', 0.8, 0.88], ['pl_sagittaria', 'S', 0.4, 0.5], ['pl_salvinia', 'S', 0.3]],
+      plants: [['pl_hornwort', 'M', 0.04, 0.12], ['pl_vallisneria_spiralis', 'M', 0.8, 0.88], ['pl_sagittaria', 'S', 0.4, 0.5], ['pl_salvinia', 'S', 0.3], ['pl_egeria', 'M', 0.5, 0.6, 0.12], ['pl_sagittaria', 'S', 0.1, 0.22, 0.84], ['pl_sagittaria', 'S', 0.6, 0.72, 0.88]],
       fish: { wn_jp_medaka_youkihi: 10, wn_jp_tanago: 6 }
     },
     {
@@ -219,7 +219,7 @@
       tips: { ko: ['샤이너와 데이스는 잘 뛰어올라요 — 틈 없는 뚜껑이 필요해요', '다터는 바닥에서 냉동 장구벌레를 먹어요 — 가라앉는 먹이를 같이 줘요', '여름에도 22°C 아래로 지켜요'], en: ['Shiners and dace jump — a tight lid is needed', 'Darters feed on the bottom on frozen bloodworms — add sinking food', 'Keep it under 22°C even in summer'], ja: ['シャイナーとデイスはよく跳ねます。すき間のないフタを', 'ダーターは底で冷凍アカムシを食べます。沈む餌も一緒に', '夏も22°C以下を保ちます'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
       hard: [['st_river', 'L', 0.66], ['st_river', 'M', 0.8], ['st_river', 'M', 0.5], ['dw_log', 'M', 0.2], ['st_river', 'S', 0.36], ['bio_cobble', 'M', 0.9], ['bio_gravel_pile', 'M', 0.42], ['bio_pebbles', 'M', 0.28]],
-      plants: [['pl_vallisneria', 'M', 0.03, 0.1], ['pl_heteranthera', 'M', 0.92, 0.98], ['pl_sagittaria', 'S', 0.58, 0.64]],
+      plants: [['pl_vallisneria', 'M', 0.03, 0.1], ['pl_heteranthera', 'M', 0.92, 0.98], ['pl_sagittaria', 'S', 0.58, 0.64], ['pl_vallisneria', 'M', 0.4, 0.5, 0.12], ['pl_hornwort', 'M', 0.72, null, 0.2], ['pl_sagittaria', 'S', 0.1, 0.2, 0.82], ['pl_sagittaria', 'S', 0.7, 0.8, 0.86]],
       fish: { wn_us_rainbow_shiner: 6, wn_us_redbelly_dace: 6, wn_us_rainbow_darter: 2 }
     },
     {
@@ -230,7 +230,7 @@
       tips: { ko: ['모두 찬물을 좋아해요 — 냉각기로 여름에도 22°C 아래로', '고비오가 모래를 뒤지니 바닥은 고운 모래로', '스톤 로치는 밤에 나와요 — 소등 전에 가라앉는 먹이를 조금 줘요'], en: ['All like cool water — a chiller keeps it under 22°C in summer', 'Gudgeon sift the floor, so use fine sand', 'Stone loaches come out at night — drop a little sinking food before lights out'], ja: ['どれも冷たい水を好みます。クーラーで夏も22°C以下に', 'ゴビオが砂を探るので底は細かい砂に', 'ストーンローチは夜に出てきます。消灯前に沈む餌を少し'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 75, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
       hard: [['dw_log', 'M', 0.7], ['st_river', 'M', 0.3], ['st_river', 'S', 0.4], ['st_river', 'S', 0.86], ['bio_pebbles', 'M', 0.55], ['bio_leaf_litter', 'S', 0.16]],
-      plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.12], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_potamogeton', 'M', 0.6], ['pl_hornwort', 'M', 0.2]],
+      plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.12], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_potamogeton', 'M', 0.6], ['pl_hornwort', 'M', 0.2], ['pl_hornwort', 'M', 0.42, 0.5, 0.12], ['pl_potamogeton', 'S', 0.14, null, 0.8], ['pl_myriophyllum', 'S', 0.66, null, 0.84]],
       fish: { wn_eu_minnow: 6, wn_eu_bitterling: 6, wn_eu_gudgeon: 6, wn_eu_stone_loach: 2 }
     },
     {
@@ -241,7 +241,7 @@
       tips: { ko: ['레인보우피시는 넓게 헤엄치니 가운데를 비워 두세요', '수컷끼리 지느러미를 펼쳐 과시하는 건 정상이에요', '20°C 아래로 내려가지 않게 겨울에는 히터를 켜요'], en: ['Rainbowfish need swimming room — keep the middle open', 'Males flaring at each other is normal display', 'Run the heater in winter so it stays above 20°C'], ja: ['レインボーフィッシュは広く泳ぐので中央を空けます', 'オス同士がヒレを広げて誇示するのは正常です', '冬は20°Cを下回らないようヒーターを'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 85, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: true },
       hard: [['dw_root', 'M', 0.76], ['st_river', 'M', 0.2], ['st_river', 'S', 0.3], ['st_seiryu', 'S', 0.62]],
-      plants: [['pl_vallisneria', 'M', 0.03, 0.14], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_crypto_green', 'M', 0.4, 0.5], ['pl_hornwort', 'M', 0.64]],
+      plants: [['pl_vallisneria', 'M', 0.03, 0.14], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_crypto_green', 'M', 0.4, 0.5], ['pl_hornwort', 'M', 0.64], ['pl_vallisneria', 'M', 0.5, 0.58, 0.12], ['pl_dwarf_sag', 'S', 0.08, 0.2, 0.84], ['pl_dwarf_sag', 'S', 0.5, 0.62, 0.88]],
       fish: { wn_au_murray_rainbow: 6, wn_au_blue_eye: 8 }
     },
     // ---- biotope: one natural habitat each
@@ -264,7 +264,7 @@
       tips: { ko: ['물살은 거의 없게 — 스펀지 여과기가 알맞아요', '쿨리 로치는 틈으로 빠져나가니 뚜껑을 꼭', '작은 물고기라 먹이는 잘게 부숴서'], en: ['Hardly any current — a sponge filter suits it', 'Kuhli loaches escape through gaps: keep a tight lid', 'Crush the food small for these tiny fish'], ja: ['水流はほぼ無しに — スポンジフィルター向き', 'クーリーローチはすき間から逃げるので蓋を', '小さな魚なので餌は細かく砕いて'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 2, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 30, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_branch', 'M', 0.66], ['bio_bamboo', 'S', 0.92], ['bio_leaf_litter', 'M', 0.3], ['bio_leaf_litter', 'S', 0.56], ['bio_twigs', 'S', 0.44], ['bio_alder_cones', 'S', 0.16], ['bio_catappa', 'S', 0.78]],
-      plants: [['pl_crypto', 'M', 0.12], ['pl_crypto_green', 'S', 0.24], ['pl_javafern', 'M', 0.7], ['pl_salvinia', 'S', 0.4]],
+      plants: [['pl_crypto', 'M', 0.12], ['pl_crypto_green', 'S', 0.24], ['pl_javafern', 'M', 0.7], ['pl_salvinia', 'S', 0.4], ['pl_crypto_balansae', 'M', 0.04, 0.12, 0.14], ['pl_crypto', 'S', 0.5, null, 0.75], ['pl_crypto_parva', 'S', 0.82, 0.9, 0.85]],
       fish: { tr_chili_rasbora: 10, tr_sparkling_gourami: 4, tr_kuhli: 6 }
     },
     {

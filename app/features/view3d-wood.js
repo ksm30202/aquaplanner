@@ -9,21 +9,23 @@
   const MODELS3D = {
     st_seiryu: { m: 'img/models/ph_rock_07.glb', sat: 0.12, tint: [0.66, 0.7, 0.74] },
     st_mountain: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.12, tint: [0.74, 0.74, 0.76] },
-    st_river: { m: 'img/models/ph_rock_07.glb', sat: 0.3, tint: [0.86, 0.84, 0.8] },
+    st_river: { m: 'img/models/ph_rock_07.glb', sat: 0.25, tint: [1.7, 1.66, 1.58] },
     st_slate: { m: 'img/models/ph_rock_09.glb', sat: 0.25, tint: [0.56, 0.57, 0.6] },
     st_ohko: { m: 'img/models/ph_stone_01.glb', sat: 0.9, tint: [1.02, 0.9, 0.8] },
     st_lava: { m: 'img/models/ph_stone_01.glb', sat: 0.45, tint: [0.5, 0.33, 0.3] },
     st_white: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.08, tint: [1.18, 1.18, 1.16] },
-    dw_root: { m: 'img/models/ph_single_root.glb', sat: 0.85, tint: [0.78, 0.62, 0.5], wood: true },
-    dw_log: { m: 'img/models/ph_dead_tree_trunk_02.glb', sat: 0.8, tint: [0.92, 0.8, 0.68], wood: true },
-    dw_branch: { m: 'img/models/ph_dead_tree_trunk.glb', sat: 0.75, tint: [0.95, 0.82, 0.7], wood: true },
     bio_twigs: { m: 'img/models/ph_dry_branches_medium_01.glb', sat: 0.6, tint: [0.75, 0.62, 0.5], wood: true }
   };
   // driftwood kinds with no fitting free scan are grown here instead: tapered, wandering branches (all our own code)
   const PROC_WOOD = {
     dw_redmoor: { sat: 1, tint: [0.78, 0.46, 0.36], stems: 4, depth: 3, r0: 0.035, spread: 0.75, wig: 0.16, kids: [2, 3], up: 0.85 },
     dw_manzanita: { sat: 1, tint: [0.72, 0.42, 0.3], stems: 3, depth: 3, r0: 0.045, spread: 0.8, wig: 0.12, kids: [1, 3], up: 0.8, smooth: true },
-    dw_mangrove: { sat: 1, tint: [0.6, 0.48, 0.38], mangrove: true, r0: 0.05, wig: 0.1 },
+    // shaped after the planner's drawings: a root is a fan of arching stilt roots from one crown, mangrove wood a forked
+    // stump on a few roots, a log a hollow trunk lying on its side
+    dw_root: { sat: 1, tint: [0.92, 0.5, 0.26], mangrove: true, noTrunk: true, r0: 0.055, wig: 0.1 },
+    dw_mangrove: { sat: 1, tint: [0.88, 0.48, 0.25], mangrove: true, stump: true, r0: 0.07, wig: 0.12, kids: [1, 2] },
+    dw_log: { make: 'hollowLog' },
+    dw_branch: { sat: 1, tint: [0.9, 0.5, 0.26], stems: 2, depth: 3, r0: 0.05, spread: 0.5, wig: 0.14, kids: [2, 3], up: 1 },
     dw_arch: { sat: 1, tint: [0.62, 0.5, 0.4], arch: true, r0: 0.075, wig: 0.08 },
     dw_bonsai: { sat: 1, tint: [0.6, 0.5, 0.42], bonsai: true, r0: 0.075, wig: 0.1 },
     dw_cholla: { sat: 1, tint: [0.92, 0.8, 0.62], cholla: true, wood: true },
@@ -124,6 +126,12 @@
     plecoCave(grp, rnd, low) { const mat = MAKERS._mat(speckTex('slate', '#4a4744', ['#3a3836', '#5c5955', '#2e2c2b'], 600), 0xffffff, { side: THREE.DoubleSide }), geo = new THREE.CylinderGeometry(0.2, 0.17, 0.9, low ? 10 : 16, 1, true); geo.rotateZ(Math.PI / 2);
       const m = new THREE.Mesh(geo, mat); m.scale.set(1, 0.8, 1.1); m.position.y = 0.16; grp.add(m);
       const cap = new THREE.Mesh(new THREE.CircleGeometry(0.17, low ? 10 : 16), mat); cap.rotation.y = Math.PI / 2; cap.scale.set(1.1, 0.8, 1); cap.position.set(0.45, 0.16, 0); grp.add(cap); },
+    hollowLog(grp, rnd, low) { const seg = low ? 12 : 18, mat = MAKERS._mat(barkOf(false), 0xb07a4a, { side: THREE.DoubleSide }), dark = MAKERS._mat(barkOf(false), 0x4a3324, { side: THREE.DoubleSide });
+      const out = new THREE.CylinderGeometry(0.3, 0.33, 1, seg, 3, true); { const pa = out.attributes.position; for (let i = 0; i < pa.count; i++) { const y = pa.getY(i), a = Math.atan2(pa.getZ(i), pa.getX(i)), k = 1 + 0.06 * Math.sin(a * 3 + y * 4) + 0.03 * Math.sin(a * 7); pa.setX(i, pa.getX(i) * k); pa.setZ(i, pa.getZ(i) * k * 0.9); } out.computeVertexNormals(); } out.rotateZ(Math.PI / 2);
+      const m = new THREE.Mesh(out, mat); m.position.y = 0.3; grp.add(m);
+      const inn = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.98, seg, 1, true).rotateZ(Math.PI / 2), dark); inn.position.y = 0.3; grp.add(inn);
+      for (const sx of [-1, 1]) { const ring = new THREE.Mesh(new THREE.RingGeometry(0.24, sx < 0 ? 0.3 : 0.33, seg), MAKERS._mat(barkOf(true), 0xd9b48a, { side: THREE.DoubleSide })); ring.rotation.y = Math.PI / 2; ring.scale.set(0.9, 1, 1); ring.position.set(sx * 0.5, 0.3, 0); grp.add(ring); }
+      const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.16, 8), mat); stub.position.set(0.12, 0.62, 0.05); stub.rotation.z = -0.3; grp.add(stub); },
     hide(grp, rnd, low) { const mat = MAKERS._mat(barkOf(false), 0x8a6a4c, { side: THREE.DoubleSide }), geo = new THREE.CylinderGeometry(0.34, 0.34, 0.95, low ? 10 : 16, 1, true, 0, Math.PI); geo.rotateZ(Math.PI / 2); geo.rotateX(-Math.PI / 2);
       const m = new THREE.Mesh(geo, mat); grp.add(m); },
     coconut(grp, rnd, low) { const mat = MAKERS._mat(barkOf(false), 0x6b4a32, { side: THREE.DoubleSide }), geo = new THREE.SphereGeometry(0.5, low ? 12 : 18, low ? 6 : 9, 0, Math.PI * 2, 0, Math.PI * 0.5);
@@ -223,15 +231,17 @@
       for (let i = 0; i < 3; i++) { const t = 0.25 + rnd() * 0.5; grow(c.getPointAt(t), V(rnd() - 0.5, 0.8, rnd() - 0.5), 0.25 + rnd() * 0.15, P.r0 * 0.4, 0); }
     } else if (P.mangrove) {
       // a short trunk on a ring of arching stilt roots
-      const hub = V(0, 0.55, 0);
-      grp.add(taperTube(wander(hub, V(0.15, 1, 0), 0.4, 4, P.wig), P.r0 * 1.3, P.r0 * 0.5, radial, mat));
-      const n = 5 + Math.floor(rnd() * 3);
+      const hub = V(0, P.stump ? 0.3 : P.noTrunk ? 0.82 : 0.55, 0);
+      if (!P.noTrunk) grp.add(taperTube(wander(hub.clone().add(V(0, -0.05, 0)), V(0.15, 1, 0), P.stump ? 0.5 : 0.4, 4, P.wig), P.r0 * (P.stump ? 1.6 : 1.3), P.r0 * (P.stump ? 0.9 : 0.5), radial, mat));
+      const n = P.stump ? 4 : P.noTrunk ? 7 + Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 3);
       for (let i = 0; i < n; i++) {
-        const a = i / n * Math.PI * 2 + rnd() * 0.5, reach = 0.35 + rnd() * 0.25, pts = [];
+        const a = i / n * Math.PI * 2 + rnd() * 0.5, reach = (P.noTrunk ? 0.42 : 0.35) + rnd() * 0.25, pts = [];
         for (let j = 0; j <= 6; j++) { const t = j / 6; pts.push(V(Math.cos(a) * reach * t * 1.3, hub.y * (1 - t * t) + Math.sin(t * Math.PI) * 0.12, Math.sin(a) * reach * t * 0.7)); }
         grp.add(taperTube(pts, P.r0 * 0.75, P.r0 * 0.4, radial, mat));
       }
-      for (let i = 0; i < 3; i++) grow(V(0, 0.75 + rnd() * 0.15, 0), V(rnd() - 0.5, 0.7, rnd() - 0.5), 0.3, P.r0 * 0.45, 1);
+      if (P.stump) for (let i = 0; i < 3; i++) grow(V(0.05, 0.62 + rnd() * 0.12, 0), V((i - 1) * 0.7 + (rnd() - 0.5) * 0.3, 0.8, (rnd() - 0.5) * 0.6), 0.42 + rnd() * 0.15, P.r0 * 0.7, 1);
+      else if (P.noTrunk) { const k = new THREE.Mesh(new THREE.IcosahedronGeometry(P.r0 * 1.7, 1), mat); k.position.copy(hub); k.scale.set(1.2, 0.8, 1); grp.add(k); }   // the knotted crown the roots spring from
+      else for (let i = 0; i < 3; i++) grow(V(0, 0.75 + rnd() * 0.15, 0), V(rnd() - 0.5, 0.7, rnd() - 0.5), 0.3, P.r0 * 0.45, 1);
     } else {
       // a bundle of limbs rising from one base, branching as they go
       for (let i = 0; i < P.stems; i++) {
