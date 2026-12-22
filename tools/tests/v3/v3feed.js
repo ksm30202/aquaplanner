@@ -1,0 +1,12 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: 700, height: 500 } }); await attach(ctx);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://sj.test/'); await p.waitForTimeout(1500);
+  await p.evaluate(() => window.__SJ.applySetupPreset('starter', true)); await p.waitForTimeout(400);
+  await p.click('#btnView3D'); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(5000);
+  const avgY = async () => p.evaluate(() => { const d = window.__SJ._view3d.fishDbg().filter(f => f.own); return d.reduce((a, f) => a + f.y, 0) / d.length; });
+  const y0 = await avgY();
+  await p.evaluate(() => { const S = window.__SJ; for (let i = 0; i < 8; i++) S.state.pellets.push({ nx: 0.3 + i * 0.05, ny: 0.12, vy: 0, life: 60 }); });
+  await p.waitForTimeout(7000); const y1 = await avgY(), n = await p.evaluate(() => window.__SJ.state.pellets.length);
+  console.log('avg height before', y0.toFixed(1), 'while food is in', y1.toFixed(1), 'pellets left', n, 'errs', errs.slice(0, 3)); await b.close(); })();
