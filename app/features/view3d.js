@@ -494,7 +494,9 @@
       const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
       grp.userData.card = card; moveCards.push(card);
       if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, grp.position.z) + 0.04, grp.position.z);
-      cards.push({ grp, turn, sway, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z, fl: it.kind === 'plant' && it.zone === 'fl' ? { x: grp.position.x, y: grp.position.y, z: grp.position.z, cx } : null });
+      const flHome = it.kind === 'plant' && it.zone === 'fl' ? { x: grp.position.x, y: grp.position.y, z: grp.position.z, cx } : null;
+      card.flHome = flHome;
+      cards.push({ grp, turn, sway, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z, fl: flHome });
     }
 
     // plants tied onto wood or stone settle onto that piece's real surface (or the floor, with nothing under them)
@@ -649,7 +651,8 @@
       const g = c.grp, gx = inGlass(x - c.cx, c.ext.x0, c.ext.x1, W), gz = inGlass(z, c.ext.z0, c.ext.z1, D);
       const dy = floorAt(gx + c.cx, gz) - floorAt(g.position.x + c.cx, g.position.z), ddx = gx - g.position.x, ddz = gz - g.position.z;
       for (const f of c.riders || []) f.grp.position.set(inGlass(f.grp.position.x + ddx, f.ext.x0, f.ext.x1, W), f.grp.position.y + dy, inGlass(f.grp.position.z + ddz, f.ext.z0, f.ext.z1, D));   // moss and ferns tied on it come along
-      g.position.set(gx, g.position.y + dy, gz); g.userData.conform?.();
+      g.position.set(gx, c.flHome ? c.flHome.y : g.position.y + dy, gz); g.userData.conform?.();
+      if (c.flHome) { c.flHome.x = gx; c.flHome.z = gz; }   // a floating plant drifts around wherever it was put
       if (c.tp && !c.solid) { root.updateMatrixWorld(true); seatTied(c.tp, H, Math.max(4, D * 0.2)); }
       for (const f of c.riders || []) if (f.blob) f.blob.position.set(f.grp.position.x + f.cx, floorAt(f.grp.position.x + f.cx, f.grp.position.z) + 0.04, f.grp.position.z);
       if (c.blob) c.blob.position.set(gx + c.cx, floorAt(gx + c.cx, gz) + 0.04, gz);
@@ -700,11 +703,10 @@
       camera.lookAt(target);
       // cards turn a little toward the viewer so they never show as a thin edge
       for (const c of cards) { c.grp.rotation.y = view.aYaw * c.turn; if (c.sway) c.grp.rotation.z = c.rz + Math.sin(t * 0.9 + c.ph) * c.sway;
-        if (c.fl) {   // floating plants ride the swell: up and down with it, tipping along its slope, drifting a little and turning slowly
-          const f = c.fl, px = f.x + Math.sin(t * 0.21 + c.ph) * 0.45, pz = f.z + Math.cos(t * 0.17 + c.ph * 1.7) * 0.4, wx = px + f.cx;
+        if (c.fl) {   // floating plants ride the swell: up and down with it, tipping along its slope, drifting a little (within the margin kept at the glass)
+          const f = c.fl, px = f.x + Math.sin(t * 0.21 + c.ph) * 0.25, pz = f.z + Math.cos(t * 0.17 + c.ph * 1.7) * 0.25, wx = px + f.cx;
           c.grp.position.set(px, f.y + waveH(wx, pz, t), pz);
           c.grp.rotation.z = c.rz + (waveH(wx - 1.5, pz, t) - waveH(wx + 1.5, pz, t)) * -0.33; c.grp.rotation.x = (waveH(wx, pz + 1.5, t) - waveH(wx, pz - 1.5, t)) * 0.33;
-          c.grp.rotation.y += Math.sin(t * 0.13 + c.ph) * 0.22;
         } }
       for (const s of shafts) s.rotation.z = s.userData.rz + Math.sin(t * 0.25 + s.userData.ph) * 0.06;
       if (frames % 30 === 0) syncFish();
