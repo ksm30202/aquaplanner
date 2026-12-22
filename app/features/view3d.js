@@ -339,42 +339,16 @@
     // plants, stones, wood: the planner's own art on cut-out cards, standing at a depth by zone
     const cards = [];
     const itemOf = (uid) => (state.hardscapeItems || []).find(x => x.uid === uid) || (state.plantItems || []).find(x => x.uid === uid) || null;
-    const savedZ = (it) => { const o = itemOf(it.uid); return o && typeof o.nz === 'number' ? (clamp(o.nz, 0.03, 0.97) - 0.5) * D : null; };
-    const zoneZ = (it) => {
-      const h = hash(it.uid);
-      if (it.kind === 'plant') {
-        if (it.zone === 'bg') return -D * 0.36 + h * D * 0.14;
-        if (it.zone === 'fg') return D * 0.16 + h * D * 0.18;
-        if (it.zone === 'fl') return -D * 0.3 + h * D * 0.6;
-        return -D * 0.12 + h * D * 0.22;
-      }
-      if (it.top || it.float) return D * 0.05;
-      const big = clamp(it.itemH / T.h, 0, 1);
-      return -D * 0.12 + (h - 0.5) * D * 0.28 - big * D * 0.12;
-    };
     // ---- plants built from photos and leaf sheets (view3d-plants.js) ----
     const plantKit = SJ.View3dPlants.make({ THREE, AMB, SUN, D, H, Y, floorAt, groundShade: (sh) => groundShade(sh), keep, lowEnd, surfY, texOf, uTime });
     const { plantMats, realClump, leafPlant, topPlant, mossPlant } = plantKit;
 
     // photo wood is shaped differently from the drawing: plants tied onto wood settle onto the photo's real surface
     const solids = [], tiedPl = [], moveCards = [];
-    const inGlass = (p, lo, hi, size) => { const m = 0.6, a = -size / 2 + m - lo, b = size / 2 - m - hi; return a > b ? (a + b) / 2 : clamp(p, a, b); };
+    // where things stand (depth by zone, stands of plants, standing on the floor, sitting on wood and stone): view3d-place.js
+    const place = SJ.View3dPlace.make({ THREE, W, D, H, T, floorAt, lowEnd, cap, itemOf, solids, root: () => root });
+    const { inGlass, placeZ } = place;
     const alphaOf = (im) => { const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(im, 0, 0, n, n); return { n, d: g.getImageData(0, 0, n, n).data }; };
-    // where each piece stands front-to-back: the visitor's own choice (moved in 3D) wins; otherwise stones and wood
-    // take a depth by size, and plants gather around the nearest one: tall ones behind it, low ones in front
-    const hardSpots = [];
-    for (const it of cap.items) if (it.kind !== 'plant' && !it.top && !it.float) hardSpots.push({ px: it.px, half: it.itemW * 0.5, z: savedZ(it) ?? zoneZ(it) });
-    const placeZ = (it) => {
-      const sz = savedZ(it); if (sz !== null) return sz;
-      if (it.top) return -D * 0.32;
-      if (it.kind !== 'plant') return zoneZ(it);
-      const h = hash(it.uid + 'z');
-      if (it.zone === 'fl') return zoneZ(it);
-      let host = null, best = 1e9;
-      for (const hs of hardSpots) { const d = Math.abs(it.px - hs.px); if (d < hs.half + it.itemW * 0.35 && d < best) { best = d; host = hs; } }
-      if (host) return it.zone === 'fg' ? Math.min(D * 0.42, host.z + D * (0.1 + 0.08 * h)) : Math.max(-D * 0.42, host.z - D * (0.07 + 0.08 * h));
-      return clamp(zoneZ(it) + Math.sin(it.px * 0.045 + h * 6) * D * 0.06, -D * 0.42, D * 0.42);   // a gentle wave, not a straight row
-    };
     // floor height for the shader (darkening where things meet the ground): one row along the width, the back rise added in the shader
     const riseMax = Math.min(5, H * 0.09);
     const floorHTex = (() => { const n = 256, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const v = Math.round(clamp(floorAt((i / (n - 1) - 0.5) * W, D / 2) / H, 0, 1) * 255); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
@@ -392,7 +366,6 @@
       const r = g.createRadialGradient(32, 32, 3, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.85)'); r.addColorStop(0.55, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return keep(texOf(c)); })();
     const contactGeo = keep(new THREE.PlaneGeometry(1, 1)); contactGeo.rotateX(-Math.PI / 2);
     const addContact = (w, d, op) => { const m = new THREE.Mesh(contactGeo, keep(new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: op, polygonOffset: true, polygonOffsetFactor: -3 }))); m.scale.set(w, 1, d); m.userData.op = op; root.add(m); return m; };
-    const nPlants = cap.items.filter(q => q.kind === 'plant' && !q.float && q.zone !== 'fl').length;
     for (const it of cap.items) {
       const res = clamp(420 / Math.max(it.itemW, it.itemH, 1), 1, 5);
       const p = paintCard(it.draw, -it.itemW * 1.05, -it.itemH * 1.45, it.itemW * 2.1, it.itemH * 1.75, res);
@@ -490,23 +463,7 @@
           [-1, 1].forEach(sg => { const piv = new THREE.Group(); piv.position.x = cx; piv.rotation.y = sg * (0.95 + 0.25 * hash(it.uid + sg)); const m = new THREE.Mesh(geo, dim); m.position.set(0, cy, 0); m.castShadow = true; m.scale.set(-0.82, 0.94, 1); piv.add(m); grp.add(piv); });
         }
       }
-      // a planted spot is a small stand, not one stem: the drawing shows a single row, so in depth each rooted plant
-      // gets one or two smaller companions beside and in front of or behind it (they move with it as one piece)
-      const subs = [];
-      if (!solid && !it.tied && !it.top && !it.float && it.zone !== 'fl') {
-        const built = !!(l3Im || rpIms.length), nC = lowEnd ? (built ? 0 : 1) : nPlants > 10 ? 1 : 2, ref = built ? bottom : 0, kids = grp.children.slice();
-        for (let i = 0; i < nC; i++) {
-          const h1 = hash(it.uid + 'c' + i), h2 = hash(it.uid + 'd' + i), sd = (i ? -1 : 1) * (hash(it.uid + 's') < 0.5 ? -1 : 1);
-          const dx = sd * Math.max(1.5, wCm * (0.32 + 0.26 * h1)), dz = it.zone === 'bg' ? D * (0.07 + 0.08 * h2) * (i ? 0.4 : 1) : (i ? -1 : 1) * sd * D * (0.09 + 0.08 * h2);
-          const sub = new THREE.Group(), hold = new THREE.Group(); hold.position.set(-cx, -ref, 0);
-          for (const k of kids) hold.add(k.clone());
-          sub.add(hold); sub.position.set(cx + dx, ref, dz); sub.scale.setScalar(0.7 + 0.22 * h1); sub.rotation.y = (h2 - 0.5) * 2.4;
-          grp.add(sub); subs.push({ sub, dx, dz, ref });
-        }
-        if (subs.length) { const own = grp.userData.conform;   // each companion stands on the floor where it is
-          grp.userData.conform = () => { own?.(); const gx = grp.position.x + cx, gz = grp.position.z, f0 = floorAt(gx, gz);
-            for (const q of subs) q.sub.position.y = q.ref + floorAt(clamp(gx + q.dx, -W / 2, W / 2), clamp(gz + q.dz, -D / 2, D / 2)) - f0; }; }
-      }
+      const subs = place.addStand(grp, it, { built: !!(l3Im || rpIms.length), cx, bottom, wCm });
       const z = placeZ(it);
       grp.position.set(X(it.px), Y(it.baseY), z);
       if (!it.top && !it.float && solid) grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6) - sinkS;
@@ -515,28 +472,11 @@
       if (it.top) grp.position.y = H + 1.2 - (cy + hCm / 2);
       grp.rotation.z = -(it.rot || 0);
       root.add(grp);
-      // keep the whole clump/stone inside the glass: measure how far its leaves reach from its centre
-      // (it turns a little toward the camera as you look around, so measure it at both ends of that turn)
-      const ext = { x0: 0, x1: 0, z0: 0, z1: 0 }, bb = new THREE.Box3();
-      const measure = () => { ext.x0 = ext.x1 = ext.z0 = ext.z1 = 0;
-        for (const ry of [-1, 0, 1]) { grp.rotation.y = ry * 1.0 * turn; grp.updateMatrixWorld(true); bb.setFromObject(grp);
-          ext.x0 = Math.min(ext.x0, bb.min.x - grp.position.x); ext.x1 = Math.max(ext.x1, bb.max.x - grp.position.x); ext.z0 = Math.min(ext.z0, bb.min.z - grp.position.z); ext.z1 = Math.max(ext.z1, bb.max.z - grp.position.z); }
-        grp.rotation.y = 0; };
-      measure();
-      // a stand too big for this tank loses its companions rather than poke through the glass
-      while (subs.length && (ext.x1 - ext.x0 > W - 1.4 || ext.z1 - ext.z0 > D - 1.4)) { grp.remove(subs.pop().sub); measure(); }
-      if (!it.top) { const nx = inGlass(grp.position.x, ext.x0, ext.x1, W), nz = inGlass(grp.position.z, ext.z0, ext.z1, D);
-        if (!it.float && it.zone !== 'fl') grp.position.y += floorAt(nx + cx, nz) - floorAt(grp.position.x + cx, grp.position.z);
-        grp.position.x = nx; grp.position.z = nz; }
-      // a rooted plant stands on the substrate where it is, neither buried nor hovering: the 3D floor rises toward the back
-      // and differs from the drawing's, so its own height there decides (plants tied onto wood or stone keep their perch)
-      // built plants are measured from their lowest point; a drawn or photographed card from its planting line (the pivot),
-      // because the picture carries its roots below that line and they belong under the substrate
-      if (!solid && !it.top && !it.float && it.zone !== 'fl') { const built = !!(l3Im || rpIms.length), ref = built ? bottom : 0;
-        // a drawn card goes as deep as the drawing had it planted (the 2D substrate is painted over its foot), so its roots stay under
-        const dug = built ? 0 : clamp(floorAt(X(it.px) + cx, D / 2) - Y(it.baseY), 0.15, Math.max(0.15, hCm * 0.22));
-        const fy = floorAt(grp.position.x + cx, grp.position.z) - (l3Im ? 0.1 : built ? hCm * 0.05 : dug);
-        if (!it.tied || grp.position.y + ref < fy) grp.position.y = fy - ref; }
+      // keep the whole clump/stone inside the glass (a stand too big for this tank loses its companions)
+      const sway = !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0;
+      const ext = place.fit(grp, it, { turn, cx, subs, sway });
+      // a rooted plant stands on the substrate where it is, neither buried nor hovering
+      place.standRooted(grp, it, { built: !!(l3Im || rpIms.length), leaf: !!l3Im, cx, bottom, hCm, x2d: X(it.px), y2d: Y(it.baseY) });
       // the dark patch on the floor under it, and what dragging it needs to know
       const grounded = !it.top && !it.float && it.zone !== 'fl';
       const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
@@ -544,32 +484,12 @@
       const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
       grp.userData.card = card; moveCards.push(card);
       if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, grp.position.z) + 0.04, grp.position.z);
-      cards.push({ grp, turn, sway: !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(it.uid + 'w') : 0, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
+      cards.push({ grp, turn, sway, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
     }
 
-    // a plant tied onto wood or stone sits on that piece's real surface (the 3D piece is shaped and bedded differently
-    // from the drawing); with nothing under it, it stands on the floor. Used when the tank is built and after a drag
-    const seatRay = new THREE.Raycaster(), seatDown = new THREE.Vector3(0, -1, 0);
-    const seatTied = (tp, fromY, zLim) => {
-      const wx = tp.grp.position.x + tp.cx, wy = tp.grp.position.y + tp.bottom; let best = null;
-      for (const so of solids) {
-        if (wx < so.grp.position.x + so.x0 || wx > so.grp.position.x + so.x1 || Math.abs(so.grp.position.z - tp.grp.position.z) > zLim) continue;
-        seatRay.set(new THREE.Vector3(wx, fromY, so.grp.position.z), seatDown);
-        for (const h of seatRay.intersectObjects(so.ms, false)) {
-          if (so.alpha) { if (!h.uv) continue;
-            const a = so.alpha, px = clamp(Math.floor(h.uv.x * a.n), 0, a.n - 1), py = clamp(Math.floor((1 - h.uv.y) * a.n), 0, a.n - 1);
-            if (a.d[(py * a.n + px) * 4 + 3] < 110) continue; }
-          if (!best || h.point.y > best.y) best = { y: h.point.y, z: so.grp.position.z };
-          break;
-        }
-      }
-      const c = tp.grp.userData.card; tp.on = !!best;
-      if (best) { tp.grp.position.y += best.y - wy - 0.25; tp.grp.position.z = c ? inGlass(best.z + 0.4, c.ext.z0, c.ext.z1, D) : best.z + 0.4; }
-      else tp.grp.position.y += floorAt(wx, tp.grp.position.z) - 0.15 - wy;
-      if (c?.blob) { c.blob.visible = !best; c.blob.position.set(wx, floorAt(wx, tp.grp.position.z) + 0.04, tp.grp.position.z); }
-    };
-    root.updateMatrixWorld(true);
-    for (const tp of tiedPl) { const c = tp.grp.userData.card; if (c) c.tp = tp; seatTied(tp, tp.grp.position.y + tp.bottom + 2, 1e9); if (!tp.on) seatTied(tp, H, 1e9); }
+    // plants tied onto wood or stone settle onto that piece's real surface (or the floor, with nothing under them)
+    place.seatAll(tiedPl);
+    const seatTied = place.seatTied;
 
     // fish: one texture per species, a bending card per animal
     const fishTex = new Map(), fish = new Map(), fishLight = 1.05 / (AMB + SUN * 0.45);
