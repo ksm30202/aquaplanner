@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const attach = require('./serve.js')
     return pl.map(x => x.id + (x.tied ? '*' : '')).join(' '); }, [JSON.parse(process.env.IDS || '[]'), JSON.parse(process.env.FL || '[]')]);
   console.log(ids);
   await p.click('#btnView3D'); await p.waitForTimeout(6000);
-  if (process.env.LOOK) { await p.click('.v3-look'); await p.waitForTimeout(500); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(4000); }
+  // (the drawn look is reached with Q='?look3d=illust' now)
   console.log('stats', JSON.stringify(await p.evaluate(() => window.__SJ._view3d.stats())));
   if (process.env.DBG) console.log((await p.evaluate(() => window.__SJ._view3d.dbg())).map(x => JSON.stringify(x)).join('\n'));
   const tag = process.env.TAG || 'p'; await p.screenshot({ path: `ux/${tag}_front.png` });
