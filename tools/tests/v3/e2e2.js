@@ -1,14 +1,15 @@
 const { chromium } = require('playwright'); const attach = require('./serve.js');
 let pass = 0, fail = 0; const log = []; const ok = (c, m, x = '') => { if (c) pass++; else { fail++; log.push('FAIL ' + m + ' ' + x); } };
+process.on('unhandledRejection', e => { console.log('STOP', e.message.slice(0, 300), log.join('\n'), pass); process.exit(1); });
 (async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, acceptDownloads: true }); await attach(ctx);
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160)));
+  const p = await ctx.newPage(); p.setDefaultTimeout(4000); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160)));
   const S = (f) => p.evaluate(f); const click = async (sel, wait = 250) => { const l = p.locator(sel).first(); if (!(await l.count())) return false; await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 4000 }).catch(async () => { await l.evaluate(e => e.click()); }); await p.waitForTimeout(wait); return true; };
   await p.goto('http://sj.test/'); await p.waitForTimeout(2000);
   // --- header
   const th0 = await S(() => document.documentElement.dataset.theme || '');
   ok(await click('#btnTheme'), 'theme button'); ok((await S(() => document.documentElement.dataset.theme || '')) !== th0, 'theme toggles');
   await click('#btnTheme');
-  ok(await click('#btnHdrMenu'), 'header menu'); ok(await S(() => !!document.querySelector('#btnTankSlots, #btnSaveLocal') && [...document.querySelectorAll('#btnSaveLocal')].some(e => e.offsetParent)), 'menu shows save');
+  ok(await click('#btnHdrMenu'), 'header menu'); ok(await S(() => !!document.querySelector('#btnTankSlots, #btnSaveLocal') && [...document.querySelectorAll(document.body.classList.contains('autosave-only') ? '#btnTankSlots' : '#btnSaveLocal')].some(e => e.offsetParent)), 'menu shows save');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await p.selectOption('#selLang', { index: 1 }).catch(() => {}); await p.waitForTimeout(1500);
   ok(/sj\.test\/(en|ja)\//.test(p.url()) || await S(() => document.documentElement.lang !== 'ko'), 'language switch', p.url());
@@ -40,7 +41,7 @@ let pass = 0, fail = 0; const log = []; const ok = (c, m, x = '') => { if (c) pa
   const nRes = await S(() => document.querySelectorAll('[data-fish-delta="1"]').length); ok(nRes > 0 && nRes < 30, 'fish search filters', nRes);
   await click('[data-fish-delta="1"]'); await click('[data-fish-delta="1"]');
   ok(await S(() => Object.values(window.__SJ.state.stockCounts).reduce((a, n) => a + n, 0) >= 2), 'fish + adds');
-  const bulk = await click('[data-fish-delta="5"]'); if (bulk) ok(await S(() => Object.values(window.__SJ.state.stockCounts).reduce((a, n) => a + n, 0) >= 7), 'fish +5');
+  await click('.cnt-more'); const bulk = await click('[data-fish-delta="5"]'); if (bulk) ok(await S(() => Object.values(window.__SJ.state.stockCounts).reduce((a, n) => a + n, 0) >= 7), 'fish +5');
   await click('[data-fish-delta="-1"]'); ok(await S(() => Object.values(window.__SJ.state.stockCounts).reduce((a, n) => a + n, 0) >= 1), 'fish - removes one');
   await p.fill('#inpFishSearch', '오스카'); await p.waitForTimeout(400); await click('[data-fish-delta="1"]');
   ok(await S(() => (window.__SJ.state.computed.diagnostics || []).some(d => d.level === 'bad' || d.level === 'warn')), 'incompatible fish warns');

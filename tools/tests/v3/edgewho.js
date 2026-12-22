@@ -1,0 +1,7 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const ctx = await b.newContext({ viewport: { width: 980, height: 640 } }); await attach(ctx);
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 })); const p = await ctx.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(1500);
+  for (const pr of process.argv[2].split(',')) { await p.evaluate((pr) => window.__SJ.applySetupPreset(pr, true), pr); await p.waitForTimeout(400); await p.click('#btnView3D'); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(2500);
+    console.log(pr, await p.evaluate(() => { const S = window.__SJ, v = S._view3d, d = S.getTankDims(), o = []; const W = d.w, D = d.d;
+      for (const it of v.dbg().filter(c => !c.top && !c.float)) for (const [x, z] of [[-W, -D], [W, D], [-W, D], [W, -D]]) { const u = it.uid; if (!u) return 'keys ' + Object.keys(it); v.moveTest(u, x, z); const c = v.dbg().find(k => k.uid === u); if (c.min[0] < -W / 2 - .05 || c.max[0] > W / 2 + .05 || c.min[2] < -D / 2 - .05 || c.max[2] > D / 2 + .05) o.push([c.id, c.tied, c.min, c.max].join('|')); } return [W, D, ...o]; })); await p.click('.v3-close'); await p.waitForTimeout(250); }
+  await b.close(); })();
