@@ -52,18 +52,22 @@
 
       // ---- stands of plants ---------------------------------------------------------------------------
       // a planted spot is a small stand, not one stem: the drawing shows a single row, so in depth each rooted plant
-      // gets one or two smaller companions beside and in front of or behind it (they move with it as one piece)
+      // gets smaller companions beside it and young offshoots in front of and behind it (they move with it as one piece)
       const nPlants = cap.items.filter(q => q.kind === 'plant' && !q.float && q.zone !== 'fl').length;
       const addStand = (grp, it, o) => {
         const subs = [], { built, cx, bottom, wCm } = o;
         if (it.kind !== 'plant' || it.tied || it.top || it.float || it.zone === 'fl') return subs;
-        const nC = lowEnd ? (built ? 0 : 1) : nPlants > 10 ? 1 : 2, ref = built ? bottom : 0, kids = grp.children.slice();
+        // as many as the tank can carry: a sparsely planted tank gets fuller stands, a crowded one fewer per plant
+        const nC = lowEnd ? (built ? 0 : 1) : clamp(Math.floor(44 / Math.max(1, nPlants)), 2, 5), ref = built ? bottom : 0, kids = grp.children.slice();
         for (let i = 0; i < nC; i++) {
           const h1 = hash(it.uid + 'c' + i), h2 = hash(it.uid + 'd' + i), sd = (i ? -1 : 1) * (hash(it.uid + 's') < 0.5 ? -1 : 1);
-          const dx = sd * Math.max(1.5, wCm * (0.32 + 0.26 * h1)), dz = it.zone === 'bg' ? D * (0.07 + 0.08 * h2) * (i ? 0.4 : 1) : (i ? -1 : 1) * sd * D * (0.09 + 0.08 * h2);
+          // the first two stand close beside it; the rest are young offshoots further out, toward the front and the
+          // back, so the planting has depth and the open floor in front is not bare
+          let dx = sd * Math.max(1.5, wCm * (0.32 + 0.26 * h1)), dz = it.zone === 'bg' ? D * (0.07 + 0.08 * h2) * (i ? 0.4 : 1) : (i ? -1 : 1) * sd * D * (0.09 + 0.08 * h2), sc = 0.7 + 0.22 * h1;
+          if (i >= 2) { const fwd = i % 2 === 0 || it.zone === 'bg' ? 1 : -1; dx = (h1 - 0.5) * Math.max(4, wCm * 1.5); dz = fwd * D * (0.17 + 0.16 * h2); sc = 0.42 + 0.26 * h2; }
           const sub = new THREE.Group(), hold = new THREE.Group(); hold.position.set(-cx, -ref, 0);
           for (const k of kids) hold.add(k.clone());
-          sub.add(hold); sub.position.set(cx + dx, ref, dz); sub.scale.setScalar(0.7 + 0.22 * h1); sub.rotation.y = (h2 - 0.5) * 2.4;
+          sub.add(hold); sub.position.set(cx + dx, ref, dz); sub.scale.setScalar(sc); sub.rotation.y = (h2 - 0.5) * 2.4;
           grp.add(sub); subs.push({ sub, dx, dz, ref });
         }
         if (subs.length) { const own = grp.userData.conform;   // each companion stands on the floor where it is

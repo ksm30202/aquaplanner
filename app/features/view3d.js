@@ -191,6 +191,16 @@
         ? { map: keep(texOf(bgIm)), color: new THREE.Color().setScalar(0.5 + bright * 0.5) }
         : { map: keep(texOf(c)) })));
       back.position.set(0, H / 2, -D / 2 + 0.05); root.add(back);
+      // behind a planted tank the water is not empty: a soft, out-of-focus stand of plants along the back, low in
+      // contrast, so the planting seems to go on into the distance (nothing is drawn for a tank without plants)
+      const nPl = cap.items.filter(q => q.kind === 'plant' && q.zone !== 'fl' && !q.float).length;
+      if (nPl && !bgIm) { const bc = document.createElement('canvas'); bc.width = 512; bc.height = 256; const bg2 = bc.getContext('2d'); bg2.filter = 'blur(5px)';
+        const n = Math.min(90, 26 + nPl * 6);
+        for (let i = 0; i < n; i++) { const hx = hash('bk' + i), hy = hash('bh' + i), x0 = hx * 512, hgt = 60 + hy * 150 * (0.5 + 0.5 * Math.sin(hx * 9 + 1) ** 2), lean = (hash('bl' + i) - 0.5) * 40, wd = 5 + hash('bw' + i) * 12;
+          bg2.strokeStyle = `rgba(${Math.round((24 + 50 * hy) * bright)},${Math.round((96 + 70 * hash('bg' + i)) * bright)},${Math.round((70 + 30 * hx) * bright)},${0.16 + 0.2 * hash('ba' + i)})`; bg2.lineWidth = wd; bg2.lineCap = 'round';
+          bg2.beginPath(); bg2.moveTo(x0, 262); bg2.quadraticCurveTo(x0 + lean * 0.3, 256 - hgt * 0.6, x0 + lean, 256 - hgt); bg2.stroke(); }
+        const film = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, H * 0.8)), keep(new THREE.MeshBasicMaterial({ map: keep(texOf(bc)), transparent: true, depthWrite: false })));
+        film.position.set(0, H * 0.4, -D / 2 + 0.12); root.add(film); }
     }
     // the floor: substrate colour with grain, a front-to-back rise, and dancing light
     const floorNy = state._floorNy ?? 0.9;
@@ -663,10 +673,12 @@
     }
     // camera: in front of the glass, swings left/right and up/down by drag, zooms by pinch / wheel
     const target = new THREE.Vector3(0, H * 0.48, 0);
-    const view = { yaw: 0.32, pitch: 0.08, zoom: 0.92, aYaw: 0.32, aPitch: 0.08, aZoom: 0.92, idle: 0 };
+    // on an upright phone the tank is taken from further round and a little above, so its depth fills the tall screen
+    const tall = (host.clientWidth || innerWidth) < (host.clientHeight || innerHeight), y0 = tall ? 0.6 : 0.32, p0 = tall ? 0.2 : 0.08;
+    const view = { yaw: y0, pitch: p0, zoom: 0.92, aYaw: y0, aPitch: p0, aZoom: 0.92, idle: 0 };
     const fitDist = () => {
       const a = camera.aspect, f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      return Math.max((W * (a < 1 ? 0.53 : 0.6)) / (f * a), (H * 0.66) / f) + D * 0.5;
+      return Math.max((W * (a < 1 ? 0.4 : 0.6)) / (f * a), (H * 0.66) / f) + D * 0.5;
     };
     const mirrorClip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -surfY)];
     const resize = () => {
