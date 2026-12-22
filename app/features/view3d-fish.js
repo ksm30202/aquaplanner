@@ -112,7 +112,7 @@
           s.vx = Math.cos(s.yaw) * s.v; s.vz = -Math.sin(s.yaw) * s.v;
           // the current carries it (small fish more than big ones); in a strong one it turns to face upstream and works harder
           if (env.flow) { const fw = env.flow(s.x, s.y, s.z, s.fw || (s.fw = { x: 0, y: 0, z: 0 })), fm = Math.hypot(fw.x, fw.y, fw.z); s.fm = (s.fm || 0) + (fm - (s.fm || 0)) * Math.min(1, dt * 3);
-            if (fm > 0.01) { const push = 14 / (1 + len * 0.12); s.x += fw.x * push * dt; s.y += fw.y * push * 0.5 * dt; s.z += fw.z * push * dt; } }
+            if (fm > 0.01) { const push = 10 / (1 + len * 0.12); s.x += fw.x * push * dt; s.y += fw.y * push * 0.5 * dt; s.z += fw.z * push * dt; } }
           s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
           // inside the glass, above the substrate (its belly clear of the floor where it is), under the surface
           s.x = clamp(s.x, -bx, bx); s.z = clamp(s.z, -bz, bz);
