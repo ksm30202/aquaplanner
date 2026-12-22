@@ -1,0 +1,7 @@
+// NO3 and algae of every setup after 4 weeks alone / with auto care, and the day NO3 passes 40 unattended. node balance.js <presets>
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ locale: 'ko-KR', viewport: { width: 400, height: 700 } }); await attach(ctx); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto('http://sj.test/'); await p.waitForTimeout(1500);
+  for (const pr of process.argv[2].split(',')) console.log(pr.padEnd(18), await p.evaluate((pr) => { const S = window.__SJ, f = (v) => v.toFixed(0).padStart(3); let out = '';
+    for (const care of [false, true]) { S.applySetupPreset(pr, true); const s = S.state; s.realTime = false; s.breeding = false; s.autoCare = care; let d40 = 0, a7 = 0, mx = 0;
+      for (let d = 1; d <= (care ? 28 : 84); d++) { S.advanceSimulationHours(24); mx = Math.max(mx, s.nitrate); if (d === 7) a7 = s.algaeLevel; if (!d40 && s.nitrate >= 40) d40 = d; if (d === 28) out += (care ? ' | care ' : `${String(Math.round(s.computed.netL)).padStart(4)}L fish ${f(Object.values(s.stockCounts).reduce((a, b) => a + b, 0))} pl ${f(s.plantItems.length)} | alone `) + `no3 ${f(s.nitrate)} algae7 ${f(a7)} algae28 ${f(s.algaeLevel)}`; }
+      if (!care) out += ` max84 ${f(mx)} day40 ${d40 || '-'}`; } return out; }, pr)); console.log(errs); await b.close(); })();
