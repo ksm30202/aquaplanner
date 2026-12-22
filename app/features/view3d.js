@@ -2,7 +2,8 @@
 // Loaded only when the 3D button is pressed (Three.js, MIT, vendored in app/vendor/).
 // Every piece comes from the 2D planner: the renderer reports where it drew each plant and stone
 // (SJ._cap3d), the same artwork is painted onto cut-out cards, and those cards stand at a depth
-// by their zone (front / middle / back). Fish follow the planner's own swimming, with a depth of their own.
+// by their zone (front / middle / back). Open-water fish swim their own 3D paths (view3d-fish.js); bottom dwellers,
+// snails, shrimp and turtles follow the planner's own movement, with a depth of their own.
 (function (SJ) {
   'use strict';
   const { state, L } = SJ;
@@ -1124,6 +1125,11 @@
     const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
       const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.9)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return keep(texOf(c)); })();
     const blobGeo = keep(new THREE.PlaneGeometry(1, 0.42)); blobGeo.rotateX(-Math.PI / 2);
+    let solidBoxes = null;   // stones and wood as the swimmers see them, measured again after a piece is moved
+    const swim = SJ.View3dSwim ? SJ.View3dSwim.make({ W, D, H, surfY, floorAt, solids: () => {
+      if (!solidBoxes) { const bb = new THREE.Box3(); solidBoxes = moveCards.filter(c => c.solid && !c.top).map(c => { bb.setFromObject(c.grp);
+        return { x: (bb.min.x + bb.max.x) / 2, z: (bb.min.z + bb.max.z) / 2, rx: (bb.max.x - bb.min.x) / 2 * 0.8, rz: (bb.max.z - bb.min.z) / 2, top: bb.max.y - (bb.max.y - bb.min.y) * 0.15 }; }); }
+      return solidBoxes; } }) : null;
     const syncFish = () => {
       const seen = new Set();
       for (const ent of state.entities || []) {
@@ -1147,7 +1153,8 @@
         const blob = new THREE.Mesh(blobGeo, bm); root.add(blob);
         const seed = hash(ent.key);
         m.rotation.order = 'YXZ';
-        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, ent });
+        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, flat: !tx.front, ent });
+        if (swim && !ent.habit) { const dm = SJ.getTankDims(); swim.add(fish.get(ent.key), ((ent.nx + (ent.jx || 0)) - 0.5) * dm.w, (1 - ent.ny) * dm.h, (seed - 0.5) * D * 0.7); }
       }
       for (const [k, f] of fish) if (!seen.has(k)) { root.remove(f.m); root.remove(f.blob); f.mat.dispose(); f.bm.dispose(); fish.delete(k); }
     };
@@ -1227,7 +1234,7 @@
       if (c.tp && !c.solid) { root.updateMatrixWorld(true); seatTied(c.tp, H, Math.max(4, D * 0.2)); }
       for (const f of c.riders || []) if (f.blob) f.blob.position.set(f.grp.position.x + f.cx, floorAt(f.grp.position.x + f.cx, f.grp.position.z) + 0.04, f.grp.position.z);
       if (c.blob) c.blob.position.set(gx + c.cx, floorAt(gx + c.cx, gz) + 0.04, gz);
-      shadowDirty = true;
+      shadowDirty = true; solidBoxes = null;
     };
     const commitCard = (c) => {
       const o = itemOf(c.uid); if (!o) return;
@@ -1277,11 +1284,26 @@
       for (const s of shafts) s.rotation.z = s.userData.rz + Math.sin(t * 0.25 + s.userData.ph) * 0.06;
       if (frames % 30 === 0) syncFish();
       const dims2 = SJ.getTankDims();
+      const feeding = (state.pellets || []).length > 0;
+      if (swim) swim.begin(fish.values(), dt);
       for (const f of fish.values()) {
         const e = f.ent, sp = e.sp;
         const age = SJ.fishAgeOf ? SJ.fishAgeOf(e.key, 0) : null;
         const len = Math.max(1.2, (sp.sizeCm || 4) * (SJ.fishSizeFrac ? SJ.fishSizeFrac(sp, age) : 1));
         const x = ((e.nx + (e.jx || 0)) - 0.5) * dims2.w, y = (1 - e.ny) * dims2.h;
+        if (f.sw && e.habit) f.sw = null;
+        if (f.sw) {   // open-water swimmers: their own path in three dimensions
+          swim.step(f, dt, x, y, len, { lit, feeding, sick: state.fishSick?.[e.key]?.sev || 0 });
+          const s = f.sw, vy = s.yaw - (f.flat ? 0.35 : 0.15) * Math.sin(2 * s.yaw);   // a flat body passes quickly through edge-on
+          f.z = s.z; f.m.position.set(s.x, s.y, s.z); f.m.scale.set(len, len, len);
+          f.m.rotation.set(s.roll, vy + view.aYaw * 0.3 * Math.cos(s.yaw), s.pitch);
+          f.u.t.value += Math.min(0.25, raw) * (5 + s.moving * 8 + s.kick * 8);
+          f.u.amp.value = 0.04 + s.moving * 0.06 + s.kick * 0.07;
+          const fy2 = floorAt(s.x, s.z), hg = Math.max(0, s.y - fy2);
+          f.blob.position.set(s.x, fy2 + 0.06, s.z); f.blob.scale.setScalar(len * (1 + hg / H * 0.8));
+          f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hg / (H * 0.75), 0, 1);
+          continue;
+        }
         // depth: shoaling kinds travel front to back together, each keeping its own place in the group; loners roam on
         // their own with an occasional dash; bottom dwellers keep to their spot
         let zt;
@@ -1341,7 +1363,7 @@
       },
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
-      fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
+      fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
       stats: () => ({ real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();

@@ -2909,11 +2909,12 @@
     // 🧊 3D view: its code (and Three.js) load only on the first press
     document.getElementById('btnView3D').addEventListener('click', () => {
       if (SJ.open3D) { SJ.open3D(); return; }
-      const sc = document.createElement('script');
-      sc.src = new URL(`app/features/view3d.js?v=${encodeURIComponent(window.APP_VERSION || '')}`, document.baseURI).href;
-      sc.onload = () => SJ.open3D && SJ.open3D();
-      sc.onerror = () => showToast(L('3D 화면을 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the 3D view. Check your connection', '3D表示を読み込めませんでした。接続を確認してください'), 'warn');
-      document.head.appendChild(sc);
+      // two files, in order: how fish swim in 3D, then the view itself
+      const fail = () => showToast(L('3D 화면을 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the 3D view. Check your connection', '3D表示を読み込めませんでした。接続を確認してください'), 'warn');
+      const load = (name, then) => { const sc = document.createElement('script');
+        sc.src = new URL(`app/features/${name}.js?v=${encodeURIComponent(window.APP_VERSION || '')}`, document.baseURI).href;
+        sc.onload = then; sc.onerror = fail; document.head.appendChild(sc); };
+      load('view3d-fish', () => load('view3d', () => SJ.open3D && SJ.open3D()));
     });
     // 🌊 natural live view: only how the tank looks changes (remembered on this device)
     const toggleNatural = () => {
