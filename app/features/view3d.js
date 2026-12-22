@@ -101,8 +101,8 @@
 
   // photo-real look (the planner's developer preview, ?real=1): which pictures the 3D tank wants
   // 3D look: 'real' (default) builds the tank from the planner's photo sprites wherever one exists; 'illust' keeps the drawings
-  const LOOK_KEY = 'aq_3d_look';
-  const getLook = () => { try { return localStorage.getItem(LOOK_KEY) === 'illust' ? 'illust' : 'real'; } catch (_) { return 'real'; } };
+  // the 3D tank is always shown in the photo look; the drawn look stays reachable only by ?look3d=illust, for comparison
+  const getLook = () => (/[?&]look3d=illust\b/.test(location.search) ? 'illust' : 'real');
   let REAL = false;   // set per build
   const hardUrl = (id) => { const r = SJ.REAL_HARD?.[id]; return r ? (typeof r === 'string' ? r : r.url) : null; };
   const realFishUrl = (sp) => { const r = REAL && SJ.REAL_SPRITES?.[sp.id]; const c = r && (r.m || r.f); return c ? (c.single ? c.url : c.thumbUrl || null) : null; };
@@ -546,7 +546,7 @@
         const pd = Math.hypot(rx - a * j.ux, ry - a * j.uy, rz - a * j.uz), rad = 2 + Math.max(0, a) * j.wide * 1.8 + (j.w || 0) * 0.5; if (pd > rad * 2) continue;
         const k = j.pw * Math.pow(1 - Math.max(0, a) / j.reach, 1.2) * Math.exp(-(pd * pd) / (rad * rad)); o.x += j.ux * k; o.y += j.uy * k; o.z += j.uz * k; }
       return o; };
-    const swim = SJ.View3dSwim ? SJ.View3dSwim.make({ W, D, H, surfY, floorAt, flow: flowAt, solids: () => {
+    const swim = SJ.View3dSwim ? SJ.View3dSwim.make({ W, D, H, surfY, floorAt, flow: flowAt, solids: () => {   // (also used for the bottom dwellers below)
       if (!solidBoxes) { const bb = new THREE.Box3(); solidBoxes = moveCards.filter(c => c.solid && !c.top).map(c => { bb.setFromObject(c.grp);
         return { x: (bb.min.x + bb.max.x) / 2, z: (bb.min.z + bb.max.z) / 2, rx: (bb.max.x - bb.min.x) / 2 * 0.8, rz: (bb.max.z - bb.min.z) / 2, top: bb.max.y - (bb.max.y - bb.min.y) * 0.15 }; }); }
       return solidBoxes; } }) : null;
@@ -560,6 +560,8 @@
         f.pf[k].rotation.set(0.25 * open * w, a * sd, 0); }
     };
     let dbgFocus = null;
+    const rocksNow = () => { if (!solidBoxes) { const bb = new THREE.Box3(); solidBoxes = moveCards.filter(c => c.solid && !c.top).map(c => { bb.setFromObject(c.grp);
+      return { x: (bb.min.x + bb.max.x) / 2, z: (bb.min.z + bb.max.z) / 2, rx: (bb.max.x - bb.min.x) / 2 * 0.8, rz: (bb.max.z - bb.min.z) / 2, top: bb.max.y - (bb.max.y - bb.min.y) * 0.15 }; }); } return solidBoxes; };
     const syncFish = () => {
       const seen = new Set();
       for (const ent of state.entities || []) {
@@ -698,7 +700,7 @@
       if (c.tp && !c.solid) { root.updateMatrixWorld(true); seatTied(c.tp, H, Math.max(4, D * 0.2)); }
       for (const f of c.riders || []) if (f.blob) f.blob.position.set(f.grp.position.x + f.cx, floorAt(f.grp.position.x + f.cx, f.grp.position.z) + 0.04, f.grp.position.z);
       if (c.blob) c.blob.position.set(gx + c.cx, floorAt(gx + c.cx, gz) + 0.04, gz);
-      shadowDirty = true; solidBoxes = null;
+      shadowDirty = true; solidBoxes = null; place.dropBoxes();
     };
     const commitCard = (c) => {
       const o = itemOf(c.uid); if (!o) return;
@@ -749,7 +751,7 @@
           if (t > c.ft) { c.ft = t + 1.5 + c.ph * 0.1; flowAt(c.grp.position.x + c.cx, c.grp.position.y + (c.hh || 8) * 0.6, c.grp.position.z, c.fw); c.fm = Math.hypot(c.fw.x, c.fw.y, c.fw.z);
             // no leaning out through the glass: the nearer the wall on the downstream side, the less it gives
             const hh = c.hh || 8, gp = c.grp.position, rX = c.fw.x >= 0 ? W / 2 - 1 - (gp.x + c.ext.x1) : (gp.x + c.ext.x0) + W / 2 - 1, rZ = c.fw.z >= 0 ? D / 2 - 1 - (gp.z + c.ext.z1) : (gp.z + c.ext.z0) + D / 2 - 1;
-            c.kx = clamp(rX / (hh * 0.3), 0, 1); c.kz = clamp(rZ / (hh * 0.25), 0, 1); }
+            c.kx = clamp((rX - hh * 0.12) / (hh * 0.35), 0, 1); c.kz = clamp((rZ - hh * 0.12) / (hh * 0.3), 0, 1); }
           if (c.fm > 0.02) { const sw = Math.max(c.sway || 0, 0.02); c.grp.rotation.z = (c.sway ? c.grp.rotation.z : c.rz) - (clamp(c.fw.x * 0.22, -0.14, 0.14) - Math.sin(t * 2.7 + c.ph * 3) * sw * Math.min(1.5, c.fm * 2.2)) * c.kx;
             c.grp.rotation.x = (clamp(c.fw.z * 0.2, -0.12, 0.12) + Math.sin(t * 2.1 + c.ph) * 0.02 * Math.min(1, c.fm * 2)) * c.kz; }
           else if (c.grp.rotation.x) c.grp.rotation.x = 0; }
@@ -800,6 +802,9 @@
           zt = (f.seed - 0.5) * D * 0.6 + Math.sin(f.gx * 0.16 + f.seed * 40) * D * 0.13 + Math.sin(t * 0.21 + f.seed * 17) * D * 0.05;
         }
         const xx = crawl ? f.gx : x;
+        if (crawl && e.surface === 'rock') {   // the planner has it on a stone: go to a stone that is really there at this spot
+          let bz = null, bd = 1e9; for (const so of rocksNow()) { if (Math.abs(xx - so.x) > so.rx) continue; const d = Math.abs(so.z - f.z); if (d < bd) { bd = d; bz = so.z; } }
+          if (bz != null) zt = bz; }
         const zLim = Math.max(0, D / 2 - 1.2 - len * 0.35); zt = clamp(zt, -zLim, zLim);
         const pz = f.z; f.z += (zt - f.z) * Math.min(1, dt * (crawl ? 0.8 + 2.5 * Math.min(1, Math.abs(x - f.gx) / len) : 1.1));
         const want = (e.facing || 1) < 0 ? -1 : 1; f.face += (want - f.face) * Math.min(1, dt * 3.2);
@@ -818,13 +823,18 @@
         const f0 = floorAt(x, D / 2), f3 = floorAt(xx, f.z), nearFloor = clamp(1 - (y - f0) / (H * 0.45), 0, 1), halfB = len * (f.asp || 0.4) * 0.5;
         f.dig = (f.dig || 0) + ((e.mode === 'burrow' ? 1 : 0) - (f.dig || 0)) * Math.min(1, dt * 1.5);   // a burrowing loach works itself half into the sand, then comes back out
         let y3 = Math.max(y + (f3 - f0) * nearFloor, f3 + halfB * 0.9 - f.dig * Math.min(halfB * 1.3, len * 0.1) + 0.1);
+        if (crawl) {   // it rests on what is really under it here (a stone's top, or the floor), not at the height the flat planner drew it
+          if (!(t < f.supT)) { f.supT = t + 0.08 + f.seed * 0.05; f.sup = place.topAt(xx, f.z); }
+          const base = Math.max(f3, f.sup ?? f3) + halfB * 0.9 - f.dig * Math.min(halfB * 1.3, len * 0.1) + 0.1, hop = e.habit === 'sucker' || e.habit === 'burrower' || e.habit === 'hopper' || e.habit === 'lurker' ? len * 0.3 : 1e9,   // these never leave the bottom: crossing open floor they skim it
+            tgt = e.surface === 'swim' ? Math.max(base, Math.min(y3, base + (y - f0), base + hop)) : base;
+          f.y3 = f.y3 == null ? tgt : f.y3 + (tgt - f.y3) * Math.min(1, dt * (tgt > f.y3 ? 16 : 6)); y3 = Math.max(f.y3, base - halfB * 0.5); }   // up onto a stone at once, down off it a little slower
         f.m.position.set(xx, y3 + Math.sin(t * 1.3 + f.seed * 30) * len * 0.03, f.z);
         f.m.scale.set(len, len, len);
         if (crawl) f.m.rotation.set(0, yaw, -(e.tilt || 0) * 0.6 * Math.cos(yaw)); else f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, -(e.tilt || 0) * 0.6 * f.face);
         f.u.t.value += Math.min(0.25, raw) * (5 + moving * 9 + turning * 6);
         f.u.amp.value = 0.045 + moving * 0.085 + turning * 0.06;
         f.bow = (f.bow || 0) + (bow - (f.bow || 0)) * Math.min(1, dt * 6); f.u.curve.value = f.bow; fins(f, moving, f.bow, dt);
-        const fy = f3, hgt = Math.max(0, y3 - fy);
+        const fy = crawl ? Math.max(f3, f.sup ?? f3) : f3, hgt = Math.max(0, y3 - fy);
         f.blob.position.set(xx, fy + 0.06, f.z); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));
         f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hgt / (H * 0.75), 0, 1);
       }
@@ -876,7 +886,7 @@
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
-      focus: (o) => { dbgFocus = o; }, inSolid: () => moveCards.filter(c => !c.solid && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - floorAt(f.m.position.x, f.m.position.z), own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
+      focus: (o) => { dbgFocus = o; }, inSolid: () => moveCards.filter(c => !c.solid && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
       stats: () => ({ movedOut, flowPlants: cards.filter(c => c.fm > 0.02).length, flowFish: [...fish.values()].filter(f => f.sw && f.sw.fm > 0.05).length, gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
@@ -895,7 +905,7 @@
     const ov = document.createElement('div');
     ov.id = 'view3d'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
     ov.innerHTML = `<div class="v3-stage"></div>
-      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-look">${getLook() === 'real' ? L('🎨 일러스트로', '🎨 Drawn', '🎨 イラスト') : L('📷 실사로', '📷 Photo', '📷 実写')}</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
+      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
@@ -907,10 +917,6 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false'); live?.setEdit?.(on);
       const hint = ov.querySelector('.v3-hint');
       if (hint) { hint.textContent = on ? L('수초·유목·돌을 끌어서 앞뒤·좌우로 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood or stones to move them (front/back too) · drag empty water to turn', '水草・流木・石をドラッグして前後左右に移動 · 何もない所をドラッグで回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); hint.classList.remove('fade'); if (!on) setTimeout(() => hint.classList.add('fade'), 3500); }
-    });
-    ov.querySelector('.v3-look').addEventListener('click', () => {
-      try { localStorage.setItem(LOOK_KEY, getLook() === 'real' ? 'illust' : 'real'); } catch (_) {}
-      close(); setTimeout(open3D, 0);
     });
     document.addEventListener('keydown', onKey);
     live = { dispose: null };

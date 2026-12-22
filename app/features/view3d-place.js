@@ -152,6 +152,14 @@
         }
         return false;
       };
+      // the top of whatever stone or wood is under this spot (null: nothing but the floor) — for animals that sit on things
+      const topAt = (x, z) => { let top = null;
+        for (const so of solids) { const bb = boxOf(so); if (x < bb.min.x || x > bb.max.x || z < bb.min.z || z > bb.max.z || bb.max.z - bb.min.z < 1.5) continue;
+          seatRay.set(new THREE.Vector3(x, H + 10, z), seatDown);
+          for (const h of seatRay.intersectObjects(so.ms, false)) { if (so.alpha && h.uv) { const a = so.alpha, ax = clamp(Math.floor(h.uv.x * a.n), 0, a.n - 1), ay = clamp(Math.floor((1 - h.uv.y) * a.n), 0, a.n - 1); if (a.d[(ay * a.n + ax) * 4 + 3] < 110) continue; }
+            if (top == null || h.point.y > top) top = h.point.y; break; } }
+        return top; };
+      const dropBoxes = () => { for (const so of solids) so.bb = null; };
       const clearSolids = (cards) => {
         env.root().updateMatrixWorld(true); let moved = 0;
         for (const c of cards) { if (c.solid || c.tied || c.top || !c.movable) continue;
@@ -166,7 +174,7 @@
         return moved;
       };
 
-      return { savedZ, zoneZ, placeZ, inGlass, addStand, fit, standRooted, seatTied, seatAll, clearSolids, solidAt };
+      return { savedZ, zoneZ, placeZ, inGlass, addStand, fit, standRooted, seatTied, seatAll, clearSolids, solidAt, topAt, dropBoxes };
     }
   };
 })(window.__SJ);
