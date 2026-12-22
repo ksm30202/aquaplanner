@@ -73,11 +73,12 @@
 
   function capture() {
     const was = state.tankCollapsed; state.tankCollapsed = false;
-    SJ._cap3d = []; SJ._cap3dTank = null;
+    const hid = SJ.HIDE_GEAR_REAL; SJ.HIDE_GEAR_REAL = false;   // the 3D tank shows its equipment even when the 2D photo look hides it
+    SJ._cap3d = []; SJ._cap3dTank = null; SJ._capGear = [];
     try { SJ.drawAquarium2DScene(); } catch (e) { console.warn(e); }
-    const items = SJ._cap3d, tank = SJ._cap3dTank;
-    SJ._cap3d = null; SJ._cap3dTank = null; state.tankCollapsed = was;
-    return { items: items || [], tank };
+    const items = SJ._cap3d, tank = SJ._cap3dTank, gear = SJ._capGear;
+    SJ._cap3d = null; SJ._cap3dTank = null; SJ._capGear = null; SJ.HIDE_GEAR_REAL = hid; state.tankCollapsed = was;
+    return { items: items || [], tank, gear: gear || [] };
   }
 
   // light focused by the rippling surface: the thin bright web between moving cells (distance to 2nd - 1st nearest point)
@@ -294,18 +295,24 @@
     const reflRT = lowEnd ? null : keep(new THREE.WebGLRenderTarget(4, 4, { samples: 0 }));
     const surfU = { tRefl: { value: reflRT ? reflRT.texture : null }, uHas: { value: reflRT ? 1 : 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uTime, uSurf: { value: surfY },
       uWater: { value: waterCol.clone().multiplyScalar(1.6) }, uLit: { value: lit ? 1 : 0.35 } };
+    // the surface heaves: long slow swells with shorter ripples on top, stronger with more water movement.
+    // The same height is used by the sheet, the line at the front glass and anything floating (waveH below)
+    const WAVE = `uniform float uAmp; float sjWave(vec2 p, float t) { return uAmp * (sin(p.x * 0.42 + t * 1.5) * 0.55 + sin(p.y * 0.61 - t * 1.25 + p.x * 0.17) * 0.45 + sin((p.x + p.y) * 1.3 + t * 2.6) * 0.22); }`;
+    const surfAmp = { value: 0.14 };
+    const waveH = (x, z, tt) => surfAmp.value * (Math.sin(x * 0.42 + tt * 1.5) * 0.55 + Math.sin(z * 0.61 - tt * 1.25 + x * 0.17) * 0.45 + Math.sin((x + z) * 1.3 + tt * 2.6) * 0.22);
+    surfU.uAmp = surfAmp;
     const surfMat = keep(new THREE.ShaderMaterial({ uniforms: surfU, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      vertexShader: 'uniform float uTime; ' + WAVE + ' varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.y += sjWave(w.xz, uTime); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: `uniform sampler2D tRefl; uniform float uHas, uTime, uSurf, uLit; uniform vec2 uRes; uniform vec3 uWater; varying vec3 vW;
         void main() {
           vec2 p = vW.xz;
           vec2 wv = vec2(sin(p.x * 0.55 + uTime * 1.2) + 0.6 * sin(p.y * 0.9 - uTime * 0.9 + p.x * 0.3), cos(p.y * 0.5 + uTime * 1.0) + 0.5 * cos(p.x * 1.1 + uTime * 0.7));
           vec3 V = normalize(cameraPosition - vW); float c = abs(V.y);
-          float glint = pow(max(0.0, sin(p.x * 0.42 + uTime * 0.9 + wv.y * 1.4) * sin(p.y * 0.36 - uTime * 0.7 + wv.x * 1.4)), 6.0) * uLit;
+          float glint = pow(max(0.0, sin(p.x * 0.42 + uTime * 1.5 + wv.y * 1.4) * sin(p.y * 0.36 - uTime * 1.2 + wv.x * 1.4)), 5.0) * uLit * 1.25;
           vec4 col;
           if (cameraPosition.y < uSurf) {
             float tir = smoothstep(0.74, 0.5, c);
-            vec3 refl = uHas > 0.5 ? texture2D(tRefl, gl_FragCoord.xy / uRes + wv * 0.006).rgb : uWater;
+            vec3 refl = uHas > 0.5 ? texture2D(tRefl, gl_FragCoord.xy / uRes + wv * 0.011).rgb : uWater;
             col = vec4(mix(uWater, refl * 0.92 + uWater * 0.1, tir) + glint * 0.35, mix(0.2, 0.9, tir));
           } else {
             float fr = pow(1.0 - c, 3.0);
@@ -316,8 +323,11 @@
         }`
     }));
     {
-      const s = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D)), surfMat); s.rotation.x = -Math.PI / 2; s.position.y = surfY; root.add(out(s));
-      const line = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, 0.35)), keep(new THREE.MeshBasicMaterial({ color: 0xd9f2ff, transparent: true, opacity: 0.6 })));
+      const sg = lowEnd ? 24 : 56;
+      const s = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, D, sg, Math.max(8, Math.round(sg * D / W)))), surfMat); s.rotation.x = -Math.PI / 2; s.position.y = surfY; root.add(out(s));
+      const line = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, 0.35, sg, 1)), keep(new THREE.ShaderMaterial({ uniforms: { uTime, uAmp: surfAmp }, transparent: true,
+        vertexShader: 'uniform float uTime; ' + WAVE + ' void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.y += sjWave(w.xz, uTime); gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: 'void main() { gl_FragColor = vec4(0.85, 0.95, 1.0, 0.6); }' })));
       line.position.set(0, surfY, D / 2 + 0.05); root.add(out(line));
     }
     // sun shafts from the light, swaying slowly
@@ -484,7 +494,7 @@
       const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
       grp.userData.card = card; moveCards.push(card);
       if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, grp.position.z) + 0.04, grp.position.z);
-      cards.push({ grp, turn, sway, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z });
+      cards.push({ grp, turn, sway, ph: hash(it.uid + 'p') * 6.28, rz: grp.rotation.z, fl: it.kind === 'plant' && it.zone === 'fl' ? { x: grp.position.x, y: grp.position.y, z: grp.position.z, cx } : null });
     }
 
     // plants tied onto wood or stone settle onto that piece's real surface (or the floor, with nothing under them)
@@ -579,17 +589,32 @@
       const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
       motes = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.32, transparent: true, depthWrite: false, opacity: 0.38, color: 0xdfeee6 }))); root.add(motes); }
+    // the equipment, where the planner has it (view3d-gear.js); it says where bubbles rise and water falls back in
+    let gearOut = { bubbles: [], falls: [], flow: 0 };
+    if (SJ.View3dGear) { const co2On = state.co2Mode === 'diy' || (state.co2Mode === 'pressurized' && lit);
+      const kit = SJ.View3dGear.make({ THREE, W, D, H, surfY, floorAt, keep, X, Y, cmX: cmPerPx, cmY: cmPerPxY, real: REAL });
+      gearOut = kit.build((cap.gear || []).map(g => (g.t === 'co2' ? Object.assign({ on: co2On }, g) : g))); root.add(kit.group); }
+    surfAmp.value = 0.12 + 0.2 * gearOut.flow;
+    // bubbles: a column over every air stone, sponge filter and running CO₂ diffuser
     let bubbles = null;
-    if (state.airPumpId && state.airPumpId !== 'none') {
-      const n = 90, g = keep(new THREE.BufferGeometry()), p = new Float32Array(n * 3), sp = [];
-      for (let i = 0; i < n; i++) { p[i * 3] = -W * 0.38 + (Math.random() - 0.5) * 2; p[i * 3 + 1] = Math.random() * surfY; p[i * 3 + 2] = -D * 0.3 + (Math.random() - 0.5) * 2; sp.push(4 + Math.random() * 6); }
+    if (gearOut.bubbles.length) {
+      const src = gearOut.bubbles, per = lowEnd ? 28 : 60, n = Math.min(240, src.length * per), g = keep(new THREE.BufferGeometry()), p = new Float32Array(n * 3), sp = [], of = [];
+      for (let i = 0; i < n; i++) { const q = src[i % src.length], sr = q.spread ?? 0.8; p[i * 3] = q.x + (Math.random() - 0.5) * 2 * sr; p[i * 3 + 1] = q.y0 + Math.random() * (q.y1 - q.y0); p[i * 3 + 2] = q.z + (Math.random() - 0.5) * 1.2; sp.push((q.fine ? 2.5 : 5) + Math.random() * 6); of.push(q); }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3));
       const c = document.createElement('canvas'); c.width = c.height = 32; const cg = c.getContext('2d');
       cg.strokeStyle = 'rgba(230,248,255,0.95)'; cg.lineWidth = 3; cg.beginPath(); cg.arc(16, 16, 12, 0, 6.3); cg.stroke(); cg.fillStyle = 'rgba(255,255,255,0.9)'; cg.beginPath(); cg.arc(11, 11, 3, 0, 6.3); cg.fill();
-      bubbles = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.9, transparent: true, depthWrite: false })));
-      bubbles.userData.speed = sp; root.add(bubbles);
+      bubbles = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.8, transparent: true, depthWrite: false })));
+      bubbles.userData.speed = sp; bubbles.userData.src = of; root.add(bubbles);
     }
-
+    // water falling back in from a hang-on or overhead filter: a thin moving sheet down to the surface
+    const falls = [];
+    if (gearOut.falls.length) {
+      const c = document.createElement('canvas'); c.width = 32; c.height = 64; const cg = c.getContext('2d');
+      for (let i = 0; i < 26; i++) { cg.fillStyle = `rgba(235,248,255,${0.25 + Math.random() * 0.5})`; cg.fillRect(Math.random() * 32, Math.random() * 64, 1 + Math.random() * 2, 6 + Math.random() * 16); }
+      for (const f of gearOut.falls) { const tx = texOf(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(Math.max(1, f.w / 3), 1); keep(tx);
+        const hgt = Math.max(0.6, f.top - surfY), m = new THREE.Mesh(keep(new THREE.PlaneGeometry(f.w, hgt)), keep(new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide })));
+        m.position.set(f.x, surfY + hgt / 2, f.z); root.add(m); falls.push(tx); }
+    }
     // camera: in front of the glass, swings left/right and up/down by drag, zooms by pinch / wheel
     const target = new THREE.Vector3(0, H * 0.48, 0);
     const view = { yaw: 0.32, pitch: 0.08, zoom: 0.92, aYaw: 0.32, aPitch: 0.08, aZoom: 0.92, idle: 0 };
@@ -674,7 +699,13 @@
       camera.position.set(target.x + Math.sin(view.aYaw) * Math.cos(view.aPitch) * dist, target.y + Math.sin(view.aPitch) * dist, target.z + Math.cos(view.aYaw) * Math.cos(view.aPitch) * dist);
       camera.lookAt(target);
       // cards turn a little toward the viewer so they never show as a thin edge
-      for (const c of cards) { c.grp.rotation.y = view.aYaw * c.turn; if (c.sway) c.grp.rotation.z = c.rz + Math.sin(t * 0.9 + c.ph) * c.sway; }
+      for (const c of cards) { c.grp.rotation.y = view.aYaw * c.turn; if (c.sway) c.grp.rotation.z = c.rz + Math.sin(t * 0.9 + c.ph) * c.sway;
+        if (c.fl) {   // floating plants ride the swell: up and down with it, tipping along its slope, drifting a little and turning slowly
+          const f = c.fl, px = f.x + Math.sin(t * 0.21 + c.ph) * 0.45, pz = f.z + Math.cos(t * 0.17 + c.ph * 1.7) * 0.4, wx = px + f.cx;
+          c.grp.position.set(px, f.y + waveH(wx, pz, t), pz);
+          c.grp.rotation.z = c.rz + (waveH(wx - 1.5, pz, t) - waveH(wx + 1.5, pz, t)) * -0.33; c.grp.rotation.x = (waveH(wx, pz + 1.5, t) - waveH(wx, pz - 1.5, t)) * 0.33;
+          c.grp.rotation.y += Math.sin(t * 0.13 + c.ph) * 0.22;
+        } }
       for (const s of shafts) s.rotation.z = s.userData.rz + Math.sin(t * 0.25 + s.userData.ph) * 0.06;
       if (frames % 30 === 0) syncFish();
       const dims2 = SJ.getTankDims();
@@ -725,9 +756,11 @@
         f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hgt / (H * 0.75), 0, 1);
       }
       if (motes) motes.position.set(Math.sin(t * 0.045) * 1.6, Math.sin(t * 0.07 + 1) * 0.7, Math.sin(t * 0.038 + 2) * 1.1);
+      for (const tx of falls) tx.offset.y = (t * 1.6) % 1;
       if (bubbles) {
         const p = bubbles.geometry.attributes.position, sp = bubbles.userData.speed;
-        for (let i = 0; i < sp.length; i++) { let y = p.getY(i) + sp[i] * dt; let x = p.getX(i) + Math.sin(t * 3 + i) * 0.02; if (y > surfY) { y = floorAt(-W * 0.38, -D * 0.3) + 0.5; } p.setY(i, y); p.setX(i, x); }
+        const src = bubbles.userData.src;
+        for (let i = 0; i < sp.length; i++) { const q = src[i]; let y = p.getY(i) + sp[i] * dt; let x = p.getX(i) + Math.sin(t * 3 + i) * 0.02; if (y > q.y1) { y = q.y0; x = q.x + (Math.random() - 0.5) * 2 * (q.spread ?? 0.8); } p.setY(i, y); p.setX(i, x); }
         p.needsUpdate = true;
       }
       scene.fog = scene.fog || new THREE.Fog(waterCol, 1, 2);
@@ -759,7 +792,7 @@
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
       fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
-      stats: () => ({ real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
+      stats: () => ({ gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }

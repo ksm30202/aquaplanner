@@ -1755,6 +1755,7 @@
         const inBot = Math.max(tank.y + 18, Math.min(floorYAtIn - 20, tank.y + tank.h * 0.72));
         const ny = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 16, tank.y + tank.h * (CANISTER_OUT_NY[pos.h] || 0.14));
         const dir = outX < tank.x + tank.w / 2 ? 1 : -1;
+        if (SJ._capGear) SJ._capGear.push({ t: 'canister', inX: intakeX, inBot, outX, outY: ny, dir });   // 🧊 3D view: where this gear sits
         if (REAL_FX) {
           // Borosilicate glass Lily Pipe intake & flared bell outflow
           suctionCup(intakeX, tank.y + tank.h * 0.24, 4.4);
@@ -1800,6 +1801,7 @@
         const floorBotSp = tank.y + tank.h * (state._floorNy ?? 0.9);
         const spH = Math.min(25, Math.max(10, floorBotSp - (waveY + 8) - 2));
         const sy = Math.max(waveY + 8, Math.min(floorBotSp - spH - 2, tank.y + tank.h * 0.72));
+        if (SJ._capGear) SJ._capGear.push({ t: 'sponge', x: sx, y: sy, h: spH });
         const liftTop = Math.min(sy, Math.max(waveY + 3, sy - 24));
         if (REAL_FX) {
           suctionCup(sx, sy + Math.min(6, spH * 0.3), 4.8);
@@ -1852,6 +1854,7 @@
         const floorBot = tank.y + tank.h * (state._floorNy ?? 0.9);
         const hobBot = Math.min(floorBot - 16, Math.max(tank.y + tank.h * 0.55, waveY + 14));
         const hobLen = Math.max(12, hobBot - tank.y);
+        if (SJ._capGear) SJ._capGear.push({ t: 'hob', x: hx, bot: hobBot });
         if (REAL_FX) {
           const pg = ctx.createLinearGradient(hx + 11, tank.y, hx + 17, tank.y);
           pg.addColorStop(0, '#0f172a'); pg.addColorStop(0.4, '#475569'); pg.addColorStop(1, '#111827');
@@ -1885,6 +1888,7 @@
         const ih = Math.min(50, Math.max(14, floorBot - (waveY + 6) - 4));
         const iy = Math.max(waveY + 4, Math.min(floorBot - ih - 3, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[ihKey] || 0.14) + 0.02), waveY + 5)));   // an internal filter must sit under the water line without burying in substrate
         const dir = ix < tank.x + tank.w * 0.5 ? 1 : -1;
+        if (SJ._capGear) SJ._capGear.push({ t: 'internal', x: ix, y: iy, h: ih, dir });
         if (REAL_FX) {
           ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)'; ctx.lineWidth = 1.4; line(ix + 7, iy, ix + 7, tank.y - 4);
           suctionCup(ix + (dir > 0 ? 1 : 13), iy + Math.min(11, ih * 0.25), 3.6);
@@ -1914,6 +1918,7 @@
         const px = state.filterPositions.overhead_intake === 'right' ? tank.x + tank.w * 0.82 : tank.x + tank.w * 0.18;
         const floorBot = tank.y + tank.h * (state._floorNy ?? 0.9);
         const ohBot = Math.min(floorBot - 14, Math.max(tank.y + tank.h * 0.62, waveY + 14));
+        if (SJ._capGear) SJ._capGear.push({ t: 'overhead', x: px, bot: ohBot });
         if (REAL_FX) {
           glassTube(px, tank.y - 4, px, ohBot, 4.6);
           matteBox(px - 4, ohBot - 4, 8, 12, 2);
@@ -1936,6 +1941,7 @@
         const bx = inR ? tank.x + tank.w - bw - 2 : tank.x + 2;
         const comb = Math.max(tank.y + 6, waveY + 2);            // comb top just under the surface
         const bot = tank.y + tank.h - 3;
+        if (SJ._capGear) SJ._capGear.push({ t: 'sump', x: bx, w: bw, comb, bot });
         ctx.save();
         if (REAL_FX) {
           const og = ctx.createLinearGradient(bx, comb, bx + bw, comb);
@@ -2049,6 +2055,7 @@
     if (!hideGear && heater.watts > 0 && !heater.cooling) {
       const hg = heaterGeom(tank);
       const hx = hg.x, y1 = hg.y, len = hg.len;
+      if (SJ._capGear) SJ._capGear.push({ t: 'heater', x: hx, y: y1, len });
       // power cord from the rim down to the submerged heater cap
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.88)'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(hx, tank.y - 4); ctx.lineTo(hx, y1); ctx.stroke();
@@ -2113,6 +2120,7 @@
       const barL = airBarLen(tank, ap);
       airStoneXs(tank, ap).forEach((sx, si) => {
         const floorY = baseFloorY - (bareSub ? 0 : terrainNy((sx - tank.x) / tank.w) * tank.h);
+        if (SJ._capGear) SJ._capGear.push({ t: 'air', x: sx, floorY, bar: barL });
         if (barL) {
           const tx = airTubeX(tank, ap, sx), x0 = sx - barL / 2;
           ctx.strokeStyle = REAL_FX ? 'rgba(226, 232, 240, 0.38)' : 'rgba(226, 232, 240, 0.5)'; ctx.lineWidth = REAL_FX ? 1.6 : 1.2;
@@ -2171,6 +2179,7 @@
     if (!hideGear && state.co2Mode !== 'none') {
       const cx = co2XOf(tank);
       const cy = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 10, Math.max(waveY + 12, tank.y + tank.h * 0.75));
+      if (SJ._capGear) SJ._capGear.push({ t: 'co2', x: cx, y: cy });
       if (REAL_FX) {
         // Borosilicate glass J-pipe + suction cup + flared diffuser bell + white ceramic disc + fine mist
         const gx = cx + 7;

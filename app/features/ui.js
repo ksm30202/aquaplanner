@@ -2909,12 +2909,12 @@
     // 🧊 3D view: its code (and Three.js) load only on the first press
     document.getElementById('btnView3D').addEventListener('click', () => {
       if (SJ.open3D) { SJ.open3D(); return; }
-      // the 3D view's files, in order: fish movement, wood and stone bodies, plant builders, where things stand, then the view itself
+      // the 3D view's files, in order: fish movement, wood and stone bodies, plant builders, where things stand, the equipment, then the view itself
       const fail = () => showToast(L('3D 화면을 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the 3D view. Check your connection', '3D表示を読み込めませんでした。接続を確認してください'), 'warn');
       const load = (name, then) => { const sc = document.createElement('script');
         sc.src = new URL(`app/features/${name}.js?v=${encodeURIComponent(window.APP_VERSION || '')}`, document.baseURI).href;
         sc.onload = then; sc.onerror = fail; document.head.appendChild(sc); };
-      const files = ['view3d-fish', 'view3d-wood', 'view3d-plants', 'view3d-place', 'view3d'];
+      const files = ['view3d-fish', 'view3d-wood', 'view3d-plants', 'view3d-place', 'view3d-gear', 'view3d'];
       const next = (i) => (i < files.length ? load(files[i], () => next(i + 1)) : (SJ.open3D && SJ.open3D()));
       next(0);
     });
