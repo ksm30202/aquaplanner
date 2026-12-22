@@ -615,16 +615,16 @@
       const baskOn = !!(state.computed?.isBaskLampOn || lit);
       gearOut = kit.build((cap.gear || []).map(g => (g.t === 'co2' ? Object.assign({ on: co2On }, g) : g.t === 'bask' ? Object.assign({ on: baskOn }, g) : g))); root.add(kit.group); }
     surfAmp.value = 0.12 + 0.2 * gearOut.flow;
-    // the current: specks carried along from every outlet (filter return, hang-on spill, circulation pump), fast at the
-    // nozzle, fanning out and slowing as the jet spends itself, so you can see where the water is being pushed
+    // the current: fine specks drifting along from every outlet (filter return, hang-on spill, circulation pump): quicker
+    // near the nozzle, then spreading wide, wavering and fading, so the push of the water is felt rather than drawn
     let stream = null;
     if (gearOut.jets && gearOut.jets.length) {
-      const jets = gearOut.jets, per = lowEnd ? 30 : 90, n = jets.length * per, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), P = [];
+      const jets = gearOut.jets, per = lowEnd ? 24 : 64, n = jets.length * per, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), P = [];
       for (let i = 0; i < n; i++) { const j = jets[i % jets.length], m = Math.hypot(j.dx, j.dy, j.dz) || 1;
-        P.push({ j, ux: j.dx / m, uy: j.dy / m, uz: j.dz / m, a: Math.random(), life: 2.2 + Math.random() * 1.6, sx: (Math.random() - 0.5) * 2, sy: (Math.random() - 0.5) * 2, w0: (Math.random() - 0.5) * (j.w || 1.2), ph: Math.random() * 6.28 }); }
+        P.push({ j, ux: j.dx / m, uy: j.dy / m, uz: j.dz / m, a: Math.random(), life: 4.5 + Math.random() * 4, sx: (Math.random() - 0.5) * 2, sy: (Math.random() - 0.5) * 2, w0: (Math.random() - 0.5) * (j.w || 1.2), ph: Math.random() * 6.28 }); }
       const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
-      stream = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.75, transparent: true, depthWrite: false, vertexColors: true, blending: THREE.AdditiveBlending })));
+      stream = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.34, transparent: true, depthWrite: false, vertexColors: true, blending: THREE.AdditiveBlending })));
       stream.frustumCulled = false; stream.userData.P = P; root.add(stream);
       // each speck drags a short streak behind it, longest where the water is fastest
       const lg = keep(new THREE.BufferGeometry()); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); lg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
@@ -784,9 +784,10 @@
         f.lean += (lean - f.lean) * Math.min(1, dt * 3);
         const turning = 1 - Math.abs(f.face), yaw = (1 - f.face) * 0.5 * Math.PI * f.side - f.lean * (f.face < 0 ? -1 : 1);
         // the planner's floor is the front edge of the 3D one, which rises toward the back: an animal near the bottom is
-        // carried up with the floor where it stands, and its body never sinks into the substrate (burrowers may dig in)
+        // carried up with the floor where it stands, and its body never sinks into the substrate
         const f0 = floorAt(x, D / 2), f3 = floorAt(x, f.z), nearFloor = clamp(1 - (y - f0) / (H * 0.45), 0, 1), halfB = len * (f.asp || 0.4) * 0.5;
-        let y3 = y + (f3 - f0) * nearFloor; if (e.habit !== 'burrower') y3 = Math.max(y3, f3 + halfB * 0.9 + 0.1);
+        f.dig = (f.dig || 0) + ((e.mode === 'burrow' ? 1 : 0) - (f.dig || 0)) * Math.min(1, dt * 1.5);   // a burrowing loach works itself half into the sand, then comes back out
+        let y3 = Math.max(y + (f3 - f0) * nearFloor, f3 + halfB * 0.9 - f.dig * Math.min(halfB * 1.3, len * 0.1) + 0.1);
         f.m.position.set(x, y3 + Math.sin(t * 1.3 + f.seed * 30) * len * 0.03, f.z);
         f.m.scale.set(len, len, len);
         f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, -(e.tilt || 0) * 0.6 * f.face);
@@ -801,13 +802,13 @@
       for (const tx of falls) tx.offset.y = (t * 1.6) % 1;
       if (stream) { const P = stream.userData.P, pa = stream.geometry.attributes.position, ca = stream.geometry.attributes.color, la = stream.userData.ln.geometry.attributes.position, lc = stream.userData.ln.geometry.attributes.color;
         for (let i = 0; i < P.length; i++) { const q = P[i], j = q.j; q.a += dt / q.life; if (q.a >= 1) { q.a = 0; q.sx = (Math.random() - 0.5) * 2; q.sy = (Math.random() - 0.5) * 2; q.w0 = (Math.random() - 0.5) * (j.w || 1.2); }
-          const e = 1 - (1 - q.a) * (1 - q.a), d = j.reach * e, sp2 = d * j.wide, wob = Math.sin(t * 2.2 + q.ph) * 0.25 * q.a, down = Math.abs(q.uy) > 0.5;   // eased: quick out of the nozzle, then spent
+          const e = 1 - Math.pow(1 - q.a, 1.6), d = j.reach * e, sp2 = d * j.wide * 1.5 + 0.4, wob = (Math.sin(t * 1.1 + q.ph) * 0.9 + Math.sin(t * 0.47 + q.ph * 2.3) * 0.7) * q.a, down = Math.abs(q.uy) > 0.5;   // eased: quick out of the nozzle, then spent
           let x = down ? j.x + q.w0 + q.sx * sp2 : j.x + q.ux * d - q.uz * q.sx * sp2;
           let y = j.y + q.uy * d + (down ? 0 : q.sy * sp2 * 0.6 + wob);
-          let z = j.z + q.uz * d + (down ? q.sy * sp2 * 0.6 : q.ux * q.sx * sp2);
+          let z = j.z + q.uz * d + (down ? q.sy * sp2 * 0.6 : q.ux * q.sx * sp2) + Math.cos(t * 0.8 + q.ph * 1.7) * 0.7 * q.a;
           x = clamp(x, -W / 2 + 0.6, W / 2 - 0.6); z = clamp(z, -D / 2 + 0.6, D / 2 - 0.6); y = clamp(y, floorAt(x, z) + 0.5, surfY - 0.2);
-          pa.setXYZ(i, x, y, z); const k = Math.min(1, q.a * 8) * (1 - q.a) * (lit ? 0.8 : 0.4) * (j.strong ? 1.2 : 1); ca.setXYZ(i, 0.75 * k, 0.92 * k, k);
-          const tl = j.reach * (1 - q.a) * 0.09; la.setXYZ(i * 2, x, y, z); la.setXYZ(i * 2 + 1, x - q.ux * tl, y - q.uy * tl, z - q.uz * tl); lc.setXYZ(i * 2, 0.75 * k, 0.92 * k, k); lc.setXYZ(i * 2 + 1, 0, 0, 0); }
+          pa.setXYZ(i, x, y, z); const k = Math.min(1, q.a * 5) * Math.pow(1 - q.a, 1.5) * (lit ? 0.42 : 0.2);   // suspended specks drifting with the water, not rays ca.setXYZ(i, 0.75 * k, 0.92 * k, k);
+          const tl = j.reach * Math.pow(1 - q.a, 2) * 0.018; la.setXYZ(i * 2, x, y, z); la.setXYZ(i * 2 + 1, x - q.ux * tl, y - q.uy * tl, z - q.uz * tl); lc.setXYZ(i * 2, 0.4 * k, 0.5 * k, 0.55 * k); lc.setXYZ(i * 2 + 1, 0, 0, 0); }
         pa.needsUpdate = true; ca.needsUpdate = true; la.needsUpdate = true; lc.needsUpdate = true; }
       if (bubbles) {
         const p = bubbles.geometry.attributes.position, sp = bubbles.userData.speed;
