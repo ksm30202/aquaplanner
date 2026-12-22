@@ -10,7 +10,7 @@ for (const lang of ['ko', 'en', 'ja']) {
     const { SJ, errors, rafQueue } = bootAppInVm({ lang });
     assert.deepEqual(errors, [], `Uncaught errors during ${lang} boot: ${JSON.stringify(errors)}`);
     assert.equal(SJ.state.lang, lang);
-    assert.equal(SJ.REAL_FX, false, 'Public visitors must have REAL_FX disabled by default');
+    assert.equal(SJ.REAL_FX, true, 'Visitors see the photo look by default');
     assert.ok(SJ.state.computed.netL > 0, 'Expected computed netL > 0 after boot');
     assert.ok(rafQueue.length > 0, 'Expected mainLoop scheduled via requestAnimationFrame');
     // Execute one animation frame safely
@@ -19,7 +19,7 @@ for (const lang of ['ko', 'en', 'ja']) {
   });
 }
 
-test('Developer-only photoreal mode (?real=1 / ?real=0) boots cleanly and all sprite files exist', () => {
+test('Photo look (default) and drawn look (?real=0) boot cleanly and all sprite files exist', () => {
   const dev = bootAppInVm({ lang: 'ko', search: '?real=1' });
   assert.deepEqual(dev.errors, [], `Uncaught errors in ?real=1 boot: ${JSON.stringify(dev.errors)}`);
   assert.equal(dev.SJ.REAL_FX, true, '?real=1 should activate REAL_FX');
@@ -29,7 +29,10 @@ test('Developer-only photoreal mode (?real=1 / ?real=0) boots cleanly and all sp
 
   const off = bootAppInVm({ lang: 'ko', search: '?real=0' });
   assert.equal(off.SJ.REAL_FX, false, '?real=0 should disable REAL_FX');
-  assert.equal(off.storage.getItem('aq_real_dev'), null, '?real=0 should clear aq_real_dev');
+  assert.equal(off.storage.getItem('aq_real_dev'), '0', '?real=0 should remember the drawn look');
+  assert.deepEqual(off.errors, [], 'The drawn look should boot without errors');
+  off.rafQueue[0](1016);
+  assert.deepEqual(off.errors, [], 'Animation frame in the drawn look should have zero errors');
 
   // Verify every configured sprite file exists on disk and every key matches catalog IDs
   const plantIds = new Set(dev.SJ.PLANTS.map(p => p.id));

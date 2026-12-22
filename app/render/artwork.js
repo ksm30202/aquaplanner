@@ -566,15 +566,15 @@
     if (sh === 'catfish' || sh === 'snakehead' || sh === 'arowana' || sh === 'goby' || sh === 'sleeper' || sh === 'gudgeon') return { amp: 0.05, k: 0.95, pow: 1.4, start: 0.2, beat: 0.8 };
     return { amp: 0.055, k: 0.85, pow: 2.2, start: 0.28, beat: 1.0 };   // ordinary fish: the back third does most of the work
   }
-  // ---- photo-real look: off by default; turned on with the "실사" button in the tank toolbar (or ?real=1), kept in aq_real_dev; ?real=0 turns it off
-  // Nothing extra loads while it is off.
+  // ---- photo-real look: what every visitor sees first; the "그림 | 실사" switch on the tank picks the drawn look, kept as aq_real_dev = '0'
+  // (?real=0 / ?real=1 do the same from the address). Until a photo has arrived, or if it cannot load, the drawn piece stands in for it.
   const REAL_FX = (() => {
+    let p = null; try { p = new URLSearchParams(location.search).get('real'); } catch (_) {}
     try {
-      const p = new URLSearchParams(location.search).get('real');
-      if (p === '1') { try { localStorage.setItem('aq_real_dev', '1'); } catch (_) {} return true; }
-      if (p === '0') { try { localStorage.removeItem('aq_real_dev'); } catch (_) {} return false; }
-      return localStorage.getItem('aq_real_dev') === '1';
-    } catch (_) { return false; }
+      if (p === '1' || p === '0') localStorage.setItem('aq_real_dev', p);
+      else p = localStorage.getItem('aq_real_dev');
+    } catch (_) {}
+    return p !== '0';
   })();
   // each photo is cut into 5 stacked layers (body, tail, dorsal, ventral, pectoral) so the fins can move on their own;
   // u/v are 0..1 across the photo, the fin lines are where each fin joins the body
@@ -1287,7 +1287,7 @@
           syncBadge();
         });
         pill.querySelector('.drb-off').addEventListener('click', () => {
-          try { localStorage.removeItem('aq_real_dev'); } catch (_) {}
+          try { localStorage.setItem('aq_real_dev', '0'); } catch (_) {}
           const u = new URL(location.href); u.searchParams.delete('real'); location.href = u.toString();
         });
         document.body.appendChild(pill);
@@ -1295,6 +1295,7 @@
     });
   }
   const _realImg = {};
+  const realImgsPending = () => { for (const k in _realImg) if (!_realImg[k].complete) return true; return false; };   // photos asked for and still on their way
   function realSprite(sp) {
     const set = REAL_FX && REAL_SPRITES[sp.id];
     if (!set) return null;
@@ -5738,6 +5739,6 @@
   }
 
   Object.assign(SJ, {
-    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_PLANTS, REAL_HARD, REAL_SUB, REAL_BG, realImg, realHardWidthFrac, hardscapeDrawBox, plantDrawBox, drawRealThumb, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
+    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_PLANTS, REAL_HARD, REAL_SUB, REAL_BG, realImg, realImgsPending, realHardWidthFrac, hardscapeDrawBox, plantDrawBox, drawRealThumb, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

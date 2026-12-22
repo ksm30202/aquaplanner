@@ -2514,9 +2514,11 @@
     syncShopPreset();
     tabsEl.className = tabs.length ? `main-tabs cols-${tabs.length}` : '';
     tabsEl.innerHTML = tabs.map(tb => `<button type="button" class="tab-btn ${state.mainTab === tb.id ? 'active' : ''}" data-shop-tab="${tb.id}">${tb.label()}</button>`).join('');
-    titleEl.textContent = state.shopMode === 'fish'
-      ? L('🐟 생물 추가 · 궁합 체크', '🐟 Add Livestock · Compatibility', '🐟 生体追加 · 相性チェック')
-      : L('🪴 레이아웃 변경 · 용품 고르기', '🪴 Change Layout · Pick Supplies', '🪴 レイアウト変更 · 用品選び');
+    const tt = state.shopMode === 'fish'
+      ? [L('🐟 생물 추가', '🐟 Add Livestock', '🐟 生体追加'), L('궁합 체크', 'Compatibility', '相性チェック')]
+      : [L('🪴 레이아웃 변경', '🪴 Change Layout', '🪴 レイアウト変更'), L('용품 고르기', 'Pick Supplies', '用品選び')];
+    titleEl.innerHTML = `${tt[0]}<span class="shop-title-tail"> · ${tt[1]}</span>`;   // narrow phones show the first part only
+    document.body.classList.toggle('shop-fish', state.shopMode === 'fish');
     const swBtn = document.getElementById('btnShopSwitch');
     if (swBtn) {
       swBtn.textContent = state.shopMode === 'fish'

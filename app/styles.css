@@ -1052,7 +1052,6 @@ select.filter-select { flex: 1 1 180px; width: auto; min-width: 0; min-height: 4
 .counter-col { display: grid; gap: 4px; justify-items: center; flex-shrink: 0; }
 .counter-sex { display: flex; gap: 6px; }
 .counter-sex .sx-btn { font-size: 12px; }
-.counter-sexn { font-size: 11px; font-weight: 800; }
 .cnt-btn:hover {
   border-color: #38bdf8;
 }
@@ -3061,3 +3060,22 @@ body.tank-full .look-switch { display: none; }
 .q-chip.q-go, :root[data-theme="light"] .q-chip.q-go { background: rgba(20, 184, 166, 0.18); border-color: rgba(13, 148, 136, 0.75); color: #5eead4; }
 :root[data-theme="light"] .q-chip.q-go { color: #0f5f59; }
 @media (max-width: 420px) { .look-switch { left: 4px; bottom: 4px; } .look-switch button { padding: 5px 7px; font-size: 11px; } }   /* clear of the size label on narrow phones */
+
+/* animal cards: − n + first; adding by sex, five at once and clearing open from one small button */
+.counter-sex[hidden] { display: none; }
+.cnt-more { appearance: none; border: 1px solid var(--border); background: none; color: inherit; border-radius: 999px; padding: 3px 9px; min-height: 28px; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.cnt-more i { display: inline-block; font-style: normal; font-size: 10px; opacity: 0.7; transition: transform 0.15s ease; }
+.cnt-more[aria-expanded="true"] i { transform: rotate(180deg); }
+@media (max-width: 440px) {
+  .counter-col .cnt-more { order: -1; min-height: 34px; }
+  .counter-col .counter-sex { flex: 1 0 100%; justify-content: flex-end; }
+}
+@media (max-width: 400px) { .shop-title-tail { display: none; } }
+/* phones: while picking from the lists the pinned tank is lower, so more of the list fits (layout keeps a bit more for placing things) */
+@media (max-width: 640px) and (orientation: portrait) {
+  body.compact.in-shop #aquariumCanvas { transition: none; }   /* the page scrolls to the list at once, measured with the final height */
+  body.compact.in-shop .look-switch { display: none; }   /* the lower tank has no spare corner; it is back on the home screen */
+  body.compact.in-shop.shop-fish .filter-bar .filter-select { flex: 1 1 110px; min-width: 0; }
+  body.compact.in-shop .pinned-tank-band:not(.collapsed):not(.wiring) #aquariumCanvas { height: clamp(165px, 27svh, 240px); }
+  body.compact.in-shop.shop-fish .pinned-tank-band:not(.collapsed):not(.wiring) #aquariumCanvas { height: clamp(140px, 21svh, 190px); }
+}

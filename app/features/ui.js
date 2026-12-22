@@ -625,6 +625,7 @@
     return steps;
   }
 
+  const fishMoreOpen = new Set();   // animals whose extra buttons are open in the list
   function renderControlTab() {
     const container = document.getElementById('tabContent');
     if (!container) return;
@@ -1162,13 +1163,13 @@
                 <span class="cnt-val">${count}</span>
                 <button type="button" class="cnt-btn" data-fish-delta="1" data-fish-id="${sp.id}" aria-label="${L('하나 더하기', 'Add one', '1匹増やす')}">＋</button>
               </div>
-              <div class="counter-sex">
+              <button type="button" class="cnt-more" data-fish-more="${sp.id}" aria-expanded="${fishMoreOpen.has(sp.id)}" aria-label="${L('암수 골라 더하기 · 한 번에 여러 마리', 'Add by sex, or several at once', '雌雄を選ぶ・まとめて追加')}">${count ? (() => { const c = sexCounts(sp.id); return `<span class="sx-m">♂${c.m}</span> <span class="sx-f">♀${c.f}</span>`; })() : `♂♀${(sp.schooling || sp.cat === 'shrimp') ? ' · +5' : ''}`} <i aria-hidden="true">▾</i></button>
+              <div class="counter-sex"${fishMoreOpen.has(sp.id) ? '' : ' hidden'}>
                 <button type="button" class="cnt-btn sx-btn sx-m" data-fish-sex="m" data-fish-id="${sp.id}" title="${L('수컷 1마리 더하기', 'Add a male', 'オスを1匹増やす')}">+♂</button>
                 <button type="button" class="cnt-btn sx-btn sx-f" data-fish-sex="f" data-fish-id="${sp.id}" title="${L('암컷 1마리 더하기', 'Add a female', 'メスを1匹増やす')}">+♀</button>
                 ${(sp.schooling || sp.cat === 'shrimp') ? `<button type="button" class="cnt-btn sx-btn sx-bulk" data-fish-delta="5" data-fish-id="${sp.id}" title="${L('5마리 한 번에 추가', 'Add 5 at once', '5匹まとめて追加')}">+5</button>` : ''}
                 ${count >= 2 ? `<button type="button" class="cnt-btn sx-btn sx-zero" data-fish-zero="${sp.id}" title="${L('이 어종 모두 비우기 (0)', 'Clear all of this species', 'すべて外す (0)')}" aria-label="${L('이 어종 모두 비우기', 'Clear species', 'すべて外す')}">0</button>` : ''}
               </div>
-              ${count ? (() => { const c = sexCounts(sp.id); return `<div class="counter-sexn"><span class="sx-m">♂${c.m}</span> <span class="sx-f">♀${c.f}</span></div>`; })() : ''}
             </div>
           </div>
         `;
@@ -2188,6 +2189,14 @@
         return;
       }
 
+      const moreBtn = e.target.closest('[data-fish-more]');   // the sex / +5 / clear buttons of one animal open on demand
+      if (moreBtn) {
+        const id = moreBtn.dataset.fishMore, open = !fishMoreOpen.has(id);
+        if (open) fishMoreOpen.add(id); else fishMoreOpen.delete(id);
+        moreBtn.setAttribute('aria-expanded', String(open));
+        const row = moreBtn.parentElement?.querySelector('.counter-sex'); if (row) row.hidden = !open;
+        return;
+      }
       const fishSexBtn = e.target.closest('[data-fish-sex]');
       if (fishSexBtn) {
         e.stopPropagation();
@@ -2940,7 +2949,7 @@
       const photo = b.dataset.look === 'photo'; if (photo === !!SJ.REAL_FX) return;
       try {
         sessionStorage.setItem('aq_look_carry', JSON.stringify({ data: setupData(), example: isExampleTank(), y: window.scrollY || 0 }));
-        if (photo) localStorage.setItem('aq_real_dev', '1'); else localStorage.removeItem('aq_real_dev');
+        localStorage.setItem('aq_real_dev', photo ? '1' : '0');
       } catch (_) {   // no browser storage: a reload would lose the tank, so stay as we are
         try { sessionStorage.removeItem('aq_look_carry'); } catch (_) {}
         showToast(L('⚠️ 이 브라우저는 저장 공간을 막아 두어 화면을 바꿀 수 없어요', '⚠️ This browser blocks storage, so the look cannot be switched', '⚠️ このブラウザは保存領域が使えないため、表示を切り替えられません'), 'warn'); return;
@@ -4325,7 +4334,10 @@
     else setTimeout(() => SJ.handleFishLinkOnLoad(), 0);
     if (restored && !shared && !lookCarry) setTimeout(() => showToast(L('📂 저장해 둔 세팅으로 열었어요', '📂 Opened your saved setup', '📂 保存した設定で開きました'), 'ok'), 400);
     requestAnimationFrame(mainLoop);
-    requestAnimationFrame(() => window.__sjReveal?.());   // after the first tank frame is drawn
+    // after the first tank frame is drawn; the photo look waits a moment for its pictures, so the drawn stand-ins do not flash first
+    const revealBy = Date.now() + 1200;
+    const reveal = () => { if (SJ.REAL_FX && SJ.realImgsPending?.() && Date.now() < revealBy) setTimeout(reveal, 50); else requestAnimationFrame(() => window.__sjReveal?.()); };
+    requestAnimationFrame(reveal);
     const startAds = () => { try { initAds(); } catch (_) {} };
     if (typeof requestIdleCallback === 'function') requestIdleCallback(startAds, { timeout: 1500 });
     else setTimeout(startAds, 600);
