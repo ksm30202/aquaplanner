@@ -160,7 +160,11 @@
       vt('btnZoomIn', '', L('확대', 'Zoom in', '拡大'), undefined, ic('plus'));
       vt('btnFullTank', '', L('수조 전체 화면으로 보기', 'View the tank full screen', '水槽を全画面で見る'), undefined, `${ic('expand')}<span class="vt-lbl">${L('전체', 'Full', '全画面')}</span>`);
       vt('btnView3D', '', L('3D로 보기 (미리보기)', '3D view (preview)', '3Dで見る（プレビュー）'), undefined, `${ic('cube')}<span class="vt-lbl">3D</span>`);
-      if (document.getElementById('btnRealLook')) vt('btnRealLook', L('실사', 'Photo', '実写'), SJ.REAL_FX ? L('그림 화면으로 보기', 'Back to the drawn look', 'イラスト表示に戻す') : L('실사 화면으로 보기 (사진 느낌의 생물·수초)', 'Photo look (photo-like animals and plants)', '実写表示（写真のような生体・水草）'), !!SJ.REAL_FX);
+      { const lk = document.getElementById('lookSwitch');   // drawn / photo look, on the tank itself
+        if (lk) { lk.setAttribute('aria-label', L('화면 보기 방식', 'Tank look', '表示の見た目'));
+          for (const b of lk.querySelectorAll('[data-look]')) { const ph = b.dataset.look === 'photo', on = ph === !!SJ.REAL_FX;
+            b.textContent = ph ? L('실사', 'Photo', '実写') : L('그림', 'Drawn', 'イラスト'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+            b.title = ph ? L('실사 화면으로 보기 (사진 느낌의 생물·수초)', 'Photo look (photo-like animals and plants)', '実写表示（写真のような生体・水草）') : L('그림 화면으로 보기', 'Drawn look', 'イラスト表示'); } } }
       vt('btnNatural', '', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), SJ.NATURAL, `${ic('waves')}<span class="vt-lbl">${L('자연광', 'Natural', '自然光')}</span>`);
       { const bk = document.getElementById('btnKeysHint'); if (bk) { bk.innerHTML = ic('keys'); bk.title = L('키보드 단축키 (?)', 'Keyboard shortcuts (?)', 'ショートカット (?)'); bk.setAttribute('aria-label', bk.title); } }
       vt('btnNvFull', '🌊', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기', 'Natural live view', 'ナチュラルライブビュー'), SJ.NATURAL);
@@ -624,6 +628,8 @@
   function renderControlTab() {
     const container = document.getElementById('tabContent');
     if (!container) return;
+    const chipX = container.querySelector?.('.quick-chips.one-row')?.scrollLeft || 0;   // the chip row keeps its place when the list is drawn again
+    if (chipX) setTimeout(() => { const q = container.querySelector('.quick-chips.one-row'); if (q) q.scrollLeft = chipX; }, 0);
     // park the flow card before the tab HTML is replaced, so it isn't destroyed with it
     const flowCard = document.getElementById('flowCard');
     if (flowCard && flowCard.parentElement?.id !== 'flowParking') document.getElementById('flowParking').appendChild(flowCard);
@@ -921,11 +927,11 @@
           <button type="button" class="filter-toggle ${state.layoutFavOnly ? 'on' : ''}" data-layout-fav="1" aria-pressed="${state.layoutFavOnly ? 'true' : 'false'}">${state.layoutFavOnly ? '⭐' : '☆'} ${L('찜', 'Fav', 'お気に入り')}</button>
           <button type="button" class="filter-toggle ${state.layoutInTankOnly ? 'on' : ''}" data-layout-intank="1" aria-pressed="${state.layoutInTankOnly ? 'true' : 'false'}">${state.layoutInTankOnly ? '✅' : '📦'} ${L('배치한 것만', 'In tank', '配置済のみ')}</button>
         </div>
-        ${renderLayoutSpaceHTML()}
         <div class="search-wrap">
           <input id="inpLayoutSearch" type="text" aria-label="${L('유목·수석·수초 검색', 'Search wood, stone, plants', '流木・石・水草を検索')}" placeholder="${isEn ? '🔍 Search wood, stone, plants...' : (isJa ? '🔍 流木・石・水草を検索...' : '🔍 유목·수석·수초 검색 (초성·약어 지원: 나나, ㅁㅌㅋㄹㄹ)...')}" value="${escAttr(state.layoutSearch)}">
           <button type="button" class="search-clear" data-clear-search="layout" aria-label="Clear" ${state.layoutSearch ? '' : 'hidden'}>✕</button>
         </div>
+        ${renderLayoutSpaceHTML()}
         <div id="catalogList" class="catalog-list"></div>
         <nav id="catalogPager" class="cat-pager"></nav>
       `;
@@ -963,14 +969,13 @@
           <label class="sr-only" for="selFishCat">${L('분류', 'Category', '分類')}</label>
           <select id="selFishCat" class="filter-select">${fishTabs.map(ft => `<option value="${ft.id}" ${state.fishCat === ft.id ? 'selected' : ''}>${ft.label}</option>`).join('')}</select>
           <button type="button" class="filter-toggle ${state.fishCompatOnly ? 'on' : ''}" data-fish-compat-toggle="1" aria-pressed="${state.fishCompatOnly ? 'true' : 'false'}">${state.fishCompatOnly ? '✅' : '⬜'} ${L('궁합 맞는 것만', 'Compatible only', '相性◎のみ')}</button>
-          <button type="button" class="filter-toggle on" data-tools-open="recommend">✨ ${L('합사 추천', 'Suggest tankmates', '混泳おすすめ')}</button>
         </div>
-        <div class="quick-chips">${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}${zTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishZone === k ? 'on' : ''}" data-fish-zone="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishSort ? 'on' : ''}" data-fish-sort="1">${sortLbl}</button><button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button><button type="button" class="q-chip ${state.fishInTankOnly ? 'on' : ''}" data-fish-intank="1">${state.fishInTankOnly ? '✅' : '🐟'} ${L('담은 생물만', 'In tank', '収容中のみ')}</button></div>
-        ${typeof SJ.renderZoneBalanceHTML === 'function' ? SJ.renderZoneBalanceHTML() : ''}
         <div class="search-wrap">
           <input id="inpFishSearch" type="text" aria-label="${L('생물 검색', 'Search livestock', '生体を検索')}" placeholder="${isEn ? '🔍 Search fish, shrimp, snail...' : (isJa ? '🔍 生体を検索...' : '🔍 생물·초성·약어 검색 (예: 안시, 코리, ㄴㅇㅌㅌㄹ, 거북이)...')}" value="${escAttr(state.fishSearch)}">
           <button type="button" class="search-clear" data-clear-search="fish" aria-label="Clear" ${state.fishSearch ? '' : 'hidden'}>✕</button>
         </div>
+        <div class="quick-chips one-row"><button type="button" class="q-chip q-go" data-tools-open="recommend">✨ ${L('합사 추천', 'Suggest tankmates', '混泳おすすめ')}</button>${fTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishTag === k ? 'on' : ''}" data-fish-tag="${k}">${lb}</button>`).join('')}${zTags.map(([k, lb]) => `<button type="button" class="q-chip ${state.fishZone === k ? 'on' : ''}" data-fish-zone="${k}">${lb}</button>`).join('')}<button type="button" class="q-chip ${state.fishSort ? 'on' : ''}" data-fish-sort="1">${sortLbl}</button><button type="button" class="q-chip ${state.fishFavOnly ? 'on' : ''}" data-fish-fav="1">${state.fishFavOnly ? '⭐' : '☆'} ${L('찜한 것만', 'Favorites', 'お気に入り')}</button><button type="button" class="q-chip ${state.fishInTankOnly ? 'on' : ''}" data-fish-intank="1">${state.fishInTankOnly ? '✅' : '🐟'} ${L('담은 생물만', 'In tank', '収容中のみ')}</button></div>
+        ${typeof SJ.renderZoneBalanceHTML === 'function' ? SJ.renderZoneBalanceHTML() : ''}
         <div id="catalogList" class="catalog-list"></div>
         <nav id="catalogPager" class="cat-pager"></nav>
       `;
@@ -2929,11 +2934,18 @@
       updateAllDisplays();
     };
     document.getElementById('btnNatural').addEventListener('click', toggleNatural);
-    // photo look for everyone: the look is fixed when the page loads, so the tank is carried across a reload as it is now
-    document.getElementById('btnRealLook')?.addEventListener('click', () => {
-      try { sessionStorage.setItem('aq_look_carry', JSON.stringify(setupData())); } catch (_) {}
-      try { if (SJ.REAL_FX) localStorage.removeItem('aq_real_dev'); else localStorage.setItem('aq_real_dev', '1'); } catch (_) {}
-      try { const u = new URL(location.href); u.searchParams.delete('real'); u.hash = ''; history.replaceState(null, '', u.toString()); } catch (_) {}
+    // drawn / photo look: the look is fixed when the page loads, so the tank is carried across a reload exactly as it is now
+    document.getElementById('lookSwitch')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-look]'); if (!b) return;
+      const photo = b.dataset.look === 'photo'; if (photo === !!SJ.REAL_FX) return;
+      try {
+        sessionStorage.setItem('aq_look_carry', JSON.stringify({ data: setupData(), example: isExampleTank(), y: window.scrollY || 0 }));
+        if (photo) localStorage.setItem('aq_real_dev', '1'); else localStorage.removeItem('aq_real_dev');
+      } catch (_) {   // no browser storage: a reload would lose the tank, so stay as we are
+        try { sessionStorage.removeItem('aq_look_carry'); } catch (_) {}
+        showToast(L('⚠️ 이 브라우저는 저장 공간을 막아 두어 화면을 바꿀 수 없어요', '⚠️ This browser blocks storage, so the look cannot be switched', '⚠️ このブラウザは保存領域が使えないため、表示を切り替えられません'), 'warn'); return;
+      }
+      try { const u = new URL(location.href); u.searchParams.delete('real'); history.replaceState(null, '', u.toString()); } catch (_) {}
       location.reload();
     });
     document.getElementById('btnNvFull').addEventListener('click', toggleNatural);
@@ -4098,10 +4110,12 @@
       if (empty) { state.detritus = 0; state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.cycleMaturity = 100; state.simDay = 1; state.simHour = 0; }
     }
   }
+  let lookCarry = null;   // set when this load is a switch between the drawn and the photo look
   function restoreSavedSetup() {
     try {
-      let carry = null; try { carry = sessionStorage.getItem('aq_look_carry'); sessionStorage.removeItem('aq_look_carry'); } catch (_) {}   // the tank as it was when the look was switched
-      const raw = carry || localStorage.getItem('aquarium_sim_save_v2');
+      let carry = null; try { carry = JSON.parse(sessionStorage.getItem('aq_look_carry') || 'null'); sessionStorage.removeItem('aq_look_carry'); } catch (_) {}   // the tank as it was when the look was switched
+      if (carry && carry.data) { applySavedData(carry.data); lookCarry = carry; return true; }
+      const raw = localStorage.getItem('aquarium_sim_save_v2');
       if (!raw) return false;
       const data = JSON.parse(raw);
       const pathLang = /^\/(en|ja)(\/|$)/.test(location.pathname) ? location.pathname.slice(1, 3) : null;
@@ -4215,6 +4229,13 @@
     };
 
     window.addEventListener('scroll', syncScrollFabs, { passive: true });
+    // the page's up / down buttons lie over the list's own + and - buttons: they show while scrolling and step back when it stops
+    let fabIdle = 0;
+    window.addEventListener('scroll', () => {
+      if (!pageFab) return;
+      pageFab.wrap.classList.remove('idle'); clearTimeout(fabIdle);
+      fabIdle = setTimeout(() => pageFab.wrap.classList.add('idle'), 1800);
+    }, { passive: true });
     window.addEventListener('resize', syncScrollFabs, { passive: true });
     document.addEventListener('click', () => setTimeout(syncScrollFabs, 60));
     // Reset modal scroll position to top whenever any modal backdrop transitions to .open
@@ -4296,11 +4317,13 @@
     recalcAndRenderAll(true);
     renderLogs();
     if (restored) { try { catchUpRealTime(); recalcAndRenderAll(false); } catch (_) {} }
+    if (lookCarry && lookCarry.example) { exampleSig = exampleSigNow(); updateExampleBar(); }   // still the untouched example
+    if (lookCarry && lookCarry.y) requestAnimationFrame(() => window.scrollTo(0, lookCarry.y));
     historyCheckpoint();
     const shared = /[#&]s=/.test(location.hash || '');
     if (shared) SJ.handleSharedLinkOnLoad();
     else setTimeout(() => SJ.handleFishLinkOnLoad(), 0);
-    if (restored && !shared) setTimeout(() => showToast(L('📂 저장해 둔 세팅으로 열었어요', '📂 Opened your saved setup', '📂 保存した設定で開きました'), 'ok'), 400);
+    if (restored && !shared && !lookCarry) setTimeout(() => showToast(L('📂 저장해 둔 세팅으로 열었어요', '📂 Opened your saved setup', '📂 保存した設定で開きました'), 'ok'), 400);
     requestAnimationFrame(mainLoop);
     requestAnimationFrame(() => window.__sjReveal?.());   // after the first tank frame is drawn
     const startAds = () => { try { initAds(); } catch (_) {} };

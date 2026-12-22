@@ -1247,7 +1247,7 @@
     }
     return true;
   }
-  if (REAL_FX && typeof document !== 'undefined') {
+  if (REAL_FX && typeof document !== 'undefined' && /[?&]real=1\b/.test(location.search)) {   // the developer badge: only on an address with ?real=1
     window.addEventListener('load', () => {
       try {
         const pill = document.createElement('div');
