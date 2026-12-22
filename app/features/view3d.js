@@ -466,6 +466,7 @@
         const b1 = new THREE.Box3().setFromObject(piv), s1 = b1.getSize(new THREE.Vector3());
         let sc = Math.min(wCm / s1.x, (hCm * 1.08) / s1.y);
         const heap = /^(boulders|cobbles)$/.test(PROC_WOOD[it.id]?.make || '');   // a heap of stones is fitted to the drawn width and height; only its depth gives way
+        if (/^(bamboo|reed)$/.test(PROC_WOOD[it.id]?.make || '')) sc = hCm * 1.02 / s1.y;   // upright canes: as tall as drawn, whatever their turn makes of the width
         if (PROC_WOOD[it.id] && !heap) sc = Math.min(sc, (D * 0.42) / s1.z);   // grown wood keeps its round limbs: shrink rather than flatten
         const dep = Math.min(s1.z * sc, D * 0.42), sz = dep / (s1.z * sc);
         // a piece fitted by its width can come out much lower than the planner draws it (a root
@@ -537,6 +538,7 @@
       root.add(grp);
       // keep the whole clump/stone inside the glass (a stand too big for this tank loses its companions)
       const sway = !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(sk(it) + 'w') : 0;
+      if ((solid && mdl) || l3Im) turn = 0;   // only flat pictures turn toward the camera; what has a real body stays as it was set
       const ext = place.fit(grp, it, { turn, cx, subs, sway });
       // a rooted plant stands on the substrate where it is, neither buried nor hovering
       place.standRooted(grp, it, { built: !!(l3Im || rpIms.length), leaf: !!l3Im, cx, bottom, hCm, x2d: X(it.px), y2d: Y(it.baseY) });
@@ -545,6 +547,7 @@
       const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
       grp.userData.conform?.();
       const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
+      card.thin = () => { if (!subs.length) return false; grp.remove(subs.pop().sub); Object.assign(ext, place.fit(grp, it, { turn, cx, subs, sway })); return true; };   // one companion fewer: a narrower stand
       grp.userData.card = card; moveCards.push(card);
       if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, grp.position.z) + 0.04, grp.position.z);
       const flHome = it.kind === 'plant' && it.zone === 'fl' ? { x: grp.position.x, y: grp.position.y, z: grp.position.z, cx } : null;
@@ -888,7 +891,10 @@
           const base = Math.max(f3, f.sup ?? f3) + halfB * 0.9 - f.dig * Math.min(halfB * 1.3, len * 0.1) + 0.1, hop = e.habit === 'sucker' || e.habit === 'burrower' || e.habit === 'hopper' || e.habit === 'lurker' ? len * 0.3 : 1e9,   // these never leave the bottom: crossing open floor they skim it
             tgt = e.surface === 'swim' ? Math.max(base, Math.min(y3, base + (y - f0), base + hop)) : base;
           f.y3 = f.y3 == null ? tgt : f.y3 + (tgt - f.y3) * Math.min(1, dt * (tgt > f.y3 ? 16 : 6)); y3 = Math.max(f.y3, base - halfB * 0.5); }   // up onto a stone at once, down off it a little slower
-        f.m.position.set(xx, y3 + Math.sin(t * 1.3 + f.seed * 30) * len * 0.03, f.z);
+        // it bobs a little as it breathes; a big ray resting on the bottom must not be rocked down into the sand
+        let yb = y3 + Math.sin(t * 1.3 + f.seed * 30) * Math.min(len * 0.03, 0.6);
+        if (!crawl) yb = Math.max(yb, f3 + halfB - f.dig * Math.min(halfB * 1.3, len * 0.1));
+        f.m.position.set(xx, yb, f.z);
         f.m.scale.set(len, len, len);
         if (crawl) f.m.rotation.set(0, yaw, -(e.tilt || 0) * 0.6 * Math.cos(yaw)); else f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, -(e.tilt || 0) * 0.6 * f.face);
         f.u.t.value += Math.min(0.25, raw) * (5 + moving * 9 + turning * 6);
@@ -946,7 +952,7 @@
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { uid: c.uid, id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
-      focus: (o) => { dbgFocus = o; }, inSolid: () => moveCards.filter(c => !c.solid && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
+      focus: (o) => { dbgFocus = o; }, inSolid: () => moveCards.filter(c => !c.solid && !c.flHome && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', dig: f.dig || 0, belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
       stats: () => ({ movedOut, flowPlants: cards.filter(c => c.fm > 0.02).length, flowFish: [...fish.values()].filter(f => f.sw && f.sw.fm > 0.05).length, gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();

@@ -142,12 +142,15 @@
     ruinArch(grp, rnd, low) { const mat = MAKERS._mat(speckTex('sand', '#b9a988', ['#a39374', '#cdbf9f', '#8d7f63', '#7d8a5a'], 700), 0xffffff);
       [-0.36, 0.36].forEach(x => { for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.2 - k * 0.008, 0.2, 0.2), mat); b.position.set(x + (rnd() - 0.5) * 0.02, 0.1 + k * 0.2, (rnd() - 0.5) * 0.02); b.rotation.y = (rnd() - 0.5) * 0.15; grp.add(b); } });
       for (let k = 0; k < 7; k++) { const a = Math.PI * (k + 0.5) / 7, b = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.2), mat); b.position.set(-Math.cos(a) * 0.36, 0.8 + Math.sin(a) * 0.26, 0); b.rotation.z = a - Math.PI / 2; grp.add(b); } },
-    bamboo(grp, rnd, low) { const mat = MAKERS._mat(speckTex('bamboo', '#b9a35e', ['#a8924f', '#c9b673', '#93803f'], 250), 0xffffff), n = 4 + Math.floor(rnd() * 2);
-      for (let i = 0; i < n; i++) { const h = 0.7 + rnd() * 0.5, r = 0.035 + rnd() * 0.015, x = (i - (n - 1) / 2) * 0.11 + (rnd() - 0.5) * 0.03, z = (rnd() - 0.5) * 0.12, lean = (rnd() - 0.5) * 0.12;
-        const st = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r, h, low ? 6 : 9), mat); st.position.set(x + lean * h / 2, h / 2, z); st.rotation.z = -lean; grp.add(st);
-        for (let k = 1; k < 5; k++) { const y = h * k / 5; const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.16, r * 1.16, 0.012, low ? 6 : 9), mat); ring.position.set(x + lean * y, y, z); ring.rotation.z = -lean; grp.add(ring); } } },
-    reed(grp, rnd, low) { const mat = MAKERS._mat(speckTex('reed', '#b5a070', ['#9c8a5c', '#c8b584'], 200), 0xffffff), V = (x, y, z) => new THREE.Vector3(x, y, z);
-      for (let i = 0; i < 11; i++) { const x = (rnd() - 0.5) * 0.5, z = (rnd() - 0.5) * 0.2, h = 0.7 + rnd() * 0.5, lx = (rnd() - 0.5) * 0.3; grp.add(taperTube([V(x, 0, z), V(x + lx * 0.3, h * 0.4, z), V(x + lx * 0.7, h * 0.75, z + (rnd() - 0.5) * 0.05), V(x + lx, h, z)], 0.014, 0.006, low ? 4 : 5, mat)); } },
+    // both are close bundles of upright canes, as tall as the drawing and hardly wider than it
+    bamboo(grp, rnd, low) { const seg = low ? 6 : 10, dry = MAKERS._mat(speckTex('bamboo', '#b9a35e', ['#a8924f', '#c9b673', '#93803f'], 250), 0xffffff), green = MAKERS._mat(speckTex('bamboog', '#9aa060', ['#868d4e', '#b0b378', '#a99a5a'], 250), 0xffffff), n = 5;
+      for (let i = 0; i < n; i++) { const mat = i % 2 ? dry : green, h = 0.9 + rnd() * 0.12, r = 0.021 + rnd() * 0.004, x = (i - (n - 1) / 2) * 0.047 + (rnd() - 0.5) * 0.008, z = (i % 2 ? 0.028 : -0.022) + (rnd() - 0.5) * 0.016, lean = (rnd() - 0.5) * 0.03;
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.92, r, h, seg), mat); st.position.set(x + lean * h / 2, h / 2, z); st.rotation.z = -lean; grp.add(st);
+        const k0 = rnd() * 0.12; for (let k = 0; k < 4; k++) { const y = h * (0.1 + k0 + k * 0.235); if (y > h - 0.03) continue; const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.14, r * 1.14, 0.009, seg), mat); ring.position.set(x + lean * y, y, z); ring.rotation.z = -lean; grp.add(ring); } } },
+    reed(grp, rnd, low) { const mat = MAKERS._mat(speckTex('reed', '#b5945c', ['#9c7f4c', '#c8a874'], 200), 0xffffff), V = (x, y, z) => new THREE.Vector3(x, y, z), n = 9;
+      for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n - 0.5) * 0.2, z = (rnd() - 0.5) * 0.11, h = 0.78 + rnd() * 0.24, lx = (rnd() - 0.5) * 0.045, r = 0.011 + rnd() * 0.004;
+        grp.add(taperTube([V(x, 0, z), V(x + lx * 0.3, h * 0.4, z), V(x + lx * 0.7, h * 0.75, z + (rnd() - 0.5) * 0.02), V(x + lx, h, z)], r, r * 0.75, low ? 5 : 7, mat));
+        for (let k = 1; k < 4; k++) { const y = h * (k * 0.26 + rnd() * 0.06), j = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.2, r * 1.2, 0.008, low ? 5 : 7), mat); j.position.set(x + lx * 0.8 * (y / h), y, z); grp.add(j); } } },
     roots(grp, rnd, low) { const mat = MAKERS._mat(barkOf(false), 0x7a5a42), V = (x, y, z) => new THREE.Vector3(x, y, z);
       for (let i = 0; i < 8; i++) { const a = rnd() * 6.3, reach = 0.2 + rnd() * 0.3, top = 0.75 + rnd() * 0.3, pts = [];
         for (let j = 0; j <= 5; j++) { const t = j / 5; pts.push(V(Math.cos(a) * reach * t + (rnd() - 0.5) * 0.05, top * (1 - t) + Math.sin(t * 3.1) * 0.05, Math.sin(a) * reach * t * 0.6 + (rnd() - 0.5) * 0.05)); }

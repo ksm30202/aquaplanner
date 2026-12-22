@@ -144,7 +144,7 @@
 
       // ---- not inside wood or stone -------------------------------------------------------------------
       // The planner is flat, so a plant can share its spot with a stone; in depth that would leave it growing through the
-      // stone. A rooted plant found inside a piece steps to the nearest clear spot in front of or behind it.
+      // stone. A rooted plant found inside a piece steps to the nearest clear spot around it.
       const boxOf = (so) => { if (!so.bb) { so.bb = new THREE.Box3(); for (const m of so.ms) so.bb.expandByObject(m); } return so.bb; };
       const backDir = new THREE.Vector3(0, 0, -1);
       const solidAt = (px, z, reach) => {
@@ -169,14 +169,24 @@
       const dropBoxes = () => { for (const so of solids) so.bb = null; };
       const clearSolids = (cards) => {
         env.root().updateMatrixWorld(true); let moved = 0;
-        for (const c of cards) { if (c.solid || c.tied || c.top || !c.movable) continue;
+        for (const c of cards) { if (c.solid || c.tied || c.top || !c.movable || c.flHome) continue;
           const g = c.grp, px = g.position.x + c.cx, z0 = g.position.z, reach = Math.min(2.5, Math.max(0.8, (c.ext.z1 - c.ext.z0) / 4));
           if (!solidAt(px, z0, reach)) continue;
-          let nz = null;
-          for (let k = 1; k <= 30 && nz == null; k++) for (const sg of [1, -1]) { const z = inGlass(z0 + sg * k * 0.8, c.ext.z0, c.ext.z1, D); if (Math.abs(z - (z0 + sg * k * 0.8)) > 0.01) continue; if (!solidAt(px, z, reach)) { nz = z; break; } }
-          if (nz == null) continue;
-          g.position.y += floorAt(px, nz) - floorAt(px, z0); g.position.z = nz; g.userData.conform?.(); moved++;
-          if (c.blob) c.blob.position.set(px, floorAt(px, nz) + 0.04, nz);
+          // the nearest clear spot: front to back first, a little sideways where the tank is too tight for that
+          let to = null, best = 1e9; const x0 = g.position.x;
+          for (const need of [reach, 0.8, 0.8, 0.8, 0.8]) {   // a stand too wide to step aside gives up a companion and tries again
+            if (to === false && !c.thin?.()) break;
+            to = null;
+            for (const dx of [0, 2, -2, 4, -4, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 22, -22]) { const x = inGlass(x0 + dx, c.ext.x0, c.ext.x1, W); if (Math.abs(x - x0 - dx) > 0.01) continue;
+              for (let k = 0; k <= 30; k++) { const cost = k * 0.8 + Math.abs(dx) * 1.6; if (cost >= best) break; if (!k && !dx) continue;
+                for (const sg of k ? [1, -1] : [1]) { const z = z0 + sg * k * 0.8; if (Math.abs(inGlass(z, c.ext.z0, c.ext.z1, D) - z) > 0.01 || solidAt(x + c.cx, z, need)) continue; to = { x, z }; best = cost; break; } } }
+            if (to) break;
+            if (need === 0.8) to = false;
+          }
+          if (!to) continue;
+          const nx = to.x + c.cx, nz = to.z;
+          g.position.y += floorAt(nx, nz) - floorAt(px, z0); g.position.x = to.x; g.position.z = nz; g.userData.conform?.(); moved++;
+          if (c.blob) c.blob.position.set(nx, floorAt(nx, nz) + 0.04, nz);
         }
         return moved;
       };
