@@ -238,7 +238,14 @@
       if (subIm) {
         // the planner's substrate photo is a side-on strip with a soft top edge: use its solid lower part,
         // tiled at its true grain size and mirrored so no seam shows
-        const iw = subIm.naturalWidth, ih = subIm.naturalHeight, y0 = ih * 0.38, y1 = ih * 0.96, tc = document.createElement('canvas');
+        const iw = subIm.naturalWidth, ih = subIm.naturalHeight, y1 = ih * 0.96, tc = document.createElement('canvas');
+        // skip the pale top edge of the strip: tiled over the floor it showed as white wavy lines (worst on black sand).
+        // The strip is read from the middle down, starting where a row is no brighter than the body of the strip.
+        let y0 = ih * 0.38;
+        try { const pc = document.createElement('canvas'); pc.width = 32; pc.height = ih; const pg = pc.getContext('2d', { willReadFrequently: true }); pg.drawImage(subIm, 0, 0, 32, ih);
+          const d = pg.getImageData(0, 0, 32, ih).data, row = (y) => { let v = 0; for (let x = 0; x < 32; x++) { const i = (y * 32 + x) * 4; v += d[i] + d[i + 1] + d[i + 2]; } return v / 96; };
+          let body = 0, nb = 0; for (let y = Math.floor(ih * 0.6); y < Math.floor(ih * 0.92); y++) { body += row(y); nb++; } body /= Math.max(1, nb);
+          let y = Math.floor(ih * 0.38); while (y < ih * 0.6 && row(y) > body * 1.12 + 4) y++; y0 = Math.min(ih * 0.6, y + 2); } catch (_) {}
         tc.width = Math.min(1024, iw); tc.height = Math.max(8, Math.round(tc.width * (y1 - y0) / iw));
         tc.getContext('2d').drawImage(subIm, 0, y0, iw, y1 - y0, 0, 0, tc.width, tc.height);
         const tw = 24, th = tw * tc.height / tc.width;
@@ -258,10 +265,10 @@
       // lit like the stones (so it can take their shadows), scaled to look as bright as before where the lamp reaches
       const mat = keep(new THREE.MeshLambertMaterial({ map: floorTex, color: new THREE.Color().setScalar(1 / (AMB + SUN * sunUp)) }));
       mat.onBeforeCompile = (sh) => {
-        sh.uniforms.uTime = uTime; sh.uniforms.uCaus = { value: lit ? 0.2 * bright : 0.0 };
+        sh.uniforms.uTime = uTime; sh.uniforms.uCaus = { value: lit ? 0.16 * bright : 0.0 };
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\nuniform float uCaus;\n' + CAUSTIC)
-          .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb += vec3(0.8, 0.96, 1.0) * uCaus * pow(sjCaustic(vW.xz, uTime), 2.4);');
+          .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb += vec3(0.8, 0.96, 1.0) * uCaus * pow(sjCaustic(vW.xz, uTime), 2.4) * clamp(0.12 + dot(gl_FragColor.rgb, vec3(0.3, 0.6, 0.1)) * 1.5, 0.0, 1.0);   // light dances on the floor in proportion to how bright the floor is: on dark sand it must not read as white lines');
       };
       const floor = new THREE.Mesh(geo, mat); floor.receiveShadow = true; root.add(floor);
       // the substrate seen through the front glass: a solid band down to the bottom
