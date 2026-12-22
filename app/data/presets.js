@@ -50,7 +50,7 @@
       tips: { ko: ['베타 수컷은 수컷끼리 함께 기를 수 없어요(1마리만)', '스펀지 여과기로 물살을 약하게', '안시는 유목을 갉아 먹으니 유목을 꼭 넣어 주세요'], en: ['Only one male betta per tank', 'Sponge filter keeps the flow gentle', 'Plecos rasp on wood — include driftwood'], ja: ['ベタのオス同士は一緒に飼えない（1匹だけ）', 'スポンジフィルターで水流を弱く', 'プレコは流木をかじるので流木を必ず'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'island', substrateShapeCm: 3, selectedFilterIds: ['sponge_large'], heaterId: 'heater_27', lightId: 'wrgb_plant', lightBrightness: 40, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_root', 'M', 0.382], ['dc_pleco_cave', 'M', 0.15]],
-      plants: [['pl_anubias', 'M', 0.7], ['pl_javafern', 'M', 0.5], ['pl_crypto', 'M', 0.82, 0.9], ['pl_water_sprite', 'M', 0.95], ['pl_frogbit', 'S', 0.4], ['pl_salvinia', 'S', 0.62]],
+      plants: [['pl_anubias', 'M', 0.7], ['pl_javafern', 'M', 0.5], ['pl_crypto', 'M', 0.82, 0.9], ['pl_water_sprite', 'M', 0.95], ['pl_frogbit', 'S', 0.4], ['pl_salvinia', 'S', 0.62], ['pl_crypto_balansae', 'M', 0.5, 0.6, 0.12], ['pl_crypto_green', 'M', 0.28, null, 0.5], ['pl_dwarf_sag', 'S', 0.22, 0.36, 0.84], ['pl_crypto_parva', 'S', 0.56, 0.7, 0.88]],
       fish: { tr_betta: 1, tr_ancistrus: 2 }
     },
     {
@@ -84,7 +84,7 @@
       tips: { ko: ['키가 큰 수초(아마존 소드·발리스)로 위아래 공간을 살려요', '작은 테트라·새우와는 합사하지 않아요', '어릴 때 4~6마리 함께 키우면 짝을 지어요'], en: ['Tall plants (Amazon sword, Vallisneria) use the height', 'No small tetras or shrimp with them', 'Raise 4–6 young together and they pair off'], ja: ['背の高い水草（アマゾンソード・バリスネリア）で高さを活かす', '小型テトラやエビとは混泳させない', '幼魚を4〜6匹一緒に育てるとペアになる'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 5, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'ada_solar_rgb', lightBrightness: 45, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_root', 'L', 0.618], ['dw_branch', 'M', 0.13]],
-      plants: [['pl_vallisneria', 'M', 0.02, 0.14], ['pl_sword', 'L', 0.4], ['pl_tiger_lotus', 'S', 0.33], ['pl_crypto', 'M', 0.42, 0.54], ['pl_sword', 'M', 0.7], ['pl_echinodorus_ozelot', 'M', 0.8], ['pl_vallisneria_spiralis', 'M', 0.88, 0.98]],
+      plants: [['pl_vallisneria', 'M', 0.02, 0.14], ['pl_sword', 'L', 0.4], ['pl_tiger_lotus', 'S', 0.33], ['pl_crypto', 'M', 0.42, 0.54], ['pl_sword', 'M', 0.7], ['pl_echinodorus_ozelot', 'M', 0.8], ['pl_vallisneria_spiralis', 'M', 0.88, 0.98], ['pl_crypto_balansae', 'M', 0.52, 0.6, 0.12], ['pl_crypto_green', 'M', 0.26, null, 0.55], ['pl_dwarf_sag', 'S', 0.14, 0.28, 0.84], ['pl_crypto_parva', 'S', 0.56, 0.7, 0.88]],
       fish: { tr_angelfish: 4, tr_cory_bronze: 6, tr_ancistrus: 1 }
     },
     {
@@ -163,7 +163,7 @@
       tips: { ko: ['말조개는 물속 먹이를 걸러 먹어요 — 너무 깨끗한 물에서는 굶으니 여과를 과하게 하지 마세요', '봄에 수컷의 혼인색이 붉게 올라오면 산란기예요', '조개가 입을 벌린 채 움직이지 않으면 바로 꺼내 주세요'], en: ['Mussels filter food from the water — they starve in water that is too clean, so do not over-filter', 'In spring the males flush red: spawning season', 'Remove a mussel at once if it gapes and stops moving'], ja: ['二枚貝は水中の餌をこし取って食べます。きれいすぎる水では飢えるので、ろ過は控えめに', '春にオスの婚姻色が赤く出たら産卵期', '貝が口を開けたまま動かなくなったら、すぐに取り出します'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 5, substrateSlopeCm: 0, substrateShape: 'valley', substrateShapeCm: 3, selectedFilterIds: ['hob_filter'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
       hard: [['st_river', 'M', 0.18], ['st_river', 'S', 0.3], ['dw_branch', 'S', 0.82], ['st_river', 'S', 0.72], ['bio_pebbles', 'M', 0.52], ['bio_leaf_litter', 'S', 0.91]],
-      plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.12], ['pl_hydrilla', 'M', 0.88, 0.97], ['pl_myriophyllum', 'M', 0.16], ['pl_sagittaria', 'S', 0.24, 0.3], ['pl_sagittaria', 'S', 0.68, 0.76]],
+      plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.12], ['pl_hydrilla', 'M', 0.88, 0.97], ['pl_myriophyllum', 'M', 0.16], ['pl_sagittaria', 'S', 0.24, 0.3], ['pl_sagittaria', 'S', 0.68, 0.76], ['pl_potamogeton', 'M', 0.46, 0.56, 0.12], ['pl_hydrilla', 'S', 0.6, null, 0.45], ['pl_sagittaria', 'S', 0.4, 0.52, 0.86]],
       fish: { kr_bitterling: 6, sh_kr_mussel: 2, kr_spotline_loach: 2, sh_kr_snail: 3 }
     },
     {
@@ -174,7 +174,7 @@
       tips: { ko: ['피라미는 잘 뛰어올라요 — 틈 없는 뚜껑이 꼭 필요해요', '수컷 피라미는 초여름에 혼인색과 추성이 올라와요', '참종개는 모래에 파고드니 바닥 일부는 고운 모래로 남겨 두세요'], en: ['Pale chubs jump well — a tight lid is a must', 'Male pale chubs colour up and grow tubercles in early summer', 'Spined loaches dig in, so leave part of the floor as fine sand'], ja: ['オイカワはよく跳ねます。すき間のないフタが必須', 'オスのオイカワは初夏に婚姻色と追星が出ます', 'シマドジョウの仲間は砂に潜るので、底の一部は細かい砂のままに'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 4, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
       hard: [['st_river', 'L', 0.7], ['st_river', 'M', 0.84], ['st_river', 'M', 0.56], ['dw_log', 'M', 0.22], ['st_river', 'S', 0.1], ['st_river', 'S', 0.4], ['bio_cobble', 'M', 0.92], ['bio_gravel_pile', 'M', 0.46], ['bio_pebbles', 'M', 0.3]],
-      plants: [['pl_hydrilla', 'M', 0.92, 0.98], ['pl_myriophyllum', 'M', 0.03, 0.07], ['pl_vallisneria_spiralis', 'M', 0.78], ['pl_sagittaria', 'S', 0.3, 0.36]],
+      plants: [['pl_hydrilla', 'M', 0.92, 0.98], ['pl_myriophyllum', 'M', 0.03, 0.07], ['pl_vallisneria_spiralis', 'M', 0.78], ['pl_sagittaria', 'S', 0.3, 0.36], ['pl_potamogeton', 'M', 0.36, 0.44, 0.12], ['pl_sagittaria', 'S', 0.12, 0.2, 0.84], ['pl_sagittaria', 'S', 0.62, 0.7, 0.88]],
       fish: { kr_pale_chub: 6, kr_dace: 6, kr_spined_loach: 2, sh_kr_snail: 4 }
     },
     {
@@ -185,7 +185,7 @@
       tips: { ko: ['입에 들어가는 물고기와 새우는 모두 먹이가 돼요 — 합사하지 않아요', '처음에는 살아 있는 먹이만 먹어요. 냉동 장구벌레를 핀셋으로 흔들어 길들여요', '찬물을 좋아해요 — 여름에도 22°C 아래로 지키도록 냉각기를 달았어요'], en: ['Any fish or shrimp that fits in its mouth is food — no tankmates', 'At first it takes only live food; train it with frozen bloodworms wiggled on tweezers', 'It likes cool water — a chiller holds it under 22°C through summer'], ja: ['口に入る魚やエビはすべて餌になります。混泳はしません', '最初は生き餌しか食べません。ピンセットで冷凍アカムシを揺らして慣らします', '冷たい水を好みます。夏も22°C以下を保つようクーラーを付けました'] },
       cfg: { tankPresetId: 'tank60w', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['eheim_2213'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
       hard: [['st_slate', 'L', 0.3], ['st_river', 'L', 0.16], ['st_river', 'M', 0.44], ['dw_log', 'M', 0.76], ['st_river', 'S', 0.9], ['bio_cobble', 'M', 0.62], ['bio_pebbles', 'M', 0.53]],
-      plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.08], ['pl_hydrilla', 'M', 0.9, 0.97], ['pl_javafern', 'M', 0.74]],
+      plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.08], ['pl_hydrilla', 'M', 0.9, 0.97], ['pl_javafern', 'M', 0.74], ['pl_potamogeton', 'M', 0.5, 0.58, 0.12], ['pl_sagittaria', 'S', 0.3, 0.4, 0.86]],
       fish: { kr_mandarin: 1 }
     },
     // ---- world natives: native fish of other countries, each tank from one region
@@ -208,7 +208,7 @@
       tips: { ko: ['살아 있는 브라인쉬림프·물벼룩을 주로 먹어요 — 건사료는 잘 안 먹어요', '수컷 1마리에 암컷 2~3마리 비율이 좋아요', '다른 물고기와 섞지 않아요 — 먹이 경쟁에서 밀려요'], en: ['They eat mainly live brine shrimp and daphnia — dry food is rarely taken', 'One male to two or three females works well', 'No other fish — they lose out at feeding time'], ja: ['生きたブラインシュリンプやミジンコが主食で、人工飼料はあまり食べません', 'オス1匹にメス2〜3匹の割合が良いです', 'ほかの魚とは混ぜません。餌の競争で負けます'] },
       cfg: { tankPresetId: 'tank45', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
       hard: [['dw_branch', 'S', 0.62], ['bio_leaf_litter', 'S', 0.4], ['bio_twigs', 'S', 0.8]],
-      plants: [['pl_ludwigia_repens', 'M', 0.04, 0.12], ['pl_bacopa', 'M', 0.86, 0.95], ['pl_heteranthera', 'M', 0.22], ['pl_sagittaria', 'S', 0.45, 0.56], ['pl_hornwort', 'M', 0.72], ['pl_salvinia', 'S', 0.5]],
+      plants: [['pl_ludwigia_repens', 'M', 0.04, 0.12], ['pl_bacopa', 'M', 0.86, 0.95], ['pl_heteranthera', 'M', 0.22], ['pl_sagittaria', 'S', 0.45, 0.56], ['pl_hornwort', 'M', 0.72], ['pl_salvinia', 'S', 0.5], ['pl_bacopa', 'M', 0.34, 0.42, 0.14], ['pl_dwarf_sag', 'S', 0.1, 0.24, 0.84], ['pl_crypto_parva', 'S', 0.66, 0.78, 0.88]],
       fish: { wn_us_pygmy_sunfish: 6 }
     },
     {
@@ -275,7 +275,7 @@
       tips: { ko: ['크리벤시스는 동굴에 알을 낳아요 — 코코넛 껍질을 그대로 두세요', '번식기에는 바닥 근처 물고기를 쫓으니 수조를 넓게', '콩고 테트라는 넓은 유영 공간과 뚜껑이 필요해요'], en: ['Kribensis spawn in caves — leave the coconut shells in place', 'They chase bottom fish while breeding: give them room', 'Congo tetras need open swimming space and a lid'], ja: ['クリベンシスは洞窟に産卵 — ココナッツシェルターはそのままに', '繁殖期は底の魚を追うので広い水槽で', 'コンゴテトラには広い遊泳スペースと蓋が必要'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_root', 'L', 0.32], ['bio_cobble', 'L', 0.72], ['bio_cobble', 'M', 0.86], ['bio_coconut', 'M', 0.56], ['bio_coconut', 'S', 0.12], ['bio_pebbles', 'M', 0.46], ['bio_leaf_litter', 'S', 0.22]],
-      plants: [['pl_anubias_barteri', 'M', 0.3], ['pl_anubias', 'M', 0.74], ['pl_bolbitis', 'M', 0.4], ['pl_tiger_lotus', 'M', 0.62], ['pl_vallisneria', 'M', 0.94, 0.98]],
+      plants: [['pl_anubias_barteri', 'M', 0.3], ['pl_anubias', 'M', 0.74], ['pl_bolbitis', 'M', 0.4], ['pl_tiger_lotus', 'M', 0.62], ['pl_vallisneria', 'M', 0.94, 0.98], ['pl_crinum', 'M', 0.5, null, 0.14], ['pl_vallisneria', 'M', 0.02, 0.08, 0.14], ['pl_anubias_barteri', 'M', 0.84, null, 0.55]],
       fish: { tr_kribensis: 2, tr_congo_tetra: 8 }
     },
     {

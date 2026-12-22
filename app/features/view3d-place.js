@@ -18,9 +18,12 @@
       const { THREE, W, D, H, T, floorAt, lowEnd, cap, itemOf, solids } = env;
 
       // ---- depth --------------------------------------------------------------------------------------
+      // where a piece goes front to back when nobody has placed it is decided from what it is and where it stands, not
+      // from its internal number, so the same tank is laid out the same way every time it is opened
+      const sk = (it) => { const o = itemOf(it.uid); return o ? `${o.id}|${o.size || ''}|${Math.round((o.nx || 0) * 500)}` : it.uid; };
       const savedZ = (it) => { const o = itemOf(it.uid); return o && typeof o.nz === 'number' ? (clamp(o.nz, 0.03, 0.97) - 0.5) * D : null; };
       const zoneZ = (it) => {
-        const h = hash(it.uid);
+        const h = hash(sk(it));
         if (it.kind === 'plant') {
           if (it.zone === 'bg') return -D * 0.36 + h * D * 0.14;
           if (it.zone === 'fg') return D * 0.16 + h * D * 0.18;
@@ -38,7 +41,7 @@
         const sz = savedZ(it); if (sz !== null) return sz;
         if (it.top) return -D * 0.32;
         if (it.kind !== 'plant') return zoneZ(it);
-        const h = hash(it.uid + 'z');
+        const h = hash(sk(it) + 'z');
         if (it.zone === 'fl') return zoneZ(it);
         let host = null, best = 1e9;
         for (const hs of hardSpots) { const d = Math.abs(it.px - hs.px); if (d < hs.half + it.itemW * 0.35 && d < best) { best = d; host = hs; } }
