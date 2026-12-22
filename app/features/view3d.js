@@ -917,6 +917,7 @@
       const r = g.createRadialGradient(32, 32, 3, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.85)'); r.addColorStop(0.55, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return keep(texOf(c)); })();
     const contactGeo = keep(new THREE.PlaneGeometry(1, 1)); contactGeo.rotateX(-Math.PI / 2);
     const addContact = (w, d, op) => { const m = new THREE.Mesh(contactGeo, keep(new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: op, polygonOffset: true, polygonOffsetFactor: -3 }))); m.scale.set(w, 1, d); m.userData.op = op; root.add(m); return m; };
+    const nPlants = cap.items.filter(q => q.kind === 'plant' && !q.float && q.zone !== 'fl').length;
     for (const it of cap.items) {
       const res = clamp(420 / Math.max(it.itemW, it.itemH, 1), 1, 5);
       const p = paintCard(it.draw, -it.itemW * 1.05, -it.itemH * 1.45, it.itemW * 2.1, it.itemH * 1.75, res);
@@ -1014,6 +1015,23 @@
           [-1, 1].forEach(sg => { const piv = new THREE.Group(); piv.position.x = cx; piv.rotation.y = sg * (0.95 + 0.25 * hash(it.uid + sg)); const m = new THREE.Mesh(geo, dim); m.position.set(0, cy, 0); m.castShadow = true; m.scale.set(-0.82, 0.94, 1); piv.add(m); grp.add(piv); });
         }
       }
+      // a planted spot is a small stand, not one stem: the drawing shows a single row, so in depth each rooted plant
+      // gets one or two smaller companions beside and in front of or behind it (they move with it as one piece)
+      const subs = [];
+      if (!solid && !it.tied && !it.top && !it.float && it.zone !== 'fl') {
+        const built = !!(l3Im || rpIms.length), nC = lowEnd ? (built ? 0 : 1) : nPlants > 10 ? 1 : 2, ref = built ? bottom : 0, kids = grp.children.slice();
+        for (let i = 0; i < nC; i++) {
+          const h1 = hash(it.uid + 'c' + i), h2 = hash(it.uid + 'd' + i), sd = (i ? -1 : 1) * (hash(it.uid + 's') < 0.5 ? -1 : 1);
+          const dx = sd * Math.max(1.5, wCm * (0.32 + 0.26 * h1)), dz = it.zone === 'bg' ? D * (0.07 + 0.08 * h2) * (i ? 0.4 : 1) : (i ? -1 : 1) * sd * D * (0.09 + 0.08 * h2);
+          const sub = new THREE.Group(), hold = new THREE.Group(); hold.position.set(-cx, -ref, 0);
+          for (const k of kids) hold.add(k.clone());
+          sub.add(hold); sub.position.set(cx + dx, ref, dz); sub.scale.setScalar(0.7 + 0.22 * h1); sub.rotation.y = (h2 - 0.5) * 2.4;
+          grp.add(sub); subs.push({ sub, dx, dz, ref });
+        }
+        if (subs.length) { const own = grp.userData.conform;   // each companion stands on the floor where it is
+          grp.userData.conform = () => { own?.(); const gx = grp.position.x + cx, gz = grp.position.z, f0 = floorAt(gx, gz);
+            for (const q of subs) q.sub.position.y = q.ref + floorAt(clamp(gx + q.dx, -W / 2, W / 2), clamp(gz + q.dz, -D / 2, D / 2)) - f0; }; }
+      }
       const z = placeZ(it);
       grp.position.set(X(it.px), Y(it.baseY), z);
       if (!it.top && !it.float && solid) grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6) - sinkS;
@@ -1025,9 +1043,13 @@
       // keep the whole clump/stone inside the glass: measure how far its leaves reach from its centre
       // (it turns a little toward the camera as you look around, so measure it at both ends of that turn)
       const ext = { x0: 0, x1: 0, z0: 0, z1: 0 }, bb = new THREE.Box3();
-      for (const ry of [-1, 0, 1]) { grp.rotation.y = ry * 1.0 * turn; grp.updateMatrixWorld(true); bb.setFromObject(grp);
-        ext.x0 = Math.min(ext.x0, bb.min.x - grp.position.x); ext.x1 = Math.max(ext.x1, bb.max.x - grp.position.x); ext.z0 = Math.min(ext.z0, bb.min.z - grp.position.z); ext.z1 = Math.max(ext.z1, bb.max.z - grp.position.z); }
-      grp.rotation.y = 0;
+      const measure = () => { ext.x0 = ext.x1 = ext.z0 = ext.z1 = 0;
+        for (const ry of [-1, 0, 1]) { grp.rotation.y = ry * 1.0 * turn; grp.updateMatrixWorld(true); bb.setFromObject(grp);
+          ext.x0 = Math.min(ext.x0, bb.min.x - grp.position.x); ext.x1 = Math.max(ext.x1, bb.max.x - grp.position.x); ext.z0 = Math.min(ext.z0, bb.min.z - grp.position.z); ext.z1 = Math.max(ext.z1, bb.max.z - grp.position.z); }
+        grp.rotation.y = 0; };
+      measure();
+      // a stand too big for this tank loses its companions rather than poke through the glass
+      while (subs.length && (ext.x1 - ext.x0 > W - 1.4 || ext.z1 - ext.z0 > D - 1.4)) { grp.remove(subs.pop().sub); measure(); }
       if (!it.top) { const nx = inGlass(grp.position.x, ext.x0, ext.x1, W), nz = inGlass(grp.position.z, ext.z0, ext.z1, D);
         if (!it.float && it.zone !== 'fl') grp.position.y += floorAt(nx + cx, nz) - floorAt(grp.position.x + cx, grp.position.z);
         grp.position.x = nx; grp.position.z = nz; }
@@ -1124,13 +1146,38 @@
         const bm = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 });
         const blob = new THREE.Mesh(blobGeo, bm); root.add(blob);
         const seed = hash(ent.key);
-        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: ent.facing || 1, z: (seed - 0.5) * D * 0.7, ent });
+        m.rotation.order = 'YXZ';
+        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, ent });
       }
       for (const [k, f] of fish) if (!seen.has(k)) { root.remove(f.m); root.remove(f.blob); f.mat.dispose(); f.bm.dispose(); fish.delete(k); }
     };
     syncFish();
 
     // bubbles from the air stone
+    // small stones scattered in loose groups over the open floor, and fine particles hanging in the water
+    const subId = (SJ.getSubstrate().id || '');
+    if (subId !== 'bare') {
+      const rnd = SJ.seededRandom ? SJ.seededRandom(Math.floor(hash(subId + W + 'x' + D) * 1e6) + 3) : Math.random;
+      const soil = /soil|akadama/.test(subId), n = lowEnd ? 12 : soil ? 18 : 34, pg = new THREE.IcosahedronGeometry(1, 1), pa = pg.attributes.position;
+      for (let i = 0; i < pa.count; i++) { const k = 0.82 + 0.36 * hash('pb' + Math.round(pa.getX(i) * 50) + '_' + Math.round(pa.getY(i) * 50) + '_' + Math.round(pa.getZ(i) * 50)); pa.setXYZ(i, pa.getX(i) * k, pa.getY(i) * k, pa.getZ(i) * k); }
+      pg.computeVertexNormals(); keep(pg);
+      const peb = new THREE.InstancedMesh(pg, keep(new THREE.MeshLambertMaterial({ flatShading: false })), n), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      const base = new THREE.Color(SJ.getSubstrate().color || '#7a6a55'), tones = ['#8a8580', '#6b6660', '#a39a8c', '#57534e', '#b8ad9c'];
+      let cxp = 0, czp = 0, k = 0, used = 0;
+      for (let tries = 0; used < n && tries < n * 6; tries++) {
+        if (k <= 0) { cxp = (rnd() - 0.5) * W * 0.84; czp = (rnd() - 0.5) * D * 0.84; k = 2 + Math.floor(rnd() * 4); }
+        k--; const x = clamp(cxp + (rnd() - 0.5) * 7, -W / 2 + 1.5, W / 2 - 1.5), z = clamp(czp + (rnd() - 0.5) * 6, -D / 2 + 1.5, D / 2 - 1.5), r = (soil ? 0.25 : 0.3) + rnd() * rnd() * (soil ? 0.6 : 1.0);
+        if (moveCards.some(c => c.solid && !c.top && Math.abs(c.grp.position.x + c.cx - x) < c.w * 0.5 + r && Math.abs(c.grp.position.z - z) < 4)) continue;
+        e.set(rnd() * 0.5, rnd() * 6.28, rnd() * 0.5); q.setFromEuler(e); v.set(x, floorAt(x, z) + r * 0.18, z); sc.set(r * (1.1 + rnd() * 0.5), r * (0.5 + rnd() * 0.25), r);
+        peb.setMatrixAt(used, mt.compose(v, q, sc)); peb.setColorAt(used, new THREE.Color(tones[(rnd() * tones.length) | 0]).lerp(base, 0.6).multiplyScalar(0.85 + rnd() * 0.3)); used++;
+      }
+      peb.count = used; peb.instanceMatrix.needsUpdate = true; if (peb.instanceColor) peb.instanceColor.needsUpdate = true; peb.receiveShadow = true; peb.castShadow = !lowEnd; root.add(peb);
+    }
+    let motes = null;
+    { const n = lowEnd ? 50 : 160, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (hash('mx' + i) - 0.5) * W * 0.94; pos[i * 3 + 1] = 1.5 + hash('my' + i) * (surfY - 2.5); pos[i * 3 + 2] = (hash('mz' + i) - 0.5) * D * 0.9; }
+      const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+      motes = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.32, transparent: true, depthWrite: false, opacity: 0.38, color: 0xdfeee6 }))); root.add(motes); }
     let bubbles = null;
     if (state.airPumpId && state.airPumpId !== 'none') {
       const n = 90, g = keep(new THREE.BufferGeometry()), p = new Float32Array(n * 3), sp = [];
@@ -1144,7 +1191,7 @@
 
     // camera: in front of the glass, swings left/right and up/down by drag, zooms by pinch / wheel
     const target = new THREE.Vector3(0, H * 0.48, 0);
-    const view = { yaw: 0.32, pitch: 0.08, zoom: 1, aYaw: 0.32, aPitch: 0.08, aZoom: 1, idle: 0 };
+    const view = { yaw: 0.32, pitch: 0.08, zoom: 0.92, aYaw: 0.32, aPitch: 0.08, aZoom: 0.92, idle: 0 };
     const fitDist = () => {
       const a = camera.aspect, f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       return Math.max((W * (a < 1 ? 0.53 : 0.6)) / (f * a), (H * 0.66) / f) + D * 0.5;
@@ -1235,21 +1282,33 @@
         const age = SJ.fishAgeOf ? SJ.fishAgeOf(e.key, 0) : null;
         const len = Math.max(1.2, (sp.sizeCm || 4) * (SJ.fishSizeFrac ? SJ.fishSizeFrac(sp, age) : 1));
         const x = ((e.nx + (e.jx || 0)) - 0.5) * dims2.w, y = (1 - e.ny) * dims2.h;
-        // depth: each animal drifts between front and back at its own pace; bottom dwellers stay put
-        const zt = e.habit ? (f.seed - 0.5) * D * 0.6 : Math.sin(t * (0.06 + f.seed * 0.08) + f.seed * 20) * D * 0.36;
-        f.z += (zt - f.z) * Math.min(1, dt * 0.8);
-        const want = (e.facing || 1) < 0 ? -1 : 1; f.face += (want - f.face) * Math.min(1, dt * 6);
-        const px = f.m.position.x, moving = Math.min(1, Math.abs(x - px) / Math.max(0.01, dt) / (len * 2 + 1));
-        f.m.position.set(x, y, f.z);
-        f.m.scale.set(len * (Math.abs(f.face) < 0.08 ? 0.08 * Math.sign(f.face || 1) : f.face), len, len);
-        f.m.rotation.z = -(e.tilt || 0) * 0.6;
-        f.m.rotation.y = view.aYaw * 0.35;
-        f.u.t.value += Math.min(0.25, raw) * (5 + moving * 7);
-        f.u.amp.value = 0.035 + moving * 0.06;
+        // depth: shoaling kinds travel front to back together, each keeping its own place in the group; loners roam on
+        // their own with an occasional dash; bottom dwellers keep to their spot
+        let zt;
+        if (e.habit) zt = (f.seed - 0.5) * D * 0.6;
+        else if (sp.schooling) { const g = hash(sp.id); zt = (Math.sin(t * (0.16 + g * 0.08) + g * 30) * 0.3 + Math.sin(t * 0.41 + g * 12) * 0.08) * D + (f.seed - 0.5) * D * 0.26 + Math.sin(t * 0.7 + f.seed * 40) * D * 0.03; }
+        else zt = (Math.sin(t * (0.11 + f.seed * 0.1) + f.seed * 20) * 0.3 + Math.pow(Math.sin(t * 0.23 + f.seed * 50), 5) * 0.14) * D;
+        const zLim = Math.max(0, D / 2 - 1.2 - len * 0.35); zt = clamp(zt, -zLim, zLim);
+        const pz = f.z; f.z += (zt - f.z) * Math.min(1, dt * 1.1);
+        const want = (e.facing || 1) < 0 ? -1 : 1; f.face += (want - f.face) * Math.min(1, dt * 3.2);
+        const px = f.m.position.x, idt = 1 / Math.max(0.01, dt), vx = (x - px) * idt, vz = (f.z - pz) * idt;
+        f.vx += (vx - f.vx) * Math.min(1, dt * 4); f.vz += (vz - f.vz) * Math.min(1, dt * 3);
+        const spd = Math.hypot(f.vx, f.vz), moving = Math.min(1, spd / (len * 2 + 1));
+        // the body points where it is going: it angles toward the front or back as it travels in depth, and comes round
+        // in an arc when it turns instead of flipping
+        const lean = clamp(Math.atan2(f.vz, Math.abs(f.vx) + len * 0.6), -0.6, 0.6);
+        f.lean += (lean - f.lean) * Math.min(1, dt * 3);
+        const turning = 1 - Math.abs(f.face), yaw = (1 - f.face) * 0.5 * Math.PI * f.side - f.lean * (f.face < 0 ? -1 : 1);
+        f.m.position.set(x, y + Math.sin(t * 1.3 + f.seed * 30) * len * 0.03, f.z);
+        f.m.scale.set(len, len, len);
+        f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, -(e.tilt || 0) * 0.6 * f.face);
+        f.u.t.value += Math.min(0.25, raw) * (5 + moving * 9 + turning * 6);
+        f.u.amp.value = 0.045 + moving * 0.085 + turning * 0.06;
         const fy = floorAt(x, f.z), hgt = Math.max(0, y - fy);
         f.blob.position.set(x, fy + 0.06, f.z); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));
         f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hgt / (H * 0.75), 0, 1);
       }
+      if (motes) motes.position.set(Math.sin(t * 0.045) * 1.6, Math.sin(t * 0.07 + 1) * 0.7, Math.sin(t * 0.038 + 2) * 1.1);
       if (bubbles) {
         const p = bubbles.geometry.attributes.position, sp = bubbles.userData.speed;
         for (let i = 0; i < sp.length; i++) { let y = p.getY(i) + sp[i] * dt; let x = p.getX(i) + Math.sin(t * 3 + i) * 0.02; if (y > surfY) { y = floorAt(-W * 0.38, -D * 0.3) + 0.5; } p.setY(i, y); p.setX(i, x); }
@@ -1282,6 +1341,7 @@
       },
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
+      fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
       stats: () => ({ real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d, cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
