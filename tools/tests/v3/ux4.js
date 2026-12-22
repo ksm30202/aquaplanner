@@ -1,0 +1,9 @@
+// fish list on a phone in each language: chips on one row, suggestions chip opens, scroll buttons fade, look switch fits
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const errs = [];
+  await Promise.all(['', 'en/', 'ja/'].map(async (l) => { const ctx = await b.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }); await attach(ctx); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(l + e.message)); await p.goto('http://sj.test/' + l); await p.waitForTimeout(2000);
+    await p.evaluate(() => document.getElementById('btnOpenFishShop').click()); await p.waitForTimeout(900); await p.screenshot({ path: `ux/f_${l.slice(0, 2) || 'ko'}.png` });
+    const a = await p.evaluate(() => { const q = document.querySelector('.quick-chips.one-row'), ls = document.getElementById('lookSwitch').getBoundingClientRect(); q.scrollLeft = 150; const x = q.scrollLeft; q.querySelector('[data-fish-zone=mid]').click(); return { first: Math.round(document.querySelector('.item-spec').getBoundingClientRect().top), rowH: q.offsetHeight, x, look: Math.round(ls.right), over: document.documentElement.scrollWidth - innerWidth }; });
+    await p.waitForTimeout(300); a.kept = await p.evaluate(() => document.querySelector('.quick-chips.one-row').scrollLeft); await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(400); const op = () => p.evaluate(() => getComputedStyle(document.getElementById('pageScrollFab')).opacity); a.fabNow = await op(); await p.waitForTimeout(2600); a.fabLater = await op();
+    await p.evaluate(() => document.querySelector('.q-go').click()); await p.waitForTimeout(600); a.tools = await p.evaluate(() => !!document.querySelector('#toolsModal.open')); console.log(l || 'ko', JSON.stringify(a)); }));
+  console.log('errs', errs); await b.close(); })();
