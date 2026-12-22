@@ -219,7 +219,7 @@
       tips: { ko: ['샤이너와 데이스는 잘 뛰어올라요 — 틈 없는 뚜껑이 필요해요', '다터는 바닥에서 냉동 장구벌레를 먹어요 — 가라앉는 먹이를 같이 줘요', '여름에도 22°C 아래로 지켜요'], en: ['Shiners and dace jump — a tight lid is needed', 'Darters feed on the bottom on frozen bloodworms — add sinking food', 'Keep it under 22°C even in summer'], ja: ['シャイナーとデイスはよく跳ねます。すき間のないフタを', 'ダーターは底で冷凍アカムシを食べます。沈む餌も一緒に', '夏も22°C以下を保ちます'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
       hard: [['st_river', 'L', 0.66], ['st_river', 'M', 0.8], ['st_river', 'M', 0.5], ['dw_log', 'M', 0.2], ['st_river', 'S', 0.36], ['bio_cobble', 'M', 0.9], ['bio_gravel_pile', 'M', 0.42], ['bio_pebbles', 'M', 0.28]],
-      plants: [['pl_vallisneria', 'M', 0.03, 0.1], ['pl_heteranthera', 'M', 0.92, 0.98], ['pl_sagittaria', 'S', 0.58, 0.64], ['pl_vallisneria', 'M', 0.4, 0.5, 0.12], ['pl_hornwort', 'M', 0.72, null, 0.2], ['pl_sagittaria', 'S', 0.1, 0.2, 0.82], ['pl_sagittaria', 'S', 0.7, 0.8, 0.86]],
+      plants: [['pl_vallisneria', 'M', 0.03, 0.1], ['pl_heteranthera', 'M', 0.92, 0.98], ['pl_sagittaria', 'S', 0.58, 0.64], ['pl_vallisneria', 'M', 0.4, 0.5, 0.12], ['pl_hornwort', 'M', 0.72, null, 0.2], ['pl_sagittaria', 'S', 0.1, 0.2, 0.82], ['pl_sagittaria', 'S', 0.7, 0.8, 0.86], ['pl_sagittaria', 'S', 0.36, 0.48, 0.9], ['pl_heteranthera', 'M', 0.58, 0.64, 0.1]],
       fish: { wn_us_rainbow_shiner: 6, wn_us_redbelly_dace: 6, wn_us_rainbow_darter: 2 }
     },
     {
@@ -241,7 +241,7 @@
       tips: { ko: ['레인보우피시는 넓게 헤엄치니 가운데를 비워 두세요', '수컷끼리 지느러미를 펼쳐 과시하는 건 정상이에요', '20°C 아래로 내려가지 않게 겨울에는 히터를 켜요'], en: ['Rainbowfish need swimming room — keep the middle open', 'Males flaring at each other is normal display', 'Run the heater in winter so it stays above 20°C'], ja: ['レインボーフィッシュは広く泳ぐので中央を空けます', 'オス同士がヒレを広げて誇示するのは正常です', '冬は20°Cを下回らないようヒーターを'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 85, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: true },
       hard: [['dw_root', 'M', 0.76], ['st_river', 'M', 0.2], ['st_river', 'S', 0.3], ['st_seiryu', 'S', 0.62]],
-      plants: [['pl_vallisneria', 'M', 0.03, 0.14], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_crypto_green', 'M', 0.4, 0.5], ['pl_hornwort', 'M', 0.64], ['pl_vallisneria', 'M', 0.5, 0.58, 0.12], ['pl_dwarf_sag', 'S', 0.08, 0.2, 0.84], ['pl_dwarf_sag', 'S', 0.5, 0.62, 0.88]],
+      plants: [['pl_vallisneria', 'M', 0.03, 0.14], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_crypto_green', 'M', 0.4, 0.5], ['pl_hornwort', 'M', 0.64], ['pl_vallisneria', 'M', 0.5, 0.58, 0.12], ['pl_dwarf_sag', 'S', 0.08, 0.2, 0.84], ['pl_dwarf_sag', 'S', 0.5, 0.62, 0.88], ['pl_dwarf_sag', 'S', 0.3, 0.42, 0.9], ['pl_crypto_green', 'S', 0.68, null, 0.68], ['pl_vallisneria', 'M', 0.24, 0.3, 0.1]],
       fish: { wn_au_murray_rainbow: 6, wn_au_blue_eye: 8 }
     },
     // ---- biotope: one natural habitat each
@@ -264,7 +264,7 @@
       tips: { ko: ['물살은 거의 없게 — 스펀지 여과기가 알맞아요', '쿨리 로치는 틈으로 빠져나가니 뚜껑을 꼭', '작은 물고기라 먹이는 잘게 부숴서'], en: ['Hardly any current — a sponge filter suits it', 'Kuhli loaches escape through gaps: keep a tight lid', 'Crush the food small for these tiny fish'], ja: ['水流はほぼ無しに — スポンジフィルター向き', 'クーリーローチはすき間から逃げるので蓋を', '小さな魚なので餌は細かく砕いて'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 2, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 30, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_branch', 'M', 0.66], ['bio_bamboo', 'S', 0.92], ['bio_leaf_litter', 'M', 0.3], ['bio_leaf_litter', 'S', 0.56], ['bio_twigs', 'S', 0.44], ['bio_alder_cones', 'S', 0.16], ['bio_catappa', 'S', 0.78]],
-      plants: [['pl_crypto', 'M', 0.12], ['pl_crypto_green', 'S', 0.24], ['pl_javafern', 'M', 0.7], ['pl_salvinia', 'S', 0.4], ['pl_crypto_balansae', 'M', 0.04, 0.12, 0.14], ['pl_crypto', 'S', 0.5, null, 0.75], ['pl_crypto_parva', 'S', 0.82, 0.9, 0.85]],
+      plants: [['pl_crypto', 'M', 0.12], ['pl_crypto_green', 'S', 0.24], ['pl_javafern', 'M', 0.7], ['pl_salvinia', 'S', 0.4], ['pl_crypto_balansae', 'M', 0.04, 0.12, 0.14], ['pl_crypto', 'S', 0.5, null, 0.75], ['pl_crypto_parva', 'S', 0.82, 0.9, 0.85], ['pl_crypto_parva', 'S', 0.28, 0.42, 0.88], ['pl_crypto_green', 'S', 0.6, null, 0.6], ['pl_crypto_balansae', 'M', 0.84, 0.9, 0.12]],
       fish: { tr_chili_rasbora: 10, tr_sparkling_gourami: 4, tr_kuhli: 6 }
     },
     {

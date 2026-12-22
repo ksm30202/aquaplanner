@@ -413,7 +413,8 @@
       const mdl = !(REAL && solid && !it.top) ? null : MODELS3D[it.id] ? models.get(MODELS3D[it.id].m) : PROC_WOOD[it.id] ? makeWood(it.id, Math.floor(hash(sk(it)) * 1e6) + 11, lowEnd) : null;
       const hIm = REAL && solid ? pics.get(hardUrl(it.id)) : null;
       const l3 = !REAL || solid ? null : it.zone === 'fl' ? TOP3D[it.id] : (LEAF3D[it.id] || MOSS3D[it.id]), l3Im = l3 ? pics.get(l3.u) : null;
-      if (hIm) {
+      if (hIm && /^(boulders|cobbles)$/.test(PROC_WOOD[it.id]?.make || '')) { /* a heap built in 3D keeps the drawn slot: the photo's own proportions would shrink it */ }
+      else if (hIm) {
         // the photo of this stone or wood, as wide as the drawing and standing on the same spot
         // sized the way the planner's own photo mode sizes it: as wide as the slot allows, as tall as the slot allows
         const asp = hIm.naturalWidth / hIm.naturalHeight, rh = typeof SJ.REAL_HARD[it.id] === 'string' ? {} : SJ.REAL_HARD[it.id];
@@ -449,11 +450,12 @@
         piv.updateMatrixWorld(true);
         const b1 = new THREE.Box3().setFromObject(piv), s1 = b1.getSize(new THREE.Vector3());
         let sc = Math.min(wCm / s1.x, (hCm * 1.08) / s1.y);
-        if (PROC_WOOD[it.id]) sc = Math.min(sc, (D * 0.42) / s1.z);   // grown wood keeps its round limbs: shrink rather than flatten
+        const heap = /^(boulders|cobbles)$/.test(PROC_WOOD[it.id]?.make || '');   // a heap of stones is fitted to the drawn width and height; only its depth gives way
+        if (PROC_WOOD[it.id] && !heap) sc = Math.min(sc, (D * 0.42) / s1.z);   // grown wood keeps its round limbs: shrink rather than flatten
         const dep = Math.min(s1.z * sc, D * 0.42), sz = dep / (s1.z * sc);
         // a piece fitted by its width can come out much lower than the planner draws it (a root
         // or log lying down, a low stone): it is raised a little toward the drawn height
-        const hy = PROC_WOOD[it.id] ? 1 : clamp(hCm / Math.max(0.01, s1.y * sc), 1, md.wood ? 1.35 : 1.2);
+        const hy = PROC_WOOD[it.id] && !heap ? 1 : clamp(hCm / Math.max(0.01, s1.y * sc), 1, md.wood ? 1.35 : 1.2);
         piv.scale.set(sc, sc * hy, sc * sz);
         piv.position.set(cx - (b1.min.x + b1.max.x) / 2 * sc, bottom - b1.min.y * sc * hy, -(b1.min.z + b1.max.z) / 2 * sc * sz);
         const ms = [];
