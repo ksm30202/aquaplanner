@@ -23,7 +23,7 @@
     pl_ludwigia_repens: STM('ludwigia', 0.433, 2.8, 1.5, 0x9a5a3a), pl_ludwigia_palustris: STM('ludwigia', 0.433, 2.4, 1.4, 0x9a5a3a),
     pl_rotala_hra: STM('rotala_rotundifolia', 0.33, 1.6, 0.9, 0xb0605a), pl_anubias_coffeefolia: ROS('anubias', 0.337, [6, 10], [1.25, 0.5], 0.75, 0.35, 0.3),
     // ribbons and grassy crowns
-    pl_vallisneria: ROS('vallisneria', 0.075, [12, 18], [1.5, 1.2], 0.35, 1.5), pl_vallisneria_spiralis: ROS('vallisneria', 0.06, [12, 18], [1.52, 1.3], 0.25, 1.5),
+    pl_vallisneria: ROS('vallisneria', 0.055, [16, 24], [1.52, 1.25], 0.35, 1.5), pl_vallisneria_spiralis: ROS('vallisneria', 0.045, [16, 24], [1.53, 1.32], 0.25, 1.5),
     pl_sagittaria: ROS('sagittaria', 0.13, [10, 16], [1.45, 0.95], 0.5, 1.1), pl_dwarf_sag: ROS('sagittaria', 0.12, [10, 16], [1.4, 0.8], 0.55, 1),
     pl_crinum: ROS('crinum', 0.055, [9, 14], [1.5, 1.1], 0.5, 1.5), pl_crypto_balansae: ROS('crypto_balansae', 0.1, [9, 14], [1.5, 1.15], 0.4, 1.3),
     pl_blyxa: ROS('blyxa', 0.085, [22, 32], [1.45, 0.6], 0.45, 1), pl_eriocaulon: ROS('eriocaulon', 0.05, [34, 46], [1.45, 0.25], 0.3, 0.5),
@@ -239,7 +239,9 @@
         }
         let xa = 0, ya = 0.01; for (let i = 0; i < U.pos.length; i += 3) { xa = Math.max(xa, Math.abs(U.pos[i]), Math.abs(U.pos[i + 2])); ya = Math.max(ya, U.pos[i + 1]); }
         const sc = Math.min(Math.max(hCm, wCm * 0.55) / ya, Math.min(wCm * 0.62, D * 0.4) / Math.max(0.01, xa));   // a crown is round: it must fit front to back as well
-        for (let i = 0; i < U.pos.length; i += 3) { L.pos.push(cx + U.pos[i] * sc, y0 + Math.max(0, U.pos[i + 1]) * sc, U.pos[i + 2] * sc); }
+        // held back by its width, a tall plant came out far lower than the planner draws it: its leaves stand up more instead
+        const ky = clamp(hCm * 0.97 / Math.max(0.1, ya * sc), 1, P.asp < 0.14 ? 2.3 : 1.7);
+        for (let i = 0; i < U.pos.length; i += 3) { L.pos.push(cx + U.pos[i] * sc, y0 + Math.max(0, U.pos[i + 1]) * sc * ky, U.pos[i + 2] * sc); }
         L.uv = U.uv; L.idx = U.idx;
       }
       grp.add(bufMesh(L, leafMat, 0.035 * (P.stiff ?? 1)));

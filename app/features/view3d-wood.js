@@ -20,10 +20,10 @@
   const PROC_WOOD = {
     dw_redmoor: { sat: 1, tint: [0.78, 0.46, 0.36], stems: 4, depth: 3, r0: 0.035, spread: 0.75, wig: 0.16, kids: [2, 3], up: 0.85 },
     dw_manzanita: { sat: 1, tint: [0.72, 0.42, 0.3], stems: 3, depth: 3, r0: 0.045, spread: 0.8, wig: 0.12, kids: [1, 3], up: 0.8, smooth: true },
-    // shaped after the planner's drawings: a root is a fan of arching stilt roots from one crown, mangrove wood a forked
-    // stump on a few roots, a log a hollow trunk lying on its side
-    dw_root: { sat: 1, tint: [0.92, 0.5, 0.26], mangrove: true, noTrunk: true, r0: 0.055, wig: 0.1 },
-    dw_mangrove: { sat: 1, tint: [0.88, 0.48, 0.25], mangrove: true, stump: true, r0: 0.07, wig: 0.12, kids: [1, 2] },
+    // shaped after the planner's photos: a root is a gnarled crown with a tangle of forking roots below and bare limbs above,
+    // mangrove wood a thick sawn-off stump of fused stems on flaring roots, a log a hollow trunk lying on its side
+    dw_root: { sat: 1, tint: [0.8, 0.46, 0.31], tangle: true, r0: 0.05 },
+    dw_mangrove: { sat: 1, tint: [0.68, 0.41, 0.28], stump: true, r0: 0.07 },
     dw_log: { make: 'hollowLog' },
     dw_branch: { sat: 1, tint: [0.9, 0.5, 0.26], stems: 2, depth: 3, r0: 0.05, spread: 0.5, wig: 0.14, kids: [2, 3], up: 1 },
     dw_arch: { sat: 1, tint: [0.62, 0.5, 0.4], arch: true, r0: 0.075, wig: 0.08 },
@@ -132,8 +132,11 @@
       const inn = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.98, seg, 1, true).rotateZ(Math.PI / 2), dark); inn.position.y = 0.3; grp.add(inn);
       for (const sx of [-1, 1]) { const ring = new THREE.Mesh(new THREE.RingGeometry(0.24, sx < 0 ? 0.3 : 0.33, seg), MAKERS._mat(barkOf(true), 0xd9b48a, { side: THREE.DoubleSide })); ring.rotation.y = Math.PI / 2; ring.scale.set(0.9, 1, 1); ring.position.set(sx * 0.5, 0.3, 0); grp.add(ring); }
       const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.16, 8), mat); stub.position.set(0.12, 0.62, 0.05); stub.rotation.z = -0.3; grp.add(stub); },
-    hide(grp, rnd, low) { const mat = MAKERS._mat(barkOf(false), 0x8a6a4c, { side: THREE.DoubleSide }), geo = new THREE.CylinderGeometry(0.34, 0.34, 0.95, low ? 10 : 16, 1, true, 0, Math.PI); geo.rotateZ(Math.PI / 2); geo.rotateX(-Math.PI / 2);
-      const m = new THREE.Mesh(geo, mat); grp.add(m); },
+    // half a hollowed trunk standing over the floor like a tunnel: bark outside, pale sawn ends, the opening toward the viewer
+    hide(grp, rnd, low) { const seg = low ? 12 : 20, R = 0.5, r = 0.36, dp = 0.6, half = (rad) => new THREE.CylinderGeometry(rad, rad, dp, seg, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2);
+      const og = half(R), pa = og.attributes.position; for (let i = 0; i < pa.count; i++) { const k = 1 + 0.035 * Math.sin(Math.atan2(pa.getY(i), pa.getX(i)) * 9 + pa.getZ(i) * 5); pa.setX(i, pa.getX(i) * k); pa.setY(i, pa.getY(i) * k); } og.computeVertexNormals();
+      grp.add(new THREE.Mesh(og, MAKERS._mat(barkOf(false), 0x8a6a4c, { side: THREE.DoubleSide })), new THREE.Mesh(half(r), MAKERS._mat(barkOf(false), 0x5a412d, { side: THREE.DoubleSide })));
+      for (const z of [-1, 1]) { const m = new THREE.Mesh(new THREE.RingGeometry(r, R, seg, 1, 0, Math.PI), MAKERS._mat(barkOf(true), 0xd2a673, { side: THREE.DoubleSide })); m.position.z = z * dp / 2; grp.add(m); } },
     coconut(grp, rnd, low) { const mat = MAKERS._mat(barkOf(false), 0x6b4a32, { side: THREE.DoubleSide }), geo = new THREE.SphereGeometry(0.5, low ? 12 : 18, low ? 6 : 9, 0, Math.PI * 2, 0, Math.PI * 0.5);
       const m = new THREE.Mesh(geo, mat); m.scale.set(1, 0.85, 0.9); m.rotation.x = -0.28; m.position.y = 0.04; grp.add(m); },
     ruinArch(grp, rnd, low) { const mat = MAKERS._mat(speckTex('sand', '#b9a988', ['#a39374', '#cdbf9f', '#8d7f63', '#7d8a5a'], 700), 0xffffff);
@@ -153,9 +156,13 @@
       grp.children.forEach(m => { const d = Math.hypot(m.position.x, m.position.z * 1.6); m.position.y += Math.max(0, 0.22 * (1 - d / 0.46)); }); },
     // a heap of water-worn boulders, as the planner draws it: big rounded stones on the floor, smaller ones resting on and between them
     _heap(grp, rnd, low, rows, tex, cols) { const g = MAKERS._lump(low ? 2 : 3, 0.07, 1.6), mats = cols.map(c => MAKERS._mat(tex, c));
+      const put = [];   // every stone is let down until it lies on the floor or on the stones below it
       rows.forEach(([n, y, r, span]) => { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(g, mats[Math.floor(rnd() * mats.length)]), rr = r * (0.8 + rnd() * 0.4);
-        m.scale.set(rr * (1 + rnd() * 0.25), rr * (0.72 + rnd() * 0.18), rr * (0.85 + rnd() * 0.25)); m.rotation.set(rnd() * 0.5, rnd() * 6.3, rnd() * 0.5);
-        m.position.set(n === 1 ? (rnd() - 0.5) * 0.12 : ((i + 0.5) / n - 0.5) * span + (rnd() - 0.5) * 0.05, y + rr * 0.7, (rnd() - 0.5) * (y ? 0.12 : 0.3)); grp.add(m); } }); },
+        m.scale.set(rr * (1 + rnd() * 0.25), rr * (0.72 + rnd() * 0.18), rr * (0.85 + rnd() * 0.25)); m.rotation.set((rnd() - 0.5) * 0.4, rnd() * 6.3, (rnd() - 0.5) * 0.4);
+        const x = n === 1 ? (rnd() - 0.5) * 0.12 : ((i + 0.5) / n - 0.5) * span + (rnd() - 0.5) * 0.05, z = (rnd() - 0.5) * (y ? 0.12 : 0.3), hy = m.scale.y; let top = hy * 0.72;   // bedded in a little
+        if (y) for (const q of put) { const d = Math.hypot(x - q.x, z - q.z), reach = rr + q.r; if (d < reach) top = Math.max(top, q.y + (q.hy + hy) * Math.sqrt(1 - (d / reach) ** 2) * 0.86); }
+        if (y) top = Math.min(top, y + rr * 0.7);   // wedged between its neighbours, not balanced on top of one
+        m.position.set(x, top, z); put.push({ x, z, y: top, r: rr, hy }); grp.add(m); } }); },
     boulders(grp, rnd, low) { MAKERS._heap(grp, rnd, low, [[4, 0, 0.17, 0.8], [3, 0.2, 0.14, 0.5], [1, 0.4, 0.13, 0], [5, 0, 0.07, 1]], speckTex('bould', '#a39e95', ['#8a857d', '#b9b4aa', '#77726b'], 500), [0xe2ddd3, 0xb9b2a6, 0xc9b8a2, 0x9f9a93]); },
     cobbles(grp, rnd, low) { MAKERS._heap(grp, rnd, low, [[4, 0, 0.15, 0.78], [2, 0.18, 0.12, 0.36], [4, 0, 0.06, 1]], speckTex('bould', '#a39e95', ['#8a857d', '#b9b4aa', '#77726b'], 500), [0xd6d0c6, 0xa9a39a, 0xbda98f]); },
     pebbles(grp, rnd, low) { const g = MAKERS._lump(1, 0.08, 2.5), t = speckTex('peb', '#8d8880', ['#77726b', '#a39e96'], 300); MAKERS._scatter(grp, rnd, low ? 9 : 14, g, [MAKERS._mat(t, 0xd2ccc2), MAKERS._mat(t, 0x8f8b86), MAKERS._mat(t, 0xb59f88)], 0.11, 0.55); },
@@ -229,19 +236,37 @@
       grp.add(taperTube(pts2, P.r0 * 0.55, P.r0 * 0.35, radial, mat));
       const c = new THREE.CatmullRomCurve3(pts);
       for (let i = 0; i < 3; i++) { const t = 0.25 + rnd() * 0.5; grow(c.getPointAt(t), V(rnd() - 0.5, 0.8, rnd() - 0.5), 0.25 + rnd() * 0.15, P.r0 * 0.4, 0); }
-    } else if (P.mangrove) {
-      // a short trunk on a ring of arching stilt roots
-      const hub = V(0, P.stump ? 0.3 : P.noTrunk ? 0.82 : 0.55, 0);
-      if (!P.noTrunk) grp.add(taperTube(wander(hub.clone().add(V(0, -0.05, 0)), V(0.15, 1, 0), P.stump ? 0.5 : 0.4, 4, P.wig), P.r0 * (P.stump ? 1.6 : 1.3), P.r0 * (P.stump ? 0.9 : 0.5), radial, mat));
-      const n = P.stump ? 4 : P.noTrunk ? 7 + Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 3);
-      for (let i = 0; i < n; i++) {
-        const a = i / n * Math.PI * 2 + rnd() * 0.5, reach = (P.noTrunk ? 0.42 : 0.35) + rnd() * 0.25, pts = [];
-        for (let j = 0; j <= 6; j++) { const t = j / 6; pts.push(V(Math.cos(a) * reach * t * 1.3, hub.y * (1 - t * t) + Math.sin(t * Math.PI) * 0.12, Math.sin(a) * reach * t * 0.7)); }
-        grp.add(taperTube(pts, P.r0 * 0.75, P.r0 * 0.4, radial, mat));
+    } else if (P.tangle || P.stump) {
+      // limbs that wander, thin out and fork; `low` ones come down to the floor and creep along it
+      const cutMat = new THREE.MeshLambertMaterial({ map: barkOf(true), color: 0xc79a6c, side: THREE.DoubleSide }); cutMat.userData.own = true;
+      const limb = (pts, r0, r1, sawn) => { grp.add(taperTube(pts, r0, r1, radial, mat));
+        if (sawn) { const e = pts[pts.length - 1], d = new THREE.CatmullRomCurve3(pts).getTangentAt(1), c = new THREE.Mesh(new THREE.CircleGeometry(r1 * 0.98, radial + 3), cutMat); c.position.copy(e); c.quaternion.setFromUnitVectors(V(0, 0, 1), d); grp.add(c); } };
+      const rootDown = (from, a, reach, r, forks) => {   // out from the wood, over a shoulder, down to the floor and along it
+        const pts = [], n = 6, hump = rnd() * 0.07, land = 0.55 + rnd() * 0.35; let wx = 0, wz = 0;
+        for (let j = 0; j <= n; j++) { const t = j / n; if (j) { wx += (rnd() - 0.5) * 0.07; wz += (rnd() - 0.5) * 0.09; }
+          pts.push(V(from.x + Math.cos(a) * reach * t + wx, Math.max(r * 0.35 * (1 - t), from.y * Math.pow(Math.max(0, 1 - t / land), 1.25) + Math.sin(Math.min(1, t / land) * Math.PI) * hump), from.z + Math.sin(a) * reach * 0.48 * t + wz * 0.8)); }
+        limb(pts, r, r * 0.26);
+        const c = new THREE.CatmullRomCurve3(pts);
+        for (let k = 0; k < forks; k++) { const t = 0.3 + 0.5 * (k + rnd()) / forks, q = c.getPointAt(t); rootDown(q, a + (k % 2 ? 1 : -1) * (0.45 + rnd() * 0.6), reach * (0.3 + rnd() * 0.25), r * (0.62 - 0.3 * t), 0); }
+      };
+      if (P.tangle) {
+        // the crown: a few stout stems twisted together
+        for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + rnd() * 0.4, b = a + 1.1; limb([V(Math.cos(a) * 0.19, 0.16, Math.sin(a) * 0.13), V(Math.cos(a) * 0.1, 0.32, Math.sin(a) * 0.08), V(Math.cos(b) * 0.06, 0.47, Math.sin(b) * 0.06), V(Math.cos(b) * 0.1, 0.64, Math.sin(b) * 0.07)], P.r0 * 1.15, P.r0 * 0.85); }
+        const nr = lowEnd ? 8 : 12;
+        for (let i = 0; i < nr; i++) { const a = i / nr * 6.283 + (rnd() - 0.5) * 0.4, side = Math.abs(Math.cos(a)); rootDown(V(Math.cos(a) * 0.1, 0.2 + rnd() * 0.24, Math.sin(a) * 0.08), a, 0.4 + side * 0.34 + rnd() * 0.14, P.r0 * (0.6 + rnd() * 0.45), lowEnd ? 1 : 2 + Math.floor(rnd() * 2)); }
+        for (let i = 0; i < 6; i++) {   // bare limbs above, reaching sideways more than up
+          const sx = i % 2 ? 1 : -1, tier = Math.floor(i / 2), d = V(sx * (1 - tier * 0.28), 0.22 + tier * 0.34 + rnd() * 0.2, (rnd() - 0.5) * 0.6), at = V(sx * 0.06, 0.36 + tier * 0.11, (rnd() - 0.5) * 0.08), pts = wander(at, d, 0.62 - tier * 0.08 + rnd() * 0.16, 6, 0.2), r = P.r0 * (0.72 + rnd() * 0.3);
+          limb(pts, r, r * 0.42); const c = new THREE.CatmullRomCurve3(pts);
+          for (let k = 0; k < (lowEnd ? 1 : 3); k++) { const t = 0.35 + 0.5 * rnd(), q = c.getPointAt(t), tn = c.getTangentAt(t); limb(wander(q, tn.add(V((rnd() - 0.5) * 1.3, (rnd() - 0.35) * 1.1, (rnd() - 0.5) * 1.3)), 0.15 + rnd() * 0.16, 3, 0.2), r * 0.5, r * 0.2); }
+        }
+      } else {
+        // fused stems: each one flares out at the foot, runs up the trunk and leaves it as a short sawn limb
+        const n = 8, up = [1.0, 0.72, 0.94, 0.62, 1.04, 0.7, 0.9, 0.56];
+        limb([V(0, 0.08, 0), V(0.01, 0.3, 0), V(-0.01, 0.52, 0), V(0, 0.66, 0)], P.r0 * 1.9, P.r0 * 1.5);
+        for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rnd() - 0.5) * 0.35, ca = Math.cos(a), sa = Math.sin(a) * 0.8, h = up[i] * (0.94 + rnd() * 0.12), o = 0.17 + rnd() * 0.13, w = 0.11 + rnd() * 0.02;
+          limb([V(ca * 0.27, 0.05, sa * 0.27), V(ca * 0.17, 0.18, sa * 0.17), V(ca * w, 0.38, sa * w), V(ca * (w + 0.01), 0.56, sa * (w + 0.01)), V(ca * (w + o * 0.5), 0.56 + (h - 0.56) * 0.6, sa * (w + o * 0.5)), V(ca * (w + o), h, sa * (w + o))], P.r0 * 1.05, P.r0 * (0.72 + rnd() * 0.25), true);
+          rootDown(V(ca * 0.17, 0.17, sa * 0.17), a, 0.34 + rnd() * 0.2, P.r0 * 0.85, lowEnd ? 1 : 2); }
       }
-      if (P.stump) for (let i = 0; i < 3; i++) grow(V(0.05, 0.62 + rnd() * 0.12, 0), V((i - 1) * 0.7 + (rnd() - 0.5) * 0.3, 0.8, (rnd() - 0.5) * 0.6), 0.42 + rnd() * 0.15, P.r0 * 0.7, 1);
-      else if (P.noTrunk) { const k = new THREE.Mesh(new THREE.IcosahedronGeometry(P.r0 * 1.7, 1), mat); k.position.copy(hub); k.scale.set(1.2, 0.8, 1); grp.add(k); }   // the knotted crown the roots spring from
-      else for (let i = 0; i < 3; i++) grow(V(0, 0.75 + rnd() * 0.15, 0), V(rnd() - 0.5, 0.7, rnd() - 0.5), 0.3, P.r0 * 0.45, 1);
     } else {
       // a bundle of limbs rising from one base, branching as they go
       for (let i = 0; i < P.stems; i++) {

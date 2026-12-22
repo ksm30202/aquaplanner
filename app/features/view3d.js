@@ -159,6 +159,9 @@
     const roomCol = new THREE.Color(0x0a141d);
     scene.background = roomCol;
     const waterCol = new THREE.Color().setRGB(0.05 * bright, 0.36 * bright, 0.5 * bright);
+    // leaf litter, cones and pods stain the water tea-brown, as in the 2D view
+    const tan = clamp(SJ.tanninLevel ? SJ.tanninLevel() : 0, 0, 1), teaCol = new THREE.Color().setRGB(0.3 * bright, 0.17 * bright, 0.045 * bright);
+    waterCol.lerp(teaCol, tan * 0.8);
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 5000);
     const disposables = [];
     const keep = (o) => { disposables.push(o); return o; };
@@ -191,6 +194,7 @@
         ? { map: keep(texOf(bgIm)), color: new THREE.Color().setScalar(0.5 + bright * 0.5) }
         : { map: keep(texOf(c)) })));
       back.position.set(0, H / 2, -D / 2 + 0.05); root.add(back);
+      if (tan > 0) { const tea = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, H)), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(teaCol).multiplyScalar(0.75), transparent: true, opacity: 0.72 * tan, depthWrite: false }))); tea.position.set(0, H / 2, -D / 2 + 0.08); root.add(tea); }
       // behind a planted tank the water is not empty: a soft, out-of-focus stand of plants along the back, low in
       // contrast, so the planting seems to go on into the distance (nothing is drawn for a tank without plants)
       const nPl = cap.items.filter(q => q.kind === 'plant' && q.zone !== 'fl' && !q.float).length;
@@ -299,7 +303,18 @@
       [-1, 1].forEach(s => { const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(D, H)), sideMat); m.position.set(s * W / 2, H / 2, 0); m.rotation.y = Math.PI / 2; root.add(out(m)); });
       const stand = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 1.04, H * 0.06 + 2, D * 1.06)), keep(new THREE.MeshBasicMaterial({ color: 0x141c24 })));
       stand.position.y = -(H * 0.06 + 2) / 2; root.add(out(stand));
-      if (SJ.getLight && SJ.getLight().id !== 'off') {
+      const lt = SJ.getLight ? SJ.getLight() : { id: 'off' }, nSpot = /^(track|hanging)$/.test(lt.style) && SJ.lightSpotsOf ? SJ.lightSpotsOf(lt) : 0;
+      if (nSpot) {
+        // spotlights on a ceiling rail, spread over the water: a basking box has its own lamp and keeps its end free
+        let a0 = -W / 2, a1 = W / 2; for (const it of cap.items) if (it.id === 'tt_topper') { const w = SJ.getItemCm(it.id, it.size).w; if (X(it.px) < 0) a0 = Math.max(a0, -W / 2 + w); else a1 = Math.min(a1, W / 2 - w); }
+        const yR = H + clamp(H * 0.22, 8, 13), r = clamp(W * 0.022, 1.6, 3), dk = keep(new THREE.MeshBasicMaterial({ color: 0x1b2530 }));
+        const rail = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 0.98, 0.9, 1.6)), dk); rail.position.set(0, yR, 0); root.add(out(rail));
+        for (let i = 0; i < nSpot; i++) { const x = a0 + (a1 - a0) * (i + 0.5) / nSpot, yS = yR - r * 2.4;
+          const head = new THREE.Mesh(keep(new THREE.CylinderGeometry(r * 0.8, r, r * 2.4, 14)), dk); head.position.set(x, yS, 0); root.add(out(head));
+          const stem = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.25, 0.25, r * 1.4, 6)), dk); stem.position.set(x, yR - r * 0.7, 0); root.add(out(stem));
+          if (lit) { const face = new THREE.Mesh(keep(new THREE.CircleGeometry(r * 0.86, 16)), keep(new THREE.MeshBasicMaterial({ color: 0xfff6df }))); face.rotation.x = Math.PI / 2; face.position.set(x, yS - r * 1.22, 0); root.add(out(face));
+            const y1 = H * (1 - (SJ.surfNy ? SJ.surfNy() : 0.06)), hgt = yS - r * 1.2 - y1, cone = new THREE.Mesh(keep(new THREE.CylinderGeometry(r * 0.8, r * 0.8 + hgt * 0.3, hgt, 20, 1, true)), keep(new THREE.MeshBasicMaterial({ color: 0xffedc8, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }))); cone.position.set(x, y1 + hgt / 2, 0); root.add(out(cone)); } }
+      } else if (lt.id !== 'off') {
         const lamp = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 0.94, 1.6, Math.min(12, D * 0.3))), keep(new THREE.MeshBasicMaterial({ color: 0x1b2530 })));
         lamp.position.set(0, H + 3, 0); root.add(out(lamp));
         if (lit) { const glow = new THREE.Mesh(keep(new THREE.PlaneGeometry(W * 0.9, Math.min(10, D * 0.26))), keep(new THREE.MeshBasicMaterial({ color: 0xeaf6ff }))); glow.rotation.x = Math.PI / 2; glow.position.set(0, H + 2.15, 0); root.add(out(glow)); }
@@ -511,7 +526,11 @@
       const z = placeZ(it);
       grp.position.set(X(it.px), Y(it.baseY), z);
       if (!it.top && !it.float && solid) grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6) - sinkS;
-      if (mdl) grp.position.y = floorAt(grp.position.x + cx, z) - bottom - Math.min(0.6, 0.12 * hCm);   // a scanned stone sits on the real floor, a little bedded in
+      if (mdl) {   // a scanned stone sits on the real floor, a little bedded in; a wide piece goes down to the lower ground under its edges (the floor slopes)
+        const gx = grp.position.x + cx, f0 = floorAt(gx, z); let f1 = f0;
+        if (hCm > 5) for (const [sx, sz] of [[-0.35, 0], [0.35, 0], [0, 0.8]]) f1 = Math.min(f1, floorAt(gx + sx * wCm, Math.min(D / 2, z + sz * solidDepth)));
+        grp.position.y = Math.max(f1, f0 - Math.min(1.6, hCm * 0.12)) - bottom - Math.min(0.6, 0.12 * hCm);
+      }
       // hang-on pieces (basking dock, hang-on filter) sit with their top at the rim, not above the lamp
       if (it.top) grp.position.y = H + 1.2 - (cy + hCm / 2);
       grp.rotation.z = -(it.rot || 0);
@@ -740,7 +759,7 @@
       for (const f of c.riders || []) if (f.blob) f.blob.position.set(f.grp.position.x + f.cx, floorAt(f.grp.position.x + f.cx, f.grp.position.z) + 0.04, f.grp.position.z);
       if (c.blob) c.blob.position.set(gx + c.cx, floorAt(gx + c.cx, gz) + 0.04, gz);
       shadowDirty = true; solidBoxes = null; place.dropBoxes();
-      for (const k of cards) if (k.plant) { k.ft = -1; if (k.grp === g) { k.fm = 0; k.kx = k.kz = 0; g.rotation.x = 0; } }   // the current is looked up afresh where it now stands
+      for (const k of cards) if (k.plant) { k.ft = -1; if (k.grp === g) { k.fm = 0; k.kx = k.kz = 0; g.rotation.x = 0; g.rotation.z = k.rz; } }   // the current is looked up afresh where it now stands
     };
     const commitCard = (c) => {
       const o = itemOf(c.uid); if (!o) return;
@@ -925,7 +944,7 @@
         return { n, bad };
       },
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
-      dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
+      dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { uid: c.uid, id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
       focus: (o) => { dbgFocus = o; }, inSolid: () => moveCards.filter(c => !c.solid && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
       stats: () => ({ movedOut, flowPlants: cards.filter(c => c.fm > 0.02).length, flowFish: [...fish.values()].filter(f => f.sw && f.sw.fm > 0.05).length, gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
