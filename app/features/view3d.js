@@ -506,9 +506,9 @@
     // fish: one texture per species, a bending card per animal
     const fishTex = new Map(), fish = new Map(), fishLight = 1.05 / (AMB + SUN * 0.45);
     const bend = (sh, u) => {
-      sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * tail * sin(uT - position.x * 5.0);\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 - position.x * 3.0);');
+      sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * tail * sin(uT - position.x * 5.0) + uCurve * tail * tail;\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 - position.x * 3.0);');
     };
     const texFor = (sp) => {
       if (fishTex.has(sp.id)) return fishTex.get(sp.id);
@@ -543,7 +543,7 @@
         seen.add(ent.key);
         if (fish.has(ent.key)) continue;
         const tx = texFor(sp); if (!tx) continue;
-        const u = { t: { value: 0 }, amp: { value: 0 } };
+        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 } };
         let m, mat;
         if (tx.front) {
           mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
@@ -598,6 +598,21 @@
       const baskOn = !!(state.computed?.isBaskLampOn || lit);
       gearOut = kit.build((cap.gear || []).map(g => (g.t === 'co2' ? Object.assign({ on: co2On }, g) : g.t === 'bask' ? Object.assign({ on: baskOn }, g) : g))); root.add(kit.group); }
     surfAmp.value = 0.12 + 0.2 * gearOut.flow;
+    // the current: specks carried along from every outlet (filter return, hang-on spill, circulation pump), fast at the
+    // nozzle, fanning out and slowing as the jet spends itself, so you can see where the water is being pushed
+    let stream = null;
+    if (gearOut.jets && gearOut.jets.length) {
+      const jets = gearOut.jets, per = lowEnd ? 30 : 90, n = jets.length * per, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), P = [];
+      for (let i = 0; i < n; i++) { const j = jets[i % jets.length], m = Math.hypot(j.dx, j.dy, j.dz) || 1;
+        P.push({ j, ux: j.dx / m, uy: j.dy / m, uz: j.dz / m, a: Math.random(), life: 2.2 + Math.random() * 1.6, sx: (Math.random() - 0.5) * 2, sy: (Math.random() - 0.5) * 2, w0: (Math.random() - 0.5) * (j.w || 1.2), ph: Math.random() * 6.28 }); }
+      const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+      stream = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.75, transparent: true, depthWrite: false, vertexColors: true, blending: THREE.AdditiveBlending })));
+      stream.frustumCulled = false; stream.userData.P = P; root.add(stream);
+      // each speck drags a short streak behind it, longest where the water is fastest
+      const lg = keep(new THREE.BufferGeometry()); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); lg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+      const ln = new THREE.LineSegments(lg, keep(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); ln.frustumCulled = false; root.add(ln); stream.userData.ln = ln;
+    }
     // bubbles: a column over every air stone, sponge filter and running CO₂ diffuser
     let bubbles = null;
     if (gearOut.bubbles.length) {
@@ -723,10 +738,11 @@
         if (f.sw) {   // open-water swimmers: their own path in three dimensions
           swim.step(f, dt, x, y, len, { lit, feeding, sick: state.fishSick?.[e.key]?.sev || 0, half: len * (f.asp || 0.4) * 0.5 });
           const s = f.sw, vy = s.yaw - (f.flat ? 0.35 : 0.15) * Math.sin(2 * s.yaw);   // a flat body passes quickly through edge-on
-          f.z = s.z; f.m.position.set(s.x, s.y, s.z); f.m.scale.set(len, len, len);
+          f.u.curve.value = s.curve || 0;
+          f.z = s.z; f.m.position.set(s.x, s.y + (s.bob || 0), s.z); f.m.scale.set(len, len, len);
           f.m.rotation.set(s.roll, vy + view.aYaw * 0.3 * Math.cos(s.yaw), s.pitch);
-          f.u.t.value += Math.min(0.25, raw) * (5 + s.moving * 8 + s.kick * 8);
-          f.u.amp.value = 0.04 + s.moving * 0.06 + s.kick * 0.07;
+          f.u.t.value += Math.min(0.25, raw) * s.beat;
+          f.u.amp.value += (s.amp - f.u.amp.value) * Math.min(1, dt * 6);
           const fy2 = floorAt(s.x, s.z), hg = Math.max(0, s.y - fy2);
           f.blob.position.set(s.x, fy2 + 0.06, s.z); f.blob.scale.setScalar(len * (1 + hg / H * 0.8));
           f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hg / (H * 0.75), 0, 1);
@@ -764,6 +780,16 @@
       }
       if (motes) motes.position.set(Math.sin(t * 0.045) * 1.6, Math.sin(t * 0.07 + 1) * 0.7, Math.sin(t * 0.038 + 2) * 1.1);
       for (const tx of falls) tx.offset.y = (t * 1.6) % 1;
+      if (stream) { const P = stream.userData.P, pa = stream.geometry.attributes.position, ca = stream.geometry.attributes.color, la = stream.userData.ln.geometry.attributes.position, lc = stream.userData.ln.geometry.attributes.color;
+        for (let i = 0; i < P.length; i++) { const q = P[i], j = q.j; q.a += dt / q.life; if (q.a >= 1) { q.a = 0; q.sx = (Math.random() - 0.5) * 2; q.sy = (Math.random() - 0.5) * 2; q.w0 = (Math.random() - 0.5) * (j.w || 1.2); }
+          const e = 1 - (1 - q.a) * (1 - q.a), d = j.reach * e, sp2 = d * j.wide, wob = Math.sin(t * 2.2 + q.ph) * 0.25 * q.a, down = Math.abs(q.uy) > 0.5;   // eased: quick out of the nozzle, then spent
+          let x = down ? j.x + q.w0 + q.sx * sp2 : j.x + q.ux * d - q.uz * q.sx * sp2;
+          let y = j.y + q.uy * d + (down ? 0 : q.sy * sp2 * 0.6 + wob);
+          let z = j.z + q.uz * d + (down ? q.sy * sp2 * 0.6 : q.ux * q.sx * sp2);
+          x = clamp(x, -W / 2 + 0.6, W / 2 - 0.6); z = clamp(z, -D / 2 + 0.6, D / 2 - 0.6); y = clamp(y, floorAt(x, z) + 0.5, surfY - 0.2);
+          pa.setXYZ(i, x, y, z); const k = Math.min(1, q.a * 8) * (1 - q.a) * (lit ? 0.8 : 0.4) * (j.strong ? 1.2 : 1); ca.setXYZ(i, 0.75 * k, 0.92 * k, k);
+          const tl = j.reach * (1 - q.a) * 0.09; la.setXYZ(i * 2, x, y, z); la.setXYZ(i * 2 + 1, x - q.ux * tl, y - q.uy * tl, z - q.uz * tl); lc.setXYZ(i * 2, 0.75 * k, 0.92 * k, k); lc.setXYZ(i * 2 + 1, 0, 0, 0); }
+        pa.needsUpdate = true; ca.needsUpdate = true; la.needsUpdate = true; lc.needsUpdate = true; }
       if (bubbles) {
         const p = bubbles.geometry.attributes.position, sp = bubbles.userData.speed;
         const src = bubbles.userData.src;
@@ -799,7 +825,7 @@
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
       fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - floorAt(f.m.position.x, f.m.position.z), own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
-      stats: () => ({ gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
+      stats: () => ({ gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }

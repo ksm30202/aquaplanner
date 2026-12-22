@@ -23,7 +23,7 @@
       const inX = (x, m) => Math.max(-W / 2 + m, Math.min(W / 2 - m, x));
       // a pipe that comes over the back rim and runs down inside the glass to y
       const overRim = (x, y, r, m, z) => { const zz = z ?? zBack; tube(V(x, rim + 1.2, zz), V(x, y, zz), r, m); tube(V(x, rim + 1.2, zz), V(x, rim + 1.2, -D / 2 - 1.5), r, m); tube(V(x, rim + 1.2, -D / 2 - 1.5), V(x, rim - 6, -D / 2 - 1.5), r, m); };
-      const out = { bubbles: [], falls: [], flow: 0 };
+      const out = { bubbles: [], falls: [], jets: [], flow: 0 };   // jets: where water is pushed out, and which way: { x, y, z, dx, dy, dz, reach (cm), wide }
 
       const builders = {
         // intake with a strainer near the floor, and an outlet pipe that turns into the tank under the surface
@@ -32,7 +32,7 @@
           overRim(xi, yb, 0.75, glass); tube(V(xi, yb + 0.2, zBack), V(xi, yb - 3, zBack), 1.0, real ? glass : lime);
           overRim(xo, yo, 0.75, glass); tube(V(xo, yo, zBack), V(xo + g.dir * 2.2, yo - 0.6, zBack + 1.6), 0.75, glass);
           const lip = new THREE.Mesh(keep(new THREE.CylinderGeometry(1.5, 0.75, 1.4, 12, 1, true)), glass); lip.position.set(xo + g.dir * 2.6, yo - 0.7, zBack + 1.9); lip.rotation.set(Math.PI / 2 - 0.3, 0, -g.dir * 0.9); add(lip);
-          out.flow = Math.max(out.flow, 0.7);
+          out.jets.push({ x: xo + g.dir * 3.2, y: yo - 0.8, z: zBack + 2.2, dx: g.dir, dy: -0.06, dz: 0.4, reach: W * 0.55, wide: 0.16 }); out.flow = Math.max(out.flow, 0.7);
         },
         // two foam cylinders on a lift tube, driven by air: bubbles rise from it
         sponge(g) {
@@ -50,21 +50,21 @@
           box(x, rim - 3.2, -D / 2 - 3, 11, 9, 5.5, dark); box(x, rim + 1.2, -D / 2 - 1.2, 11, 0.8, 4.4, grey);
           tube(V(x + 3.6, rim + 0.8, zBack), V(x + 3.6, yb, zBack), 0.8, glass); tube(V(x + 3.6, yb + 0.3, zBack), V(x + 3.6, yb - 2.5, zBack), 1.0, dark);
           box(x - 1.5, rim + 0.3, -D / 2 + 1.1, 7, 0.5, 2.4, grey);
-          out.falls.push({ x: x - 1.5, z: -D / 2 + 2.2, w: 6.4, top: rim + 0.3 }); out.flow = Math.max(out.flow, 1);
+          out.falls.push({ x: x - 1.5, z: -D / 2 + 2.2, w: 6.4, top: rim + 0.3 }); out.jets.push({ x: x - 1.5, y: surfY - 0.4, z: -D / 2 + 2.4, dx: 0, dy: -0.75, dz: 0.65, reach: Math.min(H * 0.45, D * 0.7), wide: 0.3, w: 5 }); out.flow = Math.max(out.flow, 1);
         },
         // a motor box under water on the glass
         internal(g) {
           const x = inX(X(g.x), 2.5), h = Math.max(6, g.h * cmY), yt = Math.min(surfY - 1, Y(g.y));
           box(x, yt - h / 2, zBack + 0.6, 3.6, h, 3.2, dark); box(x, yt - h * 0.18, zBack + 0.6, 3.8, 0.4, 3.4, grey);
           tube(V(x, yt - 1.5, zBack + 0.6), V(x + g.dir * 3, yt - 1.5, zBack + 1.6), 0.6, grey); tube(V(x, yt, zBack + 0.6), V(x, rim + 1, zBack - 0.6), 0.14, dark);
-          out.flow = Math.max(out.flow, 0.7);
+          out.jets.push({ x: x + g.dir * 3.4, y: yt - 1.5, z: zBack + 1.8, dx: g.dir, dy: 0, dz: 0.3, reach: W * 0.45, wide: 0.16 }); out.flow = Math.max(out.flow, 0.7);
         },
         // a filter tray lying across the top at the back, fed by a pump pipe, raining back along its length
         overhead(g) {
           const x = inX(X(g.x), 3), yb = Math.max(floorAt(x, zBack) + 3, Y(g.bot)), tw = W * 0.72, td = Math.min(D * 0.36, 14);
           box(0, rim + 3.4, -D / 2 + td / 2, tw, 4.6, td, dark); box(0, rim + 5.9, -D / 2 + td / 2, tw + 0.6, 0.5, td + 0.6, grey);
           tube(V(x, rim + 1.2, zBack + 1), V(x, yb, zBack + 1), 0.85, glass); box(x, yb - 1.6, zBack + 1, 2.8, 4, 2.8, dark);
-          out.falls.push({ x: -x * 0.6, z: -D / 2 + td * 0.7, w: Math.min(10, tw * 0.3), top: rim + 1.1 }); out.flow = Math.max(out.flow, 1);
+          out.falls.push({ x: -x * 0.6, z: -D / 2 + td * 0.7, w: Math.min(10, tw * 0.3), top: rim + 1.1 }); out.jets.push({ x: -x * 0.6, y: surfY - 0.4, z: -D / 2 + td * 0.7, dx: 0, dy: -0.8, dz: 0.5, reach: Math.min(H * 0.45, D * 0.7), wide: 0.3, w: Math.min(10, tw * 0.3) * 0.8 }); out.flow = Math.max(out.flow, 1);
         },
         // the overflow box in a back corner: surface water spills in and drains to the sump under the tank
         sump(g) {
@@ -107,7 +107,7 @@
           const body = new THREE.Mesh(keep(new THREE.SphereGeometry(1.7, 14, 10)), grey); body.position.set(x + d * 0.9, y, z); body.scale.set(1.2, 1, 1); add(body);
           const cage = new THREE.Mesh(keep(new THREE.CylinderGeometry(1.5, 1.2, 1.6, 12, 1, true)), dark); cage.rotation.z = -d * Math.PI / 2; cage.position.set(x + d * 2.9, y, z); add(cage);
           tube(V(x - d * 0.2, y + 1.4, z), V(x - d * 0.2, rim + 1, z), 0.14, dark);
-          out.flow = Math.max(out.flow, 1);
+          out.jets.push({ x: x + d * 3.8, y, z, dx: d, dy: 0.04, dz: 0.12, reach: W * 0.85, wide: 0.24, strong: true }); out.flow = Math.max(out.flow, 1);
         },
         // the basking lamp for turtles: a dome hanging over the land, with its warm cone of light
         bask(g) {

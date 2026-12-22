@@ -11,6 +11,13 @@
   // body lengths per second when cruising, by body shape
   const PACE = { danio: 2.6, tetra: 2.0, barb: 2.0, guppy: 1.7, platy: 1.5,
     swordtail: 1.6, crucian: 1.1, angel: 0.7, discus: 0.65, betta: 0.75, gourami: 0.85, goldfish: 0.9, puffer: 0.85, arowana: 0.9, cichlid: 1.1, bitterling: 1.4 };
+  // how each body type uses its tail: [sweep while hovering, sweep at cruising speed, how far the tail quiets in the glide
+  // between kicks]. Tall-bodied fish hold station with their pectoral fins, tail nearly still; small shoalers beat in
+  // short bursts and coast; fancy tails keep waving. (Sweep is half the tip's travel, in body lengths.)
+  const GAIT = { angel: [0.012, 0.075, 0.5], discus: [0.012, 0.085, 0.5], gourami: [0.015, 0.08, 0.5], betta: [0.03, 0.09, 0.3], puffer: [0.012, 0.07, 0.4],
+    tetra: [0.04, 0.15, 0.75], danio: [0.04, 0.15, 0.7], barb: [0.035, 0.15, 0.7], bitterling: [0.035, 0.14, 0.7],
+    goldfish: [0.065, 0.135, 0.3], guppy: [0.06, 0.13, 0.35], platy: [0.05, 0.13, 0.4], swordtail: [0.05, 0.13, 0.4],
+    crucian: [0.02, 0.17, 0.6], cichlid: [0.02, 0.14, 0.55], arowana: [0.03, 0.16, 0.4] };
   const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
   SJ.View3dSwim = {
@@ -33,10 +40,10 @@
         },
         // called once per frame before the swimmers: each shoal has one point it is heading for
         begin(list, dt) {
-          for (const sc of schools.values()) { sc.n = 0; sc.sx = sc.sy = sc.sz = 0; sc.band0 = 0; sc.members.length = 0; }
+          for (const sc of schools.values()) { sc.n = 0; sc.hx = sc.hz = 0; sc.sx = sc.sy = sc.sz = 0; sc.band0 = 0; sc.members.length = 0; }
           for (const f of list) { if (!f.sw || !f.ent.sp.schooling) continue; const id = f.ent.sp.id;
-            let sc = schools.get(id); if (!sc) { sc = { wp: null, wt: 0, n: 0, sx: 0, sy: 0, sz: 0, band0: 0, members: [] }; schools.set(id, sc); }
-            sc.n++; sc.sx += f.sw.x; sc.sy += f.sw.y; sc.sz += f.sw.z; sc.band0 += f.sw.band; sc.members.push(f); }
+            let sc = schools.get(id); if (!sc) { sc = { wp: null, wt: 0, hx: 0, hz: 0, n: 0, sx: 0, sy: 0, sz: 0, band0: 0, members: [] }; schools.set(id, sc); }
+            sc.hx += Math.cos(f.sw.yaw); sc.hz -= Math.sin(f.sw.yaw); sc.n++; sc.sx += f.sw.x; sc.sy += f.sw.y; sc.sz += f.sw.z; sc.band0 += f.sw.band; sc.members.push(f); }
           for (const [id, sc] of schools) { if (!sc.n) { schools.delete(id); continue; }
             const c = { x: sc.sx / sc.n, y: sc.sy / sc.n, z: sc.sz / sc.n }, len = sc.members[0].len || 4; sc.wt -= dt;
             if (!sc.wp || sc.wt <= 0 || Math.hypot(sc.wp.x - c.x, sc.wp.y - c.y, sc.wp.z - c.z) < len * 4) {   // moved on before they get there, so a shoal keeps cruising
@@ -50,7 +57,7 @@
         // A fish only ever moves the way it is pointing: it turns its head toward where it wants to go at a limited rate
         // and swims forward, so it comes round in an arc and never slides sideways or backs up.
         step(f, dt, simX, simY, len, o) {
-          const s = f.sw, sp = f.ent.sp; f.len = len;
+          const s = f.sw, sp = f.ent.sp; f.len = len; s.tm = (s.tm ?? Math.random() * 60) + dt;
           const pace = (PACE[sp.shape] || 1.5) * (o.lit ? 1 : 0.35) * (1 - 0.6 * clamp(o.sick || 0, 0, 1));
           const cruise = clamp(len * pace, 1.5, W * 0.3), { bx, bz } = box(len), half = o.half || len * 0.2;
           s.band += (simY - s.band) * Math.min(1, dt * 0.25);
@@ -58,15 +65,23 @@
           let tx, ty, tz, rest = false;
           if (o.feeding) { tx = simX; ty = simY; tz = clamp(s.o[2] * D * 0.5, -bz, bz); }
           else if (sp.schooling && schools.get(sp.id)?.wp) { const sc = schools.get(sp.id), R = len * (2 + 0.9 * Math.sqrt(sc.n));   // a loose shoal, longer than it is tall
-            tx = sc.wp.x + s.o[0] * R * 3; ty = sc.wp.y + s.o[1] * R * 1.1; tz = sc.wp.z + s.o[2] * R * 2.2; }
+            // its place in the shoal is not fixed: it wanders, so the group keeps reshuffling like a real one
+            const ox = s.o[0] + 0.3 * Math.sin(s.tm * 0.23 + s.o[2] * 40), oy = s.o[1] + 0.25 * Math.sin(s.tm * 0.31 + s.o[0] * 40), oz = s.o[2] + 0.3 * Math.sin(s.tm * 0.19 + s.o[1] * 40);
+            tx = sc.wp.x + ox * R * 3; ty = sc.wp.y + oy * R * 1.1; tz = sc.wp.z + oz * R * 2.2; }
           else { s.wt -= dt;
             if (!s.wp || s.wt <= 0 || Math.hypot(s.wp.x - s.x, s.wp.y - s.y, s.wp.z - s.z) < len * 1.5) {
               if (s.wp && !s.wp.rest && Math.random() < 0.25) { s.wp = { x: s.x, y: s.y, z: s.z, rest: true }; s.wt = 1.2 + Math.random() * 2; }   // hangs in place for a moment
-              else { s.wp = pick(s, len, s.band, true); s.wt = 4 + Math.random() * 6; } }
+              else { s.wp = pick(s, len, s.band, true); s.wt = 4 + Math.random() * 6; if (Math.random() < 0.18) { s.dart = 0.5 + Math.random() * 0.5; s.kick = 1; } } }   // now and then it darts off
             tx = s.wp.x; ty = s.wp.y; tz = s.wp.z; rest = !!s.wp.rest; }
+          // in a shoal, one hangs back for a moment while the others go by, then catches up
+          if (sp.schooling && !o.feeding) { s.idle = (s.idle || 0) - dt; if (s.idle < -3 && Math.random() < dt * 0.06) s.idle = 0.8 + Math.random() * 1.4; if (s.idle > 0) rest = true; }
           tx = clamp(tx, -bx, bx); tz = clamp(tz, -bz, bz);
           // the way it wants to go: toward that point, away from close neighbours, round stones and wood, off the glass
           let dx = tx - s.x, dz = (tz - s.z) * 0.6, lift = 0; const dist = Math.hypot(dx, dz) || 1e-6; dx /= dist; dz /= dist;
+          const along = (tx - s.x) * Math.cos(s.yaw) - (tz - s.z) * Math.sin(s.yaw);   // how far ahead of it its goal is
+          if (dist > len * 2 && !o.feeding) {   // never a ruled line: the heading meanders a little on the way
+            const a = Math.atan2(-dz, dx) + Math.sin(s.tm * 0.7 + s.o[0] * 20) * 0.32 + Math.sin(s.tm * 1.9 + s.o[1] * 20) * 0.12; dx = Math.cos(a); dz = -Math.sin(a); }
+          if (sp.schooling && !o.feeding) { const sc = schools.get(sp.id); if (sc && sc.n > 1) { dx += sc.hx / sc.n * 0.7; dz += sc.hz / sc.n * 0.7; } }   // and turns with its neighbours
           if (sp.schooling) { const sc = schools.get(sp.id); if (sc) for (const g of sc.members) { if (g === f) continue; const q = g.sw, ex = s.x - q.x, ez = s.z - q.z, d = Math.hypot(ex, s.y - q.y, ez), r = len * 1.3;
             if (d < r && d > 1e-4) { const k = (r - d) / r * 1.6 / d; dx += ex * k; dz += ez * k; lift += (s.y - q.y) * k * 0.5; } } }
           for (const so of env.solids()) { const ex = s.x - so.x, ez = s.z - so.z, rx = so.rx + len * 0.8, rz = so.rz + len * 0.6;
@@ -77,14 +92,18 @@
           // turn the head that way, no faster than this kind of fish can
           const hd = Math.hypot(dx, dz), near = dist < len * 1.2 && !o.feeding;
           let turn = 0;
-          if (hd > 1e-3 && !(rest && near)) { const d = wrap(Math.atan2(-dz, dx) - s.yaw), rate = (1.6 + 1.4 * Math.min(1.5, pace)) * (1 + 0.8 * s.kick);
+          if (hd > 1e-3 && !(rest && (near || s.idle > 0))) { const d = wrap(Math.atan2(-dz, dx) - s.yaw), rate = (1.6 + 1.4 * Math.min(1.5, pace)) * (1 + 0.8 * s.kick);
             turn = clamp(d, -rate * dt, rate * dt); s.yaw = wrap(s.yaw + turn); s.turnBy = Math.abs(d); }
-          s.roll += (clamp(-turn / Math.max(0.001, dt) * 0.09, -0.3, 0.3) - s.roll) * Math.min(1, dt * 4);
+          const tr = turn / Math.max(0.001, dt);
+          s.roll += (clamp(-tr * 0.09, -0.3, 0.3) - s.roll) * Math.min(1, dt * 4);
+          s.curve = (s.curve || 0) + (clamp(-tr * 0.14, -0.32, 0.32) - (s.curve || 0)) * Math.min(1, dt * 6);   // the body bows through a turn, tail trailing on the arc
           // a tail kick, then a glide; slower through a tight turn, nearly still while it rests or picks at food
           s.kt -= dt; if (s.kt <= 0) { s.kick = 1; s.kt = (0.7 + Math.random() * 1.7) / Math.max(0.5, pace); }
           s.kick *= Math.exp(-dt * 2.2);
           const slow = rest ? 0.12 : (o.feeding && dist < len * 1.5) ? 0.2 : 1;
-          const want = cruise * (0.5 + 0.9 * s.kick) * (1 - 0.45 * Math.min(1, (s.turnBy || 0) / 2)) * slow * (o.feeding ? 1.4 : 1);
+          s.dart = Math.max(0, (s.dart || 0) - dt);
+          const keepUp = sp.schooling && !o.feeding ? clamp(1 + along / (len * 6), 0.65, 1.7) : 1;   // stragglers hurry, leaders ease off
+          const want = cruise * (0.5 + 0.9 * s.kick) * (1 - 0.45 * Math.min(1, (s.turnBy || 0) / 2)) * slow * (o.feeding ? 1.4 : 1) * keepUp * (s.dart > 0 ? 2.4 : 1);
           s.v = (s.v || 0) + (want - (s.v || 0)) * Math.min(1, dt * 2.5);
           // up and down gently toward its level, never faster than it swims
           const wy = clamp((ty - s.y) * 0.6 + lift * cruise * 0.3, -0.35 * Math.max(s.v, cruise * 0.3), 0.35 * Math.max(s.v, cruise * 0.3));
@@ -97,6 +116,10 @@
           if (hi > lo) { if (s.y < lo) { s.y += (lo - s.y) * Math.min(1, dt * 8); if (s.y < lo - 0.5) s.y = lo - 0.5; s.vy = Math.max(0, s.vy); } else if (s.y > hi) { s.y = hi; s.vy = Math.min(0, s.vy); } } else s.y = (lo + hi) / 2;
           s.pitch += (clamp(Math.atan2(s.vy, s.v + len * 0.5), -0.4, 0.4) - s.pitch) * Math.min(1, dt * 4);
           s.moving = clamp(s.v / (cruise * 1.2), 0, 1);
+          const gt = GAIT[sp.shape] || [0.035, 0.13, 0.5];   // the tail works hard on the kick and settles in the glide
+          s.amp = gt[0] + (gt[1] - gt[0]) * Math.min(1, s.moving * 1.1) * ((1 - gt[2]) + gt[2] * Math.min(1, s.kick * 1.6)) + (s.dart > 0 ? 0.04 : 0);
+          s.beat = 3.5 + s.moving * 7 + s.kick * 9;
+          s.bob = Math.sin(s.tm * 1.1 + s.o[0] * 30) * len * 0.05 * (1 - s.moving * 0.7);   // hovering fish rise and sink a touch
         }
       };
     }
