@@ -118,6 +118,15 @@
           if (g.on) { const hgt = Math.max(4, y - surfY + 2), cone = new THREE.Mesh(keep(new THREE.ConeGeometry(r * 1.9, hgt, 20, 1, true)), keep(new THREE.MeshBasicMaterial({ color: g.uvb ? 0xfde68a : 0xfdba74, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }))); cone.position.set(x, y - hgt / 2, z); grp.add(cone); }
         },
         // a clip-on cooling fan on the back rim, blowing across the surface
+        // a chiller sits in the cabinet under the tank: what shows at the tank is its two insulated hoses over the back rim,
+        // one drawing water from low down, one returning the cooled water just under the surface
+        chiller(g) {
+          const x = inX(W / 2 - 7, 4), hose = mat(0x2b3138), z = zBack;
+          overRim(x, floorAt(x, z) + 5, 0.75, hose, z); box(x, floorAt(x, z) + 4, z, 2.2, 3.6, 2.2, foam);
+          overRim(x - 3.4, surfY - 3.5, 0.75, hose, z); tube(V(x - 3.4, surfY - 3.5, z), V(x - 3.4, surfY - 3.5, z + 2.4), 0.75, hose);
+          out.jets.push({ x: x - 3.4, y: surfY - 3.5, z: z + 2.4, dx: 0, dy: -0.15, dz: 1, reach: Math.min(D * 0.7, 26), wide: 1 });
+          out.flow = Math.max(out.flow, 0.25);
+        },
         fan(g) {
           const x = inX(X(g.x), 5), z = -D / 2 + 0.4;
           box(x, rim + 3.4, z, 8, 6, 2.4, grey);

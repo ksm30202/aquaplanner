@@ -658,6 +658,9 @@
     if (SJ.View3dGear) { const co2On = state.co2Mode === 'diy' || (state.co2Mode === 'pressurized' && lit);
       const kit = SJ.View3dGear.make({ THREE, W, D, H, surfY, floorAt, keep, X, Y, cmX: cmPerPx, cmY: cmPerPxY, real: REAL });
       const baskOn = !!(state.computed?.isBaskLampOn || lit);
+      // a chiller in the cabinet is not part of the tank drawing: add it from the equipment list (a rim fan is drawn, and stands in for it)
+      try { const ht = SJ.getHeater ? SJ.getHeater() : null, cl = SJ.getCooler ? SJ.getCooler() : null;
+        if (((ht && ht.cooling) || (cl && cl.id && cl.id !== 'none')) && !(cap.gear || []).some(g => g.t === 'fan' || g.t === 'chiller')) (cap.gear || (cap.gear = [])).push({ t: 'chiller' }); } catch (_) {}
       gearOut = kit.build((cap.gear || []).map(g => (g.t === 'co2' ? Object.assign({ on: co2On }, g) : g.t === 'bask' ? Object.assign({ on: baskOn }, g) : g))); root.add(kit.group); }
     surfAmp.value = 0.12 + 0.2 * gearOut.flow;
     // the current: fine specks drifting along from every outlet (filter return, hang-on spill, circulation pump): quicker

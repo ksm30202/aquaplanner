@@ -160,6 +160,7 @@
       vt('btnZoomIn', '', L('확대', 'Zoom in', '拡大'), undefined, ic('plus'));
       vt('btnFullTank', '', L('수조 전체 화면으로 보기', 'View the tank full screen', '水槽を全画面で見る'), undefined, `${ic('expand')}<span class="vt-lbl">${L('전체', 'Full', '全画面')}</span>`);
       vt('btnView3D', '', L('3D로 보기 (미리보기)', '3D view (preview)', '3Dで見る（プレビュー）'), undefined, `${ic('cube')}<span class="vt-lbl">3D</span>`);
+      if (document.getElementById('btnRealLook')) vt('btnRealLook', L('실사', 'Photo', '実写'), SJ.REAL_FX ? L('그림 화면으로 보기', 'Back to the drawn look', 'イラスト表示に戻す') : L('실사 화면으로 보기 (사진 느낌의 생물·수초)', 'Photo look (photo-like animals and plants)', '実写表示（写真のような生体・水草）'), !!SJ.REAL_FX);
       vt('btnNatural', '', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), SJ.NATURAL, `${ic('waves')}<span class="vt-lbl">${L('자연광', 'Natural', '自然光')}</span>`);
       { const bk = document.getElementById('btnKeysHint'); if (bk) { bk.innerHTML = ic('keys'); bk.title = L('키보드 단축키 (?)', 'Keyboard shortcuts (?)', 'ショートカット (?)'); bk.setAttribute('aria-label', bk.title); } }
       vt('btnNvFull', '🌊', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기', 'Natural live view', 'ナチュラルライブビュー'), SJ.NATURAL);
@@ -2928,6 +2929,13 @@
       updateAllDisplays();
     };
     document.getElementById('btnNatural').addEventListener('click', toggleNatural);
+    // photo look for everyone: the look is fixed when the page loads, so the tank is carried across a reload as it is now
+    document.getElementById('btnRealLook')?.addEventListener('click', () => {
+      try { sessionStorage.setItem('aq_look_carry', JSON.stringify(setupData())); } catch (_) {}
+      try { if (SJ.REAL_FX) localStorage.removeItem('aq_real_dev'); else localStorage.setItem('aq_real_dev', '1'); } catch (_) {}
+      try { const u = new URL(location.href); u.searchParams.delete('real'); u.hash = ''; history.replaceState(null, '', u.toString()); } catch (_) {}
+      location.reload();
+    });
     document.getElementById('btnNvFull').addEventListener('click', toggleNatural);
     document.getElementById('btnFsFill').addEventListener('click', () => {
       SJ.FS_FILL = !SJ.FS_FILL;
@@ -4092,7 +4100,8 @@
   }
   function restoreSavedSetup() {
     try {
-      const raw = localStorage.getItem('aquarium_sim_save_v2');
+      let carry = null; try { carry = sessionStorage.getItem('aq_look_carry'); sessionStorage.removeItem('aq_look_carry'); } catch (_) {}   // the tank as it was when the look was switched
+      const raw = carry || localStorage.getItem('aquarium_sim_save_v2');
       if (!raw) return false;
       const data = JSON.parse(raw);
       const pathLang = /^\/(en|ja)(\/|$)/.test(location.pathname) ? location.pathname.slice(1, 3) : null;

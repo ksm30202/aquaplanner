@@ -566,8 +566,8 @@
     if (sh === 'catfish' || sh === 'snakehead' || sh === 'arowana' || sh === 'goby' || sh === 'sleeper' || sh === 'gudgeon') return { amp: 0.05, k: 0.95, pow: 1.4, start: 0.2, beat: 0.8 };
     return { amp: 0.055, k: 0.85, pow: 2.2, start: 0.28, beat: 1.0 };   // ordinary fish: the back third does most of the work
   }
-  // ---- 🧪 developer-only photo-real preview (?real=1 enables & persists in aq_real_dev; ?real=0 disables)
-  // Public visitors never see this unless they explicitly open ?real=1; zero extra images load when off.
+  // ---- photo-real look: off by default; turned on with the "실사" button in the tank toolbar (or ?real=1), kept in aq_real_dev; ?real=0 turns it off
+  // Nothing extra loads while it is off.
   const REAL_FX = (() => {
     try {
       const p = new URLSearchParams(location.search).get('real');

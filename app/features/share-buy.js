@@ -29,7 +29,7 @@
     if (state.nightMode) o.nightMode = true;
     if (state.lightForceOn) o.lightForceOn = true;
     if (state.lightChosen) o.lightChosen = true;
-    const pack = (it) => { const a = [it.id, it.size || 'M', r3(it.nx), r3(it.ny)]; if (it.rot || it.flip || it.fall) { a.push(it.rot || 0); if (it.flip || it.fall) a.push(it.flip ? 1 : 0); if (it.fall) a.push(1); } if (typeof it.z === 'number') { while (a.length < 7) a.push(0); a.push(Math.round(it.z * 1e4) / 1e4); } return a; };   // fall: a tied-on plant placed by hand on a lower limb
+    const pack = (it) => { const a = [it.id, it.size || 'M', r3(it.nx), r3(it.ny)]; if (it.rot || it.flip || it.fall) { a.push(it.rot || 0); if (it.flip || it.fall) a.push(it.flip ? 1 : 0); if (it.fall) a.push(1); } if (typeof it.z === 'number') { while (a.length < 7) a.push(0); a.push(Math.round(it.z * 1e4) / 1e4); } if (typeof it.nz === 'number') { while (a.length < 8) a.push(0); a.push(r3(it.nz)); } return a; };   // fall: a tied-on plant placed by hand on a lower limb
     o.h = state.hardscapeItems.map(pack);
     o.p = state.plantItems.map(pack);
     return o;
@@ -77,6 +77,7 @@
       if (a[5]) it.flip = true;
       if (a[6]) it.fall = true;
       if (typeof a[7] === 'number' && Number.isFinite(a[7])) it.z = a[7];
+      if (typeof a[8] === 'number' && Number.isFinite(a[8])) it.nz = clampNum(a[8], 0.03, 0.97, 0.5);   // front-to-back place in the 3D view
       return it;
     };
     SJ.detachActiveSlot?.();
