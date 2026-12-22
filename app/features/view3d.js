@@ -362,6 +362,9 @@
     // ---- plants built from photos and leaf sheets (view3d-plants.js) ----
     const plantKit = SJ.View3dPlants.make({ THREE, AMB, SUN, D, H, Y, floorAt, groundShade: (sh) => groundShade(sh), keep, lowEnd, surfY, texOf, uTime });
     const { plantMats, realClump, leafPlant, topPlant, mossPlant } = plantKit;
+    const toned = new Map(), RED = [1.75, 0.6, 0.66], PINK = [1.28, 0.86, 0.88], RED_TONE = {
+      pl_ludwigia: RED, pl_rotala: RED, pl_rotala_hra: RED, pl_rotala_macrandra: RED, pl_alternanthera: RED, pl_alternanthera_mini: RED, pl_tiger_lotus: RED, pl_ludwigia_arcuata: RED, pl_ammannia: RED, pl_buce_red: RED,
+      pl_rotala_rotundifolia: PINK, pl_ludwigia_repens: PINK, pl_ludwigia_palustris: PINK, pl_rotala_wallichii: PINK, pl_pogostemon_stellatus: PINK };
 
     // photo wood is shaped differently from the drawing: plants tied onto wood settle onto the photo's real surface
     const solids = [], tiedPl = [], moveCards = [];
@@ -483,6 +486,13 @@
           [-1, 1].forEach(sg => { const piv = new THREE.Group(); piv.position.x = cx; piv.rotation.y = sg * (0.95 + 0.25 * hash(it.uid + sg)); const m = new THREE.Mesh(geo, dim); m.position.set(0, cy, 0); m.castShadow = true; m.scale.set(-0.82, 0.94, 1); piv.add(m); grp.add(piv); });
         }
       }
+      // red plants: the photo leaves are a muted red-brown and the water takes more red out of them, so next to the
+      // planner's drawing they looked green. Their red is lifted here (same leaves, a warmer light on them).
+      const tone = REAL && !solid ? RED_TONE[it.id] : null;
+      if (tone) grp.traverse(o => { if (!o.isMesh || !o.material?.color) return; const k = o.material.uuid + tone.join();
+        let m = toned.get(k); if (!m) { m = keep(o.material.clone()); m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; m.alphaToCoverage = o.material.alphaToCoverage;
+          m.color.setRGB(o.material.color.r * tone[0], o.material.color.g * tone[1], o.material.color.b * tone[2]); toned.set(k, m); }
+        o.material = m; });
       const subs = place.addStand(grp, it, { built: !!(l3Im || rpIms.length), cx, bottom, wCm });
       const z = placeZ(it);
       grp.position.set(X(it.px), Y(it.baseY), z);
