@@ -1,0 +1,5 @@
+// nitrate made and taken up per day in some setups (30 ppm start, 2 days, with and without the plants)
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ locale: 'ko-KR' }); await attach(ctx); const p = await ctx.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(1800);
+  for (const pr of ['starter', 'beginner', 'intermediate', 'advanced', 'n_stream', 'b_malawi', 'b_amazon', 'advanced_monster']) console.log(pr, await p.evaluate((pr) => { const S = window.__SJ, r = []; let L = 0;
+    for (const pl of [1, 0]) { S.applySetupPreset(pr, true); const s = S.state; s.realTime = false; if (!pl) { s.plantItems = []; s.plantCounts = {}; } s.nitrate = 60; const k = s.plantItems.length; for (let i = 0; i < 24; i++) S.advanceSimulationHours ? S.advanceSimulationHours(1) : document.getElementById('btnStep1').click(); L = s.computed.netL; r.push(`${k} plants ${(s.nitrate - 60).toFixed(1)} ppm/day`); } return Math.round(L) + 'L ' + r.join(' | '); }, pr)); await b.close(); })();
