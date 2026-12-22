@@ -135,7 +135,38 @@
         for (const tp of tiedPl) { const c = tp.grp.userData.card; if (c) c.tp = tp; seatTied(tp, tp.grp.position.y + tp.bottom + 2, 1e9); if (!tp.on) seatTied(tp, H, 1e9); }
       };
 
-      return { savedZ, zoneZ, placeZ, inGlass, addStand, fit, standRooted, seatTied, seatAll };
+      // ---- not inside wood or stone -------------------------------------------------------------------
+      // The planner is flat, so a plant can share its spot with a stone; in depth that would leave it growing through the
+      // stone. A rooted plant found inside a piece steps to the nearest clear spot in front of or behind it.
+      const boxOf = (so) => { if (!so.bb) { so.bb = new THREE.Box3(); for (const m of so.ms) so.bb.expandByObject(m); } return so.bb; };
+      const backDir = new THREE.Vector3(0, 0, -1);
+      const solidAt = (px, z, reach) => {
+        const fl = floorAt(px, z);
+        for (const so of solids) { const bb = boxOf(so);
+          if (px < bb.min.x || px > bb.max.x || bb.max.y < fl + 2.5 || z < bb.min.z - reach || z > bb.max.z + reach) continue;
+          const hitOk = (h) => { if (so.alpha) { if (!h.uv) return false; const a = so.alpha, ax = clamp(Math.floor(h.uv.x * a.n), 0, a.n - 1), ay = clamp(Math.floor((1 - h.uv.y) * a.n), 0, a.n - 1); if (a.d[(ay * a.n + ax) * 4 + 3] < 110) return false; } return true; };
+          if (bb.max.z - bb.min.z < 1.5) {   // a flat piece: is there any of it at this spot, low down where the plant stands?
+            for (const hy of [fl + 2.5, fl + 6]) { seatRay.set(new THREE.Vector3(px, hy, bb.max.z + 5), backDir); if (seatRay.intersectObjects(so.ms, false).some(hitOk)) return true; }
+          } else for (const dx of [0, -1.2, 1.2]) { seatRay.set(new THREE.Vector3(px + dx, H + 10, z), seatDown);
+            if (seatRay.intersectObjects(so.ms, false).some(h => h.point.y > fl + 2.5 && hitOk(h))) return true; }
+        }
+        return false;
+      };
+      const clearSolids = (cards) => {
+        env.root().updateMatrixWorld(true); let moved = 0;
+        for (const c of cards) { if (c.solid || c.tied || c.top || !c.movable) continue;
+          const g = c.grp, px = g.position.x + c.cx, z0 = g.position.z, reach = Math.min(2.5, Math.max(0.8, (c.ext.z1 - c.ext.z0) / 4));
+          if (!solidAt(px, z0, reach)) continue;
+          let nz = null;
+          for (let k = 1; k <= 30 && nz == null; k++) for (const sg of [1, -1]) { const z = inGlass(z0 + sg * k * 0.8, c.ext.z0, c.ext.z1, D); if (Math.abs(z - (z0 + sg * k * 0.8)) > 0.01) continue; if (!solidAt(px, z, reach)) { nz = z; break; } }
+          if (nz == null) continue;
+          g.position.y += floorAt(px, nz) - floorAt(px, z0); g.position.z = nz; g.userData.conform?.(); moved++;
+          if (c.blob) c.blob.position.set(px, floorAt(px, nz) + 0.04, nz);
+        }
+        return moved;
+      };
+
+      return { savedZ, zoneZ, placeZ, inGlass, addStand, fit, standRooted, seatTied, seatAll, clearSolids, solidAt };
     }
   };
 })(window.__SJ);

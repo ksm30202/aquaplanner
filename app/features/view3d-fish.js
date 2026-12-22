@@ -87,6 +87,7 @@
           for (const so of env.solids()) { const ex = s.x - so.x, ez = s.z - so.z, rx = so.rx + len * 0.8, rz = so.rz + len * 0.6;
             if (s.y - half < so.top && Math.abs(ex) < rx && Math.abs(ez) < rz) { const sg = ez >= 0 ? 1 : -1, room = sg > 0 ? bz - (so.z + so.rz) : (so.z - so.rz) + bz;
               if (room > len * 1.2) { dz += sg * 2.2; dx += (ex >= 0 ? 1 : -1) * 0.6; } else lift += 2; } }
+          if (s.fm > 0.12 && s.fw) { const k = Math.min(1.6, s.fm * 2.5); dx -= s.fw.x * k; dz -= s.fw.z * k; }
           const wallX = (bx - Math.abs(s.x)) / (len * 1.5), wallZ = (bz - Math.abs(s.z)) / (len * 1.5);
           if (wallX < 1) dx -= Math.sign(s.x) * (1 - wallX) * 1.5; if (wallZ < 1) dz -= Math.sign(s.z) * (1 - wallZ) * 1.5;
           // turn the head that way, no faster than this kind of fish can
@@ -109,6 +110,9 @@
           const wy = clamp((ty - s.y) * 0.6 + lift * cruise * 0.3, -0.35 * Math.max(s.v, cruise * 0.3), 0.35 * Math.max(s.v, cruise * 0.3));
           s.vy += (wy - s.vy) * Math.min(1, dt * 2);
           s.vx = Math.cos(s.yaw) * s.v; s.vz = -Math.sin(s.yaw) * s.v;
+          // the current carries it (small fish more than big ones); in a strong one it turns to face upstream and works harder
+          if (env.flow) { const fw = env.flow(s.x, s.y, s.z, s.fw || (s.fw = { x: 0, y: 0, z: 0 })), fm = Math.hypot(fw.x, fw.y, fw.z); s.fm = (s.fm || 0) + (fm - (s.fm || 0)) * Math.min(1, dt * 3);
+            if (fm > 0.01) { const push = 14 / (1 + len * 0.12); s.x += fw.x * push * dt; s.y += fw.y * push * 0.5 * dt; s.z += fw.z * push * dt; } }
           s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
           // inside the glass, above the substrate (its belly clear of the floor where it is), under the surface
           s.x = clamp(s.x, -bx, bx); s.z = clamp(s.z, -bz, bz);
@@ -118,7 +122,8 @@
           s.moving = clamp(s.v / (cruise * 1.2), 0, 1);
           const gt = GAIT[sp.shape] || [0.035, 0.13, 0.5];   // the tail works hard on the kick and settles in the glide
           s.amp = gt[0] + (gt[1] - gt[0]) * Math.min(1, s.moving * 1.1) * ((1 - gt[2]) + gt[2] * Math.min(1, s.kick * 1.6)) + (s.dart > 0 ? 0.04 : 0);
-          s.beat = 3.5 + s.moving * 7 + s.kick * 9;
+          s.beat = 3.5 + s.moving * 7 + s.kick * 9 + Math.min(6, (s.fm || 0) * 9);
+          s.amp += Math.min(0.05, (s.fm || 0) * 0.07);
           s.bob = Math.sin(s.tm * 1.1 + s.o[0] * 30) * len * 0.05 * (1 - s.moving * 0.7);   // hovering fish rise and sink a touch
         }
       };
