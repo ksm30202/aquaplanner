@@ -39,54 +39,64 @@
             sc.n++; sc.sx += f.sw.x; sc.sy += f.sw.y; sc.sz += f.sw.z; sc.band0 += f.sw.band; sc.members.push(f); }
           for (const [id, sc] of schools) { if (!sc.n) { schools.delete(id); continue; }
             const c = { x: sc.sx / sc.n, y: sc.sy / sc.n, z: sc.sz / sc.n }, len = sc.members[0].len || 4; sc.wt -= dt;
-            if (!sc.wp || sc.wt <= 0 || Math.hypot(sc.wp.x - c.x, sc.wp.y - c.y, sc.wp.z - c.z) < len * 2) { let bestW = null, bestD = -1;
+            if (!sc.wp || sc.wt <= 0 || Math.hypot(sc.wp.x - c.x, sc.wp.y - c.y, sc.wp.z - c.z) < len * 4) {   // moved on before they get there, so a shoal keeps cruising
+              let bestW = null, bestD = -1;
               for (let i = 0; i < 4; i++) { const w = pick(c, len * 2, sc.band0 / sc.n, true); let dmin = Math.abs(w.x - c.x) * 0.5 + 1;
                 for (const o2 of schools.values()) if (o2 !== sc && o2.wp) dmin = Math.min(dmin, Math.hypot(w.x - o2.wp.x, (w.z - o2.wp.z) * 0.7));
                 if (dmin > bestD) { bestD = dmin; bestW = w; } }
               sc.wp = bestW; sc.wt = 5 + Math.random() * 6; } }
         },
-        // one swimmer, one frame. simX/simY: where the planner has this fish; o: { lit, feeding, sick (0…1) }
+        // one swimmer, one frame. simX/simY: where the planner has this fish; o: { lit, feeding, sick (0…1), half (half its height, cm) }
+        // A fish only ever moves the way it is pointing: it turns its head toward where it wants to go at a limited rate
+        // and swims forward, so it comes round in an arc and never slides sideways or backs up.
         step(f, dt, simX, simY, len, o) {
           const s = f.sw, sp = f.ent.sp; f.len = len;
           const pace = (PACE[sp.shape] || 1.5) * (o.lit ? 1 : 0.35) * (1 - 0.6 * clamp(o.sick || 0, 0, 1));
-          const cruise = clamp(len * pace, 1.5, W * 0.3), { bx, bz } = box(len);
+          const cruise = clamp(len * pace, 1.5, W * 0.3), { bx, bz } = box(len), half = o.half || len * 0.2;
           s.band += (simY - s.band) * Math.min(1, dt * 0.25);
           // where to
-          let tx, ty, tz;
+          let tx, ty, tz, rest = false;
           if (o.feeding) { tx = simX; ty = simY; tz = clamp(s.o[2] * D * 0.5, -bz, bz); }
           else if (sp.schooling && schools.get(sp.id)?.wp) { const sc = schools.get(sp.id), R = len * (2 + 0.9 * Math.sqrt(sc.n));   // a loose shoal, longer than it is tall
             tx = sc.wp.x + s.o[0] * R * 3; ty = sc.wp.y + s.o[1] * R * 1.1; tz = sc.wp.z + s.o[2] * R * 2.2; }
           else { s.wt -= dt;
             if (!s.wp || s.wt <= 0 || Math.hypot(s.wp.x - s.x, s.wp.y - s.y, s.wp.z - s.z) < len * 1.5) {
-              if (s.wp && Math.random() < 0.25) { s.wp = { x: s.x + (Math.random() - 0.5) * len, y: s.y, z: s.z }; s.wt = 1.2 + Math.random() * 2; }   // hangs in place for a moment
+              if (s.wp && !s.wp.rest && Math.random() < 0.25) { s.wp = { x: s.x, y: s.y, z: s.z, rest: true }; s.wt = 1.2 + Math.random() * 2; }   // hangs in place for a moment
               else { s.wp = pick(s, len, s.band, true); s.wt = 4 + Math.random() * 6; } }
-            tx = s.wp.x; ty = s.wp.y; tz = s.wp.z; }
+            tx = s.wp.x; ty = s.wp.y; tz = s.wp.z; rest = !!s.wp.rest; }
           tx = clamp(tx, -bx, bx); tz = clamp(tz, -bz, bz);
-          let dx = tx - s.x, dy = ty - s.y, dz = (tz - s.z) * 0.6; const dist = Math.hypot(dx, dy, dz) || 1e-6;
-          // a tail kick, then a glide
+          // the way it wants to go: toward that point, away from close neighbours, round stones and wood, off the glass
+          let dx = tx - s.x, dz = (tz - s.z) * 0.6, lift = 0; const dist = Math.hypot(dx, dz) || 1e-6; dx /= dist; dz /= dist;
+          if (sp.schooling) { const sc = schools.get(sp.id); if (sc) for (const g of sc.members) { if (g === f) continue; const q = g.sw, ex = s.x - q.x, ez = s.z - q.z, d = Math.hypot(ex, s.y - q.y, ez), r = len * 1.3;
+            if (d < r && d > 1e-4) { const k = (r - d) / r * 1.6 / d; dx += ex * k; dz += ez * k; lift += (s.y - q.y) * k * 0.5; } } }
+          for (const so of env.solids()) { const ex = s.x - so.x, ez = s.z - so.z, rx = so.rx + len * 0.8, rz = so.rz + len * 0.6;
+            if (s.y - half < so.top && Math.abs(ex) < rx && Math.abs(ez) < rz) { const sg = ez >= 0 ? 1 : -1, room = sg > 0 ? bz - (so.z + so.rz) : (so.z - so.rz) + bz;
+              if (room > len * 1.2) { dz += sg * 2.2; dx += (ex >= 0 ? 1 : -1) * 0.6; } else lift += 2; } }
+          const wallX = (bx - Math.abs(s.x)) / (len * 1.5), wallZ = (bz - Math.abs(s.z)) / (len * 1.5);
+          if (wallX < 1) dx -= Math.sign(s.x) * (1 - wallX) * 1.5; if (wallZ < 1) dz -= Math.sign(s.z) * (1 - wallZ) * 1.5;
+          // turn the head that way, no faster than this kind of fish can
+          const hd = Math.hypot(dx, dz), near = dist < len * 1.2 && !o.feeding;
+          let turn = 0;
+          if (hd > 1e-3 && !(rest && near)) { const d = wrap(Math.atan2(-dz, dx) - s.yaw), rate = (1.6 + 1.4 * Math.min(1.5, pace)) * (1 + 0.8 * s.kick);
+            turn = clamp(d, -rate * dt, rate * dt); s.yaw = wrap(s.yaw + turn); s.turnBy = Math.abs(d); }
+          s.roll += (clamp(-turn / Math.max(0.001, dt) * 0.09, -0.3, 0.3) - s.roll) * Math.min(1, dt * 4);
+          // a tail kick, then a glide; slower through a tight turn, nearly still while it rests or picks at food
           s.kt -= dt; if (s.kt <= 0) { s.kick = 1; s.kt = (0.7 + Math.random() * 1.7) / Math.max(0.5, pace); }
           s.kick *= Math.exp(-dt * 2.2);
-          const want = cruise * Math.min(1, dist / (len * 2)) * (0.55 + 1.0 * s.kick) * (o.feeding ? 1.5 : 1);
-          let ax = dx / dist * want, ay = dy / dist * want * 0.7, az = dz / dist * want;
-          // room between neighbours of the same shoal
-          if (sp.schooling) { const sc = schools.get(sp.id); if (sc) for (const g of sc.members) { if (g === f) continue; const q = g.sw, ex = s.x - q.x, ey = s.y - q.y, ez = s.z - q.z, d = Math.hypot(ex, ey, ez), r = len * 1.15;
-            if (d < r && d > 1e-4) { const k = (r - d) / r * cruise * 1.2 / d; ax += ex * k; ay += ey * k * 0.5; az += ez * k; } } }
-          // round stones and wood (through the depth of the tank, or over the top), not through them
-          for (const so of env.solids()) { const ex = s.x - so.x, ez = s.z - so.z;
-            if (s.y < so.top + len * 0.3 && Math.abs(ex) < so.rx + len * 0.6 && Math.abs(ez) < so.rz + len * 0.5) { const sg = ez >= 0 ? 1 : -1, room = sg > 0 ? bz - (so.z + so.rz) : (so.z - so.rz) + bz;
-              if (room > len) az += sg * cruise * 1.4; else ay += cruise * 1.2; } }
-          const k = Math.min(1, dt * 2.4); s.vx += (ax - s.vx) * k; s.vy += (ay - s.vy) * k; s.vz += (az - s.vz) * k;
+          const slow = rest ? 0.12 : (o.feeding && dist < len * 1.5) ? 0.2 : 1;
+          const want = cruise * (0.5 + 0.9 * s.kick) * (1 - 0.45 * Math.min(1, (s.turnBy || 0) / 2)) * slow * (o.feeding ? 1.4 : 1);
+          s.v = (s.v || 0) + (want - (s.v || 0)) * Math.min(1, dt * 2.5);
+          // up and down gently toward its level, never faster than it swims
+          const wy = clamp((ty - s.y) * 0.6 + lift * cruise * 0.3, -0.35 * Math.max(s.v, cruise * 0.3), 0.35 * Math.max(s.v, cruise * 0.3));
+          s.vy += (wy - s.vy) * Math.min(1, dt * 2);
+          s.vx = Math.cos(s.yaw) * s.v; s.vz = -Math.sin(s.yaw) * s.v;
           s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-          const lo = floorAt(s.x, s.z) + 0.8 + len * 0.35, hi = surfY - 0.6 - len * 0.3;
-          if (s.x < -bx) { s.x = -bx; s.vx = Math.max(0, s.vx); } else if (s.x > bx) { s.x = bx; s.vx = Math.min(0, s.vx); }
-          if (s.z < -bz) { s.z = -bz; s.vz = Math.max(0, s.vz); } else if (s.z > bz) { s.z = bz; s.vz = Math.min(0, s.vz); }
-          if (hi > lo) { if (s.y < lo) { s.y = lo; s.vy = Math.max(0, s.vy); } else if (s.y > hi) { s.y = hi; s.vy = Math.min(0, s.vy); } } else s.y = (lo + hi) / 2;
-          // the body points along its path
-          const hs = Math.hypot(s.vx, s.vz);
-          if (hs > 0.25) { const d = wrap(Math.atan2(-s.vz, s.vx) - s.yaw), st = d * Math.min(1, dt * 5); s.yaw = wrap(s.yaw + st); s.roll += (clamp(-st / Math.max(0.001, dt) * 0.07, -0.35, 0.35) - s.roll) * Math.min(1, dt * 4); }
-          else s.roll *= Math.exp(-dt * 3);
-          s.pitch += (clamp(Math.atan2(s.vy, hs + len * 0.5), -0.45, 0.45) - s.pitch) * Math.min(1, dt * 4);
-          s.moving = clamp(Math.hypot(hs, s.vy) / (cruise * 1.3), 0, 1);
+          // inside the glass, above the substrate (its belly clear of the floor where it is), under the surface
+          s.x = clamp(s.x, -bx, bx); s.z = clamp(s.z, -bz, bz);
+          const lo = floorAt(s.x, s.z) + half + 0.6, hi = surfY - half - 0.4;
+          if (hi > lo) { if (s.y < lo) { s.y += (lo - s.y) * Math.min(1, dt * 8); if (s.y < lo - 0.5) s.y = lo - 0.5; s.vy = Math.max(0, s.vy); } else if (s.y > hi) { s.y = hi; s.vy = Math.min(0, s.vy); } } else s.y = (lo + hi) / 2;
+          s.pitch += (clamp(Math.atan2(s.vy, s.v + len * 0.5), -0.4, 0.4) - s.pitch) * Math.min(1, dt * 4);
+          s.moving = clamp(s.v / (cruise * 1.2), 0, 1);
         }
       };
     }

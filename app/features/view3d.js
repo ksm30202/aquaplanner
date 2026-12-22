@@ -559,7 +559,7 @@
         const blob = new THREE.Mesh(blobGeo, bm); root.add(blob);
         const seed = hash(ent.key);
         m.rotation.order = 'YXZ';
-        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, flat: !tx.front, ent });
+        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, flat: !tx.front, asp: tx.asp, ent });
         if (swim && !ent.habit) { const dm = SJ.getTankDims(); swim.add(fish.get(ent.key), ((ent.nx + (ent.jx || 0)) - 0.5) * dm.w, (1 - ent.ny) * dm.h, (seed - 0.5) * D * 0.7); }
       }
       for (const [k, f] of fish) if (!seen.has(k)) { root.remove(f.m); root.remove(f.blob); f.mat.dispose(); f.bm.dispose(); fish.delete(k); }
@@ -595,7 +595,8 @@
     let gearOut = { bubbles: [], falls: [], flow: 0 };
     if (SJ.View3dGear) { const co2On = state.co2Mode === 'diy' || (state.co2Mode === 'pressurized' && lit);
       const kit = SJ.View3dGear.make({ THREE, W, D, H, surfY, floorAt, keep, X, Y, cmX: cmPerPx, cmY: cmPerPxY, real: REAL });
-      gearOut = kit.build((cap.gear || []).map(g => (g.t === 'co2' ? Object.assign({ on: co2On }, g) : g))); root.add(kit.group); }
+      const baskOn = !!(state.computed?.isBaskLampOn || lit);
+      gearOut = kit.build((cap.gear || []).map(g => (g.t === 'co2' ? Object.assign({ on: co2On }, g) : g.t === 'bask' ? Object.assign({ on: baskOn }, g) : g))); root.add(kit.group); }
     surfAmp.value = 0.12 + 0.2 * gearOut.flow;
     // bubbles: a column over every air stone, sponge filter and running CO₂ diffuser
     let bubbles = null;
@@ -720,7 +721,7 @@
         const x = ((e.nx + (e.jx || 0)) - 0.5) * dims2.w, y = (1 - e.ny) * dims2.h;
         if (f.sw && e.habit) f.sw = null;
         if (f.sw) {   // open-water swimmers: their own path in three dimensions
-          swim.step(f, dt, x, y, len, { lit, feeding, sick: state.fishSick?.[e.key]?.sev || 0 });
+          swim.step(f, dt, x, y, len, { lit, feeding, sick: state.fishSick?.[e.key]?.sev || 0, half: len * (f.asp || 0.4) * 0.5 });
           const s = f.sw, vy = s.yaw - (f.flat ? 0.35 : 0.15) * Math.sin(2 * s.yaw);   // a flat body passes quickly through edge-on
           f.z = s.z; f.m.position.set(s.x, s.y, s.z); f.m.scale.set(len, len, len);
           f.m.rotation.set(s.roll, vy + view.aYaw * 0.3 * Math.cos(s.yaw), s.pitch);
@@ -748,12 +749,16 @@
         const lean = clamp(Math.atan2(f.vz, Math.abs(f.vx) + len * 0.6), -0.6, 0.6);
         f.lean += (lean - f.lean) * Math.min(1, dt * 3);
         const turning = 1 - Math.abs(f.face), yaw = (1 - f.face) * 0.5 * Math.PI * f.side - f.lean * (f.face < 0 ? -1 : 1);
-        f.m.position.set(x, y + Math.sin(t * 1.3 + f.seed * 30) * len * 0.03, f.z);
+        // the planner's floor is the front edge of the 3D one, which rises toward the back: an animal near the bottom is
+        // carried up with the floor where it stands, and its body never sinks into the substrate (burrowers may dig in)
+        const f0 = floorAt(x, D / 2), f3 = floorAt(x, f.z), nearFloor = clamp(1 - (y - f0) / (H * 0.45), 0, 1), halfB = len * (f.asp || 0.4) * 0.5;
+        let y3 = y + (f3 - f0) * nearFloor; if (e.habit !== 'burrower') y3 = Math.max(y3, f3 + halfB * 0.9 + 0.1);
+        f.m.position.set(x, y3 + Math.sin(t * 1.3 + f.seed * 30) * len * 0.03, f.z);
         f.m.scale.set(len, len, len);
         f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, -(e.tilt || 0) * 0.6 * f.face);
         f.u.t.value += Math.min(0.25, raw) * (5 + moving * 9 + turning * 6);
         f.u.amp.value = 0.045 + moving * 0.085 + turning * 0.06;
-        const fy = floorAt(x, f.z), hgt = Math.max(0, y - fy);
+        const fy = f3, hgt = Math.max(0, y3 - fy);
         f.blob.position.set(x, fy + 0.06, f.z); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));
         f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hgt / (H * 0.75), 0, 1);
       }
@@ -793,7 +798,7 @@
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
-      fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
+      fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - floorAt(f.m.position.x, f.m.position.z), own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
       stats: () => ({ gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();

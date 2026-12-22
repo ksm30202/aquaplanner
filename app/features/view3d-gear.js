@@ -99,6 +99,32 @@
           const disc = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.95, 0.95, 0.2, 12)), mat(0xf8fafc)); disc.position.set(x, yd + 0.5, z); add(disc);
           if (g.on) out.bubbles.push({ x, z, y0: yd + 0.7, y1: surfY, spread: 0.5, fine: true });
         }
+,
+        // a circulation pump held on the side glass by its magnet, nozzle pointing into the tank
+        wave(g) {
+          const left = g.dir >= 0, x = left ? -W / 2 + 1.6 : W / 2 - 1.6, y = Math.max(floorAt(x, -D * 0.15) + 4, Math.min(surfY - 3, Y(g.y))), z = -D * 0.15, d = left ? 1 : -1;
+          box(x - d * 1.0, y, z, 0.9, 3.2, 3.2, dark);
+          const body = new THREE.Mesh(keep(new THREE.SphereGeometry(1.7, 14, 10)), grey); body.position.set(x + d * 0.9, y, z); body.scale.set(1.2, 1, 1); add(body);
+          const cage = new THREE.Mesh(keep(new THREE.CylinderGeometry(1.5, 1.2, 1.6, 12, 1, true)), dark); cage.rotation.z = -d * Math.PI / 2; cage.position.set(x + d * 2.9, y, z); add(cage);
+          tube(V(x - d * 0.2, y + 1.4, z), V(x - d * 0.2, rim + 1, z), 0.14, dark);
+          out.flow = Math.max(out.flow, 1);
+        },
+        // the basking lamp for turtles: a dome hanging over the land, with its warm cone of light
+        bask(g) {
+          const x = inX(X(g.x), 4), r = Math.max(3, g.r * cmX), y = Math.max(H + r * 1.2, Y(g.y)), z = -D * 0.1;
+          const dome = new THREE.Mesh(keep(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2)), mat(0x2b2f36, { side: THREE.DoubleSide })); dome.position.set(x, y, z); add(dome);
+          const bulb = new THREE.Mesh(keep(new THREE.SphereGeometry(r * 0.38, 12, 8)), keep(new THREE.MeshBasicMaterial({ color: g.on ? (g.uvb ? 0xfff2b0 : 0xffc98a) : 0x8a8f96 }))); bulb.position.set(x, y + r * 0.1, z); grp.add(bulb);
+          tube(V(x, y + r, z), V(x, y + r + 6, z), 0.3, dark); tube(V(x, y + r + 6, z), V(x, y + r + 6, -D / 2 - 2), 0.3, dark); tube(V(x, y + r + 6, -D / 2 - 2), V(x, rim - 8, -D / 2 - 2), 0.3, dark);
+          if (g.on) { const hgt = Math.max(4, y - surfY + 2), cone = new THREE.Mesh(keep(new THREE.ConeGeometry(r * 1.9, hgt, 20, 1, true)), keep(new THREE.MeshBasicMaterial({ color: g.uvb ? 0xfde68a : 0xfdba74, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }))); cone.position.set(x, y - hgt / 2, z); grp.add(cone); }
+        },
+        // a clip-on cooling fan on the back rim, blowing across the surface
+        fan(g) {
+          const x = inX(X(g.x), 5), z = -D / 2 + 0.4;
+          box(x, rim + 3.4, z, 8, 6, 2.4, grey);
+          const hub = new THREE.Mesh(keep(new THREE.CylinderGeometry(2.4, 2.4, 2.6, 16)), dark); hub.rotation.x = Math.PI / 2; hub.position.set(x, rim + 3.4, z + 0.1); add(hub);
+          box(x, rim + 0.2, z - 0.9, 3, 1.2, 1.2, dark);
+          out.flow = Math.max(out.flow, 0.4);
+        }
       };
       return {
         group: grp,

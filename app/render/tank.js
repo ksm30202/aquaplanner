@@ -2003,6 +2003,7 @@
     if (getWavePump().id !== 'none') {
       const wg = waveGeom(tank);
       const S = waveStrength();
+      if (SJ._capGear) SJ._capGear.push({ t: 'wave', x: wg.x, y: wg.y, dir: wg.dir });   // 🧊 3D view
       const reachPx = tank.w * Math.min(0.95, 0.28 + S * 0.55);
       state._wave = { nx: (wg.x - tank.x) / tank.w, ny: (wg.y - tank.y) / tank.h, dx: wg.dx, dy: wg.dy * tank.h / tank.w, aspect: tank.h / tank.w, reach: reachPx / tank.w, S };
       { const n = Math.hypot(state._wave.dx, state._wave.dy); state._wave.dx /= n; state._wave.dy /= n; }
@@ -2371,6 +2372,7 @@
     const r = Math.max(8, tank.w * 0.045);
     const roofY = spot && spot.roof != null ? tank.y + spot.roof * tank.h - r * 1.4 : tank.y - tank.h * 0.1;
     const y = Math.max(r * 1.85, Math.min(roofY, tank.y + (spot ? spot.top * tank.h : 0) - r * 5.5));
+    if (SJ._capGear) SJ._capGear.push({ t: 'bask', x, y, r, uvb: !!bl.uvb });   // 🧊 3D view
     const on = !!(state.computed.isBaskLampOn || state.computed.isLightActuallyOn);
     if (on) {
       const tgtY = Math.max(y + tank.h * 0.3, spot ? tank.y + spot.top * tank.h : tank.y + tank.h * 0.2);   // beam never shorter than ~⅓ of the tank
@@ -2486,6 +2488,7 @@
     const fanSlots = [0.62, 0.38, 0.92, 0.08, 0.78, 0.22].map(f => tank.x + tank.w * f);
     const fanX = fanSlots.find(x => rimBusy.every(([bx, half]) => Math.abs(x - bx) >= half + 16)) ?? (tank.x + tank.w * 0.62);
     if (!hideRim && hasRimFan) {
+      if (SJ._capGear) SJ._capGear.push({ t: 'fan', x: fanX });   // 🧊 3D view
       if (REAL_FX) {
         const fg = ctx.createLinearGradient(fanX - 15, rimY - 24, fanX + 15, rimY - 24);
         fg.addColorStop(0, '#0f172a'); fg.addColorStop(0.4, '#334155'); fg.addColorStop(1, '#090e1a');
