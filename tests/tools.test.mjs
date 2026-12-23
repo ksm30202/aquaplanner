@@ -383,3 +383,17 @@ test('Undo to another tank brings back its day, water and record; time passing i
   assert.equal(s.simDay, day + 5);
   assert.ok(s.fishAge.tr_platy_0 > age0 + 4.9, 'the fish stay as old as they are');
 });
+
+test('the card before adding and the diagnosis after it agree on plant eaters and shrimp hunters', async () => {
+  const { SJ } = await bootAppInVm({ lang: 'ko' });
+  const sp = (id) => SJ.SPECIES.find(s => s.id === id);
+  SJ.applySetupPreset('b_wafrica', true);   // kribensis, soft and tough plants
+  SJ.calculateEcosystem();
+  assert.equal(SJ.checkSpeciesCompat(sp('sh_amano')).level, 'warn', 'kribensis take Amano shrimp');
+  assert.ok(SJ.checkSpeciesCompat(sp('kr_crucian')).reasons.some(r => r.level === 'warn' && /연한 수초/.test(r.text)), 'a crucian carp eats soft plants');
+  SJ.state.plantItems = SJ.state.plantItems.filter(i => !SJ.isSoftPlant(i.id));
+  assert.ok(!SJ.checkSpeciesCompat(sp('kr_crucian')).reasons.some(r => /연한 수초/.test(r.text)), 'tough plants are fine');
+  SJ.applySetupPreset('beginner', true);
+  SJ.calculateEcosystem();
+  assert.ok(!Object.values(SJ.recommendTankmates(9, 'all').groups).flat().some(q => q.sp.id === 'sh_kr_palaemon'), 'no lake prawn suggested beside neon tetras');
+});

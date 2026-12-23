@@ -980,10 +980,8 @@
 
     // Real-world aquarist check: plant-eaters / uprooters vs soft plants
     {
-      const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'kr_crucian', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
-      const eaters = Object.entries(state.stockCounts).filter(([sid, n]) => n > 0 && (PLANT_EATERS.has(sid) || SPECIES.find(s => s.id === sid)?.shape === 'crayfish')).map(([sid]) => loc(SPECIES.find(s => s.id === sid)?.name).split(' (')[0].split('（')[0]);
-      const softPlants = state.plantItems.filter(it => !ATTACHED_PLANTS.has(it.id) && (PLANTS.find(p => p.id === it.id)?.zone !== 'fl'));
-      if (eaters.length && softPlants.length) {
+      const eaters = Object.entries(state.stockCounts).filter(([sid, n]) => n > 0 && eatsSoftPlants(SPECIES.find(s => s.id === sid))).map(([sid]) => loc(SPECIES.find(s => s.id === sid)?.name).split(' (')[0].split('（')[0]);
+      if (eaters.length && state.plantItems.some(it => isSoftPlant(it.id))) {
         diagnostics.push({
           level: 'warn',
           text: L(`🌿 수초 훼손 주의: ${eaters.slice(0, 2).join('·')}은(는) 연한 수초를 뜯어먹거나 뿌리를 파헤칠 수 있어요. 아누비아스·자바펀·볼비티스 같은 질긴 활착 수초를 추천합니다.`,
@@ -1011,7 +1009,7 @@
         return sp && sp.cat !== 'shrimp' && sp.diet !== 'herbivore' && sp.shape !== 'pleco' && !GENTLE_WITH_FRY.has(sid) && sp.sizeCm >= 3.0;
       });
       const adultShrimpHunters = shrimpletHunters.map(([sid]) => SPECIES.find(s => s.id === sid)).filter(sp => sp && (sp.sizeCm >= 10 || sp.id === 'tr_dwarf_chain_loach' || sp.shape === 'betta' || sp.shape === 'cichlid' || sp.id === 'tr_redtail_shark' || (sp.shape === 'gourami' && sp.sizeCm >= 6)));
-      const largeShrimpHunters = adultShrimpHunters.filter(sp => sp.sizeCm >= 10 || sp.shape === 'betta' || sp.id === 'tr_redtail_shark' || (sp.shape === 'cichlid' && sp.sizeCm >= 8));
+      const largeShrimpHunters = adultShrimpHunters.filter(huntsLargeShrimp);
       const hasPufferActive = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(s => s.id === sid)?.shape === 'puffer');
       const activeHunters = hasDwarfShrimp ? adultShrimpHunters : (hasLargeShrimp ? largeShrimpHunters : []);
       if ((hasDwarfShrimp || hasLargeShrimp) && activeHunters.length && !hasPufferActive) {
@@ -1249,7 +1247,12 @@
   const isFinNipperSp = (s) => FIN_NIPPERS.has(s.id) || s.shape === 'puffer';
   const LONE_PUFFERS = new Set(['tr_redeye_puffer', 'tr_pea_puffer']);   // nip any fish, so they get a tank of their own (the South American puffer is the calm one)
   const clawHunts = (a, b) => (a.id === 'sh_kr_river_prawn' && isFishSp(b) && !isBottomDwellerSp(b) && b.sizeCm < 8) || (a.id === 'sh_kr_palaemon' && b.shape === 'shrimp' && b.sizeCm < 4);   // bottom fish and shrimp near a river prawn are covered by the crayfish line
-  const palaemonRisk = (a, b) => a.id === 'sh_kr_palaemon' && isFishSp(b) && b.sizeCm < 4;
+  const palaemonRisk = (a, b) => a.id === 'sh_kr_palaemon' && isFishSp(b) && b.sizeCm < 5;
+  const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'kr_crucian', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
+  const eatsSoftPlants = (s) => !!s && (PLANT_EATERS.has(s.id) || s.shape === 'crayfish');
+  const isSoftPlant = (id) => !ATTACHED_PLANTS.has(id) && PLANTS.find(p => p.id === id)?.zone !== 'fl';
+  // animals that take even grown Amano-size shrimp
+  const huntsLargeShrimp = (s) => s.cat !== 'shrimp' && s.diet !== 'herbivore' && s.shape !== 'pleco' && s.shape !== 'puffer' && (s.sizeCm >= 10 || s.shape === 'betta' || s.id === 'tr_redtail_shark' || (s.shape === 'cichlid' && s.sizeCm >= 8));
   const isPreySp = (s) => s.sizeCm <= 4.5 && s.shape !== 'snail';
   const isFishSp = (s) => s.cat !== 'axolotl' && s.cat !== 'turtle' && !['shrimp', 'crayfish', 'snail'].includes(s.shape);
   const isBottomDwellerSp = (s) => s.id !== 'tr_glass_catfish' && ['cory', 'loach', 'eel', 'goby', 'sleeper', 'weatherloach', 'gudgeon', 'catfish', 'stingray'].includes(s.shape);
@@ -1377,8 +1380,11 @@
       if (prey.length) add('warn', L(`밤에 ${joinNames(prey)}을(를) 잡아먹을 수 있음`, `May eat ${joinNames(prey)} at night`, `夜に${joinNames(prey)}を捕食する恐れ`));
       if (hunter.length) add('warn', L(`밤에 ${joinNames(hunter)}에게 잡아먹힐 수 있음`, `${joinNames(hunter)} may eat it at night`, `夜に${joinNames(hunter)}に捕食される恐れ`));
       const weak = others.filter(o => palaemonRisk(sp, o.sp)), pal = others.filter(o => palaemonRisk(o.sp, sp));
-      if (weak.length) add('info', L(`약하거나 어린 물고기를 공격할 수 있어 ${joinNames(weak)}을(를) 지켜봐 주세요`, `May attack weak or young fish — watch ${joinNames(weak)}`, `弱った魚や稚魚を襲うことがあり、${joinNames(weak)}に注意`));
-      if (pal.length) add('info', L(`약해지거나 어릴 때 ${joinNames(pal)}에게 공격받을 수 있음`, `${joinNames(pal)} may attack it when weak or young`, `弱った時や幼い時に${joinNames(pal)}に襲われることがあります`));
+      if (weak.length) add('info', L(`약하거나 어린 물고기를 공격할 수 있어 ${joinNames(weak)}을(를) 지켜봐 주세요`, `May attack weak or young fish — watch ${joinNames(weak)}`, `弱った魚や稚魚を襲うことがあり、${joinNames(weak)}に注意`), 'eats');
+      if (pal.length) add('info', L(`약해지거나 어릴 때 ${joinNames(pal)}에게 공격받을 수 있음`, `${joinNames(pal)} may attack it when weak or young`, `弱った時や幼い時に${joinNames(pal)}に襲われることがあります`), 'eaten');
+    }
+    if (eatsSoftPlants(sp) && state.plantItems.some(it => isSoftPlant(it.id))) {
+      add('warn', L('연한 수초를 뜯어먹거나 파헤칠 수 있음 (아누비아스·자바펀처럼 질긴 수초는 괜찮아요)', 'May nip or uproot soft plants (tough Anubias or Java fern are fine)', '柔らかい水草を食べたり掘り返す恐れ（アヌビアスなど丈夫な水草は大丈夫）'));
     }
     const SNAIL_EATERS_C = new Set(['tr_clown_loach', 'tr_yoyo', 'tr_zebra_loach', 'tr_dwarf_chain_loach']);
     if (SNAIL_EATERS_C.has(sp.id) && others.some(o => o.sp.shape === 'snail')) {
@@ -1437,7 +1443,7 @@
     // shrimp are food to most fish that can fit one in their mouth: bigger fish and meat-eaters (plant-eaters, corydoras and kuhli loaches leave them alone)
     const eatsShrimp = (s) => isFishSp(s) && s.shape !== 'puffer' && s.shape !== 'cory' && s.id !== 'tr_kuhli' && s.diet !== 'herbivore' && (s.sizeCm > 5.5 || s.diet === 'carnivore' || s.id === 'tr_dwarf_chain_loach');
     const shrimpCovered = (f, sh) => isPredatorSp(f) && f.sizeCm >= sh.sizeCm * 2.5;   // already reported above as 'may eat'
-    const isLargeSafeShrimp = (f, sh) => sh.sizeCm >= 4 && f.sizeCm < sh.sizeCm * 2.5 && f.diet !== 'carnivore';
+    const isLargeSafeShrimp = (f, sh) => sh.sizeCm >= 4 && f.sizeCm < sh.sizeCm * 2.5 && f.diet !== 'carnivore' && !huntsLargeShrimp(f);
     const NO_FW_SHRIMPLETS = new Set(['sh_amano', 'sh_pinocchio']);
     if (sp.shape === 'shrimp') {
       const ft = others.filter(o => eatsShrimp(o.sp) && !shrimpCovered(o.sp, sp) && !isLargeSafeShrimp(o.sp, sp));
@@ -1872,7 +1878,7 @@
 
   // ---- "apply recommended conditions": search gear/tank/substrate options that clear a species' warnings ----
   const FIX_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'heaterId', 'coolerId', 'substrateId', 'co2Mode', 'airPumpId', 'wavePumpId', 'baskLampId', 'waterLevel', 'selectedFilterIds'];
-  const UNFIXABLE_RX = /잡아먹|싸움|지느러미|합사|겹치지 않음|단독|집게|잡힐|복어|무리 생활|사냥|생태계교란|경쟁자|쫓|날카로운|긁힐|eat|fight|nip|alone|crayfish|shared temperature|Social|hunt|invasive|rival|chase|sharp rock|tear|捕食|争|ヒレ|混泳|重なり|単独|ザリガニ|フグ|群れ|狩|撹乱|ライバル|追い回|尖った|傷つく/i;
+  const UNFIXABLE_RX = /잡아먹|뜯어먹|soft plants|柔らかい水草|싸움|지느러미|합사|겹치지 않음|단독|집게|잡힐|복어|무리 생활|사냥|생태계교란|경쟁자|쫓|날카로운|긁힐|eat|fight|nip|alone|crayfish|shared temperature|Social|hunt|invasive|rival|chase|sharp rock|tear|捕食|争|ヒレ|混泳|重なり|単独|ザリガニ|フグ|群れ|狩|撹乱|ライバル|追い回|尖った|傷つく/i;
 
   function fixScore(sp, selfOnly) {
     calculateEcosystem();
@@ -3351,6 +3357,10 @@
       if (Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(x => x.id === sid)?.cat === 'turtle')) {
         add('warn', ATTACHED_PLANTS.has(id) ? TURTLE_PLANT_TXT.tough() : TURTLE_PLANT_TXT.general());
       }
+      if (isSoftPlant(id)) {
+        const eat = getOtherStock('').filter(o => eatsSoftPlants(o.sp));
+        if (eat.length) add('warn', L(`${joinNames(eat)}이(가) 뜯어먹거나 파헤칠 수 있음`, `${joinNames(eat)} may nip or uproot it`, `${joinNames(eat)}に食べられたり掘り返される恐れ`));
+      }
       if (def?.co2Need?.ko === '필수' && state.co2Mode === 'none') add('warn', L('CO₂ 공급 필수', 'CO₂ required', 'CO₂必須'));
       const light = getLight();
       const effLv = typeof SJ.lightLevelFor === 'function' ? SJ.lightLevelFor(light, state.lightBrightness) : (light.id === 'off' ? 0 : (light.watts < 20 ? 1 : 3));
@@ -4225,7 +4235,7 @@
   }
 
   Object.assign(SJ, {
-    isCycling,
+    isCycling, eatsSoftPlants, isSoftPlant,
     FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

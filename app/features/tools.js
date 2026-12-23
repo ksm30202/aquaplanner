@@ -142,18 +142,16 @@
     }
 
     const SOLITARY_IDS = new Set(['tr_betta', 'tr_betta_plakat', 'tr_redtail_shark', 'tr_flowerhorn', 'tr_oscar', 'tr_silver_arowana', 'kr_snakehead', 'kr_ssogari', 'tr_pea_puffer', 'tr_redeye_puffer', 'tr_amazon_puffer', 'tr_dwarf_gourami', 'kr_paradise_fish']);
-    const PLANT_EATERS_REC = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'kr_crucian', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
-    const hasSoftPlants = (state.plantItems || []).some(it => !SJ.ATTACHED_PLANTS?.has(it.id) && ((SJ.PLANTS || []).find(p => p.id === it.id)?.zone !== 'fl'));
     const isSolitary = (sp) => SOLITARY_IDS.has(sp.id) || sp.cat === 'turtle' || sp.cat === 'axolotl' || sp.shape === 'crayfish';
     for (const sp of SPECIES) {
       if ((state.stockCounts?.[sp.id] || 0) > 0 || sp.id === without) continue;
       if (sp.id === 'sh_kr_mussel') continue; // filter-feeding mussel starves in clean aquariums; never auto-recommend
-      if (hasSoftPlants && (PLANT_EATERS_REC.has(sp.id) || sp.shape === 'crayfish')) continue;
       if (isTurtleSp(sp) && !allowTurtle) continue;
       if (filter === 'beginner' && !BEGINNER_REC_IDS.has(sp.id)) continue;
       if (filter === 'shrimp_safe' && !isShrimpSafeSp(sp)) continue;
       const compat = checkSpeciesCompat(sp);
       if (!compat || compat.level !== 'ok') continue;
+      if (compat.reasons.some(r => r.pair)) continue;   // 'ok, but watch it' with the animals here is not a suggestion
 
       const bio = Math.max(0.4, typeof SJ.stockLoad === 'function' ? SJ.stockLoad(sp) : (Number(sp.bioLoad) || 1.5));
       const maxFit = Math.floor(((remainPct / 100) * cap) / bio);
