@@ -166,9 +166,9 @@
   let uidCounter = 100;
   const nextUid = (prefix) => `${prefix}_${++uidCounter}`;
   const loc = (obj) => (typeof obj === 'string' ? obj : (obj?.[state.lang] || obj?.ko || ''));
-  // Korean particles follow the sound before them: "테트라을(를)" → "테트라를". After letters whose sound is not known (Latin) the text keeps both forms
+  // Korean particles follow the sound before them: "테트라을(를)" → "테트라를" (a bracket in Latin letters is skipped: "이터 (SAE)을(를)" → "이터 (SAE)를"). After letters whose sound is not known (Latin) the text keeps both forms
   const JOSA = { '을(를)': ['을', '를'], '은(는)': ['은', '는'], '이(가)': ['이', '가'], '과(와)': ['과', '와'], '와(과)': ['과', '와'], '(으)로': ['으로', '로'] };
-  const josa = (s) => s.replace(/([가-힣0-9])((?:<[^>]*>|[)\]"'”’%\s])*?)(을\(를\)|은\(는\)|이\(가\)|과\(와\)|와\(과\)|\(으\)로)/g, (all, ch, mid, p) => {
+  const josa = (s) => s.replace(/([가-힣0-9])((?:\s?\([A-Za-z][A-Za-z .&-]*\)|<[^>]*>|[)\]"'”’%\s])*?)(을\(를\)|은\(는\)|이\(가\)|과\(와\)|와\(과\)|\(으\)로)/g, (all, ch, mid, p) => {
     if (/%/.test(mid) || /\s$/.test(mid)) return all;
     const fin = ch >= '가' ? (ch.charCodeAt(0) - 0xac00) % 28 : [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][+ch];   // 8 = ㄹ
     return ch + mid + JOSA[p][fin && !(p === '(으)로' && fin === 8) ? 0 : 1];
@@ -816,11 +816,22 @@
       if (activeList.some(o => SNAIL_EATERS.has(o.sp.id)) && activeList.some(o => o.sp.shape === 'snail')) {
         diagnostics.push({ level: 'warn', text: L('🐌 로치 달팽이 포식 주의: 보티아 로치류는 달팽이를 잡아먹을 수 있습니다.', '🐌 Loach vs snails: Botia loaches actively hunt snails.', '🐌 ローチの貝食害注意：ボーシャ系ローチは貝を食べます。') });
       }
-      const isFinNipperD = (s) => ['tr_tiger_barb', 'tr_serpae', 'tr_black_skirt'].includes(s.id) || s.shape === 'puffer';
       const isLongFinD = (s) => ['betta', 'angel', 'gourami', 'discus'].includes(s.shape) || s.shape === 'goldfish' || (s.shape === 'guppy' && !['kr_medaka', 'wn_jp_medaka_youkihi', 'tr_endlers_guppy', 'wn_us_least_killifish'].includes(s.id));
-      const nippers = activeList.filter(o => isFinNipperD(o.sp)), longFins = activeList.filter(o => isLongFinD(o.sp));
+      const nippers = activeList.filter(o => isFinNipperSp(o.sp)), longFins = activeList.filter(o => isLongFinD(o.sp));
       if (nippers.length && longFins.length) {
-        diagnostics.push({ level: 'warn', text: L(`✂️ 지느러미 뜯기 주의: ${joinNames(nippers)}가 ${joinNames(longFins)}의 긴 지느러미를 뜯을 수 있습니다.`, `✂️ Fin-nipping risk: ${joinNames(nippers)} may nip ${joinNames(longFins)}'s long fins.`, `✂️ ヒレかじり注意：${joinNames(nippers)}が${joinNames(longFins)}のヒレをかじる恐れ。`) });
+        diagnostics.push({ level: 'warn', text: L(`✂️ 지느러미 뜯기 주의: ${joinNames(nippers)}이(가) ${joinNames(longFins)}의 긴 지느러미를 뜯을 수 있습니다.`, `✂️ Fin-nipping risk: ${joinNames(nippers)} may nip ${joinNames(longFins)}'s long fins.`, `✂️ ヒレかじり注意：${joinNames(nippers)}が${joinNames(longFins)}のヒレをかじる恐れ。`) });
+      }
+      const lone = activeList.filter(o => LONE_PUFFERS.has(o.sp.id));
+      const nipped = lone.length ? activeList.filter(o => isFishSp(o.sp) && !longFins.includes(o) && !lone.includes(o)) : [];
+      if (nipped.length) diagnostics.push({ level: 'warn', text: L(`🐡 복어 단독 사육 권장: ${joinNames(lone)}은(는) 사나워서 ${joinNames(nipped)}의 지느러미와 몸을 물어뜯을 수 있습니다.`, `🐡 Keep this puffer alone: ${joinNames(lone)} may bite the fins and body of ${joinNames(nipped)}.`, `🐡 フグは単独飼育推奨：${joinNames(lone)}は気が荒く、${joinNames(nipped)}のヒレや体をかじる恐れがあります。`) });
+      if ((state.stockCounts.tr_redeye_puffer || 0) >= 2) diagnostics.push({ level: 'warn', text: L('🐡 레드아이 퍼퍼 다툼 주의: 서로 물어뜯을 수 있어 한 마리만 기르는 것이 안전합니다.', '🐡 Red-eye Puffer conflict: They may bite each other — one per tank is safest.', '🐡 レッドアイパファー同士の争い注意：互いにかじる恐れがあり、1匹飼いが安全です。') });
+      for (const h of activeList) {
+        const v = activeList.filter(o => o !== h && clawHunts(h.sp, o.sp)), w = activeList.filter(o => palaemonRisk(h.sp, o.sp));
+        if (v.length) diagnostics.push({ level: 'warn', text: L(`🦐 ${joinNames([h])} 사냥 주의: 밤에 ${joinNames(v)}을(를) 잡아먹을 수 있습니다. 따로 기르는 것이 안전합니다.`, `🦐 ${joinNames([h])} hunts: It may catch ${joinNames(v)} at night. Separate tanks are safest.`, `🦐 ${joinNames([h])}の捕食注意：夜に${joinNames(v)}を捕食する恐れがあります。別々に飼うのが安全です。`) });
+        else if (w.length) diagnostics.push({ level: 'info', text: L(`🦐 ${joinNames([h])}은(는) 약하거나 어린 물고기를 공격할 수 있어요. ${joinNames(w)}을(를) 지켜봐 주세요.`, `🦐 ${joinNames([h])} may attack weak or young fish. Keep an eye on ${joinNames(w)}.`, `🦐 ${joinNames([h])}は弱った魚や稚魚を襲うことがあります。${joinNames(w)}の様子を見てください。`) });
+      }
+      if ((state.stockCounts.tr_blue_gourami || 0) >= 2 && SJ.sexCounts('tr_blue_gourami').m >= 2) {
+        diagnostics.push({ level: 'warn', text: L('⚔️ 블루 구라미 수컷 다툼 주의: 다 자란 수컷끼리 서로 쫓으며 싸웁니다. 수컷은 한 마리만 두세요.', '⚔️ Blue Gourami males: Grown males chase and fight each other. Keep only one male.', '⚔️ ブルーグラミーのオス同士の争い注意：成魚のオスは追い回して争います。オスは1匹だけにしてください。') });
       }
       const isBettaRivalD = (s) => (s.shape === 'guppy' && !['kr_medaka', 'wn_jp_medaka_youkihi', 'wn_us_least_killifish'].includes(s.id)) || s.shape === 'gourami' || s.shape === 'angel';
       const bettaRivals = activeList.filter(o => isBettaRivalD(o.sp));
@@ -906,11 +917,9 @@
       if (eatenPairs.length) {
         diagnostics.push({
           level: 'bad',
-          text: state.lang === 'en'
-            ? `Predation risk: Large carnivores may eat smaller tankmates (${joinNames(eatenPairs)}).`
-            : (state.lang === 'ja'
-              ? `混泳注意：肉食大型生体が小型の生体（${joinNames(eatenPairs)}）を捕食する可能性があります。`
-              : `합사 주의: 육식성 대형 개체가 작은 생물(${joinNames(eatenPairs)})을(를) 포식할 수 있습니다.`)
+          text: L(`합사 주의: 육식성 대형 개체가 작은 생물(${joinNames(eatenPairs)})을(를) 포식할 수 있습니다.`,
+            `Predation risk: Large carnivores may eat smaller tankmates (${joinNames(eatenPairs)}).`,
+            `混泳注意：肉食大型生体が小型の生体（${joinNames(eatenPairs)}）を捕食する可能性があります。`)
         });
       }
     }
@@ -1001,7 +1010,7 @@
         const sp = SPECIES.find(s => s.id === sid);
         return sp && sp.cat !== 'shrimp' && sp.diet !== 'herbivore' && sp.shape !== 'pleco' && !GENTLE_WITH_FRY.has(sid) && sp.sizeCm >= 3.0;
       });
-      const adultShrimpHunters = shrimpletHunters.map(([sid]) => SPECIES.find(s => s.id === sid)).filter(sp => sp && (sp.sizeCm >= 10 || sp.shape === 'betta' || sp.shape === 'cichlid' || sp.id === 'tr_redtail_shark' || (sp.shape === 'gourami' && sp.sizeCm >= 6)));
+      const adultShrimpHunters = shrimpletHunters.map(([sid]) => SPECIES.find(s => s.id === sid)).filter(sp => sp && (sp.sizeCm >= 10 || sp.id === 'tr_dwarf_chain_loach' || sp.shape === 'betta' || sp.shape === 'cichlid' || sp.id === 'tr_redtail_shark' || (sp.shape === 'gourami' && sp.sizeCm >= 6)));
       const largeShrimpHunters = adultShrimpHunters.filter(sp => sp.sizeCm >= 10 || sp.shape === 'betta' || sp.id === 'tr_redtail_shark' || (sp.shape === 'cichlid' && sp.sizeCm >= 8));
       const hasPufferActive = Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(s => s.id === sid)?.shape === 'puffer');
       const activeHunters = hasDwarfShrimp ? adultShrimpHunters : (hasLargeShrimp ? largeShrimpHunters : []);
@@ -1235,6 +1244,12 @@
   };
 
   const isPredatorSp = (s) => (s.diet === 'carnivore' && s.sizeCm >= 10) || s.shape === 'angel' || s.cat === 'axolotl' || s.cat === 'turtle';
+  // habits the guide warns about, used by the check before adding and by the diagnosis of the tank alike
+  const FIN_NIPPERS = new Set(['tr_tiger_barb', 'tr_serpae', 'tr_black_skirt', 'tr_rosy_barb', 'kr_false_dace']);
+  const isFinNipperSp = (s) => FIN_NIPPERS.has(s.id) || s.shape === 'puffer';
+  const LONE_PUFFERS = new Set(['tr_redeye_puffer', 'tr_pea_puffer']);   // nip any fish, so they get a tank of their own (the South American puffer is the calm one)
+  const clawHunts = (a, b) => (a.id === 'sh_kr_river_prawn' && isFishSp(b) && !isBottomDwellerSp(b) && b.sizeCm < 8) || (a.id === 'sh_kr_palaemon' && b.shape === 'shrimp' && b.sizeCm < 4);   // bottom fish and shrimp near a river prawn are covered by the crayfish line
+  const palaemonRisk = (a, b) => a.id === 'sh_kr_palaemon' && isFishSp(b) && b.sizeCm < 4;
   const isPreySp = (s) => s.sizeCm <= 4.5 && s.shape !== 'snail';
   const isFishSp = (s) => s.cat !== 'axolotl' && s.cat !== 'turtle' && !['shrimp', 'crayfish', 'snail'].includes(s.shape);
   const isBottomDwellerSp = (s) => s.id !== 'tr_glass_catfish' && ['cory', 'loach', 'eel', 'goby', 'sleeper', 'weatherloach', 'gudgeon', 'catfish', 'stingray'].includes(s.shape);
@@ -1342,15 +1357,28 @@
     if ((sp.shape === 'shrimp' || isBottomDwellerSp(sp)) && others.some(o => o.sp.shape === 'crayfish')) {
       add('warn', L('기존 가재에게 집게로 잡히거나 다칠 수 있음', 'May be caught or pinched by crayfish', 'ザリガニに捕まる恐れ'));
     }
-    const isFinNipper = (s) => ['tr_tiger_barb', 'tr_serpae', 'tr_black_skirt'].includes(s.id) || s.shape === 'puffer';
     const isLongFin = (s) => ['betta', 'angel', 'gourami', 'discus'].includes(s.shape) || (s.shape === 'goldfish' || (s.shape === 'guppy' && !['kr_medaka', 'wn_jp_medaka_youkihi', 'tr_endlers_guppy', 'wn_us_least_killifish'].includes(s.id)));
-    if (isFinNipper(sp)) {
+    if (isFinNipperSp(sp)) {
       const v = others.filter(o => isLongFin(o.sp));
       if (v.length) add('warn', L(`지느러미를 뜯는 습성 → ${joinNames(v)} 피해 우려`, `Fin-nipper → may harm ${joinNames(v)}`, `ヒレをかじる習性 → ${joinNames(v)}に被害の恐れ`));
     }
     if (isLongFin(sp)) {
-      const n = others.filter(o => isFinNipper(o.sp));
-      if (n.length) add('warn', L(`${joinNames(n)}가 지느러미를 뜯을 수 있음`, `${joinNames(n)} may nip its fins`, `${joinNames(n)}にヒレをかじられる恐れ`));
+      const n = others.filter(o => isFinNipperSp(o.sp));
+      if (n.length) add('warn', L(`${joinNames(n)}이(가) 지느러미를 뜯을 수 있음`, `${joinNames(n)} may nip its fins`, `${joinNames(n)}にヒレをかじられる恐れ`));
+    }
+    {
+      const v = LONE_PUFFERS.has(sp.id) ? others.filter(o => isFishSp(o.sp) && !isLongFin(o.sp) && !LONE_PUFFERS.has(o.sp.id)) : [];
+      if (v.length) add('warn', L(`사나워서 ${joinNames(v)}을(를) 물어뜯을 수 있음 (단독 사육 권장)`, `Fierce — may nip ${joinNames(v)} (best kept alone)`, `気が荒く${joinNames(v)}をかじる恐れ（単独飼育推奨）`));
+      const p = isFishSp(sp) && !isLongFin(sp) && !LONE_PUFFERS.has(sp.id) ? others.filter(o => LONE_PUFFERS.has(o.sp.id)) : [];
+      if (p.length) add('warn', L(`단독 사육이 안전한 ${joinNames(p)}에게 지느러미와 몸을 물어뜯길 수 있음`, `${joinNames(p)} may nip its fins and body (that puffer is best kept alone)`, `単独飼育向きの${joinNames(p)}にヒレや体をかじられる恐れ`));
+      if (sp.id === 'tr_redeye_puffer' && (state.stockCounts[sp.id] || 0) >= (forAdd ? 1 : 2)) add('warn', L('같은 종끼리도 물어뜯어 한 마리만 단독 사육 권장', 'They nip each other too — keep one alone', '同種同士でもかじり合うため1匹の単独飼育推奨'));
+      if (sp.id === 'tr_blue_gourami' && SJ.sexCounts(sp.id).m >= (forAdd ? 1 : 2)) add('warn', L('다 자란 수컷끼리 쫓으며 싸움 · 수컷은 한 마리만 권장', 'Grown males chase and fight — keep only one male', '成魚のオス同士は追い回して争う · オスは1匹だけ推奨'));
+      const prey = others.filter(o => clawHunts(sp, o.sp)), hunter = others.filter(o => clawHunts(o.sp, sp));
+      if (prey.length) add('warn', L(`밤에 ${joinNames(prey)}을(를) 잡아먹을 수 있음`, `May eat ${joinNames(prey)} at night`, `夜に${joinNames(prey)}を捕食する恐れ`));
+      if (hunter.length) add('warn', L(`밤에 ${joinNames(hunter)}에게 잡아먹힐 수 있음`, `${joinNames(hunter)} may eat it at night`, `夜に${joinNames(hunter)}に捕食される恐れ`));
+      const weak = others.filter(o => palaemonRisk(sp, o.sp)), pal = others.filter(o => palaemonRisk(o.sp, sp));
+      if (weak.length) add('info', L(`약하거나 어린 물고기를 공격할 수 있어 ${joinNames(weak)}을(를) 지켜봐 주세요`, `May attack weak or young fish — watch ${joinNames(weak)}`, `弱った魚や稚魚を襲うことがあり、${joinNames(weak)}に注意`));
+      if (pal.length) add('info', L(`약해지거나 어릴 때 ${joinNames(pal)}에게 공격받을 수 있음`, `${joinNames(pal)} may attack it when weak or young`, `弱った時や幼い時に${joinNames(pal)}に襲われることがあります`));
     }
     const SNAIL_EATERS_C = new Set(['tr_clown_loach', 'tr_yoyo', 'tr_zebra_loach', 'tr_dwarf_chain_loach']);
     if (SNAIL_EATERS_C.has(sp.id) && others.some(o => o.sp.shape === 'snail')) {
@@ -1407,7 +1435,7 @@
       add('warn', L('베타가 경쟁자로 여겨 공격할 수 있음 (서로 지느러미를 뜯기도 함)', 'The betta may take it for a rival and attack (they may nip each other\'s fins)', 'ベタにライバルとみなされ攻撃される恐れ（互いにヒレをかじることも）'));
     }
     // shrimp are food to most fish that can fit one in their mouth: bigger fish and meat-eaters (plant-eaters, corydoras and kuhli loaches leave them alone)
-    const eatsShrimp = (s) => isFishSp(s) && s.shape !== 'puffer' && s.shape !== 'cory' && s.id !== 'tr_kuhli' && s.diet !== 'herbivore' && (s.sizeCm > 5.5 || s.diet === 'carnivore');
+    const eatsShrimp = (s) => isFishSp(s) && s.shape !== 'puffer' && s.shape !== 'cory' && s.id !== 'tr_kuhli' && s.diet !== 'herbivore' && (s.sizeCm > 5.5 || s.diet === 'carnivore' || s.id === 'tr_dwarf_chain_loach');
     const shrimpCovered = (f, sh) => isPredatorSp(f) && f.sizeCm >= sh.sizeCm * 2.5;   // already reported above as 'may eat'
     const isLargeSafeShrimp = (f, sh) => sh.sizeCm >= 4 && f.sizeCm < sh.sizeCm * 2.5 && f.diet !== 'carnivore';
     const NO_FW_SHRIMPLETS = new Set(['sh_amano', 'sh_pinocchio']);
@@ -2667,6 +2695,7 @@
     if (id !== 'previewBar') state.previewDays = 0;
     if (id === 'previewBar') SJ.renderPreviewBar();
     SJ.updateAllDisplays();
+    if (id && isSplitLayout() && window.innerWidth < 1100) document.querySelector('.top-pinned-shell').scrollTop = 0;   // phone held sideways: the panel opens beside the tank, so show the tank
   }
   const isSplitLayout = () => window.matchMedia('(min-width: 1100px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px)').matches;
   // scroll so `el` sits just under the pinned tank (phones) or at the top (PC split layout)
@@ -4061,6 +4090,14 @@
       tip = L('중층 중심 구성이에요. 바닥 찌꺼기를 챙길 새우·코리도라스나 상층 포인트 어종을 더하면 입체감이 살아납니다.',
         'Mostly midwater swimmers. Adding bottom scavengers or a surface centerpiece gives great depth.',
         '中層中心の構成です。底層のエビ・コリドラスや上層の主役魚を加えると立体感が出ます。');
+    } else if (!top || !mid || !bot) {
+      const none = [[top, L('상층', 'top', '上層')], [mid, L('중층', 'middle', '中層')], [bot, L('하층', 'bottom', '下層')]].filter(x => !x[0]).map(x => x[1]);
+      tip = L(`${none.join('·')}에서 지내는 생물은 없어요. 문제는 아니고, 빈 층을 채우고 싶을 때 그 층 생물을 고르면 돼요.`,
+        `Nothing lives in the ${none.join(' or ')} layer. That is fine — pick an animal for it only if you want the space filled.`,
+        `${none.join('・')}で暮らす生体はいません。問題はなく、空いた層を埋めたいときにその層の生体を選んでください。`);
+    } else if (Math.max(pTop, pMid, pBot) > 60) {
+      const most = pTop > 60 ? L('상층', 'top', '上層') : pMid > 60 ? L('중층', 'middle', '中層') : L('하층', 'bottom', '下層');
+      tip = L(`세 층에 모두 생물이 있고, ${most}에 가장 많아요 (${Math.max(pTop, pMid, pBot)}%).`, `All three layers are used, with most in the ${most} (${Math.max(pTop, pMid, pBot)}%).`, `3つの層すべてに生体がいて、${most}が最も多いです（${Math.max(pTop, pMid, pBot)}%）。`);
     } else {
       tip = L('상·중·하층 활동 공간이 고르게 나뉘어 시야가 시원하고 영역 충돌이 적어요.', 'Nice vertical balance across top, mid, and bottom zones with low crowding.', '上・中・下層にバランス良く分かれ、見栄えも縄張り面も良好です。');
     }

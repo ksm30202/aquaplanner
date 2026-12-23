@@ -113,7 +113,7 @@
     if (sp.cat === 'shrimp') return sp.shape !== 'crayfish' && sp.id !== 'sh_kr_palaemon' && sp.id !== 'sh_kr_mussel';
     if (sp.cat === 'turtle' || sp.cat === 'axolotl') return false;
     if (sp.diet === 'carnivore') return false;
-    if (['tr_serpae', 'tr_black_skirt', 'tr_tiger_barb'].includes(sp.id)) return false;
+    if (['tr_serpae', 'tr_black_skirt', 'tr_tiger_barb', 'tr_dwarf_chain_loach'].includes(sp.id)) return false;
     if (['cichlid', 'betta', 'gourami', 'puffer', 'perch', 'snakehead', 'sleeper', 'arowana', 'stingray', 'goldfish'].includes(sp.shape)) return false;
     return sp.sizeCm <= 5.5 || sp.shape === 'cory' || ['tr_otocinclus', 'tr_hillstream', 'tr_kuhli'].includes(sp.id);
   };
@@ -294,11 +294,10 @@
       return { ok: false, reason: L('현재 TDS가 이미 목표치와 같아요 (환수 불필요).', 'Current TDS is already at your target (no dilution needed).', '現在のTDSはすでに目標値と同じです（換水不要）。') };
     }
     const frac = (tgt - cur) / (nw - cur);
-    if (frac <= 0) {
-      return { ok: false, reason: L('목표 TDS가 이미 현재 값보다 반대 방향이에요.', 'Target TDS is in the opposite direction of the new water.', '目標TDSが新しい水と逆方向です。') };
-    }
-    if (frac >= 1) {
-      return { ok: false, reason: L('새 물의 TDS로는 목표치에 도달할 수 없어요 (새 물이 목표보다 더 낮거나 높아야 해요).', 'New water cannot reach that target TDS.', 'この新しい水のTDSでは目標値に届きません。') };
+    if (frac <= 0 || frac >= 1) {   // mixing only moves toward the new water, so that must lie beyond the target
+      return { ok: false, reason: tgt > cur
+        ? L(`TDS를 ${cur} → ${tgt}(으)로 올리려면 새 물이 ${tgt}보다 높아야 해요. 지금 새 물은 ${nw}이에요.`, `To raise TDS from ${cur} to ${tgt}, the new water must be above ${tgt}. It is ${nw} now.`, `TDSを${cur} → ${tgt}に上げるには、新しい水が${tgt}より高い必要があります。今の新しい水は${nw}です。`)
+        : L(`TDS를 ${cur} → ${tgt}(으)로 낮추려면 새 물이 ${tgt}보다 낮아야 해요. 지금 새 물은 ${nw}이에요.`, `To lower TDS from ${cur} to ${tgt}, the new water must be below ${tgt}. It is ${nw} now.`, `TDSを${cur} → ${tgt}に下げるには、新しい水が${tgt}より低い必要があります。今の新しい水は${nw}です。`) };
     }
     const pct = r1(frac * 100);
     const changeL = r1(Ltr * frac);

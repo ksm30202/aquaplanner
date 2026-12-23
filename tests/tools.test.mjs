@@ -264,6 +264,7 @@ test('Korean particles follow the sound before them; other languages are left al
   assert.equal(L('구피 외 2종을(를)'), '구피 외 2종을');
   assert.equal(L('베타 (수컷)와(과) 새우은(는)'), '베타 (수컷)과 새우는');
   assert.equal(L('작은 생물(구피)을(를)'), '작은 생물(구피)를');
+  assert.equal(L('샴 알지이터 (SAE)을(를)'), '샴 알지이터 (SAE)를');
   assert.equal(L('"거실"은(는)'), '"거실"은');
   assert.equal(L('<b>오토싱</b>이(가)'), '<b>오토싱</b>이');
   assert.equal(L('소일(으)로, 모래(으)로, 흑사 블랙(으)로'), '소일로, 모래로, 흑사 블랙으로');
@@ -278,4 +279,43 @@ test('Fast-forward gives the live clock back when it stops, only if it was on', 
   assert.equal(s.autoSim, false); assert.equal(s.realTime, true);
   s.realTime = false; SJ.setFast(true); SJ.setFast(false); assert.equal(s.realTime, false);
   assert.ok(Array.isArray(Array.from(SJ.advanceSimulationHours(24, true))));
+});
+
+test('What the guide warns about is warned about in the check, both ways round, and in the diagnosis', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state, sp = (id) => SJ.SPECIES.find(x => x.id === id);
+  const put = (stock) => { SJ.setEmptyTank(); Object.assign(s, { tankPresetId: 'custom', customW: 120, customD: 50, customH: 50 }); s.stockCounts = stock; SJ.recalcAndRenderAll(true); };
+  const says = (id, rx, opts) => Array.from(SJ.checkSpeciesCompat(sp(id), opts).reasons).some(r => r.level === 'warn' && rx.test(r.text));
+  const diag = (rx) => Array.from(s.computed.diagnostics).some(d => d.level === 'warn' && rx.test(d.text));
+  for (const [a, b, rx, dx] of [
+    ['sh_kr_river_prawn', 'tr_neon', /잡아먹/, /징거미새우 사냥/], ['sh_kr_palaemon', 'sh_cherry', /잡아먹/, /줄새우 사냥/],
+    ['kr_false_dace', 'tr_guppy_fancy', /지느러미/, /지느러미 뜯기/], ['tr_rosy_barb', 'tr_guppy_fancy', /지느러미/, /지느러미 뜯기/],
+    ['tr_redeye_puffer', 'tr_neon', /물어뜯/, /복어 단독/], ['tr_pea_puffer', 'tr_neon', /물어뜯/, /복어 단독/], ['tr_dwarf_chain_loach', 'sh_cherry', /잡아먹/, /새우 포식/]]) {
+    put({ [b]: 6 }); assert.ok(says(a, rx), `${a} added to ${b}`);
+    put({ [a]: 1 }); assert.ok(says(b, rx), `${b} added to ${a}`);
+    put({ [a]: 1, [b]: 6 }); assert.ok(diag(dx), `${a} with ${b}`);
+  }
+  put({ tr_neon: 6 }); assert.ok(!says('tr_amazon_puffer', /물어뜯/), 'the calm puffer is let be');
+  put({ tr_blue_gourami: 2 }); s.fishSex = { tr_blue_gourami_0: 'm', tr_blue_gourami_1: 'f' }; SJ.recalcAndRenderAll(true); assert.ok(!diag(/구라미 수컷/)); assert.ok(says('tr_blue_gourami', /수컷/));
+  s.fishSex.tr_blue_gourami_1 = 'm'; SJ.recalcAndRenderAll(true); assert.ok(diag(/구라미 수컷/));
+});
+
+test('Layers are called balanced only when they are, and the TDS mix says why a target is out of reach', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('beginner', true);
+  const z = SJ.calcZoneBalance(); assert.equal(z.top, 0); assert.match(z.tip, /상층에서 지내는 생물은 없어요/);
+  assert.match(SJ.calcTdsMix(100, 200, 50, 40).reason, /올리려면 새 물이 200보다 높아야/);
+  assert.match(SJ.calcTdsMix(100, 200, 150, 40).reason, /200보다 높아야/);
+  assert.match(SJ.calcTdsMix(300, 100, 150, 40).reason, /낮추려면 새 물이 100보다 낮아야/);
+});
+
+test('The guide and the simulator give the same temperature and pH', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const h = fs.readFileSync(new URL('../guide.html', import.meta.url), 'utf8'); let n = 0;
+  for (const [card, id] of h.matchAll(/<article class="card g" id="([^"]+)"[\s\S]*?<\/article>/g)) {
+    const sp = SJ.SPECIES.find(x => x.id === id), num = (label) => (card.match(new RegExp(`<dt>${label}</dt><dd>([^<]*)`))?.[1].match(/[\d.]+/g) || []).slice(0, 2).map(Number);
+    if (!sp || !num('pH').length) continue;
+    n++; if (id !== 'tr_pea_puffer') assert.deepEqual(num('pH'), Array.from(sp.ph), `${id} pH`);   // pea puffer: the two ranges were set apart in r328 assert.deepEqual(num('수온'), Array.from(sp.temp), `${id} temperature`);
+  }
+  assert.ok(n > 150, String(n));
 });

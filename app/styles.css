@@ -1585,10 +1585,10 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
 .care-add { display: flex; gap: 6px; }
 .care-add input { flex: 1; min-width: 0; padding: 7px 8px; font-size: 13px; }
 .care-log { display: grid; gap: 3px; font-size: 12px; }
-.care-log div { display: flex; gap: 8px; align-items: baseline; }
+.care-log div { display: flex; gap: 8px; align-items: center; }
 .care-log time { color: var(--muted); white-space: nowrap; }
 .care-log span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.care-log button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 6px; }
+.care-log button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; min-width: 28px; min-height: 28px; padding: 2px 6px; }
 :root[data-theme="light"] .care-card { border: 1px solid rgba(7, 140, 199, 0.425); background: rgba(242, 245, 251, 0.7); color: #121a24; }
 :root[data-theme="light"] .care-chip { background: rgba(71, 85, 105, 0.14); color: #334155; }
 :root[data-theme="light"] .care-chip.due { background: rgba(245, 158, 11, 0.22); color: #92400e; }
@@ -2056,6 +2056,8 @@ body.sel-docked:has(.sel-dock:not(.top)) .page-scroll-fab { bottom: calc(var(--s
   .header-actions .btn { flex: 0 0 auto; width: auto; min-height: 32px; height: 32px; padding: 3px 9px; font-size: 12px; }
   .app-split #txtStageTitle, .app-split #stageZoomBadge { display: none; }
   .app-split .home-actions button { padding-top: 8px; padding-bottom: 8px; }
+  /* time, light and preview panels open in the right half, beside the tank, not below the fold of the left one */
+  body:not(.tank-full) .app-split :is(#timeBar, #lightBar, #previewBar):not([hidden]) { position: fixed; z-index: 30; top: calc(50px + env(safe-area-inset-top, 0px)); right: 8px; width: max(250px, calc((100vw - 26px) / 2.1)); margin: 0; max-height: calc(100vh - 58px); max-height: calc(100dvh - 58px); overflow-y: auto; overscroll-behavior: contain; background: var(--bg-elevated); }
 }
 /* ===== LIGHT THEME =====
    Generated from the dark rules above (light text → dark until readable, dark surfaces → light; accent fills kept),
@@ -3145,6 +3147,7 @@ body.tank-full .look-switch { display: none; }
   .home-stock .hs-toggle, .home-stock .hs-share, #btnTankInfo, #btnReport, .cp-btn, .cat-sz-btn, .fav-btn, .shop-head button, .quick-chips .q-chip, .pv-steps button { min-height: 36px; }
   .cp-btn, .fav-btn, .cat-sz-btn, .photo-bar-head .sel-btn { min-width: 36px; min-height: 36px; }
   .care-card select, .care-card input:not([type="checkbox"]) { min-height: 38px; }
+  .care-log button { min-width: 40px; min-height: 40px; }
   .site-links a { display: inline-flex; align-items: center; min-height: 36px; }
   .quick-chips.one-row .q-chip, .comp-row .btn, .counter-box .cnt-btn, .counter-col .cnt-more { min-height: 36px; }
   .counter-box .cnt-btn { min-width: 36px; }
