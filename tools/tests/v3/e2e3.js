@@ -31,7 +31,7 @@ let pass = 0, fail = 0; const log = []; const ok = (c, m, x = '') => { if (c) pa
   const hrefs = await S(() => [...document.querySelectorAll('#listModal a[href], .buy-row a[href]')].map(a => a.href)); ok(hrefs.length > 3 && hrefs.every(h => /^https:\/\//.test(h)), 'buy links https', hrefs.length);
   await click('[data-buy-chk]', 200); ok(await S(() => document.querySelectorAll('[data-buy-chk]:checked, [data-buy-chk].on, [data-buy-chk][aria-checked=true]').length >= 1), 'buy check');
   ok(await click('[data-list-act="copy"]', 300), 'buy copy'); const clip = await S(() => navigator.clipboard.readText().catch(() => '')); ok(clip.length > 20, 'clipboard has list', clip.length);
-  await click('[data-list-act="close"]', 200); await esc();
+  await click('#listModal .modal-x', 200); await esc();
   // --- share
   ok(await click('#btnHomeShare', 500), 'share open'); ok(await click('[data-share-act="copy"]', 400), 'copy link');
   const link = await S(() => navigator.clipboard.readText().catch(() => '')); ok(/#s=|[?&]s=/.test(link), 'share link copied', link.slice(0, 60));

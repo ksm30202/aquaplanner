@@ -9,7 +9,7 @@ process.on('unhandledRejection', e => { console.log('STOP', e.message.slice(0, 3
   const th0 = await S(() => document.documentElement.dataset.theme || '');
   ok(await click('#btnTheme'), 'theme button'); ok((await S(() => document.documentElement.dataset.theme || '')) !== th0, 'theme toggles');
   await click('#btnTheme');
-  ok(await click('#btnHdrMenu'), 'header menu'); ok(await S(() => !!document.querySelector('#btnTankSlots, #btnSaveLocal') && [...document.querySelectorAll(document.body.classList.contains('autosave-only') ? '#btnTankSlots' : '#btnSaveLocal')].some(e => e.offsetParent)), 'menu shows save');
+  ok(await click('#btnHdrMenu'), 'header menu'); ok(await S(() => !!document.querySelector('#btnTankSlots, #btnSaveLocal') && [...document.querySelectorAll(document.body.classList.contains('autosave-only') ? '#btnBackupOut' : '#btnSaveLocal')].some(e => e.offsetParent)), 'menu shows save');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await p.selectOption('#selLang', { index: 1 }).catch(() => {}); await p.waitForTimeout(1500);
   ok(/sj\.test\/(en|ja)\//.test(p.url()) || await S(() => document.documentElement.lang !== 'ko'), 'language switch', p.url());
