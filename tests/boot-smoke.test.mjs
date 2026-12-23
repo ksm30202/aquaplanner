@@ -3032,7 +3032,7 @@ test('r328: photoreal guide, Vallisneria continuity, and 45-item user audit fixe
 
   // 5. Simulation: breedRule updates & wavePump blocker check & pea puffer pH
   const peaSp = SJ.SPECIES.find(s => s.id === 'tr_pea_puffer');
-  assert.deepEqual([...peaSp.ph], [6.5, 7.6], 'Pea puffer pH range should be [6.5, 7.6]');
+  assert.deepEqual([...peaSp.ph], [7.0, 8.0], 'Pea puffer pH range should be [7.0, 8.0], as in the guide');
   assert.equal(SJ.breedRule(SJ.SPECIES.find(s => s.id === 'tr_chocolate_gourami')).mode, 'mouth', 'Chocolate gourami should be a mouthbrooder');
   assert.equal(SJ.breedRule(SJ.SPECIES.find(s => s.id === 'tr_redtail_shark')).mode, 'none', 'Red-tail shark should not breed in home tank');
   assert.equal(SJ.breedRule(SJ.SPECIES.find(s => s.id === 'tr_sae')).mode, 'none', 'Siamese algae eater should not breed in home tank');

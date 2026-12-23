@@ -315,7 +315,7 @@ test('The guide and the simulator give the same temperature and pH', () => {
   for (const [card, id] of h.matchAll(/<article class="card g" id="([^"]+)"[\s\S]*?<\/article>/g)) {
     const sp = SJ.SPECIES.find(x => x.id === id), num = (label) => (card.match(new RegExp(`<dt>${label}</dt><dd>([^<]*)`))?.[1].match(/[\d.]+/g) || []).slice(0, 2).map(Number);
     if (!sp || !num('pH').length) continue;
-    n++; if (id !== 'tr_pea_puffer') assert.deepEqual(num('pH'), Array.from(sp.ph), `${id} pH`);   // pea puffer: the two ranges were set apart in r328 assert.deepEqual(num('수온'), Array.from(sp.temp), `${id} temperature`);
+    n++; assert.deepEqual(num('pH'), Array.from(sp.ph), `${id} pH`); assert.deepEqual(num('수온'), Array.from(sp.temp), `${id} temperature`);
   }
   assert.ok(n > 150, String(n));
 });
