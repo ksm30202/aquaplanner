@@ -451,3 +451,24 @@ test('trim notes, tank size cards and the heatwave message', async () => {
   SJ.applySetupPreset('starter', true); s.realTime = false; s.roomTemp = 15; SJ.recalcAndRenderAll(true); SJ.autoFixAllGearGaps();
   assert.match(SJ.tempLeftText(), /낮아요 → 온도 조절형 히터로 22°C/);
 });
+
+test('fish pages keep and avoid the same company as the compatibility check', async () => {
+  const { SJ } = await bootAppInVm({ lang: 'ko' });
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const root = new URL('../', import.meta.url), s = SJ.state, sp = (id) => SJ.SPECIES.find(q => q.id === id);
+  const page = (f) => readFileSync(new URL(f, root), 'utf8'), files = readdirSync(root).filter(f => /^fish-.*\.html$/.test(f));
+  const idOf = Object.fromEntries(files.map(f => [f, page(f).match(/\?fish=([a-z0-9_]+)/)[1]]));
+  // both ways round, in a big tank, leaving out what depends on the tank itself
+  const clash = (a, b) => {
+    const A = sp(a), B = sp(b), one = (x, y) => { SJ.setEmptyTank(); Object.assign(s, { tankPresetId: 'custom', customW: 150, customD: 60, customH: 60 }); s.stockCounts = { [x]: 6 }; SJ.recalcAndRenderAll(true); return Array.from(SJ.checkSpeciesCompat(sp(y)).reasons).some(r => r.level !== 'info' && (r.pair || /잡아먹|잡히|뜯|공격/.test(r.text))); };
+    return A.temp[0] > B.temp[1] || B.temp[0] > A.temp[1] || one(a, b) || one(b, a);
+  };
+  const list = (h, from) => { const i = h.indexOf(from); if (i < 0) return []; const end = h.indexOf('<h2', i + 5); return [...h.slice(i, end).matchAll(/href="(fish-[a-z-]+\.html)"/g)].map(m => m[1]); };
+  const wrong = []; let n = 0;
+  for (const f of files) {
+    for (const g of list(page(f), '<h2>함께 기르기 좋은 종')) { n++; if (clash(idOf[f], idOf[g])) wrong.push(`${f} recommends ${g}`); }
+    for (const g of list(page(f), '<h2>함께 두면 안 되는 종')) { n++; if (!clash(idOf[f], idOf[g])) wrong.push(`${f} warns about ${g}`); }
+    for (const l of ['en/', 'ja/']) { const same = (h) => [...h.matchAll(/<li><b><a href="(fish-[a-z-]+\.html)"/g)].map(m => m[1]).join(); if (same(page(l + f)) !== same(page(f))) wrong.push(`${l}${f} lists other animals`); }
+  }
+  assert.ok(n > 200, String(n)); assert.deepEqual(wrong, []);
+});
