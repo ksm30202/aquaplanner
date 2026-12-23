@@ -2574,9 +2574,15 @@
       }
       if (selFocusAttr) tabContent.querySelector(selFocusAttr)?.focus?.({ preventScroll: true });
       if (['rngSubDepth', 'rngSubSlope', 'rngSubShape', 'rngWaterLevel', 'inpCustomW', 'inpCustomD', 'inpCustomH', 'rngLightBright', 'rngCo2Bps', 'rngRoomTemp'].includes(e.target.id)) {
-        if (e.target.id === 'inpCustomW') { state.customW = Math.max(20, Math.min(200, Number(e.target.value) || 20)); recalcAndRenderAll(false); }
-        else if (e.target.id === 'inpCustomD') { state.customD = Math.max(15, Math.min(100, Number(e.target.value) || 15)); recalcAndRenderAll(false); }
-        else if (e.target.id === 'inpCustomH') { state.customH = Math.max(20, Math.min(100, Number(e.target.value) || 20)); recalcAndRenderAll(false); }
+        const cust = { inpCustomW: ['customW', 20, 200], inpCustomD: ['customD', 15, 100], inpCustomH: ['customH', 20, 100] }[e.target.id];
+        if (cust) {
+          const [key, lo, hi] = cust, raw = String(e.target.value ?? '').trim(), num = Number(raw);
+          if (raw !== '' && Number.isFinite(num)) {   // left empty: the size stays as it was
+            state[key] = Math.max(lo, Math.min(hi, num));
+            if (state[key] !== num) showToast(L(`📏 ${lo}~${hi}cm까지 넣을 수 있어 ${state[key]}cm로 맞췄어요`, `📏 ${lo}–${hi} cm is possible here, so it is set to ${state[key]} cm`, `📏 入力できるのは${lo}〜${hi}cmのため、${state[key]}cmにしました`), 'warn');
+          }
+          recalcAndRenderAll(false);
+        }
         const ae = document.activeElement;
         const refocusId = (ae && tabContent.contains(ae) && ae.id) ? ae.id : null;
         renderControlTab();
@@ -3108,7 +3114,7 @@
       return best ? best.id : null;
     };
 
-    const startDrag = (e) => {
+    const startDrag = (e, dragging) => {
       if (state.tankCollapsed) return;
       // a finger tap is followed by a made-up mouse press at the same spot: without this it would be handled twice (select, then step on / take out again)
       if (e.type === 'touchstart') state._touchTs = Date.now();
@@ -3167,8 +3173,8 @@
         }
       }
       const uid0 = findItemAt(x, y);
-      // a fish under the finger wins, unless the tap is on the item that is already selected (so it can still be dragged)
-      const fishId = (uid0 && uid0 === state.selectedUid) ? null : findFishAt(x, y);
+      // a fish under the finger wins (not when a drag has begun: a fish cannot be dragged, what lies behind it can), unless the tap is on the item that is already selected (so it can still be dragged)
+      const fishId = (uid0 && (uid0 === state.selectedUid || dragging === true)) ? null : findFishAt(x, y);
       if (fishId) {
         state.selectedUid = null; state.draggingUid = null; state.selectedFishId = fishId; state.selectedFishKey = findFishAt.key;
         renderSelectionBar(); renderHomeStock(true);
@@ -3398,6 +3404,43 @@
     window.addEventListener('mouseup', endDrag);
     // two fingers: pinch to zoom (75–250%) about the point between them and move the view; whatever the first finger had begun (a drag, a turn) is put back
     let pinch = null;
+    // on the page a finger on the tank may be the start of a scroll: nothing is picked or moved until it lifts (a tap) or goes sideways (a drag).
+    // up and down moves the page, unless it starts on the thing already picked
+    let tapWait = null;
+    const mayScroll = (e) => {
+      if (e.touches.length !== 1 || document.body.classList.contains('tank-full') || state._multi || state.tankCollapsed || (state.zoom || 1) > 1.01) return false;
+      if (!state.selectedUid) return true;
+      const { x, y } = getCanvasXY(e), bd = (state._itemBounds || []).find(b => b.uid === state.selectedUid);
+      if (bd && !bd.noRot) { const kp = selectionKnobPos(bd); if (Math.hypot(x - kp.x, y - kp.y) <= 16) return false; }
+      return !itemsAt(x, y).includes(state.selectedUid);
+    };
+    const noteDragStart = (e) => {   // where a one-finger drag or turn began, for a second finger to put it back
+      const u = e.touches.length === 1 && (state.draggingUid || state.rotatingUid), it = u && findPlacedItem(u);
+      state._pinchStart = it ? { it, nx: it.nx, ny: it.ny, rot: it.rot, fall: it.fall } : null;
+    };
+    const touchDown = (e) => {
+      tapWait = null; state._pinchStart = null;
+      if (mayScroll(e)) { state._touchTs = Date.now(); tapWait = { e, x: e.touches[0].clientX, y: e.touches[0].clientY }; return; }
+      startDrag(e); noteDragStart(e);
+    };
+    const touchMove = (e) => {
+      if (!tapWait) { moveDrag(e); return; }
+      const w = tapWait, q = e.touches[0], dx = Math.abs(q.clientX - w.x), dy = Math.abs(q.clientY - w.y);
+      if (Math.hypot(dx, dy) < 6) return;
+      tapWait = null;
+      if (dy >= dx) {
+        const p0 = getCanvasXY(w.e);
+        let seen = true;
+        if (state.view === 'shop' && state.mainTab === 'layout' && findItemAt(p0.x, p0.y)) { try { seen = !!localStorage.getItem('aq_hint_updown'); if (!seen) localStorage.setItem('aq_hint_updown', '1'); } catch (_) {} }
+        if (!seen) showToast(L('💡 위아래로 옮기려면 먼저 한 번 눌러 고른 뒤 끌어 주세요', '💡 To move something up or down, tap it first, then drag', '💡 上下に動かすには、一度タップして選んでからドラッグしてください'));
+        return;
+      }
+      startDrag(w.e, true); noteDragStart(w.e); moveDrag(e);
+    };
+    const touchUp = (e) => {
+      if (tapWait) { const w = tapWait; tapWait = null; startDrag(w.e); if (state.draggingUid && e.cancelable) e.preventDefault(); }
+      endDrag();
+    };
     const pinchOff = () => document.body.classList.contains('tank-full') && !state._fsEdit && !SJ.fsTab;   // (the filled watching view looks around on its own)
     // (listened for on the whole page: the first finger may already have picked something, and the card that opens above the tank moves it from under the fingers)
     const overTank = (e) => [...e.touches].some(q => q.target === canvas);
@@ -3405,6 +3448,7 @@
       if (e.touches.length < 2 || state.tankCollapsed || pinchOff() || (!pinch && !overTank(e))) return;
       if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation();
       if (pinch) return;   // a third finger
+      tapWait = null;
       const s0 = state._pinchStart; state._pinchStart = null; state._dragStart = null;
       if (s0 && s0.it) { s0.it.nx = s0.nx; s0.it.ny = s0.ny; s0.it.rot = s0.rot; if (s0.fall === undefined) delete s0.it.fall; else s0.it.fall = s0.fall; }
       if (state._grpDrag) state._grpDrag.base.forEach(b => { b.it.nx = b.origNx ?? b.nx; b.it.ny = b.origNy ?? b.ny; if (b.origFall === undefined) delete b.it.fall; else b.it.fall = b.origFall; });
@@ -3432,14 +3476,10 @@
     document.addEventListener('touchend', (e) => { if (pinch && e.touches.length < 2) { pinch = null; updateAllDisplays(); SJ.placeSelDock?.(); } }, true);
     document.addEventListener('touchcancel', () => { if (pinch) { pinch = null; updateAllDisplays(); SJ.placeSelDock?.(); } }, true);
     canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 1) state._selBefore = { u: state.selectedUid, f: state.selectedFishId, k: state.selectedFishKey, g: [...(state.groupUids || [])] }; }, { passive: true });
-    canvas.addEventListener('touchstart', startDrag, { passive: false });
-    canvas.addEventListener('touchstart', (e) => {   // where a one-finger drag or turn began, for a second finger to put it back
-      const u = e.touches.length === 1 && (state.draggingUid || state.rotatingUid), it = u && findPlacedItem(u);
-      state._pinchStart = it ? { it, nx: it.nx, ny: it.ny, rot: it.rot, fall: it.fall } : null;
-    }, { passive: true });
-    canvas.addEventListener('touchmove', moveDrag, { passive: false });
-    canvas.addEventListener('touchend', endDrag);
-    canvas.addEventListener('touchcancel', endDrag);
+    canvas.addEventListener('touchstart', touchDown, { passive: false });
+    canvas.addEventListener('touchmove', touchMove, { passive: false });
+    canvas.addEventListener('touchend', touchUp);
+    canvas.addEventListener('touchcancel', () => { tapWait = null; endDrag(); });
     canvas.addEventListener('touchend', () => { state._touchTs = Date.now(); });
     canvas.addEventListener('wheel', (e) => {
       if (pinchOff()) return;

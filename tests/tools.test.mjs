@@ -245,3 +245,14 @@ test('Fixing all gear while building a tank adds a plain light, and only then', 
   bare(); SJ.state.guided = false; SJ.autoFixAllGearGaps();
   assert.equal(SJ.state.lightId, 'off', 'a light left off on purpose stays off');
 });
+
+test('Tetras that need a tank of their own to spawn do not breed in a community tank; easier ones still do', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const rule = (id) => SJ.breedRule(SJ.SPECIES.find(s => s.id === id));
+  for (const id of ['tr_cardinal', 'tr_neon', 'tr_green_neon', 'tr_rummynose', 'tr_bleeding_heart']) { assert.equal(rule(id).mode, 'none', id); assert.match(rule(id).why, /산성/); }
+  for (const id of ['tr_ember', 'tr_zebra_danio', 'tr_white_cloud']) assert.equal(rule(id).mode, 'scatter', id);
+  SJ.applySetupPreset('beginner', true); SJ.state.autoCare = false;
+  const n = SJ.state.stockCounts.tr_cardinal;
+  for (let d = 0; d < 112; d++) SJ.advanceSimulationHours(24);
+  assert.ok(SJ.state.stockCounts.tr_cardinal <= n);
+});

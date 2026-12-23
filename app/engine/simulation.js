@@ -558,6 +558,7 @@
 
   // how each kind breeds in a home tank. period = days between broods per female, brood = eggs/young, surv = share that grows up
   // with average cover and tankmates; cap = most the tank will hold of that species from breeding
+  const HARD_SPAWN = new Set(['tr_cardinal', 'tr_neon', 'tr_green_neon', 'tr_rummynose', 'tr_bleeding_heart']);   // tetras whose eggs and fry hardly ever come through outside a tank set up for them
   function breedRule(sp) {
     const id = sp.id, sh = sp.shape;
     if (['sh_amano', 'sh_pinocchio', 'sh_nerite', 'sh_horn_snail'].includes(id)) return { mode: 'none', why: L('유생이 바닷물(기수)에서만 자라 어항에서는 번식하지 않아요', 'larvae need brackish water, so they don\'t breed in a freshwater tank', '幼生は汽水でしか育たないため、淡水水槽では繁殖しません') };
@@ -575,6 +576,7 @@
     if (sh === 'snail') return id === 'sh_apple_snail' ? { mode: 'eggs_above', period: 30, brood: [30, 80], surv: 0.06, cap: 15 } : { mode: 'live', period: 30, brood: [2, 8], surv: 0.7, cap: 40 };
     if (sh === 'crayfish') return { mode: 'berried', period: 45, brood: [15, 40], surv: 0.15, cap: 12, eatsOwn: true };
     if (id === 'tr_betta_albimarginata') return { mode: 'mouth', period: 30, brood: [8, 20], surv: 0.5, cap: 20 };   // wild mouthbrooding betta: the male carries the eggs
+    if (HARD_SPAWN.has(id)) return { mode: 'none', quiet: true, why: L('아주 무르고 산성인 물과 어두운 전용 수조가 필요해 합사 어항에서는 거의 번식하지 않아요', 'needs very soft, acidic water and a dim tank of its own, so it hardly ever breeds in a community tank', 'とても軟らかい酸性の水と暗い専用水槽が必要なため、混泳水槽ではほとんど繁殖しません') };
     if (id === 'tr_silver_arowana' || id === 'tr_motoro_ray') return { mode: 'none', why: L('수 미터 규모의 전용 수조와 전문 브리딩이 필요해 일반 어항에서는 다루지 않아요', 'needs a huge dedicated tank and specialist breeding, so it is not simulated here', '数メートル級の専用水槽と専門的な繁殖が必要なため扱いません') };
     if (id === 'tr_betta' || id === 'tr_betta_plakat') return { mode: 'none', quiet: true, why: L('수컷 단독 사육 품종이라 일반 어항 번식은 다루지 않아요', 'kept as single males, so breeding is not simulated in a community tank', 'オス単独飼育品種のため一般水槽での繁殖は扱いません') };
     if (id === 'tr_chocolate_gourami') return { mode: 'mouth', period: 35, brood: [15, 40], surv: 0.35, cap: 20, calm: true };

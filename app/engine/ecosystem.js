@@ -2417,9 +2417,9 @@
         })()}
         ${state.tankPresetId === 'custom' ? `
           <div class="input-row" style="margin-top:6px;">
-            <div class="field"><label>${isEn ? 'Width (cm)' : (isJa ? '幅 (cm)' : '가로 (cm)')}</label><input id="inpCustomW" type="number" min="20" max="200" value="${dims.w}"></div>
-            <div class="field"><label>${isEn ? 'Depth (cm)' : (isJa ? '奥行 (cm)' : '세로/폭 (cm)')}</label><input id="inpCustomD" type="number" min="15" max="100" value="${dims.d}"></div>
-            <div class="field"><label>${isEn ? 'Height (cm)' : (isJa ? '高さ (cm)' : '높이 (cm)')}</label><input id="inpCustomH" type="number" min="20" max="100" value="${dims.h}"></div>
+            <div class="field"><label>${isEn ? 'Width (cm)' : (isJa ? '幅 (cm)' : '가로 (cm)')} <small>20~200</small></label><input id="inpCustomW" type="number" min="20" max="200" value="${dims.w}"></div>
+            <div class="field"><label>${isEn ? 'Depth (cm)' : (isJa ? '奥行 (cm)' : '세로/폭 (cm)')} <small>15~100</small></label><input id="inpCustomD" type="number" min="15" max="100" value="${dims.d}"></div>
+            <div class="field"><label>${isEn ? 'Height (cm)' : (isJa ? '高さ (cm)' : '높이 (cm)')} <small>20~100</small></label><input id="inpCustomH" type="number" min="20" max="100" value="${dims.h}"></div>
           </div>
         ` : ''}
         <div class="section-label" style="font-size:11.5px;margin-top:10px;">
