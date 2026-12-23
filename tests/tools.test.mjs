@@ -221,3 +221,27 @@ test('A third meal in one day warns; a full tank is told to swap, not to add', (
   SJ.applySetupPreset('starter', true);
   assert.match(SJ.calcZoneBalance().tip, /자리가 거의 없어요/);
 });
+
+test('Turtles and axolotls are kept alone: nothing is suggested, and snails and larger fish carry a warning', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const sp = (id) => SJ.SPECIES.find(s => s.id === id);
+  SJ.applySetupPreset('t_starter', true);
+  const r = SJ.recommendTankmates(6);
+  assert.equal(r.solo.id, 'tt_common_musk');
+  assert.equal(r.groups.swim.length + r.groups.bottom.length + r.groups.algae.length, 0);
+  for (const id of ['sh_nerite', 'sh_horn_snail', 'tr_kribensis', 'tr_ancistrus']) assert.notEqual(SJ.checkSpeciesCompat(sp(id)).level, 'ok', id);
+  SJ.state.stockCounts.sh_nerite = 5; SJ.recalcAndRenderAll(true);
+  assert.match(SJ.calcZoneBalance().tip, /단독/);
+  assert.match(SJ.checkSpeciesCompat(sp('tt_common_musk'), { forAdd: false }).reasons.map(x => x.text).join(), /네라이트/);
+  SJ.applySetupPreset('beginner', true);
+  assert.equal(SJ.recommendTankmates(6).solo, undefined);
+});
+
+test('Fixing all gear while building a tank adds a plain light, and only then', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const bare = () => { SJ.applySetupPreset('beginner', true); Object.assign(SJ.state, { plantItems: [], plantCounts: {}, selectedFilterIds: [], lightId: 'off' }); SJ.recalcAndRenderAll(true); };
+  bare(); SJ.state.guided = true; SJ.autoFixAllGearGaps();
+  assert.equal(SJ.state.lightId, 'basic_led'); assert.ok(SJ.state.selectedFilterIds.length);
+  bare(); SJ.state.guided = false; SJ.autoFixAllGearGaps();
+  assert.equal(SJ.state.lightId, 'off', 'a light left off on purpose stays off');
+});

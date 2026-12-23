@@ -892,7 +892,7 @@
         </div>
         `
       };
-      const actionGaps = (typeof SJ.getTankGearGaps === 'function' ? SJ.getTankGearGaps() : []).filter(g => g && g.action && g.action.kind && g.action.id);
+      const actionGaps = SJ.fixableGearGaps(state.guided);
       const autoFixHTML = actionGaps.length ? `<div class="gear-autofix-bar"><span>💡 ${L(`부족한 장비 ${actionGaps.length}건이 감지됐어요`, `${actionGaps.length} equipment gap(s) detected`, `不足機材が${actionGaps.length}件あります`)}</span><button type="button" class="btn btn-teal btn-sm" data-gear-autofix="1">✨ ${L('한 번에 맞추기', 'Auto-fix all', '一括で最適化')}</button></div>` : '';
       container.innerHTML = `
         ${autoFixHTML}
@@ -1079,6 +1079,10 @@
         }
         return true;
       });
+      if (state.layoutSearch && SJ.searchRank) {   // searching: what is named so comes before what only mentions it
+        const fits = new Map(allEntries.map(it => [it, SJ.searchRank([it.name?.ko, it.name?.en, it.name?.ja], state.layoutSearch)]));
+        allEntries.sort((a, b) => fits.get(a) - fits.get(b));
+      }
 
       listEl.innerHTML = pageSlice(allEntries, 'layout:' + state.layoutCat + ':' + state.layoutSearch + ':' + !!state.plantNoCo2Only + ':' + !!state.plantLightOkOnly + ':' + !!state.layoutFavOnly + ':' + !!state.layoutInTankOnly).map(item => {
         const count = item.kind === 'hardscape'

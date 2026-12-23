@@ -854,7 +854,7 @@
           diagnostics.push({ level: 'warn', text: L('🐢 거북 다마리 합사 주의: 거북끼리 영역 다툼으로 발·꼬리·목을 물 수 있어요 (단독 사육 권장).', '🐢 Multiple turtles: Turtles kept together may fight and bite legs or tails (keep singly).', '🐢 カメの複数飼育注意：カメ同士は縄張り争いで足や尾を噛む恐れがあります（単独飼育推奨）。') });
         }
         const maxTurtleCm = Math.max(...tList.map(t => t.sizeCm || 0));
-        const tPrey = activeList.filter(o => !isTurtleSp(o.sp) && !(maxTurtleCm >= o.sp.sizeCm * 2.5) && o.sp.sizeCm < maxTurtleCm * 0.7);
+        const tPrey = activeList.filter(o => !isTurtleSp(o.sp) && (o.sp.shape === 'snail' || !(maxTurtleCm >= o.sp.sizeCm * 2.5)));
         if (tPrey.length) {
           diagnostics.push({ level: 'warn', text: L(`🐢 거북 합사 포식 주의: 거북이 ${joinNames(tPrey)}을(를) 사냥하거나 지느러미를 물 수 있습니다.`, `🐢 Turtle predation risk: Turtles may hunt or bite ${joinNames(tPrey)}.`, `🐢 カメ捕食注意：カメが${joinNames(tPrey)}を狩る・噛む恐れがあります。`) });
         }
@@ -1306,7 +1306,7 @@
       if (sp.bask > 0 && !hasBaskSpot()) add(sp.bask >= 0.3 ? 'bad' : 'warn', L('일광욕 육지(바스킹 자리)가 필요해요 → 레이아웃 🐢 거북 탭', 'Needs a basking spot → Layout 🐢 Turtle tab', 'バスキング用の陸地が必要 → レイアウト🐢タブ'));
       if (sp.bask > 0 && !lamp.heat) add(sp.bask >= 0.3 ? 'bad' : 'warn', L('일광욕 스팟 램프가 필요해요', 'Needs a basking heat lamp', 'バスキングライトが必要'));
       else if (sp.uvb && !lamp.uvb) add('warn', L('UVB 램프가 필요해요 (등껍질·뼈 건강)', 'Needs UVB (shell and bone health)', 'UVBライトが必要（甲羅・骨の健康）'));
-      const prey = others.filter(o => !isTurtleSp(o.sp) && !(sp.sizeCm >= o.sp.sizeCm * 2.5) && o.sp.sizeCm < sp.sizeCm * 0.7);
+      const prey = others.filter(o => !isTurtleSp(o.sp) && o.sp.shape !== 'snail' && !(sp.sizeCm >= o.sp.sizeCm * 2.5));   // smaller ones count as eaten above; a turtle bites the larger ones too
       if (prey.length) add('warn', L(`${joinNames(prey)}을(를) 사냥하거나 물 수 있음`, `May hunt or bite ${joinNames(prey)}`, `${joinNames(prey)}を狩る・噛む恐れ`));
       if (others.some(o => isTurtleSp(o.sp))) add('warn', L('다른 거북과 합사하면 다투거나 발·꼬리를 물 수 있어요 (단독 사육 권장)', 'Turtles kept together may fight or bite (keep singly)', 'カメ同士は争い噛み合う恐れ（単独飼育推奨）'));
       if (state.plantItems.length) add('info', L('수초를 뜯어 먹거나 뽑을 수 있어요 — 아누비아스·자바펀처럼 질긴 수초 추천', 'May eat or uproot plants — tough Anubias / Java fern recommended', '水草を食べたり抜いたりします — アヌビアス等の丈夫な種推奨'));
@@ -1324,7 +1324,7 @@
       }
       if (sub.id === 'gravel') add('bad', L('굵은 자갈 삼킴 위험 → 고운 모래나 맨바닥', 'Gravel swallowing risk → fine sand or bare', '大粒砂利の誤飲リスク → 細砂か底床なし'));
     } else {
-      const tt = others.filter(o => isTurtleSp(o.sp) && !(o.sp.sizeCm >= sp.sizeCm * 2.5) && sp.sizeCm < o.sp.sizeCm * 0.7);
+      const tt = sp.shape === 'snail' ? [] : others.filter(o => isTurtleSp(o.sp) && !(o.sp.sizeCm >= sp.sizeCm * 2.5));
       if (tt.length) add('warn', L(`함께 있는 ${joinNames(tt)}에게 사냥당하거나 물릴 수 있음`, `May be hunted or bitten by ${joinNames(tt)}`, `${joinNames(tt)}に狩られる・噛まれる恐れ`));
       const brk = !sp.brackish ? others.filter(o => o.sp.brackish) : [];
       if (brk.length) add('warn', L(`함께 있는 ${joinNames(brk)}은(는) 기수(약간 짠물)를 선호해 담수 어종과 수질이 맞지 않음`, `${joinNames(brk)} prefers brackish water, conflicting with freshwater fish`, `${joinNames(brk)}は汽水を好むため淡水魚と水質が合いません`));
@@ -1351,6 +1351,13 @@
     }
     if (sp.shape === 'snail' && others.some(o => SNAIL_EATERS_C.has(o.sp.id))) {
       add('warn', L('보티아 로치류에게 잡아먹힐 수 있음', 'May be eaten by Botia loaches', 'ローチ類に食べられる恐れ'));
+    }
+    if (isTurtleSp(sp)) {
+      const sn = others.filter(o => o.sp.shape === 'snail');
+      if (sn.length) add('warn', L(`기존 ${joinNames(sn)}을(를) 먹을 수 있음`, `May eat your ${joinNames(sn)}`, `既存の${joinNames(sn)}を食べる恐れ`), 'eats');
+    } else if (sp.shape === 'snail') {
+      const tt = others.filter(o => isTurtleSp(o.sp));
+      if (tt.length) add('warn', L(`기존 ${joinNames(tt)}에게 먹힐 수 있음`, `May be eaten by ${joinNames(tt)}`, `既存の${joinNames(tt)}に食べられる恐れ`), 'eaten');
     }
     if (sp.shape === 'puffer' && others.some(o => ['shrimp', 'snail'].includes(o.sp.shape))) {
       add('bad', L('새우·달팽이를 잡아먹음', 'Eats shrimp & snails', 'エビ・貝を食べる'), 'eats');
@@ -2235,6 +2242,13 @@
     const el = document.getElementById('gearGapList');
     if (el) el.innerHTML = renderNeedList(getTankGearGaps());
   }
+  const lampMissing = () => state.lightId === 'off' && (!state.baskLampId || state.baskLampId === 'none');
+  // what "fix all" can put right; a tank with no lamp at all gets a plain one too (withLamp)
+  function fixableGearGaps(withLamp) {
+    const gaps = getTankGearGaps().filter(g => g && g.action && g.action.kind && g.action.id);
+    if (withLamp && lampMissing() && !gaps.some(g => g.action.kind === 'light')) gaps.push({ level: 'info', text: L('조명 없음 → 일반 LED', 'No light → standard LED', '照明なし → 標準LED'), action: { kind: 'light', id: 'basic_led' } });
+    return gaps;
+  }
   function autoFixAllGearGaps() {
     const appliedList = [];
     const seen = new Set();
@@ -2248,8 +2262,7 @@
       appliedList.push({ kind, label });
     };
     for (let pass = 0; pass < 4; pass++) {
-      const gaps = getTankGearGaps()
-        .filter(g => g && g.action && g.action.kind && g.action.id)
+      const gaps = fixableGearGaps(state.guided)
         .sort((a, b) => (KIND_ORDER[a.action.kind] ?? 99) - (KIND_ORDER[b.action.kind] ?? 99));
       if (!gaps.length) break;
       if (!checkpointed) { try { SJ.historyCheckpoint?.(); } catch (_) {} checkpointed = true; }
@@ -2582,6 +2595,13 @@
   }
   // with no lamp chosen yet the tank is still shown bright while it is being set up, so what goes in can be seen (nothing in the numbers changes)
   const tankShownLit = () => !!state.computed.isLightActuallyOn || (state.lightId === 'off' && !state.nightMode && (state.view === 'shop' || SJ.isTankEmpty()));
+  // the gear a tank cannot do without that is still not chosen, for the last step of the guide
+  const guideMissing = () => [
+    !state.selectedFilterIds.length && { step: 'filter', label: L('여과기', 'filter', 'ろ過器') },
+    lampMissing() && { step: 'light', label: L('조명', 'light', '照明') }
+  ].filter(Boolean);
+  const missingText = (list) => list.map(m => m.label).join(L('·', ' and ', '・'));
+  function openGearFor(step) { state.guided = true; state.gearStep = step; openShop('layout', 'gear'); }
   function renderGuide() {
     syncShopPreset();
     const stepsEl = document.getElementById('guideSteps');
@@ -2600,6 +2620,8 @@
     nextEl.innerHTML = last
       ? `<button type="button" data-guide-done="1">✓ ${L('완성! 홈에서 시뮬레이션 보기', 'Done! See the simulation', '完成！ホームでシミュレーションを見る')}<small>${L('시간을 넘기며 수질·이끼 변화를 확인해요', 'Advance time to watch water quality and algae', '時間を進めて水質やコケの変化を確かめましょう')}</small></button>`
       : `<button type="button" data-guide-go="${idx + 1}">${L('다음', 'Next', '次へ')}: ${nums[idx + 1]} ${GUIDE_STEPS[idx + 1].label()} →<small>${GUIDE_STEPS[idx].next()}</small></button>`;
+    const miss = last ? guideMissing() : [];
+    if (miss.length) nextEl.innerHTML = `<button type="button" data-guide-gear="${miss[0].step}">⚙️ ${L(`${missingText(miss)} 고르러 가기`, `Choose a ${missingText(miss)}`, `${missingText(miss)}を選ぶ`)} →<small>${miss[0].step === 'filter' ? L('여과기가 없으면 생물이 오래 살기 어려워요', 'Without a filter animals do not do well for long', 'ろ過器がないと生体は長く生きにくいです') : L('조명이 없으면 홈에서 수조가 어둡게 보여요', 'Without a light the tank looks dark at home', '照明がないとホームで水槽が暗く見えます')}</small></button><button type="button" class="skip" data-guide-done="1">${L('그대로 홈에서 보기', 'See it at home as it is', 'このままホームで見る')}</button>`;
     if (gearMid) nextEl.innerHTML = `<button type="button" class="skip" data-guide-go="${idx + 1}">${L('나머지 장비는 건너뛰기', 'Skip the rest of the gear', '残りの器具はあとで')} → ${nums[idx + 1]} ${GUIDE_STEPS[idx + 1].label()}</button>`;
     stepsEl.hidden = !state.guided; nextEl.hidden = gearMid && !state.guided;
   }
@@ -2612,10 +2634,17 @@
       openShop(st.mode, st.tab);
       return;
     }
+    const gear = e.target.closest('[data-guide-gear]');
+    if (gear) { openGearFor(gear.dataset.guideGear); return; }
     if (e.target.closest('[data-guide-off]')) { state.guided = false; renderGuide(); return; }
     if (e.target.closest('[data-guide-done]')) {
       state.guided = false;
       goHome();
+      const miss = guideMissing();
+      if (miss.length) {   // not finished: say what is missing instead of celebrating
+        showToast(L(`⚙️ ${missingText(miss)}${miss[miss.length - 1].step === 'light' ? '이' : '가'} 아직 없어요. 고르면 완성돼요`, `⚙️ Still no ${miss.map(m => m.label).join(' or ')}. Choose one to finish`, `⚙️ ${missingText(miss)}がまだありません。選ぶと完成です`), 'warn', { label: L('고르기', 'Choose', '選ぶ'), fn: () => openGearFor(miss[0].step) });
+        return;
+      }
       showToast(L('🎉 완성! 🧪 시뮬레이션 → ⏱️ 시간(+1일)으로 수질 변화를 확인해 보세요', '🎉 Done! Open 🧪 Simulate → ⏱️ Time (+1 day) to watch water changes', '🎉 完成！🧪 シミュ → ⏱️ 時間(+1日)で水質の変化を確かめましょう'), 'ok', {
         label: L('⏱️ 시간 열기', '⏱️ Open Time', '⏱️ 時間を開く'),
         fn: () => { document.body.classList.add('tools-open'); window.__syncCompact?.(); openCarePanel('timeBar'); }
@@ -4005,6 +4034,11 @@
       tip = L('새우·우파루파·거북 전용 구성이에요. 다른 어종을 무리하게 섞지 않는 단독/전용 사육이 안전합니다.',
         'Dedicated shrimp / axolotl / turtle setup — keeping them without extra fish is safest.',
         'エビ・ウーパー・カメ専用構成です。無理に魚を混ぜない単独・専用飼育が安全です。');
+    } else if (activeSpecies.some(sp => sp.cat === 'axolotl' || sp.cat === 'turtle')) {
+      level = 'warn';
+      tip = L('거북이·우파루파는 함께 있는 생물을 먹거나 물 수 있어요. 다른 생물을 더하지 말고 단독으로 기르는 편이 안전합니다.',
+        'Turtles and axolotls may eat or bite whatever shares the tank. Keep them alone rather than adding more animals.',
+        'カメ・ウーパールーパーは同居の生体を食べたり噛んだりします。他の生体は足さず、単独で飼うのが安全です。');
     } else if (pBot >= 75 && total >= 4) {
       level = 'warn';
       tip = L(`하층(바닥)에 ${pBot}%가 몰려 있어요. 영역 다툼·먹이 경쟁을 줄이려면 상·중층 어종(테트라·라스보라·메다카 등)을 섞어 보세요.`,
@@ -4023,7 +4057,7 @@
     } else {
       tip = L('상·중·하층 활동 공간이 고르게 나뉘어 시야가 시원하고 영역 충돌이 적어요.', 'Nice vertical balance across top, mid, and bottom zones with low crowding.', '上・中・下層にバランス良く分かれ、見栄えも縄張り面も良好です。');
     }
-    if (level !== 'ok' && (Number(state.computed?.stockingPctAdult) || 0) > 86) {   // no room for more (same line as the tankmate suggestions): swap, do not add
+    if (level !== 'ok' && !activeSpecies.some(sp => sp.cat === 'axolotl' || sp.cat === 'turtle') && (Number(state.computed?.stockingPctAdult) || 0) > 86) {   // no room for more (same line as the tankmate suggestions): swap, do not add
       const many = pBot >= 75 ? L('하층', 'at the bottom', '下層') : pTop >= 75 ? L('상층', 'near the surface', '上層') : L('중층', 'in midwater', '中層');
       tip = L(`${many}에 몰려 있지만 다 자라면 자리가 거의 없어요. 더 넣기보다 일부를 다른 수층 생물로 바꿔 보세요 (✨ 합사 추천).`, `Most stay ${many}, but there is little room once they are grown. Swap a few for another layer rather than adding more (✨ Suggest tankmates).`, `${many}に集中していますが、成長すると空きがほとんどありません。追加ではなく、一部を別の層の生体に入れ替えてみてください（✨ 混泳おすすめ）。`);
     }
@@ -4128,6 +4162,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

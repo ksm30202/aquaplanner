@@ -592,6 +592,7 @@ html, body {
 .resume-guide { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px; padding: 13px 14px; border-radius: 14px; border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; text-align: left; }
 .resume-guide[hidden] { display: none; }
 .resume-guide b { white-space: nowrap; }
+.guide-next button + button { margin-top: 8px; }
 .guide-next small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: #cffafe; }
 body.start-pending:not(.tank-full) #homeView, body.start-pending:not(.tank-full) .tank-status, body.start-pending:not(.tank-full) .tank-actions, body.start-pending:not(.tank-full) .view-tools, body.start-pending:not(.tank-full) .time-bar, body.start-pending:not(.tank-full) .preview-bar, body.start-pending:not(.tank-full) .light-bar { display: none !important; }
 .compat-box.info { border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.08); }
@@ -1641,6 +1642,8 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
 .tl-form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
 .tl-form-row input, .tl-form-row select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.8); color: var(--text); font: inherit; font-size: 13px; }
 .tl-sym-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tl-sym-chips .tl-chip { scroll-margin-top: 8px; }
+.tl-sym-ans { flex: 0 0 100%; box-sizing: border-box; margin: 0 0 4px; }
 .tl-chip { border: 1px solid var(--border); background: rgba(15, 23, 42, 0.55); color: var(--text); border-radius: 10px; padding: 6px 9px; font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
 .tl-chip.on { border-color: rgba(56, 189, 248, 0.65); background: rgba(14, 116, 144, 0.35); color: #e0f2fe; font-weight: 700; }
 .tl-ul { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; }

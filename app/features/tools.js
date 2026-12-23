@@ -135,6 +135,8 @@
     const allowTurtle = hasBaskSpot() || Object.entries(state.stockCounts || {}).some(([id, n]) => n > 0 && isTurtleSp(SPECIES.find(s => s.id === id)));
 
     const groups = { swim: [], bottom: [], algae: [] };
+    const solo = Object.entries(state.stockCounts || {}).filter(([id, n]) => n > 0 && id !== without).map(([id]) => SPECIES.find(s => s.id === id)).find(s => s && (s.cat === 'turtle' || s.cat === 'axolotl'));
+    if (solo) return { groups, remainPct: Math.round(remainPct), usedAdultPct: Math.round(usedAdultPct), full: false, solo };   // turtles and axolotls eat what they can catch: nothing to suggest
     if (remainPct < 4) {
       return { groups, remainPct: Math.round(remainPct), usedAdultPct: Math.round(usedAdultPct), full: true };
     }
@@ -531,6 +533,13 @@
     const curPh = r1((state.computed || {}).ph || 7.0);
     const dims = getTankDims();
 
+    if (res.solo) {
+      const nm = esc(loc(res.solo.name)), tt = res.solo.cat === 'turtle';
+      return `<div class="tl-box tl-warn"><b>${tt ? '🐢' : '🦎'} ${L(`${nm}은(는) 단독 사육을 권해요`, `Best kept alone: ${nm}`, `${nm}は単独飼育がおすすめです`)}</b>
+        <p>${tt
+    ? L('물고기·새우·달팽이는 잡아먹히거나 물릴 수 있어 합사 후보를 추천하지 않아요. 이끼는 청소생물 대신 스크래퍼와 부분 환수로 관리해 주세요.', 'Fish, shrimp and snails may be eaten or bitten, so no tankmates are suggested. Keep algae down with a scraper and partial water changes instead of cleaner animals.', '魚・エビ・貝は食べられたり噛まれたりするため、混泳候補はおすすめしません。コケは掃除生体ではなくスクレーパーと部分換水で管理してください。')
+    : L('작은 생물은 삼켜질 수 있고 물고기는 아가미를 쪼을 수 있어 합사 후보를 추천하지 않아요.', 'It may swallow small animals, and fish may nip its gills, so no tankmates are suggested.', '小さな生体は飲み込まれ、魚はエラをかじる恐れがあるため、混泳候補はおすすめしません。')}</p></div>`;
+    }
     if (res.full) {
       // no room to add — but one kind could make way for another: the heaviest kinds in the tank, and what fits in their place
       const inTank = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id, n]) => ({ sp: SPECIES.find(s => s.id === id), n })).filter(q => q.sp)
@@ -1077,9 +1086,8 @@
         ? L(`시뮬 ${wcPctInt}% 소량 환수`, `Sim ${wcPctInt}% Gentle WC`, `シミュ${wcPctInt}%少量換水`)
         : L(`시뮬 ${wcPctInt}% 환수`, `Sim ${wcPctInt}% Water Change`, `シミュ${wcPctInt}%換水`)}</button><button type="button" class="btn btn-sm" data-tool-care-wc="${wcPctInt}">📒 ${L('수첩에 환수 기록', 'Log WC in Care', 'ノートに換水記録')}</button>`
       : '';
-    return `<div class="tl-sym-chips">${SYMPTOMS.map(s => `<button type="button" class="tl-chip ${s.id === cur.id ? 'on' : ''}" data-tool-sym="${s.id}">${s.icon} ${esc(loc(s.title))}</button>`).join('')}</div>
-      <div class="tl-box" style="margin-top:10px;">
-        <h4 style="margin:0 0 6px;">${cur.icon} ${esc(loc(cur.title))}</h4>
+    // the answer opens right under the symptom that was tapped
+    const answer = `<div class="tl-box tl-sym-ans">
         <div class="tl-sub" style="font-weight:700;margin-top:6px;">${L('주요 원인', 'Most likely causes', '主な原因')}</div>
         <ul class="tl-ul">${loc(cur.causes).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         <div class="tl-sub" style="font-weight:700;margin-top:8px;">${L('오늘 당장 할 일', 'What to do right now', '今すぐやること')}</div>
@@ -1090,6 +1098,7 @@
           <a class="btn btn-sm" href="${href}" target="_blank" rel="noopener">📖 ${esc(loc(cur.articleLabel))} ›</a>
         </div>
       </div>`;
+    return `<div class="tl-sym-chips">${SYMPTOMS.map(s => `<button type="button" class="tl-chip ${s.id === cur.id ? 'on' : ''}" aria-expanded="${s.id === cur.id}" data-tool-sym="${s.id}">${s.icon} ${esc(loc(s.title))}</button>${s.id === cur.id ? answer : ''}`).join('')}</div>`;
   }
 
   function renderToolsModal() {
@@ -1145,7 +1154,12 @@
       const tabBtn = e.target.closest('[data-tools-tab]');
       if (tabBtn) { if (activeTab === 'calc') saveCalcDraft(); activeTab = tabBtn.dataset.toolsTab; renderToolsModal(); updateAcclimPill(); return; }
       const symBtn = e.target.closest('[data-tool-sym]');
-      if (symBtn) { activeSym = symBtn.dataset.toolSym; renderToolsModal(); return; }
+      if (symBtn) {
+        activeSym = symBtn.dataset.toolSym; renderToolsModal();
+        const now = m.querySelector(`[data-tool-sym="${activeSym}"]`);
+        now?.focus?.({ preventScroll: true }); now?.scrollIntoView?.({ block: 'start' });   // a longer answer above may have closed and moved it
+        return;
+      }
       const rfBtn = e.target.closest('[data-rec-filter]');
       if (rfBtn) { recFilter = rfBtn.dataset.recFilter || 'all'; renderToolsModal(); return; }
       const cvBtn = e.target.closest('[data-calc-vol]');
