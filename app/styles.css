@@ -3061,7 +3061,7 @@ body.tank-full .look-switch { display: none; }
 }
 .q-chip.q-go, :root[data-theme="light"] .q-chip.q-go { background: rgba(20, 184, 166, 0.18); border-color: rgba(13, 148, 136, 0.75); color: #5eead4; }
 :root[data-theme="light"] .q-chip.q-go { color: #0f5f59; }
-@media (max-width: 420px) { .look-switch { left: 4px; bottom: 4px; } .look-switch button { padding: 5px 7px; font-size: 11px; } }   /* clear of the size label on narrow phones */
+@media (max-width: 420px) { .look-switch { left: 4px; bottom: 4px; } .look-switch button { padding: 5px 8px; min-height: 32px; min-width: 36px; font-size: 11px; } }   /* clear of the size label on narrow phones */
 
 /* animal cards: − n + first; adding by sex, five at once and clearing open from one small button */
 .counter-sex[hidden] { display: none; }
