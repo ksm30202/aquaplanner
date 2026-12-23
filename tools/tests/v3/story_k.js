@@ -1,0 +1,2 @@
+module.exports = async ({ p, S, ctx }) => { await S(() => window.__SJ.openShop('fish', 'fish')); await p.waitForTimeout(400); const box = p.locator('#shopView input:visible[placeholder*="검색"]').first();
+ for (const w of ['구피', '안시', '새우', '금붕어', '비파', '시클리드', '라미레지', '생이새우', '달팽이', '베타']) { await box.fill(w); await p.waitForTimeout(350); const t = (await S(() => document.getElementById('tabContent').innerText)).split('\n').map(x => x.trim()); console.log('  app', w, t.map((x, i) => /^[\d.]+cm/.test(x) ? t[i - 1] : 0).filter(Boolean).slice(0, 5).join(' / ')); } };
