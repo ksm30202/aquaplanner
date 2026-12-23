@@ -151,3 +151,4 @@ figure.ph img.fish-real-img{width:100%;max-width:480px;height:300px;object-fit:c
 .sfab-btn:hover:not(:disabled){border-color:#2dd4bf;color:#fff}
 .sfab-btn:disabled{opacity:.34;cursor:default}
 :root[data-theme="light"] .sfab-btn{background:rgba(255,255,255,.94);color:#0369a1;border-color:rgba(3,105,161,.38);box-shadow:0 4px 14px rgba(15,23,42,.16)}
+@media (max-width: 1099px) and (pointer: coarse) { #gSearch, select.lang-sel { font-size: 16px !important; } }   /* smaller fields make iPhone zoom into the page */

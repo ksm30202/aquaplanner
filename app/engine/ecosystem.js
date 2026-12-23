@@ -166,7 +166,14 @@
   let uidCounter = 100;
   const nextUid = (prefix) => `${prefix}_${++uidCounter}`;
   const loc = (obj) => (typeof obj === 'string' ? obj : (obj?.[state.lang] || obj?.ko || ''));
-  const L = (ko, en, ja) => (state.lang === 'en' ? en : (state.lang === 'ja' ? ja : ko));
+  // Korean particles follow the sound before them: "테트라을(를)" → "테트라를". After letters whose sound is not known (Latin) the text keeps both forms
+  const JOSA = { '을(를)': ['을', '를'], '은(는)': ['은', '는'], '이(가)': ['이', '가'], '과(와)': ['과', '와'], '와(과)': ['과', '와'], '(으)로': ['으로', '로'] };
+  const josa = (s) => s.replace(/([가-힣0-9])((?:<[^>]*>|[)\]"'”’%\s])*?)(을\(를\)|은\(는\)|이\(가\)|과\(와\)|와\(과\)|\(으\)로)/g, (all, ch, mid, p) => {
+    if (/%/.test(mid) || /\s$/.test(mid)) return all;
+    const fin = ch >= '가' ? (ch.charCodeAt(0) - 0xac00) % 28 : [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][+ch];   // 8 = ㄹ
+    return ch + mid + JOSA[p][fin && !(p === '(으)로' && fin === 8) ? 0 : 1];
+  });
+  const L = (ko, en, ja) => (state.lang === 'en' ? en : (state.lang === 'ja' ? ja : (typeof ko === 'string' && ko.includes('(') ? josa(ko) : ko)));
 
   const t = (key) => {
     const lang = state.lang || 'ko';
@@ -412,7 +419,7 @@
     if (el.replaceChildren) el.replaceChildren();
     else if (Array.isArray(el.children)) el.children.length = 0;
     el.textContent = msg;
-    el.classList.remove('ok', 'warn', 'bad', 'note', 'has-action');
+    el.classList.remove('ok', 'warn', 'bad', 'note', 'has-action', 'at-top');
     if (tone) el.classList.add(tone);
     if (action) {
       const btn = document.createElement('button');

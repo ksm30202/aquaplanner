@@ -281,7 +281,7 @@
     state.wavePumpId = 'none';
     state.wavePump = { side: 'left', depth: 0.35, aim: 10, power: 70 };
     state.filterPositions = {};
-    state.autoSim = false;
+    SJ.setFast(false);
     state.lightSpots = null; state.airStone = 'round';
     state.substrateShape = 'flat'; state.substrateShapeCm = 0; state.substrateSlopeCm = 0;
     state.roomTemp = 21; state.nightMode = false; state.lightForceOn = false; state.filterClog = 0;

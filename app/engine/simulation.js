@@ -122,7 +122,8 @@
     state.lastRealTs = Date.now();
   }
   // after fast-forwarding, keep the light timer on the wall clock while real time is on
-  function reanchorClock() { if (state.realTime) state.setupClockH = ((clockHour() - tankHours()) % 24 + 24) % 24; state.lastRealTs = Date.now(); }
+  const anchorHour = () => ((clockHour() - tankHours()) % 24 + 24) % 24;
+  function reanchorClock() { if (state.realTime) state.setupClockH = anchorHour(); state.lastRealTs = Date.now(); }
   function catchUpRealTime() {
     if (!state.realTime || SJ.isTankEmpty() || !state.lastRealTs) return;
     const dh = (Date.now() - state.lastRealTs) / 3.6e6;
@@ -193,7 +194,7 @@
       </svg>
     </div>`;
   }
-  function advanceSimulationHours(hours) {
+  function advanceSimulationHours(hours, asText) {   // asText: births, sickness and deaths come back as text for the caller to show
     if (!Array.isArray(state.chemHistory) || !state.chemHistory.length) recordChemPoint(true);
     let left = Math.max(0.25, hours);
     const batch = hours > 1;
@@ -218,7 +219,15 @@
     state._pvVer = (state._pvVer || 0) + 1;
     calculateEcosystem();
     SJ.updateAllDisplays();
-    flushBirths(); flushHealth();
+    return [flushBirths(asText), flushHealth(asText)].filter(Boolean);
+  }
+  // fast-forward stands in for the live clock: once it stops, the clock that was running goes on
+  function setFast(on) {
+    if (!!state.autoSim === !!on) return;
+    state.autoSim = !!on;
+    if (on) { state._rtBack = !!state.realTime; state.realTime = false; return; }
+    if (state._rtBack) { state.realTime = true; reanchorClock(); }
+    state._rtBack = false;
   }
 
   function simStepHours(step, batch = false) {
@@ -2028,6 +2037,6 @@
 
 
   Object.assign(SJ, {
-    clearFloor, PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, simStepHours, canSicken, isShrimpOnlyTank, effectiveBreedCap, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
+    clearFloor, PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, setFast, anchorHour, simStepHours, canSicken, isShrimpOnlyTank, effectiveBreedCap, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

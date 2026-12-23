@@ -256,3 +256,26 @@ test('Tetras that need a tank of their own to spawn do not breed in a community 
   for (let d = 0; d < 112; d++) SJ.advanceSimulationHours(24);
   assert.ok(SJ.state.stockCounts.tr_cardinal <= n);
 });
+
+test('Korean particles follow the sound before them; other languages are left alone', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const L = (s) => SJ.L(s, 'x(y)', 'z');
+  assert.equal(L('네온 테트라을(를) 봐요'), '네온 테트라를 봐요');
+  assert.equal(L('구피 외 2종을(를)'), '구피 외 2종을');
+  assert.equal(L('베타 (수컷)와(과) 새우은(는)'), '베타 (수컷)과 새우는');
+  assert.equal(L('작은 생물(구피)을(를)'), '작은 생물(구피)를');
+  assert.equal(L('"거실"은(는)'), '"거실"은');
+  assert.equal(L('<b>오토싱</b>이(가)'), '<b>오토싱</b>이');
+  assert.equal(L('소일(으)로, 모래(으)로, 흑사 블랙(으)로'), '소일로, 모래로, 흑사 블랙으로');
+  assert.equal(L('"Tank"은(는)'), '"Tank"은(는)');
+  SJ.state.lang = 'en'; assert.equal(L('가을(를)'), 'x(y)'); SJ.state.lang = 'ko';
+});
+
+test('Fast-forward gives the live clock back when it stops, only if it was on', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state;
+  s.realTime = true; SJ.setFast(true); assert.equal(s.realTime, false); SJ.setFast(true); SJ.setFast(false);
+  assert.equal(s.autoSim, false); assert.equal(s.realTime, true);
+  s.realTime = false; SJ.setFast(true); SJ.setFast(false); assert.equal(s.realTime, false);
+  assert.ok(Array.isArray(Array.from(SJ.advanceSimulationHours(24, true))));
+});

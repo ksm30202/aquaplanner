@@ -206,7 +206,9 @@
       const html = [8, 10, 12, 14].map(h => `<option value="${h}" ${SJ.PHOTO_ON === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00 – ${String(h + PHOTO_LEN).padStart(2, '0')}:00 (${L('8시간', '8 h', '8時間')})</option>`).join('');
       if (sel._h !== html) { sel.innerHTML = html; sel._h = html; }
     }
-    document.getElementById('btnRealTime').textContent = state.realTime
+    document.getElementById('btnRealTime').textContent = state.autoSim && state._rtBack
+      ? L('⏩ 빠르게 흐르는 중 · 멈추면 실시간으로 돌아가요', '⏩ Running fast · real time goes on when you stop', '⏩ 早送り中 · 停止するとリアルタイムに戻ります')
+      : state.realTime
       ? L('🟢 실시간 켜짐 · 세팅한 때부터 실제로 흐른 시간만큼 어항 시간이 흘러요', '🟢 Real time on · tank time counts real time since you set it up', '🟢 リアルタイム オン · セットしてから実際に経った時間だけ水槽の時間が進みます')
       : L('⏸ 실시간 꺼짐 · 버튼을 누를 때만 시간이 흘러요', '⏸ Real time off · time moves only when you press a button', '⏸ リアルタイム オフ · ボタンを押したときだけ時間が進みます');
     document.getElementById('btnRealTime').classList.toggle('off', !state.realTime);
@@ -1300,7 +1302,7 @@
     state.prevSubstrateId = null;
     state.selectedFilterIds = [];
     state.filterPositions = {};
-    state.autoSim = false;
+    SJ.setFast(false);
     state.heaterId = 'none';
     state.coolerId = 'none';
     state.lightId = 'off';
@@ -2607,6 +2609,7 @@
     document.getElementById('btnRealTime').addEventListener('click', () => {
       state.realTime = !state.realTime;
       state.lastRealTs = Date.now();
+      state._rtBack = false;
       if (state.realTime) { state.autoSim = false; reanchorClock(); }
       calculateEcosystem();
       updateAllDisplays();
@@ -2755,20 +2758,43 @@
         }
       });
     });
+    // a day or a week at once: say what happened meanwhile, and what now needs doing
+    const stepWithReport = (h) => {
+      const levels = () => { const d = state.computed.diagnostics || []; return [d.filter(x => x.level === 'bad').length, d.filter(x => x.level === 'warn').length]; };
+      const was = { algae: state.algaeLevel || 0, no3: state.nitrate || 0, lv: levels() }, days = Math.round(h / 24);
+      const news = advanceSimulationHours(h, true);
+      const lines = [L(`⏩ ${days}일이 지났어요 · Day ${tankClock().day}`, `⏩ ${days} day${days > 1 ? 's' : ''} passed · Day ${tankClock().day}`, `⏩ ${days}日たちました · Day ${tankClock().day}`)];
+      if (isTankEmpty()) { showToast(lines[0], 'ok'); return; }
+      const r = Math.round, arrow = (a, b) => (r(a) === r(b) ? r(b) : `${r(a)}→${r(b)}`);
+      const water = [`${L('이끼', 'Algae', 'コケ')} ${arrow(was.algae, state.algaeLevel)}%`, `NO₃ ${arrow(was.no3, state.nitrate)}`];
+      if (state.ammonia >= 0.05) water.push(`NH₃ ${state.ammonia.toFixed(2)}`);
+      if (state.nitrite >= 0.05) water.push(`NO₂ ${state.nitrite.toFixed(2)}`);
+      lines.push(water.join(' · '), ...news);
+      const todo = [], trim = plantsNeedingTrim().length;
+      if (state.nitrate >= 40 || state.ammonia >= 0.25 || state.nitrite >= 0.25) todo.push(L('💧 환수', '💧 water change', '💧 換水'));
+      if (state.selectedFilterIds.length && (state.filterClog || 0) >= 0.45) todo.push(L('🧰 여과기 청소', '🧰 rinse the filter', '🧰 ろ過器の掃除'));
+      if (state.algaeLevel >= 30) todo.push(L('🧽 이끼 닦기', '🧽 wipe the algae', '🧽 コケ取り'));
+      if (trim) todo.push(L('✂️ 수초 트리밍', '✂️ trim the plants', '✂️ 水草のトリミング'));
+      if (todo.length) lines.push(L('할 일: ', 'To do: ', 'やること: ') + todo.join(', '));
+      const [b, w] = levels(), worse = b > was.lv[0] || (b === was.lv[0] && w > was.lv[1]);
+      const auto = !state.autoCare && was.algae < 45 && state.algaeLevel >= 45;   // nobody looked after the tank: offer to have it done
+      const act = auto ? { label: L('🤖 자동 관리 켜기', '🤖 Turn on auto care', '🤖 自動管理をオン'), epoch: false, fn: () => { if (!state.autoCare) document.getElementById('btnAutoCare').click(); } }
+        : (worse ? { label: L('🩺 진단 보기', '🩺 See the report', '🩺 診断を見る'), epoch: false, fn: () => { if (document.getElementById('reportSheet').hidden) document.getElementById('btnReport').click(); } } : undefined);
+      showToast(lines.join('\n'), auto || worse ? 'warn' : 'ok', act);
+      document.getElementById('toast').classList.add('at-top');   // the step buttons stay free for the next press
+    };
     document.querySelectorAll('[data-step]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const was = state.algaeLevel || 0, h = Number(btn.dataset.step);
-        advanceSimulationHours(h);
-        // nobody looked after the tank while time ran: say so when the algae shows, and offer to have it done
-        if (h >= 24 && !state.autoCare && was < 45 && state.algaeLevel >= 45) showToast(L(`🌿 관리를 하지 않아 이끼가 ${Math.round(state.algaeLevel)}%까지 늘었어요`, `🌿 With no care, algae has grown to ${Math.round(state.algaeLevel)}%`, `🌿 手入れなしでコケが${Math.round(state.algaeLevel)}%まで増えました`), 'warn', {
-          label: L('🤖 자동 관리 켜기', '🤖 Turn on auto care', '🤖 自動管理をオン'), epoch: false, fn: () => { if (!state.autoCare) document.getElementById('btnAutoCare').click(); }
-        });
+        const h = Number(btn.dataset.step);
+        if (h >= 24) stepWithReport(h); else advanceSimulationHours(h);
       });
     });
 
     document.getElementById('btnAutoSim').addEventListener('click', () => {
-      state.autoSim = !state.autoSim;
+      SJ.setFast(!state.autoSim);
       if (state.autoSim) trackOnce('sim_run', {});
+      showToast(state.autoSim ? L('⏩ 1초에 약 1시간씩 흘러요 · 다시 누르면 멈춰요', '⏩ About 1 hour passes every second · press again to stop', '⏩ 1秒に約1時間ずつ進みます · もう一度押すと止まります')
+        : (state.realTime ? L('🟢 멈췄어요 · 이제 실시간으로 흘러요', '🟢 Stopped · back to real time', '🟢 停止しました · リアルタイムに戻りました') : L('⏸ 멈췄어요 · 버튼을 누를 때만 시간이 흘러요', '⏸ Stopped · time moves only when you press a button', '⏸ 停止しました · ボタンを押したときだけ時間が進みます')), 'ok');
       updateAllDisplays();
     });
 
@@ -3039,6 +3065,7 @@
       else if (k === 'fast') document.getElementById('btnAutoSim').click();
       else if (k === 'pause') {
         if (state.autoSim || (state.realTime && !isTankEmpty())) {
+          state._rtBack = false;   // paused: the live clock stays off too
           if (state.autoSim) state.autoSim = false;
           if (state.realTime) document.getElementById('btnRealTime').click(); else updateAllDisplays();
         } else document.getElementById('btnRealTime').click();
@@ -3899,7 +3926,7 @@
             substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, substrateShape: state.substrateShape, substrateShapeCm: state.substrateShapeCm, selectedFilterIds: state.selectedFilterIds,
             filterPositions: state.filterPositions, heaterId: state.heaterId, coolerId: state.coolerId, lightId: state.lightId, lightBrightness: state.lightBrightness,
             co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, roomTemp: state.roomTemp, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
-            plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightChosen: state.lightChosen, lightForceOn: state.lightForceOn, realMode: state.realMode, autoCare: state.autoCare, treatUntil: state.treatUntil, realTime: state.realTime, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
+            plantCounts: state.plantCounts, plantItems: state.plantItems, stockCounts: state.stockCounts, fishAge: state.fishAge, fishSex: state.fishSex, fishBorn: state.fishBorn, breeding: state.breeding, fishSick: state.fishSick, fishPreg: state.fishPreg, events: state.events, nightMode: state.nightMode, lightChosen: state.lightChosen, lightForceOn: state.lightForceOn, realMode: state.realMode, autoCare: state.autoCare, treatUntil: state.treatUntil, realTime: state.realTime || !!state._rtBack, lastRealTs: state.lastRealTs, photoStart: state.photoStart, setupClockH: state._rtBack ? SJ.anchorHour() : state.setupClockH, filterClog: state.filterClog, wavePumpId: state.wavePumpId, wavePump: state.wavePump,
             ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, algaeLevel: state.algaeLevel, detritus: state.detritus,
             cycleMaturity: state.cycleMaturity, simDay: state.simDay, simHour: state.simHour,
             chemHistory: Array.isArray(state.chemHistory) ? state.chemHistory.slice(-30) : []

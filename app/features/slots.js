@@ -152,7 +152,7 @@
     delete clone.lang;
     // Reset transient UI & optional equipment fields so nothing leaks from previous tank
     state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; state.draggingUid = null;
-    state.previewDays = 0; state.autoSim = false; state.zoom = 1; state.panX = 0; state.panY = 0;
+    state.previewDays = 0; SJ.setFast(false); state.zoom = 1; state.panX = 0; state.panY = 0;
     state.coolerId = 'none'; state.wavePumpId = 'none'; state.baskLampId = 'none'; state.lightSpots = null; state.airStone = 'round';
     if (_slotCompareId === slotId) _slotCompareId = null;
     const rs = document.getElementById('reportSheet'); if (rs) rs.hidden = true;
