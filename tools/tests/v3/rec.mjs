@@ -1,0 +1,2 @@
+import { bootAppInVm } from '/home/user/aquaplanner/tests/helpers/runtime-harness.mjs';
+const {SJ}=bootAppInVm({lang:'ko'});for(const n of [1,0]){SJ.applySetupPreset('starter',true);SJ.state.stockCounts.sh_nerite=n;SJ.recalcAndRenderAll(true);for(const f of['all','shrimp_safe']){const r=SJ.recommendTankmates(6,f);console.log(n,f,r.remainPct,Object.entries(r.groups).map(([k,v])=>k+':'+v.map(x=>x.sp.id)).join(' | '))}}
