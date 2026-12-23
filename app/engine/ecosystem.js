@@ -665,8 +665,10 @@
       diagnostics.push({ level: 'info', text: L(`🐟 어린 개체가 자라면서 수용률이 ${stockingPct}% → ${stockingPctAdult}%로 올라가요.`, `🐟 As the young animals grow, stocking rises from ${stockingPct}% to ${stockingPctAdult}%.`, `🐟 幼魚が育つにつれ収容率が${stockingPct}%→${stockingPctAdult}%に上がります。`) });
     }
     {
-      const trimNow = plantsNeedingTrim();
-      if (trimNow.length) diagnostics.push({ level: 'warn', text: L(`✂️ 수초 ${trimNow.length}포기가 많이 자랐어요. 수면에 닿거나 빽빽해지면 아래쪽 잎이 녹을 수 있으니 트리밍해 주세요.`, `✂️ ${trimNow.length} plants have grown a lot. Trim them before they hit the surface or get too dense and the lower leaves melt.`, `✂️ 水草${trimNow.length}株が大きく育ちました。水面に届いたり密になりすぎると下葉が溶けるので、トリミングしましょう。`) });
+      // floating plants have their own note below; a few tall stems are only worth a mention, a third of the planting calls for the scissors
+      const rooted = (it) => plantDef(it.id)?.zone !== 'fl', trimNow = plantsNeedingTrim().filter(rooted);
+      if (trimNow.length && trimNow.length < Math.ceil(state.plantItems.filter(rooted).length / 3)) diagnostics.push({ level: 'info', text: L(`✂️ 수초 ${trimNow.length}포기가 수면 가까이 자랐어요. 지금 다듬어도 되고, 더 자랐을 때 한꺼번에 다듬어도 돼요.`, `✂️ ${trimNow.length} ${trimNow.length > 1 ? 'plants have' : 'plant has'} grown close to the surface. Trim now, or wait and trim several at once.`, `✂️ 水草${trimNow.length}株が水面近くまで育ちました。今整えても、もう少し育ってからまとめて整えても大丈夫です。`) });
+      else if (trimNow.length) diagnostics.push({ level: 'warn', text: L(`✂️ 수초 ${trimNow.length}포기가 많이 자랐어요. 수면에 닿거나 빽빽해지면 아래쪽 잎이 녹을 수 있으니 트리밍해 주세요.`, `✂️ ${trimNow.length} plants have grown a lot. Trim them before they hit the surface or get too dense and the lower leaves melt.`, `✂️ 水草${trimNow.length}株が大きく育ちました。水面に届いたり密になりすぎると下葉が溶けるので、トリミングしましょう。`) });
       if (state._coverNow > 0.6) diagnostics.push({ level: 'warn', text: L(`🪷 부상 수초가 수면의 ${Math.round(state._coverNow * 100)}%를 덮어 아래 수초가 빛을 덜 받아요. 일부를 건져 솎아 주세요.`, `🪷 Floating plants cover ${Math.round(state._coverNow * 100)}% of the surface and shade the plants below. Thin them out.`, `🪷 浮き草が水面の${Math.round(state._coverNow * 100)}%を覆い、下の水草に光が届きにくくなっています。間引きましょう。`) });
     }
 
@@ -785,15 +787,15 @@
           text: L(`🌊 ${spName}: 계류성 어종이라 수류가 부족합니다(체감 ${(circTurnover * flowPat.eff).toFixed(1)}회/h · 권장 6회 이상). 여과 유량이나 수류모터를 보강해 주세요.`, `🌊 ${spName}: Stream fish needs stronger flow (felt ${(circTurnover * flowPat.eff).toFixed(1)}x/h · 6x+ recommended). Upgrade filtration or add a wave pump.`, `🌊 ${spName}：渓流魚のため水流が不足しています（体感 ${(circTurnover * flowPat.eff).toFixed(1)}回/h・推奨6回以上）。ろ過流量や水流ポンプを強化してください。`)
         });
       }
-      const recW = FISH_MIN_W[sp.id], minW = Math.round(sp.sizeCm * (isTurtleSp(sp) ? 4 : 3.5));
-      if (recW && dims.w < recW * 0.65) {
+      const recW = FISH_MIN_W[sp.id], minW = minWidthOf(sp), wLevel = widthFit(sp, dims.w);
+      if (recW && wLevel) {
         diagnostics.push({
-          level: dims.w < recW * 0.45 ? 'bad' : 'warn',
+          level: wLevel,
           text: L(`📏 ${spName}: 수조가 너무 작습니다 (현재 가로 ${dims.w}cm · 권장 ${recW}cm 이상).`, `📏 ${spName}: Tank is too small (${dims.w}cm wide · ${recW}cm+ recommended).`, `📏 ${spName}：水槽が小さすぎます（現在幅${dims.w}cm・推奨${recW}cm以上）。`)
         });
-      } else if (!recW && dims.w < minW) {
+      } else if (wLevel) {
         diagnostics.push({
-          level: dims.w < minW * 0.7 ? 'bad' : 'warn',
+          level: wLevel,
           text: L(`📏 ${spName}: 수조가 작습니다 (현재 가로 ${dims.w}cm · 최소 ${minW}cm 이상 권장).`, `📏 ${spName}: Tank is too small (${dims.w}cm wide · ${minW}cm+ recommended).`, `📏 ${spName}：水槽が小さいです（現在幅${dims.w}cm・幅${minW}cm以上推奨）。`)
         });
       }
@@ -1249,6 +1251,8 @@
   const palaemonRisk = (a, b) => a.id === 'sh_kr_palaemon' && isFishSp(b) && b.sizeCm < 5;
   const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'kr_crucian', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
   const SOFT_SPECIES = new Set(['sh_crs', 'sh_blue_bolt', 'tr_apisto_cacatuoides', 'tr_apisto_agassizii', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_discus', 'tr_discus_blue', 'tr_altum_angel', 'tr_cardinal', 'tr_green_neon', 'tr_rummynose', 'tr_chili_rasbora', 'tr_kuhli', 'tr_chocolate_gourami', 'tr_betta_albimarginata', 'wn_us_okefenokee_pygmy']);
+  const minWidthOf = (sp) => Math.round(sp.sizeCm * (isTurtleSp(sp) ? 4 : 3.5));
+  const widthFit = (sp, w) => { const rec = FISH_MIN_W[sp.id], min = minWidthOf(sp); return rec ? (w < rec * 0.45 ? 'bad' : (w < rec * 0.65 ? 'warn' : '')) : (w < min * 0.7 ? 'bad' : (w < min ? 'warn' : '')); };
   const HARD_GH = 6.5, GENTLE_TURNOVER = 9.5;
   const eatsSoftPlants = (s) => !!s && (PLANT_EATERS.has(s.id) || s.shape === 'crayfish');
   const isSoftPlant = (id) => !ATTACHED_PLANTS.has(id) && PLANTS.find(p => p.id === id)?.zone !== 'fl';
@@ -1476,11 +1480,11 @@
 
     // tank length: where a recommended minimum is known for the species (FISH_MIN_W), a tank under about two thirds of it is a caution and under 45% of it too small (the figures are a comfortable ideal, so a little under is let through);
     // otherwise the old rule of thumb from body length
-    const recW = FISH_MIN_W[sp.id], minW = Math.round(sp.sizeCm * (isTurtleSp(sp) ? 4 : 3.5));
-    if (recW && dims.w < recW * 0.65) {
-      add(dims.w < recW * 0.45 ? 'bad' : 'warn', L(`수조가 작음 (이 종은 가로 ${recW}cm 이상 권장)`, `Tank too small (${recW}cm+ wide recommended for this species)`, `水槽が小さい（この種は幅${recW}cm以上推奨）`));
-    } else if (!recW && dims.w < minW) {
-      add(dims.w < minW * 0.7 ? 'bad' : 'warn', L(`수조가 작음 (가로 ${minW}cm 이상 권장)`, `Tank too small (${minW}cm+ wide)`, `水槽が小さい（幅${minW}cm以上推奨）`));
+    const recW = FISH_MIN_W[sp.id], minW = minWidthOf(sp), wLevel = widthFit(sp, dims.w);
+    if (recW && wLevel) {
+      add(wLevel, L(`수조가 작음 (이 종은 가로 ${recW}cm 이상 권장)`, `Tank too small (${recW}cm+ wide recommended for this species)`, `水槽が小さい（この種は幅${recW}cm以上推奨）`));
+    } else if (wLevel) {
+      add(wLevel, L(`수조가 작음 (가로 ${minW}cm 이상 권장)`, `Tank too small (${minW}cm+ wide)`, `水槽が小さい（幅${minW}cm以上推奨）`));
     }
 
     if (forAdd) {
@@ -1588,7 +1592,12 @@
         };
       }
     }
-    const h = suggestHeaterFor(ranges);
+    // a second-best cooling device is worth buying only if it brings the water closer to what everyone needs
+    const missBy = (T) => ranges.reduce((a, [lo, hi]) => a + Math.max(0, lo - T, T - hi), 0);
+    const missOf = (d) => missBy(heatCalc(d, d.cooling ? { id: 'none', dropC: 0, watts: 0, maxL: 0, evapMult: 1 } : getCooler(), null, ranges).temp);
+    let h = suggestHeaterFor(ranges);
+    if (!heating && (!h || missOf(h) > 0)) h = [...HEATERS].sort((a, z) => missOf(a) - missOf(z))[0];
+    if (!heating && h && h.id !== state.heaterId && missOf(h) >= missBy(state.computed.temp) - 0.05) h = null;
     if (!h || h.id === state.heaterId) {
       const maxLo = Math.max(...ranges.map(r => r[0]));
       const minHi = Math.min(...ranges.map(r => r[1]));
@@ -2144,6 +2153,17 @@
     showToast(msg + L(' · ↶ 로 되돌리기', ' · ↶ to undo', ' · ↶ で戻す') + (harm ? '\n' + harm : ''), harm ? 'warn' : 'ok');
   }
 
+  // after fitting temperature gear: what it still cannot reach, and what would
+  function tempLeftText() {
+    const T = state.computed.temp, off = getOtherStock('').filter(o => T < o.sp.temp[0] || T > o.sp.temp[1]);
+    if (!off.length) return '';
+    const hot = off.filter(o => T > o.sp.temp[1]), list = hot.length ? hot : off, who = joinNames(list);
+    if (hot.length && roomTempC() > T) return L(`⚠️ 수온 ${T}°C는 ${who}에게 아직 높아요 → 방 온도를 낮춰 주세요`, `⚠️ ${fmtTemp(T)} is still too warm for ${who} → cool the room`, `⚠️ 水温${T}°Cは${who}にはまだ高めです → 部屋を涼しくしてください`);
+    const all = getOtherStock('').map(o => o.sp.temp), lo = Math.max(...all.map(r => r[0])), hi = Math.min(...all.map(r => r[1])), mid = lo <= hi ? Math.round((lo + hi) / 2) : 0;
+    return hot.length ? L(`⚠️ 수온 ${T}°C는 ${who}에게 아직 높아요`, `⚠️ ${fmtTemp(T)} is still too warm for ${who}`, `⚠️ 水温${T}°Cは${who}にはまだ高めです`)
+      : L(`⚠️ 수온 ${T}°C는 ${who}에게 낮아요${mid ? ` → 온도 조절형 히터로 ${mid}°C쯤 맞춰 주세요` : ''}`, `⚠️ ${fmtTemp(T)} is too cool for ${who}${mid ? ` → set an adjustable heater to about ${fmtTemp(mid)}` : ''}`, `⚠️ 水温${T}°Cは${who}には低めです${mid ? ` → 温度調節ヒーターで${mid}°Cほどに` : ''}`);
+  }
+
   // changes the tank only; returns the name of what was set
   function setGear(kind, id) {
     let name = '';
@@ -2231,7 +2251,8 @@
     }
     const msg = L(`🧰 ${name} 적용됨`, `🧰 ${name} applied`, `🧰 ${name} を適用`);
     addLog(msg);
-    if (harm) showToast(`${msg}\n${harm}`, 'warn'); else showToast(msg);
+    const note = harm || (kind === 'heater' || kind === 'cooler' ? tempLeftText() : '');
+    if (note) showToast(`${msg}\n${note}`, 'warn'); else showToast(msg);
   }
 
   function airPumpFit(p) {
@@ -2490,13 +2511,27 @@
     }
     const applied = appliedList.map(x => x.label);
     if (!applied.length) {
+      const left = tempLeftText();
+      if (left) { showToast(left, 'warn'); return 0; }
       showToast(L('✅ 현재 수조에 부족한 장비가 없어요', '✅ No missing equipment detected', '✅ 不足している機材はありません'), 'ok');
       return 0;
     }
     SJ.recalcAndRenderAll(true);
     try { SJ.historyCheckpoint?.(); } catch (_) {}
-    showToast(L(`✨ 장비 자동 맞춤 완료 (${applied.join(' · ')}) · ↶로 되돌리기`, `✨ Auto-matched gear (${applied.join(' · ')}) · ↶ to undo`, `✨ 機材を自動調整しました（${applied.join('・')}）· ↶で戻す`), 'ok');
+    const left = tempLeftText();
+    showToast(L(`✨ 장비 자동 맞춤 ${left ? '적용' : '완료'} (${applied.join(' · ')}) · ↶로 되돌리기`, `✨ Auto-matched gear (${applied.join(' · ')}) · ↶ to undo`, `✨ 機材を自動調整しました（${applied.join('・')}）· ↶で戻す`) + (left ? '\n' + left : ''), left ? 'warn' : 'ok');
     return applied.length;
+  }
+
+  // what the animals here would say about another tank size: too short for someone, or full once everyone has grown
+  function tankSizeFit(tp) {
+    const stock = getOtherStock('');
+    if (!stock.length) return [];
+    const out = [], small = stock.map(o => ({ ...o, lv: widthFit(o.sp, tp.w) })).filter(o => o.lv);
+    if (small.length) out.push([small.some(o => o.lv === 'bad') ? 'bad' : 'warn', L(`${joinNames(small.slice(0, 1))}${small.length > 1 ? ' 등' : ''}에게 작음`, `Small for ${joinNames(small.slice(0, 1))}${small.length > 1 ? ' etc.' : ''}`, `${joinNames(small.slice(0, 1))}${small.length > 1 ? 'など' : ''}には小さい`)]);
+    const pct = tp.id === state.tankPresetId ? state.computed.stockingPctAdult : dryRun(() => { state.tankPresetId = tp.id; }, () => state.computed.stockingPctAdult);
+    if (pct > 100) out.push(['warn', L(`다 자라면 과밀 ${pct}%`, `${pct}% stocked when grown`, `成長後 過密${pct}%`)]);
+    return out;
   }
 
   // small drawing of a tank: front face to scale (w × h) with the depth shown as a receding top
@@ -2543,6 +2578,7 @@
                 ${tankThumbSVG(tp)}
                 <span class="choice-title">${state.tankPresetId === tp.id ? '✅ ' : ''}${loc(tp.name)}</span>
                 <span class="choice-meta">${state.lang === 'en' ? `${Math.round(tp.w / 2.54)}×${Math.round(tp.d / 2.54)}×${Math.round(tp.h / 2.54)} in · ${fmtVol((tp.w * tp.d * tp.h) / 1000)}` : `${tp.w}×${tp.d}×${tp.h}cm · ${((tp.w * tp.d * tp.h) / 1000).toFixed(1)}L`}</span>
+                ${tankSizeFit(tp).map(([lv, tx]) => `<span class="compat-badge ${lv}">${tx}</span>`).join('')}
               </button>`).join('')}</div>`}`;
         })()}
         ${state.tankPresetId === 'custom' ? `
@@ -4342,7 +4378,7 @@
   }
 
   Object.assign(SJ, {
-    isCycling, waveFit, refreshWaveFit, co2NotesHTML, eatsSoftPlants, isSoftPlant,
+    isCycling, tankSizeFit, tempLeftText, waveFit, refreshWaveFit, co2NotesHTML, eatsSoftPlants, isSoftPlant,
     FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

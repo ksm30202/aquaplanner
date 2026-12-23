@@ -432,3 +432,22 @@ test('pump cards and CO2 notes agree with the diagnosis', async () => {
   assert.match(SJ.co2NotesHTML(), /고압 이탄[^<]*네라이트[^<]*맞지 않아요/);
   assert.equal(s.co2Mode, 'none');
 });
+
+test('trim notes, tank size cards and the heatwave message', async () => {
+  const { SJ } = await bootAppInVm({ lang: 'ko' });
+  const s = SJ.state, trim = () => Array.from(s.computed.diagnostics).filter(d => /✂️/.test(d.text)).map(d => d.level);
+  SJ.applySetupPreset('beginner', true); s.realTime = false;
+  const tall = s.plantItems.filter(it => it.id === 'pl_hygrophila');
+  assert.ok(tall.length > 0);
+  tall[0].gr = 2.4; SJ.calculateEcosystem(); assert.deepEqual(trim(), ['info'], 'one tall plant is a mention');
+  s.plantItems.forEach(it => { it.gr = 2.4; }); SJ.calculateEcosystem(); assert.deepEqual(trim(), ['warn'], 'all grown: trim');
+  SJ.applySetupPreset('advanced', true); s.realTime = false; SJ.calculateEcosystem();   // discus in 120 cm
+  const fit = (id) => SJ.tankSizeFit(SJ.TANK_PRESETS.find(t => t.id === id)).map(x => x[1]).join(' ');
+  assert.match(fit('tank60'), /디스커스.*작음.*과밀/); assert.equal(fit('tank120'), ''); assert.equal(s.tankPresetId, 'tank120');
+  // 35 °C room: 18 °C water would suit fewer of them than what the compressor chiller reaches
+  SJ.applySetupPreset('w_australia', true); s.realTime = false; s.roomTemp = 35; SJ.recalcAndRenderAll(true); SJ.autoFixAllGearGaps(); SJ.calculateEcosystem();
+  assert.notEqual(s.heaterId, 'chiller_18');
+  // a cold room no listed heater suits: not 'nothing is missing'
+  SJ.applySetupPreset('starter', true); s.realTime = false; s.roomTemp = 15; SJ.recalcAndRenderAll(true); SJ.autoFixAllGearGaps();
+  assert.match(SJ.tempLeftText(), /낮아요 → 온도 조절형 히터로 22°C/);
+});
