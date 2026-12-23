@@ -163,8 +163,7 @@
         <input id="psSearch" type="search" value="${escQ}" placeholder="${L('🔍 어종·컨셉·초성 검색 (예: 베타, 새우, 쉬리, ㄱㅍ, 거북이...)', '🔍 Search setups (e.g. betta, shrimp, amazon, turtle, low-tech...)', '🔍 セット検索（ベタ・エビ・グッピー・カメ・陰性など）')}" aria-label="${L('추천 세팅 검색', 'Search setups', 'おすすめセット検索')}">
         <button type="button" class="btn btn-sm" data-preset-clear-q="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}" ${q ? '' : 'hidden'}>✕</button>
       </div>
-      <div id="psResults">${renderPresetResultsHTML()}</div>
-      <div class="photo-actions"><button type="button" class="btn btn-sm" data-preset-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
+      <div id="psResults">${renderPresetResultsHTML()}</div>`;
   }
 
   function openPresetModal() {

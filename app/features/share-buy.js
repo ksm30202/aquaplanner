@@ -289,8 +289,7 @@
       <div class="share-sum">${shareSummary(payload)}</div>
       <input class="share-url" id="shareUrl" readonly value="${escA(url)}" aria-label="${L('공유 링크 주소', 'Share link URL', '共有リンクURL')}">
       <p class="share-note">${L('이 링크를 열면 같은 수조·장비·레이아웃·생물 구성이 그대로 열려요. 세팅 정보는 링크 주소 안에만 담기고 서버에 올라가지 않아요. 수질·날짜 같은 진행 상태는 담기지 않아요.', 'Opening this link loads the same tank, equipment, layout and livestock. The setup lives only inside the link and is not uploaded anywhere. Water values and the simulation day are not included.', 'このリンクを開くと、同じ水槽・機材・レイアウト・生体の構成がそのまま開きます。設定はリンクの中だけに入っていて、サーバーには送られません。水質や日付などの進行状況は含まれません。')}</p>`;
-    acts.innerHTML = `<button type="button" class="btn btn-sm" data-share-act="close">${L('닫기', 'Close', '閉じる')}</button>
-      ${navigator.share ? `<button type="button" class="btn btn-sm" data-share-act="native">📤 ${L('앱으로 보내기', 'Send…', '送る')}</button>` : ''}
+    acts.innerHTML = `${navigator.share ? `<button type="button" class="btn btn-sm" data-share-act="native">📤 ${L('앱으로 보내기', 'Send…', '送る')}</button>` : ''}
       <button type="button" class="btn btn-sm" data-share-act="text">📝 ${L('텍스트 스펙 복사', 'Copy spec text', 'スペックコピー')}</button>
       ${pic ? `<button type="button" class="btn btn-sm" data-share-act="image">🖼️ ${L('이미지 저장', 'Save picture', '画像を保存')}</button>` : ''}
       <button type="button" class="btn btn-teal btn-sm" data-share-act="copy">📋 ${L('링크 복사', 'Copy link', 'リンクをコピー')}</button>`;
@@ -664,8 +663,7 @@
     }).join('')}`;
     }).join('') : `<div class="slot-empty">🎉 ${L('모든 준비물을 보유 체크했어요!', 'All items are checked off as owned!', 'すべての準備品が所持済みです！')}</div>`}</div>
       <p class="share-note">${L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>${hasAff && buyDisclosure() ? `<p class="share-note buy-aff">${esc(buyDisclosure())}</p>` : ''}`;
-    document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-list-act="close">${L('닫기', 'Close', '閉じる')}</button>
-      <button type="button" class="btn btn-sm" data-slots-open="1">🐠 ${L('슬롯 저장', 'Save slot', 'スロット保存')}</button>
+    document.getElementById('listActions').innerHTML = `<button type="button" class="btn btn-sm" data-slots-open="1">🐠 ${L('슬롯 저장', 'Save slot', 'スロット保存')}</button>
       <button type="button" class="btn btn-sm" data-share-open="1">🔗 ${L('공유', 'Share', '共有')}</button>
       ${checked ? `<button type="button" class="btn ${left === 0 ? 'btn-teal ' : ''}btn-sm" data-list-act="copy-all">📋 ${L('전체 복사', 'Copy all', 'すべてコピー')}</button>` : ''}
       <button type="button" class="btn ${left > 0 ? 'btn-teal ' : ''}btn-sm" data-list-act="copy" ${checked && left === 0 ? 'disabled' : ''}>📋 ${checked ? L(`남은 목록 복사 (${left})`, `Copy remaining (${left})`, `残りだけコピー (${left})`) : L('목록 복사', 'Copy list', 'リストをコピー')}</button>`;
@@ -704,15 +702,14 @@
       const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : key.replace(/["\\]/g, '\\$&');
       const next = m.querySelector(`[data-buy-chk="${esc}"]`)
         || Array.from(m.querySelectorAll('[data-buy-chk]'))[Math.min(Math.max(0, prevIdx), Math.max(0, m.querySelectorAll('[data-buy-chk]').length - 1))]
-        || m.querySelector('[data-list-act="toggle-hide-owned"], [data-list-act="close"]');
+        || m.querySelector('[data-list-act="toggle-hide-owned"], .modal-x');
       next?.focus?.();
     });
     m.addEventListener('click', async (e) => {
       if (e.target === m) { m.classList.remove('open'); return; }
       const a = e.target.closest('a[data-buy-kind]'); if (a) { window.sjTrack?.('list_search', { kind: a.dataset.buyKind }); return; }
       const act = e.target.closest('[data-list-act]')?.dataset.listAct;
-      if (act === 'close') m.classList.remove('open');
-      else if (act === 'toggle-hide-owned') {
+      if (act === 'toggle-hide-owned') {
         _hideOwned = !_hideOwned;
         renderListModalBody();
         m.querySelector('[data-list-act="toggle-hide-owned"]')?.focus?.();
@@ -723,7 +720,7 @@
         _hideOwned = false;
         buyOwnedSave(new Set(), slotId);
         renderListModalBody();
-        m.querySelector('[data-buy-chk], [data-list-act="close"]')?.focus?.();
+        m.querySelector('[data-buy-chk], .modal-x')?.focus?.();
         showToast(L('보유 체크를 모두 해제했어요', 'Cleared all checkmarks', 'チェックをすべて解除しました'), '', prevOwned.size ? {
           label: L('되돌리기', 'Undo', '元に戻す'),
           epoch: false,

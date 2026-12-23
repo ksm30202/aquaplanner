@@ -191,11 +191,15 @@
     document.getElementById('btnAutoCare').classList.toggle('off', !state.autoCare);
     {
       const b = document.getElementById('btnDoseNH3');
-      b.hidden = !(state.cycleMaturity < 100 && !Object.values(state.stockCounts).some(n => n > 0));
+      b.hidden = !(SJ.isCycling() && !Object.values(state.stockCounts).some(n => n > 0));
       b.textContent = L('🧪 암모니아 2ppm 넣기 · 물고기 없는 물잡이 (박테리아 먹이)', '🧪 Dose ammonia to 2 ppm · fishless cycle (feeds the bacteria)', '🧪 アンモニアを2ppm入れる · 魚なし立ち上げ（バクテリアの餌）');
     }
-    document.getElementById('btnNewCycle').textContent = state.cycleMaturity < 100
+    document.getElementById('btnNewCycle').textContent = !(state.selectedFilterIds || []).length
+      ? L('🧫 새 어항 물잡이 체험 · 여과기를 먼저 골라 주세요', '🧫 Try a new-tank cycle · choose a filter first', '🧫 新規水槽の立ち上げ体験 · 先にろ過器を選んでください')
+      : SJ.isCycling()
       ? L(`🧫 물잡이 중 · 박테리아 ${Math.round(state.cycleMaturity)}% (보통 3~5주) · 누르면 다 잡힌 어항으로`, `🧫 Cycling · bacteria ${Math.round(state.cycleMaturity)}% (usually 3–5 weeks) · tap for a cycled tank`, `🧫 立ち上げ中 · バクテリア ${Math.round(state.cycleMaturity)}%（通常3〜5週）· タップで立ち上げ済みに`)
+      : state.cycleMaturity < 99.5   // a little lost to rinsing the filter: still a cycled tank
+      ? L(`🧫 새 어항 물잡이 체험 · 지금 박테리아 ${Math.round(state.cycleMaturity)}% · 누르면 0%부터 시작해요`, `🧫 Try a new-tank cycle · bacteria now ${Math.round(state.cycleMaturity)}% · tap to start from 0%`, `🧫 新規水槽の立ち上げ体験 · 現在バクテリア${Math.round(state.cycleMaturity)}% · 押すと0%から`)
       : L('🧫 새 어항 물잡이 체험 · 박테리아 0%에서 시작해요', '🧫 Try a new-tank cycle · start from 0% bacteria', '🧫 新規水槽の立ち上げ体験 · バクテリア0%から');
     document.getElementById('btnResetDay').textContent = L('Day 1로', 'Day 1', 'Day 1へ');
     document.getElementById('txtTimeTitle').textContent = L('⏱️ 시간', '⏱️ Time', '⏱️ 時間');
@@ -1423,8 +1427,7 @@
       el.dataset.lang = state.lang;
       el.innerHTML = `<span class="ex-label">✨ ${L('예시 어항이에요', 'This is an example tank', 'これは見本の水槽です')} <small>${L('· 마음껏 만져 보고, 내 어항으로 바꿔 보세요', '· play with it, then make it yours', '· 自由に触って、自分の水槽にしてみましょう')}</small></span>
         <button type="button" class="primary" data-ex="presets">🎯 ${L('다른 추천', 'Setups', 'おすすめ')}</button>
-        <button type="button" data-ex="diy">🌿 ${L('직접 꾸미기', 'Build my own', '自分で作る')}</button>
-        <button type="button" data-ex="photo">📷 ${L('사진으로', 'Photo', '写真から')}</button>`;
+        <button type="button" data-ex="diy">🌿 ${L('직접 꾸미기', 'Build my own', '自分で作る')}</button>`;
     }
     el.hidden = false;
   }
@@ -1451,7 +1454,6 @@
     const act = b.dataset.ex;
     window.sjTrack?.('start_choice', { how: act, from: 'example' });   // what people do with the example tank
     if (act === 'presets') { SJ.presetGroup = 'fish'; SJ.presetQuery = ''; SJ.presetLevel = 0; SJ.presetSize = 'all'; openPresetModal(); return; }
-    if (act === 'photo') { document.getElementById('btnPhoto').click(); return; }
     historyCheckpoint();
     setEmptyTank(); state.cycleMaturity = 100;
     exampleSig = null; startDismissed = true;
@@ -2627,9 +2629,15 @@
         label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { Object.assign(state, prev); calculateEcosystem(); updateAllDisplays(); }
       });
     });
+    const askFilterFirst = () => {   // nothing for the bacteria to live in yet
+      showToast(L('🧽 여과 박테리아는 여과기에 자리 잡아요. 여과기를 먼저 골라 주세요', '🧽 Beneficial bacteria live in the filter. Choose a filter first', '🧽 バクテリアはろ過器に住み着きます。先にろ過器を選んでください'), 'warn', {
+        label: L('여과기 고르기', 'Choose a filter', 'ろ過器を選ぶ'), fn: () => { openShop('layout', 'gear'); state.gearStep = 'filter'; renderControlTab(); }
+      });
+    };
     document.getElementById('btnNewCycle').addEventListener('click', () => {
+      if (!(state.selectedFilterIds || []).length) { askFilterFirst(); return; }
       const prev = { cycleMaturity: state.cycleMaturity, ammonia: state.ammonia, nitrite: state.nitrite, nitrate: state.nitrate, detritus: state.detritus, filterClog: state.filterClog };
-      const fresh = state.cycleMaturity >= 100;
+      const fresh = !SJ.isCycling();
       if (fresh) Object.assign(state, { cycleMaturity: 0, ammonia: 0, nitrite: 0, nitrate: 0, detritus: 0, filterClog: 0 });
       else state.cycleMaturity = 100;
       calculateEcosystem(); updateAllDisplays();
@@ -2810,10 +2818,8 @@
     });
     document.getElementById('btnBacteria').addEventListener('click', () => {
       const before = Math.round(state.cycleMaturity || 0);
-      if (before >= 100 && !(state.selectedFilterIds || []).length) {   // nothing for the bacteria to live in yet
-        showToast(L('🧽 여과 박테리아는 여과기에 자리 잡아요. 여과기를 먼저 골라 주세요', '🧽 Beneficial bacteria live in the filter. Choose a filter first', '🧽 バクテリアはろ過器に住み着きます。先にろ過器を選んでください'), 'warn', {
-          label: L('여과기 고르기', 'Choose a filter', 'ろ過器を選ぶ'), fn: () => { openShop('layout', 'gear'); state.gearStep = 'filter'; renderControlTab(); }
-        });
+      if (before >= 100 && !(state.selectedFilterIds || []).length) {
+        askFilterFirst();
         return;
       }
       if (before >= 100 && !Object.values(state.stockCounts || {}).some(n => n > 0)) {   // set up but not stocked: say what 100% stands for here
@@ -3607,7 +3613,7 @@
     const syncCompact = () => {
       const h = document.body.classList.contains('hdr-open'), o = document.body.classList.contains('tools-open');
       const bh = document.getElementById('btnHdrMenu'), bt = document.getElementById('btnMoreTools');
-      bh.innerHTML = h ? '✕' : ic('menu'); bh.setAttribute('aria-expanded', h); bh.title = FIRST_LOOK ? L('내 어항 · 공유 · 백업 · 초기화', 'My Tanks · Share · Backup · Reset', 'マイ水槽・共有・バックアップ・リセット') : L('내 어항 · 저장 · 백업 · 초기화', 'My Tanks · Save · Backup · Reset', 'マイ水槽・保存・バックアップ・リセット'); bh.setAttribute('aria-label', bh.title);
+      bh.innerHTML = h ? '✕' : ic('menu'); bh.setAttribute('aria-expanded', h); bh.title = FIRST_LOOK ? L('메뉴 · 백업 · 초기화 · 도감', 'Menu · Backup · Reset · Guides', 'メニュー・バックアップ・リセット・図鑑') : L('내 어항 · 저장 · 백업 · 초기화', 'My Tanks · Save · Backup · Reset', 'マイ水槽・保存・バックアップ・リセット'); bh.setAttribute('aria-label', bh.title);
       bt.innerHTML = `🧪 <span class="mt-txt">${L('시뮬레이션', 'Simulate', 'シミュ')} </span>${o ? '▴' : '▾'}`; bt.setAttribute('aria-label', L('시뮬레이션', 'Simulate', 'シミュレーション')); bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
     };
     window.__syncCompact = syncCompact;

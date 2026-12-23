@@ -687,7 +687,7 @@
       });
     }
 
-    if (state.cycleMaturity < 100) {
+    if (isCycling()) {
       const m = state.cycleMaturity, noFish = !Object.values(state.stockCounts).some(n => n > 0);
       const stage = m < 30 ? L('1단계 · 암모니아가 쌓이는 시기', 'stage 1 · ammonia builds up', '第1段階 · アンモニアがたまる時期')
         : m < 70 ? L('2단계 · 아질산이 치솟는 시기', 'stage 2 · nitrite spikes', '第2段階 · 亜硝酸が急上昇する時期')
@@ -700,7 +700,7 @@
         : '';
       diagnostics.push({ level: 'info', text: `🧫 ${L('물잡이 중', 'Cycling', '立ち上げ中')} ${Math.min(99, Math.round(m))}% · ${stage}. ${todo}`, more: fishlessMore });
     }
-    const isFishlessCycling = !hasStock && state.cycleMaturity < 100;
+    const isFishlessCycling = !hasStock && isCycling();
     if (isFishlessCycling && state.ammonia > 4.5) {
       diagnostics.push({
         level: 'warn',
@@ -4218,7 +4218,14 @@
   }
 
 
+  // a new tank still growing its filter bacteria. A few percent lost to rinsing the filter is not that, and without a filter there is nothing to cycle
+  function isCycling() {
+    if (!(state.selectedFilterIds || []).length) return false;
+    return state.cycleMaturity < 90 || (state.cycleMaturity < 100 && !Object.values(state.stockCounts || {}).some(n => n > 0));
+  }
+
   Object.assign(SJ, {
+    isCycling,
     FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

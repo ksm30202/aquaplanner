@@ -3166,3 +3166,12 @@ body.tank-full .look-switch { display: none; }
   .tl-form-row label:has(#tlSaltPct) { flex: 1 1 100%; grid-column: 1 / -1; }
 }
 body:not(.tank-full):not(.v3-turned) .toast.at-top { top: calc(8px + env(safe-area-inset-top, 0px)); bottom: auto; }
+
+/* one button for one thing on a screen: each of these steps aside while its twin is in view */
+.view-tools > #btnView3D { display: none; }   /* 그림·실사·3D on the tank */
+@media (max-width: 640px) and (orientation: portrait) { body.compact.in-shop .view-tools > #btnView3D { display: inline-flex; } }   /* that switch is hidden here */
+@media (min-width: 1100px) { body:not(.in-shop) #btnTankInfo, body:not(.in-shop) #btnPhoto { display: none; } }   /* 📋 상세 · 사진으로 레이아웃 on the home view */
+@media (max-width: 1099px) { body:not(.in-shop):not(.care-panel) #btnTankInfo, body:not(.in-shop):not(.care-panel) #btnPhoto { display: none; } }
+@media (min-width: 641px) { #btnHomeSlots, #btnHomeShare, #lnkGuide, #lnkArticles, #lnkAbout { display: none; } }   /* in the header */
+@media (max-width: 640px) { body.hdr-open:not(.in-shop):not(.care-panel) #btnTankSlots, body.hdr-open:not(.in-shop):not(.care-panel) #btnHdrShare { display: none; } }   /* ☰: on the home view */
+.modal-card.has-scroll-fab #listActions { padding-right: 88px; }   /* the ↑↓ buttons float here: the last button stays free of them */

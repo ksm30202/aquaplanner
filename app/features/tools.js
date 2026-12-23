@@ -1126,7 +1126,6 @@
     }
     else if (activeTab === 'acclimate') { delete body.dataset.calcSig; body.innerHTML = renderAcclimTab(); }
     else { delete body.dataset.calcSig; body.innerHTML = renderSymptomTab(); }
-    document.getElementById('toolsActions').innerHTML = `<button type="button" class="btn btn-sm" data-tools-close="1">${L('닫기', 'Close', '閉じる')}</button>`;
   }
 
   function openToolsModal(tab) {

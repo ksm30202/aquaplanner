@@ -3498,7 +3498,7 @@
       SJ.evSnap?.();
       state.pellets = []; state._poops = []; state._fed = null;
       state._tankEpoch = (state._tankEpoch || 0) + 1;
-    }
+    } else if (dir < 0) SJ.undoStockEvents?.();
     state._wasEmpty = !!SJ.isTankEmpty?.();   // a tank that comes back is not a new set-up: it keeps its day
     const tpNow = (SJ.TANK_PRESETS || []).find(x => x.id === state.tankPresetId);
     if (tpNow && state.tankGroup !== tpNow.group) state.tankGroup = tpNow.group;

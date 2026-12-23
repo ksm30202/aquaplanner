@@ -1301,8 +1301,7 @@
             </div>
             <div id="tmLogResults">${renderTripList()}</div>`;
           })() : `<div class="slot-empty">${L('아직 저장된 탐어 출조 기록이 없어요. 첫 출조를 기록하고 나만의 64종 도감을 채워 보세요!', 'No field trips logged yet. Save your first trip to build your 64-species dex!', 'まだ採集記録がありません。最初の記録を保存して64種図鑑を集めましょう！')}</div>`}
-        </div>
-        <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
+        </div>`;
       return;
     }
 
@@ -1339,8 +1338,7 @@
         <div class="tm-info-list">${CLOSED_SEASONS.map(c => `<div class="tm-info-row"><b>${c.sp()}</b><span>${c.rule()}</span></div>`).join('')}</div>
         <div class="find-note" style="margin-top:4px;">※ ${L('지자체·수계·국립공원·상수원보호구역마다 채집 금지 구역과 금어기가 다를 수 있으니 출조 전 관할 고시를 꼭 확인하세요.', 'Protected zones & local fishing bans vary by municipality and national park. Always verify local regulations.', '自治体・国立公園・水源保護区域ごとに規制が異なります。出かける前に必ず確認してください。')}</div>
         <b class="tm-sec-title" style="margin-top:12px;">⛔ ${L('생태계교란 생물 (살아있는 이동 · 재방류 금지)', 'Invasive Species (No Live Transport / No Release)', '生態系かく乱生物（生体移動・再放流禁止）')}</b>
-        <div class="tm-info-list">${INVASIVE_LIST.map(v => `<div class="tm-info-row inv"><div class="tm-info-head"><b>${v.name()}</b><a href="${naturingPhotoUrl(v.photoQ)}" target="_blank" rel="noopener noreferrer">📷 ${L('실물 사진 ↗', 'Photos ↗', '実物写真 ↗')}</a></div><span>${v.key()}</span></div>`).join('')}</div>
-        <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
+        <div class="tm-info-list">${INVASIVE_LIST.map(v => `<div class="tm-info-row inv"><div class="tm-info-head"><b>${v.name()}</b><a href="${naturingPhotoUrl(v.photoQ)}" target="_blank" rel="noopener noreferrer">📷 ${L('실물 사진 ↗', 'Photos ↗', '実物写真 ↗')}</a></div><span>${v.key()}</span></div>`).join('')}</div>`;
       drawProtectedThumbnails(body);
       return;
     }
@@ -1369,8 +1367,7 @@
             <li><b>${L('귀가 후 반드시 점적 물맞댐', 'Slow drip acclimation at home', '帰宅後は必ず点滴水合わせ')}:</b> ${L('계곡물과 집 수돗물(어항물)은 수온·pH 차이가 큽니다. 바로 입수하지 말고 40~60분 천천히 물맞댐하세요.', 'Stream water differs sharply in temp & pH from home tanks. Drip acclimate for 40–60 min.', '川の水と水槽水は水温・pH差が大きいため、40〜60分かけてゆっくり水合わせしましょう。')}</li>
           </ul>
           <p style="margin:8px 0 0;"><button type="button" class="btn btn-sm btn-teal" data-tameo-open-acclim="1">⏱️ ${L('실시간 물맞댐 타이머 열기 ›', 'Open Acclimation Timer ›', '水合わせタイマーを開く ›')}</button></p>
-        </div>
-        <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
+        </div>`;
       return;
     }
 
@@ -1459,8 +1456,7 @@
       ${riverBar}
       ${onlyRH0 ? list : ''}
       ${pairBar}
-      ${idQ || onlyRH0 ? `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` : (photo ? list + `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${byPhoto ? L('찾는 물고기가 없나요? 모양과 특징을 골라 비슷한 종을 찾아보세요', 'Not there? Pick a shape and traits to look for similar fishes', '見つかりませんか？形と特徴を選んで似た種をさがしましょう') : L('모양과 특징을 골라 비슷한 종을 직접 찾아보세요', 'Pick a shape and traits to look for similar fishes yourself', '形と特徴を選んで、似た種を自分でさがしましょう')}</summary>${pick}</details>` : `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` + list)}
-      <div class="photo-actions"><button type="button" class="btn btn-sm" data-find-close="1">${L('닫기', 'Close', '閉じる')}</button></div>`;
+      ${idQ || onlyRH0 ? `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` : (photo ? list + `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${byPhoto ? L('찾는 물고기가 없나요? 모양과 특징을 골라 비슷한 종을 찾아보세요', 'Not there? Pick a shape and traits to look for similar fishes', '見つかりませんか？形と特徴を選んで似た種をさがしましょう') : L('모양과 특징을 골라 비슷한 종을 직접 찾아보세요', 'Pick a shape and traits to look for similar fishes yourself', '形と特徴を選んで、似た種を自分でさがしましょう')}</summary>${pick}</details>` : `<details class="find-more" id="findMore" ${moreOpen ? 'open' : ''}><summary>🔍 ${L('모양·입수염·무늬·크기로 더 좁혀 보기', 'Narrow further by shape, barbels, pattern & size', '形・ひげ・模様・大きさでさらに絞る')}</summary>${pick}</details>` + list)}`;
     SJ.drawAllThumbnails(body);
     drawProtectedThumbnails(body);
     if (bxs) {
@@ -1865,7 +1861,7 @@
       if (e.target.closest('[data-find-clear-photo]')) { findState.an = { ok: false, cleared: true, url: findState.url }; delete findState.q.ratio; delete findState.q.fin; delete findState.q.sig; if (findState.autoPat) { delete findState.q.pat; findState.autoPat = false; } if (findState.autoCol) { delete findState.q.col; findState.autoCol = false; } renderFind(); return; }
       const qb = e.target.closest('[data-find-q]');
       if (qb) { const k = qb.dataset.findQ, v = qb.dataset.findV; if (k === 'pat') findState.autoPat = false; if (k === 'col') findState.autoCol = false; if (findState.q[k] === v) delete findState.q[k]; else findState.q[k] = v; window.sjTrack?.('find_q', { q: k }); renderFind(); return; }
-      if (e.target.closest('[data-find-close]') || e.target === m) m.classList.remove('open');
+      if (e.target === m) m.classList.remove('open');
     });
     m.addEventListener('input', (e) => {
       if (e.target.id === 'tmIdSearch') {

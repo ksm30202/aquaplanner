@@ -161,7 +161,6 @@
       <label class="pg-hide"><input type="checkbox" id="pgHide" ${(() => { try { return localStorage.getItem('aq_photo_guide_hide') === '1' ? 'checked' : ''; } catch (_) { return ''; } })()}> ${L('다음부터 이 안내 보지 않기', "Don't show this again", '次回から表示しない')}</label>
       <div class="photo-actions">
         <button type="button" class="btn btn-teal" data-pg-act="pick">📷 ${L('사진 선택', 'Choose photo', '写真を選ぶ')}</button>
-        <button type="button" class="btn" data-pg-act="close">${L('닫기', 'Close', '閉じる')}</button>
       </div>`;
     document.getElementById('photoGuideTitle').textContent = L('📷 사진으로 레이아웃 만들기', '📷 Build a layout from a photo', '📷 写真からレイアウトを作る');
     document.getElementById('photoGuideModal').classList.add('open');
