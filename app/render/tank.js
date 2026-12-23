@@ -1075,6 +1075,19 @@
         tops = { x0, bw, col, lv };
       }
       hardDraws[hardDraws.length - 1].item = item;
+      // where it stands on the ground, column by column: a plant growing behind it must not show its foot below it
+      if (edgesRel && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id) && !SIDE_IDS.has(def.id)) {
+        const low = Math.max(...edgesRel.map(q => q[1])), x0 = Math.min(...edgesRel.map(q => q[0])), x1 = Math.max(...edgesRel.map(q => q[0]));
+        const nc = Math.max(8, Math.min(48, Math.round((x1 - x0) / 5))), cw = (x1 - x0) / nc || 1, cols = new Array(nc).fill(-Infinity);
+        edgesRel.forEach(([X, Y]) => { const i = Math.min(nc - 1, Math.floor((X - x0) / cw)); if (Y > cols[i]) cols[i] = Y; });
+        const foot = cols.map(y => (y > low - itemH * 0.3 ? y : null));
+        for (let i = 0, last = -1; i < nc; i++) {   // narrow gaps between two footing columns are only holes in the outline
+          if (foot[i] === null) continue;
+          if (last >= 0 && i - last <= Math.ceil(nc * 0.2)) for (let k = last + 1; k < i; k++) foot[k] = foot[last] + (foot[i] - foot[last]) * (k - last) / (i - last);
+          last = i;
+        }
+        hardDraws[hardDraws.length - 1].foot = { x: px + x0, cw, y: foot.map(y => (y === null ? null : baseY + y - 2)) };
+      }
       hardNorm.push({
         tops,
         poly: polyN,
@@ -1147,7 +1160,7 @@
       if (!state.previewDays) state._drawSeq = seq.map(e => ({ uid: e.it.uid, key: e.key }));
       plantList = seq;
     }
-    plantList.forEach(ent => {
+    plantList.forEach((ent, entI) => {
       if (ent.hd) { if (SJ.NATURAL) nvFlush(); ent.hd(); return; }
       const item = ent.it;
       let rested = null;
@@ -1207,6 +1220,15 @@
       const pivotY = def.zone === 'fl' ? centerY : centerY + itemH * 0.46;
       ctx.save();
       if (rot || SJ.PLANT_SURF) { ctx.beginPath(); ctx.rect(tank.x, tank.y, tank.w, tank.h); ctx.clip(); }
+      if (def.zone !== 'fl' && !rested) {
+        for (let i = entI + 1; i < plantList.length; i++) {   // stones and wood drawn after this plant, so standing in front of it
+          const F = plantList[i].hd?.foot;
+          if (!F || F.x > px + itemW * 0.6 || F.x + F.cw * F.y.length < px - itemW * 0.6) continue;
+          ctx.beginPath(); ctx.rect(tank.x - 200, tank.y - 400, tank.w + 400, tank.h + 800);
+          F.y.forEach((y, c) => { if (y !== null) ctx.rect(F.x + c * F.cw, y, F.cw, tank.y + tank.h + 300 - y); });
+          ctx.clip('evenodd');
+        }
+      }
       ctx.translate(px, pivotY);
       if (rot) ctx.rotate(rot);
       ctx.scale(item.flip ? -1 : 1, 1);

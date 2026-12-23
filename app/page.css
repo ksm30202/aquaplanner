@@ -31,7 +31,7 @@ p,li{color:#d6dee9}.lead{color:var(--muted)}.muted{color:var(--muted);font-size:
 .ad-slot ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}
 footer.site{border-top:1px solid var(--border);padding:18px 16px;text-align:center;color:var(--muted);font-size:13px}footer.site nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:6px}
 table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border:1px solid var(--border);padding:6px 8px;text-align:left}th{background:#0b1324}
-.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0}.tbl-scroll>table{min-width:440px}
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0}
 input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .card.g img.noimg{background:#0a2238 url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 60%27%3E%3Ctext x=%2750%27 y=%2740%27 font-size=%2730%27 text-anchor=%27middle%27%3E%F0%9F%90%A0%3C/text%3E%3C/svg%3E") center/40% no-repeat}.langsw{display:flex;gap:4px;margin-left:8px}.langsw a{font-size:12px;padding:2px 8px;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:#cbd5e1}.langsw a.on{background:#0e7490;color:#fff;border-color:#22d3ee}@media(max-width:600px){header.site .brand{width:auto}.langsw{margin-left:auto}}@media(max-width:600px){table{font-size:.82rem}th,td{padding:5px 6px}}
 
@@ -118,6 +118,8 @@ figure.ph figcaption{color:var(--muted);font-size:.86rem;line-height:1.55;margin
 .page-search-wrap input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .tbl-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0 14px}
 .tbl-scroll>table{margin:0}
+table.ft:lang(ko) td:nth-child(2),table.ft:lang(ja) td:nth-child(2){white-space:nowrap}
+@media(max-width:380px){table{font-size:.78rem}th,td,.ft th,.ft td{padding:4px}}
 .gmode-bar{display:inline-flex;gap:4px;padding:3px;margin:0 0 8px;border-radius:999px;border:1px solid var(--border);background:#0b1324;width:fit-content}
 .gmode-bar-fish{margin:10px 0 -6px}
 .gmode-btn{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:5px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,color .15s}

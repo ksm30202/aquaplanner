@@ -1034,17 +1034,26 @@
         const flipS = rnd() < 0.5;
         const tr = surfTrail(rnd, x, H, w);
         if (tr) {   // grown past the water line: up to the surface, over, and spreading along it (the photo follows the bend)
+          // a wide photo needs a wide bend, or its rows would open like a fan; a short tip only leans over
+          const lie = Math.min(ww * 0.22, H * 0.08);
+          tr.topY += lie; tr.r = Math.max(tr.r, Math.min(ww * 0.6, (base - tr.topY) * 0.45));
+          tr.a = tr.ext < tr.r ? Math.acos(1 - tr.ext / tr.r) : Math.PI / 2; tr.n = 24;
           const P2 = trailPath(x, base, tr, (f, hv) => ({ x: x + Math.sin(time * (1.45 + flow) + ph + f * 2.5) * f * f * w * 0.09, y: base - f * hv }), time, i);
           const Lt = P2[P2.length - 1].s, IW = im.naturalWidth, IH = im.naturalHeight, M = Math.max(40, Math.round(Lt / 2.5));
           // Map photo smoothly and monotonically from crown (vBase) to tip (0) along the full trail — zero modulo chop seams
           const tw = ww, vBase = Math.max(0.80, 1 - sinkF);
           const vAt = (sv) => vBase * (1 - sv / Math.max(1, Lt));
+          let pa = null;
           for (let k = 0; k < M; k++) {
             const s0 = Lt * k / M, s1 = Lt * (k + 1) / M, q = pathAt(P2, (s0 + s1) / 2);
+            const e = Math.min(tw * 0.18, Lt * 0.06), qa = pathAt(P2, Math.max(0, s0 - e)), qb = pathAt(P2, Math.min(Lt, s1 + e));
+            q.ang = Math.atan2(qb.y - qa.y, qb.x - qa.x);   // heading over a short stretch, so the photo turns evenly
+            const turn = pa === null ? 0 : Math.abs(q.ang - pa), open = Math.min(turn, Math.PI * 2 - turn) * tw / 2;   // how far the outer edge of this row turns away from the last one
+            pa = q.ang;
             const v1 = vAt(s0), v0 = vAt(s1);   // photo rows: root at the bottom … tip at the top
             ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.ang + Math.PI / 2);
             if (flipS) ctx.scale(-1, 1);
-            ctx.drawImage(im, 0, Math.max(0, v0) * IH, IW, Math.max(0.5, (v1 - v0) * IH + 0.5), -tw / 2, -(s1 - s0) / 2 - 0.5, tw, (s1 - s0) + 1.0);
+            ctx.drawImage(im, 0, Math.max(0, v0) * IH, IW, Math.max(0.5, (v1 - v0) * IH + 0.5), -tw / 2, -(s1 - s0) / 2 - 0.5 - open / 2, tw, (s1 - s0) + 1.0 + open);
             ctx.restore();
           }
           continue;
@@ -3798,12 +3807,12 @@
   }
   // centreline of a trailing stem / blade: up to just under the surface, a short bend, then along the surface
   function trailPath(x0, base, tr, upAt, time, k) {
-    const hv = Math.max(4, base - tr.topY - tr.r), P = [];
+    const aEnd = tr.a ?? Math.PI / 2, nb = tr.n || 5, hv = Math.max(4, base - tr.topY - tr.r * Math.sin(aEnd)), P = [];
     for (let i = 0; i <= 14; i++) P.push(upAt(i / 14, hv));
     const T = P[P.length - 1], cx = T.x + tr.dir * tr.r, cy = T.y;
-    for (let i = 1; i <= 5; i++) { const a = i / 5 * Math.PI / 2; P.push({ x: cx - tr.dir * tr.r * Math.cos(a), y: cy - tr.r * Math.sin(a) }); }
-    const n = Math.max(3, Math.ceil((tr.ext - tr.r) / 4));
-    for (let i = 1; i <= n; i++) { const u = (tr.ext - tr.r) * i / n; P.push({ x: cx + tr.dir * u, y: tr.topY + Math.sin(u * 0.09 + time * 0.8 + k) * 1.1 }); }
+    for (let i = 1; i <= nb; i++) { const a = i / nb * aEnd; P.push({ x: cx - tr.dir * tr.r * Math.cos(a), y: cy - tr.r * Math.sin(a) }); }
+    const n = aEnd < Math.PI / 2 ? 0 : Math.max(3, Math.ceil((tr.ext - tr.r) / 4));
+    for (let i = 1; i <= n; i++) { const u = (tr.ext - tr.r) * i / n; P.push({ x: cx + tr.dir * u, y: tr.topY + Math.sin(u * 0.09 + time * 0.8 + k) * 1.1 * (tr.n ? Math.min(1, u / 24) : 1) }); }
     let L = 0; P.forEach((p, i) => { p.s = i ? (L += Math.hypot(p.x - P[i - 1].x, p.y - P[i - 1].y)) : 0; });
     P.vEnd = P[14].s;
     return P;
