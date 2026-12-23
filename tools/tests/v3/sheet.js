@@ -1,0 +1,5 @@
+// start view of each preset in 3D, small: node sheet.js <presets> → ux/sh_<preset>.png
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const ctx = await b.newContext({ viewport: { width: 520, height: 390 } }); await attach(ctx);
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 })); const p = await ctx.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(1200);
+  for (const pr of process.argv[2].split(',')) { await p.evaluate((pr) => window.__SJ.applySetupPreset(pr, true), pr); await p.waitForTimeout(150); await p.evaluate(() => document.getElementById('btnView3D').click()); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(1300); await p.screenshot({ path: `ux/sh_${pr}.png` }); await p.evaluate(() => document.querySelector('.v3-close').click()); await p.waitForTimeout(100); } await b.close(); })();

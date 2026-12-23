@@ -1,0 +1,15 @@
+// the late fish finder: pressed at once, linked to, restored from a backup, and when it cannot load
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); let pass = 0; const bad = []; const ok = (c, m) => (c ? pass++ : bad.push(m));
+  const open = async (url, block, init) => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR', serviceWorkers: 'block' }); await attach(ctx); if (block) await ctx.route(/features\/find\.js/, r => (block.on ? r.abort() : r.fallback())); if (init) await ctx.addInitScript(init); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(url); return p; };
+  const isOpen = (p) => p.evaluate(() => document.getElementById('findModal').classList.contains('open') && document.getElementById('findModal').innerText.length > 100);
+  let p = await open('http://sj.test/'); ok(!(await p.evaluate(() => !!window.__SJ.initFind)), 'should not be there at once'); await p.evaluate(() => document.querySelector('[data-find-open]').click()); await p.waitForTimeout(700); ok(await isOpen(p), 'opens when pressed early');
+  await p.evaluate(() => document.getElementById('findModal').classList.remove('open')); await p.waitForTimeout(1800); await p.evaluate(() => document.querySelector('[data-find-open]').click()); await p.waitForTimeout(300); ok(await isOpen(p), 'opens again'); ok(!p.errs.length, p.errs.join());
+  p = await open('http://sj.test/?go=find'); await p.waitForTimeout(1500); ok(await isOpen(p), 'link opens it'); ok(!p.errs.length, p.errs.join());
+  p = await open('http://sj.test/'); await p.waitForTimeout(4000); ok(await p.evaluate(() => !!window.__SJ.initFind), 'arrives by itself');
+  // backup taken and restored before it has arrived
+  const seed = () => localStorage.setItem('aq_tameo_v1', JSON.stringify({ trips: [{ id: 't1', date: '2026-10-01', sys: 'h', place: 'x', fish: [{ id: 'kr_shiri', n: 2, keep: false }] }], dex: [] }));
+  const block = { on: true }; p = await open('http://sj.test/', block, seed); const txt = await p.evaluate(() => JSON.stringify(window.__SJ.buildBackupPayload())); ok(/kr_shiri/.test(txt), 'field log is in an early backup');
+  await p.evaluate((t) => window.__SJ.importBackupText(t), txt); await p.waitForTimeout(500); ok(/복원하지 않/.test(await p.evaluate(() => document.body.innerText)), 'says it did not restore'); await p.evaluate(() => document.querySelector('[data-find-open]').click()); await p.waitForTimeout(400); ok(!(await isOpen(p)), 'no empty window'); ok(!p.errs.length, p.errs.join());
+  block.on = false; await p.evaluate((t) => { localStorage.removeItem('aq_tameo_v1'); window.__SJ.importBackupText(t); }, txt); await p.waitForTimeout(900); ok(/kr_shiri/.test(await p.evaluate(() => localStorage.getItem('aq_tameo_v1') || '')), 'field log restored once it loads'); ok(!p.errs.length, p.errs.join());
+  console.log('findlate', pass, 'pass; bad:', bad); await b.close(); })();

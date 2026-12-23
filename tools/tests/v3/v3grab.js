@@ -1,0 +1,8 @@
+// can every movable device be taken hold of in arrange mode? node v3grab.js <presets>
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); await attach(ctx);
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 })); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto('http://sj.test/'); await p.waitForTimeout(1500); let bad = 0, n = 0, crop = 0;
+  for (const pr of process.argv[2].split(',')) { await p.evaluate((pr) => window.__SJ.applySetupPreset(pr, true), pr); await p.waitForTimeout(200); await p.evaluate(() => document.getElementById('btnView3D').click()); await p.waitForSelector('#view3d canvas', { timeout: 60000 }); await p.waitForTimeout(900);
+    const o = await p.evaluate(() => { const v = window.__SJ._view3d; return { g: v.gearAt().filter(g => !['overhead', 'sump', 'fan', 'chiller', 'bask'].includes(g.t)).map(g => [g.t + (g.part || ''), v.gearGrab(g.t, g.part || '')?.n || 0]), c: Math.max(...v.corners().map(q => Math.max(Math.abs(q[0]), Math.abs(q[1])))) }; });
+    o.g.forEach(q => { n++; if (!q[1]) bad++; }); if (o.c > 1) crop++; console.log(pr, o.g.map(q => q.join(':')).join(' '), 'fit', o.c.toFixed(2)); await p.evaluate(() => document.querySelector('.v3-close').click()); await p.waitForTimeout(150); }
+  console.log(`devices ${n} ungrabbable ${bad} cropped ${crop} errs ${errs}`); await b.close(); })();
