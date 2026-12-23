@@ -123,7 +123,8 @@ function makeElement(tag = 'div', id = '') {
 
 export function getAppScriptOrder() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  return [...html.matchAll(/<script\s+defer\s+src="(app\/[^"?]+)(?:\?[^"]*)?"/g)].map(m => m[1]);
+  // (the fish finder is a late script, brought in by ui.js once the page is up: the tests load it in its place among the others)
+  return [...html.matchAll(/<script\s+(?:defer\s+src|type="text\/plain" id="lazyFind" data-src)="(app\/[^"?]+)(?:\?[^"]*)?"/g)].map(m => m[1]);
 }
 
 export function bootAppInVm({ lang = 'ko', search = '', hash = '', protocol = 'https:', origin = 'https://sujoda.kr', triggerLoad = true } = {}) {

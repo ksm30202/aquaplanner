@@ -3678,3 +3678,30 @@ test('r333: 31-item engine, simulation, UI, canvas, care, tools, guide & EN audi
 
   assert.deepEqual(errors, [], `Unexpected errors in r333 test: ${JSON.stringify(errors)}`);
 });
+
+test('Late fish finder, equipment slid in 3D and share images (r379)', () => {
+  // 1. The finder is not among the scripts that hold up the first screen, in any language
+  for (const rel of ['index.html', 'en/index.html', 'ja/index.html']) {
+    const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.ok(!/<script\s+defer\s+src="app\/features\/find\.js/.test(html), `${rel}: find.js must load late`);
+    assert.ok(/id="lazyFind" data-src="app\/features\/find\.js\?v=/.test(html), `${rel}: lazyFind tag expected`);
+  }
+  // 2. A device slid along the glass keeps its place, moves its water with it, and a place picked in the panel wins again
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const st = SJ.state;
+  const hob = SJ.FILTERS.find(f => f.type === 'hob').id, can = SJ.FILTERS.find(f => f.type === 'canister').id;
+  st.selectedFilterIds = [hob, can];
+  assert.equal(SJ.setGearPlace({ t: 'hob', fid: hob }, 0.7), true);
+  assert.equal(st.filterPositions['hob_pos_' + hob], 'rear_right');
+  assert.ok(Math.abs(SJ.flowPattern(60, 1).jets.find(j => j.fid === hob).nx - 0.7) < 1e-6);
+  SJ.setGearPlace({ t: 'canister', fid: can, part: 'out' }, 0.95);
+  assert.equal(st.filterPositions[can].outflow, 'right_to_left');
+  SJ.setGearPlace({ t: 'wave' }, 0.9, 0.4);
+  assert.deepEqual([st.wavePump.side, st.wavePump.depth], ['right', 0.4]);
+  SJ.setGearPlace({ t: 'heater' }, 5);
+  assert.equal(st.filterPositions.heater_x, 0.97, 'places are kept inside the tank');
+  assert.equal(SJ.setGearPlace({ t: 'sump' }, 0.5), false);
+  assert.deepEqual(errors, []);
+  // 3. The share images exist at the size the pages promise
+  for (const l of ['ko', 'en', 'ja']) assert.ok(fs.statSync(path.join(ROOT, `img/og-${l}.jpg`)).size > 40000);
+});

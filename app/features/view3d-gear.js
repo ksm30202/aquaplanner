@@ -13,7 +13,10 @@
       const mat = (color, o) => keep(new THREE.MeshLambertMaterial(Object.assign({ color }, o || {})));
       const glass = mat(real ? 0xcfe8ee : 0x9fb5ad, { transparent: true, opacity: real ? 0.42 : 0.9 });
       const dark = mat(0x1f2933), grey = mat(0x4b5563), foam = mat(0x15181c), pale = mat(0xe5e7eb), lime = mat(0x6b8f71);
-      const add = (m) => { m.castShadow = true; grp.add(m); return m; };
+      // every device is a group of its own, so it can be picked up and slid along the glass in arrange mode
+      let cur = grp;
+      const device = (g, part) => { cur = new THREE.Group(); cur.userData.gear = { t: g.t, fid: g.fid, i: g.i, part, z: zBack }; grp.add(cur); return cur; };
+      const add = (m) => { m.castShadow = true; cur.add(m); return m; };
       // a round tube from a to b
       const tube = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), len = d.length(); if (len < 0.01) return null;
         const g = keep(new THREE.CylinderGeometry(r, r, len, 10, 1)), me = new THREE.Mesh(g, m);
@@ -30,6 +33,7 @@
         canister(g) {
           const xi = inX(X(g.inX), 2), xo = inX(X(g.outX), 2), yb = Math.max(floorAt(xi, zBack) + 3, Y(g.inBot)), yo = Math.min(surfY - 1.5, Y(g.outY));
           overRim(xi, yb, 0.75, glass); tube(V(xi, yb + 0.2, zBack), V(xi, yb - 3, zBack), 1.0, real ? glass : lime);
+          device(g, 'out');
           overRim(xo, yo, 0.75, glass); tube(V(xo, yo, zBack), V(xo + g.dir * 2.2, yo - 0.6, zBack + 1.6), 0.75, glass);
           const lip = new THREE.Mesh(keep(new THREE.CylinderGeometry(1.5, 0.75, 1.4, 12, 1, true)), glass); lip.position.set(xo + g.dir * 2.6, yo - 0.7, zBack + 1.9); lip.rotation.set(Math.PI / 2 - 0.3, 0, -g.dir * 0.9); add(lip);
           out.jets.push({ x: xo + g.dir * 3.2, y: yo - 0.8, z: zBack + 2.2, dx: g.dir, dy: -0.06, dz: 0.4, reach: W * 0.55, wide: 0.16 }); out.flow = Math.max(out.flow, 0.7);
@@ -79,12 +83,12 @@
           const x = inX(X(g.x), 2), len = Math.max(8, Math.min(H * 0.7, g.len * cmY)), yt = Math.min(surfY - 1.2, Y(g.y)), yb = Math.max(floorAt(x, zBack) + 1.5, yt - len), z = zBack + 0.3;
           tube(V(x, yt, z), V(x, yb, z), 1.05, mat(0xdcecf0, { transparent: true, opacity: 0.45 })); tube(V(x, yt - 1, z), V(x, yb + 1, z), 0.55, mat(0x2b2f36));
           tube(V(x, yt + 1.6, z), V(x, yt - 0.2, z), 1.2, dark); tube(V(x, yb + 0.2, z), V(x, yb - 0.6, z), 1.15, dark);
-          const led = new THREE.Mesh(keep(new THREE.SphereGeometry(0.28, 8, 6)), keep(new THREE.MeshBasicMaterial({ color: 0xff5a36 }))); led.position.set(x, yt + 0.4, z + 1.15); grp.add(led);
+          const led = new THREE.Mesh(keep(new THREE.SphereGeometry(0.28, 8, 6)), keep(new THREE.MeshBasicMaterial({ color: 0xff5a36 }))); led.position.set(x, yt + 0.4, z + 1.15); cur.add(led);
           tube(V(x, yt + 1.6, z), V(x, rim + 1, zBack - 0.6), 0.14, dark);
         },
         // an air stone (or a bar) on the floor with its airline up to the rim
         air(g) {
-          const x = inX(X(g.x), 2), z = -D * 0.3, fy = floorAt(x, z), bar = g.bar ? Math.max(6, g.bar * cmX) : 0;
+          const x = inX(X(g.x), 2), z = cur.userData.gear.z = -D * 0.3, fy = floorAt(x, z), bar = g.bar ? Math.max(6, g.bar * cmX) : 0;
           if (bar) { const m = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.7, 0.7, bar, 10)), mat(0x6b7280)); m.rotation.z = Math.PI / 2; m.position.set(x, fy + 0.6, z); add(m); }
           else { const m = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.9, 0.9, 2.2, 12)), mat(0x7d8794)); m.position.set(x, fy + 1.0, z); add(m); }
           const tx = bar ? x - bar / 2 + 0.5 : x;
@@ -102,7 +106,7 @@
 ,
         // a circulation pump held on the side glass by its magnet, nozzle pointing into the tank
         wave(g) {
-          const left = g.dir >= 0, x = left ? -W / 2 + 1.6 : W / 2 - 1.6, y = Math.max(floorAt(x, -D * 0.15) + 4, Math.min(surfY - 3, Y(g.y))), z = -D * 0.15, d = left ? 1 : -1;
+          const left = g.dir >= 0, x = left ? -W / 2 + 1.6 : W / 2 - 1.6, y = Math.max(floorAt(x, -D * 0.15) + 4, Math.min(surfY - 3, Y(g.y))), z = cur.userData.gear.z = -D * 0.15, d = left ? 1 : -1; cur.userData.gear.y = y;
           box(x - d * 1.0, y, z, 0.9, 3.2, 3.2, dark);
           const body = new THREE.Mesh(keep(new THREE.SphereGeometry(1.7, 14, 10)), grey); body.position.set(x + d * 0.9, y, z); body.scale.set(1.2, 1, 1); add(body);
           const cage = new THREE.Mesh(keep(new THREE.CylinderGeometry(1.5, 1.2, 1.6, 12, 1, true)), dark); cage.rotation.z = -d * Math.PI / 2; cage.position.set(x + d * 2.9, y, z); add(cage);
@@ -113,9 +117,9 @@
         bask(g) {
           const x = inX(X(g.x), 4), r = Math.max(3, g.r * cmX), y = Math.max(H + r * 1.2, Y(g.y)), z = -D * 0.1;
           const dome = new THREE.Mesh(keep(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2)), mat(0x2b2f36, { side: THREE.DoubleSide })); dome.position.set(x, y, z); add(dome);
-          const bulb = new THREE.Mesh(keep(new THREE.SphereGeometry(r * 0.38, 12, 8)), keep(new THREE.MeshBasicMaterial({ color: g.on ? (g.uvb ? 0xfff2b0 : 0xffc98a) : 0x8a8f96 }))); bulb.position.set(x, y + r * 0.1, z); grp.add(bulb);
+          const bulb = new THREE.Mesh(keep(new THREE.SphereGeometry(r * 0.38, 12, 8)), keep(new THREE.MeshBasicMaterial({ color: g.on ? (g.uvb ? 0xfff2b0 : 0xffc98a) : 0x8a8f96 }))); bulb.position.set(x, y + r * 0.1, z); cur.add(bulb);
           tube(V(x, y + r, z), V(x, y + r + 6, z), 0.3, dark); tube(V(x, y + r + 6, z), V(x, y + r + 6, -D / 2 - 2), 0.3, dark); tube(V(x, y + r + 6, -D / 2 - 2), V(x, rim - 8, -D / 2 - 2), 0.3, dark);
-          if (g.on) { const hgt = Math.max(4, y - surfY + 2), cone = new THREE.Mesh(keep(new THREE.ConeGeometry(r * 1.9, hgt, 20, 1, true)), keep(new THREE.MeshBasicMaterial({ color: g.uvb ? 0xfde68a : 0xfdba74, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }))); cone.position.set(x, y - hgt / 2, z); grp.add(cone); }
+          if (g.on) { const hgt = Math.max(4, y - surfY + 2), cone = new THREE.Mesh(keep(new THREE.ConeGeometry(r * 1.9, hgt, 20, 1, true)), keep(new THREE.MeshBasicMaterial({ color: g.uvb ? 0xfde68a : 0xfdba74, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }))); cone.position.set(x, y - hgt / 2, z); cur.add(cone); }
         },
         // a clip-on cooling fan on the back rim, blowing across the surface
         // a chiller sits in the cabinet under the tank: what shows at the tank is its two insulated hoses over the back rim,
@@ -138,7 +142,7 @@
       return {
         group: grp,
         // list: what the planner reported. Returns { bubbles: where bubbles rise, falls: where water drops into the surface, flow: 0…1 }
-        build(list) { for (const g of list || []) { try { builders[g.t]?.(g); } catch (e) { console.warn('3D gear', g.t, e); } } return out; }
+        build(list) { for (const g of list || []) { try { device(g, g.t === 'canister' ? 'in' : ''); builders[g.t]?.(g); } catch (e) { console.warn('3D gear', g.t, e); } } return out; }
       };
     }
   };

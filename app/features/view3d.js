@@ -301,8 +301,16 @@
       // side walls tinted as water seen edge-on
       const sideMat = keep(new THREE.MeshBasicMaterial({ color: waterCol, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
       [-1, 1].forEach(s => { const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(D, H)), sideMat); m.position.set(s * W / 2, H / 2, 0); m.rotation.y = Math.PI / 2; root.add(out(m)); });
-      const stand = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 1.04, H * 0.06 + 2, D * 1.06)), keep(new THREE.MeshBasicMaterial({ color: 0x141c24 })));
-      stand.position.y = -(H * 0.06 + 2) / 2; root.add(out(stand));
+      // the cabinet it stands on: two plain doors, lit from the tank and sinking into the dark of the room (on an upright phone it fills the lower half)
+      const sh = H * 0.06 + 2, stand = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 1.04, sh, D * 1.06)), keep(new THREE.MeshBasicMaterial({ color: 0x1a242e })));
+      stand.position.y = -sh / 2; root.add(out(stand));
+      const ch = Math.max(60, H * 1.3), c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256), room = '#' + roomCol.getHexString();
+      g.addColorStop(0, lit ? '#1c2832' : '#121a22'); g.addColorStop(0.75, room); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+      const side = c.cloneNode(); side.getContext('2d').drawImage(c, 0, 0);
+      const sm = x.createLinearGradient(0, 0, 0, 256); sm.addColorStop(0, 'rgba(0,0,0,0.5)'); sm.addColorStop(0.75, 'rgba(0,0,0,0)'); x.fillStyle = sm; x.fillRect(127, 4, 2, 252); x.fillRect(4, 5, 248, 1.5);
+      const hd = x.createLinearGradient(0, 0, 0, 256); hd.addColorStop(0, 'rgba(150,170,185,0.4)'); hd.addColorStop(0.5, 'rgba(150,170,185,0)'); x.fillStyle = hd; x.fillRect(119, 22, 2, 42); x.fillRect(135, 22, 2, 42);
+      const front = keep(new THREE.MeshBasicMaterial({ map: keep(texOf(c)), fog: false })), sides = keep(new THREE.MeshBasicMaterial({ map: keep(texOf(side)), fog: false }));
+      const cab = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 1.02, ch, D * 1.02)), [sides, sides, sides, sides, front, sides]); cab.position.y = -sh - ch / 2; root.add(out(cab));
       const lt = SJ.getLight ? SJ.getLight() : { id: 'off' }, nSpot = /^(track|hanging)$/.test(lt.style) && SJ.lightSpotsOf ? SJ.lightSpotsOf(lt) : 0;
       if (nSpot) {
         // spotlights on a ceiling rail, spread over the water: a basking box has its own lamp and keeps its end free
@@ -676,67 +684,78 @@
       const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
       motes = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.32, transparent: true, depthWrite: false, opacity: 0.38, color: 0xdfeee6 }))); root.add(motes); }
     // the equipment, where the planner has it (view3d-gear.js); it says where bubbles rise and water falls back in
-    let gearOut = { bubbles: [], falls: [], flow: 0 };
-    if (SJ.View3dGear) { const co2On = state.co2Mode === 'diy' || (state.co2Mode === 'pressurized' && lit);
-      const kit = SJ.View3dGear.make({ THREE, W, D, H, surfY, floorAt, keep, X, Y, cmX: cmPerPx, cmY: cmPerPxY, real: REAL });
-      const baskOn = !!(state.computed?.isBaskLampOn || lit);
-      // a chiller in the cabinet is not part of the tank drawing: add it from the equipment list (a rim fan is drawn, and stands in for it)
-      try { const ht = SJ.getHeater ? SJ.getHeater() : null, cl = SJ.getCooler ? SJ.getCooler() : null;
-        if (((ht && ht.cooling) || (cl && cl.id && cl.id !== 'none')) && !(cap.gear || []).some(g => g.t === 'fan' || g.t === 'chiller')) (cap.gear || (cap.gear = [])).push({ t: 'chiller' }); } catch (_) {}
-      gearOut = kit.build((cap.gear || []).map(g => (g.t === 'co2' ? Object.assign({ on: co2On }, g) : g.t === 'bask' ? Object.assign({ on: baskOn }, g) : g))); root.add(kit.group); }
-    surfAmp.value = 0.12 + 0.2 * gearOut.flow;
-    // the current: fine specks drifting along from every outlet (filter return, hang-on spill, circulation pump): quicker
-    // near the nozzle, then spreading wide, wavering and fading, so the push of the water is felt rather than drawn
-    let stream = null;
-    if (gearOut.jets && gearOut.jets.length) {
-      const jets = gearOut.jets, per = lowEnd ? 24 : 64, n = jets.length * per, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), P = [];
-      for (let i = 0; i < n; i++) { const j = jets[i % jets.length], m = Math.hypot(j.dx, j.dy, j.dz) || 1;
-        P.push({ j, ux: j.dx / m, uy: j.dy / m, uz: j.dz / m, a: Math.random(), life: 4.5 + Math.random() * 4, sx: (Math.random() - 0.5) * 2, sy: (Math.random() - 0.5) * 2, w0: (Math.random() - 0.5) * (j.w || 1.2), ph: Math.random() * 6.28 }); }
-      const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
-      stream = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.34, transparent: true, depthWrite: false, vertexColors: true, blending: THREE.AdditiveBlending })));
-      stream.frustumCulled = false; stream.userData.P = P; root.add(stream);
-      // each speck drags a short streak behind it, longest where the water is fastest
-      const lg = keep(new THREE.BufferGeometry()); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); lg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
-      const ln = new THREE.LineSegments(lg, keep(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); ln.frustumCulled = false; root.add(ln); stream.userData.ln = ln;
-    }
-    // bubbles: a column over every air stone, sponge filter and running CO₂ diffuser
-    let bubbles = null;
-    if (gearOut.bubbles.length) {
-      const src = gearOut.bubbles, per = lowEnd ? 28 : 60, n = Math.min(240, src.length * per), g = keep(new THREE.BufferGeometry()), p = new Float32Array(n * 3), sp = [], of = [];
-      for (let i = 0; i < n; i++) { const q = src[i % src.length], sr = q.spread ?? 0.8; p[i * 3] = q.x + (Math.random() - 0.5) * 2 * sr; p[i * 3 + 1] = q.y0 + Math.random() * (q.y1 - q.y0); p[i * 3 + 2] = q.z + (Math.random() - 0.5) * 1.2; sp.push((q.fine ? 2.5 : 5) + Math.random() * 6); of.push(q); }
-      g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-      const c = document.createElement('canvas'); c.width = c.height = 32; const cg = c.getContext('2d');
-      cg.strokeStyle = 'rgba(230,248,255,0.95)'; cg.lineWidth = 3; cg.beginPath(); cg.arc(16, 16, 12, 0, 6.3); cg.stroke(); cg.fillStyle = 'rgba(255,255,255,0.9)'; cg.beginPath(); cg.arc(11, 11, 3, 0, 6.3); cg.fill();
-      bubbles = new THREE.Points(g, keep(new THREE.PointsMaterial({ map: keep(texOf(c)), size: 0.8, transparent: true, depthWrite: false })));
-      bubbles.userData.speed = sp; bubbles.userData.src = of; root.add(bubbles);
-    }
-    // water falling back in from a hang-on or overhead filter: a thin moving sheet down to the surface
-    const falls = [];
-    if (gearOut.falls.length) {
-      const c = document.createElement('canvas'); c.width = 32; c.height = 64; const cg = c.getContext('2d');
-      for (let i = 0; i < 26; i++) { cg.fillStyle = `rgba(235,248,255,${0.25 + Math.random() * 0.5})`; cg.fillRect(Math.random() * 32, Math.random() * 64, 1 + Math.random() * 2, 6 + Math.random() * 16); }
-      for (const f of gearOut.falls) { const tx = texOf(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(Math.max(1, f.w / 3), 1); keep(tx);
-        const hgt = Math.max(0.6, f.top - surfY), m = new THREE.Mesh(keep(new THREE.PlaneGeometry(f.w, hgt)), keep(new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide })));
-        m.position.set(f.x, surfY + hgt / 2, f.z); root.add(m); falls.push(tx); }
-    }
+    // (all of it hangs on one group, so it can be put up again after a device is moved)
+    let gearOut = { bubbles: [], falls: [], flow: 0 }, stream = null, bubbles = null, falls = [], gearGrp = null, gearRoot = null;
+    const gearMine = [], gKeep = (o) => { gearMine.push(o); return o; };
+    const dropGear = () => { if (gearRoot) root.remove(gearRoot); gearMine.splice(0).forEach(o => { try { o.dispose(); } catch (_) {} }); };
+    const buildGear = (list) => {
+      dropGear(); gearRoot = new THREE.Group(); root.add(gearRoot); gearOut = { bubbles: [], falls: [], flow: 0 }; stream = null; bubbles = null; falls = []; gearGrp = null;
+      if (SJ.View3dGear) { const co2On = state.co2Mode === 'diy' || (state.co2Mode === 'pressurized' && lit);
+        const kit = SJ.View3dGear.make({ THREE, W, D, H, surfY, floorAt, keep: gKeep, X, Y, cmX: cmPerPx, cmY: cmPerPxY, real: REAL });
+        const baskOn = !!(state.computed?.isBaskLampOn || lit);
+        // a chiller in the cabinet is not part of the tank drawing: add it from the equipment list (a rim fan is drawn, and stands in for it)
+        try { const ht = SJ.getHeater ? SJ.getHeater() : null, cl = SJ.getCooler ? SJ.getCooler() : null;
+          if (((ht && ht.cooling) || (cl && cl.id && cl.id !== 'none')) && !(list || []).some(g => g.t === 'fan' || g.t === 'chiller')) list.push({ t: 'chiller' }); } catch (_) {}
+        gearOut = kit.build((list || []).map(g => (g.t === 'co2' ? Object.assign({ on: co2On }, g) : g.t === 'bask' ? Object.assign({ on: baskOn }, g) : g))); gearGrp = kit.group; gearRoot.add(gearGrp); }
+      surfAmp.value = 0.12 + 0.2 * gearOut.flow;
+      // the current: fine specks drifting along from every outlet (filter return, hang-on spill, circulation pump): quicker
+      // near the nozzle, then spreading wide, wavering and fading, so the push of the water is felt rather than drawn
+      if (gearOut.jets && gearOut.jets.length) {
+        const jets = gearOut.jets, per = lowEnd ? 24 : 64, n = jets.length * per, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), P = [];
+        for (let i = 0; i < n; i++) { const j = jets[i % jets.length], m = Math.hypot(j.dx, j.dy, j.dz) || 1;
+          P.push({ j, ux: j.dx / m, uy: j.dy / m, uz: j.dz / m, a: Math.random(), life: 4.5 + Math.random() * 4, sx: (Math.random() - 0.5) * 2, sy: (Math.random() - 0.5) * 2, w0: (Math.random() - 0.5) * (j.w || 1.2), ph: Math.random() * 6.28 }); }
+        const g = gKeep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+        stream = new THREE.Points(g, gKeep(new THREE.PointsMaterial({ map: gKeep(texOf(c)), size: 0.34, transparent: true, depthWrite: false, vertexColors: true, blending: THREE.AdditiveBlending })));
+        stream.frustumCulled = false; stream.userData.P = P; gearRoot.add(stream);
+        // each speck drags a short streak behind it, longest where the water is fastest
+        const lg = gKeep(new THREE.BufferGeometry()); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); lg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+        const ln = new THREE.LineSegments(lg, gKeep(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); ln.frustumCulled = false; gearRoot.add(ln); stream.userData.ln = ln;
+      }
+      // bubbles: a column over every air stone, sponge filter and running CO₂ diffuser
+      if (gearOut.bubbles.length) {
+        const src = gearOut.bubbles, per = lowEnd ? 28 : 60, n = Math.min(240, src.length * per), g = gKeep(new THREE.BufferGeometry()), p = new Float32Array(n * 3), sp = [], of = [];
+        for (let i = 0; i < n; i++) { const q = src[i % src.length], sr = q.spread ?? 0.8; p[i * 3] = q.x + (Math.random() - 0.5) * 2 * sr; p[i * 3 + 1] = q.y0 + Math.random() * (q.y1 - q.y0); p[i * 3 + 2] = q.z + (Math.random() - 0.5) * 1.2; sp.push((q.fine ? 2.5 : 5) + Math.random() * 6); of.push(q); }
+        g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+        const c = document.createElement('canvas'); c.width = c.height = 32; const cg = c.getContext('2d');
+        cg.strokeStyle = 'rgba(230,248,255,0.95)'; cg.lineWidth = 3; cg.beginPath(); cg.arc(16, 16, 12, 0, 6.3); cg.stroke(); cg.fillStyle = 'rgba(255,255,255,0.9)'; cg.beginPath(); cg.arc(11, 11, 3, 0, 6.3); cg.fill();
+        bubbles = new THREE.Points(g, gKeep(new THREE.PointsMaterial({ map: gKeep(texOf(c)), size: 0.8, transparent: true, depthWrite: false })));
+        bubbles.userData.speed = sp; bubbles.userData.src = of; gearRoot.add(bubbles);
+      }
+      // water falling back in from a hang-on or overhead filter: a thin moving sheet down to the surface
+      if (gearOut.falls.length) {
+        const c = document.createElement('canvas'); c.width = 32; c.height = 64; const cg = c.getContext('2d');
+        for (let i = 0; i < 26; i++) { cg.fillStyle = `rgba(235,248,255,${0.25 + Math.random() * 0.5})`; cg.fillRect(Math.random() * 32, Math.random() * 64, 1 + Math.random() * 2, 6 + Math.random() * 16); }
+        for (const f of gearOut.falls) { const tx = texOf(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(Math.max(1, f.w / 3), 1); gKeep(tx);
+          const hgt = Math.max(0.6, f.top - surfY), m = new THREE.Mesh(gKeep(new THREE.PlaneGeometry(f.w, hgt)), gKeep(new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide })));
+          m.position.set(f.x, surfY + hgt / 2, f.z); gearRoot.add(m); falls.push(tx); }
+      }
+    };
+    buildGear(cap.gear);
     // camera: in front of the glass, swings left/right and up/down by drag, zooms by pinch / wheel
     const target = new THREE.Vector3(0, H * 0.48, 0);
-    // on an upright phone the tank is taken from further round and a little above, so its depth fills the tall screen
-    const tall = (host.clientWidth || innerWidth) < (host.clientHeight || innerHeight), y0 = tall ? 0.6 : 0.32, p0 = tall ? 0.2 : 0.08;
-    const view = { yaw: y0, pitch: p0, zoom: 0.92, aYaw: y0, aPitch: p0, aZoom: 0.92, idle: 0 };
-    const fitDist = () => {
-      const a = camera.aspect, f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      return Math.max((W * (a < 1 ? 0.5 : 0.6)) / (f * a), (H * 0.66) / f) + D * 0.5;
+    // it opens nearly square to the glass, so nothing in the layout is hidden behind something else; on an upright phone from a little higher
+    const tall = (host.clientWidth || innerWidth) < (host.clientHeight || innerHeight), y0 = tall ? 0.16 : 0.2, p0 = tall ? 0.17 : 0.08;
+    const z0 = tall ? 0.98 : 0.95, view = { yaw: y0, pitch: p0, zoom: z0, aYaw: y0, aPitch: p0, aZoom: z0, idle: 0 };
+    // how far back the whole tank fits the picture, from any side the slow walk past the glass takes (measured on its eight corners)
+    let fitD = 0;
+    const measureFit = () => {
+      const f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), a = camera.aspect, top = H * (a < 1 ? 1.06 : 1.12), P = [0, 0.08, 0.17]; fitD = 0;
+      for (const yw of [0, 0.2, 0.4]) for (const pt of P) { const cy = Math.cos(yw), sy = Math.sin(yw), cp = Math.cos(pt), sp = Math.sin(pt);
+        for (const cx of [-W / 2, W / 2]) for (const cz of [-D / 2, D / 2]) for (const y of [0, top]) { const u = cx * cy - cz * sy, d = cx * sy + cz * cy, v = y - target.y;   // across, toward the viewer, up
+          const near = d * cp + v * sp, upp = v * cp - d * sp;
+          fitD = Math.max(fitD, near + Math.abs(u) / (f * a), near + Math.abs(upp) / f); } }
+      fitD *= 1.06;
     };
+    const fitDist = () => fitD;
     const mirrorClip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -surfY)];
-    const resize = () => {
-      const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
+    const sizeTo = (w, h) => {
       renderer.setSize(w, h, false);
       const db = renderer.getDrawingBufferSize(new THREE.Vector2()); surfU.uRes.value.copy(db);
       if (reflRT) reflRT.setSize(Math.max(4, Math.round(db.x / 2)), Math.max(4, Math.round(db.y / 2))); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
-      camera.aspect = w / h; camera.updateProjectionMatrix();
+      camera.aspect = w / h; camera.updateProjectionMatrix(); target.y = H * (camera.aspect < 0.8 ? 0.24 : 0.48); measureFit();   // on an upright screen the tank sits a little above the middle, its cabinet below
     };
+    const resize = () => sizeTo(host.clientWidth || innerWidth, host.clientHeight || innerHeight);
     resize();
     const ro = new ResizeObserver(resize); ro.observe(host);
     const pts = new Map(); let pinch0 = 0, zoom0 = 1;
@@ -751,6 +770,24 @@
       for (const h of hits) { let o = h.object; while (o && !o.userData.card) o = o.parent; if (o) return { card: o.userData.card, point: h.point }; }
       return null;
     };
+    // equipment: thin pipes are hard to hit with a finger, so each device answers to a box a little larger than itself
+    const GEAR_MOVES = new Set(['heater', 'air', 'co2', 'sponge', 'hob', 'internal', 'canister', 'wave']), bx = new THREE.Box3(), bp = new THREE.Vector3();
+    const pickGear = (e) => {
+      if (!gearGrp) return null; toNdc(e); let best = null;
+      const hit = ray.intersectObjects(gearGrp.children.filter(g => GEAR_MOVES.has(g.userData.gear?.t)), true)[0];   // touched exactly: that one
+      if (hit) { let o = hit.object; while (o && !o.userData.gear) o = o.parent; if (o) return { g: o, d: hit.distance, w: 0 }; }
+      for (const g of gearGrp.children) { if (!GEAR_MOVES.has(g.userData.gear?.t)) continue;
+        bx.setFromObject(g).expandByScalar(1.4); if (!ray.ray.intersectBox(bx, bp)) continue; const d = bp.distanceTo(ray.ray.origin), w = bx.max.x - bx.min.x; if (!best || w < best.w) best = { g, d, w }; }
+      return best;
+    };
+    const pickAny = (e) => { const pk = pickCard(e), pg = pickGear(e); return pg && pg.d < (pk ? pk.point.distanceTo(camera.position) : 1e9) ? { pg } : { pk }; };   // whichever is nearer the eye
+    const planeHit = (e, z) => { toNdc(e); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), hitP) ? hitP.clone() : null; };
+    const dropGearAt = (g, x, y) => {   // the planner takes the new place, then the equipment and the water it moves are put up again from it
+      const inf = g.userData.gear; if (!SJ.setGearPlace?.(inf, clamp(x / W + 0.5, 0.02, 0.98), inf.t === 'wave' ? clamp((surfY - y) / Math.max(1, surfY - floorAt(0, 0)), 0, 1) : undefined)) return;
+      try { SJ.recalcAndRenderAll?.(true); SJ.historyCheckpoint?.(); } catch (_) {}
+      buildGear(cap.gear = capture().gear); shadowDirty = true; for (const c of cards) if (c.plant) c.ft = -1;
+    };
+    const gearPlaceOf = (g) => { bx.setFromObject(g); return { x: (bx.min.x + bx.max.x) / 2, y: g.userData.gear.y ?? (bx.min.y + bx.max.y) / 2 }; };
     const floorHit = (e, y) => { toNdc(e); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), hitP) ? hitP.clone() : null; };
     const placeCard = (c, x, z) => {
       const g = c.grp, gx = inGlass(x - c.cx, c.ext.x0, c.ext.x1, W), gz = inGlass(z, c.ext.z0, c.ext.z1, D);
@@ -772,7 +809,9 @@
     };
     el.addEventListener('pointerdown', (e) => {
       if (editMode && pts.size === 0) {
-        const pk = pickCard(e);
+        const { pk, pg } = pickAny(e);
+        if (pg) { const g = pg.g, gz = g.userData.gear.z, h = planeHit(e, gz);
+          if (h) { const c = gearPlaceOf(g); el.setPointerCapture(e.pointerId); drag = { id: e.pointerId, g, gz, hx: h.x, hy: h.y, c, dx: 0, dy: 0 }; view.idle = 0; return; } }
         if (pk) {
           const c = pk.card, fy = floorAt(c.grp.position.x + c.cx, c.grp.position.z), fh = floorHit(e, fy);
           if (fh && c.solid) { const sx = c.grp.position.x + c.cx; c.riders = moveCards.filter(k => k.tied && Math.abs(k.grp.position.x + k.cx - sx) < c.w * 0.55 && Math.abs(k.grp.position.z - c.grp.position.z) < 6); }
@@ -781,6 +820,9 @@
       }
       el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = view.zoom; } view.idle = 0; });
     el.addEventListener('pointermove', (e) => {
+      if (drag && drag.g && e.pointerId === drag.id) { const h = planeHit(e, drag.gz); view.idle = 0; if (!h) return;
+        drag.dx = clamp(drag.c.x + h.x - drag.hx, -W / 2 + 2, W / 2 - 2) - drag.c.x; drag.dy = drag.g.userData.gear.t === 'wave' ? clamp(drag.c.y + h.y - drag.hy, 3, surfY - 2) - drag.c.y : 0;
+        drag.g.position.set(drag.dx, drag.dy, 0); shadowDirty = true; return; }
       if (drag && e.pointerId === drag.id) { const fh = floorHit(e, drag.fy); if (fh) placeCard(drag.c, fh.x + drag.ox, fh.z + drag.oz); view.idle = 0; return; }
       const p = pts.get(e.pointerId); if (!p) return;
       if (pts.size === 2) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) view.zoom = clamp(zoom0 * pinch0 / d, 0.55, 1.5); return; }
@@ -789,6 +831,7 @@
       p.x = e.clientX; p.y = e.clientY; view.idle = 0;
     });
     const up = (e) => {
+      if (drag && drag.g && e.pointerId === drag.id) { const q = drag; drag = null; if (Math.abs(q.dx) + Math.abs(q.dy) > 0.5) dropGearAt(q.g, q.c.x + q.dx, q.c.y + q.dy); else q.g.position.set(0, 0, 0); return; }
       if (drag && e.pointerId === drag.id) { if (drag.c.blob) drag.c.blob.material.opacity = drag.c.blob.userData.op; commitCard(drag.c); drag = null; return; }
       pts.delete(e.pointerId); pinch0 = 0;
     };
@@ -796,9 +839,9 @@
     el.addEventListener('wheel', (e) => { e.preventDefault(); view.zoom = clamp(view.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.55, 1.5); view.idle = 0; }, { passive: false });
 
     let raf = 0, last = performance.now(), t = 0, frames = 0, slow = 0;
-    const loop = (now) => {
-      raf = requestAnimationFrame(loop);
-      const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += Math.min(0.25, raw); uTime.value = t; frames++;   // water keeps real time even when frames are slow
+    const loop = (now) => { raf = requestAnimationFrame(loop); frame(now); };
+    const frame = (now) => {
+      const raw = Math.max(0, now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += Math.min(0.25, raw); uTime.value = t; frames++;   // water keeps real time even when frames are slow
       // a slow phone gets a lighter picture instead of a stutter
       if (frames > 10 && frames <= 130) { slow += raw > 0.042 ? 1 : 0; if (frames === 130 && slow > 70 && pixRatio > 1) { pixRatio = 1; renderer.setPixelRatio(1); resize(); } }
       view.idle += dt;
@@ -941,6 +984,25 @@
     raf = requestAnimationFrame(loop);
     return {
       setEdit(on) { editMode = !!on; },
+      // a picture of the tank from where it is being looked at: wide whatever the screen's shape, drawn afresh at a size worth keeping
+      shot() {
+        const host0 = camera.aspect, asp = Math.max(4 / 3, Math.min(1.9, host0)), w = lowEnd ? 1200 : 1600, h = Math.round(w / asp), pr0 = pixRatio;
+        try {
+          renderer.setPixelRatio(1); sizeTo(w, h); shadowDirty = true; frame(performance.now());
+          const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(renderer.domElement, 0, 0, w, h);
+          x.font = `700 ${Math.round(w * 0.018)}px system-ui, sans-serif`; x.textAlign = 'right'; x.textBaseline = 'bottom'; x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 6; x.fillStyle = 'rgba(240,250,255,0.85)'; x.fillText('sujoda.kr', w - w * 0.016, h - w * 0.012);
+          return c;
+        } finally { renderer.setPixelRatio(pr0); resize(); frame(performance.now()); }
+      },
+      gearAt: () => (gearGrp ? gearGrp.children.map(g => { const q = gearPlaceOf(g), v = new THREE.Vector3(q.x, q.y, g.userData.gear.z).project(camera), r = el.getBoundingClientRect(); return { ...g.userData.gear, x: q.x, y: q.y, sx: r.left + (v.x + 1) / 2 * r.width, sy: r.top + (1 - v.y) / 2 * r.height }; }) : []),   // test hook
+      gearGrab(t, part) {   // test hook: a point on the screen where a finger would take hold of this device, or null if everything else is in the way
+        const g = gearGrp?.children.find(q => q.userData.gear.t === t && (q.userData.gear.part || '') === part); if (!g) return null;
+        bx.setFromObject(g); const b = bx.clone(), r = el.getBoundingClientRect(), v = new THREE.Vector3(), p0 = gearPlaceOf(g); let n = 0, at = null;
+        for (let i = 0; i <= 24; i++) for (const fx of [0.5, 0.3, 0.7]) { v.set(b.min.x + (b.max.x - b.min.x) * fx, b.max.y + (b.min.y - b.max.y) * i / 24, g.userData.gear.z).project(camera);
+          const e = { clientX: r.left + (v.x + 1) / 2 * r.width, clientY: r.top + (1 - v.y) / 2 * r.height }; if (pickAny(e).pg?.g === g) { n++; at = at || { sx: e.clientX, sy: e.clientY }; } }
+        return at && { t, part, x: p0.x, y: p0.y, n, ...at };
+      },
+      corners: () => { const o = []; for (const x of [-W / 2, W / 2]) for (const y of [0, H]) for (const z of [-D / 2, D / 2]) { const v = new THREE.Vector3(x, y, z).project(camera); o.push([v.x, v.y]); } return o; },   // test hook
       edgeCheck() {   // test hook: push each piece into the corners and count leaves outside the glass
         let bad = 0, n = 0; const bb = new THREE.Box3();
         for (const c of moveCards.filter(k => k.movable)) for (const [x, z] of [[-W, -D], [W, D], [-W, D], [W, -D]]) {
@@ -957,7 +1019,7 @@
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }
-        disposables.forEach(o => { try { o.dispose(); } catch (_) {} });
+        dropGear(); disposables.forEach(o => { try { o.dispose(); } catch (_) {} });
         renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
       }
     };
@@ -971,18 +1033,30 @@
     const ov = document.createElement('div');
     ov.id = 'view3d'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
     ov.innerHTML = `<div class="v3-stage"></div>
-      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
+      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-shot" title="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}" aria-label="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}">📷</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
     const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open'); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     ov.querySelector('.v3-close').addEventListener('click', close);
+    ov.querySelector('.v3-shot').addEventListener('click', async (e) => {
+      const b = e.currentTarget; if (!live?.shot || b.disabled) return; b.disabled = true;
+      try {
+        const c = live.shot(), blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92)); if (!blob) throw new Error('no picture');
+        window.sjTrack?.('view_3d_shot', {});
+        // a phone hands the picture to its share sheet (save to photos, send to an app); elsewhere it is downloaded
+        try { const f = new File([blob], 'sujoda-3d.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer: coarse)').matches) { await navigator.share({ files: [f], title: L('수조다 3D 어항', 'Sujoda 3D aquarium', 'スジョダの3D水槽') }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+        const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'sujoda-3d.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+        SJ.showToast?.(L('📷 3D 사진을 저장했어요', '📷 3D picture saved', '📷 3D写真を保存しました'), 'ok');
+      } catch (err) { console.warn(err); SJ.showToast?.(L('사진을 만들지 못했어요', 'Could not make the picture', '写真を作れませんでした'), 'warn'); }
+      finally { b.disabled = false; }
+    });
     ov.querySelector('.v3-move').addEventListener('click', (e) => {
       const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';
       b.setAttribute('aria-pressed', on ? 'true' : 'false'); live?.setEdit?.(on);
       const hint = ov.querySelector('.v3-hint');
-      if (hint) { hint.textContent = on ? L('수초·유목·돌을 끌어서 앞뒤·좌우로 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood or stones to move them (front/back too) · drag empty water to turn', '水草・流木・石をドラッグして前後左右に移動 · 何もない所をドラッグで回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); hint.classList.remove('fade'); if (!on) setTimeout(() => hint.classList.add('fade'), 3500); }
+      if (hint) { hint.textContent = on ? L('수초·유목·돌·장비를 끌어서 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood, stones or equipment · drag empty water to turn', '水草・流木・石・機材をドラッグで移動 · 何もない所で回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); hint.classList.remove('fade'); if (!on) setTimeout(() => hint.classList.add('fade'), 3500); }
     });
     document.addEventListener('keydown', onKey);
     live = { dispose: null };

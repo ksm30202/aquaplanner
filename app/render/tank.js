@@ -1339,8 +1339,8 @@
       : `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L`;   // drawn text: units.js cannot reach it
     ctx.font = '600 10px sans-serif';
     let tw = ctx.measureText(dimTxt).width;
-    if (state.lang === 'en' && tw > W - 16) {
-      dimTxt = `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L (${galTxt} gal)`;
+    if (state.lang === 'en' && tw > W - 240) {   // room is kept for the look switch at the bottom left
+      dimTxt = `${dims.w}×${dims.d}×${dims.h}cm · ${state.computed.netL}L${W < 340 ? '' : ` (${galTxt} gal)`}`;
       tw = ctx.measureText(dimTxt).width;
     }
     const lx = Math.max(8, Math.min(W - tw - 8, tank.x + tank.w - tw - 10)), ly = tank.y + tank.h + 2;
@@ -1374,7 +1374,28 @@
     const same = state.selectedFilterIds.filter(id => FILTERS.find(x => x.id === id)?.type === type);
     return Math.max(0, same.indexOf(fid));
   };
+  // a device the visitor slid along the back glass in the 3D view keeps its own place (a share of the tank's width) until
+  // another position is picked for it in the equipment panel. Kept in filterPositions, so it is saved, shared and undone with the rest
+  const slidNx = (key, m = 0.03) => { const v = state.filterPositions ? state.filterPositions[key] : null; return typeof v === 'number' && Number.isFinite(v) ? Math.max(m, Math.min(1 - m, v)) : null; };
+  const slidX = (tank, key, m) => { const v = slidNx(key, m); return v === null ? null : tank.x + tank.w * v; };
+  // put a device where it was dropped: nx along the tank, ny (0 top … 1 bottom) for the pump. Pipes and boxes that belong on a wall go to the nearest place offered for them
+  function setGearPlace(g, nx, ny) {
+    const P = state.filterPositions || (state.filterPositions = {}), r3 = (v) => Math.round(v * 1000) / 1000, x = r3(Math.max(0.03, Math.min(0.97, nx)));
+    if (g.t === 'heater') P.heater_x = x;
+    else if (g.t === 'co2') P.co2_x = x;
+    else if (g.t === 'air') P['air_x' + (g.i || 0)] = x;
+    else if (g.t === 'hob' || g.t === 'sponge') { P[g.t + '_x_' + g.fid] = x;   // (and the panel shows the nearest of its named places)
+      P[g.t + '_pos_' + g.fid] = g.t === 'hob' ? (x < 0.36 ? 'rear_left' : (x > 0.64 ? 'rear_right' : 'rear_center')) : (x < 0.3 ? 'left_rear' : (x > 0.7 ? 'right_rear' : 'center_rear')); }
+    else if (g.t === 'internal') P['internal_pos_' + g.fid] = x < 0.5 ? 'left_to_right' : 'right_to_left';
+    else if (g.t === 'canister') { const pos = ensureCanisterPosKey(g.fid), q = x < 0.14 ? 0 : (x < 0.5 ? 1 : (x < 0.86 ? 2 : 3));
+      if (g.part === 'out') pos.outflow = ['left_to_right', 'rear_left_front', 'rear_right_front', 'right_to_left'][q];
+      else pos.intake = ['left_back', 'rear_left', 'rear_right', 'right_back'][q]; }
+    else if (g.t === 'wave') { const w = state.wavePump || (state.wavePump = {}); w.side = x < 0.5 ? 'left' : 'right'; if (typeof ny === 'number') w.depth = Math.round(Math.max(0, Math.min(1, ny)) * 100) / 100; }
+    else return false;
+    return true;
+  }
   const hobXOf = (tank, fid) => {
+    const own = slidX(tank, 'hob_x_' + fid, 0.08); if (own !== null) return own;
     const p = (fid && state.filterPositions['hob_pos_' + fid]) || state.filterPositions.hob_pos || 'rear_center';
     const base = p.includes('left') ? tank.x + tank.w * 0.22 : (p.includes('right') ? tank.x + tank.w * 0.78 : tank.x + tank.w * 0.5);
     const k = fid ? dupIdxOf(fid, 'hob') : 0;
@@ -1388,6 +1409,7 @@
     return onLeft ? tank.x + 10 : tank.x + tank.w - 24;
   };
   const spongeXOf = (tank, fid) => {
+    const own = slidX(tank, 'sponge_x_' + fid, 0.05); if (own !== null) return own;
     const p = (fid && state.filterPositions['sponge_pos_' + fid]) || state.filterPositions.sponge_pos || 'left_rear';
     const base = p.includes('right') ? tank.x + tank.w - 30 : (p === 'center_rear' ? tank.x + tank.w * 0.5 : tank.x + 30);
     const k = fid ? dupIdxOf(fid, 'sponge') : 0;
@@ -1434,6 +1456,7 @@
     return busy;
   }
   function co2XOf(tank) {
+    const own = slidX(tank, 'co2_x'); if (own !== null) return own;
     const busy = equipBusyXs(tank);
     if (getHeater().watts > 0 && !getHeater().cooling) {
       const hx = heaterXOf(tank);
@@ -1498,10 +1521,10 @@
         add({ fid, nx: r ? 0.96 : 0.04, ny: (CANISTER_OUT_NY[P.sump_h] || 0.14) + 0.02, dx: r ? -1 : 1, lph, reachCm: jet });
       } else if (f.type === 'hob') {
         const p = P['hob_pos_' + fid] || P.hob_pos || 'rear_center';
-        add({ fid, nx: p.includes('left') ? 0.22 : (p.includes('right') ? 0.78 : 0.5), ny: 0.1, dx: 0, lph, reachCm: stir });
+        add({ fid, nx: slidNx('hob_x_' + fid, 0.08) ?? (p.includes('left') ? 0.22 : (p.includes('right') ? 0.78 : 0.5)), ny: 0.1, dx: 0, lph, reachCm: stir });
       } else if (f.type === 'sponge') {
         const p = P['sponge_pos_' + fid] || P.sponge_pos || 'left_rear';
-        add({ fid, nx: p.includes('right') ? 0.92 : (p === 'center_rear' ? 0.5 : 0.08), ny: 0.3, dx: 0, lph, reachCm: 24 + lph / 7 });
+        add({ fid, nx: slidNx('sponge_x_' + fid, 0.05) ?? (p.includes('right') ? 0.92 : (p === 'center_rear' ? 0.5 : 0.08)), ny: 0.3, dx: 0, lph, reachCm: 24 + lph / 7 });
       } else if (f.type === 'overhead') add({ fid, nx: P.overhead_outflow === 'left' ? 0.1 : 0.9, ny: 0.1, dx: 0, lph, reachCm: stir });
       else add({ fid, nx: 0.5, ny: 0.15, dx: 0, lph, reachCm: stir });
     });
@@ -1618,6 +1641,7 @@
   }
   // heater: right-back corner by default; slides inward (then to the left side) until it is clear of the other equipment
   function heaterXOf(tank) {
+    const own = slidX(tank, 'heater_x'); if (own !== null) return own;
     const busy = equipBusyXs(tank);
     const clear = (x) => busy.every(([a, b]) => x < a - 10 || x > b + 10);
     const fr = [0.9, 0.86, 0.82, 0.78, 0.74, 0.7, 0.66, 0.1, 0.14, 0.18, 0.22, 0.26, 0.3];
@@ -1646,7 +1670,7 @@
     const ang = x < tank.x + tank.w / 2 ? -hs.ang : hs.ang;
     return { x, y: tank.y + tank.h * surfNy() + 2.5 * pxPerCm * 0.6, len: hs.lenCm * pxPerCm, ang, spec: hs };
   }
-  const airStoneXs = (tank, ap) => (ap.outlets > 1 ? [tank.x + tank.w * 0.4, tank.x + tank.w * 0.64] : [tank.x + tank.w * 0.6]);
+  const airStoneXs = (tank, ap) => (ap.outlets > 1 ? [0.4, 0.64] : [0.6]).map((f, i) => slidX(tank, 'air_x' + i, 0.05) ?? tank.x + tank.w * f);
   // a bar stone (air curtain) lies along the floor; the airline plugs into its left end
   const airBarLen = (tank, ap) => (state.airStone === 'bar' ? Math.max(34, tank.w * (ap.outlets > 1 ? 0.16 : 0.24)) : 0);
   const airTubeX = (tank, ap, sx) => (state.airStone === 'bar' ? sx - airBarLen(tank, ap) / 2 + 3 : sx);
@@ -1755,7 +1779,7 @@
         const inBot = Math.max(tank.y + 18, Math.min(floorYAtIn - 20, tank.y + tank.h * 0.72));
         const ny = Math.min(tank.y + tank.h * (state._floorNy ?? 0.9) - 16, tank.y + tank.h * (CANISTER_OUT_NY[pos.h] || 0.14));
         const dir = outX < tank.x + tank.w / 2 ? 1 : -1;
-        if (SJ._capGear) SJ._capGear.push({ t: 'canister', inX: intakeX, inBot, outX, outY: ny, dir });   // 🧊 3D view: where this gear sits
+        if (SJ._capGear) SJ._capGear.push({ t: 'canister', fid, inX: intakeX, inBot, outX, outY: ny, dir });   // 🧊 3D view: where this gear sits
         if (REAL_FX) {
           // Borosilicate glass Lily Pipe intake & flared bell outflow
           suctionCup(intakeX, tank.y + tank.h * 0.24, 4.4);
@@ -1801,7 +1825,7 @@
         const floorBotSp = tank.y + tank.h * (state._floorNy ?? 0.9);
         const spH = Math.min(25, Math.max(10, floorBotSp - (waveY + 8) - 2));
         const sy = Math.max(waveY + 8, Math.min(floorBotSp - spH - 2, tank.y + tank.h * 0.72));
-        if (SJ._capGear) SJ._capGear.push({ t: 'sponge', x: sx, y: sy, h: spH });
+        if (SJ._capGear) SJ._capGear.push({ t: 'sponge', fid, x: sx, y: sy, h: spH });
         const liftTop = Math.min(sy, Math.max(waveY + 3, sy - 24));
         if (REAL_FX) {
           suctionCup(sx, sy + Math.min(6, spH * 0.3), 4.8);
@@ -1854,7 +1878,7 @@
         const floorBot = tank.y + tank.h * (state._floorNy ?? 0.9);
         const hobBot = Math.min(floorBot - 16, Math.max(tank.y + tank.h * 0.55, waveY + 14));
         const hobLen = Math.max(12, hobBot - tank.y);
-        if (SJ._capGear) SJ._capGear.push({ t: 'hob', x: hx, bot: hobBot });
+        if (SJ._capGear) SJ._capGear.push({ t: 'hob', fid, x: hx, bot: hobBot });
         if (REAL_FX) {
           const pg = ctx.createLinearGradient(hx + 11, tank.y, hx + 17, tank.y);
           pg.addColorStop(0, '#0f172a'); pg.addColorStop(0.4, '#475569'); pg.addColorStop(1, '#111827');
@@ -1888,7 +1912,7 @@
         const ih = Math.min(50, Math.max(14, floorBot - (waveY + 6) - 4));
         const iy = Math.max(waveY + 4, Math.min(floorBot - ih - 3, Math.max(tank.y + tank.h * ((CANISTER_OUT_NY[ihKey] || 0.14) + 0.02), waveY + 5)));   // an internal filter must sit under the water line without burying in substrate
         const dir = ix < tank.x + tank.w * 0.5 ? 1 : -1;
-        if (SJ._capGear) SJ._capGear.push({ t: 'internal', x: ix, y: iy, h: ih, dir });
+        if (SJ._capGear) SJ._capGear.push({ t: 'internal', fid, x: ix, y: iy, h: ih, dir });
         if (REAL_FX) {
           ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)'; ctx.lineWidth = 1.4; line(ix + 7, iy, ix + 7, tank.y - 4);
           suctionCup(ix + (dir > 0 ? 1 : 13), iy + Math.min(11, ih * 0.25), 3.6);
@@ -2121,7 +2145,7 @@
       const barL = airBarLen(tank, ap);
       airStoneXs(tank, ap).forEach((sx, si) => {
         const floorY = baseFloorY - (bareSub ? 0 : terrainNy((sx - tank.x) / tank.w) * tank.h);
-        if (SJ._capGear) SJ._capGear.push({ t: 'air', x: sx, floorY, bar: barL });
+        if (SJ._capGear) SJ._capGear.push({ t: 'air', i: si, x: sx, floorY, bar: barL });
         if (barL) {
           const tx = airTubeX(tank, ap, sx), x0 = sx - barL / 2;
           ctx.strokeStyle = REAL_FX ? 'rgba(226, 232, 240, 0.38)' : 'rgba(226, 232, 240, 0.5)'; ctx.lineWidth = REAL_FX ? 1.6 : 1.2;
@@ -3080,7 +3104,7 @@
         notes.push(`• ${fName}: ${inLbl} → ${outLbl}`);
       } else if (f.type === 'sponge') {
         const spPos = state.filterPositions['sponge_pos_' + fid] || state.filterPositions.sponge_pos || 'left_rear';
-        const sx = spPos.includes('right') ? bx + bw - 26 : (spPos === 'center_rear' ? bx + bw * 0.5 : bx + 26);
+        const spOwn = slidNx('sponge_x_' + fid, 0.05), sx = spOwn !== null ? bx + bw * spOwn : (spPos.includes('right') ? bx + bw - 26 : (spPos === 'center_rear' ? bx + bw * 0.5 : bx + 26));
         const sy = by + 24;
         ctx.fillStyle = '#2dd4bf';
         ctx.beginPath();
@@ -3090,7 +3114,7 @@
         notes.push(`• ${fName}: ${f.lph} L/h`);
       } else if (f.type === 'hob') {
         const hPos = state.filterPositions['hob_pos_' + fid] || state.filterPositions.hob_pos || 'rear_center';
-        const hx = hPos.includes('left') ? bx + bw * 0.22 : (hPos.includes('right') ? bx + bw * 0.78 : bx + bw * 0.5);
+        const hx = bx + bw * (slidNx('hob_x_' + fid, 0.08) ?? (hPos.includes('left') ? 0.22 : (hPos.includes('right') ? 0.78 : 0.5)));
         drawArrow(hx, by + 12, hx, by + bh - 16, '#38bdf8');
         notes.push(`• ${fName}: ${f.lph} L/h`);
       } else if (f.type === 'internal') {
@@ -3450,6 +3474,6 @@
   }
 
   Object.assign(SJ, {
-    get2DTankBounds, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyReset, historyCheckpoint, historyStep, updateHistoryButtons, findFreeNx
+    get2DTankBounds, setGearPlace, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyReset, historyCheckpoint, historyStep, updateHistoryButtons, findFreeNx
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

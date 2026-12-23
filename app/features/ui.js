@@ -43,7 +43,7 @@
     document.documentElement.lang = state.lang;
     const hi = document.getElementById('homeIntro');
     if (hi) hi.hidden = state.lang !== PAGE_LANG;
-    if (SJ.renderCare._l !== state.lang) { const first = !SJ.renderCare._l; SJ.renderCare._l = state.lang; if (first) { SJ.initCare(); SJ.initFind(); } else { SJ.renderCare(); if (document.getElementById('findModal').classList.contains('open')) SJ.renderFind(); } }
+    if (SJ.renderCare._l !== state.lang) { const first = !SJ.renderCare._l; SJ.renderCare._l = state.lang; if (first) { SJ.initCare(); SJ.initFind?.(); } else { SJ.renderCare(); if (document.getElementById('findModal').classList.contains('open')) SJ.renderFind(); } }
     document.getElementById('selLang').value = state.lang;
     document.querySelectorAll('[data-lang-pick]').forEach(b => { const on = b.dataset.langPick === state.lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     document.getElementById('txtBrandTitle').textContent = t('brandTitle');
@@ -164,7 +164,8 @@
         if (lk) { lk.setAttribute('aria-label', L('화면 보기 방식', 'Tank look', '表示の見た目'));
           for (const b of lk.querySelectorAll('[data-look]')) { const ph = b.dataset.look === 'photo', on = ph === !!SJ.REAL_FX;
             b.textContent = ph ? L('실사', 'Photo', '実写') : L('그림', 'Drawn', 'イラスト'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-            b.title = ph ? L('실사 화면으로 보기 (사진 느낌의 생물·수초)', 'Photo look (photo-like animals and plants)', '実写表示（写真のような生体・水草）') : L('그림 화면으로 보기', 'Drawn look', 'イラスト表示'); } } }
+            b.title = ph ? L('실사 화면으로 보기 (사진 느낌의 생물·수초)', 'Photo look (photo-like animals and plants)', '実写表示（写真のような生体・水草）') : L('그림 화면으로 보기', 'Drawn look', 'イラスト表示'); }
+          const b3 = document.getElementById('btnLook3D'); if (b3) { b3.title = L('3D로 돌려 보기', 'Look around in 3D', '3Dで見回す'); b3.setAttribute('aria-label', b3.title); } } }
       vt('btnNatural', '', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), SJ.NATURAL, `${ic('waves')}<span class="vt-lbl">${L('자연광', 'Natural', '自然光')}</span>`);
       { const bk = document.getElementById('btnKeysHint'); if (bk) { bk.innerHTML = ic('keys'); bk.title = L('키보드 단축키 (?)', 'Keyboard shortcuts (?)', 'ショートカット (?)'); bk.setAttribute('aria-label', bk.title); } }
       vt('btnNvFull', '🌊', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기', 'Natural live view', 'ナチュラルライブビュー'), SJ.NATURAL);
@@ -1444,6 +1445,26 @@
     else if (act === 'photo') document.getElementById('btnPhoto').click();
   }
 
+  // 🎣 the fish finder (a tenth of all the code) comes in after the tank is up, or at the first press if that is sooner
+  let findWait = null;
+  function needFind() {
+    if (SJ.initFind) return Promise.resolve();
+    return findWait || (findWait = new Promise((ok, no) => {
+      const tag = document.getElementById('lazyFind'), sc = document.createElement('script');
+      sc.src = new URL(tag.dataset.src, document.baseURI).href;
+      sc.onload = () => { SJ.initFind(); ok(); };
+      sc.onerror = () => { findWait = null; sc.remove(); no(new Error('find.js')); };
+      document.head.appendChild(sc);
+    }));
+  }
+  function setupLazyFind() {
+    if (SJ.initFind) return;
+    document.addEventListener('click', (e) => { if (SJ.initFind || !e.target.closest?.('[data-find-open]')) return;
+      needFind().then(() => { window.sjTrack?.('find_open'); SJ.renderFind(); document.getElementById('findModal')?.classList.add('open'); })
+        .catch(() => showToast(L('탐어 도구를 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the fish finder. Check your connection', '採集ツールを読み込めませんでした。接続を確認してください'), 'warn')); });
+    const later = () => setTimeout(() => needFind().catch(() => {}), 1500);
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+  }
   function recalcAndRenderAll(rerenderTab = false) {
     trackStockEvents();
     const emptyNow = isTankEmpty();
@@ -2313,7 +2334,7 @@
         state.detailOpen = null;
         state._detailReturn = null;
         document.getElementById('detailModal').classList.remove('open');
-        if (dest === 'find') { SJ.renderFind?.(); document.getElementById('findModal')?.classList.add('open'); }
+        if (dest === 'find') SJ.needFind().then(() => { SJ.renderFind(); document.getElementById('findModal')?.classList.add('open'); }).catch(() => {});
         else if (dest === 'tools') { SJ.openToolsModal?.('recommend'); }
         else if (dest === 'preset') { openPresetModal(); }
         return;
@@ -2539,6 +2560,7 @@
       if (e.target.dataset.canisterOutflow) { ensureCanisterPosKey(e.target.dataset.canisterOutflow).outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       if (e.target.dataset.filterPos) {
         state.filterPositions[e.target.dataset.filterPos] = e.target.value;
+        delete state.filterPositions[e.target.dataset.filterPos.replace('_pos_', '_x_')];   // a place picked here replaces one it was slid to in the 3D view
         if (e.target.dataset.filterFirst && e.target.dataset.filterBase) state.filterPositions[e.target.dataset.filterBase] = e.target.value;
         recalcAndRenderAll(true); drawFlowBlueprintDiagram();
       } else {
@@ -2922,6 +2944,7 @@
     window.addEventListener('orientationchange', () => setTimeout(updateTankRot, 150));
     document.getElementById('btnFullTank').addEventListener('click', () => { window.sjTrack?.('full_screen'); setTankFull(true); });
     // 🧊 3D view: its code (and Three.js) load only on the first press
+    document.getElementById('btnLook3D')?.addEventListener('click', () => document.getElementById('btnView3D').click());
     document.getElementById('btnView3D').addEventListener('click', () => {
       if (SJ.open3D) { SJ.open3D(); return; }
       // the 3D view's files, in order: fish movement, wood and stone bodies, plant builders, where things stand, the equipment, then the view itself
@@ -3851,7 +3874,8 @@
     const d = new Date();
     const care = SJ.careLoad('default');
     const slots = SJ.slotsLoad();
-    const tameo = SJ.tameoLoad ? SJ.tameoLoad() : null;
+    // (the field log belongs to the fish finder; if that has not arrived yet, its saved records are taken as they are)
+    let tameo = null; if (SJ.tameoLoad) tameo = SJ.tameoLoad(); else { try { const q = JSON.parse(localStorage.getItem('aq_tameo_v1') || 'null'); if (q && Array.isArray(q.trips)) tameo = { trips: q.trips, dex: Array.isArray(q.dex) ? q.dex : [] }; } catch (_) {} }
     const payload = { app: 'sujoda', kind: 'tank-backup', format: 1, appVersion: window.APP_VERSION, savedAt: d.toISOString(), data: setupData() };
     if (care.log.length || Object.keys(care.every).length) payload.care = care;
     if (slots.slots.length) {
@@ -3902,6 +3926,10 @@
     let o = null; try { o = JSON.parse(text); } catch (_) {}
     const data = o && typeof o === 'object' && o.app === 'sujoda' && o.kind === 'tank-backup' ? o.data : null;
     if (!backupDataOk(data)) { showToast(L('⚠️ 수조다 백업 파일이 아니거나 손상된 파일이에요', '⚠️ This is not a Sujoda backup file, or it is damaged', '⚠️ スジョダのバックアップファイルではないか、破損しています'), 'bad'); return false; }
+    if (o.tameo !== undefined && !SJ.tameoDataOk) {   // a field log in the file needs the fish finder to check it: fetch that first, never restore without it
+      needFind().then(() => importBackupText(text)).catch(() => showToast(L('⚠️ 탐어 일지를 읽을 도구를 불러오지 못해 복원하지 않았어요. 연결을 확인하고 다시 시도해 주세요', '⚠️ Nothing was restored: the field log tool could not be loaded. Check your connection and try again', '⚠️ 採集日誌のツールを読み込めず、復元しませんでした。接続を確認してもう一度お試しください'), 'warn'));
+      return;
+    }
     const hasCare = o.care !== undefined && SJ.careDataOk(o.care);
     const hasSlots = o.slots !== undefined && SJ.slotsDataOk(o.slots);
     const hasTameo = o.tameo !== undefined && SJ.tameoDataOk && SJ.tameoDataOk(o.tameo);
@@ -4319,6 +4347,7 @@
     window.addEventListener('offline', () => syncNet(false));
     window.addEventListener('online', () => syncNet(false));
     syncNet(true);
+    setupLazyFind();
     document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
     document.getElementById('exampleBar').addEventListener('click', handleExampleBarClick);
     if (FIRST_LOOK && !restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }
@@ -4344,7 +4373,7 @@
   }
   Object.assign(SJ, {
     updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList,
-    renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, recalcAndRenderAll,
+    renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, needFind, recalcAndRenderAll,
     renderHomeStock, stagePan, renderPowerHTML, setupData, autoSaveOn, saveSetupNow, exportBackup,
     buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, favLoad, favSave, favToggle, isFav, ic
   });

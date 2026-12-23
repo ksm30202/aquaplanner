@@ -338,7 +338,7 @@
       else confirmReplace('tank', () => applySetupPreset(preset));
       return true;
     }
-    if (go === 'find') { document.querySelector('[data-start="close"]')?.click(); window.sjTrack?.('find_open', { from: 'link' }); SJ.renderFind(); document.getElementById('findModal')?.classList.add('open'); return true; }
+    if (go === 'find') { document.querySelector('[data-start="close"]')?.click(); window.sjTrack?.('find_open', { from: 'link' }); SJ.needFind().then(() => { SJ.renderFind(); document.getElementById('findModal')?.classList.add('open'); }).catch(() => {}); return true; }
     if (go && PRESET_GROUPS.some(g => g.id === go)) { SJ.presetGroup = go; SJ.presetQuery = ''; SJ.presetLevel = 0; SJ.presetSize = 'all'; openPresetModal(); return true; }
     return false;
   }
