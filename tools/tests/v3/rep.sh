@@ -1,0 +1,2 @@
+# bash rep.sh "script args"… : run through par.sh, then list only what is not clean
+S=$(cd .. && pwd); touch $S/t0; timeout 118 bash par.sh "$@" >/dev/null; echo rc $?; n=0; for f in $(find $S/aud5 -name 'p_*' -newer $S/t0 | sort); do n=$((n+1)); r=$(grep -h 'BAD\|STOP\|FAIL\|^bad [1-9]\|pass=\|no og\|Error' $f | tail -4 | cut -c1-250 | tr '\n' ';'); [ -n "$r" ] && echo "$(basename $f): $r"; done; echo ran $n
