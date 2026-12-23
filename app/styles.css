@@ -2832,14 +2832,14 @@ summary:focus-visible,
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
-.modal-card.has-scroll-fab { padding-bottom: 50px; }
+.modal-card.has-scroll-fab { padding-bottom: 14px; }
 .modal-scroll-fab {
   position: sticky;
   bottom: 4px;
   align-self: flex-end;
   display: none;
   gap: 6px;
-  margin-top: -34px;
+  margin-top: 6px;   /* its own row at the end, so the last buttons of a window stay free */
   z-index: 9;
   pointer-events: none;
 }
@@ -2882,7 +2882,7 @@ summary:focus-visible,
 }
 @media (max-width: 640px) {
   .modal-card > .card-title:first-child { top: -14px; margin: -14px -14px 0 !important; padding: 16px 14px 10px; }
-  .modal-card.has-scroll-fab { padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
+  .modal-card.has-scroll-fab { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ===== r311 User UX Polish (slots dirty badge, preset roster, partial WC, share opts, float acclim pill, tameo prot chip) ===== */
@@ -3176,4 +3176,3 @@ body:not(.tank-full):not(.v3-turned) .toast.at-top { top: calc(8px + env(safe-ar
 @media (max-width: 1099px) { body:not(.in-shop):not(.care-panel) #btnTankInfo, body:not(.in-shop):not(.care-panel) #btnPhoto { display: none; } }
 @media (min-width: 641px) { #btnHomeSlots, #btnHomeShare, #lnkGuide, #lnkArticles, #lnkAbout { display: none; } }   /* in the header */
 @media (max-width: 640px) { body.hdr-open:not(.in-shop):not(.care-panel) #btnTankSlots, body.hdr-open:not(.in-shop):not(.care-panel) #btnHdrShare { display: none; } }   /* ☰: on the home view */
-.modal-card.has-scroll-fab #listActions { padding-right: 88px; }   /* the ↑↓ buttons float here: the last button stays free of them */

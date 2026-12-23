@@ -418,3 +418,17 @@ test('a gear button and a stone card say which residents the change would not su
     assert.equal(SJ.checkSpeciesCompat(sp('tr_guppy')).level, 'ok');
   }
 });
+
+test('pump cards and CO2 notes agree with the diagnosis', async () => {
+  const { SJ } = await bootAppInVm({ lang: 'ko' });
+  const s = SJ.state, strong = () => s.computed.diagnostics.some(d => /수류가 너무 강합니다/.test(d.text));
+  SJ.applySetupPreset('advanced', true); s.realTime = false;   // discus
+  for (const power of [20, 70, 100]) for (const p of SJ.WAVE_PUMPS.filter(p => p.id !== 'none')) {
+    s.wavePumpId = p.id; s.wavePump.power = power; SJ.calculateEcosystem();
+    const [level, text] = SJ.waveFit(p);
+    assert.equal(level === 'warn' && /너무 강함|이하로/.test(text), strong(), `${p.id} ${power}% ${text}`);
+  }
+  SJ.applySetupPreset('beginner', true); SJ.calculateEcosystem();   // a nerite wants pH 6.8 or more
+  assert.match(SJ.co2NotesHTML(), /고압 이탄[^<]*네라이트[^<]*맞지 않아요/);
+  assert.equal(s.co2Mode, 'none');
+});

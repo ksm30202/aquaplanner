@@ -768,7 +768,7 @@
       }
       const onlySponge = activeFilters.length > 0 && activeFilters.every(f => f.type === 'sponge') && !waveLph;
       const gentleNanoSponge = onlySponge && netL < 12 && totalFlowLph <= 200;
-      if (sp.flowPref === 'low' && !gentleNanoSponge && circTurnover > (onlySponge ? 28 : 9.5)) {
+      if (sp.flowPref === 'low' && !gentleNanoSponge && circTurnover > (onlySponge ? 28 : GENTLE_TURNOVER)) {
         const waveNote = waveLph > 0 ? L(' (수류모터 포함)', ' (incl. wave pump)', '（水流ポンプ込み）') : '';
         diagnostics.push({
           level: 'warn',
@@ -1249,7 +1249,7 @@
   const palaemonRisk = (a, b) => a.id === 'sh_kr_palaemon' && isFishSp(b) && b.sizeCm < 5;
   const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'kr_crucian', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
   const SOFT_SPECIES = new Set(['sh_crs', 'sh_blue_bolt', 'tr_apisto_cacatuoides', 'tr_apisto_agassizii', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_discus', 'tr_discus_blue', 'tr_altum_angel', 'tr_cardinal', 'tr_green_neon', 'tr_rummynose', 'tr_chili_rasbora', 'tr_kuhli', 'tr_chocolate_gourami', 'tr_betta_albimarginata', 'wn_us_okefenokee_pygmy']);
-  const HARD_GH = 6.5;
+  const HARD_GH = 6.5, GENTLE_TURNOVER = 9.5;
   const eatsSoftPlants = (s) => !!s && (PLANT_EATERS.has(s.id) || s.shape === 'crayfish');
   const isSoftPlant = (id) => !ATTACHED_PLANTS.has(id) && PLANTS.find(p => p.id === id)?.zone !== 'fl';
   // animals that take even grown Amano-size shrimp
@@ -1459,7 +1459,7 @@
 
     const onlySpongeC = state.selectedFilterIds.length > 0 && state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge') && !(c.waveLph > 0);
     const gentleNanoSpongeC = onlySpongeC && (c.netL || 0) < 12 && (c.totalFlowLph || 0) <= 200;
-    if (sp.flowPref === 'low' && !gentleNanoSpongeC && (c.circTurnover ?? c.turnover) > (onlySpongeC ? 28 : 9.5)) {
+    if (sp.flowPref === 'low' && !gentleNanoSpongeC && (c.circTurnover ?? c.turnover) > (onlySpongeC ? 28 : GENTLE_TURNOVER)) {
       add('warn', L(`약한 수류 선호 · 현재 수류 ${c.circTurnover ?? c.turnover}회/h로 강함${c.waveLph ? ' (수류 모터 포함 · 세기를 낮추거나 방향을 바꿔 보세요)' : ''}`, `Prefers gentle flow · circulation ${c.circTurnover ?? c.turnover}x/h${c.waveLph ? ' (incl. the pump — turn it down or re-aim it)' : ''}`, `弱い水流を好む · 現在の水流 ${c.circTurnover ?? c.turnover}回/h`));
     }
     if (sp.flowPref === 'high' && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6) {
@@ -2246,12 +2246,44 @@
     return { level: 'ok', text: L('이 수조에 적합', 'Good fit', 'この水槽に適合') };
   }
 
+  // how a circulation pump suits this tank: [level, text]. Fish that like still water set the limit (the same 9.5 turnovers an hour as the diagnosis)
+  function waveFit(p) {
+    if (p.id === 'none') return null;
+    const net = Math.max(1, state.computed.netL || 1);
+    const gentle = getOtherStock('').filter(o => o.sp.flowPref === 'low');
+    if (gentle.length) {
+      const maxPct = Math.floor((GENTLE_TURNOVER * net - (state.computed.totalFlowLph || 0)) / p.lph * 10) * 10, who = joinNames(gentle.slice(0, 1)) + (gentle.length > 1 ? L(' 등', ' etc.', 'など') : '');
+      if (maxPct < 20) return ['warn', L(`${who}에게 너무 강함`, `Too strong for ${who}`, `${who}には強すぎ`)];
+      if (maxPct < 100) return [state.wavePump.power > maxPct ? 'warn' : 'ok', L(`${who} · 세기 ${maxPct}% 이하로`, `${who}: run at ${maxPct}% or less`, `${who}：出力${maxPct}%以下で`)];
+    }
+    const t = p.lph / net; return t < 5 ? ['warn', L('이 수조엔 약함', 'Weak for this tank', 'この水槽には弱い')] : (t > 30 ? ['warn', L('강함 · 세기를 낮춰 사용', 'Strong · run it turned down', '強い・出力を下げて使用')] : ['ok', L('이 수조에 적합', 'Good fit', 'この水槽に適合')]);
+  }
+  // the power slider moves the verdict on the cards without redrawing the tab
+  function refreshWaveFit() {
+    document.querySelectorAll('[data-wave-pump]').forEach(el => {
+      const p = WAVE_PUMPS.find(x => x.id === el.dataset.wavePump), f = p && waveFit(p), badge = el.querySelector('.compat-badge');
+      if (f && badge) { badge.className = `compat-badge ${f[0]}`; badge.textContent = f[1]; }
+    });
+  }
+  // under the CO₂ buttons: whom each way of injecting would push out of its pH range, and an air pump that blows the gas off
+  function co2NotesHTML() {
+    const out = [], base = dryRun(() => { state.co2Mode = 'none'; }, residentIssues);
+    [['diy', L('자작 이탄', 'DIY CO₂', '発酵式CO₂')], ['pressurized', L('고압 이탄', 'Pressurized', '添加式CO₂')]].forEach(([id, name]) => {
+      const on = state.co2Mode === id;
+      if (state.co2Mode !== 'none' && !on) return;
+      const harm = on ? harmText(newIssues(base, residentIssues()), true) : harmText(dryRun(() => { state.co2Mode = id; }, () => newIssues(base, residentIssues())));
+      if (harm) out.push(['warn', `${name} · ${harm}`]);
+    });
+    if (getAirPump().ratedL) out.push([state.co2Mode === 'none' ? 'info' : 'warn', L('기포기가 켜져 있으면 CO₂가 날아가요 → 소등 시간에만 기포기를 켜세요', 'A running air pump strips CO₂ → run it only while the lights are off', 'エアポンプがCO₂を飛ばします → 消灯中だけ動かしましょう')]);
+    return out.map(([lv, tx]) => `<div class="compat-reason ${lv}">• ${tx}</div>`).join('');
+  }
+
   function renderWavePumpHTML() {
     const cur = getWavePump(), wp = state.wavePump, net = Math.max(1, state.computed.netL || 1);
     const est = (p, k) => ((p.est || []).includes(k) ? L('(추정)', '(est.)', '(推定)') : '');
     const stock = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([id]) => SPECIES.find(x => x.id === id)).filter(Boolean);
     const gentle = stock.filter(x => x.flowPref === 'low').map(sp => ({ sp })), stream = stock.filter(x => x.flowPref === 'high').map(sp => ({ sp }));
-    const fit = (p) => { if (p.id === 'none') return null; const t = p.lph / net; return t < 5 ? ['warn', L('이 수조엔 약함', 'Weak for this tank', 'この水槽には弱い')] : (t > 30 ? ['warn', L('강함 · 세기를 낮춰 사용', 'Strong · run it turned down', '強い・出力を下げて使用')] : ['ok', L('이 수조에 적합', 'Good fit', 'この水槽に適合')]); };
+    const fit = waveFit;
     const card = (p) => { const f = fit(p); return `
       <button type="button" class="choice-card ${cur.id === p.id ? 'active' : ''}" data-wave-pump="${p.id}">
         <span class="choice-title">${cur.id === p.id && p.id !== 'none' ? '✅ ' : ''}${loc(p.name)}</span>
@@ -4310,7 +4342,7 @@
   }
 
   Object.assign(SJ, {
-    isCycling, eatsSoftPlants, isSoftPlant,
+    isCycling, waveFit, refreshWaveFit, co2NotesHTML, eatsSoftPlants, isSoftPlant,
     FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

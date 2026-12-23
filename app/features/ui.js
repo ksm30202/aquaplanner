@@ -872,6 +872,7 @@
             <label class="gear-slider"><span>🫧 ${L('초당 이탄 방울 수', 'CO₂ bubbles per second', 'CO₂ 1秒あたりの泡数')} <b>${state.co2Bps} bps</b></span>
               <input id="rngCo2Bps" type="range" min="0.5" max="5.0" step="0.5" value="${state.co2Bps}"></label>
           ` : ''}
+          <div id="co2Notes">${SJ.co2NotesHTML()}</div>
         </div>
         <div class="section-block">
           <div class="section-label"><span>🧪 ${L('액체비료', 'Liquid fertiliser', '液体肥料')}</span><span>${state.liquidFert ? 'ON' : 'OFF'}</span></div>
@@ -2463,7 +2464,7 @@
       if (wpKey) {
         const fid = e.target.id;
         state.wavePump = Object.assign({}, state.wavePump, { [wpKey]: wpKey === 'side' ? e.target.value : Number(e.target.value) });
-        if (wpKey === 'power') { const t = document.getElementById('txtWavePower'); if (t) t.textContent = `${state.wavePump.power}%`; calculateEcosystem(); updateAllDisplays(); }
+        if (wpKey === 'power') { const t = document.getElementById('txtWavePower'); if (t) t.textContent = `${state.wavePump.power}%`; calculateEcosystem(); updateAllDisplays(); SJ.refreshWaveFit(); }
         else { recalcAndRenderAll(true); if (fid) document.getElementById(fid)?.focus?.({ preventScroll: true }); }
         return;
       }
@@ -2543,6 +2544,7 @@
         recalcAndRenderAll(false);
         const b = e.target.previousElementSibling?.querySelector?.('b'); if (b) b.textContent = `${state.co2Bps} bps`;
         const pb = document.querySelector('#tabContent .pb-card'); if (pb && SJ.renderPlantBalanceHTML) pb.outerHTML = SJ.renderPlantBalanceHTML();
+        const cn = document.getElementById('co2Notes'); if (cn) cn.innerHTML = SJ.co2NotesHTML();
       }
       // Search: only refresh the list so the input keeps focus (and Korean IME composition)
       if (e.target.id === 'inpLayoutSearch') { state.layoutSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
