@@ -316,7 +316,18 @@
     x = f(x); y = f(y); z = f(z);
     return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
   }
+  // Two ways of telling the fish from what is behind it: by the few average colours around the edge (exact on a tray or a hand, and for a small fish
+  // anywhere in the picture), or by which colours turn up where (gravel, leaves, nets). The one whose patch stands out more from the rest is kept
   function findAnalyze(src, box, loose) {
+    const a = findRead(src, box, loose, false); if (box && box.a) return a;
+    let t = null; try { t = findRead(src, box, loose, true); } catch (_) {}
+    if (!t || !t.ok || !t.tex || !t.sig) return a;
+    // a true outline also looks like one of the known fish: that counts as well as standing out
+    const worth = (r) => Math.max(...Object.values(FIND_REAL_SIG).map(ref => findRealSim(r.sig, ref) || 0)) / 100 - 0.12 * Math.min(3, r.leak);
+    const pick = !a.ok || a.leak == null || !a.sig || worth(t) > worth(a) ? t : a;
+    return { ...pick, busy: pick.leak > 0.5 };
+  }
+  function findRead(src, box, loose, tex) {
     const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height; if (!W0 || !H0) return { ok: false };
     // a turned frame (fish photographed at a slant): the picture is turned back about the frame's centre, then measured as usual
     if (box && box.a) { try { const s = Math.min(1, 1200 / Math.max(W0, H0)), w = Math.max(8, Math.round(W0 * s)), h = Math.max(8, Math.round(H0 * s)), tc = document.createElement('canvas'); tc.width = w; tc.height = h;
@@ -496,7 +507,7 @@
       k = 0; const vm2 = (v0 + v1) / 2; px.forEach(i => { if (lab2[i]) { const u = us[k], v = vs[k]; k++; if (u >= u0 + len * 0.2 && u <= u0 + len * 0.8 && Math.abs(v - vm2) <= dep * 0.28) ci.push(i); } });
       const col = findBodyCol(d, ci, wb), fp = []; px.forEach(i => { if (lab2[i]) fp.push(i); });
       const sig = extractPhotoSig(fp, us, vs, pL, pA, pB, u0, len, v0, dep, ratio);
-      return { ok: true, ratio, ...findPattern(us, vs, ls, n, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, [bRgb], col), sig, box: true, bySeg: true };
+      return { ok: true, ratio, ...findPattern(us, vs, ls, n, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, [bRgb], col), sig, box: true, bySeg: true, leak: leakOf(fp) };
     };
     // when the outline cannot be told apart inside a marked range, the range itself is taken for the fish: its long side over its short side, pattern from the oval inside it
     const byBox = (r) => { if (!bx) return r;
@@ -515,6 +526,42 @@
       // the oval alone cannot tell spots from a hand or a shine showing round the fish, so a spotted reading is not used here
       const pt = findPattern(us, vs, ls, us.length, -L2 / 2, L2, -D2 / 2, D2); if (pt.pat === 'd') pt.pat = null;
       return { ok: true, ratio, ...pt, col, tone: findTone(col), box: true, byBox: true }; };
+    // how much of the rest of the picture wears the colours of the patch taken for the fish, against the patch's own size: one stone among many scores high, a fish low
+    const leakOf = (fp) => {
+      const inM = new Uint8Array(N); fp.forEach(i => { inM[i] = 1; });
+      const key = (i) => (Math.min(11, Math.max(0, pL[i] / 9 | 0)) * 18 + Math.min(17, Math.max(0, pA[i] / 6 + 9 | 0))) * 18 + Math.min(17, Math.max(0, pB[i] / 6 + 9 | 0)), hf = new Float32Array(12 * 324), hb = new Float32Array(12 * 324), nb = N - fp.length;
+      for (let i = 0; i < N; i++) (inM[i] ? hf : hb)[key(i)]++;
+      let out = 0; for (let i = 0; i < N; i++) { const k = key(i); if (!inM[i] && hf[k] / fp.length > hb[k] / nb) out++; }
+      return +(out / fp.length).toFixed(3);
+    };
+    // gravel, leaves, nets: a few average colours cannot describe such a background. Here every pixel is asked how often its colour turns up
+    // around the edge of the picture against how often it does in the middle, and its neighbours vote with it
+    const blur = (a, rad) => { const t = new Float32Array(N), o = new Float32Array(N);
+      for (let y = 0; y < H; y++) { let q = 0, n = 0; for (let x = -rad; x < W; x++) { if (x + rad < W) { q += a[y * W + x + rad]; n++; } if (x - rad - 1 >= 0) { q -= a[y * W + x - rad - 1]; n--; } if (x >= 0) t[y * W + x] = q / n; } }
+      for (let x = 0; x < W; x++) { let q = 0, n = 0; for (let y = -rad; y < H; y++) { if (y + rad < H) { q += t[(y + rad) * W + x]; n++; } if (y - rad - 1 >= 0) { q -= t[(y - rad - 1) * W + x]; n--; } if (y >= 0) o[y * W + x] = q / n; } }
+      return o; };
+    const texMask = () => {
+      const sL = blur(pL, 1), sA = blur(pA, 1), sB = blur(pB, 1), NL = 14, NC = 24, bin = new Int32Array(N), m = new Uint8Array(N), prior = new Float32Array(N), cl = (v, n) => Math.max(0, Math.min(n - 1, v | 0));
+      const g = bx || { x0: 0, x1: W, y0: 0, y1: H }, gx = (g.x0 + g.x1) / 2, gy = (g.y0 + g.y1) / 2, gw = (g.x1 - g.x0) / 2, gh = (g.y1 - g.y0) / 2;
+      const rim = new Uint8Array(N); edge.forEach(i => { rim[i] = 1; });
+      for (let i = 0; i < N; i++) {
+        bin[i] = (cl(sL[i] / 7.2, NL) * NC + cl(sA[i] / 4 + NC / 2, NC)) * NC + cl(sB[i] / 4 + NC / 2, NC);
+        const x = i % W, y = (i / W) | 0, ex = (x + 0.5 - gx) / gw, ey = (y + 0.5 - gy) / gh, q = Math.sqrt(ex * ex + ey * ey);
+        prior[i] = bx ? (Math.abs(ex) > 1 || Math.abs(ey) > 1 ? -6 : 0.9 - 1.3 * q) : 1.0 - 1.9 * q; m[i] = q < (bx ? 0.75 : 0.42) ? 1 : 0;
+        if (bx) rim[i] = Math.abs(ex) > 1 || Math.abs(ey) > 1 || q > 1.15 ? 1 : 0;
+      }
+      const size = NL * NC * NC, soft = (h) => { const o = new Float32Array(size); for (let l = 0; l < NL; l++) for (let a = 0; a < NC; a++) for (let b = 0; b < NC; b++) { const v = h[(l * NC + a) * NC + b]; if (!v) continue;
+        for (let dl = -1; dl <= 1; dl++) for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) { const l2 = l + dl, a2 = a + da, b2 = b + db; if (l2 < 0 || l2 >= NL || a2 < 0 || a2 >= NC || b2 < 0 || b2 >= NC) continue; o[(l2 * NC + a2) * NC + b2] += v * (dl ? 0.45 : 1) * (da ? 0.45 : 1) * (db ? 0.45 : 1); } } return o; };
+      for (let it = 0; it < 6; it++) {
+        const hf = new Float32Array(size), hb = new Float32Array(size); let nf = 0, nb = 0;
+        for (let i = 0; i < N; i++) { if (m[i]) { hf[bin[i]]++; nf++; } else { const w = rim[i] ? 1 : 0.5; hb[bin[i]] += w; nb += w; } }
+        if (nf < 40 || nb < 40) return m;
+        const F = soft(hf), B = soft(hb), v = new Float32Array(N);
+        for (let i = 0; i < N; i++) v[i] = Math.max(-3, Math.min(3, Math.log((F[bin[i]] / nf + 2e-4) / (B[bin[i]] / nb + 2e-4))));
+        const q = blur(blur(v, it < 3 ? 3 : 2), it < 3 ? 2 : 1); for (let i = 0; i < N; i++) m[i] = q[i] + prior[i] * 0.55 > 0.15 ? 1 : 0;
+      }
+      return m;
+    };
     // build initial foreground mask from K<=4 Lab border clusters + Sobel edge support on faint fins/flanks
     const rawMask = new Uint8Array(N);
     for (let i = 0; i < N; i++) {
@@ -524,8 +571,9 @@
     }
     if (bx) for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; if (x < bx.x0 || x >= bx.x1 || y < bx.y0 || y >= bx.y1) rawMask[i] = 0; }
     // light speckle & 1px bridge pruning (<3 of 8 neighbours) so shadow threads snap without thinning slender loaches
-    const mask = new Uint8Array(N);
-    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    let mask = new Uint8Array(N);
+    if (tex) mask = texMask();
+    else for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const i = y * W + x;
       if (!rawMask[i]) continue;
       const nb = rawMask[i - 1] + rawMask[i + 1] + rawMask[i - W] + rawMask[i + W]
@@ -560,7 +608,7 @@
     const fill = bestN / (Math.PI / 4 * len * dep);
     if (ratio < 1.5 || ratio > 13 || fill < 0.55 || fill > 1.45 || onEdge > Math.sqrt(bestN) * (bx ? 1.5 : 0.6)) return byBox({ ok: false, why: 'shape', ratio, fill: +fill.toFixed(2), onEdge });
     // with a frame set, the colour split anchored at the frame's centre (where the visitor put the fish) is the check: when they disagree a lot, a hand or shadow got joined to the outline
-    if (bx) { const sg = segBox(); if (sg && Math.abs(Math.log(sg.ratio / ratio)) > Math.log(1.25)) return sg; }
+    if (bx && !tex) { const sg = segBox(); if (sg && Math.abs(Math.log(sg.ratio / ratio)) > Math.log(1.25)) return sg; }
     let bb = null; if (!bx) { let a0 = W, a1 = 0, b0 = H, b1 = 0; for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W, y = (i / W) | 0; if (x < a0) a0 = x; if (x > a1) a1 = x; if (y < b0) b0 = y; if (y > b1) b1 = y; }
       bb = { x0: Math.max(0, (a0 - 1) / W), y0: Math.max(0, (b0 - 1) / H), x1: Math.min(1, (a1 + 2) / W), y1: Math.min(1, (b1 + 2) / H) }; }
     // the frame that fits the fish found, turned along its long axis (used to place or tighten the yellow frame)
@@ -573,7 +621,7 @@
     for (let i = 0; i < N; i++) if (lab[i] === best) { const u = us[k], v = vs[k]; k++; if (u >= u0 + len * 0.2 && u <= u0 + len * 0.8 && Math.abs(v - vm2) <= dep * 0.28) ci.push(i); }
     const col = findBodyCol(d, ci, wb), fp = []; for (let i = 0; i < N; i++) if (lab[i] === best) fp.push(i);
     const sig = extractPhotoSig(fp, us, vs, pL, pA, pB, u0, len, v0, dep, ratio);
-    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, Crgb, col), sig, box: !!bx, bb, fit };
+    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, Crgb, col), sig, box: !!bx, bb, fit, leak: leakOf(fp), ...(tex ? { tex: true } : {}) };
   }
   // body colour in three plain words. A photo gets one word, and only when the reading is clear (light and white balance differ a lot);
   // a drawing gets every word it could pass for, so an in-between species is never counted as a miss.
@@ -1387,7 +1435,7 @@
       <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box${bxs.x1 > 0.88 ? ' rot-in' : ''}" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)"><i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}</div>` : ''}
         <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올려서 찾기', '📷 Find with a photo', '📷 写真でさがす')}<input id="findFile" type="file" accept="image/*" hidden></label>${findState.url ? `<button type="button" class="btn btn-sm" data-find-remove-photo="1">✕ ${L('사진 지우기', 'Remove photo', '写真を消す')}</button>` : ''}</div>
       ${findState.url ? `<div class="find-note" id="findCropHint">✂️ ${bxs ? L('노란 틀 안만 측정해요. 틀이 물고기와 어긋나면 모서리를 끌어 맞추고, 비스듬히 찍힌 물고기는 오른쪽 둥근 손잡이를 끌어 틀을 돌리세요. 틀 안쪽을 끌면 옮길 수 있어요.', 'Only the inside of the yellow frame is measured. If it is off, drag its corners to fit; for a fish photographed at a slant, drag the round handle on the right to turn the frame. Drag inside it to move it.', '黄色い枠の中だけを測ります。ずれていたら角をドラッグして合わせ、斜めに写った魚は右の丸いつまみをドラッグして枠を回してください。枠の中をドラッグすると動かせます。') : L('사진에서 물고기를 터치하면 노란 틀이 물고기에 맞춰 생겨요(비스듬한 물고기는 틀도 기울어져요). 어긋나면 모서리와 둥근 손잡이로 고칠 수 있어요.', 'Touch the fish in the photo and a yellow frame is fitted to it (turned to match a slanted fish). If it is off, adjust it with the corners and the round handle.', '写真の魚をタッチすると、黄色い枠が魚に合わせて出ます（斜めの魚には枠も傾きます）。ずれていたら角と丸いつまみで直せます。')} ${bxs ? `<button type="button" class="find-chip" data-find-clear-box="1">${L('틀 지우기', 'Remove frame', '枠を消す')}</button>` : ''}</div>` : ''}
-      ${an && !an.cleared && an.url === findState.url ? `<div id="findAuto" class="find-auto ${an.ok ? '' : 'fail'}">${an.ok
+      ${an && !an.cleared && an.url === findState.url ? `<div id="findAuto" class="find-auto ${an.ok ? '' : 'fail'}">${an.ok && an.busy && !an.box ? `<div id="findBusy">⚠️ ${L('배경에 물고기와 비슷한 색이 많아 잘못 읽었을 수 있어요. 사진의 물고기를 한 번 눌러 노란 틀이 맞는지 확인해 주세요.', 'The background has many colours like the fish, so this may be misread. Tap the fish in the photo and check that the yellow frame fits it.', '背景に魚と似た色が多く、読み違えているかもしれません。写真の魚を一度タップして、黄色い枠が合っているか確認してください。')}</div>` : ''}${an.ok
         ? `🔎 <b>${L('사진 자동 분석 (추정)', 'Photo analysis (estimate)', '写真の自動分析（推定）')}</b> — ${an.byBox ? L('물고기 윤곽을 가려내지 못해 노란 틀의 가로세로 비율로 쟀어요(틀을 물고기에 맞추면 정확해져요): ', 'the outline could not be picked out, so the yellow frame itself was measured (fit the frame to the fish for a better reading): ', '輪郭を見分けられなかったため、黄色い枠の縦横比で測りました（枠を魚に合わせると正確になります）：') : an.box ? L('노란 틀 안에서: ', 'inside the yellow frame: ', '黄色い枠の中で：') : ''}${L(`몸 길이가 높이의 약 ${an.ratio.toFixed(1)}배`, `body about ${an.ratio.toFixed(1)} times as long as deep`, `体長が体高の約${an.ratio.toFixed(1)}倍`)}${an.pat ? ` · ${L('무늬', 'pattern', '模様')}: ${FIND_QS.find(x => x.k === 'pat').opts.find(o => o[0] === an.pat)[1]()}` : ''}${an.tone ? ` · ${L('몸 색', 'colour', '体色')}: ${FIND_QS.find(x => x.k === 'col').opts.find(o => o[0] === an.tone)[1]()}` : ''}${an.fin ? ` · ${L('지느러미: 주황·빨강', 'fins: orange or red', 'ひれ：オレンジ・赤')}` : ''}${an.sig ? ` · ${L('64종 실사 유사도 비교 반영', 'matched against 64 photoreal references', '実写64種との類似度を反映')}` : ''}. ${L('이 값으로 후보를 정렬했어요. 틀렸으면 아래 답을 직접 고치세요.', 'The candidates are sorted with these. If it is wrong, correct the answers below.', 'この値で候補を並べました。違っていたら下の答えを直してください。')} ${findState.q.ratio ? `<button type="button" class="find-chip" data-find-clear-photo="1">${L('분석 지우기', 'Clear analysis', '分析を消す')}</button>` : ''}`
         : an.box ? `🔎 ${L('노란 틀이 물고기 모양(길쭉한 모양)이 아니에요. 모서리를 끌어 물고기의 머리끝부터 꼬리끝까지, 등에서 배까지 맞추고, 비스듬한 물고기는 둥근 손잡이로 틀을 돌려 주세요. 아래 질문은 직접 고를 수 있어요.', 'The yellow frame is not fish-shaped (longer than deep). Drag its corners so it fits the fish from snout to tail tip and from back to belly, and turn it with the round handle for a slanted fish. You can still answer the questions below.', '黄色い枠が魚の形（細長い形）ではありません。角をドラッグして、頭の先から尾の先まで、背から腹まで合わせ、斜めの魚は丸いつまみで枠を回してください。下の質問は自分で選べます。')}`
         : `🔎 ${L('사진에서 물고기를 가려내지 못했어요. 사진에서 물고기를 터치해 노란 틀로 직접 지정해 보세요.', 'The fish could not be told from the background. Try touching the fish in the photo and fitting the yellow frame to it yourself.', '写真から魚を見分けられませんでした。写真の魚をタッチして、黄色い枠で範囲を指定してみてください。')} ${L(' 관찰통·손바닥·흰 통처럼 배경이 단순한 곳에서 물고기가 가운데 오게 찍으면 잘 돼요. 아래 질문은 직접 고를 수 있어요.', 'A plain background (viewing box, palm, white tray) with the fish in the middle works best. You can still answer the questions below.', '観察ケース・手のひら・白い容器など単純な背景で、魚が中央に来るように撮るとうまくいきます。下の質問は自分で選べます。')}`}</div>` : ''}
@@ -1865,7 +1913,7 @@
       let { x0, y0, x1, y1 } = o, a = o.a || 0;
       if (fd.mode === 'draw') {   // no frame yet: a tap fits one to the fish, a drag draws one from corner to corner
         if (!fd.moved && Math.hypot(dx * r.width, dy * r.height) < 18) return;
-        fd.moved = true; const w0 = Math.abs(dx), mid = (y + fd.y) / 2, thin = Math.abs(dy) * r.height < w0 * r.width / 5, h2 = thin ? w0 * r.width / 3 / r.height / 2 : 0;
+        fd.moved = true; const w0 = Math.abs(dx), mid = (y + fd.y) / 2, thin = Math.abs(dy) * r.height < w0 * r.width / 5, h2 = thin ? w0 * r.width / 2.1 / r.height / 2 : 0;
         fd.fit = thin;   // drawn as a line, nose to tail: give it height and let the analysis fit it
         x0 = Math.min(x, fd.x); x1 = Math.max(x, fd.x); y0 = thin ? Math.max(0, mid - h2) : Math.min(y, fd.y); y1 = thin ? Math.min(1, mid + h2) : Math.max(y, fd.y);
         if (x1 - x0 < mw) { x0 = Math.min(x0, 1 - mw); x1 = x0 + mw; } if (y1 - y0 < mh) { y0 = Math.min(y0, 1 - mh); y1 = y0 + mh; }

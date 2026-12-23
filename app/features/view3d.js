@@ -1094,7 +1094,8 @@
       <div class="v3-bar"><button type="button" class="v3-feed">🍖 ${L('먹이', 'Feed', '餌やり')}</button><button type="button" class="v3-light" aria-pressed="false"></button><button type="button" class="v3-turn" aria-pressed="false">⟳ ${L('가로로 크게', 'Turn · larger', '横向きで大きく')}</button></div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
-    const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open', 'v3-turned'); upright.removeEventListener?.('change', onTurn); document.removeEventListener('keydown', onKey, true); };
+    const from = document.activeElement;
+    const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open', 'v3-turned'); upright.removeEventListener?.('change', onTurn); document.removeEventListener('keydown', onKey, true); from?.focus?.({ preventScroll: true }); };
     const onKey = (e) => { if (e.key === 'Escape') close();
       else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && String(e.key).toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); live?.undoMove?.(); } };   // the planner's own Ctrl+Z would change the tank behind this view
     // an upright phone can lay the view on its side, so a wide tank fills the screen (as the full-screen tank does); remembered
@@ -1148,21 +1149,23 @@
       if (hint) { hint.textContent = on ? L('수초·유목·돌·장비를 끌어서 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood, stones or equipment · drag empty water to turn', '水草・流木・石・機材をドラッグで移動 · 何もない所で回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); showHint(on ? 5000 : 3500); }
     });
     document.addEventListener('keydown', onKey, true);
-    live = { dispose: null };
+    const me = live = { dispose: null };   // closed and opened again while loading: only the latest opening may go on
+    ov.querySelector('.v3-close').focus?.({ preventScroll: true });
     try {
       if (!THREE) THREE = await import(new URL('app/vendor/three.module.min.js', document.baseURI).href); SJ.View3dWood.init(THREE);
-      if (!live) return;   // closed while loading
+      if (live !== me) return;   // closed while loading
       await new Promise(r => requestAnimationFrame(r));
       REAL = getLook() === 'real' && !!SJ.REAL_PLANTS;
       const cap = capture();
       const [pics, models] = await Promise.all([preloadReal(cap), preloadModels(cap)]);
-      if (!live) return;
+      if (live !== me) return;
       const v = build(ov.querySelector('.v3-stage'), pics, cap, models, onUndo);
       live = v; SJ._view3d = v; SJ._view3dOn = true; if (ov.classList.contains('v3-rot')) v.view.zoom = v.view.aZoom = 0.84;
       ov.querySelector('.v3-load').remove();
       showHint(3500);
       window.sjTrack?.('view_3d', {});
     } catch (e) {
+      if (!ov.isConnected) return;
       console.warn(e);
       SJ.showToast?.(L('3D 화면을 열지 못했어요', 'Could not open the 3D view', '3D表示を開けませんでした'), 'warn');
       close();

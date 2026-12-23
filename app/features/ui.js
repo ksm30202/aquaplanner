@@ -3527,7 +3527,7 @@
         document.body.classList.remove('hdr-open'); window.__syncCompact?.();
       }
     });
-    document.getElementById('btnBackupOut').addEventListener('click', () => { try { exportBackup(); } catch (_) {} });
+    document.getElementById('btnBackupOut').addEventListener('click', () => { exportBackup(); });
     document.getElementById('btnBackupIn').addEventListener('click', () => { const f = document.getElementById('backupFile'); f.value = ''; f.click(); });
     document.getElementById('lnkBackupOut').addEventListener('click', () => document.getElementById('btnBackupOut').click());
     document.getElementById('lnkBackupIn').addEventListener('click', () => document.getElementById('btnBackupIn').click());
@@ -4021,7 +4021,7 @@
   }
   function exportBackup() {
     const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-    const body = JSON.stringify(buildBackupPayload());
+    let body = ''; try { body = JSON.stringify(buildBackupPayload()); } catch (e) { console.warn(e); showToast(L('⚠️ 백업 파일을 만들지 못했어요. 새로고침한 뒤 다시 시도해 주세요', '⚠️ The backup file could not be made. Reload the page and try again', '⚠️ バックアップファイルを作れませんでした。再読み込みしてもう一度お試しください'), 'bad'); return; }
     const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = `sujoda-tank-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -4089,13 +4089,15 @@
     delete data.lang;   // the language stays as the visitor has it now
     if (!hasSlots) SJ.detachActiveSlot?.();
     applySavedData(data);
-    if (hasSlots) { SJ.slotsSave(o.slots); SJ.setCareSlot?.(o.slots.activeId || 'default'); }
-    if (hasCare) { SJ.careSave({ log: o.care.log, every: o.care.every || {} }, 'default'); }
+    const full = [], put = (ok, what) => { if (ok === false && !full.includes(what)) full.push(what); return ok !== false; };   // what the browser had no room to keep
+    const nmSlots = L('어항 슬롯', 'tank slots', '水槽スロット'), nmCare = L('관리 수첩', 'care notebook', 'お世話ノート'), nmLog = L('탐어 일지', 'field log', '採集日誌');
+    if (hasSlots && put(SJ.slotsSave(o.slots), nmSlots)) SJ.setCareSlot?.(o.slots.activeId || 'default');
+    if (hasCare) { put(SJ.careSave({ log: o.care.log, every: o.care.every || {} }, 'default'), nmCare); }
     if (hasCareBySlot) {
-      for (const [sid, sc] of Object.entries(validCareBySlot)) SJ.careSave({ log: sc.log, every: sc.every || {} }, sid);
+      for (const [sid, sc] of Object.entries(validCareBySlot)) put(SJ.careSave({ log: sc.log, every: sc.every || {} }, sid), nmCare);
     }
     if (hasCare || hasCareBySlot || hasSlots) SJ.renderCare();
-    if (hasTameo && SJ.tameoSave) { SJ.tameoSave(o.tameo); SJ.renderFind?.(); }
+    if (hasTameo && SJ.tameoSave) { put(SJ.tameoSave(o.tameo), nmLog); SJ.renderFind?.(); }
     if (hasBuyOwned) { SJ.buyOwnedImportAll(o.buyOwned); }
     if (cleanFavs) { favSave(cleanFavs); }
     evSnap(); state._wasEmpty = false;   // an existing tank with its own day and record, not a new set-up
@@ -4104,7 +4106,7 @@
     try { historyCheckpoint(); } catch (_) {}
     if (autoSaveOn()) saveSetupNow();
     const hurt = lost.join(' · ');
-    showToast(lost.length ? L(`⚠️ 백업 파일 일부가 손상돼 ${hurt}은(는) 불러오지 못했어요. 나머지는 불러왔어요`, `⚠️ Part of the backup file is damaged: ${hurt} could not be loaded. The rest was`, `⚠️ バックアップファイルの一部が破損しており、${hurt}は読み込めませんでした。残りは読み込みました`) : L((hasCare || hasCareBySlot) ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', (hasCare || hasCareBySlot) ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', (hasCare || hasCareBySlot) ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), lost.length ? 'warn' : 'ok', {
+    showToast(full.length ? L(`⚠️ 브라우저 저장 공간이 부족해 ${full.join(' · ')}은(는) 저장하지 못했어요. 탐어 사진을 정리한 뒤 다시 불러와 주세요`, `⚠️ Browser storage is full: ${full.join(' · ')} could not be saved. Clear some field photos, then load the file again`, `⚠️ ブラウザの保存容量が足りず、${full.join(' · ')}は保存できませんでした。採集写真を整理してからもう一度読み込んでください`) : lost.length ? L(`⚠️ 백업 파일 일부가 손상돼 ${hurt}은(는) 불러오지 못했어요. 나머지는 불러왔어요`, `⚠️ Part of the backup file is damaged: ${hurt} could not be loaded. The rest was`, `⚠️ バックアップファイルの一部が破損しており、${hurt}は読み込めませんでした。残りは読み込みました`) : L((hasCare || hasCareBySlot) ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', (hasCare || hasCareBySlot) ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', (hasCare || hasCareBySlot) ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), full.length || lost.length ? 'warn' : 'ok', {
       label: L('되돌리기', 'Undo', '元に戻す'),
       fn: () => {
         delete snap.lang; applySavedData(snap);
