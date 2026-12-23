@@ -97,7 +97,8 @@
   function renderPresetResultsHTML() {
     const q = String(SJ.presetQuery || '').trim().toLowerCase();
     const escQ = String(SJ.presetQuery || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-    const all = q ? SETUP_PRESETS.filter(p => presetMatchesQuery(p, q)) : SETUP_PRESETS.filter(p => (p.group || 'fish') === SJ.presetGroup);
+    const fitQ = (p) => SJ.searchRank ? SJ.searchRank([p.title?.ko, p.title?.en, p.title?.ja, ...Object.keys(p.fish || {}).flatMap(id => Object.values((SJ.SPECIES || []).find(x => x.id === id)?.name || {}))], q) : 0;
+    const all = q ? SETUP_PRESETS.filter(p => presetMatchesQuery(p, q)).map(p => [fitQ(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : SETUP_PRESETS.filter(p => (p.group || 'fish') === SJ.presetGroup);
     // the level tabs exist only on the fish tab when not searching across all categories
     const byLevel = (!q && SJ.presetGroup === 'fish' && SJ.presetLevel) ? all.filter(p => p.stars === SJ.presetLevel) : all;
     const sizeOpts = [

@@ -112,11 +112,25 @@
     return true;
   }
 
+  // the same for first letters (ㅅㄹ): -1 they are the whole name, 0 the name starts with them, 0.5 a later word does, 1 they are inside it, 2 not in the name
+  function jamoRank(name, q) {
+    const at = (s) => { const n = normSearch(s), c = toChoseong(s); return (i) => i + q.length <= n.length && [...q].every((ch, j) => (ch >= 'ㄱ' && ch <= 'ㅎ' ? c : n)[i + j] === ch); };
+    const whole = name.replace(/\s*[(（].*$/, '');
+    if (normSearch(whole).length === q.length && at(whole)(0)) return -1;
+    const fits = at(name);
+    if (fits(0)) return 0;
+    const words = name.split(/[\s·•.,()\-_/]+/);
+    for (let i = 0, p = 0; i < words.length; p += words[i].length, i++) if (p && fits(p)) return 0.5;
+    for (let i = 1, n = normSearch(name).length; i < n; i++) if (fits(i)) return 1;
+    return 2;
+  }
   // how well a search fits a name: 0 the name starts with it, 1 the name holds it, 2 found some other way (a group word, a nickname)
   function searchRank(names, rawQuery) {
     const q = normSearch(String(rawQuery || '').trim());
     if (!q) return 0;
-    const ns = (Array.isArray(names) ? names : [names]).filter(Boolean).map(normSearch);
+    const list = (Array.isArray(names) ? names : [names]).filter(Boolean).map(String);
+    if (/[ㄱ-ㅎ]/.test(q)) return Math.min(2, ...list.map(n => jamoRank(n, q)));
+    const ns = list.map(normSearch);
     return ns.some(n => n.startsWith(q)) ? 0 : (ns.some(n => n.includes(q)) ? 1 : 2);
   }
 

@@ -140,6 +140,10 @@ test('Search puts fitting names first, and a half-built tank knows its next step
   assert.equal(SJ.searchRank(['베타 (하프문 수컷)', 'Betta'], '베타'), 0);
   assert.equal(SJ.searchRank(['토종 생이새우'], '생이새우'), 1);
   assert.equal(SJ.searchRank(['체리새우'], '달팽이'), 2);
+  // first letters: the whole name, its start, a later word, inside it, not in the name
+  assert.deepEqual([['쉬리'], ['살린'], ['토종 쉬리떼'], ['가시리'], ['베타']].map(n => SJ.searchRank(n, 'ㅅㄹ')), [-1, -1, 0.5, 1, 2]);
+  assert.equal(SJ.searchRank(['붕어 (토종)'], 'ㅂㅇ'), -1);
+  assert.equal(SJ.searchRank(['네온 테트라'], '네온ㅌ'), 0);
   Object.assign(SJ.state, { hardscapeItems: [], plantItems: [], plantCounts: {}, stockCounts: {}, substrateId: 'bare', selectedFilterIds: [], lightId: 'off' });
   assert.equal(SJ.guideResumeStep(), 1);
   SJ.state.selectedFilterIds = ['eheim_ac60'];

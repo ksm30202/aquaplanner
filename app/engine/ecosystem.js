@@ -2696,21 +2696,34 @@
     if (id === 'previewBar') SJ.renderPreviewBar();
     SJ.updateAllDisplays();
     if (id && isSplitLayout() && window.innerWidth < 1100) document.querySelector('.top-pinned-shell').scrollTop = 0;   // phone held sideways: the panel opens beside the tank, so show the tank
+    else if (id && toolsLoose()) revealCare(document.getElementById(id));
+  }
+  // phones with the simulation tools open: the tools scroll with the page while the tank stays pinned (styles.css)
+  const toolsLoose = () => { const sh = document.querySelector('.top-pinned-shell'); return !!sh && document.body.classList.contains('tools-open') && !document.body.classList.contains('tank-full') && getComputedStyle(sh).display === 'contents'; };
+  function revealCare(el) {
+    if (!el) return;
+    const r = el.getBoundingClientRect(), top = pinnedHeight() + 6;
+    const by = r.top < top ? r.top - top : Math.min(r.top - top, Math.max(0, r.bottom - window.innerHeight + 8));
+    if (by) window.scrollBy({ top: by, behavior: 'auto' });
   }
   const isSplitLayout = () => window.matchMedia('(min-width: 1100px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px)').matches;
+  // how much of the window the pinned tank takes; with the simulation tools open on a phone only the tank and its row of buttons stay
+  function pinnedHeight() {
+    if (isSplitLayout()) return 0;
+    const h = (q) => document.querySelector(q)?.offsetHeight || 0;
+    return h('.top-pinned-shell') || h('.canvas-shell') + h('.view-tools');
+  }
   // scroll so `el` sits just under the pinned tank (phones) or at the top (PC split layout)
   function scrollUnderPinned(el, smooth = true) {
     if (!el) return;
     if (fsScrollTo(el, smooth)) return;
-    const pinned = document.querySelector('.top-pinned-shell');
-    const y = el.getBoundingClientRect().top + window.scrollY - (pinned && !isSplitLayout() ? pinned.offsetHeight : 0) - 8;
+    const y = el.getBoundingClientRect().top + window.scrollY - pinnedHeight() - 8;
     window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' });
   }
   function scrollToShopTop() {
     if (fsScrollTo(document.getElementById('shopView'), true)) return;
-    const pinned = document.querySelector('.top-pinned-shell');
     const target = document.getElementById('shopView');
-    const y = target.getBoundingClientRect().top + window.scrollY - (pinned && !isSplitLayout() ? pinned.offsetHeight : 0) - 8;
+    const y = target.getBoundingClientRect().top + window.scrollY - pinnedHeight() - 8;
     window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
   }
 
@@ -4206,6 +4219,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

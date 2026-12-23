@@ -1291,6 +1291,7 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
     body.compact .view-tools #lightStatusBadge { padding: 3px 5px; font-size: 11px; }
   }
   @media (max-width: 350px) { body.compact .view-tools > #btnMoreTools .mt-txt { display: none; } }
+  @media (max-width: 380px) { body.compact.tools-open .view-tools > #btnMoreTools .mt-txt { display: none; } }   /* opened: keeps the first line on one line */
   /* what is in the tank: one line with counts; the chips open on tap */
   body.compact .hs-toggle { flex: 1 1 auto; cursor: pointer; min-height: 30px; align-items: center; overflow: hidden; }
   body.compact .hs-toggle .hs-caret { display: inline; color: var(--muted); font-size: 12px; flex-shrink: 0; }
@@ -1313,6 +1314,13 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
   body.compact .view-tools #lightStatusBadge[data-short] { font-size: 0; }
   body.compact .view-tools #lightStatusBadge[data-short]::after { content: attr(data-short); font-size: 12px; }
   body.compact .view-tools > #btnPhoto .vt-lbl, body.compact .view-tools > #btnCollapseTank span { display: none; }
+  /* tools open on a phone: they are too tall to stay pinned, so they scroll with the page and only the tank and its row of buttons stay */
+  @media (max-width: 559px), (orientation: portrait), (min-height: 521px) {
+    body.compact.tools-open:not(.tank-full) .top-pinned-shell, body.compact.tools-open:not(.tank-full) .pinned-tank-band { display: contents; }
+    body.compact.tools-open:not(.tank-full) .pinned-tank-band > * { margin-left: 10px; margin-right: 10px; }
+    body.compact.tools-open:not(.tank-full) .canvas-shell { position: sticky; top: 0; z-index: 45; width: auto; box-shadow: 0 0 0 10px var(--bg); }
+    body.compact.tools-open:not(.tank-full) .view-tools { position: sticky; top: var(--stage-h, 34svh); z-index: 44; margin: 0; padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--border-strong); }
+  }
   body.compact .pinned-tank-band.collapsed .view-tools > #btnCollapseTank { border-color: var(--accent, #38bdf8); background: rgba(56, 189, 248, 0.16); }
 }
 .view-tools .canvas-hint { position: static; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; pointer-events: auto; }

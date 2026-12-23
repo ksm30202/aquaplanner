@@ -1326,6 +1326,7 @@
           const hay = protHay(p);
           return SJ.matchSearch ? SJ.matchSearch(hay, gq) : hay.toLowerCase().includes(gq.toLowerCase());
         });
+        if (gq && SJ.searchRank) { const fits = new Map(filteredProt.map(p => [p, SJ.searchRank(p.name(), gq)])); filteredProt.sort((a, b) => fits.get(a) - fits.get(b)); }
         return `<b class="tm-sec-title">🚨 ${L(`멸종위기 보호종 · 천연기념물 퀵 체크 (${filteredProt.length}종)`, `Protected & Natural Monument Quick Check (${filteredProt.length})`, `絶滅危惧保護種・天然記念物 (${filteredProt.length}種)`)}</b>
         <div class="tm-prot-list">${filteredProt.map(p => `<div class="tm-prot-row"><div class="tm-prot-art"><canvas width="180" height="106" data-prot-id="${p.id}" aria-hidden="true"></canvas><span class="tm-grade g-${p.grade === 'I' ? '1' : (p.grade === 'II' ? '2' : 'nm')}">${esc(p.grade === '천연' ? L('천연기념물', 'Monument', '天然記念物') : `${L('멸종위기', 'Class', '絶滅危惧')} ${p.grade}`)}</span></div><div class="tm-prot-info"><div class="tm-prot-top"><b>${esc(p.name())}</b> <small>(${esc(p.sci)})</small></div><div class="tm-prot-meta">${L('닮은 종', 'Look-alike', '似た種')}: <b>${esc(p.look())}</b> · ${esc(p.sys())}</div><div class="tm-prot-key">${esc(p.key())}</div><div class="tm-prot-links"><a href="${naturingPhotoUrl(p.photoQ)}" target="_blank" rel="noopener noreferrer">📷 ${L('네이처링 실물 사진 ↗', 'Field photos (Naturing) ↗', '実物写真 (Naturing) ↗')}</a></div></div></div>`).join('') || `<div class="find-note">${L('검색 결과가 없습니다.', 'No matches.', '一致する項目がありません。')}</div>`}</div>`;
       };
@@ -1395,6 +1396,11 @@
           const hay = `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''} ${k[0] || ''} ${k[1] || ''} ${k[2] || ''}`;
           return SJ.matchSearch ? SJ.matchSearch(hay, findState.idQ) : hay.toLowerCase().includes(curQ);
         });
+      }
+      if (curQ && SJ.searchRank) {   // searching: the fish named so come before those whose description only mentions it
+        const nm = (r) => { const n = SPECIES.find(x => x.id === r.id)?.name || {}; return [(n.ko || '').replace(/^(토종|한국산)\s*/, ''), n.en, n.ja]; };
+        const fits = new Map(curRanked.map(r => [r, SJ.searchRank(nm(r), curQ)])), len = (r) => fits.get(r) < 2 ? nm(r)[0].replace(/\s*\(.*$/, '').length : 0;
+        curRanked.sort((a, b) => (fits.get(a) - fits.get(b)) || (len(a) - len(b)) || (a.i - b.i));
       }
       const auto = { pat: findState.autoPat, col: findState.autoCol }, rankVal = (r) => findRank(r, auto);
       if (nAns) curRanked.sort((a, b) => (a.out - b.out) || (rankVal(b) - rankVal(a)) || (Math.round(a.rd * 20) - Math.round(b.rd * 20)) || (a.i - b.i));
