@@ -545,7 +545,7 @@
             </div>
           </div>`).join('')}</div></div>`).join('');
       return `<div class="tl-box tl-warn">
-        <b>⚠️ ${L(`현재 다 자란 기준 수용률이 ${res.usedAdultPct}%예요`, `Adult stocking is already at ${res.usedAdultPct}%`, `成長時の収容率がすでに${res.usedAdultPct}%です`)}</b>
+        <b>⚠️ ${L('수용률', 'Stocking', '収容率')}: ${SJ.stockingText()}</b>
         <p>${L('지금 어항에 여유 공간이 거의 없어 추가 합사를 권하지 않아요. 더 큰 수조로 바꾸거나 기존 마릿수를 줄이면 추천 목록이 나타나요.', 'There is little stocking headroom left right now. Upgrade the tank or reduce current stock to see compatible additions.', '現在これ以上追加する余裕がありません。水槽を大きくするか既存の匹数を減らすとおすすめが表示されます。')}</p>
       </div>${swapHtml}`;
     }

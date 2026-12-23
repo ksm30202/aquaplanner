@@ -634,6 +634,7 @@
     if (rule.cave && !(state.hardscapeItems || []).some(it => CAVE_IDS.has(it.id))) out.push(L('알을 낳을 동굴(유목·돌 동굴)이 필요해요', 'needs a cave (wood or stone) to spawn in', '産卵用の洞窟（流木・石）が必要です'));
     if (n >= effectiveBreedCap(rule, env.netL)) out.push(L('이미 충분히 늘었어요', 'already at the most this tank holds', '十分に増えています'));
     if ((env.stockingPct || 0) >= 130 || (env.stockingPctAdult || state.computed?.stockingPctAdult || 0) >= 115) out.push(L('수조가 과밀해요', 'the tank is overstocked', '過密です'));
+    else if ((env.stockingPctAdult || state.computed?.stockingPctAdult || 0) >= 98) out.push(L('다 자라면 수조가 꽉 차요 — 분양하면 다시 번식해요', 'the tank is full once everyone is grown — rehome some and they breed again', '成長すると水槽がいっぱいです — 里子に出すとまた繁殖します'));
     if (Object.keys(state.fishSick || {}).some(k => k.startsWith(sp.id + '_') && /^\d+$/.test(k.slice(sp.id.length + 1)))) out.push(L('병든 개체가 있어요', 'some are sick', '病気の個体がいます'));
     return out;
   }
@@ -668,6 +669,7 @@
     });
     const env = { temp: state.computed.temp, turnover: state.computed.turnover, stockingPct: state.computed.stockingPct, stockingPctAdult: state.computed.stockingPctAdult, netL: state.computed.netL };
     const cover = fryCover();
+    let grownPct = state.computed.stockingPctAdult || 0;   // kept up to date through the day, so two species giving birth together still share one limit
     const tw = getTankDims().w;
     Object.entries(state.stockCounts).forEach(([sid, cnt]) => {
       if (!(cnt >= 1)) return;   // a lone pregnant livebearer still gives birth
@@ -689,10 +691,12 @@
       });
       const predF = 1 / (1 + preds * 0.09 / Math.max(1, (state.computed.netL || 60) / 60));
       const coverF = 1 + Math.min(2.5, cover * (rule.plantEggs || rule.mode === 'live' || rule.mode === 'shrimp' ? 1.2 : 0.5));
+      // the fuller the tank (counted full-grown), the fewer young make it: less food and room, more mouths
+      const roomF = Math.max(0.08, Math.min(1, (105 - grownPct) / 45));
       let born = 0;
       const brood = () => {
         const eggs = rule.brood[0] + Math.floor(Math.random() * (rule.brood[1] - rule.brood[0] + 1));
-        const surv = Math.min(0.9, rule.surv * coverF * predF);
+        const surv = Math.min(0.9, rule.surv * coverF * predF) * roomF;
         let k = 0; for (let e = 0; e < eggs; e++) if (Math.random() < surv) k++;
         return k;
       };
@@ -714,6 +718,10 @@
         }
       }
       born = Math.min(born, Math.max(0, effectiveBreedCap(rule, state.computed?.netL) - cnt));
+      // and together they never fill it past what it can carry full-grown: from there on it is time to rehome
+      const each = Math.max(0.05, SJ.stockLoad(sp)) / Math.max(1, state.computed.effectiveCapacity || 30) * 100;
+      born = Math.min(born, Math.max(0, Math.floor((99 - grownPct) / each)));
+      grownPct += born * each;
       if (!born) return;
       for (let b = 0; b < born; b++) addIndividual(sid, Math.random() < 0.5 ? 'm' : 'f', -FRY_DAYS, state.simDay);
       addEvent('birth', { id: sid, n: born });

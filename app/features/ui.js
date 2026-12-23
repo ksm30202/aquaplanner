@@ -342,7 +342,7 @@
       }
       chem.push(chip(`🌡️ ${fmtTemp(c.temp)}`, tempTone));
       chem.push(chip(`pH ${c.ph}`, phTone));
-      if (c.totalAnimals > 0) chem.push(chip(`${L('수용', 'Stock', '収容')} ${c.stockingPct}%`, lv(c.stockingPct, 80, 105)));
+      if (c.totalAnimals > 0) chem.push(chip(`${L('수용', 'Stock', '収容')} ${c.stockingPctAdult - c.stockingPct >= 5 ? `${c.stockingPct}→${c.stockingPctAdult}` : c.stockingPct}%`, lv(c.stockingPct, 80, 105)));
       if (state.ammonia >= 0.05) chem.push(chip(`NH₃ ${state.ammonia.toFixed(2)}`, lv(state.ammonia, 0.25, 1)));
       if (state.nitrite >= 0.05) chem.push(chip(`NO₂ ${state.nitrite.toFixed(2)}`, lv(state.nitrite, 0.25, 1)));
       chem.push(chip(`NO₃ ${Math.round(state.nitrate)}`, lv(state.nitrate, 40, 80)));
@@ -1331,6 +1331,11 @@
   function isTankEmpty() {
     return !state.hardscapeItems.length && !state.plantItems.length && !Object.values(state.stockCounts || {}).some(n => n > 0);
   }
+  // nothing planted or swimming yet, but a size, substrate or device has been chosen: someone is building it
+  function tankBegun() {
+    return !isTankEmpty() || state.tankPresetId !== 'tank60' || state.substrateId !== 'bare' || (state.selectedFilterIds || []).length > 0
+      || ['heaterId', 'coolerId', 'airPumpId', 'wavePumpId', 'baskLampId'].some(k => state[k] && state[k] !== 'none') || (state.lightId && state.lightId !== 'off');
+  }
   function updateStartOverlay() {
     const el = document.getElementById('startOverlay');
     if (!el) return;
@@ -1429,7 +1434,7 @@
     if (typeof syncWiringAuto === 'function') syncWiringAuto();
     recalcAndRenderAll(true);
     historyCheckpoint();
-    if (act === 'diy') { state.guided = true; state.tankGroup = 'cube'; openShop('layout', 'tank'); }
+    if (act === 'diy') { state.guided = true; openShop('layout', 'tank'); }
     else if (act === 'demo') { applySetupPreset('beginner'); }
   }
   function handleStartOverlayClick(e) {
@@ -1440,7 +1445,7 @@
     if (act === 'fish' || act === 'turtle') { SJ.presetGroup = act; SJ.presetQuery = ''; SJ.presetLevel = 0; SJ.presetSize = 'all'; openPresetModal(); return; }
     startDismissed = true;
     updateStartOverlay();
-    if (act === 'diy') { state.guided = true; state.tankGroup = 'cube'; openShop('layout', 'tank'); }
+    if (act === 'diy') { state.guided = true; openShop('layout', 'tank'); }
     else if (act === 'demo') { applySetupPreset('beginner'); }
     else if (act === 'photo') document.getElementById('btnPhoto').click();
   }
@@ -4036,11 +4041,11 @@
     if (!autoSaveOn()) return;
     if (isExampleTank()) return;   // the untouched example of a first visit is not the visitor's tank yet
     let has = false; try { has = !!localStorage.getItem('aquarium_sim_save_v2'); } catch (_) {}
-    if (isTankEmpty() && !has) return;   // nothing worth keeping yet
+    if (!tankBegun() && !has) return;   // nothing worth keeping yet
     if (!saveSetupNow()) return;
     try {
       const busy = !!document.querySelector('#toast.show .toast-action');   // never push away a message that has a button (Undo …): say it on a later tick
-      if (!busy && !isTankEmpty() && (FIRST_LOOK || localStorage.getItem('aq_autosave_auto') === '1') && !localStorage.getItem('aq_autosave_told')) {
+      if (!busy && tankBegun() && (FIRST_LOOK || localStorage.getItem('aq_autosave_auto') === '1') && !localStorage.getItem('aq_autosave_told')) {
         localStorage.setItem('aq_autosave_told', '1');
         if (FIRST_LOOK) showToast(L('⟳ 바꾼 내용은 이 브라우저에 자동으로 저장돼요 · 다음에 열면 그대로 이어져요', '⟳ Your changes are saved in this browser by themselves · next time it opens as you left it', '⟳ 変更はこのブラウザに自動保存されます · 次に開くとそのまま続きます'), 'ok');
         else showToast(L('⟳ 자동 저장 중이에요 · 이 브라우저에만 저장되고, "자동저장" 버튼으로 끌 수 있어요', '⟳ Auto-saving in this browser only · the "Auto" button turns it off', '⟳ 自動保存中 · このブラウザにだけ保存され、「自動」ボタンでオフにできます'));
@@ -4315,6 +4320,7 @@
     if (_booted) return;
     _booted = true;
     const restored = restoreSavedSetup();
+    if (restored && isTankEmpty() && tankBegun()) startDismissed = true;   // back to a tank half built: straight on with it, no start card
     if (!restored) { setEmptyTank(); state.cycleMaturity = 100; }
     bindEvents();
     SJ.bindShare(); SJ.bindList(); SJ.bindSlots(); SJ.bindTools?.();

@@ -116,3 +116,21 @@ test('Emergency troubleshooter links only to existing localized articles and ren
   SJ.renderTankWeightBox();
   assert.deepEqual(errors, [], `Uncaught errors while rendering toolkit tabs: ${JSON.stringify(errors)}`);
 });
+
+test('Young born in an unattended tank never fill it past what it can carry full-grown', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  for (const id of ['starter_live', 'intermediate_guppy']) {
+    SJ.applySetupPreset(id, true);
+    const n0 = SJ.state.computed.totalAnimals;
+    for (let d = 0; d < 42; d++) SJ.advanceSimulationHours(24);
+    assert.ok(SJ.state.computed.totalAnimals >= n0, `${id}: nobody lost`);
+    assert.ok(SJ.state.computed.stockingPctAdult <= 105, `${id}: ${SJ.state.computed.stockingPctAdult}% full-grown`);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('Stocking is worded the same way everywhere: now, and full-grown where that differs', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  assert.equal(SJ.stockingText({ stockingPct: 32, stockingPctAdult: 89 }), '지금 32% · 다 자라면 89%');
+  assert.equal(SJ.stockingText({ stockingPct: 60, stockingPctAdult: 62 }), '60%');
+});

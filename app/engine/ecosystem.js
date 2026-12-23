@@ -653,7 +653,7 @@
       diagnostics.push({ level: state.filterClog >= 0.75 ? 'bad' : 'warn', text: L(`🧰 여과기가 막혀 출수량이 ${Math.round((1 - clogF) * 100)}% 줄었어요 (${totalFlowLph}/${ratedFlowLph} L/h). 여과재를 어항 물로 헹궈 주세요.`, `🧰 The filter is clogging: flow is down ${Math.round((1 - clogF) * 100)}% (${totalFlowLph}/${ratedFlowLph} L/h). Rinse the media in tank water.`, `🧰 ろ過器が詰まり、流量が${Math.round((1 - clogF) * 100)}%減っています（${totalFlowLph}/${ratedFlowLph} L/h）。ろ材を飼育水ですすぎましょう。`) });
     }
     if (stockingPctAdult > 100 && stockingPct <= 100) {
-      diagnostics.push({ level: 'warn', text: L(`🐟 지금은 어린 개체라 수용률 ${stockingPct}%지만, 다 자라면 ${stockingPctAdult}%가 돼요. 마릿수를 줄이거나 더 큰 수조·여과를 준비해 주세요.`, `🐟 Stocking is ${stockingPct}% while the animals are young, but ${stockingPctAdult}% once they are full-grown. Keep fewer, or plan a bigger tank or filter.`, `🐟 今は幼魚なので収容率${stockingPct}%ですが、成長すると${stockingPctAdult}%になります。数を減らすか、大きな水槽・ろ過を用意しましょう。`) });
+      diagnostics.push({ level: 'warn', text: L(`🐟 지금은 어린 개체라 수용률 ${stockingPct}%지만, 다 자라면 ${stockingPctAdult}%가 돼요. ${Object.keys(state.fishBorn || {}).length ? '태어난 새끼는 분양하고, ' : ''}마릿수를 줄이거나 더 큰 수조·여과를 준비해 주세요.`, `🐟 Stocking is ${stockingPct}% while the animals are young, but ${stockingPctAdult}% once they are full-grown. ${Object.keys(state.fishBorn || {}).length ? 'Rehome the young born here, keep' : 'Keep'} fewer, or plan a bigger tank or filter.`, `🐟 今は幼魚なので収容率${stockingPct}%ですが、成長すると${stockingPctAdult}%になります。数を減らすか、大きな水槽・ろ過を用意しましょう。`) });
     } else if (stockingPctAdult - stockingPct >= 15) {
       diagnostics.push({ level: 'info', text: L(`🐟 어린 개체가 자라면서 수용률이 ${stockingPct}% → ${stockingPctAdult}%로 올라가요.`, `🐟 As the young animals grow, stocking rises from ${stockingPct}% to ${stockingPctAdult}%.`, `🐟 幼魚が育つにつれ収容率が${stockingPct}%→${stockingPctAdult}%に上がります。`) });
     }
@@ -2414,7 +2414,7 @@
       lines.push([lv, L(`지금 생물 중 공간 요구가 가장 큰 ${loc(big.name).split(' (')[0]}(${big.sizeCm}cm) 기준 가로 ${minW}cm 이상 권장 · 현재 ${dims.w}cm`, `Most space-demanding resident ${loc(big.name).split(' (')[0]} (${big.sizeCm}cm) → ${minW}cm+ wide recommended · now ${dims.w}cm`, `最もスペースが必要な ${loc(big.name).split('（')[0]}（${big.sizeCm}cm）基準で幅${minW}cm以上推奨・現在${dims.w}cm`)]);
     }
     const pct = state.computed.stockingPct;
-    lines.push([pct > 100 ? 'bad' : (pct > 80 ? 'warn' : 'ok'), L(`생물 수용률 ${pct}% (${state.computed.totalAnimals}마리)`, `Stocking ${pct}% (${state.computed.totalAnimals} animals)`, `収容率 ${pct}%（${state.computed.totalAnimals}匹）`)]);
+    lines.push([pct > 100 ? 'bad' : (pct > 80 ? 'warn' : 'ok'), L(`생물 수용률 ${stockingText()} (${state.computed.totalAnimals}마리)`, `Stocking ${stockingText()} (${state.computed.totalAnimals} animals)`, `収容率 ${stockingText()}（${state.computed.totalAnimals}匹）`)]);
     lines.push(['info', L('수조를 바꿔도 수초·구조물 위치는 비율대로 유지되고, 바닥재 필요량은 바닥재 탭에서 다시 계산돼요.', 'Changing the tank keeps plant/hardscape positions proportionally; substrate amounts update in the Substrate tab.', '水槽を変えても配置は比率で維持され、底床量は底床タブで再計算されます。')]);
     return `<div class="section-block tank-advice">${lines.map(([lv, tx]) => `<div class="compat-reason ${lv}">• ${tx}</div>`).join('')}</div>`;
   }
@@ -2460,7 +2460,7 @@
       <div class="ov-chips">${hard || none(L('없음', 'None', 'なし'))}</div>
       <div class="ov-sec">🌿 ${L(`수초 ${nPlants}포기`, `Plants ${nPlants}`, `水草 ${nPlants}株`)}</div>
       <div class="ov-chips">${plants || none(L('없음', 'None', 'なし'))}</div>
-      <div class="ov-sec">🐟 ${L(`생물 ${c.totalAnimals}마리`, `Livestock ${c.totalAnimals}`, `生体 ${c.totalAnimals}匹`)} · ${L('수용률', 'stocking', '収容率')} ${c.stockingPct}%</div>
+      <div class="ov-sec">🐟 ${L(`생물 ${c.totalAnimals}마리`, `Livestock ${c.totalAnimals}`, `生体 ${c.totalAnimals}匹`)} · ${L('수용률', 'stocking', '収容率')} ${stockingText(c)}</div>
       <div class="ov-chips">${fish || none(L('아직 없음', 'None yet', 'まだいません'))}</div>
       <div class="ov-actions">
         <button type="button" class="btn btn-sm" data-ov-go="layout">🪴 ${L('레이아웃 변경', 'Change layout', 'レイアウト変更')}</button>
@@ -2529,7 +2529,7 @@
       const c = state.computed;
       const gaps = getTankGearGaps().filter(g => g.level !== 'ok');
       noticeEl.innerHTML = `
-        <div class="shop-summary">${L('현재 수조', 'Current tank', '現在の水槽')}: ${fmtTemp(c.temp)} · pH ${c.ph} · ${c.turnover}x/h · ${L('수용률', 'Stocking', '収容率')} ${c.stockingPct}% (${c.totalAnimals})</div>
+        <div class="shop-summary">${L('현재 수조', 'Current tank', '現在の水槽')}: ${fmtTemp(c.temp)} · pH ${c.ph} · ${c.turnover}x/h · ${L('수용률', 'Stocking', '収容率')} ${stockingText(c)} (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</div>
         ${renderNeedList(gaps)}`;
     } else {
       noticeEl.innerHTML = '';
@@ -2548,6 +2548,11 @@
   function guideIndex() {
     return GUIDE_STEPS.findIndex(st => st.mode === state.shopMode && st.tab === state.mainTab);
   }
+  // "stocking" in one wording everywhere: as the animals are now and, where it differs, once they are full-grown
+  function stockingText(c = state.computed) {
+    const now = c.stockingPct, ad = c.stockingPctAdult;
+    return ad - now >= 5 ? L(`지금 ${now}% · 다 자라면 ${ad}%`, `${now}% now · ${ad}% full-grown`, `今 ${now}%・成長後 ${ad}%`) : `${now}%`;
+  }
   function renderGuide() {
     syncShopPreset();
     const stepsEl = document.getElementById('guideSteps');
@@ -2558,7 +2563,9 @@
     if (idx < 0) { stepsEl.hidden = true; nextEl.hidden = true; return; }
     const gearMid = state.mainTab === 'gear' && (() => { const vis = SJ.gearStepList(SJ.gearShowBask()); return vis.findIndex(g => g.id === state.gearStep) < vis.length - 1; })();
     const nums = ['①', '②', '③', '④', '⑤'];
-    stepsEl.innerHTML = GUIDE_STEPS.map((st, i) => `${i ? '<span class="gs-arrow">→</span>' : ''}<button type="button" class="gs ${i < idx ? 'done' : (i === idx ? 'cur' : '')}" data-guide-go="${i}">${i < idx ? '✓' : nums[i]} ${st.label()}</button>`).join('')
+    // a tick means that step really has something in it, not just that it was passed (there is always a tank; its step counts once passed)
+    const has = [idx > 0, state.substrateId !== 'bare', state.selectedFilterIds.length > 0, state.hardscapeItems.length + state.plantItems.length > 0, Object.values(state.stockCounts).some(n => n > 0)];
+    stepsEl.innerHTML = GUIDE_STEPS.map((st, i) => `${i ? '<span class="gs-arrow">→</span>' : ''}<button type="button" class="gs ${i === idx ? 'cur' : (has[i] ? 'done' : '')}" data-guide-go="${i}">${i !== idx && has[i] ? '✓' : nums[i]} ${st.label()}</button>`).join('')
       + `<button type="button" class="gs-off" data-guide-off="1">${L('안내 끄기', 'Hide steps', '案内を閉じる')}</button>`;
     const last = idx === GUIDE_STEPS.length - 1;
     nextEl.innerHTML = last
@@ -2571,7 +2578,7 @@
     if (go) {
       const st = GUIDE_STEPS[+go.dataset.guideGo];
       if (!st) return;
-      if (st.tab === 'tank' && !state.tankGroup) state.tankGroup = 'cube';
+      if (st.tab === 'tank' && !state.tankGroup) state.tankGroup = TANK_PRESETS.find(t => t.id === state.tankPresetId)?.group || 'std';
       openShop(st.mode, st.tab);
       return;
     }
@@ -2840,7 +2847,7 @@
       const remembered = state._lastLayoutTab;
       if (remembered && ['tank', 'substrate', 'gear', 'layout'].includes(remembered)) state.mainTab = remembered;
       else if (typeof SJ.isTankEmpty === 'function' && !SJ.isTankEmpty()) state.mainTab = 'layout';
-      else { state.mainTab = 'tank'; state.tankGroup = 'cube'; }
+      else state.mainTab = 'tank';
     }
     if (state.mainTab === 'fish') state._fishPinnedStock = null;
     if (state.mainTab === 'fish' && state.selectedUid) { state.selectedUid = null; SJ.renderSelectionBar(); }   // choosing livestock lets go of a picked stone or plant (its card would cover the list)
@@ -4083,6 +4090,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

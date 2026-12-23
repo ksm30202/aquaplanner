@@ -305,9 +305,6 @@
         + '<button type="button" class="gmode-btn" data-gmode="real" aria-pressed="false">' + ML.mreal + '</button>';
       if (tools.parentNode) tools.parentNode.insertBefore(bar, tools);
 
-      var h1 = document.querySelector('main > h1');
-      var h1Base = h1 ? h1.textContent : ML.h2d;
-      var titleBase = document.title;
       var leadEl = document.querySelector('main > p.lead');
       var leadHtmlBase = leadEl ? leadEl.innerHTML : '';
       var applyMode = function (mode, save) {
@@ -318,9 +315,7 @@
           b.classList.toggle('on', on);
           b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
-        if (h1) h1.textContent = isReal ? ML.hreal : h1Base;
-        if (titleBase) document.title = isReal ? titleBase.replace(h1Base, ML.hreal) : titleBase;
-        if (leadEl && leadHtmlBase) leadEl.innerHTML = isReal ? leadHtmlBase.replace(ML.lead2d, ML.leadReal) : leadHtmlBase;
+        if (leadEl && leadHtmlBase) leadEl.innerHTML = isReal ? leadHtmlBase : leadHtmlBase.replace(ML.leadReal, ML.lead2d);   // the page itself is written for the photo look
         listEl.querySelectorAll('.card.g').forEach(function (c) {
           var img = c.querySelector('img');
           if (!img) return;
@@ -352,8 +347,8 @@
           if (typeof history !== 'undefined' && history.replaceState) {
             try {
               var u = new URL(location.href);
-              if (isReal) { u.searchParams.set('mode', 'real'); u.searchParams.delete('real'); }
-              else { u.searchParams.delete('mode'); u.searchParams.delete('real'); }
+              if (isReal) u.searchParams.delete('mode'); else u.searchParams.set('mode', '2d');
+              u.searchParams.delete('real');
               history.replaceState(null, '', u.pathname + u.search + u.hash);
             } catch (_) {}
           }
@@ -364,7 +359,7 @@
       var qMode = qp.get('mode') === 'real' || qp.get('real') === '1' ? 'real' : (qp.get('mode') === '2d' || qp.get('real') === '0' ? '2d' : '');
       var savedMode = '';
       try { savedMode = localStorage.getItem('aq_guide_mode') || ''; } catch (_) {}
-      applyMode(qMode || (savedMode === 'real' ? 'real' : '2d'), !!qMode);
+      applyMode(qMode || (savedMode === '2d' ? '2d' : 'real'), !!qMode);
 
       bar.addEventListener('click', function (e) {
         var b = e.target.closest('[data-gmode]');
@@ -484,12 +479,12 @@
     if (!fig) return;
     var img = fig.querySelector('img');
     if (!img) return;
-    var src2d = img.getAttribute('src') || '';
+    var src2d = img.dataset.src2d || img.getAttribute('src') || '';
     var m = src2d.match(/^(.*?img\/)((?:tr|kr|wn|ax|sh|tt)_[a-z0-9_]+)\.jpg$/i);
     if (!m) return;
     var imgPrefix = m[1], speciesId = m[2];
     var realSrc = imgPrefix + 'sprite/fish/' + speciesId + '_real.webp';
-    var alt2d = img.getAttribute('alt') || '';
+    var alt2d = img.dataset.alt2d || img.getAttribute('alt') || '';
     var cap = fig.querySelector('figcaption');
     var capBase = cap ? cap.innerHTML : '';
     var lg = (document.documentElement.lang || 'ko').slice(0, 2);
@@ -527,11 +522,11 @@
         };
         if (img.getAttribute('src') !== realSrc) img.src = realSrc;
         img.alt = alt2d.replace(ML.a2d, ML.aReal);
-        if (cap && capBase) cap.innerHTML = capBase.replace(ML.c2d, ML.cReal);
+        if (cap && capBase) cap.innerHTML = capBase;
       } else {
         if (img.getAttribute('src') !== src2d) img.src = src2d;
         img.alt = alt2d;
-        if (cap && capBase) cap.innerHTML = capBase;
+        if (cap && capBase) cap.innerHTML = capBase.replace(ML.cReal, ML.c2d);
       }
       guideLinks.forEach(function (a) {
         var base = a.dataset.baseHref || '';
@@ -539,15 +534,15 @@
         var hashIdx = base.indexOf('#');
         var pathPart = hashIdx >= 0 ? base.slice(0, hashIdx) : base;
         var hashPart = hashIdx >= 0 ? base.slice(hashIdx) : '';
-        a.setAttribute('href', isReal ? (pathPart + '?mode=real' + hashPart) : base);
+        a.setAttribute('href', isReal ? base : (pathPart + '?mode=2d' + hashPart));
       });
       if (save) {
         try { localStorage.setItem('aq_guide_mode', isReal ? 'real' : '2d'); } catch (_) {}
         if (typeof history !== 'undefined' && history.replaceState) {
           try {
             var u = new URL(location.href);
-            if (isReal) { u.searchParams.set('mode', 'real'); u.searchParams.delete('real'); }
-            else { u.searchParams.delete('mode'); u.searchParams.delete('real'); }
+            if (isReal) u.searchParams.delete('mode'); else u.searchParams.set('mode', '2d');
+            u.searchParams.delete('real');
             history.replaceState(null, '', u.pathname + u.search + u.hash);
           } catch (_) {}
         }
@@ -558,7 +553,7 @@
     var qMode = qp.get('mode') === 'real' || qp.get('real') === '1' ? 'real' : (qp.get('mode') === '2d' || qp.get('real') === '0' ? '2d' : '');
     var savedMode = '';
     try { savedMode = localStorage.getItem('aq_guide_mode') || ''; } catch (_) {}
-    applyFishMode(qMode || (savedMode === 'real' ? 'real' : '2d'), !!qMode);
+    applyFishMode(qMode || (savedMode === '2d' ? '2d' : 'real'), !!qMode);
 
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-gmode]');

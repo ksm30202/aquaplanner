@@ -827,6 +827,10 @@ body.tank-full.tank-rot:has(.modal-backdrop.open, #reportSheet:not([hidden]), #p
 body.tank-full.tank-rot-ccw:has(.modal-backdrop.open, #reportSheet:not([hidden]), #paSheet:not([hidden])) .canvas-shell { inset: 0; top: 0; left: 0; width: auto; height: auto; transform: none; }
 body.tank-full.tank-rot:has(.modal-backdrop.open, #reportSheet:not([hidden]), #paSheet:not([hidden])) #aquariumCanvas,
 body.tank-full.tank-rot-ccw:has(.modal-backdrop.open, #reportSheet:not([hidden]), #paSheet:not([hidden])) #aquariumCanvas { height: 100vh !important; height: 100dvh !important; }
+/* messages turn with the tank: their foot stays toward the tank's floor */
+body.tank-full.tank-rot:not(:has(.modal-backdrop.open, #reportSheet:not([hidden]), #paSheet:not([hidden]))) .toast { left: 64px; top: 50vh; top: 50dvh; bottom: auto; max-width: min(84vh, 520px); transform-origin: 50% 100%; transform: translate(-50%, -100%) rotate(90deg); }
+body.tank-full.tank-rot-ccw:not(:has(.modal-backdrop.open, #reportSheet:not([hidden]), #paSheet:not([hidden]))) .toast { left: calc(100vw - 64px); top: 50vh; top: 50dvh; bottom: auto; max-width: min(84vh, 520px); transform-origin: 50% 100%; transform: translate(-50%, -100%) rotate(-90deg); }
+body.tank-rot .touch-tip, body.tank-rot-ccw .touch-tip { display: none; }
 .ov-sex { margin-left: 2px; font-weight: 800; }
 body.tank-full { --fs-sat: env(safe-area-inset-top, 0px); --fs-sab: env(safe-area-inset-bottom, 0px); --fs-sal: env(safe-area-inset-left, 0px); --fs-sar: env(safe-area-inset-right, 0px); }
 body.tank-full.tank-rot { --fs-sat: env(safe-area-inset-right, 0px); --fs-sab: env(safe-area-inset-left, 0px); --fs-sal: env(safe-area-inset-top, 0px); --fs-sar: env(safe-area-inset-bottom, 0px); }
@@ -1247,6 +1251,10 @@ body.autosave-only #btnSaveLocal, body.autosave-only #btnLoadLocal, body.autosav
 body.compact .more-tools-btn { display: inline-flex; flex: 0 0 auto; white-space: nowrap; font-weight: 800; padding: 3px 10px; }
 body.compact:not(.tools-open):not(.tank-full) .tank-actions, body.compact:not(.tools-open) .tank-status .ts-clock, body.compact:not(.tools-open) .tank-status .ts-chem { display: none; }
 body.compact:not(.tools-open) .tank-status { display: none; }
+/* phone: clock, verdict and details on one row, the readings on a full-width row of their own */
+body.compact.tools-open:not(.tank-full) .tank-status { flex-wrap: wrap; }
+body.compact.tools-open:not(.tank-full) .tank-status .ts-clock { margin-right: auto; }
+body.compact.tools-open:not(.tank-full) .tank-status .ts-chem { order: 5; flex: 1 0 100%; }
 body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
 body.compact:not(.tools-open):has(#btnReport.warn) .more-tools-btn::after { content: '●'; color: #f59e0b; font-size: 10px; }
 body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn::after { content: '●'; color: #ef4444; font-size: 10px; }
