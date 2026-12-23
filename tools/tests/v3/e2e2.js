@@ -21,7 +21,7 @@ process.on('unhandledRejection', e => { console.log('STOP', e.message.slice(0, 3
   const tankBtns = await p.locator('#tabContent [data-pick-id], #tabContent [data-tank-id], #tabContent .tank-card').count();
   ok(tankBtns > 0, 'tank choices visible', tankBtns);
   const t0 = await S(() => window.__SJ.state.tankPresetId);
-  await p.locator('#tabContent [data-pick-id], #tabContent .tank-card').nth(2).click().catch(() => {}); await p.waitForTimeout(300);
+  await p.locator('#tabContent [data-pick-id], #tabContent .tank-card').nth(3).click().catch(() => {}); await p.waitForTimeout(300);
   ok((await S(() => window.__SJ.state.tankPresetId)) !== t0, 'tank changes on tap', t0);
   // tabs: substrate, gear steps, plants
   const tabs = await S(() => [...document.querySelectorAll('[data-shop-tab]')].map(e => e.dataset.shopTab));
