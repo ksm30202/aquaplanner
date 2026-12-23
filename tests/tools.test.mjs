@@ -353,3 +353,33 @@ test('Undo reaches back through every ready-made setup and redo returns, caniste
   for (let i = seen.length - 2; i >= 0; i--) { SJ.historyStep(-1); draw(); assert.equal(now(), seen[i], `undo to ${ids[i - 1] || 'empty'}`); }
   for (let i = 1; i < seen.length; i++) { SJ.historyStep(1); draw(); assert.equal(now(), seen[i], `redo to ${ids[i - 1]}`); }
 });
+
+test('Undo to another tank brings back its day, water and record; time passing is no step, and undo takes back only what was done by hand', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state;
+  SJ.applySetupPreset('starter_live', true); SJ.historyReset();
+  SJ.advanceSimulationHours(24 * 40); SJ.historyCheckpoint();
+  const live = () => JSON.stringify([s.simDay, s.nitrate, s.filterClog, s.chemHistory, s.events, s.stockCounts, s.fishAge]);
+  const mine = live(), day = s.simDay;
+  assert.ok(day > 40 && s.nitrate > 10);
+  SJ.applySetupPreset('advanced', true);
+  assert.equal(s.simDay, 1);
+  const other = live();
+  SJ.historyStep(-1);
+  assert.equal(live(), mine, 'the tank comes back as it was left');
+  SJ.historyStep(1);
+  assert.equal(live(), other);
+  SJ.historyStep(-1);
+  // an edit, then time: undo takes back the edit and leaves what time did
+  const hs = s.hardscapeItems.length, molly = s.stockCounts.tr_black_molly;
+  s.hardscapeItems.pop(); s.stockCounts.tr_black_molly = molly - 1; SJ.recalcAndRenderAll(true); SJ.historyCheckpoint();
+  const age0 = s.fishAge.tr_platy_0;
+  SJ.advanceSimulationHours(24 * 5); SJ.historyCheckpoint();
+  const platy = s.stockCounts.tr_platy, mollyNow = s.stockCounts.tr_black_molly;
+  SJ.historyStep(-1);
+  assert.equal(s.hardscapeItems.length, hs);
+  assert.equal(s.stockCounts.tr_black_molly, mollyNow + 1);
+  assert.equal(s.stockCounts.tr_platy, platy);
+  assert.equal(s.simDay, day + 5);
+  assert.ok(s.fishAge.tr_platy_0 > age0 + 4.9, 'the fish stay as old as they are');
+});

@@ -27,7 +27,10 @@
   const syncPhoto = () => { SJ.PHOTO_ON = [8, 10, 12, 14].includes(state.photoStart) ? state.photoStart : 10; SJ.PHOTO_OFF = SJ.PHOTO_ON + PHOTO_LEN; };
   // ⏱️ real time: the tank clock follows the wall clock while the page is open and catches up after a visit
   const clockHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
-  function runHours(hours) {
+  // everything time does to the tank goes through here, so undo can tell it from what was done by hand
+  const passTime = (run) => (SJ.historyThroughTime ? SJ.historyThroughTime(run) : run());
+  const runHours = (hours) => passTime(() => runHoursNow(hours));
+  function runHoursNow(hours) {
     let left = hours;
     const batch = hours > 1;
     while (left > 1e-6) {
@@ -194,7 +197,8 @@
       </svg>
     </div>`;
   }
-  function advanceSimulationHours(hours, asText) {   // asText: births, sickness and deaths come back as text for the caller to show
+  const advanceSimulationHours = (hours, asText) => passTime(() => advanceHoursNow(hours, asText));
+  function advanceHoursNow(hours, asText) {   // asText: births, sickness and deaths come back as text for the caller to show
     if (!Array.isArray(state.chemHistory) || !state.chemHistory.length) recordChemPoint(true);
     let left = Math.max(0.25, hours);
     const batch = hours > 1;

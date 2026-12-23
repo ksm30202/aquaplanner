@@ -2735,6 +2735,7 @@
     document.getElementById('btnResetDay').addEventListener('click', () => {
       const KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'plantItems', 'plantCounts', 'fishAge', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'filterClog', 'detritus', 'stockCounts', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'chemHistory'];
       const prev = JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k => [k, state[k]]))));
+      SJ.historyNewTank?.(SJ.slotsLoad?.().activeId);   // so that ↶ brings the day and the water back too
       // back to the day the tank was set up: plants to planting size (runner plantlets removed), animals young again, fresh water
       state.plantItems = state.plantItems.filter(it => !it.kid).map(it => Object.assign(it, { gr: 1, rd: 0 }));
       state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
@@ -4101,7 +4102,7 @@
     if ((o.care !== undefined && !hasCare) || (o.careBySlot !== undefined && Object.keys(o.careBySlot || {}).length !== Object.keys(validCareBySlot).length)) lost.push(L('관리 수첩', 'care notebook', 'お世話ノート'));
     if (o.tameo !== undefined && !hasTameo) lost.push(L('탐어 일지', 'field log', '採集日誌'));
     delete data.lang;   // the language stays as the visitor has it now
-    if (!hasSlots) SJ.detachActiveSlot?.();
+    if (!hasSlots) SJ.detachActiveSlot?.(); else SJ.historyNewTank?.(SJ.slotsLoad?.().activeId);
     applySavedData(data);
     const full = [], put = (ok, what) => { if (ok === false && !full.includes(what)) full.push(what); return ok !== false; };   // what the browser had no room to keep
     const nmSlots = L('어항 슬롯', 'tank slots', '水槽スロット'), nmCare = L('관리 수첩', 'care notebook', 'お世話ノート'), nmLog = L('탐어 일지', 'field log', '採集日誌');

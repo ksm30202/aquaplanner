@@ -3392,17 +3392,22 @@
     'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
     'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'nightMode', 'lightForceOn', 'lightChosen', 'photoStart', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
     'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'tankGroup', 'customW', 'customD', 'customH'];
-  const hist = { undo: [], redo: [], last: null, tank: 0, tanks: 0, slots: {} };   // each step is { s: the layout, tank: which tank it belongs to }; slots: the saved slot (if any) that tank was kept in
+  // each step says how the layout was on either side of it: { to: the layout it leads to, from: the one it leaves, tank: which tank `to` belongs to }.
+  // slots: the saved slot (if any) a tank was kept in; live: the day, water and record of a tank when another took its place
+  const hist = { undo: [], redo: [], last: null, tank: 0, tanks: 0, slots: {}, live: {} };
+  const LIVE_KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'filterClog', 'cycleMaturity', 'chemHistory', 'events', 'treatUntil'];
+  const snapLive = () => JSON.stringify(Object.fromEntries(LIVE_KEYS.map(k => [k, state[k]])));
   // drawing a canister fills in where its pipes go; filled in here first, or undoing to such a tank would count as a new edit and never get further back
   function snapLayout() {
     if (!state.filterPositions) state.filterPositions = {};
     (state.selectedFilterIds || []).forEach(fid => { if (FILTERS.find(f => f.id === fid)?.type === 'canister') ensureCanisterPosKey(fid); });
     return JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
   }
-  // the whole tank is about to be replaced by another one: what follows belongs to a new tank, so undo can also bring back the old one's slot
+  // the whole tank is about to be replaced by another one: what follows belongs to a new tank, so undo can also bring back the old one's slot, day and water
   function historyNewTank(slotId) {
     historyCheckpoint();
     hist.slots[hist.tank] = slotId || null;
+    hist.live[hist.tank] = snapLive();
     hist.tank = ++hist.tanks;
   }
 
@@ -3410,6 +3415,7 @@
     hist.undo = [];
     hist.redo = [];
     hist.slots = {};
+    hist.live = {};
     hist.last = { s: snapLayout(), tank: hist.tank };
     updateHistoryButtons();
   }
@@ -3418,29 +3424,82 @@
     const cur = snapLayout();
     if (hist.last === null) { hist.last = { s: cur, tank: hist.tank }; updateHistoryButtons(); return; }
     if (cur === hist.last.s) return;
-    hist.undo.push(hist.last);
+    hist.undo.push({ to: hist.last.s, from: cur, tank: hist.last.tank });
     if (hist.undo.length > 60) hist.undo.shift();
     hist.redo = [];
     hist.last = { s: cur, tank: hist.tank };
     updateHistoryButtons();
   }
 
+  // time passes in the tank: animals age, are born, fall ill, plants grow. None of that is a step to undo, so it goes into the layout undo compares with
+  // (an edit under way, such as a drag, stays an edit)
+  function historyThroughTime(run) {
+    const before = hist.last ? snapLayout() : null;
+    const r = run();
+    if (before) {
+      const after = snapLayout();
+      if (after !== before) hist.last = { s: hist.last.s === before ? after : mergeLayout(before, after, hist.last.s), tank: hist.last.tank };
+    }
+    return r;
+  }
+
+  // the change from one layout to another, made to a third that has moved on since
+  const FISH_MAPS = ['fishSex', 'fishAge', 'fishBorn', 'fishSick', 'fishPreg'];
+  function mergeLayout(fromS, toS, curS) {
+    const a = JSON.parse(fromS), b = JSON.parse(toS), c = JSON.parse(curS), same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    HISTORY_KEYS.forEach(k => {
+      if (k === 'stockCounts' || k === 'plantCounts' || FISH_MAPS.includes(k) || same(a[k], b[k])) return;
+      if (k !== 'hardscapeItems' && k !== 'plantItems') { c[k] = b[k]; return; }
+      const was = new Map((a[k] || []).map(i => [i.uid, i])), will = new Map((b[k] || []).map(i => [i.uid, i]));
+      const out = (c[k] || []).filter(i => !was.has(i.uid) || will.has(i.uid));
+      out.forEach(i => {
+        const x = was.get(i.uid), y = will.get(i.uid);
+        if (x && y) new Set([...Object.keys(x), ...Object.keys(y)]).forEach(f => { if (same(x[f], y[f])) return; if (f in y) i[f] = y[f]; else delete i[f]; });
+      });
+      (b[k] || []).forEach((i, n) => { if (!was.has(i.uid) && !out.some(o => o.uid === i.uid)) out.splice(Math.min(n, out.length), 0, i); });
+      c[k] = out;
+    });
+    c.plantCounts = {}; (c.plantItems || []).forEach(i => { c.plantCounts[i.id] = (c.plantCounts[i.id] || 0) + 1; });
+    const num = (o, sid) => (o.stockCounts || {})[sid] || 0;
+    FISH_MAPS.forEach(m => { if (!c[m]) c[m] = {}; });
+    new Set([...Object.keys(a.stockCounts || {}), ...Object.keys(b.stockCounts || {})]).forEach(sid => {
+      const na = num(a, sid), nb = num(b, sid), nc = num(c, sid), of = (o, i) => FISH_MAPS.map(m => (o[m] || {})[`${sid}_${i}`]);
+      if (na === nb) {   // the same animals: only what was changed about one of them (its sex, say)
+        for (let i = 0; i < Math.min(na, nc); i++) { const x = of(a, i), y = of(b, i); FISH_MAPS.forEach((m, n) => { if (same(x[n], y[n])) return; if (y[n] === undefined) delete c[m][`${sid}_${i}`]; else c[m][`${sid}_${i}`] = y[n]; }); }
+        return;
+      }
+      const list = Array.from({ length: nc }, (_, i) => of(c, i));
+      if (nb < na) list.splice(nb, na - nb);                                          // the ones that were added go; young born since stay
+      else for (let i = na; i < nb; i++) list.push(of(b, i));                          // the ones taken out come back
+      for (let i = 0; i < nc; i++) FISH_MAPS.forEach(m => { delete c[m][`${sid}_${i}`]; });
+      list.forEach((v, i) => FISH_MAPS.forEach((m, n) => { if (v[n] !== undefined) c[m][`${sid}_${i}`] = v[n]; }));
+      c.stockCounts[sid] = list.length;
+    });
+    return JSON.stringify(c);
+  }
+
   function historyStep(dir) {
     historyCheckpoint();                    // commit anything not yet recorded
-    const from = dir < 0 ? hist.undo : hist.redo;
-    const to = dir < 0 ? hist.redo : hist.undo;
-    if (!from.length) {
+    const list = dir < 0 ? hist.undo : hist.redo;
+    const back = dir < 0 ? hist.redo : hist.undo;
+    if (!list.length) {
       showToast(dir < 0 ? L('되돌릴 작업이 없습니다', 'Nothing to undo', '元に戻す操作はありません') : L('다시 실행할 작업이 없습니다', 'Nothing to redo', 'やり直す操作はありません'));
       return;
     }
-    to.push(hist.last);
-    const snap = from.pop();
-    if (snap.tank !== hist.tank) {
-      hist.slots[hist.tank] = SJ.swapActiveSlot?.(hist.slots[snap.tank] || null) || null;
-      hist.tank = snap.tank;
+    const step = list.pop(), cur = hist.last.s, other = step.tank !== hist.tank;
+    const rev = { to: cur, from: null, tank: hist.tank };
+    back.push(rev);
+    Object.assign(state, JSON.parse(other || cur === step.from ? step.to : mergeLayout(step.from, step.to, cur)));
+    if (other) {   // another tank altogether: with its own slot, day, water and record
+      hist.live[hist.tank] = snapLive();
+      hist.slots[hist.tank] = SJ.swapActiveSlot?.(hist.slots[step.tank] || null) || null;
+      hist.tank = step.tank;
+      if (hist.live[step.tank]) Object.assign(state, JSON.parse(hist.live[step.tank]));
+      SJ.evSnap?.();
+      state.pellets = []; state._poops = []; state._fed = null;
+      state._tankEpoch = (state._tankEpoch || 0) + 1;
     }
-    Object.assign(state, JSON.parse(snap.s));
-    hist.last = snap;
+    state._wasEmpty = !!SJ.isTankEmpty?.();   // a tank that comes back is not a new set-up: it keeps its day
     const tpNow = (SJ.TANK_PRESETS || []).find(x => x.id === state.tankPresetId);
     if (tpNow && state.tankGroup !== tpNow.group) state.tankGroup = tpNow.group;
     if (state.selectedUid && !findPlacedItem(state.selectedUid)) state.selectedUid = null;
@@ -3458,6 +3517,9 @@
     state.draggingUid = null;
     state.rotatingUid = null;
     SJ.recalcAndRenderAll(true);
+    hist.last = { s: snapLayout(), tank: hist.tank };   // as it stands once drawn
+    rev.from = hist.last.s;
+    if (other) SJ.renderLogs?.();
     updateHistoryButtons();
     showToast(dir < 0 ? L(`↶ 실행 취소 (남은 ${hist.undo.length})`, `↶ Undo (${hist.undo.length} left)`, `↶ 元に戻す（残り${hist.undo.length}）`)
                       : L(`↷ 다시 실행 (남은 ${hist.redo.length})`, `↷ Redo (${hist.redo.length} left)`, `↷ やり直し（残り${hist.redo.length}）`));
@@ -3496,6 +3558,6 @@
   }
 
   Object.assign(SJ, {
-    historyNewTank, get2DTankBounds, setGearPlace, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyReset, historyCheckpoint, historyStep, updateHistoryButtons, findFreeNx
+    historyNewTank, get2DTankBounds, setGearPlace, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyReset, historyCheckpoint, historyThroughTime, historyStep, updateHistoryButtons, findFreeNx
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));
