@@ -359,7 +359,8 @@
       const dg = state.computed.diagnostics || [];
       const nb = dg.filter(d => d.level === 'bad').length, nw = dg.filter(d => d.level === 'warn').length;
       const rb = document.getElementById('btnReport');
-      rb.textContent = nb ? `🩺 ${L('위험', 'Alert', '危険')} ${nb}` : (nw ? `🩺 ${L('주의', 'Check', '注意')} ${nw}` : `🩺 ${L('양호', 'OK', '良好')}`);
+      rb.innerHTML = nb ? `🩺<span class="rp-w"> ${L('위험', 'Alert', '危険')} </span>${nb}` : (nw ? `🩺<span class="rp-w"> ${L('주의', 'Check', '注意')} </span>${nw}` : `🩺 ${L('양호', 'OK', '良好')}`);
+      rb.setAttribute('aria-label', rb.textContent.replace(/^🩺\s*/, L('어항 진단: ', 'Tank report: ', '水槽診断：')));
       rb.className = 'ts-report' + (nb ? ' bad' : (nw ? ' warn' : ''));
       rb.title = L('진단 리포트 열기', 'Open the tank report', '診断レポートを開く');
       document.body.classList.toggle('has-alert', nb > 0 || nw > 0);
@@ -3613,11 +3614,19 @@
       try { if (localStorage.getItem('aq_stock_open') === '1') document.body.classList.add('stock-open'); } catch (err) {}
     }
     const syncCompact = () => {
+      placeReport();
       const h = document.body.classList.contains('hdr-open'), o = document.body.classList.contains('tools-open');
       const bh = document.getElementById('btnHdrMenu'), bt = document.getElementById('btnMoreTools');
       bh.innerHTML = h ? '✕' : ic('menu'); bh.setAttribute('aria-expanded', h); bh.title = FIRST_LOOK ? L('메뉴 · 백업 · 초기화 · 도감', 'Menu · Backup · Reset · Guides', 'メニュー・バックアップ・リセット・図鑑') : L('내 어항 · 저장 · 백업 · 초기화', 'My Tanks · Save · Backup · Reset', 'マイ水槽・保存・バックアップ・リセット'); bh.setAttribute('aria-label', bh.title);
       bt.innerHTML = `🧪 <span class="mt-txt">${L('시뮬레이션', 'Simulate', 'シミュ')} </span>${o ? '▴' : '▾'}`; bt.setAttribute('aria-label', L('시뮬레이션', 'Simulate', 'シミュレーション')); bt.setAttribute('aria-expanded', o); bt.title = L('먹이 · 환수 · 시간 · 보기 도구', 'Feed · water change · time · view tools', '餌・換水・時間・表示ツール');
     };
+    // phones, tools folded: the health badge stands in the row under the tank instead of taking a line of its own
+    const phoneMq = COMPACT_HOME && window.matchMedia ? window.matchMedia('(max-width: 640px)') : null;
+    const placeReport = () => {
+      const rb = document.getElementById('btnReport'), up = !!phoneMq && phoneMq.matches && !document.body.classList.contains('tools-open'), to = up ? document.getElementById('btnFullTank') : document.getElementById('btnTankInfo');
+      if (to && to.parentNode && rb.nextElementSibling !== to) to.parentNode.insertBefore(rb, to);
+    };
+    if (phoneMq && phoneMq.addEventListener) phoneMq.addEventListener('change', placeReport);
     window.__syncCompact = syncCompact;
     // phones: undo / redo / collapse move into the row under the tank, photo joins the folded tools; a wide window gets them back above the tank
     if (COMPACT_HOME && window.matchMedia) {
@@ -4196,7 +4205,7 @@
     if (!tankBegun() && !has) return;   // nothing worth keeping yet
     if (!saveSetupNow()) return;
     try {
-      const busy = !!document.querySelector('#toast.show .toast-action');   // never push away a message that has a button (Undo …): say it on a later tick
+      const busy = !!document.querySelector('#toast.show');   // never push away another message (an Undo button, what the last days brought): say it on a later tick
       if (!busy && tankBegun() && (FIRST_LOOK || localStorage.getItem('aq_autosave_auto') === '1') && !localStorage.getItem('aq_autosave_told')) {
         localStorage.setItem('aq_autosave_told', '1');
         if (FIRST_LOOK) showToast(L('⟳ 자동 저장돼요 · 다음에 열면 이어져요', '⟳ Saved by itself · opens as you left it', '⟳ 自動保存 · 次回はこの続きから'), 'note');

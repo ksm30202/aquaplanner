@@ -718,9 +718,15 @@
             : `독성 질소화합물 경고 (NH₃ ${state.ammonia.toFixed(2)} / NO₂ ${state.nitrite.toFixed(2)} ppm). 즉시 50% 환수 및 박테리아제를 투입하세요.`)
       });
     } else if (state.nitrate >= 35) {
+      // more plants help only where they are left alone: turtles, plant eaters and big rays or cichlids in a bare tank pull them up
+      const noPlants = turtleStock().length > 0 || Object.entries(state.stockCounts).some(([id, n]) => { const s = n > 0 && SPECIES.find(q => q.id === id); return s && (eatsSoftPlants(s) || (!state.plantItems.length && s.sizeCm >= 25)); });
       diagnostics.push({
         level: 'warn',
-        text: state.lang === 'en'
+        text: noPlants
+          ? L(`질산염(NO₃ ${state.nitrate.toFixed(1)} ppm)이 높습니다. 부분 환수로 낮추고, 먹이 양도 확인해 주세요.`,
+            `Nitrate is elevated (NO₃ ${state.nitrate.toFixed(1)} ppm). Bring it down with partial water changes, and check how much you feed.`,
+            `硝酸塩が高めです（NO₃ ${state.nitrate.toFixed(1)} ppm）。部分換水で下げ、餌の量も確認してください。`)
+          : state.lang === 'en'
           ? `Nitrate is elevated (NO₃ ${state.nitrate.toFixed(1)} ppm). Perform partial water change or add stem plants.`
           : (state.lang === 'ja'
             ? `硝酸塩が高めです（NO₃ ${state.nitrate.toFixed(1)} ppm）。換水や水草追加を検討してください。`
@@ -1113,21 +1119,9 @@
       });
     }
 
-    if (state.algaeLevel >= 50) {
-      const hasTurtAlgae = turtleStock().length > 0;
-      diagnostics.push({
-        level: 'warn',
-        text: hasTurtAlgae
-          ? L(`유리벽 이끼가 ${Math.round(state.algaeLevel)}% 번식했습니다. 거북이항은 청소생물이 잡혀 먹히므로 이끼 청소(스크래퍼)·조명 시간 단축·부분 환수로 관리하세요.`,
-            `Glass algae reached ${Math.round(state.algaeLevel)}%. Skip small cleanup crew in a turtle tank — use Clean Algae, shorter lighting, and water changes.`,
-            `ガラス面のコケが ${Math.round(state.algaeLevel)}% に達しました。カメ水槽では掃除生体が食べられるため、コケ掃除・点灯時間短縮・換水で管理してください。`)
-          : (state.lang === 'en'
-            ? `Glass algae reached ${Math.round(state.algaeLevel)}%. Use Clean Algae or add Nerite/Otocinclus/Amano.`
-            : (state.lang === 'ja'
-              ? `ガラス面のコケが ${Math.round(state.algaeLevel)}% に達しました。コケ掃除や掃除生体をご活用ください。`
-              : `유리벽 이끼가 ${Math.round(state.algaeLevel)}% 번식했습니다. 이끼 청소 또는 오토싱·야마토새우·달팽이를 활용하세요.`))
-      });
-    }
+    // who could clean it depends on the water and the animals worked out below: this line is written once they are known
+    let algaeLine = null;
+    if (state.algaeLevel >= 50) diagnostics.push(algaeLine = { level: 'warn', text: '' });
 
     if ((state.detritus || 0) >= 45) {
       diagnostics.push({
@@ -1231,6 +1225,25 @@
       isBaskLampOn,
       diagnostics
     };
+    if (algaeLine) {
+      const pct = Math.round(state.algaeLevel), crew = algaeCrew();
+      algaeLine.text = turtleStock().length > 0
+        ? L(`유리벽 이끼가 ${pct}% 번식했습니다. 거북이항은 청소생물이 잡혀 먹히므로 이끼 청소(스크래퍼)·조명 시간 단축·부분 환수로 관리하세요.`,
+          `Glass algae reached ${pct}%. Skip small cleanup crew in a turtle tank — use Clean Algae, shorter lighting, and water changes.`,
+          `ガラス面のコケが ${pct}% に達しました。カメ水槽では掃除生体が食べられるため、コケ掃除・点灯時間短縮・換水で管理してください。`)
+        : crew.length
+          ? L(`유리벽 이끼가 ${pct}% 번식했습니다. 이끼 청소로 닦거나, 이 어항에 맞는 ${crew.join('·')}를 활용하세요.`,
+            `Glass algae reached ${pct}%. Use Clean Algae, or add ${crew.join(' / ')}, which suit this tank.`,
+            `ガラス面のコケが ${pct}% に達しました。コケ掃除をするか、この水槽に合う${crew.join('・')}をご活用ください。`)
+          : L(`유리벽 이끼가 ${pct}% 번식했습니다. 수질·합사·수용률을 따져 보면 이끼 먹는 생물을 더 넣기 어려운 어항이니 이끼 청소·조명 시간 단축·부분 환수로 관리하세요.`,
+            `Glass algae reached ${pct}%. With this water, these tankmates and this stocking, more algae eaters do not fit — use Clean Algae, shorter lighting and partial water changes.`,
+            `ガラス面のコケが ${pct}% に達しました。水質・混泳・収容率からみてコケ取り生体を足しにくい水槽なので、コケ掃除・点灯時間短縮・換水で管理してください。`);
+    }
+  }
+  // the usual algae eaters, less those this tank does not suit (too warm or cold, eaten, bullied …), by the same check as when adding one
+  function algaeCrew() {
+    return [['tr_otocinclus', L('오토싱', 'Otocinclus', 'オトシンクルス')], ['sh_amano', L('야마토새우', 'Amano shrimp', 'ヤマトヌマエビ')], ['sh_nerite', L('네라이트 달팽이', 'Nerite snails', 'ネリタ貝')]]
+      .filter(([id]) => { const sp = SPECIES.find(s => s.id === id); return sp && !checkSpeciesCompat(sp).reasons.some(r => r.level === 'bad' || r.level === 'warn'); }).map(x => x[1]);
   }
 
   // =========================================================================
@@ -4178,11 +4191,11 @@
         '栄養過多に対し光量が弱めです。茶ゴケ・藍藻を防ぐため液肥を半分にするか換水を増やしましょう。');
     } else if (state.algaeLevel >= 40) {
       status = 'warn'; risk = 'hair';
-      const sugBright = dimTo(0.85);
+      const sugBright = dimTo(0.85), crew = turtleStock().length ? [] : algaeCrew();
       if (curB > 20) fixes.push({ act: `dim:${sugBright}`, label: L(`☀️ 밝기 ${sugBright}%`, `☀️ Dim to ${sugBright}%`, `☀️ 明るさ${sugBright}%`) });
-      tip = L('수조 내 이끼 지수가 올라가는 중이에요. 조명 밝기 10~20% 낮추기 + 환수 30% + 오토싱·야마토새우 투입이 효과적입니다.',
-        'Algae pressure is rising. Dim light by 10–20%, do a 30% water change, and enlist Amano shrimp or Otocinclus.',
-        'コケの勢いが上がっています。明るさを10〜20%下げる＋30%換水＋ヤマトヌマエビやオトシンクルス投入が効果的です。');
+      tip = L('수조 내 이끼 지수가 올라가는 중이에요. 조명 밝기 10~20% 낮추기 + 환수 30%' + (crew.length ? ' + ' + crew.join('·') + ' 투입이' : '가') + ' 효과적입니다.',
+        'Algae pressure is rising. Dim light by 10–20% and do a 30% water change' + (crew.length ? ', and enlist ' + crew.join(' / ') : '') + '.',
+        'コケの勢いが上がっています。明るさを10〜20%下げる＋30%換水' + (crew.length ? '＋' + crew.join('・') + 'の投入' : '') + 'が効果的です。');
     }
     return { plantCount, lightScore, co2Score, fertScore, status, risk, tip, fixes };
   }

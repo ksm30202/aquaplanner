@@ -147,7 +147,7 @@
     const cmPerPx = W / T.w, cmPerPxY = H / T.h;
     const X = (px) => ((px - T.x) / T.w - 0.5) * W, Y = (py) => (T.y + T.h - py) * cmPerPxY;
     const lit = SJ.tankShownLit ? SJ.tankShownLit() : !!state.computed?.isLightActuallyOn;
-    const bright = lit ? 0.45 + (state.lightBrightness || 70) / 100 * 0.55 : 0.28;
+    const bright = lit ? 0.45 + (state.lightBrightness || 70) / 100 * 0.55 : 0.2;
 
     const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
     const renderer = new THREE.WebGLRenderer({ antialias: !lowEnd, alpha: false, powerPreference: 'high-performance' });
@@ -167,9 +167,9 @@
     const keep = (o) => { disposables.push(o); return o; };
     const uTime = { value: 0 };
     // light for the pieces with a body: mostly from the lamp above, a little from the room in front
-    const shade = 0.55 + bright * 0.45;
+    const shade = lit ? 0.55 + bright * 0.45 : 0.2, night = lit ? 1 : 0.4;   // lamp off: only what the room gives (night: the same for what is not shaded)
     const AMB = 0.62, SUN = lit ? 0.5 : 0.2;   // underwater light is soft: shadows stay gentle
-    scene.add(new THREE.AmbientLight(0xffffff, Math.PI * AMB * shade));
+    scene.add(new THREE.AmbientLight(lit ? 0xffffff : 0xc4d6ff, Math.PI * AMB * shade));
     const sun = new THREE.DirectionalLight(0xfff6e8, Math.PI * SUN * shade); sun.position.set(W * 0.25, H * 3, -D * 0.45); scene.add(sun);   // the lamp sits above, a little behind the front glass: shadows fall toward the viewer
     const sunUp = sun.position.clone().normalize().y;
     // shadows: plants, stones and wood darken the floor under the lamp (lighter phones: drawn once, still)
@@ -191,7 +191,7 @@
       g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
       const bgIm = pics.get(SJ.REAL_BG);
       const back = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, H)), keep(new THREE.MeshBasicMaterial(bgIm
-        ? { map: keep(texOf(bgIm)), color: new THREE.Color().setScalar(0.5 + bright * 0.5) }
+        ? { map: keep(texOf(bgIm)), color: new THREE.Color().setScalar((0.5 + bright * 0.5) * night) }
         : { map: keep(texOf(c)) })));
       back.position.set(0, H / 2, -D / 2 + 0.05); root.add(back);
       if (tan > 0) { const tea = new THREE.Mesh(keep(new THREE.PlaneGeometry(W, H)), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(teaCol).multiplyScalar(0.75), transparent: true, opacity: 0.72 * tan, depthWrite: false }))); tea.position.set(0, H / 2, -D / 2 + 0.08); root.add(tea); }
@@ -278,11 +278,11 @@
       // the substrate seen through the front glass: a solid band down to the bottom
       const fg = keep(new THREE.PlaneGeometry(W, 1, 64, 1)), fp = fg.attributes.position;
       for (let i = 0; i < fp.count; i++) { const x = fp.getX(i); fp.setY(i, fp.getY(i) > 0 ? floorAt(x, D / 2) : 0); }
-      const front = new THREE.Mesh(fg, keep(new THREE.MeshBasicMaterial({ map: frontTex, color: new THREE.Color().setScalar(0.4 + bright * 0.35) })));
+      const front = new THREE.Mesh(fg, keep(new THREE.MeshBasicMaterial({ map: frontTex, color: new THREE.Color().setScalar((0.4 + bright * 0.35) * night) })));
       front.position.z = D / 2 - 0.02; root.add(front);
       // and through the side glass: the same cut, following the floor as it rises toward the back
       const sideTex = keep(frontTex.clone()); sideTex.repeat.set(frontTex.repeat.x * D / W, frontTex.repeat.y); sideTex.needsUpdate = true;
-      const sideMat = keep(new THREE.MeshBasicMaterial({ map: sideTex, color: new THREE.Color().setScalar(0.36 + bright * 0.32), side: THREE.DoubleSide }));
+      const sideMat = keep(new THREE.MeshBasicMaterial({ map: sideTex, color: new THREE.Color().setScalar((0.36 + bright * 0.32) * night), side: THREE.DoubleSide }));
       [-1, 1].forEach(sx => {
         const sgeo = keep(new THREE.PlaneGeometry(D, 1, 32, 1)), sp = sgeo.attributes.position;
         for (let i = 0; i < sp.count; i++) { const z = -sp.getX(i); sp.setY(i, sp.getY(i) > 0 ? floorAt(sx * W / 2, z) : 0); }
@@ -664,7 +664,7 @@
           mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR');
           if (tx.model) { const q = tx.model.pect; pf = [1, -1].map(sd => { const fm = new THREE.Mesh(q.geo, tx.pectMat); fm.position.set(q.x, q.y, q.z * sd); fm.rotation.order = 'YXZ'; m.add(fm); return fm; }); }
         } else {
-          mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.6 + bright * 0.4) });
+          mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar((0.6 + bright * 0.4) * night) });
           mat.onBeforeCompile = (sh) => bend(sh, u);
           m = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, tx.asp, 16, 1)), mat);
         }

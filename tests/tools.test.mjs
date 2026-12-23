@@ -492,3 +492,23 @@ test('the beginner fish guide asks for tanks the simulator does not call too sma
     assert.ok(seen >= 8, l + ' rows ' + seen);
   }
 });
+
+test('algae and nitrate advice only names what the tank can take', async () => {
+  const { SJ } = await bootAppInVm({ lang: 'ko' });
+  const s = SJ.state, sp = (id) => SJ.SPECIES.find(q => q.id === id), names = { 오토싱: 'tr_otocinclus', 야마토새우: 'sh_amano', '네라이트 달팽이': 'sh_nerite' };
+  let some = 0, none = 0;
+  for (const p of SJ.SETUP_PRESETS) {
+    SJ.applySetupPreset(p.id, true); Object.assign(s, { realTime: false, algaeLevel: 90, nitrate: 90, ammonia: 0, nitrite: 0 });
+    SJ.recalcAndRenderAll(true); SJ.calculateEcosystem();
+    const D = Array.from(s.computed.diagnostics).map(x => x.text), al = D.find(t => t.startsWith('유리벽 이끼')), no = D.find(t => t.startsWith('질산염')), turtle = Object.keys(s.stockCounts).some(id => s.stockCounts[id] > 0 && sp(id).cat === 'turtle');
+    assert.ok(al && no, p.id);
+    if (turtle) { assert.match(al, /거북이항/); assert.doesNotMatch(no, /수초/, p.id); continue; }
+    for (const [ko, id] of Object.entries(names)) {
+      const bad = Array.from(SJ.checkSpeciesCompat(sp(id)).reasons).some(r => r.level === 'bad' || r.level === 'warn');
+      assert.equal(al.includes(ko), !bad, `${p.id}: ${ko} — ${al}`);
+      if (bad) none++; else some++;
+    }
+    if (p.id === 'advanced_monster') assert.doesNotMatch(no, /수초/);
+  }
+  assert.ok(some > 10 && none > 10, `${some} ${none}`);
+});

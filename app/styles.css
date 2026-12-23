@@ -2466,6 +2466,14 @@ body.compact:not(.tools-open).has-alert:not(.tank-empty):not(.start-pending) .ta
 body.compact:not(.tools-open).has-alert .tank-status .ts-clock { display: none; }
 body.compact:not(.tools-open).has-alert .tank-status .ts-chem { display: inline-flex !important; }
 body.compact:not(.tools-open).has-alert .tank-status .ts-chip.ok { display: none; }
+@media (max-width: 640px) {
+  /* the badge is in the row above: this line is only for readings that are out of range */
+  body.compact:not(.tools-open).has-alert:not(.tank-empty):not(.start-pending) .tank-status:not(:has(.ts-chip:not(.ok))) { display: none !important; }
+  body.compact:not(.has-alert) .view-tools > .ts-report { display: none; }
+  .view-tools > .ts-report { padding: 3px 4px; min-width: 30px; }
+  .view-tools > .ts-report .rp-w { display: none; }
+  body.compact:not(.tools-open):has(.view-tools > .ts-report):not(.in-shop) .more-tools-btn::after { display: none; }
+}
 .start-demo { margin-top: 8px; width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px dashed rgba(45, 212, 191, 0.55); background: rgba(13, 148, 136, 0.14); color: #99f6e4; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; transition: background 0.12s; }
 .start-demo:hover { background: rgba(13, 148, 136, 0.25); }
 .buy-budget { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 8px 10px; margin-bottom: 10px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.28); background: rgba(14, 165, 233, 0.08); font-size: 12.5px; color: var(--text); }
