@@ -3030,7 +3030,7 @@
       const b = e.target.closest('[data-look]'); if (!b) return;
       const photo = b.dataset.look === 'photo'; if (photo === !!SJ.REAL_FX) return;
       try {
-        sessionStorage.setItem('aq_look_carry', JSON.stringify({ data: setupData(), example: isExampleTank(), y: window.scrollY || 0 }));
+        sessionStorage.setItem('aq_look_carry', JSON.stringify({ data: setupData(), example: isExampleTank(), y: window.scrollY || 0, own: !otherTabSaved() }));
         localStorage.setItem('aq_real_dev', photo ? '1' : '0');
       } catch (_) {   // no browser storage: a reload would lose the tank, so stay as we are
         try { sessionStorage.removeItem('aq_look_carry'); } catch (_) {}
@@ -4308,7 +4308,11 @@
   function restoreSavedSetup() {
     try {
       let carry = null; try { carry = JSON.parse(sessionStorage.getItem('aq_look_carry') || 'null'); sessionStorage.removeItem('aq_look_carry'); } catch (_) {}   // the tank as it was when the look was switched
-      if (carry && carry.data) { applySavedData(carry.data); lookCarry = carry; return true; }
+      if (carry && carry.data) {
+        applySavedData(carry.data); lookCarry = carry;
+        if (carry.own) { try { seenRaw = localStorage.getItem(SAVE_KEY); } catch (_) {} }   // what is stored came from this very tab, not from another one
+        return true;
+      }
       const raw = localStorage.getItem('aquarium_sim_save_v2');
       if (!raw) return false;
       seenRaw = raw;

@@ -392,8 +392,8 @@
     // what a piece is and where it stands: its shape, turn and lean come from this, so a tank looks the same every time it is opened
     const sk = (it) => { const o = itemOf(it.uid); return o ? `${o.id}|${o.size || ''}|${Math.round((o.nx || 0) * 500)}` : it.uid; };
     // ---- plants built from photos and leaf sheets (view3d-plants.js) ----
-    const plantKit = SJ.View3dPlants.make({ THREE, AMB, SUN, D, H, Y, floorAt, groundShade: (sh) => groundShade(sh), keep, lowEnd, surfY, texOf, uTime });
-    const { plantMats, realClump, leafPlant, topPlant, mossPlant } = plantKit;
+    const plantKit = SJ.View3dPlants.make({ THREE, AMB, SUN, D, H, Y, floorAt, groundShade: (sh) => groundShade(sh), keep, lowEnd, surfY, texOf, uTime, W });
+    const { plantMats, realClump, leafPlant, topPlant, mossPlant, foldAtSurface } = plantKit;
     const toned = new Map(), RED = [1.75, 0.6, 0.66], PINK = [1.28, 0.86, 0.88], RED_TONE = {
       pl_ludwigia: RED, pl_rotala: RED, pl_rotala_hra: RED, pl_rotala_macrandra: RED, pl_alternanthera: RED, pl_alternanthera_mini: RED, pl_tiger_lotus: RED, pl_ludwigia_arcuata: RED, pl_ammannia: RED, pl_buce_red: RED,
       pl_rotala_rotundifolia: PINK, pl_ludwigia_repens: PINK, pl_ludwigia_palustris: PINK, pl_rotala_wallichii: PINK, pl_pogostemon_stellatus: PINK };
@@ -546,7 +546,7 @@
       grp.rotation.z = -(it.rot || 0);
       root.add(grp);
       // keep the whole clump/stone inside the glass (a stand too big for this tank loses its companions)
-      const sway = !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? 0.02 + 0.02 * hash(sk(it) + 'w') : 0;
+      const sway = !rpIms.length && it.kind === 'plant' && it.zone !== 'fl' ? (0.02 + 0.02 * hash(sk(it) + 'w')) * (it.over > 0.04 ? 0.3 : 1) : 0;   // one lying along the surface is held by it
       if ((solid && mdl) || l3Im) turn = 0;   // only flat pictures turn toward the camera; what has a real body stays as it was set
       const ext = place.fit(grp, it, { turn, cx, subs, sway });
       // a rooted plant stands on the substrate where it is, neither buried nor hovering
@@ -561,12 +561,13 @@
       if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, grp.position.z) + 0.04, grp.position.z);
       const flHome = it.kind === 'plant' && it.zone === 'fl' ? { x: grp.position.x, y: grp.position.y, z: grp.position.z, cx } : null;
       card.flHome = flHome;
-      cards.push({ grp, turn, sway, ph: hash(sk(it) + 'p') * 6.28, rz: grp.rotation.z, fl: flHome, cx, hh: hCm, plant: it.kind === 'plant' && !it.tied && !flHome, fw: { x: 0, y: 0, z: 0 }, ft: -1, ext });
+      cards.push({ grp, turn, sway, ph: hash(sk(it) + 'p') * 6.28, rz: grp.rotation.z, fl: flHome, cx, hh: hCm, plant: it.kind === 'plant' && !it.tied && !flHome, fw: { x: 0, y: 0, z: 0 }, ft: -1, ext, held: it.over > 0.04 ? 0.3 : 1 });
     }
 
     // plants tied onto wood or stone settle onto that piece's real surface (or the floor, with nothing under them)
     const movedOut = place.clearSolids(moveCards);   // rooted plants step out of stones and wood
     place.seatAll(tiedPl);
+    for (const c of moveCards) foldAtSurface(c.grp, c.cx);   // where everything stands is settled: what is taller than the water lies down along the surface
     const seatTied = place.seatTied;
 
     // fish: one texture per species, a bending card per animal
@@ -824,7 +825,7 @@
       if (u.gear !== undefined) { state.filterPositions = JSON.parse(u.gear); refreshGear(); }
       else {
         for (const q of u.pcs) { const o = itemOf(q.k.uid), g = q.k.grp; if (o) { o.nx = q.nx; if (q.nz === undefined) delete o.nz; else o.nz = q.nz; }
-          g.position.copy(q.p); if (q.fl) Object.assign(q.k.flHome, q.fl); if (q.k.tp) q.k.tp.on = q.on; if (q.k.blob) { q.k.blob.visible = q.bv; q.k.blob.position.copy(q.bp); } g.userData.conform?.(); }
+          g.position.copy(q.p); if (q.fl) Object.assign(q.k.flHome, q.fl); if (q.k.tp) q.k.tp.on = q.on; if (q.k.blob) { q.k.blob.visible = q.bv; q.k.blob.position.copy(q.bp); } g.userData.conform?.(); foldAtSurface(g, q.k.cx); }
         shadowDirty = true; solidBoxes = null; place.dropBoxes(); for (const c of cards) if (c.plant) c.ft = -1;
         try { SJ.recalcAndRenderAll?.(true); SJ.historyCheckpoint?.(); } catch (_) {}
       }
@@ -849,6 +850,7 @@
       for (const k of cards) if (k.plant) { k.ft = -1; if (k.grp === g) { k.fm = 0; k.kx = k.kz = 0; g.rotation.x = 0; g.rotation.z = k.rz; } }   // the current is looked up afresh where it now stands
     };
     const commitCard = (c) => {
+      foldAtSurface(c.grp, c.cx);   // the water may be deeper or shallower here
       const o = itemOf(c.uid); if (!o) return;
       o.nx = clamp(c.grp.position.x / W + 0.5, 0.02, 0.98); o.nz = clamp(c.grp.position.z / D + 0.5, 0.03, 0.97);
       for (const f of c.riders || []) { const q = itemOf(f.uid); if (q) { q.nx = clamp(f.grp.position.x / W + 0.5, 0.02, 0.98); q.nz = clamp(f.grp.position.z / D + 0.5, 0.03, 0.97); } }
@@ -909,7 +911,7 @@
           if (t > c.ft) { c.ft = t + 1.5 + c.ph * 0.1; flowAt(c.grp.position.x + c.cx, c.grp.position.y + (c.hh || 8) * 0.6, c.grp.position.z, c.fw); c.fm = Math.hypot(c.fw.x, c.fw.y, c.fw.z);
             // no leaning out through the glass: the nearer the wall on the downstream side, the less it gives
             const hh = c.hh || 8, gp = c.grp.position, rX = c.fw.x >= 0 ? W / 2 - 1 - (gp.x + c.ext.x1) : (gp.x + c.ext.x0) + W / 2 - 1, rZ = c.fw.z >= 0 ? D / 2 - 1 - (gp.z + c.ext.z1) : (gp.z + c.ext.z0) + D / 2 - 1;
-            c.kx = clamp((rX - hh * 0.12) / (hh * 0.35), 0, 1); c.kz = clamp((rZ - hh * 0.12) / (hh * 0.3), 0, 1); }
+            c.kx = clamp((rX - hh * 0.12) / (hh * 0.35), 0, 1) * c.held; c.kz = clamp((rZ - hh * 0.12) / (hh * 0.3), 0, 1) * c.held; }
           if (c.fm > 0.02) { const sw = Math.max(c.sway || 0, 0.02); c.grp.rotation.z = (c.sway ? c.grp.rotation.z : c.rz) - (clamp(c.fw.x * 0.22, -0.14, 0.14) - Math.sin(t * 2.7 + c.ph * 3) * sw * Math.min(1.5, c.fm * 2.2)) * c.kx;
             c.grp.rotation.x = (clamp(c.fw.z * 0.2, -0.12, 0.12) + Math.sin(t * 2.1 + c.ph) * 0.02 * Math.min(1, c.fm * 2)) * c.kz; }
           else if (c.grp.rotation.x) c.grp.rotation.x = 0; }

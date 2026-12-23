@@ -100,7 +100,7 @@
         const pushedBy = () => (it.top || it.float || it.zone === 'fl' ? 0 : Math.abs(inGlass(grp.position.x, ext.x0, ext.x1, W) - grp.position.x)), pushed = () => subs.length && pushedBy() > W * 0.08;
         while (subs.length && (ext.x1 - ext.x0 > W - 1.4 || ext.z1 - ext.z0 > D - 1.4 || pushed())) { grp.remove(subs.pop().sub); measure(); }
         // a broad plant in a corner: the planner lets the glass cut its leaves off, here it is a little smaller so it can stand near where it was planted
-        if (it.kind === 'plant' && !it.tied && pushedBy() > W * 0.08 && grp.scale.x === 1) { grp.scale.setScalar(0.76); measure(); }
+        if (it.kind === 'plant' && !it.tied && pushedBy() > W * 0.08 && grp.scale.x === 1) { grp.scale.set(0.76, it.zone === 'bg' ? 1 : 0.76, 0.76); measure(); }
         if (!it.top) { const nx = inGlass(grp.position.x, ext.x0, ext.x1, W), nz = inGlass(grp.position.z, ext.z0, ext.z1, D);
           if (!it.float && it.zone !== 'fl') grp.position.y += floorAt(nx + cx, nz) - floorAt(grp.position.x + cx, grp.position.z);
           grp.position.x = nx; grp.position.z = nz; }

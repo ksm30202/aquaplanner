@@ -472,3 +472,23 @@ test('fish pages keep and avoid the same company as the compatibility check', as
   }
   assert.ok(n > 200, String(n)); assert.deepEqual(wrong, []);
 });
+
+test('the beginner fish guide asks for tanks the simulator does not call too small', async () => {
+  const { SJ } = await bootAppInVm({ lang: 'ko' });
+  const { readFileSync } = await import('node:fs');
+  const s = SJ.state, read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const small = (dim, id, n) => { SJ.setEmptyTank(); Object.assign(s, { realTime: false, tankPresetId: 'custom', customW: dim[0], customD: dim[1], customH: dim[2] }); s.stockCounts = { [id]: n };
+    SJ.recalcAndRenderAll(true); SJ.calculateEcosystem(); return Array.from(s.computed.diagnostics).some(d => /warn|bad/.test(d.level) && /작습니다/.test(d.text)); };
+  const T = { cube30: [30, 30, 30], 45: [45, 30, 30], 60: [60, 30, 36] };
+  for (const l of ['', 'en/', 'ja/']) {
+    const rows = read(l + 'article-beginner-fish.html').match(/<table.*?<\/table>/s)[0].match(/<tr><td>.*?<\/tr>/gs); let seen = 0;
+    for (const r of rows) {
+      const c = [...r.matchAll(/<td>(.*?)<\/td>/gs)].map(m => m[1]), f = c[0].match(/fish-[a-z-]+\.html/)?.[0]; if (!f) continue;
+      const id = read(l + f).match(/\?fish=([a-z0-9_]+)/)[1], min = /^30/.test(c[4]) ? 'cube30' : c[4].match(/^(45|60)/)?.[1], max = c[3].match(/(\d+|—) \/ (\d+)/);
+      if (!min || !max) continue; seen++;
+      assert.ok(!small(T[min], id, 6), `${l}${f}: ${c[4]} is too small in the simulator`);
+      assert.equal(max[1] === '—', small(T[45], id, 6), `${l}${f}: 45 cm`);
+    }
+    assert.ok(seen >= 8, l + ' rows ' + seen);
+  }
+});

@@ -62,7 +62,7 @@
     LEAF3D, TOP3D, MOSS3D,
     // env: what the builders need from the tank being built (Three.js, its size, floor, light, shared uniforms)
     make(env) {
-    const { THREE, AMB, SUN, D, H, Y, floorAt, groundShade, keep, lowEnd, surfY, texOf, uTime } = env;
+    const { THREE, AMB, SUN, D, H, Y, floorAt, groundShade, keep, lowEnd, surfY, texOf, uTime, W } = env;
     // one material per photo; leaves sway more toward the tips, each stem on its own beat (from where it stands)
     const plantMats = new Map();
     const plantLight = 1 / (AMB + SUN * 0.35);   // vertical leaves catch little of the overhead lamp: lift them back up
@@ -139,7 +139,34 @@
       };
       swayMats.set(key, m); return m;
     };
-    const newBuf = () => ({ pos: [], uv: [], idx: [] });
+    const newBuf = () => ({ pos: [], uv: [], idx: [], ax: [] });
+    // a plant taller than the water: every vertex knows the middle of its own stem or leaf (x, z) and which way that one turns at the surface
+    const mark = (B, x, z, a) => { while (B.ax.length < B.pos.length) B.ax.push(x, z, a); };
+    const foldAtSurface = (grp, cx) => {
+      let any = false; grp.traverse(o => { if (o.isMesh && o.geometry.userData.ax) any = true; }); if (!any) return;
+      grp.updateMatrixWorld(true);
+      const S = surfY - 0.6, P = new THREE.Vector3(), A = new THREE.Vector3(), inv = new THREE.Matrix4(), lx = W / 2 - 0.7, lz = D / 2 - 0.7;
+      grp.traverse(m => {
+        if (!m.isMesh || !m.geometry.userData.ax) return;
+        if (!m.userData.fold) { m.geometry = keep(m.geometry.clone()); m.userData.fold = m.geometry.attributes.position.array.slice(); }   // the smaller ones beside it share its shape, but meet the surface elsewhere
+        const src = m.userData.fold, ax = m.geometry.userData.ax, pos = m.geometry.attributes.position, mw = m.matrixWorld;
+        inv.copy(mw).invert(); A.set(cx, 0, 0).applyMatrix4(mw);
+        const r = clamp((S - A.y) * 0.16, 1.5, 4.5), side = A.x > W * 0.07 ? -1 : A.x < -W * 0.07 ? 1 : 0, deep = A.z < -D * 0.15 ? 1 : A.z > D * 0.15 ? -1 : 0;
+        for (let i = 0; i < src.length; i += 3) {
+          P.set(src[i], src[i + 1], src[i + 2]).applyMatrix4(mw); const e = P.y - (S - r);
+          if (e > 0) {
+            A.set(ax[i], src[i + 1], ax[i + 1]).applyMatrix4(mw);
+            const k = ax[i + 2], sx = side || (k < 0 ? -1 : 1), dx = sx * Math.cos(k), dz = (deep || 1) * (deep ? Math.abs(Math.sin(k)) : Math.sin(k));
+            const an = Math.min(Math.PI / 2, e / r), c = Math.cos(an), s = Math.sin(an), room = Math.max(3, lx - 1 - A.x * sx), run = room * Math.tanh(Math.max(0, e - r * Math.PI / 2) / room);
+            const ox = P.x - A.x, oz = P.z - A.z, od = ox * dx + oz * dz, go = r * (1 - c) + run + od * (c - 1);
+            P.set(A.x + ox + dx * go, Math.min(S, S - r + r * s - od * s * 0.5), A.z + oz + dz * go);
+          }
+          P.x = clamp(P.x, -lx, lx); P.z = clamp(P.z, -lz, lz); P.applyMatrix4(inv);
+          pos.array[i] = P.x; pos.array[i + 1] = P.y; pos.array[i + 2] = P.z;
+        }
+        pos.needsUpdate = true; m.geometry.computeVertexNormals(); m.geometry.computeBoundingSphere(); m.geometry.computeBoundingBox();
+      });
+    };
     // one leaf: a strip bending over along its length, a little cupped across, textured from one row of the sheet
     const addLeaf = (B, bx, by, bz, yaw, th0, arch, len, wid, row, roll, cup, seg) => {
       const hx = Math.cos(yaw), hz = Math.sin(yaw), qx = -hz, qz = hx, v0 = 1 - (row + 1) / 3 + 0.012, v1 = 1 - row / 3 - 0.012, base = B.pos.length / 3;
@@ -159,53 +186,57 @@
       for (let i = 0; i < n; i++) { const q = pts[i], r = r0 + (r1 - r0) * i / (n - 1); for (let j = 0; j < R; j++) { const a = j / R * 6.2832; B.pos.push(q[0] + Math.cos(a) * r, q[1], q[2] + Math.sin(a) * r); B.uv.push(0.5, 0.5); } }
       for (let i = 0; i < n - 1; i++) for (let j = 0; j < R; j++) { const a = base + i * R + j, b = base + i * R + (j + 1) % R; B.idx.push(a, a + R, b, b, a + R, b + R); }
     };
+    const markTube = (B, pts, a) => { for (const q of pts) for (let j = 0; j < 5; j++) B.ax.push(q[0], q[2], a); };
     const bufMesh = (B, mat, swK, mode) => {
       const g = keep(new THREE.BufferGeometry()), n = B.pos.length / 3, sw = new Float32Array(n); let y0 = Infinity, y1 = -Infinity;
       for (let i = 0; i < n; i++) { const y = B.pos[i * 3 + 1]; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       const Hh = Math.max(0.5, y1 - y0), amp = Math.min(Hh, 26) * swK;
       for (let i = 0; i < n; i++) { const t = (B.pos[i * 3 + 1] - y0) / Hh; sw[i] = mode === 'flat' ? swK : Math.pow(mode === 'down' ? 1 - t : t, 1.5) * amp; }
       g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2));
-      g.setAttribute('sw', new THREE.BufferAttribute(sw, 1)); g.setIndex(B.idx); g.computeVertexNormals();
+      g.setAttribute('sw', new THREE.BufferAttribute(sw, 1)); g.setIndex(B.idx); g.computeVertexNormals(); if (B.ax && B.ax.length === B.pos.length) g.userData.ax = B.ax;
       const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m;
     };
     let leaf3d = 0;
     function leafPlant(grp, P, im, it, cx, bottom, wCm, hCm) {
       const rnd = SJ.seededRandom ? SJ.seededRandom(Math.floor(hash(it.uid) * 1e6) + 5) : Math.random;
       const L = newBuf(), S = newBuf(), depth = Math.max(2.5, Math.min(D * 0.35, wCm * 0.45)), y0 = bottom - 0.3;
+      const long = it.over > 0.04 && !it.tied, hAll = long ? hCm + Math.min(hCm * it.over, W * 0.3) : hCm;   // its real length when it has outgrown the water (it is laid along the surface once it stands in its place)
       const fine = P.form === 'whorl' || P.form === 'tuft';   // thin needles and blades fade out of a half-way cut when seen small
       const leafMat = swayMat('L' + P.u, { map: keep(texOf(im)), alphaTest: fine ? 0.2 : 0.5, side: THREE.DoubleSide, color: new THREE.Color().setScalar(plantLight * 0.96) });
       if (P.form === 'stem') {
         // stems rising from the footprint, leaves in opposite pairs, each pair turned a quarter from the last
         let leaf = Math.min(P.leaf * 1.15, hCm * 0.34), node = P.node * 0.62 * leaf / P.leaf;
-        const ns = Math.round(clamp(wCm * depth / (leaf * leaf * 0.8), 5, lowEnd ? 7 : 14)), cap = lowEnd ? 150 : 420, tot = ns * (hCm / node) * 2;
+        const ns = Math.round(clamp(wCm * depth / (leaf * leaf * 0.8), 5, lowEnd ? 7 : 14)), cap = lowEnd ? 150 : 420, tot = ns * (hAll / node) * 2;
         if (tot > cap) { const f = tot / cap; node *= f; leaf *= Math.min(1.5, Math.sqrt(f)); }
         for (let si = 0; si < ns; si++) {
           const ux = ((si + rnd()) / ns - 0.5) * 0.85, uz = (rnd() + rnd()) / 2 - 0.5, edge = Math.min(1, Math.hypot(ux * 2.2, uz * 2));
-          const h = Math.max(hCm * 0.4, hCm * (1 - 0.3 * edge - uz * 0.1) * (0.85 + 0.15 * rnd()));
-          const bx = cx + ux * wCm, bz = uz * depth * 1.2, lx = ux * h * 0.22 + (rnd() - 0.5) * h * 0.1, lz = uz * h * 0.15 + (rnd() - 0.5) * h * 0.1;
-          const at = (t) => [bx + lx * t * t, y0 + h * t, bz + lz * t * t], pts = []; for (let k = 0; k <= 6; k++) pts.push(at(k / 6));
-          addTube(S, pts, 0.07 + leaf * 0.02, 0.04 + leaf * 0.006);
+          const h = Math.max(hAll * 0.4, hAll * (1 - 0.3 * edge - uz * 0.1) * (0.85 + 0.15 * rnd())), hl = Math.min(h, hCm);
+          const bx = cx + ux * wCm, bz = uz * depth * 1.2, lx = ux * hl * 0.22 + (rnd() - 0.5) * hl * 0.1, lz = uz * hl * 0.15 + (rnd() - 0.5) * hl * 0.1, seg0 = long ? 16 : 6, way = long ? (hash(it.uid + 'f' + si) < 0.5 ? -1 : 1) * (0.05 + 0.55 * hash(it.uid + 'g' + si)) : 0;
+          const at = (t) => [bx + lx * t * t, y0 + h * t, bz + lz * t * t], pts = []; for (let k = 0; k <= seg0; k++) pts.push(at(k / seg0));
+          addTube(S, pts, 0.07 + leaf * 0.02, 0.04 + leaf * 0.006); if (long) markTube(S, pts, way);
           const nn = Math.max(3, Math.floor(h / node)), ya = rnd() * 6.28;
           for (let k = 1; k <= nn; k++) {
             const q = at(k / nn), top = nn - k, f = (top < 3 ? 0.45 + 0.2 * top : 0.85 + 0.25 * rnd()), yaw = ya + k * 1.5708 + (rnd() - 0.5) * 0.4, ll = leaf * f;
             for (let sd = 0; sd < 2; sd++) addLeaf(L, q[0], q[1], q[2], yaw + sd * Math.PI, P.rise + (top < 3 ? 0.4 : 0) + (rnd() - 0.5) * 0.3, 0.45 + 0.3 * rnd(), ll, ll * P.asp, (rnd() * 3) | 0, (rnd() - 0.5) * 0.5, 0.06, lowEnd ? 2 : 3);
+            if (long) mark(L, q[0], q[2], way);
           }
         }
       } else if (P.form === 'whorl') {
         // fine-leaved stems: at every node a ring of leaves (one real whorl seen from above) opened like a shallow funnel
         const r = Math.min(P.r, hCm * 0.22), ns = Math.round(clamp(wCm * depth / (r * r * 1.6), 5, lowEnd ? 7 : 14)), seg = lowEnd ? 5 : 8, cap = lowEnd ? 110 : 380;
-        let node = r * P.gap; const tot = ns * hCm / node; if (tot > cap) node *= tot / cap;
+        let node = r * P.gap; const tot = ns * hAll / node; if (tot > cap) node *= tot / cap;
         for (let si = 0; si < ns; si++) {
           const ux = ((si + rnd()) / ns - 0.5) * 0.85, uz = (rnd() + rnd()) / 2 - 0.5, edge = Math.min(1, Math.hypot(ux * 2.2, uz * 2));
-          const h = Math.max(hCm * 0.4, hCm * (1 - 0.3 * edge - uz * 0.1) * (0.85 + 0.15 * rnd()));
-          const bx = cx + ux * wCm, bz = uz * depth * 1.2, lx = ux * h * 0.22 + (rnd() - 0.5) * h * 0.1, lz = uz * h * 0.15 + (rnd() - 0.5) * h * 0.1;
-          const at = (t) => [bx + lx * t * t, y0 + h * t, bz + lz * t * t], pts = []; for (let k = 0; k <= 6; k++) pts.push(at(k / 6));
-          addTube(S, pts, 0.09, 0.05);
+          const h = Math.max(hAll * 0.4, hAll * (1 - 0.3 * edge - uz * 0.1) * (0.85 + 0.15 * rnd())), hl = Math.min(h, hCm);
+          const bx = cx + ux * wCm, bz = uz * depth * 1.2, lx = ux * hl * 0.22 + (rnd() - 0.5) * hl * 0.1, lz = uz * hl * 0.15 + (rnd() - 0.5) * hl * 0.1, seg0 = long ? 16 : 6, way = long ? (hash(it.uid + 'f' + si) < 0.5 ? -1 : 1) * (0.05 + 0.55 * hash(it.uid + 'g' + si)) : 0;
+          const at = (t) => [bx + lx * t * t, y0 + h * t, bz + lz * t * t], pts = []; for (let k = 0; k <= seg0; k++) pts.push(at(k / seg0));
+          addTube(S, pts, 0.09, 0.05); if (long) markTube(S, pts, way);
           const nn = Math.max(3, Math.floor(h / node));
           for (let k = 1; k <= nn; k++) {
             const q = at(k / nn), top = nn - k, rr = r * (top < 2 ? 0.5 + 0.22 * top : 0.82 + 0.3 * rnd()), ri = P.rise + (top < 2 ? 0.4 : 0) + (rnd() - 0.5) * 0.2, yaw = rnd() * 6.28;
             const rc = Math.cos(ri) * rr, ry = Math.sin(ri) * rr, b0 = L.pos.length / 3; L.pos.push(q[0], q[1], q[2]); L.uv.push(0.5, 0.5);
             for (let j = 0; j < seg; j++) { const a = yaw + j / seg * 6.2832, u = j / seg * 6.2832; L.pos.push(q[0] + Math.cos(a) * rc, q[1] + ry, q[2] + Math.sin(a) * rc); L.uv.push(0.5 + 0.5 * Math.cos(u), 0.5 + 0.5 * Math.sin(u)); L.idx.push(b0, b0 + 1 + (j + 1) % seg, b0 + 1 + j); }
+            if (long) mark(L, q[0], q[2], way);
           }
         }
       } else if (P.form === 'tuft') {
@@ -235,13 +266,15 @@
         for (let i = 0; i < n; i++) {
           const t = i / Math.max(1, n - 1), yaw = i * 2.39996 + rnd() * 0.4, th0 = P.rise[0] + (P.rise[1] - P.rise[0]) * t + (rnd() - 0.5) * 0.24;
           const len = (0.55 + 0.45 * Math.pow(t, 0.6)) * (0.9 + 0.2 * rnd()), o = (rnd() - 0.5) * P.rz;
-          addLeaf(U, Math.cos(ry) * o, 0, Math.sin(ry) * o, yaw, th0, P.arch * (0.7 + 0.6 * rnd()), len, len * P.asp, i % 3, (rnd() - 0.5) * 0.6, 0.08, lowEnd ? 4 : 7);
+          addLeaf(U, Math.cos(ry) * o, 0, Math.sin(ry) * o, yaw, th0, P.arch * (0.7 + 0.6 * rnd()), len, len * P.asp, i % 3, (rnd() - 0.5) * 0.6, 0.08, long ? 16 : lowEnd ? 4 : 7);
+          if (long) mark(U, 0, 0, Math.atan(Math.sin(yaw) * 0.5) * (Math.cos(yaw) < 0 ? -1 : 1));
         }
         let xa = 0, ya = 0.01; for (let i = 0; i < U.pos.length; i += 3) { xa = Math.max(xa, Math.abs(U.pos[i]), Math.abs(U.pos[i + 2])); ya = Math.max(ya, U.pos[i + 1]); }
         const sc = Math.min(Math.max(hCm, wCm * 0.55) / ya, Math.min(wCm * 0.62, D * 0.4) / Math.max(0.01, xa));   // a crown is round: it must fit front to back as well
         // held back by its width, a tall plant came out far lower than the planner draws it: its leaves stand up more instead
-        const ky = clamp(hCm * 0.97 / Math.max(0.1, ya * sc), 1, P.asp < 0.14 ? 2.3 : 1.7);
+        const ky = clamp(hAll * 0.97 / Math.max(0.1, ya * sc), 1, long ? 6 : P.asp < 0.14 ? 2.3 : 1.7);
         for (let i = 0; i < U.pos.length; i += 3) { L.pos.push(cx + U.pos[i] * sc, y0 + Math.max(0, U.pos[i + 1]) * sc * ky, U.pos[i + 2] * sc); }
+        if (long) for (let i = 0; i < U.pos.length; i += 9) for (let j = 0; j < 3; j++) L.ax.push(cx + U.pos[i + 3] * sc, U.pos[i + 5] * sc, U.ax[i + 2]);   // three across a leaf: the middle one is its rib
         L.uv = U.uv; L.idx = U.idx;
       }
       grp.add(bufMesh(L, leafMat, 0.035 * (P.stiff ?? 1)));
@@ -311,7 +344,7 @@
       }
       leaf3d++;
     }
-    return { plantMats, realClump, leafPlant, topPlant, mossPlant, leaf3d: () => leaf3d };
+    return { foldAtSurface, plantMats, realClump, leafPlant, topPlant, mossPlant, leaf3d: () => leaf3d };
     }
   };
 })(window.__SJ);
