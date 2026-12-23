@@ -2984,13 +2984,15 @@
     document.getElementById('btnLook3D')?.addEventListener('click', () => document.getElementById('btnView3D').click());
     document.getElementById('btnView3D').addEventListener('click', () => {
       if (SJ.open3D) { SJ.open3D(); return; }
+      if (document.getElementById('v3Fetch')) return;   // already on its way: a second press must not open a second view
+      const wait = document.createElement('div'); wait.id = 'v3Fetch'; wait.setAttribute('role', 'status'); wait.textContent = L('🧊 3D 화면을 불러오고 있어요…', '🧊 Loading the 3D view…', '🧊 3D表示を読み込んでいます…'); document.body.appendChild(wait);
       // the 3D view's files, in order: fish movement, wood and stone bodies, plant builders, where things stand, the equipment, then the view itself
-      const fail = () => showToast(L('3D 화면을 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the 3D view. Check your connection', '3D表示を読み込めませんでした。接続を確認してください'), 'warn');
+      const fail = () => { wait.remove(); showToast(L('3D 화면을 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the 3D view. Check your connection', '3D表示を読み込めませんでした。接続を確認してください'), 'warn'); };
       const load = (name, then) => { const sc = document.createElement('script');
         sc.src = new URL(`app/features/${name}.js?v=${encodeURIComponent(window.APP_VERSION || '')}`, document.baseURI).href;
         sc.onload = then; sc.onerror = fail; document.head.appendChild(sc); };
       const files = ['view3d-fish', 'view3d-fishmodel', 'view3d-wood', 'view3d-plants', 'view3d-place', 'view3d-gear', 'view3d'];
-      const next = (i) => (i < files.length ? load(files[i], () => next(i + 1)) : (SJ.open3D && SJ.open3D()));
+      const next = (i) => (i < files.length ? load(files[i], () => next(i + 1)) : (wait.remove(), SJ.open3D && SJ.open3D()));
       next(0);
     });
     // 🌊 natural live view: only how the tank looks changes (remembered on this device)
@@ -4079,6 +4081,11 @@
     const prevTameo = hasTameo && SJ.tameoLoad ? SJ.tameoLoad() : null;
     const prevBuyOwned = hasBuyOwned && SJ.buyOwnedExportAll ? SJ.buyOwnedExportAll() : null;
     const prevFavs = hasFavs ? favLoad() : null;
+    // parts of the file that did not pass their check are left out, and the visitor is told which
+    const lost = [];
+    if (o.slots !== undefined && !hasSlots) lost.push(L('어항 슬롯', 'tank slots', '水槽スロット'));
+    if ((o.care !== undefined && !hasCare) || (o.careBySlot !== undefined && Object.keys(o.careBySlot || {}).length !== Object.keys(validCareBySlot).length)) lost.push(L('관리 수첩', 'care notebook', 'お世話ノート'));
+    if (o.tameo !== undefined && !hasTameo) lost.push(L('탐어 일지', 'field log', '採集日誌'));
     delete data.lang;   // the language stays as the visitor has it now
     if (!hasSlots) SJ.detachActiveSlot?.();
     applySavedData(data);
@@ -4096,7 +4103,8 @@
     recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
     try { historyCheckpoint(); } catch (_) {}
     if (autoSaveOn()) saveSetupNow();
-    showToast(L((hasCare || hasCareBySlot) ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', (hasCare || hasCareBySlot) ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', (hasCare || hasCareBySlot) ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), 'ok', {
+    const hurt = lost.join(' · ');
+    showToast(lost.length ? L(`⚠️ 백업 파일 일부가 손상돼 ${hurt}은(는) 불러오지 못했어요. 나머지는 불러왔어요`, `⚠️ Part of the backup file is damaged: ${hurt} could not be loaded. The rest was`, `⚠️ バックアップファイルの一部が破損しており、${hurt}は読み込めませんでした。残りは読み込みました`) : L((hasCare || hasCareBySlot) ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', (hasCare || hasCareBySlot) ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', (hasCare || hasCareBySlot) ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), lost.length ? 'warn' : 'ok', {
       label: L('되돌리기', 'Undo', '元に戻す'),
       fn: () => {
         delete snap.lang; applySavedData(snap);

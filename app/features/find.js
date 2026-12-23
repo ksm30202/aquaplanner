@@ -292,6 +292,13 @@
     const sim = (q.sig && FIND_REAL_SIG[id]) ? findRealSim(q.sig, FIND_REAL_SIG[id]) : null;
     return { n, m, out, why, rd, sim };
   }
+  // order of the list. Without a photo every answer counts the same. With one, how alike the whole fish looks leads, and what the
+  // analysis read by itself (a pattern or colour is easily misread) weighs far less than an answer the visitor chose
+  function findRank(r, auto = {}) {
+    if (r.sim == null) return r.n;
+    const W = { ratio: 1, fin: 0.5, pat: auto.pat ? 0.3 : 1.5, col: auto.col ? 0.5 : 1.5 };
+    return r.why.reduce((a, [k, ok]) => a + (ok ? W[k] ?? 1.5 : 0), 0) + r.sim / 20;
+  }
   const FIND_WHY = { ratio: () => L('체형', 'Shape', '体形'), pat: () => L('무늬', 'Pattern', '模様'), col: () => L('몸 색', 'Colour', '体色'), barb: () => L('수염', 'Barbels', 'ひげ'), size: () => L('크기', 'Size', '大きさ'), fin: () => L('지느러미 색', 'Fin colour', 'ひれの色'), hab: () => L('잡은 곳', 'Habitat', '場所'), sys: () => L('수계', 'River', '水系') };
   // ---- photo analysis on the device: perceptual CIE Lab multi-cluster background separation, Sobel edge support,
   // glare hole-filling, mini-GrabCut box segmentation, and bounded white-balance normalization.
@@ -1330,7 +1337,7 @@
           return SJ.matchSearch ? SJ.matchSearch(hay, findState.idQ) : hay.toLowerCase().includes(curQ);
         });
       }
-      const rankVal = (r) => r.n + (r.sim != null ? (r.sim / 100) * 1.4 : 0);
+      const auto = { pat: findState.autoPat, col: findState.autoCol }, rankVal = (r) => findRank(r, auto);
       if (nAns) curRanked.sort((a, b) => (a.out - b.out) || (rankVal(b) - rankVal(a)) || (Math.round(a.rd * 20) - Math.round(b.rd * 20)) || (a.i - b.i));
       if (onlyRH) curRanked = curRanked.filter(r => !r.out && r.n === r.m);
       else if (!g && !curQ) curRanked = curRanked.slice(0, 12);
@@ -1853,9 +1860,16 @@
       else { const G = geo(b, r), [lx, ly] = loc2(G, x * r.width, y * r.height), cs = { nw: [-G.hw, -G.hh], ne: [G.hw, -G.hh], sw: [-G.hw, G.hh], se: [G.hw, G.hh] }, d = (k) => Math.hypot(lx - cs[k][0], ly - cs[k][1]), near = Object.keys(cs).sort((p, q) => d(p) - d(q))[0];
         const rotX = rotShouldBeIn(b, r) ? (G.hw - 15) : (G.hw + 21);
         const inside = Math.abs(lx) < G.hw && Math.abs(ly) < G.hh; mode = Math.hypot(lx - rotX, ly) < 22 ? 'rot' : d(near) < 26 || !inside ? near : 'move'; }
-      fd = { w, id: e.pointerId, x, y, mode, made, loose, b0: { ...b }, b: { ...b }, moved: false }; showBox(w, b); try { w.setPointerCapture(e.pointerId); } catch (_) {} });
+      fd = { w, id: e.pointerId, x, y, mode: made ? 'draw' : mode, made, loose, b0: { ...b }, b: { ...b }, moved: false }; showBox(w, b); try { w.setPointerCapture(e.pointerId); } catch (_) {} });
     m.addEventListener('pointermove', (e) => { if (!fd || e.pointerId !== fd.id) return; const [x, y] = at(e, fd.w), r = fd.w.getBoundingClientRect(), dx = x - fd.x, dy = y - fd.y, o = fd.b0, mw = Math.max(0.06, 24 / r.width), mh = Math.max(0.04, 14 / r.height);
       let { x0, y0, x1, y1 } = o, a = o.a || 0;
+      if (fd.mode === 'draw') {   // no frame yet: a tap fits one to the fish, a drag draws one from corner to corner
+        if (!fd.moved && Math.hypot(dx * r.width, dy * r.height) < 18) return;
+        fd.moved = true; const w0 = Math.abs(dx), mid = (y + fd.y) / 2, thin = Math.abs(dy) * r.height < w0 * r.width / 5, h2 = thin ? w0 * r.width / 3 / r.height / 2 : 0;
+        fd.fit = thin;   // drawn as a line, nose to tail: give it height and let the analysis fit it
+        x0 = Math.min(x, fd.x); x1 = Math.max(x, fd.x); y0 = thin ? Math.max(0, mid - h2) : Math.min(y, fd.y); y1 = thin ? Math.min(1, mid + h2) : Math.max(y, fd.y);
+        if (x1 - x0 < mw) { x0 = Math.min(x0, 1 - mw); x1 = x0 + mw; } if (y1 - y0 < mh) { y0 = Math.min(y0, 1 - mh); y1 = y0 + mh; }
+        fd.b = { x0, y0, x1, y1 }; showBox(fd.w, fd.b); return; }
       if (fd.mode === 'rot') { const G = geo(o, r); a = Math.atan2(y * r.height - G.cy, x * r.width - G.cx); if (Math.abs(a) < 0.06) a = 0; }
       else if (fd.mode === 'move') { const mx0 = a ? -(o.x0 + o.x1) / 2 : -o.x0, mx1 = a ? 1 - (o.x0 + o.x1) / 2 : 1 - o.x1, my0 = a ? -(o.y0 + o.y1) / 2 : -o.y0, my1 = a ? 1 - (o.y0 + o.y1) / 2 : 1 - o.y1;
         const ax = Math.max(mx0, Math.min(mx1, dx)), ay = Math.max(my0, Math.min(my1, dy)); x0 += ax; x1 += ax; y0 += ay; y1 += ay; }
@@ -1869,7 +1883,7 @@
     const fend = (e) => { if (!fd || e.pointerId !== fd.id) return; const f = fd; fd = null;
       // a touch that neither made the frame nor moved anything changes nothing
       if (e.type === 'pointercancel' || (!f.made && !f.moved)) { renderFind(); return; }
-      findState.box = f.b; findState.loose = !!(f.loose && !f.moved); findState.an = null; window.sjTrack?.('find_box'); renderFind(); };
+      findState.box = f.b; findState.loose = !!(f.moved ? f.fit : f.loose); findState.an = null; window.sjTrack?.('find_box'); renderFind(); };
     m.addEventListener('toggle', (e) => {
       if (e.target.id === 'findMore') findState.more = e.target.open;
       if (e.target.classList?.contains('tm-dex-fold')) findState.dexOpen = e.target.open;
@@ -1913,5 +1927,5 @@
     document.getElementById('findModal')?.classList.add('open');
   }
 
-  Object.assign(SJ, { renderFind, initFind, openFindTab, findAnalyze, findScore, findRealSim, FIND_REAL_SIG, tameoLoad, tameoSave, tameoDataOk, tameoObservedSet, buildTameoCafeText, buildTameoCardPng, applyTameoToTank, FIND_PAIRS, PROTECTED_LIST });
+  Object.assign(SJ, { renderFind, initFind, openFindTab, findAnalyze, findScore, findRank, findRealSim, FIND_REAL_SIG, tameoLoad, tameoSave, tameoDataOk, tameoObservedSet, buildTameoCafeText, buildTameoCardPng, applyTameoToTank, FIND_PAIRS, PROTECTED_LIST });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

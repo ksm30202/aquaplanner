@@ -319,3 +319,12 @@ test('The guide and the simulator give the same temperature and pH', () => {
   }
   assert.ok(n > 150, String(n));
 });
+
+test('Photo finder: likeness leads, a trait read by itself weighs little, and an answer the visitor chose weighs more', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const r = (sim, ...why) => ({ n: why.filter(w => w[1]).length, sim, why });
+  const own = r(97, ['ratio', true], ['pat', false]), other = r(70, ['ratio', true], ['pat', true]);
+  assert.ok(SJ.findRank(own, { pat: true }) > SJ.findRank(other, { pat: true }), 'a misread pattern does not bury the look-alike');
+  assert.ok(SJ.findRank(r(75, ['pat', true])) > SJ.findRank(r(97, ['pat', false])), 'a pattern the visitor picked counts');
+  assert.equal(SJ.findRank(r(null, ['pat', true], ['size', true], ['hab', false])), 2, 'without a photo each answer counts once');
+});

@@ -888,7 +888,11 @@
     el.addEventListener('wheel', (e) => { e.preventDefault(); view.zoom = clamp(view.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.55, 1.5); view.idle = 0; }, { passive: false });
 
     let raf = 0, last = performance.now(), t = 0, frames = 0, slow = 0;
-    const loop = (now) => { raf = requestAnimationFrame(loop); frame(now); };
+    const loop = (now) => { raf = requestAnimationFrame(loop); if (!renderer.getContext().isContextLost()) frame(now); };
+    // the phone may take the graphics memory back while the view is open: say so over the dark stage until it returns
+    let gone = null;
+    const onLost = () => { if (gone) return; gone = document.createElement('div'); gone.className = 'v3-load v3-gone'; gone.setAttribute('role', 'status'); gone.textContent = L('3D 화면을 다시 준비하고 있어요… 계속되면 닫고 다시 열어 주세요', 'Getting the 3D view back… if this stays, close it and open it again', '3D表示を準備し直しています… 続く場合は閉じて開き直してください'); host.appendChild(gone); };
+    const onBack = () => { gone?.remove(); gone = null; shadowDirty = true; };
     const frame = (now) => {
       const raw = Math.max(0, now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += Math.min(0.25, raw); uTime.value = t; frames++;   // water keeps real time even when frames are slow
       // a slow phone gets a lighter picture instead of a stutter
@@ -1031,6 +1035,7 @@
         camera.position.set(p.x + Math.cos(ry) * Math.cos(el) * d, p.y + Math.sin(el) * d, p.z - Math.sin(ry) * Math.cos(el) * d); camera.lookAt(p); } }   // test hook: a close look at one fish
       renderer.render(scene, camera);
     };
+    el.addEventListener('webglcontextlost', onLost); el.addEventListener('webglcontextrestored', onBack);
     raf = requestAnimationFrame(loop);
     return {
       setEdit(on) { editMode = !!on; }, undoMove, undoCount: () => undos.length,
@@ -1068,7 +1073,7 @@
       stats: () => ({ movedOut, flowPlants: cards.filter(c => c.fm > 0.02).length, flowFish: [...fish.values()].filter(f => f.sw && f.sw.fm > 0.05).length, gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       view, food: () => food.geometry.drawRange.count,
       dispose() {
-        cancelAnimationFrame(raf); ro.disconnect();
+        cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('webglcontextlost', onLost); el.removeEventListener('webglcontextrestored', onBack); gone?.remove();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }
         dropGear(); disposables.forEach(o => { try { o.dispose(); } catch (_) {} });
         renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
@@ -1079,7 +1084,7 @@
   function webgl2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (_) { return false; } }
 
   async function open3D() {
-    if (live) return;
+    if (live || document.getElementById('view3d')) return;
     if (!webgl2()) { SJ.showToast?.(L('이 기기·브라우저는 3D(WebGL 2)를 지원하지 않아요', 'This device or browser does not support 3D (WebGL 2)', 'この端末・ブラウザは3D（WebGL 2）に対応していません'), 'warn'); return; }
     const ov = document.createElement('div');
     ov.id = 'view3d'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
