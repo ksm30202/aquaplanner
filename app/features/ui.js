@@ -497,7 +497,7 @@
           </div>
         </div>
         <div class="detail-sex">
-          <div class="detail-sex-title">♂♀ ${L('암수 구별', 'Telling males from females', 'オス・メスの見分け方')}</div>
+          <div class="detail-sex-title">♂♀ ${L('암수 구별', 'Telling males from females', 'オス・メスの見分け方')}${sexDiffers(sp) ? ` <small>${L('· 차이를 보여 주는 그림', '· drawing to show the difference', '・違いを示すイラスト')}</small>` : ''}</div>
           ${sexDiffers(sp) ? `<div class="detail-sex-art"><figure><canvas id="detailSexM" width="220" height="140"></canvas><figcaption class="sx-m">♂ ${L('수컷', 'Male', 'オス')}</figcaption></figure><figure><canvas id="detailSexF" width="220" height="140"></canvas><figcaption class="sx-f">♀ ${L('암컷', 'Female', 'メス')}</figcaption></figure></div>` : ''}
           <div class="detail-sex-text">${sexHintText(sp)}</div>
         </div>
@@ -1142,7 +1142,10 @@
       const rank = (r) => state._fishPinnedRank.has(r.sp.id) ? state._fishPinnedRank.get(r.sp.id) : (isPinned(r.sp.id) ? 0 : ({ ok: 1, warn: 2, bad: 3 }[r.compat.level] ?? 2));
       if (state.fishSort === 'small') rows.sort((a, b) => (isPinned(b.sp.id) - isPinned(a.sp.id)) || (a.sp.sizeCm - b.sp.sizeCm));
       else if (state.fishSort === 'large') rows.sort((a, b) => (isPinned(b.sp.id) - isPinned(a.sp.id)) || (b.sp.sizeCm - a.sp.sizeCm));
-      else rows.sort((a, b) => rank(a) - rank(b));
+      else if (state.fishSearch && SJ.searchRank) {   // searching: the names that fit come first, then how well they suit the tank
+        const fits = new Map(rows.map(({ sp }) => { const r = SJ.searchRank([sp.name?.ko, sp.name?.en, sp.name?.ja], state.fishSearch); return [sp.id, r === 2 && sp.shape === 'snail' && SJ.matchSearch('달팽이 고둥 snail 貝', state.fishSearch) ? 1.5 : r]; }));
+        rows.sort((a, b) => (fits.get(a.sp.id) - fits.get(b.sp.id)) || (rank(a) - rank(b)));
+      } else rows.sort((a, b) => rank(a) - rank(b));
 
       listEl.innerHTML = pageSlice(rows, fishPageKey).map(({ sp, compat }) => {
         const count = state.stockCounts[sp.id] || 0;
@@ -1387,7 +1390,21 @@
     recalcAndRenderAll(true);
     exampleSig = exampleSigNow();
   }
+  // a tank begun by hand and left before any animals went in: home offers the way back to the step that comes next
+  function updateResume() {
+    const el = document.getElementById('btnResumeGuide');
+    if (!el) return;
+    const on = tankBegun() && !isExampleTank() && !Object.values(state.stockCounts || {}).some(n => n > 0);
+    document.body.classList.toggle('can-resume', on);
+    if (el.hidden === on) el.hidden = !on;
+    if (!on) return;
+    const i = SJ.guideResumeStep(), key = state.lang + i;
+    if (el.dataset.k === key) return;
+    el.dataset.k = key; el.dataset.step = i;
+    el.innerHTML = `<span>🌿 ${L('꾸미던 어항 이어 하기', 'Carry on building your tank', '水槽づくりを続ける')}</span><b>${['①', '②', '③', '④', '⑤'][i]} ${SJ.GUIDE_STEPS[i].label()} ›</b>`;
+  }
   function updateExampleBar() {
+    updateResume();
     const el = document.getElementById('exampleBar');
     if (!el) return;
     const show = isExampleTank();
@@ -1410,7 +1427,7 @@
     document.addEventListener('pointerup', (e) => {
       if (e.pointerType !== 'touch') return;
       const b = e.target.closest && e.target.closest('button[title]');
-      if (!b || b.disabled || !b.title) return;
+      if (!b || b.disabled || !b.title || b.hasAttribute('aria-expanded')) return;   // (a menu button shows its meaning by opening)
       if ([...(b.textContent || '').replace(/\s+/g, '')].length > 2) return;   // a button with words explains itself
       if (!tip) { tip = document.createElement('div'); tip.className = 'touch-tip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip); }
       tip.textContent = b.title;
@@ -4169,6 +4186,48 @@
     } catch (_) { return false; }
   }
 
+  // the phone's back button closes what is open (a window, a sheet, 3D, full screen, the item lists) instead of leaving the site:
+  // one step of browser history stands for each open layer, and steps are taken back when a layer is closed some other way
+  function initBackButton() {
+    if (typeof history === 'undefined' || !history.pushState || typeof MutationObserver === 'undefined') return;
+    const LAYERS = '#replaceConfirm, .modal-backdrop.open, #view3d, #reportSheet:not([hidden]), #paSheet:not([hidden])';
+    const cl = document.body.classList;
+    const depth = () => new Set(document.querySelectorAll(LAYERS)).size
+      + (cl.contains('tank-full') ? 1 + (SJ.fsTab ? 1 : 0) + (state._preFsView === 'shop' ? 1 : 0) : (cl.contains('in-shop') ? 1 : 0));
+    let steps = 0, own = false, queued = false, y = 0, goes = 0;
+    if (history.state && history.state.sjLayer) { try { history.replaceState(null, ''); } catch (_) {} }   // came back to this page from another one: nothing is open yet
+    const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const sync = () => {
+      queued = false;
+      if (own) return;   // our own step back is still under way; its popstate comes here again
+      const d = depth();
+      try {
+        if (d > steps) { history.scrollRestoration = 'manual'; while (steps < d) { history.pushState({ sjLayer: steps + 1 }, ''); steps++; } }
+        else if (d < steps) { own = true; y = window.scrollY; history.go(d - steps); steps = d; const n = ++goes; setTimeout(() => { if (own && n === goes) { own = false; later(); } }, 2000); }   // (never wait for ever on a step the browser dropped)
+      } catch (_) { own = false; }
+    };
+    // a layer that opens is noted at once (back may be pressed right away); one that closes waits a moment, as another often opens in its place
+    const later = () => {
+      if (!own && depth() > steps) { sync(); return; }
+      if (!queued) { queued = true; setTimeout(sync, 60); }
+    };
+    window.addEventListener('popstate', () => {
+      if (own) { own = false; if (Math.abs(window.scrollY - y) > 2 && !cl.contains('tank-full')) window.scrollTo(0, y); if (!steps) history.scrollRestoration = 'auto'; later(); return; }
+      if (!steps) return;
+      steps--;
+      if (document.querySelector(LAYERS)) esc();
+      else if (cl.contains('tank-full')) { if (SJ.fsTab) fsClose(); else document.getElementById('btnFullExit').click(); }
+      else if (cl.contains('in-shop')) SJ.goHome();
+      if (!steps) history.scrollRestoration = 'auto';
+      later();
+    });
+    const mo = new MutationObserver(later);
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true });
+    document.querySelectorAll('.modal-backdrop').forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['class'] }));
+    ['reportSheet', 'paSheet'].forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['hidden'] }); });
+    const hud = document.getElementById('fsHud'); if (hud) mo.observe(hud, { attributes: true, attributeFilter: ['class'] });
+  }
+
   function initScrollHelpers() {
     // Global top-right ✕ button & unified backdrop-click close handler for every modal
     document.addEventListener('click', (e) => {
@@ -4358,6 +4417,8 @@
     document.getElementById('exampleBar').addEventListener('click', handleExampleBarClick);
     if (FIRST_LOOK && !restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }
     document.getElementById('shopView').addEventListener('click', handleGuideClick);
+    document.getElementById('btnResumeGuide')?.addEventListener('click', (e) => { const st = SJ.GUIDE_STEPS[+e.currentTarget.dataset.step || 0]; state.guided = true; openShop(st.mode, st.tab); });
+    initBackButton();
     recalcAndRenderAll(true);
     renderLogs();
     if (restored) { try { catchUpRealTime(); recalcAndRenderAll(false); } catch (_) {} }

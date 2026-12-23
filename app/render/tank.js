@@ -23,6 +23,7 @@
       const sc = canvas.height / Math.max(1, fp.H);
       const t = get2DTankBounds({ width: canvas.width - fp.right * sc, height: Math.max(40 * sc, canvas.height - (fp.top + fp.bot) * sc), _fsInner: true, _roomy: fp.roomy });
       t.y += fp.top * sc;
+      t.x = Math.max(t.x, Math.min((canvas.width - t.w) / 2, canvas.width - fp.right * sc - t.w - 4 * sc));   // as near the middle of the screen as the side panel allows
       return t;
     }
     const dims = getTankDims();
@@ -669,7 +670,7 @@
     const tank = get2DTankBounds(view);
     const sub = getSubstrate();
     const light = getLight();
-    const isLit = state.computed.isLightActuallyOn;
+    const isLit = SJ.tankShownLit ? SJ.tankShownLit() : state.computed.isLightActuallyOn;
     if (SJ._cap3d) SJ._cap3dTank = { x: tank.x, y: tank.y, w: tank.w, h: tank.h };   // 🧊 3D view: one-off capture of where each piece sits
 
     const waterGrad = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h);
@@ -699,6 +700,12 @@
     ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
     const bgIm = REAL_FX ? realImg(REAL_BG) : null;
     if (bgIm) ctx.drawImage(bgIm, tank.x, tank.y, tank.w, tank.h);
+    const roomLit = isLit && !state.computed.isLightActuallyOn;   // no lamp chosen yet: plain daylight from the room while the tank is being set up
+    if (roomLit && bgIm) {
+      const rg = ctx.createLinearGradient(0, tank.y, 0, tank.y + tank.h);
+      rg.addColorStop(0, 'rgba(150, 212, 230, 0.5)'); rg.addColorStop(1, 'rgba(110, 176, 200, 0.3)');
+      ctx.fillStyle = rg; ctx.fillRect(tank.x, tank.y, tank.w, tank.h);
+    }
     const tan = tanninLevel();   // leaf litter, alder cones and pods stain the water tea-brown
     if (tan > 0) { ctx.fillStyle = `rgba(${isLit ? '168, 104, 28' : '70, 42, 10'}, ${(0.34 * tan).toFixed(3)})`; ctx.fillRect(tank.x, tank.y, tank.w, tank.h); }   // photo water behind everything (dimmed for the dark / a low lamp at the end, with the fish)
 
@@ -1310,14 +1317,13 @@
 
     drawAlgae(ctx, tank, hardNorm);
     if (bgIm) {   // photo-real: the lamp decides how bright everything in the water looks — fish and plants included
-      const dim = isLit ? (1 - state.lightBrightness / 100) * 0.4 : 0.58;
+      const dim = roomLit ? 0 : isLit ? (1 - state.lightBrightness / 100) * 0.4 : 0.58;
       if (dim > 0.01) { ctx.fillStyle = isLit ? `rgba(0, 4, 10, ${dim.toFixed(3)})` : `rgba(2, 8, 26, ${dim})`; ctx.fillRect(tank.x, tank.y, tank.w, tank.h); }
     }
     if (SJ.NATURAL) nvOverlay(ctx, tank, isLit, nvT, nvAg, nvL);
 
     ctx.restore();
-    const isLightFs = document.documentElement.dataset.theme === 'light' && document.body.classList.contains('tank-full');
-    ctx.strokeStyle = isLightFs ? 'rgba(14, 116, 144, 0.65)' : 'rgba(186, 230, 253, 0.72)';
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
     ctx.lineWidth = 2.2;
     ctx.strokeRect(tank.x, tank.y, tank.w, tank.h);
     toppers.forEach(tp => drawTopper(ctx, tank, tp));
@@ -2354,7 +2360,7 @@
     xs.forEach((x, i) => {
       const lampY = light.style === 'track' ? railY + r * 2.6 : head * 0.62;
       // stem / wire
-      const lightWireCol = (document.documentElement.dataset.theme === 'light' && document.body.classList.contains('tank-full')) ? 'rgba(71, 85, 105, 0.72)' : 'rgba(203, 213, 225, 0.7)';
+      const lightWireCol = 'rgba(203, 213, 225, 0.7)';
       ctx.strokeStyle = light.style === 'track' ? '#111827' : lightWireCol;
       ctx.lineWidth = light.style === 'track' ? Math.max(1.6, r * 0.22) : 1;
       ctx.beginPath(); ctx.moveTo(x, light.style === 'track' ? railY : 0); ctx.lineTo(x, lampY - r * 1.2); ctx.stroke();

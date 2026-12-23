@@ -34,7 +34,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
   </script>
-  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r381" />
+  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r382" />
   <script defer src="../stats.js"></script>
 </head>
 <body>
@@ -2142,14 +2142,14 @@
   var tools = document.getElementById('guideTools');
   function stick(){ var hdr=document.querySelector('header.site'); tools.style.top = (hdr && getComputedStyle(hdr).position==='sticky' ? hdr.getBoundingClientRect().height : 0) + 'px'; }
   stick(); window.addEventListener('resize', stick);
-  function list(){ var qs=q.replace(/\s+/g,''), toks=q?q.split(/\s+/).filter(Boolean):[]; return cards.filter(function(c){ var txt = c.dataset.stxt || c.textContent.toLowerCase(); var dq = (c.dataset.q||'').toLowerCase(); var dqs = dq.replace(/\s+/g,''); return (cat==='all'||c.dataset.cat===cat) && (!toks.length||(qs&&dqs.indexOf(qs)>=0)||toks.every(function(tk){ return dq.indexOf(tk)>=0||dqs.indexOf(tk)>=0||txt.indexOf(tk)>=0; })) && (!window.__guideCond||window.__guideCond(c)); }); }
+  function list(){ var qs=q.replace(/\s+/g,''), toks=q?q.split(/\s+/).filter(Boolean):[]; return cards.filter(function(c){ var txt = c.dataset.stxt || c.textContent.toLowerCase(); var dq = (c.dataset.q||'').toLowerCase(); var dqs = dq.replace(/\s+/g,''); return (cat==='all'||c.dataset.cat===cat) && (!toks.length||(qs&&dqs.indexOf(qs)>=0)||toks.every(function(tk){ return dq.indexOf(tk)>=0||dqs.indexOf(tk)>=0||txt.indexOf(tk)>=0; })) && (!window.__guideCond||window.__guideCond(c)); }).map(function(c,i){ var n=qs?((c.querySelector('h2')||{}).textContent||'').toLowerCase().replace(/\s+/g,''):''; var p=qs?n.indexOf(qs):0; return {c:c,i:i,r:p===0?0:(p>0?1:2)}; }).sort(function(a,b){ return a.r-b.r||a.i-b.i; }).map(function(o){ return o.c; }); }
   function needsScroll(){ var gl = document.getElementById('guideList'); return !!(gl && gl.getBoundingClientRect().top < tools.getBoundingClientRect().bottom); }
   window.__guideRefresh = function(){ page=1; render(needsScroll()); };
   window.__guideGoHash = function(id){ var el=id?document.getElementById(id):null; if(!el||!el.classList.contains('g')) return false; cat='all'; q=''; var gi=document.getElementById('gSearch'); if(gi) gi.value=''; document.querySelectorAll('.gt').forEach(function(x){x.classList.toggle('on', x.dataset.cat==='all'); x.setAttribute('aria-pressed', x.dataset.cat==='all'?'true':'false');}); var L=list(); var idx=L.indexOf(el); if(idx<0) idx=cards.indexOf(el); page=Math.floor(Math.max(0,idx)/PER)+1; render(false, true); return true; };
   function render(scroll, keepHash){
     var L = list(), pages = Math.max(1, Math.ceil(L.length/PER)); if(page>pages) page=pages;
     cards.forEach(function(c){ c.hidden = true; if(!keepHash && c.style.outline) c.style.outline = ''; });
-    L.slice((page-1)*PER, page*PER).forEach(function(c){ c.hidden = false; });
+    L.slice((page-1)*PER, page*PER).forEach(function(c){ c.hidden = false; c.parentNode.appendChild(c); });
     info.textContent = L.length ? OF.replace('{n}',L.length).replace('{a}',(page-1)*PER+1).replace('{b}',Math.min(page*PER,L.length)) : "\u8a72\u5f53\u3059\u308b\u7d50\u679c\u304c\u3042\u308a\u307e\u305b\u3093";
     var h = '', from = Math.max(1, page-2), to = Math.min(pages, from+4); from = Math.max(1, to-4);
     h += '<button type="button" data-p="'+(page-1)+'"'+(page<=1?' disabled':'')+'>'+PREV+'</button>';
@@ -2177,7 +2177,7 @@
 </script>
 </main>
 <footer class="site"><b>Sujoda（スジョダ）</b> — 水槽シミュレーター · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="index.html">シミュレーター</a><a href="guide.html">生体・水草図鑑</a><a href="articles.html">水槽ガイド</a><a href="about.html">紹介・お問い合わせ</a><a href="privacy.html">プライバシーポリシー</a><a href="terms.html">利用規約</a></nav></footer>
-<script defer src="../app/data/guide-real-map.js?v=2026.12.02-r381"></script>
-<script defer src="../app/page.js?v=2026.12.02-r381"></script>
+<script defer src="../app/data/guide-real-map.js?v=2026.12.02-r382"></script>
+<script defer src="../app/page.js?v=2026.12.02-r382"></script>
 </body>
 </html>

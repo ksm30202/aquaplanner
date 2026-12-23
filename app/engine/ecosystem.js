@@ -2553,6 +2553,13 @@
     const now = c.stockingPct, ad = c.stockingPctAdult;
     return ad - now >= 5 ? L(`지금 ${now}% · 다 자라면 ${ad}%`, `${now}% now · ${ad}% full-grown`, `今 ${now}%・成長後 ${ad}%`) : `${now}%`;
   }
+  // the step to carry on from: the one after the last that has something in it
+  function guideResumeStep() {
+    const has = [true, state.substrateId !== 'bare', state.selectedFilterIds.length > 0, state.hardscapeItems.length + state.plantItems.length > 0];
+    return Math.min(GUIDE_STEPS.length - 1, has.lastIndexOf(true) + 1);
+  }
+  // with no lamp chosen yet the tank is still shown bright while it is being set up, so what goes in can be seen (nothing in the numbers changes)
+  const tankShownLit = () => !!state.computed.isLightActuallyOn || (state.lightId === 'off' && !state.nightMode && (state.view === 'shop' || SJ.isTankEmpty()));
   function renderGuide() {
     syncShopPreset();
     const stepsEl = document.getElementById('guideSteps');
@@ -2571,7 +2578,8 @@
     nextEl.innerHTML = last
       ? `<button type="button" data-guide-done="1">✓ ${L('완성! 홈에서 시뮬레이션 보기', 'Done! See the simulation', '完成！ホームでシミュレーションを見る')}<small>${L('시간을 넘기며 수질·이끼 변화를 확인해요', 'Advance time to watch water quality and algae', '時間を進めて水質やコケの変化を確かめましょう')}</small></button>`
       : `<button type="button" data-guide-go="${idx + 1}">${L('다음', 'Next', '次へ')}: ${nums[idx + 1]} ${GUIDE_STEPS[idx + 1].label()} →<small>${GUIDE_STEPS[idx].next()}</small></button>`;
-    stepsEl.hidden = !state.guided; nextEl.hidden = gearMid;
+    if (gearMid) nextEl.innerHTML = `<button type="button" class="skip" data-guide-go="${idx + 1}">${L('나머지 장비는 건너뛰기', 'Skip the rest of the gear', '残りの器具はあとで')} → ${nums[idx + 1]} ${GUIDE_STEPS[idx + 1].label()}</button>`;
+    stepsEl.hidden = !state.guided; nextEl.hidden = gearMid && !state.guided;
   }
   function handleGuideClick(e) {
     const go = e.target.closest('[data-guide-go]');
@@ -4090,6 +4098,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

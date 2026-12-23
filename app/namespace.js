@@ -112,9 +112,17 @@
     return true;
   }
 
-  Object.assign(SJ, { hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch });
+  // how well a search fits a name: 0 the name starts with it, 1 the name holds it, 2 found some other way (a group word, a nickname)
+  function searchRank(names, rawQuery) {
+    const q = normSearch(String(rawQuery || '').trim());
+    if (!q) return 0;
+    const ns = (Array.isArray(names) ? names : [names]).filter(Boolean).map(normSearch);
+    return ns.some(n => n.startsWith(q)) ? 0 : (ns.some(n => n.includes(q)) ? 1 : 2);
+  }
+
+  Object.assign(SJ, { hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank });
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { SJ, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch };
+    module.exports = { SJ, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

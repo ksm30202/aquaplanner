@@ -1148,6 +1148,9 @@
     return false;
   }
 
+  // a snail's pace is centimetres, not a share of the tank: about a third of a centimetre a second whatever the tank's width
+  const snailPace = (ent) => 0.3 * (0.7 + 0.06 * Math.min(10, ent.sp.sizeCm || 3)) / 60 / 0.8 / Math.max(10, getTankDims().w);
+
   function pickSurface(env, weights) {
     const opts = [];
     if (weights.floor) opts.push(['floor', weights.floor]);
@@ -1173,6 +1176,30 @@
       { const x = c.cx + (Math.random() - 0.5) * c.half * 0.5; return { x, y: env.floorAt(x), surface: 'floor', hide: true }; }
     }
     { const x = clampN(ent.nx + (Math.random() - 0.5) * 2 * range, 0.05, 0.95); return { x, y: env.floorAt(x), surface: 'floor' }; }
+  }
+
+  // where the bed is open: stretches of floor (nx from … to) with no stone or wood standing on them, for an animal half that wide.
+  // A mussel lives dug into the bed, so it keeps to these and never goes up on a piece.
+  function clearFloor(env, half) {
+    const bars = [];
+    (env.hard || []).forEach(h => {
+      let a = Infinity, b = -Infinity;
+      if (h.poly && h.poly.length > 2) {
+        if (Math.min(...h.poly.map(p => p[1])) > env.floorAt(h.cx) - 0.1) return;   // pebbles, gravel, leaf litter: part of the bed
+        const P = h.poly, low = (p) => p[1] > env.floorAt(p[0]) - 0.07;   // only the part that stands on the floor counts, not what hangs above it
+        P.forEach((p, i) => {
+          const q = P[(i + 1) % P.length];
+          for (let k = 0; k < 8; k++) { const r = [p[0] + (q[0] - p[0]) * k / 8, p[1] + (q[1] - p[1]) * k / 8]; if (low(r)) { a = Math.min(a, r[0]); b = Math.max(b, r[0]); } }
+        });
+      } else if (h.top != null && !h.bask) { a = h.cx - h.half * 1.8; b = h.cx + h.half * 1.8; }
+      if (b >= a) bars.push([a - half, b + half]);
+    });
+    bars.sort((p, q) => p[0] - q[0]);
+    const out = []; let x = Math.max(0.03, half);
+    const end = 1 - x;
+    bars.forEach(([a, b]) => { if (a > x) out.push([x, Math.min(a, end)]); x = Math.max(x, b); });
+    if (x < end) out.push([x, end]);
+    return out.filter(g => g[1] > g[0]);
   }
 
   function schoolCenterX(ent) {
@@ -1219,7 +1246,7 @@
       ent.tx = pellet.nx;
       ent.ty = fAt(ent.tx);
       fadeIn();
-      stepToward(ent, (h === 'snail' ? 0.0005 : (h === 'hopper' ? 0.006 : 0.0022)) * Math.max(0.6, act), dt);
+      stepToward(ent, (h === 'snail' ? snailPace(ent) * 1.5 : (h === 'hopper' ? 0.006 : 0.0022)) * Math.max(0.6, act), dt);
       if (Math.hypot(pellet.nx - ent.nx, pellet.ny - ent.ny) < 0.03) {
         const idx = state.pellets.indexOf(pellet);
         if (idx >= 0) { state.pellets.splice(idx, 1); eatFood(ent); }
@@ -1234,14 +1261,14 @@
         q.by = ent.key;
         ent.mode = 'feed'; ent.surface = 'floor'; ent.tx = q.nx; ent.ty = fAt(ent.tx);
         fadeIn();
-        stepToward(ent, (h === 'snail' ? 0.0005 : 0.0018) * Math.max(0.6, act), dt);
+        stepToward(ent, (h === 'snail' ? snailPace(ent) * 1.5 : 0.0018) * Math.max(0.6, act), dt);
         if (Math.hypot(q.nx - ent.nx, q.ny - ent.ny) < 0.03) {
           q.life -= (h === 'snail' ? 0.004 : 0.008) * dt;                 // nibbled away bit by bit
           if (q.life <= 0) { ent.poop = null; ent.poopLook = 300 + Math.random() * 600; state.detritus = Math.max(0, (state.detritus || 0) - 0.03); ent.mode = 'pause'; ent.timer = 0.5; }
         }
       }
       if (!ent.poop && ent.poopLook < 0) ent.poopLook = 240 + Math.random() * 480;
-    } else switch (h) {
+    } else switch (sp.id === 'sh_kr_mussel' ? 'mussel' : h) {
       case 'sucker': {
         if (ent.mode === 'move') {
           if (stepToward(ent, 0.0012 * act, dt)) {
@@ -1466,17 +1493,49 @@
         }
         break;
       }
+      case 'mussel': {
+        // half buried and all but still: now and then it ploughs a few centimetres through open bed, about half a centimetre a minute
+        const W = Math.max(10, getTankDims().w);
+        ent.surface = ent.tSurface = 'floor';
+        const bed = (x) => { const g = fAt(x); return g + Math.min(0.045, Math.max(0, 0.97 - g) * 0.5); };   // it sits in the sand at the front, before the stones, not on the line they stand on
+        if ((ent.lookT = (ent.lookT ?? 0) - dt / 60) <= 0) {   // is the bed still open here? (a stone may have been set down on this spot)
+          ent.lookT = 0.4;
+          ent.gaps = clearFloor(env, sp.sizeCm * 0.5 / W);
+          if (ent.gaps.length && !ent.gaps.some(g => ent.nx >= g[0] && ent.nx <= g[1])) {
+            const far = (g) => Math.abs(clampN(ent.nx, g[0], g[1]) - ent.nx);   // the nearest open stretch, somewhere along it (not all at its edge)
+            const g = ent.gaps.slice().sort((p, q) => far(p) - far(q))[0];
+            ent.nx = g[0] + Math.random() * (g[1] - g[0]);
+            ent.mode = 'graze'; ent.timer = 20 + Math.random() * 60;
+          }
+        }
+        if (ent.mode === 'crawl') {
+          const left = ent.tx - ent.nx, st = 0.5 / 3600 / W * dt;
+          if (Math.abs(left) <= st) { ent.nx = ent.tx; ent.mode = 'graze'; ent.timer = 60 + Math.random() * 180; }
+          else ent.nx += Math.sign(left) * st;
+        } else if (ent.mode !== 'graze') { ent.mode = 'graze'; ent.timer = 20 + Math.random() * 90; }
+        else if (ent.timer <= 0) {
+          const gap = (ent.gaps || []).find(g => ent.nx >= g[0] && ent.nx <= g[1]);
+          if (!gap) ent.timer = 60;
+          else {
+            ent.tx = clampN(ent.nx + (Math.random() - 0.5) * 8 / W, gap[0], gap[1]);
+            if (Math.abs(ent.tx - ent.nx) * W < 0.5) ent.timer = 30;
+            else { ent.facing = ent.tx > ent.nx ? 1 : -1; ent.mode = 'crawl'; }
+          }
+        }
+        ent.ny = ent.ty = bed(ent.nx);
+        break;
+      }
       case 'snail': {
         const onWall = (s) => s === 'wallL' || s === 'wallR';
         if (ent.mode === 'crawl') {
-          if (stepToward(ent, (ent.sp.id === 'sh_kr_mussel' ? 0.00006 : 0.00028) * Math.max(0.6, act), dt)) {
+          if (stepToward(ent, snailPace(ent) * Math.max(0.6, act), dt)) {
             if (ent.path && ent.path.length) {
               const seg = ent.path.shift();
               ent.tx = seg.x; ent.ty = seg.y; ent.surface = seg.travel;
             } else { ent.mode = 'graze'; ent.surface = ent.tSurface; ent.timer = 8 + Math.random() * 20; }
           }
         } else if (ent.timer <= 0) {
-          const tg = targetFor(pickSurface(env, ent.sp.id === 'sh_kr_mussel' ? { floor: 1 } : { floor: 2, wall: 3, rock: 2 }), env, ent, ent.sp.id === 'sh_kr_mussel' ? 0.06 : 0.25);
+          const tg = targetFor(pickSurface(env, { floor: 2, wall: 3, rock: 2 }), env, ent, 0.25);
           const cur = ent.surface && ent.surface !== 'swim' ? ent.surface : 'floor';
           const path = [];
           if ((onWall(cur) && tg.surface !== cur) || (cur === 'rock' && tg.surface !== 'rock')) path.push({ x: ent.nx, y: fAt(ent.nx), travel: cur });
@@ -1816,7 +1875,7 @@
           if (ent.ny < wTop) ent.ny = wTop;
           if (ent.ty < wTop) ent.ty = wTop;
         }
-        if (terrainOn()) {   // on a mound / terrace: walk over the ground, never through it
+        if (terrainOn() && sp.id !== 'sh_kr_mussel') {   // on a mound / terrace: walk over the ground, never through it
           const g = env.floorAt(ent.nx);
           if (ent.ny > g || (ent.surface === 'floor' && ent.ny > g - 0.015)) ent.ny = g;
         }
@@ -1963,6 +2022,6 @@
 
 
   Object.assign(SJ, {
-    PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, simStepHours, canSicken, isShrimpOnlyTank, effectiveBreedCap, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
+    clearFloor, PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, simStepHours, canSicken, isShrimpOnlyTank, effectiveBreedCap, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

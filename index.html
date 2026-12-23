@@ -43,7 +43,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { home: '', shop: '' };
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r381" />
+  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r382" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -205,7 +205,7 @@
           <div class="brand-text">
             <h1 class="brand-title"><span id="txtBrandName">수조다</span><span id="txtBrandTitle" class="sr-only">어항·수조 시뮬레이터 – 레이아웃과 물고기 궁합 미리보기</span></h1>
             <div class="brand-meaning"><span id="txtBrandMeaning">어항 시뮬레이터</span><span id="txtBrandMeaning2" class="bm-more"> · 수조를 다 담다</span></div>
-            <div id="txtBrandSub" class="brand-sub">2D 정면뷰 레이아웃 · 여과기별 입출수구 수류 도식화 · 226종 생물 · 질소 사이클 & 이끼 관리</div>
+            <div id="txtBrandSub" class="brand-sub">실사·3D 어항 레이아웃 · 여과기별 입출수구 수류 도식화 · 226종 생물 · 질소 사이클 & 이끼 관리</div>
           </div>
           <span class="app-topbar">
             <select id="selLang" class="lang-select lang-compact" aria-label="Language">
@@ -242,7 +242,7 @@
     <section id="pinnedTankBand" class="pinned-tank-band">
       <div class="pinned-tank-head">
         <div class="pinned-tank-title">
-          <span id="txtStageTitle">🖼️ 2D 정면 수조 레이아웃 & 실시간 생태 시뮬레이션</span>
+          <span id="txtStageTitle">🖼️ 내 어항 미리보기 · 실시간 생태 시뮬레이션</span>
           <span id="stageZoomBadge" style="font-size:11px; color:var(--teal);">확대 100%</span>
         </div>
         <div class="head-tools">
@@ -348,6 +348,7 @@
         </button>
       </div>
       <div id="homeStock" class="home-stock" hidden></div>
+      <button id="btnResumeGuide" type="button" class="resume-guide" hidden></button>
       <button id="btnHomePreset" type="button" class="ps-banner preset-hero" data-preset-open="1"><span id="txtHomePreset">🎯 처음이라 막막하다면? 열대어·토종어·비오톱·거북이항 추천 세팅으로 시작해 보세요</span><b id="txtHomePresetGo">보기 ›</b></button>
       <div class="home-tools-grid">
         <button id="btnHomeList" type="button" class="ht-card" data-list-open="1"><span class="ht-ico ht-teal" aria-hidden="true"><svg class="sj-ic" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H6"/></svg></span><span class="ht-txt"><b id="txtHomeList">준비물 목록</b><small id="txtHomeListGo">장비·수초 구매 체크</small></span></button>
@@ -428,7 +429,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r381</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r382</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -643,25 +644,25 @@
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="app/error-guard.js?v=2026.12.02-r381"></script>
-  <script defer src="app/namespace.js?v=2026.12.02-r381"></script>
-  <script defer src="app/data/i18n.js?v=2026.12.02-r381"></script>
-  <script defer src="app/data/equipment.js?v=2026.12.02-r381"></script>
-  <script defer src="app/data/life.js?v=2026.12.02-r381"></script>
-  <script defer src="app/data/presets.js?v=2026.12.02-r381"></script>
-  <script defer src="app/data/coupang.js?v=2026.12.02-r381"></script>
-  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r381"></script>
-  <script defer src="app/engine/simulation.js?v=2026.12.02-r381"></script>
-  <script defer src="app/render/artwork.js?v=2026.12.02-r381"></script>
-  <script defer src="app/render/tank.js?v=2026.12.02-r381"></script>
-  <script defer src="app/features/presets.js?v=2026.12.02-r381"></script>
-  <script defer src="app/features/photo.js?v=2026.12.02-r381"></script>
-  <script defer src="app/features/tools.js?v=2026.12.02-r381"></script>
+  <script defer src="app/error-guard.js?v=2026.12.02-r382"></script>
+  <script defer src="app/namespace.js?v=2026.12.02-r382"></script>
+  <script defer src="app/data/i18n.js?v=2026.12.02-r382"></script>
+  <script defer src="app/data/equipment.js?v=2026.12.02-r382"></script>
+  <script defer src="app/data/life.js?v=2026.12.02-r382"></script>
+  <script defer src="app/data/presets.js?v=2026.12.02-r382"></script>
+  <script defer src="app/data/coupang.js?v=2026.12.02-r382"></script>
+  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r382"></script>
+  <script defer src="app/engine/simulation.js?v=2026.12.02-r382"></script>
+  <script defer src="app/render/artwork.js?v=2026.12.02-r382"></script>
+  <script defer src="app/render/tank.js?v=2026.12.02-r382"></script>
+  <script defer src="app/features/presets.js?v=2026.12.02-r382"></script>
+  <script defer src="app/features/photo.js?v=2026.12.02-r382"></script>
+  <script defer src="app/features/tools.js?v=2026.12.02-r382"></script>
   <!-- the fish finder is not needed to show a tank: ui.js brings it in once the page is up, or at the first press -->
-  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r381"></script>
-  <script defer src="app/features/care.js?v=2026.12.02-r381"></script>
-  <script defer src="app/features/slots.js?v=2026.12.02-r381"></script>
-  <script defer src="app/features/share-buy.js?v=2026.12.02-r381"></script>
-  <script defer src="app/features/ui.js?v=2026.12.02-r381"></script>
+  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r382"></script>
+  <script defer src="app/features/care.js?v=2026.12.02-r382"></script>
+  <script defer src="app/features/slots.js?v=2026.12.02-r382"></script>
+  <script defer src="app/features/share-buy.js?v=2026.12.02-r382"></script>
+  <script defer src="app/features/ui.js?v=2026.12.02-r382"></script>
 </body>
 </html>

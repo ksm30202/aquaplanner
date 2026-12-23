@@ -146,7 +146,7 @@
     cap = cap || capture(); const T = cap.tank || { x: 0, y: 0, w: 1, h: 1 };
     const cmPerPx = W / T.w, cmPerPxY = H / T.h;
     const X = (px) => ((px - T.x) / T.w - 0.5) * W, Y = (py) => (T.y + T.h - py) * cmPerPxY;
-    const lit = !!state.computed?.isLightActuallyOn;
+    const lit = SJ.tankShownLit ? SJ.tankShownLit() : !!state.computed?.isLightActuallyOn;
     const bright = lit ? 0.45 + (state.lightBrightness || 70) / 100 * 0.55 : 0.28;
 
     const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
@@ -627,6 +627,26 @@
     let dbgFocus = null;
     const rocksNow = () => { if (!solidBoxes) { const bb = new THREE.Box3(); solidBoxes = moveCards.filter(c => c.solid && !c.top).map(c => { bb.setFromObject(c.grp);
       return { x: (bb.min.x + bb.max.x) / 2, z: (bb.min.z + bb.max.z) / 2, rx: (bb.max.x - bb.min.x) / 2 * 0.8, rz: (bb.max.z - bb.min.z) / 2, top: bb.max.y - (bb.max.y - bb.min.y) * 0.15 }; }); } return solidBoxes; };
+    // a mussel sits half buried in open bed: it stays where it is put, never on or inside a stone or a piece of wood
+    const seedZ = (f) => (f.seed - 0.5) * D * 0.6 + D * 0.12;
+    const mussel = (f, e, x, len, z0) => {
+      const zL = Math.max(0, D / 2 - 1 - len * 0.3), xL = W / 2 - len * 0.6;
+      const open = (px, pz) => { for (const dx of [-0.45, 0, 0.45]) if (place.solidAt(px + dx * len, pz, 0.8) || (place.topAt(px + dx * len, pz) ?? -1e9) > floorAt(px, pz) + 1) return false; return true; };
+      if (f.mx == null || !(t < f.lookT)) { f.lookT = t + 3;
+        const ox = f.mx || 0, oz = f.mx == null ? clamp(z0, -zL, zL) : f.z;
+        if (f.mx == null || !open(clamp(x + ox, -xL, xL), oz)) {   // the nearest open spot: in depth first, then along the tank
+          let best = null, bc = 1e9;
+          for (let i = 0; i <= 12; i++) for (const sx of i ? [1, -1] : [1]) for (let k = 0; k <= 10; k++) for (const sz of k ? [1, -1] : [1]) {
+            const px = clamp(x + ox + sx * i * 2.5, -xL, xL), pz = clamp(oz + sz * k * D / 10, -zL, zL), c = Math.abs(px - x) * 1.6 + Math.abs(pz - oz);
+            if (c < bc && open(px, pz)) { bc = c; best = [px, pz]; } }
+          f.mx = best ? best[0] - x : 0; f.z = best ? best[1] : oz; } }
+      const px = clamp(x + f.mx, -xL, xL), fy = floorAt(px, f.z), halfB = len * (f.asp || 0.4) * 0.5, want = (e.facing || 1) < 0 ? -1 : 1;
+      f.face += (want - f.face) * 0.02;
+      f.m.position.set(px, fy + halfB * 0.55, f.z); f.m.scale.set(len, len, len);   // the lower part is in the substrate
+      f.m.rotation.set(0, (1 - f.face) * 0.5 * Math.PI * f.side + (f.seed - 0.5) * 0.7, 0.12 * f.face);
+      f.u.amp.value = 0; f.u.curve.value = 0;
+      f.blob.position.set(px, fy + 0.06, f.z); f.blob.scale.setScalar(len); f.bm.opacity = lit ? 0.42 : 0.22;
+    };
     const syncFish = () => {
       const seen = new Set();
       for (const ent of state.entities || []) {
@@ -917,6 +937,7 @@
         // bottom-dwelling fish (loaches, plecos, gobies…): the planner slides them along a line; here they scoot in short
         // dashes and settle, weave front to back as they go, and point along the way they are actually moving
         const crawl = !!(f.pf && e.habit && Math.abs(e.tilt || 0) < 0.5);
+        if (sp.id === 'sh_kr_mussel') { mussel(f, e, x, len, seedZ(f)); continue; }
         if (crawl) {
           if (f.gx == null) { f.gx = x; f.yaw3 = (e.facing || 1) < 0 ? Math.PI : 0; }
           const gap = x - f.gx, pulse = Math.pow(Math.max(0, Math.sin(t * (1.1 + f.seed) + f.seed * 50)), 2);

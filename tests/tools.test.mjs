@@ -134,3 +134,37 @@ test('Stocking is worded the same way everywhere: now, and full-grown where that
   assert.equal(SJ.stockingText({ stockingPct: 32, stockingPctAdult: 89 }), '지금 32% · 다 자라면 89%');
   assert.equal(SJ.stockingText({ stockingPct: 60, stockingPctAdult: 62 }), '60%');
 });
+
+test('Search puts fitting names first, and a half-built tank knows its next step', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  assert.equal(SJ.searchRank(['베타 (하프문 수컷)', 'Betta'], '베타'), 0);
+  assert.equal(SJ.searchRank(['토종 생이새우'], '생이새우'), 1);
+  assert.equal(SJ.searchRank(['체리새우'], '달팽이'), 2);
+  Object.assign(SJ.state, { hardscapeItems: [], plantItems: [], plantCounts: {}, stockCounts: {}, substrateId: 'bare', selectedFilterIds: [], lightId: 'off' });
+  assert.equal(SJ.guideResumeStep(), 1);
+  SJ.state.selectedFilterIds = ['eheim_ac60'];
+  SJ.recalcAndRenderAll(true);
+  assert.equal(SJ.guideResumeStep(), 3);
+  assert.equal(SJ.state.computed.isLightActuallyOn, false, 'the numbers still count the tank as unlit');
+  assert.equal(SJ.tankShownLit(), true, 'but it is drawn bright while being set up');
+  assert.deepEqual(errors, []);
+});
+
+test('A mussel stays in open bed, all but still, and never passes over a stone', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  SJ.state.stockCounts = { sh_kr_mussel: 6 };
+  SJ.syncEntitiesWithStock();
+  const f = SJ.state._floorNy = 0.87, W = SJ.getTankDims().w;
+  const box = (x0, x1, top) => ({ cx: (x0 + x1) / 2, half: (x1 - x0) / 3, top, poly: [[x0, f], [x0, top], [x1, top], [x1, f]] });
+  SJ.state._hardNorm = [box(0.3, 0.6, 0.6), box(0.7, 0.8, 0.85)];   // a boulder, and pebbles that are part of the bed
+  SJ.updateEntities(1);
+  const M = SJ.state.entities, x0 = M.map(e => e.nx), half = 3.5 / W;
+  let crawled = 0;
+  for (let i = 0; i < 36000; i++) {   // ten minutes
+    SJ.updateEntities(1);
+    if (i % 60 === 0) M.forEach(e => { assert.ok(e.nx <= 0.3 - half + 1e-6 || e.nx >= 0.6 + half - 1e-6, `on the stone at ${e.nx}`); assert.equal(e.surface, 'floor'); if (e.mode === 'crawl') crawled++; });
+  }
+  M.forEach((e, i) => assert.ok(Math.abs(e.nx - x0[i]) * W < 5.1, `${(Math.abs(e.nx - x0[i]) * W).toFixed(2)} cm in ten minutes`));
+  assert.ok(crawled > 0, 'but it does move now and then');
+  assert.deepEqual(errors, []);
+});
