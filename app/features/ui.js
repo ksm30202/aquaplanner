@@ -2809,6 +2809,18 @@
     });
     document.getElementById('btnBacteria').addEventListener('click', () => {
       const before = Math.round(state.cycleMaturity || 0);
+      if (before >= 100 && !(state.selectedFilterIds || []).length) {   // nothing for the bacteria to live in yet
+        showToast(L('🧽 여과 박테리아는 여과기에 자리 잡아요. 여과기를 먼저 골라 주세요', '🧽 Beneficial bacteria live in the filter. Choose a filter first', '🧽 バクテリアはろ過器に住み着きます。先にろ過器を選んでください'), 'warn', {
+          label: L('여과기 고르기', 'Choose a filter', 'ろ過器を選ぶ'), fn: () => { openShop('layout', 'gear'); state.gearStep = 'filter'; renderControlTab(); }
+        });
+        return;
+      }
+      if (before >= 100 && !Object.values(state.stockCounts || {}).some(n => n > 0)) {   // set up but not stocked: say what 100% stands for here
+        showToast(L('ℹ️ 여기서는 물잡이가 끝난 어항으로 계산하고 있어요. 실제 새 어항은 물고기를 넣기 전에 3~5주 물잡이가 필요해요', 'ℹ️ This tank is worked out as already cycled. A real new tank needs 3–5 weeks of cycling before fish go in', 'ℹ️ ここでは立ち上げ済みの水槽として計算しています。実際の新しい水槽は魚を入れる前に3〜5週間の立ち上げが必要です'), 'ok', {
+          label: L('0%부터 해 보기', 'Start from 0%', '0%から試す'), fn: () => { document.getElementById('btnNewCycle').click(); }
+        });
+        return;
+      }
       if (before >= 100 && (state.ammonia || 0) < 0.01 && (state.nitrite || 0) < 0.01) {
         showToast(L('✅ 이미 여과 박테리아가 100% 완성되어 수질이 안정적이에요', '✅ Beneficial bacteria are already at 100% and water is fully cycled', '✅ ろ過バクテリアはすでに100%立ち上がっています'), 'ok');
         return;
@@ -4108,7 +4120,7 @@
     try { historyCheckpoint(); } catch (_) {}
     if (autoSaveOn()) saveSetupNow();
     const hurt = lost.join(' · ');
-    showToast(full.length ? L(`⚠️ 브라우저 저장 공간이 부족해 ${full.join(' · ')}은(는) 저장하지 못했어요. 탐어 사진을 정리한 뒤 다시 불러와 주세요`, `⚠️ Browser storage is full: ${full.join(' · ')} could not be saved. Clear some field photos, then load the file again`, `⚠️ ブラウザの保存容量が足りず、${full.join(' · ')}は保存できませんでした。採集写真を整理してからもう一度読み込んでください`) : lost.length ? L(`⚠️ 백업 파일 일부가 손상돼 ${hurt}은(는) 불러오지 못했어요. 나머지는 불러왔어요`, `⚠️ Part of the backup file is damaged: ${hurt} could not be loaded. The rest was`, `⚠️ バックアップファイルの一部が破損しており、${hurt}は読み込めませんでした。残りは読み込みました`) : L((hasCare || hasCareBySlot) ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', (hasCare || hasCareBySlot) ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', (hasCare || hasCareBySlot) ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), full.length || lost.length ? 'warn' : 'ok', {
+    showToast(full.length ? SJ.saveFailText(L(`⚠️ 브라우저 저장 공간이 부족해 ${full.join(' · ')}은(는) 저장하지 못했어요. 탐어 사진을 정리한 뒤 다시 불러와 주세요`, `⚠️ Browser storage is full: ${full.join(' · ')} could not be saved. Clear some field photos, then load the file again`, `⚠️ ブラウザの保存容量が足りず、${full.join(' · ')}は保存できませんでした。採集写真を整理してからもう一度読み込んでください`), state.lang) : lost.length ? L(`⚠️ 백업 파일 일부가 손상돼 ${hurt}은(는) 불러오지 못했어요. 나머지는 불러왔어요`, `⚠️ Part of the backup file is damaged: ${hurt} could not be loaded. The rest was`, `⚠️ バックアップファイルの一部が破損しており、${hurt}は読み込めませんでした。残りは読み込みました`) : L((hasCare || hasCareBySlot) ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', (hasCare || hasCareBySlot) ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', (hasCare || hasCareBySlot) ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), full.length || lost.length ? 'warn' : 'ok', {
       label: L('되돌리기', 'Undo', '元に戻す'),
       fn: () => {
         delete snap.lang; applySavedData(snap);

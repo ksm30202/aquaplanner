@@ -154,7 +154,7 @@
       var a = c.querySelector('a[href]');
       c.dataset.acat = catOf(a ? a.getAttribute('href') : '');
       c.dataset.aq = c.textContent.toLowerCase();
-      c.dataset.ac = toCho(c.dataset.aq);
+      c.dataset.at = (a ? a.textContent : '').toLowerCase();
     });
     var T = ({
       ko: { all: '전체', start: '🌱 시작·입문', gear: '🧰 장비·환경', health: '🧪 수질·질병', plants: '🌿 수초·레이아웃', special: '🦐 합사·특수생물', meta: '🛠️ 개발·업데이트', ph: '🔍 가이드 검색 (예: 환수, 이끼, 히터, 거북이)', clr: '검색 지우기', cnt: '{n}편 표시', empty: '조건에 맞는 가이드가 없습니다.' },
@@ -178,15 +178,19 @@
       var toks = q ? q.split(/\s+/).filter(Boolean) : [];
       cards.forEach(function (c) {
         var hay = c.dataset.aq || '';
-        var hayCho = (c.dataset.ac || '').replace(/\s+/g, '');
+        var words = function (s) { return toCho(s).split(/[^ㄱ-ㅎa-z0-9]+/); }, starts = function (s, tk) { return words(s).some(function (w) { return w.indexOf(tk) === 0; }); };
+        var inTitle = function (tk) { return c.dataset.at.indexOf(tk) >= 0 || (/^[ㄱ-ㅎ]+$/.test(tk) && starts(c.dataset.at, tk)); };
+        // first letters count where a word starts with them; two letters are in nearly every text, so those look at the title only
         var hit = !toks.length || toks.every(function (tk) {
-          return hay.indexOf(tk) >= 0 || (/^[ㄱ-ㅎ]+$/.test(tk) && hayCho.indexOf(tk) >= 0);
+          return hay.indexOf(tk) >= 0 || inTitle(tk) || (/^[ㄱ-ㅎ]{3,}$/.test(tk) && starts(hay, tk));
         });
+        c._t = toks.length && toks.every(inTitle) ? 0 : 1;
         var ok = (cur === 'all' || c.dataset.acat === cur) && hit;
         c.hidden = !ok;
         if (ok) shown++;
       });
       if (artClr) artClr.hidden = !q;
+      cards.slice().sort(function (a, b) { return ((a._t || 0) - (b._t || 0)) || (cards.indexOf(a) - cards.indexOf(b)); }).forEach(function (c) { grid.appendChild(c); });   // titles that fit come first
       info.textContent = shown ? T.cnt.replace('{n}', shown) : T.empty;
     }
     wrap.addEventListener('click', function (e) {
@@ -228,6 +232,24 @@
     })[lg] || '🧪 Try in simulator →';
     var ALGAE_RE = /^(tr_otocinclus|tr_ancistrus|tr_clown_pleco|tr_hillstream|tr_sae|sh_amano|sh_cherry|sh_yellow|sh_blue_velvet|sh_bloody_mary|sh_orange_sunkist|sh_pinocchio|sh_crs|sh_blue_bolt|sh_kr_shrimp|sh_nerite|sh_horn_snail|sh_apple_snail|sh_kr_snail|sh_kr_mud_snail)$/;
     var EPIPHYTE_RE = /^(pl_anubias|pl_anubias_barteri|pl_buce|pl_javafern|pl_javafern_windelov|pl_moss|pl_christmas_moss|pl_riccia|pl_anubias_petite|pl_pellia|pl_fissidens|pl_flame_moss|pl_hygro_pinnatifida|pl_bolbitis|pl_javafern_narrow|pl_javafern_trident|pl_buce_red|pl_anubias_coffeefolia|pl_weeping_moss|pl_subwassertang)$/;
+
+    // searching: what is named so comes before what only mentions it (whole name, its start, a later word, inside it, not in the name)
+    window.__guideRank = function (L, q) {
+      var norm = function (s) { return s.toLowerCase().replace(/[\s·•.,()（）\-_/]+/g, ''); };
+      var qn = norm(q), jamo = /[ㄱ-ㅎ]/.test(q), conv = function (s) { return jamo ? toCho(norm(s)) : norm(s); };
+      var fit = function (name) {
+        var s = name.replace(/^(토종|한국산)\s+/, ''), whole = s.replace(/\s*[(（].*$/, '');
+        if (conv(whole) === qn) return 0;
+        if (conv(s).indexOf(qn) === 0) return 1;
+        var w = s.split(/[\s·•.,()（）\-_/]+/);
+        for (var i = 1; i < w.length; i++) if (conv(w.slice(i).join('')).indexOf(qn) === 0) return 2;
+        return conv(s).indexOf(qn) >= 0 ? 3 : 4;
+      };
+      return L.map(function (c, i) {
+        if (!c._nm) { var h = c.querySelector('h2'), e = c.querySelector('.en'); c._nm = [h ? h.textContent : '', e ? e.textContent.split(' · ')[0] : '']; }
+        return { c: c, i: i, f: Math.min(fit(c._nm[0]), fit(c._nm[1])) };
+      }).sort(function (a, b) { return (a.f - b.f) || (a.i - b.i); }).map(function (x) { return x.c; });
+    };
 
     listEl.querySelectorAll('.g').forEach(function (c) {
       // Cache clean card text BEFORE appending .guide-try-lnk so searching "합사"/"simulator" doesn't match every animal

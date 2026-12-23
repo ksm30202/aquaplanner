@@ -21,7 +21,7 @@
   function slotsSave(store) {
     let ok = false;
     try { localStorage.setItem(SLOTS_KEY, JSON.stringify(store)); ok = true; } catch (_) {
-      showToast?.(L('⚠️ 브라우저 저장 공간이 가득 차서 슬롯을 저장하지 못했어요. 아래 [사진만 정리]로 용량을 확보하거나 JSON 백업을 저장해 주세요', '⚠️ Browser storage is full — could not save slot. Clear field photos below or export a JSON backup.', '⚠️ 保存容量がいっぱいで保存できませんでした。写真整理かJSONバックアップをご利用ください'), 'warn');
+      showToast?.(SJ.saveFailText(L('⚠️ 브라우저 저장 공간이 가득 차서 슬롯을 저장하지 못했어요. 아래 [사진만 정리]로 용량을 확보하거나 JSON 백업을 저장해 주세요', '⚠️ Browser storage is full — could not save slot. Clear field photos below or export a JSON backup.', '⚠️ 保存容量がいっぱいで保存できませんでした。写真整理かJSONバックアップをご利用ください'), state.lang), 'warn');
     }
     updateSlotsButton();
     return ok;

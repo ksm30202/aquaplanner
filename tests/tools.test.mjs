@@ -332,3 +332,11 @@ test('Photo finder: likeness leads, a trait read by itself weighs little, and an
   assert.ok(SJ.findRank(r(75, ['pat', true])) > SJ.findRank(r(97, ['pat', false])), 'a pattern the visitor picked counts');
   assert.equal(SJ.findRank(r(null, ['pat', true], ['size', true], ['hab', false])), 2, 'without a photo each answer counts once');
 });
+
+test('A save that fails names the real reason: blocked by the browser, or no room left', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  assert.equal(typeof SJ.saveFailText, 'function');
+  assert.equal(SJ.storageBlocked(), false);
+  assert.equal(SJ.saveFailText('full', 'ko'), 'full');
+  assert.deepEqual(errors, []);
+});

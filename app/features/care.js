@@ -39,7 +39,7 @@
   }
   function careSave(c, slotId = _careSlotId) {
     try { localStorage.setItem(careStorageKey(slotId), JSON.stringify(c)); return true; } catch (_) {
-      showToast?.(L('⚠️ 브라우저 저장 공간이 가득 차서 저장하지 못했어요. [내 어항 슬롯]에서 탐어 사진을 정리하거나 JSON 백업을 이용해 주세요', '⚠️ Browser storage is full — could not save. Clear field photos in Tank Slots or export a JSON backup.', '⚠️ 保存容量がいっぱいで保存できませんでした。水槽スロットで写真を整理するかJSONバックアップをご利用ください'), 'warn');
+      showToast?.(SJ.saveFailText(L('⚠️ 브라우저 저장 공간이 가득 차서 저장하지 못했어요. [내 어항 슬롯]에서 탐어 사진을 정리하거나 JSON 백업을 이용해 주세요', '⚠️ Browser storage is full — could not save. Clear field photos in Tank Slots or export a JSON backup.', '⚠️ 保存容量がいっぱいで保存できませんでした。水槽スロットで写真を整理するかJSONバックアップをご利用ください'), state.lang), 'warn');
       return false;
     }
   }

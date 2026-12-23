@@ -134,7 +134,23 @@
     return ns.some(n => n.startsWith(q)) ? 0 : (ns.some(n => n.includes(q)) ? 1 : 2);
   }
 
-  Object.assign(SJ, { hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank });
+  // is saving switched off in this browser (cookies / site data blocked), as opposed to being full?
+  function storageBlocked() {
+    try {
+      const n = localStorage.length;   // throws where site data is blocked
+      if (n > 0) return false;
+      localStorage.setItem('aq_probe', '1'); localStorage.removeItem('aq_probe');
+      return false;
+    } catch (_) { return true; }
+  }
+  // the message for something that could not be saved: `full` is what to say when there is no room left
+  function saveFailText(full, lang) {
+    if (!storageBlocked()) return full;
+    return ({ en: '⚠️ This browser is blocking saved data, so nothing can be kept. Allow cookies and site data for this site in the browser settings, or leave private mode', ja: '⚠️ ブラウザがデータの保存をブロックしているため保存できません。ブラウザの設定でこのサイトのCookieとサイトデータを許可するか、プライベートモードを解除してください' })[lang]
+      || '⚠️ 브라우저가 저장을 막고 있어 보관할 수 없어요. 브라우저 설정에서 이 사이트의 쿠키·사이트 데이터를 허용하거나 시크릿 모드를 꺼 주세요';
+  }
+
+  Object.assign(SJ, { storageBlocked, saveFailText, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank });
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { SJ, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank };

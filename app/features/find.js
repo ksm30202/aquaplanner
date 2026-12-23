@@ -920,7 +920,7 @@
       localStorage.setItem(TAMEO_KEY, JSON.stringify({ trips: (d.trips || []).slice(0, KEEP_TRIPS), dex: [...new Set((d.dex || []).filter(id => ALL_FIND_SET.has(id)))] }));
       return true;
     } catch (_) {
-      showToast(L('⚠️ 브라우저 저장 공간이 가득 차서 저장하지 못했어요. [사진만 정리]로 용량을 확보하거나 JSON 백업을 저장해 주세요', '⚠️ Browser storage is full — could not save. Clear field photos or export a JSON backup.', '⚠️ 保存容量がいっぱいで保存できませんでした。写真整理かJSONバックアップをご利用ください'), 'warn');
+      showToast(SJ.saveFailText(L('⚠️ 브라우저 저장 공간이 가득 차서 저장하지 못했어요. [사진만 정리]로 용량을 확보하거나 JSON 백업을 저장해 주세요', '⚠️ Browser storage is full — could not save. Clear field photos or export a JSON backup.', '⚠️ 保存容量がいっぱいで保存できませんでした。写真整理かJSONバックアップをご利用ください'), state.lang), 'warn');
       return false;
     }
   }
