@@ -2859,7 +2859,7 @@
         ${short ? '' : `<div class="fs-row"><span>🌿 ${L('수초', 'Plants', '水草')}</span><b>${(state.plantItems || []).length}</b></div>`}
         ${short ? `<div class="fs-row"><span>📊 ${L('수용률', 'Stocking', '収容率')} <b class="${sp > 100 ? 'bad' : (sp > 75 ? 'warn' : '')}">${sp}%</b></span><button type="button" class="fs-more inline" data-fs-act="detail">${L('상세 ›', 'Details ›', '詳細 ›')}</button></div>`
         : `<div class="fs-row"><span>📊 ${L('수용률', 'Stocking', '収容率')}</span><b class="${sp > 100 ? 'bad' : (sp > 75 ? 'warn' : '')}">${sp}%</b></div>
-        <div class="fs-row"><span>⚡ ${L('전력', 'Power', '電力')}</span><b>${c.totalWatts}W</b></div>
+        <div class="fs-row"><span>⚡ ${L('지금 전력', 'Power now', '今の電力')}</span><b>${c.totalWatts}W</b></div>
         <button type="button" class="fs-more" data-fs-act="detail">${L('상세 보기 ›', 'Details ›', '詳細 ›')}</button>`}
       </div>`);
     set('fsTabs', FS_TABS.map(tb => `<button type="button" class="fs-tab fs-glass ${SJ.fsTab === tb.id ? 'on' : ''}" data-fs-tab="${tb.id}" aria-pressed="${SJ.fsTab === tb.id}"><span>${tb.ic}</span>${tb.label()}</button>`).join(''));

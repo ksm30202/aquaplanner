@@ -434,7 +434,7 @@
         [L('실수량', 'Net water', '実水量'), fmtVol(curM.netL), fmtVol(slM.netL)],
         [L('예상 총 하중', 'Est. weight', '推定総重量'), fmtKg(curM.estKg), fmtKg(slM.estKg)],
         [L('생물 · 수초', 'Fish · Plants', '生体・水草'), `${curM.nFish} · ${curM.nPl}`, `${slM.nFish} · ${slM.nPl}`],
-        [L('예상 전력 · 월 전기세', 'Power · Est./mo', '消費電力・月額'), `~${curM.watts}W (${curM.cost})`, `~${slM.watts}W (${slM.cost})`],
+        [L('하루 평균 전력 · 월 전기세', 'Daily average power · Est./mo', '1日平均の電力・月額'), `~${curM.watts}W (${curM.cost})`, `~${slM.watts}W (${slM.cost})`],
         ...(budgetCur && budgetSl ? [[L('초기 예상 예산', 'Est. budget', '初期予算目安'), budgetCur, budgetSl]] : []),
         [L('핵심 장비', 'Key gear', '主な機材'), curM.gear, slM.gear]
       ];
@@ -460,7 +460,7 @@
         ? `<small>⚡ ${L('월 100kWh 이상이라 가정용 전기 누진제 상위 구간 진입에 유의하세요.', 'High monthly kWh — watch household tiered electricity pricing.', '月100kWh超のため累進電気料金にご注意ください。')}</small>`
         : `<small>${L('저장된 어항 슬롯을 모두 동시 가동할 때의 합산 추정치예요.', 'Combined estimate if all saved tank slots run simultaneously.', '保存中の全スロットを同時稼働した場合の合計目安です。')}</small>`;
       return `<div class="slot-power-sum">
-        <div class="slot-power-sum-row"><span>⚡ ${L(`어항 ${store.slots.length}개 합산 소비전력`, `Combined power (${store.slots.length} tanks)`, `${store.slots.length}水槽の合計消費電力`)}</span><b>~${sumW}W · ${kwhDisp}kWh/${L('월', 'mo', '月')}${sumCost ? ` (${sumCost})` : ''}</b></div>
+        <div class="slot-power-sum-row"><span>⚡ ${L(`어항 ${store.slots.length}개 하루 평균 전력 합계`, `Average power, ${store.slots.length} tanks together`, `${store.slots.length}水槽の1日平均電力の合計`)}</span><b>~${sumW}W · ${kwhDisp}kWh/${L('월', 'mo', '月')}${sumCost ? ` (${sumCost})` : ''}</b></div>
         ${tierWarn}
       </div>`;
     })();

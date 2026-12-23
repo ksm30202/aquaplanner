@@ -2277,6 +2277,12 @@ test('r322 30-item user-audit sweep: dark color-scheme, fullscreen care sheet & 
   const bChiller = SJ.estimateSetupBudget({ tankPresetId: 'tank60', heaterId: 'chiller_18', coolerId: 'chiller_comp', selectedFilterIds: ['eheim_2217'], lightId: 'basic_led' });
   const bChillerClean = SJ.estimateSetupBudget({ tankPresetId: 'tank60', heaterId: 'chiller_18', coolerId: 'none', selectedFilterIds: ['eheim_2217'], lightId: 'basic_led' });
   assert.equal(bChiller, bChillerClean, 'estimateSetupBudget must not double-count hidden coolerId when chiller_18 is selected');
+  for (const q of SJ.SETUP_PRESETS) {
+    SJ.applySetupPreset(q.id, true);
+    const own = SJ.setupData();
+    assert.equal(SJ.estimateSetupBudget(own), SJ.buyBudgetRange(SJ.buyListGroups()).text, `${q.id}: the slot table and the shopping list must show one budget`);
+    assert.equal(JSON.stringify(SJ.setupData()), JSON.stringify(own), 'estimating a budget must leave the tank as it is');
+  }
   SJ.favToggle('fish', 'tr_neon');
   const bk = SJ.buildBackupPayload();
   assert.ok(bk.favs && bk.favs.fish.includes('tr_neon'), 'JSON backup payload must include aq_favs');

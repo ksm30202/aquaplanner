@@ -311,7 +311,7 @@
         ? (isEn ? 'Near limit' : (isJa ? '適正上限' : '적정 상한'))
         : (isEn ? 'Comfortable density' : (isJa ? 'ゆとりある生体密度' : '여유로운 생태 밀도')));
 
-    document.getElementById('kpiPower').textContent = `${c.totalWatts}W · ${monthlyCostText()}`;
+    document.getElementById('kpiPower').textContent = `${L('지금', 'Now', '今')} ${c.totalWatts}W · ${L(`월 ${monthlyCostText()}`, `${monthlyCostText()}/mo`, `月${monthlyCostText()}`)}`;
 
     document.getElementById('kpiCycleSub').textContent = isEn
       ? `Bio Cycle ${Math.round(state.cycleMaturity)}%`
@@ -1597,7 +1597,7 @@
     return `<div class="pw-box">
       <div class="pw-head">
         <div><span>⚡ ${L('예상 월 전기세', 'Est. monthly electricity', '月額電気代の目安')}</span><b>${L('약 ', '≈ ', '約')}${monthlyCostText()}</b></div>
-        <div class="pw-side"><span>${c.totalWatts}W</span><span>${c.monthlyKwh ?? '-'}kWh/${L('월', 'mo', '月')}</span></div>
+        <div class="pw-side"><span>${L('지금', 'Now', '今')} ${c.totalWatts}W</span><span>${c.monthlyKwh ?? '-'}kWh/${L('월', 'mo', '月')}</span></div>
       </div>
       ${devs.length ? devs.sort((a, b) => b.cost - a.cost).map(d => `
         <div class="pw-row">

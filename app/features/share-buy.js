@@ -617,49 +617,19 @@
     };
     return { krwLo, krwHi, text: fmt(krwLo, krwHi), byGroup };
   }
+  // the budget of any saved setup, from the very list the shopping checklist shows for it (nothing ticked as owned)
+  const BUDGET_NONE = {
+    tankPresetId: 'custom', customW: 60, customD: 30, customH: 36, substrateId: 'bare', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'flat', substrateShapeCm: 0,
+    selectedFilterIds: [], heaterId: 'none', coolerId: 'none', lightId: 'off', co2Mode: 'none', airPumpId: 'none', wavePumpId: 'none', baskLampId: 'none',
+    hardscapeItems: [], plantItems: [], stockCounts: {}, liquidFert: false
+  };
   function estimateSetupBudget(data) {
     if (!data) return '';
-    const preset = (SJ.TANK_PRESETS || []).find(t => t.id === data.tankPresetId);
-    const dims = (preset && preset.id !== 'custom')
-      ? { w: preset.w, d: preset.d, h: preset.h }
-      : { w: Number(data.customW) || 60, d: Number(data.customD) || 30, h: Number(data.customH) || 36 };
-    let lo = 0, hi = 0;
-    const add = ([a, b]) => { lo += a; hi += b; };
-    add(buyRowBudgetKrw('tank', {}, dims));
-    if (data.substrateId && data.substrateId !== 'bare') {
-      const needL = Math.max(1, Math.round(dims.w * dims.d * (Number(data.substrateDepthCm) || 4) / 1000));
-      add(buyRowBudgetKrw('substrate', { needL }, dims));
-    }
-    (data.selectedFilterIds || []).forEach(fid => {
-      const f = (SJ.FILTERS || []).find(x => x.id === fid);
-      const ck = f?.type ? `filter_${f.type}` : 'filter_hob';
-      add(buyRowBudgetKrw('gear', { id: fid, ck }, dims));
-    });
-    if (data.lightId && data.lightId !== 'off') add(buyRowBudgetKrw('gear', { id: data.lightId, ck: 'light' }, dims));
-    const htDef = (SJ.HEATERS || []).find(h => h.id === data.heaterId);
-    if (data.heaterId && data.heaterId !== 'none') add(buyRowBudgetKrw('gear', { id: data.heaterId, ck: htDef?.cooling ? 'chiller' : 'heater' }, dims));
-    if (data.coolerId && data.coolerId !== 'none' && !htDef?.cooling) add(buyRowBudgetKrw('gear', { id: data.coolerId, ck: 'chiller' }, dims));
-    if (data.co2Mode && data.co2Mode !== 'none') add(buyRowBudgetKrw('gear', { id: data.co2Mode === 'diy' ? 'co2_diy' : 'co2_press', ck: 'co2' }, dims));
-    if (data.airPumpId && data.airPumpId !== 'none') add(buyRowBudgetKrw('gear', { id: data.airPumpId, ck: 'air' }, dims));
-    if (data.wavePumpId && data.wavePumpId !== 'none') add(buyRowBudgetKrw('gear', { id: data.wavePumpId, ck: 'wave' }, dims));
-    if (data.baskLampId && data.baskLampId !== 'none') add(buyRowBudgetKrw('gear', { id: data.baskLampId, ck: 'bask' }, dims));
-    const mossN = (data.hardscapeItems || []).filter(i => i.id === 'dc_moss_ball').length, hsN = (data.hardscapeItems || []).length - mossN;
-    if (hsN) add(buyRowBudgetKrw('hardscape', { qty: `×${hsN}` }, dims));
-    if (mossN) add(buyRowBudgetKrw('hardscape', { id: 'dc_moss_ball', qty: `×${mossN}` }, dims));
-    const plN = (data.plantItems || []).length;
-    if (plN) add(buyRowBudgetKrw('plant', { qty: `×${plN}` }, dims));
-    add([24000, 56000]); // 4 core supplies (dechlorinator, thermometer, test kit, siphon)
-    if (data.liquidFert) add([6000, 14000]);
-    if (state.lang === 'en') {
-      const a = Math.max(10, Math.round(lo / 1350 / 5) * 5), b = Math.max(a + 10, Math.round(hi / 1350 / 5) * 5);
-      return `~$${a.toLocaleString()}–$${b.toLocaleString()}`;
-    }
-    if (state.lang === 'ja') {
-      const a = Math.max(1000, Math.round(lo * 0.11 / 1000) * 1000), b = Math.max(a + 1000, Math.round(hi * 0.11 / 1000) * 1000);
-      return `約${(a / 10000).toFixed(1)}〜${(b / 10000).toFixed(1)}万円`;
-    }
-    const a = Math.max(1, Math.round(lo / 10000)), b = Math.max(a + 1, Math.round(hi / 10000));
-    return `약 ${a}~${b}만 원`;
+    const keep = {};
+    try {
+      for (const k of Object.keys(BUDGET_NONE)) { keep[k] = state[k]; state[k] = data[k] ?? BUDGET_NONE[k]; }
+      return buyBudgetRange(buyListGroups()).text;
+    } finally { Object.assign(state, keep); }
   }
   let _hideOwned = false;
   function renderListModalBody() {
