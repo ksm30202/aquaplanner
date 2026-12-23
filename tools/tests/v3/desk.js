@@ -1,0 +1,2 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1366, height: 768 }, locale: 'ko-KR' }); await attach(ctx); const p = await ctx.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(3000); await p.screenshot({ path: 'ux/dk0.png' }); await p.evaluate(() => { window.__SJ.applySetupPreset('intermediate', true); }); await p.waitForTimeout(1500); await p.screenshot({ path: 'ux/dk1.png' }); await b.close(); })();

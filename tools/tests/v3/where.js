@@ -1,0 +1,5 @@
+// same tank opened twice = same 3D?; share of each large stone/wood piece the eye sees at the start view (rays to points on it)
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const ctx = await b.newContext({ viewport: { width: 420, height: 320 }, locale: 'ko-KR' }); await attach(ctx); await ctx.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 })); const p = await ctx.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(1200);
+  for (const pr of process.argv[2].split(',')) { await p.evaluate((pr) => window.__SJ.applySetupPreset(pr, true), pr); await p.evaluate(() => document.getElementById("btnView3D").click()); await p.waitForSelector("#view3d canvas"); await p.waitForTimeout(800); console.log(pr, JSON.stringify(await p.evaluate(() => window.__SJ._view3d.dbg().filter(c => !c.fl && !c.top).map(c => [c.id, c.pos, c.min, c.max])))); await p.evaluate(() => document.querySelector(".v3-close").click());
+} await b.close(); })();
