@@ -1134,12 +1134,13 @@
       finally { b.disabled = false; }
     });
     const undoB = ov.querySelector('.v3-undo'), onUndo = (n) => { undoB.disabled = !n; };
+    let hintT = 0; const showHint = (ms) => { const h = ov.querySelector('.v3-hint'); h?.classList.remove('fade'); clearTimeout(hintT); hintT = setTimeout(() => h?.classList.add('fade'), ms); };   // read once, then out of the way of the tank
     undoB.addEventListener('click', () => live?.undoMove?.());
     ov.querySelector('.v3-move').addEventListener('click', (e) => {
       const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';
       b.setAttribute('aria-pressed', on ? 'true' : 'false'); live?.setEdit?.(on); undoB.hidden = !on;
       const hint = ov.querySelector('.v3-hint');
-      if (hint) { hint.textContent = on ? L('수초·유목·돌·장비를 끌어서 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood, stones or equipment · drag empty water to turn', '水草・流木・石・機材をドラッグで移動 · 何もない所で回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); hint.classList.remove('fade'); if (!on) setTimeout(() => hint.classList.add('fade'), 3500); }
+      if (hint) { hint.textContent = on ? L('수초·유목·돌·장비를 끌어서 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood, stones or equipment · drag empty water to turn', '水草・流木・石・機材をドラッグで移動 · 何もない所で回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); showHint(on ? 5000 : 3500); }
     });
     document.addEventListener('keydown', onKey, true);
     live = { dispose: null };
@@ -1154,7 +1155,7 @@
       const v = build(ov.querySelector('.v3-stage'), pics, cap, models, onUndo);
       live = v; SJ._view3d = v; SJ._view3dOn = true; if (ov.classList.contains('v3-rot')) v.view.zoom = v.view.aZoom = 0.84;
       ov.querySelector('.v3-load').remove();
-      setTimeout(() => ov.querySelector('.v3-hint')?.classList.add('fade'), 3500);
+      showHint(3500);
       window.sjTrack?.('view_3d', {});
     } catch (e) {
       console.warn(e);

@@ -229,6 +229,8 @@
           : kind === 'backup'
             ? L('현재 어항과 저장된 슬롯·관리수첩이 백업 파일 내용으로 덮어씌워집니다. 불러온 직후 토스트의 되돌리기로 복구할 수 있어요.', 'Your current tank, saved slots, and care notebook will be replaced by this backup. You can still Undo from the toast right after.', '現在の水槽・保存スロット・お世話ノートがバックアップ内容で上書きされます。読み込み直後のトーストから元に戻せます。')
             : L('지금 어항의 레이아웃·생물·장비가 이 추천 세팅으로 모두 바뀌고, 자동 저장된 어항도 함께 바뀌어요. 적용한 뒤 ↶ 로 되돌릴 수 있지만, 페이지를 닫으면 이전 어항은 복구할 수 없어요.', 'The layout, livestock and equipment of your tank are all replaced by this setup, and so is the auto-saved tank. You can undo with ↶ afterwards, but once the page is closed the previous tank cannot be recovered.', '今の水槽のレイアウト・生体・機材がすべてこのおすすめセットに置き換わり、自動保存された水槽も一緒に変わります。適用後は ↶ で元に戻せますが、ページを閉じると以前の水槽は復元できません。');
+    const inSlot = (kind === 'tank' || kind === 'reset') && SJ.activeSlotKept?.();
+    if (inSlot) t.textContent = L(`지금 어항은 고친 그대로 “${inSlot.name}” 슬롯에 저장돼요. 내 어항에서 언제든 다시 열 수 있어요.`, `This tank is kept in its slot “${inSlot.name}” as it is now. Open it again from My tanks at any time.`, `今の水槽は、変更した内容のまま「${inSlot.name}」スロットに保存されます。マイ水槽からいつでも開けます。`);
     const row = document.createElement('div'); row.className = 'rc-row';
     const no = document.createElement('button'); no.type = 'button'; no.dataset.rc = 'no'; no.className = 'rc-btn rc-no'; no.textContent = L('취소', 'Cancel', 'キャンセル');
     const bk = (kind !== 'backup' && typeof SJ.saveToSlot === 'function') ? document.createElement('button') : null;
@@ -254,7 +256,7 @@
         if (SJ.saveToSlot._lastErr !== 'quota') showToast(L('슬롯이 가득 찼어요(6/6). 내 어항에서 하나 비운 뒤 다시 시도해 주세요', 'Slots are full (6/6). Free one in My tanks first', 'スロットが満杯(6/6)です。マイ水槽で1つ削除してください'), 'warn');
         return;
       }
-      if (kind !== 'layout') SJ.detachActiveSlot?.();
+      if (kind !== 'layout') SJ.detachActiveSlot?.({ keep: false });
       close();
       go();
       showToast(kind === 'reset'

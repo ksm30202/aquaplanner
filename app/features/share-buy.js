@@ -551,7 +551,7 @@
       if (ck === 'bask') return [25000, 55000];
       return [12000, 28000];
     }
-    if (gk === 'hardscape') { const n = qtyNum(); return [n * 6000, n * 15000]; }
+    if (gk === 'hardscape') { const n = qtyNum(); return r.id === 'dc_moss_ball' ? [n * 2000, n * 5000] : [n * 6000, n * 15000]; }   // a marimo is a small ball of algae, not a stone
     if (gk === 'plant') { const n = qtyNum(); return [n * 3500, n * 7000]; }
     if (gk === 'supplies') return [6000, 14000];
     return [0, 0];
@@ -643,8 +643,9 @@
     if (data.airPumpId && data.airPumpId !== 'none') add(buyRowBudgetKrw('gear', { id: data.airPumpId, ck: 'air' }, dims));
     if (data.wavePumpId && data.wavePumpId !== 'none') add(buyRowBudgetKrw('gear', { id: data.wavePumpId, ck: 'wave' }, dims));
     if (data.baskLampId && data.baskLampId !== 'none') add(buyRowBudgetKrw('gear', { id: data.baskLampId, ck: 'bask' }, dims));
-    const hsN = (data.hardscapeItems || []).length;
+    const mossN = (data.hardscapeItems || []).filter(i => i.id === 'dc_moss_ball').length, hsN = (data.hardscapeItems || []).length - mossN;
     if (hsN) add(buyRowBudgetKrw('hardscape', { qty: `×${hsN}` }, dims));
+    if (mossN) add(buyRowBudgetKrw('hardscape', { id: 'dc_moss_ball', qty: `×${mossN}` }, dims));
     const plN = (data.plantItems || []).length;
     if (plN) add(buyRowBudgetKrw('plant', { qty: `×${plN}` }, dims));
     add([24000, 56000]); // 4 core supplies (dechlorinator, thermometer, test kit, siphon)
@@ -820,7 +821,7 @@
           }
         }
         historyCheckpoint();
-        SJ.detachActiveSlot?.();
+        SJ.detachActiveSlot?.(backed ? { keep: false } : {});
         applySharePayload(m._payload);
         m.classList.remove('open');
         historyCheckpoint();

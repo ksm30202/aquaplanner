@@ -3392,24 +3392,31 @@
     'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
     'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'nightMode', 'lightForceOn', 'lightChosen', 'photoStart', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
     'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'tankGroup', 'customW', 'customD', 'customH'];
-  const hist = { undo: [], redo: [], last: null };
+  const hist = { undo: [], redo: [], last: null, tank: 0, tanks: 0, slots: {} };   // each step is { s: the layout, tank: which tank it belongs to }; slots: the saved slot (if any) that tank was kept in
   const snapLayout = () => JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
+  // the whole tank is about to be replaced by another one: what follows belongs to a new tank, so undo can also bring back the old one's slot
+  function historyNewTank(slotId) {
+    historyCheckpoint();
+    hist.slots[hist.tank] = slotId || null;
+    hist.tank = ++hist.tanks;
+  }
 
   function historyReset() {
     hist.undo = [];
     hist.redo = [];
-    hist.last = snapLayout();
+    hist.slots = {};
+    hist.last = { s: snapLayout(), tank: hist.tank };
     updateHistoryButtons();
   }
 
   function historyCheckpoint() {
     const cur = snapLayout();
-    if (hist.last === null) { hist.last = cur; updateHistoryButtons(); return; }
-    if (cur === hist.last) return;
+    if (hist.last === null) { hist.last = { s: cur, tank: hist.tank }; updateHistoryButtons(); return; }
+    if (cur === hist.last.s) return;
     hist.undo.push(hist.last);
     if (hist.undo.length > 60) hist.undo.shift();
     hist.redo = [];
-    hist.last = cur;
+    hist.last = { s: cur, tank: hist.tank };
     updateHistoryButtons();
   }
 
@@ -3423,7 +3430,11 @@
     }
     to.push(hist.last);
     const snap = from.pop();
-    Object.assign(state, JSON.parse(snap));
+    if (snap.tank !== hist.tank) {
+      hist.slots[hist.tank] = SJ.swapActiveSlot?.(hist.slots[snap.tank] || null) || null;
+      hist.tank = snap.tank;
+    }
+    Object.assign(state, JSON.parse(snap.s));
     hist.last = snap;
     const tpNow = (SJ.TANK_PRESETS || []).find(x => x.id === state.tankPresetId);
     if (tpNow && state.tankGroup !== tpNow.group) state.tankGroup = tpNow.group;
@@ -3480,6 +3491,6 @@
   }
 
   Object.assign(SJ, {
-    get2DTankBounds, setGearPlace, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyReset, historyCheckpoint, historyStep, updateHistoryButtons, findFreeNx
+    historyNewTank, get2DTankBounds, setGearPlace, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyReset, historyCheckpoint, historyStep, updateHistoryButtons, findFreeNx
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

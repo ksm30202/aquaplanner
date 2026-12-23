@@ -2550,7 +2550,7 @@
       const c = state.computed;
       const gaps = getTankGearGaps().filter(g => g.level !== 'ok');
       noticeEl.innerHTML = `
-        <div class="shop-summary">${L('현재 수조', 'Current tank', '現在の水槽')}: ${fmtTemp(c.temp)} · pH ${c.ph} · ${c.turnover}x/h · ${L('수용률', 'Stocking', '収容率')} ${stockingText(c)} (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</div>
+        <div class="shop-summary tank-line"><span class="tl-lead">${L('현재 수조', 'Current tank', '現在の水槽')}: </span>${fmtTemp(c.temp)} · pH ${c.ph} · ${c.turnover}x/h · ${L('수용률', 'Stocking', '収容率')} ${stockingText(c)}<span class="tl-lead"> (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</span></div>
         ${renderDangerList(stockDangers())}
         ${renderNeedList(gaps)}`;
     } else {
@@ -4022,6 +4022,10 @@
         '中層中心の構成です。底層のエビ・コリドラスや上層の主役魚を加えると立体感が出ます。');
     } else {
       tip = L('상·중·하층 활동 공간이 고르게 나뉘어 시야가 시원하고 영역 충돌이 적어요.', 'Nice vertical balance across top, mid, and bottom zones with low crowding.', '上・中・下層にバランス良く分かれ、見栄えも縄張り面も良好です。');
+    }
+    if (level !== 'ok' && (Number(state.computed?.stockingPctAdult) || 0) > 86) {   // no room for more (same line as the tankmate suggestions): swap, do not add
+      const many = pBot >= 75 ? L('하층', 'at the bottom', '下層') : pTop >= 75 ? L('상층', 'near the surface', '上層') : L('중층', 'in midwater', '中層');
+      tip = L(`${many}에 몰려 있지만 다 자라면 자리가 거의 없어요. 더 넣기보다 일부를 다른 수층 생물로 바꿔 보세요 (✨ 합사 추천).`, `Most stay ${many}, but there is little room once they are grown. Swap a few for another layer rather than adding more (✨ Suggest tankmates).`, `${many}に集中していますが、成長すると空きがほとんどありません。追加ではなく、一部を別の層の生体に入れ替えてみてください（✨ 混泳おすすめ）。`);
     }
     if (total && stockDangers().length) {   // never call it balanced while some of them would be eaten or cannot share the water
       level = 'warn';

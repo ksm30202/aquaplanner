@@ -40,13 +40,35 @@
     const d = getTankDims();
     return L(`${d.w}cm 어항`, `${d.w}cm (${Math.round(d.w / 2.54)}") Tank`, `${d.w}cm水槽`);
   }
-  function detachActiveSlot() {
-    const store = slotsLoad();
-    if (!store.activeId) return false;
+  // another tank is about to take this one's place: its slot keeps it as it is now, and is let go.
+  // keep: false when the tank was just saved to a slot of its own, so the old slot stays as it was
+  function detachActiveSlot(opts = {}) {
+    const store = slotsLoad(), was = store.activeId;
+    state._fed = null;
+    try { SJ.historyNewTank?.(was); } catch (_) {}
+    if (!was) return false;
+    const cur = store.slots.find(s => s.id === was);
+    if (cur && opts.keep !== false && holdsLiveTank(was) && isActiveSlotDirty(store)) {
+      const old = [cur.data, cur.savedAt];
+      cur.data = JSON.parse(JSON.stringify(SJ.setupData())); cur.savedAt = new Date().toISOString();
+      if (!slotsSave(store)) { cur.data = old[0]; cur.savedAt = old[1]; }
+    }
     store.activeId = null;
     slotsSave(store);
     SJ.setCareSlot?.('default');
     return true;
+  }
+  // is the tank on screen really the one of this slot? (after a reload without auto-save it may be an older one, or the example)
+  let liveSlot = null;
+  const holdsLiveTank = (id) => (liveSlot === id || !!SJ.autoSaveOn?.()) && !SJ.isTankEmpty?.() && !SJ.isExampleTank?.();
+  const activeSlotKept = () => { const st = slotsLoad(), s = st.activeId && st.slots.find(x => x.id === st.activeId); return s && holdsLiveTank(s.id) ? s : null; };   // the slot this tank will be kept in when another takes its place
+  // undo or redo came to another tank: its slot (or none) is in use again. Returns the one that was
+  function swapActiveSlot(id) {
+    const store = slotsLoad(), was = store.activeId || null, to = store.slots.some(s => s.id === id) ? id : null;
+    if (was === to) return was;
+    store.activeId = to;
+    if (slotsSave(store)) { liveSlot = to; SJ.setCareSlot?.(to || 'default'); }
+    return was;
   }
   const DIRTY_KEYS = ['tankPresetId', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
     'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'lightSpots', 'co2Mode', 'co2Bps', 'airPumpId', 'airStone', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
@@ -79,7 +101,7 @@
     const now = new Date().toISOString();
     if (slotId) {
       const hit = store.slots.find(s => s.id === slotId);
-      if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; if (activate) store.activeId = hit.id; if (!slotsSave(store)) { saveToSlot._lastErr = 'quota'; return null; } saveToSlot._lastErr = null; SJ.clearExampleFlag?.(); if (activate) SJ.setCareSlot?.(hit.id); else SJ.renderCare?.(); return hit; }
+      if (hit) { hit.name = cleanName; hit.data = snap; hit.savedAt = now; if (activate) store.activeId = hit.id; if (!slotsSave(store)) { saveToSlot._lastErr = 'quota'; return null; } if (activate) liveSlot = hit.id; saveToSlot._lastErr = null; SJ.clearExampleFlag?.(); if (activate) SJ.setCareSlot?.(hit.id); else SJ.renderCare?.(); return hit; }
     }
     if (store.slots.length >= MAX_SLOTS) { saveToSlot._lastErr = 'full'; return null; }
     const prevActiveId = store.activeId;
@@ -88,6 +110,7 @@
     store.slots.unshift(item);
     if (activate) store.activeId = item.id;
     if (!slotsSave(store)) { saveToSlot._lastErr = 'quota'; return null; }
+    if (activate) liveSlot = item.id;
     SJ.clearExampleFlag?.();
     if (activate && wasDetached && typeof SJ.buyOwnedExportAll === 'function' && typeof SJ.buyOwnedImportAll === 'function') {
       const allBuy = SJ.buyOwnedExportAll() || {};
@@ -124,6 +147,7 @@
     }
     store.activeId = target.id;
     if (!slotsSave(store)) return false;
+    liveSlot = target.id; state._fed = null;
     const clone = JSON.parse(JSON.stringify(target.data));
     delete clone.lang;
     // Reset transient UI & optional equipment fields so nothing leaks from previous tank
@@ -665,7 +689,7 @@
   }
 
   Object.assign(SJ, {
-    slotsLoad, slotsSave, slotSummary, saveToSlot, detachActiveSlot, isActiveSlotDirty, estimatePowerForSetup, switchToSlot, duplicateSlot, deleteSlot, renameSlot,
+    slotsLoad, slotsSave, slotSummary, saveToSlot, detachActiveSlot, activeSlotKept, swapActiveSlot, isActiveSlotDirty, estimatePowerForSetup, switchToSlot, duplicateSlot, deleteSlot, renameSlot,
     slotCompareMetrics, measureLocalStorage, clearTameoPhotos, updateSlotsButton, renderSlotsModal, openSlotsModal, bindSlots, slotsDataOk
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

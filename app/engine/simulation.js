@@ -427,7 +427,11 @@
     }
     addPellets();
     addLog(t('toastFed'), 'toastFed');
-    showToast(t('toastFed'));
+    // fish clear the food quickly, so nothing is left lying to warn of: count the meals of the day instead
+    const day = Math.floor(state.simDay || 1); if (state._fed?.day !== day) state._fed = { day, n: 0 };
+    const n = ++state._fed.n;
+    if (n > 2) showToast(L(`⚠️ 오늘 ${n}번째 먹이예요. 하루 1~2번이면 충분하고, 많이 주면 물이 나빠지고 이끼가 늘어요`, `⚠️ Meal no. ${n} today. Once or twice a day is enough; more fouls the water and feeds algae`, `⚠️ 今日${n}回目の餌です。1日1〜2回で十分です。与えすぎると水が汚れ、コケが増えます`), 'warn');
+    else showToast(t('toastFed'));
   }
   function addPellets() {
     const room = Math.max(0, 30 - (state.pellets || []).length);

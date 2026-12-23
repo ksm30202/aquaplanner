@@ -1367,6 +1367,7 @@
   // It stays "the example" — not auto-saved, with a line under the tank for swapping it — until the visitor changes something in it.
   let exampleSig = null;
   SJ.clearExampleFlag = () => { exampleSig = null; };
+  SJ.isExampleTank = () => isExampleTank();
   function exampleSigNow() {
     return JSON.stringify([
       state.tankPresetId, state.customW, state.customD, state.customH,

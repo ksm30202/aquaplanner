@@ -190,3 +190,34 @@ test('Animals that must not share a tank are named until one is taken out, and t
   SJ.state.stockCounts.tr_oscar = 0; SJ.recalcAndRenderAll(true);
   assert.equal(SJ.stockDangers().length, 0);
 });
+
+test('A tank kept in a slot is saved as it is when another replaces it, and undo brings its slot back', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('beginner', true);
+  const slot = SJ.saveToSlot('거실');
+  const neon = () => SJ.slotsLoad().slots.find(s => s.id === slot.id).data.stockCounts.tr_neon;
+  SJ.state.stockCounts.tr_neon = 11; SJ.recalcAndRenderAll(true); SJ.historyCheckpoint();
+  SJ.applySetupPreset('starter', true);
+  assert.equal(neon(), 11);
+  assert.equal(SJ.slotsLoad().activeId, null);
+  SJ.historyStep(-1);
+  assert.equal(SJ.slotsLoad().activeId, slot.id);
+  assert.equal(SJ.state.stockCounts.tr_neon, 11);
+  SJ.historyStep(1);
+  assert.equal(SJ.slotsLoad().activeId, null, 'redo: the new tank is not the one of the slot');
+  assert.equal(neon(), 11);
+  // an emptied screen never wipes the slot
+  SJ.historyStep(-1); SJ.setEmptyTank(); SJ.detachActiveSlot();
+  assert.equal(neon(), 11);
+});
+
+test('A third meal in one day warns; a full tank is told to swap, not to add', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('beginner', true);
+  for (let i = 0; i < 3; i++) { SJ.state.pellets = []; SJ.feedFish(); }
+  assert.equal(SJ.state._fed.n, 3);
+  SJ.advanceSimulationHours(24); SJ.state.pellets = []; SJ.feedFish();
+  assert.equal(SJ.state._fed.n, 1);
+  SJ.applySetupPreset('starter', true);
+  assert.match(SJ.calcZoneBalance().tip, /자리가 거의 없어요/);
+});
