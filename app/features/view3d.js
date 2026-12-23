@@ -140,7 +140,7 @@
     }))).then(() => out);
   }
 
-  function build(host, pics, cap, models) {
+  function build(host, pics, cap, models, onUndo) {
     pics = pics || new Map(); models = models || new Map();
     const dims = SJ.getTankDims(), W = dims.w, D = dims.d, H = dims.h;
     cap = cap || capture(); const T = cap.tank || { x: 0, y: 0, w: 1, h: 1 };
@@ -486,9 +486,10 @@
         o.traverse(m => {
           if (!m.isMesh) return;
           const src = m.material, own = !!src.userData?.own, pr = !!src.userData?.proc;
-          const mat = keep(new THREE.MeshLambertMaterial({ map: src.map || null, normalMap: lowEnd ? null : (src.normalMap || null), color: own ? src.color.clone() : new THREE.Color(md.tint[0], md.tint[1], md.tint[2]), alphaTest: pr ? src.alphaTest : 0, side: pr ? src.side : THREE.FrontSide }));
+          const mat = keep(new THREE.MeshLambertMaterial({ map: src.map || null, normalMap: lowEnd ? null : (src.normalMap || null), color: own ? src.color.clone() : new THREE.Color(1, 1, 1), alphaTest: pr ? src.alphaTest : 0, side: pr ? src.side : THREE.FrontSide }));
           mat.onBeforeCompile = (sh) => { groundShade(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-            { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${md.sat.toFixed(2)}); }`); };
+            { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${md.sat.toFixed(2)}) * vec3(${(own ? [1, 1, 1] : md.tint).map(v => v.toFixed(3)).join(', ')}); }`); };
+          mat.customProgramCacheKey = () => `solid|${md.sat}|${own ? '' : md.tint.join()}`;   // the numbers are written into the shader: without them in the key every stone and root would share the first one's colour
           m.material = mat; m.castShadow = true; m.receiveShadow = true; ms.push(m);
         });
         grp.add(piv); solidDepth = dep / 2;
@@ -554,7 +555,7 @@
       const grounded = !it.top && !it.float && it.zone !== 'fl';
       const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
       grp.userData.conform?.();
-      const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
+      const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, back: it.zone !== 'fg', y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
       card.thin = () => { if (!subs.length) return false; grp.remove(subs.pop().sub); Object.assign(ext, place.fit(grp, it, { turn, cx, subs, sway })); return true; };   // one companion fewer: a narrower stand
       grp.userData.card = card; moveCards.push(card);
       if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, grp.position.z) + 0.04, grp.position.z);
@@ -782,10 +783,25 @@
     };
     const pickAny = (e) => { const pk = pickCard(e), pg = pickGear(e); return pg && pg.d < (pk ? pk.point.distanceTo(camera.position) : 1e9) ? { pg } : { pk }; };   // whichever is nearer the eye
     const planeHit = (e, z) => { toNdc(e); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), hitP) ? hitP.clone() : null; };
+    // ↶ what was moved in this visit to the 3D view, newest last: the planner's own values and where the pieces stood
+    const undos = [], noteUndo = (u) => { undos.push(u); if (undos.length > 60) undos.shift(); onUndo?.(undos.length); };
+    const refreshGear = () => { try { SJ.recalcAndRenderAll?.(true); SJ.historyCheckpoint?.(); } catch (_) {}
+      buildGear(cap.gear = capture().gear); shadowDirty = true; for (const c of cards) if (c.plant) c.ft = -1; };
+    const snapCards = (c) => ({ pcs: [c, ...(c.riders || [])].map(k => { const o = itemOf(k.uid); return { k, nx: o?.nx, nz: o?.nz, p: k.grp.position.clone(), fl: k.flHome ? { ...k.flHome } : null, on: k.tp?.on, bv: k.blob?.visible, bp: k.blob?.position.clone() }; }) });
+    const undoMove = () => {
+      const u = undos.pop(); if (!u) return false;
+      if (u.gear !== undefined) { state.filterPositions = JSON.parse(u.gear); refreshGear(); }
+      else {
+        for (const q of u.pcs) { const o = itemOf(q.k.uid), g = q.k.grp; if (o) { o.nx = q.nx; if (q.nz === undefined) delete o.nz; else o.nz = q.nz; }
+          g.position.copy(q.p); if (q.fl) Object.assign(q.k.flHome, q.fl); if (q.k.tp) q.k.tp.on = q.on; if (q.k.blob) { q.k.blob.visible = q.bv; q.k.blob.position.copy(q.bp); } g.userData.conform?.(); }
+        shadowDirty = true; solidBoxes = null; place.dropBoxes(); for (const c of cards) if (c.plant) c.ft = -1;
+        try { SJ.recalcAndRenderAll?.(true); SJ.historyCheckpoint?.(); } catch (_) {}
+      }
+      view.idle = 0; onUndo?.(undos.length); return true;
+    };
     const dropGearAt = (g, x, y) => {   // the planner takes the new place, then the equipment and the water it moves are put up again from it
-      const inf = g.userData.gear; if (!SJ.setGearPlace?.(inf, clamp(x / W + 0.5, 0.02, 0.98), inf.t === 'wave' ? clamp((surfY - y) / Math.max(1, surfY - floorAt(0, 0)), 0, 1) : undefined)) return;
-      try { SJ.recalcAndRenderAll?.(true); SJ.historyCheckpoint?.(); } catch (_) {}
-      buildGear(cap.gear = capture().gear); shadowDirty = true; for (const c of cards) if (c.plant) c.ft = -1;
+      const inf = g.userData.gear, was = JSON.stringify(state.filterPositions || {}); if (!SJ.setGearPlace?.(inf, clamp(x / W + 0.5, 0.02, 0.98), inf.t === 'wave' ? clamp((surfY - y) / Math.max(1, surfY - floorAt(0, 0)), 0, 1) : undefined)) return;
+      noteUndo({ gear: was }); refreshGear();
     };
     const gearPlaceOf = (g) => { bx.setFromObject(g); return { x: (bx.min.x + bx.max.x) / 2, y: g.userData.gear.y ?? (bx.min.y + bx.max.y) / 2 }; };
     const floorHit = (e, y) => { toNdc(e); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), hitP) ? hitP.clone() : null; };
@@ -815,7 +831,7 @@
         if (pk) {
           const c = pk.card, fy = floorAt(c.grp.position.x + c.cx, c.grp.position.z), fh = floorHit(e, fy);
           if (fh && c.solid) { const sx = c.grp.position.x + c.cx; c.riders = moveCards.filter(k => k.tied && Math.abs(k.grp.position.x + k.cx - sx) < c.w * 0.55 && Math.abs(k.grp.position.z - c.grp.position.z) < 6); }
-          if (fh) { el.setPointerCapture(e.pointerId); drag = { id: e.pointerId, c, ox: c.grp.position.x + c.cx - fh.x, oz: c.grp.position.z - fh.z, fy }; if (c.blob) c.blob.material.opacity = 0.85; view.idle = 0; return; }
+          if (fh) { el.setPointerCapture(e.pointerId); drag = { id: e.pointerId, c, ox: c.grp.position.x + c.cx - fh.x, oz: c.grp.position.z - fh.z, fy, was: snapCards(c) }; if (c.blob) c.blob.material.opacity = 0.85; view.idle = 0; return; }
         }
       }
       el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = view.zoom; } view.idle = 0; });
@@ -832,7 +848,8 @@
     });
     const up = (e) => {
       if (drag && drag.g && e.pointerId === drag.id) { const q = drag; drag = null; if (Math.abs(q.dx) + Math.abs(q.dy) > 0.5) dropGearAt(q.g, q.c.x + q.dx, q.c.y + q.dy); else q.g.position.set(0, 0, 0); return; }
-      if (drag && e.pointerId === drag.id) { if (drag.c.blob) drag.c.blob.material.opacity = drag.c.blob.userData.op; commitCard(drag.c); drag = null; return; }
+      if (drag && e.pointerId === drag.id) { if (drag.c.blob) drag.c.blob.material.opacity = drag.c.blob.userData.op; const q = drag; drag = null;
+        if (q.c.grp.position.distanceTo(q.was.pcs[0].p) > 0.05) { commitCard(q.c); noteUndo(q.was); } return; }   // a tap moves nothing
       pts.delete(e.pointerId); pinch0 = 0;
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
@@ -983,7 +1000,7 @@
     };
     raf = requestAnimationFrame(loop);
     return {
-      setEdit(on) { editMode = !!on; },
+      setEdit(on) { editMode = !!on; }, undoMove, undoCount: () => undos.length,
       // a picture of the tank from where it is being looked at: wide whatever the screen's shape, drawn afresh at a size worth keeping
       shot() {
         const host0 = camera.aspect, asp = Math.max(4 / 3, Math.min(1.9, host0)), w = lowEnd ? 1200 : 1600, h = Math.round(w / asp), pr0 = pixRatio;
@@ -1011,7 +1028,7 @@
         }
         return { n, bad };
       },
-      moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; placeCard(c, x, z); commitCard(c); return true; },
+      moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; const was = snapCards(c); placeCard(c, x, z); commitCard(c); noteUndo(was); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp), r = (v) => Math.round(v * 10) / 10; return { uid: c.uid, id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
       focus: (o) => { dbgFocus = o; }, inSolid: () => moveCards.filter(c => !c.solid && !c.flHome && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', dig: f.dig || 0, belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
@@ -1033,12 +1050,13 @@
     const ov = document.createElement('div');
     ov.id = 'view3d'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
     ov.innerHTML = `<div class="v3-stage"></div>
-      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-shot" title="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}" aria-label="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}">📷</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
+      <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-undo" hidden disabled title="${L('되돌리기', 'Undo', '元に戻す')}" aria-label="${L('되돌리기', 'Undo', '元に戻す')}">↶</button><button type="button" class="v3-shot" title="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}" aria-label="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}">📷</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
-    const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open'); document.removeEventListener('keydown', onKey); };
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open'); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if (e.key === 'Escape') close();
+      else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && String(e.key).toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); live?.undoMove?.(); } };   // the planner's own Ctrl+Z would change the tank behind this view
     ov.querySelector('.v3-close').addEventListener('click', close);
     ov.querySelector('.v3-shot').addEventListener('click', async (e) => {
       const b = e.currentTarget; if (!live?.shot || b.disabled) return; b.disabled = true;
@@ -1052,13 +1070,15 @@
       } catch (err) { console.warn(err); SJ.showToast?.(L('사진을 만들지 못했어요', 'Could not make the picture', '写真を作れませんでした'), 'warn'); }
       finally { b.disabled = false; }
     });
+    const undoB = ov.querySelector('.v3-undo'), onUndo = (n) => { undoB.disabled = !n; };
+    undoB.addEventListener('click', () => live?.undoMove?.());
     ov.querySelector('.v3-move').addEventListener('click', (e) => {
       const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';
-      b.setAttribute('aria-pressed', on ? 'true' : 'false'); live?.setEdit?.(on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false'); live?.setEdit?.(on); undoB.hidden = !on;
       const hint = ov.querySelector('.v3-hint');
       if (hint) { hint.textContent = on ? L('수초·유목·돌·장비를 끌어서 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood, stones or equipment · drag empty water to turn', '水草・流木・石・機材をドラッグで移動 · 何もない所で回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); hint.classList.remove('fade'); if (!on) setTimeout(() => hint.classList.add('fade'), 3500); }
     });
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
     live = { dispose: null };
     try {
       if (!THREE) THREE = await import(new URL('app/vendor/three.module.min.js', document.baseURI).href); SJ.View3dWood.init(THREE);
@@ -1068,7 +1088,7 @@
       const cap = capture();
       const [pics, models] = await Promise.all([preloadReal(cap), preloadModels(cap)]);
       if (!live) return;
-      const v = build(ov.querySelector('.v3-stage'), pics, cap, models);
+      const v = build(ov.querySelector('.v3-stage'), pics, cap, models, onUndo);
       live = v; SJ._view3d = v; SJ._view3dOn = true;
       ov.querySelector('.v3-load').remove();
       setTimeout(() => ov.querySelector('.v3-hint')?.classList.add('fade'), 3500);

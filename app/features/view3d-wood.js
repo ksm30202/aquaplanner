@@ -7,28 +7,28 @@
   // true 3D stones and wood for the photo look: scanned models (Poly Haven, CC0), slimmed down for phones.
   // One scan serves several stone kinds, recoloured (sat = how much of the scan's own colour is kept, tint = multiplied in)
   const MODELS3D = {
-    st_seiryu: { m: 'img/models/ph_rock_07.glb', sat: 0.12, tint: [0.66, 0.7, 0.74] },
-    st_mountain: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.12, tint: [0.74, 0.74, 0.76] },
-    st_river: { m: 'img/models/ph_rock_07.glb', sat: 0.25, tint: [1.7, 1.66, 1.58] },
-    st_slate: { m: 'img/models/ph_rock_09.glb', sat: 0.25, tint: [0.56, 0.57, 0.6] },
-    st_ohko: { m: 'img/models/ph_stone_01.glb', sat: 0.9, tint: [1.02, 0.9, 0.8] },
-    st_lava: { m: 'img/models/ph_stone_01.glb', sat: 0.45, tint: [0.5, 0.33, 0.3] },
-    st_white: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.08, tint: [1.18, 1.18, 1.16] },
-    bio_twigs: { m: 'img/models/ph_dry_branches_medium_01.glb', sat: 0.6, tint: [0.75, 0.62, 0.5], wood: true }
+    st_seiryu: { m: 'img/models/ph_rock_07.glb', sat: 0.12, tint: [2.6, 2.49, 1.87] },
+    st_mountain: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.12, tint: [0.58, 0.51, 0.31] },
+    st_river: { m: 'img/models/ph_rock_07.glb', sat: 0.25, tint: [1.65, 1.77, 1.25] },
+    st_slate: { m: 'img/models/ph_rock_09.glb', sat: 0.25, tint: [1.17, 2.09, 1.52] },
+    st_ohko: { m: 'img/models/ph_stone_01.glb', sat: 0.9, tint: [1.74, 1.82, 0.73] },
+    st_lava: { m: 'img/models/ph_stone_01.glb', sat: 0.45, tint: [1.73, 0.57, 0.24] },
+    st_white: { m: 'img/models/ph_namaqualand_boulder_05.glb', sat: 0.08, tint: [2.03, 2.03, 1.63] },
+    bio_twigs: { m: 'img/models/ph_dry_branches_medium_01.glb', sat: 0.6, tint: [1.15, 0.9, 0.7], wood: true }
   };
   // driftwood kinds with no fitting free scan are grown here instead: tapered, wandering branches (all our own code)
   const PROC_WOOD = {
-    dw_redmoor: { sat: 1, tint: [0.78, 0.46, 0.36], stems: 4, depth: 3, r0: 0.035, spread: 0.75, wig: 0.16, kids: [2, 3], up: 0.85 },
-    dw_manzanita: { sat: 1, tint: [0.72, 0.42, 0.3], stems: 3, depth: 3, r0: 0.045, spread: 0.8, wig: 0.12, kids: [1, 3], up: 0.8, smooth: true },
+    dw_redmoor: { sat: 1, tint: [0.62, 0.24, 0.11], stems: 4, depth: 3, r0: 0.035, spread: 0.75, wig: 0.16, kids: [2, 3], up: 0.85 },
+    dw_manzanita: { sat: 1, tint: [0.6, 0.23, 0.1], stems: 3, depth: 3, r0: 0.045, spread: 0.8, wig: 0.12, kids: [1, 3], up: 0.8, smooth: true },
     // shaped after the planner's photos: a root is a gnarled crown with a tangle of forking roots below and bare limbs above,
     // mangrove wood a thick sawn-off stump of fused stems on flaring roots, a log a hollow trunk lying on its side
-    dw_root: { sat: 1, tint: [0.8, 0.46, 0.31], tangle: true, r0: 0.05 },
-    dw_mangrove: { sat: 1, tint: [0.68, 0.41, 0.28], stump: true, r0: 0.07 },
+    dw_root: { sat: 1, tint: [0.52, 0.22, 0.1], tangle: true, r0: 0.05 },
+    dw_mangrove: { sat: 1, tint: [0.53, 0.22, 0.1], stump: true, r0: 0.07 },
     dw_log: { make: 'hollowLog' },
-    dw_branch: { sat: 1, tint: [0.9, 0.5, 0.26], stems: 2, depth: 3, r0: 0.05, spread: 0.5, wig: 0.14, kids: [2, 3], up: 1 },
-    dw_arch: { sat: 1, tint: [0.62, 0.5, 0.4], arch: true, r0: 0.075, wig: 0.08 },
-    dw_bonsai: { sat: 1, tint: [0.6, 0.5, 0.42], bonsai: true, r0: 0.075, wig: 0.1 },
-    dw_cholla: { sat: 1, tint: [0.92, 0.8, 0.62], cholla: true, wood: true },
+    dw_branch: { sat: 1, tint: [1, 0.41, 0.14], stems: 2, depth: 3, r0: 0.05, spread: 0.5, wig: 0.14, kids: [2, 3], up: 1 },
+    dw_arch: { sat: 1, tint: [0.72, 0.29, 0.13], arch: true, r0: 0.075, wig: 0.08 },
+    dw_bonsai: { sat: 1, tint: [0.5, 0.31, 0.16], bonsai: true, r0: 0.075, wig: 0.1 },
+    dw_cholla: { sat: 1, tint: [1, 0.63, 0.3], cholla: true, wood: true },
     dc_moss_ball: { make: 'mossBall' }, dc_shrimp_tube: { make: 'shrimpTube' }, dc_pleco_cave: { make: 'plecoCave' }, dc_ruin_arch: { make: 'ruinArch' },
     bio_coconut: { make: 'coconut' }, bio_bamboo: { make: 'bamboo' }, bio_reed: { make: 'reed' }, bio_roots: { make: 'roots' },
     bio_gravel_pile: { make: 'gravelPile' }, bio_pebbles: { make: 'pebbles' }, bio_alder_cones: { make: 'cones' }, bio_seed_pods: { make: 'pods' },
@@ -37,7 +37,7 @@
   // real leaves photographed flat (three to a sheet, base left / tip right) and assembled into whole plants;
   // floating plants seen from above; moss and carpet as real surface textures
   const LF = (n) => `img/leaf/${n}.webp`;
-  const swapIn = (t, name) => { if (typeof Image === 'undefined') return; const im = new Image(); im.onload = () => { t.source = new THREE.Source(im); t.needsUpdate = true; }; im.src = new URL(LF(name), document.baseURI).href; };
+  const swapIn = (t, name) => { if (typeof Image === 'undefined') return; const im = new Image(); im.onload = () => { t.dispose(); t.source = new THREE.Source(im); t.needsUpdate = true; }; im.src = new URL(LF(name), document.baseURI).href; };
   let barkTex = null, barkSmooth = null;
   const barkOf = (smooth) => {
     if (smooth ? barkSmooth : barkTex) return smooth ? barkSmooth : barkTex;

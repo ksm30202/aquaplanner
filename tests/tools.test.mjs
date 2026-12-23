@@ -45,6 +45,22 @@ test('Reverse tankmate recommender returns compatible non-duplicate picks groupe
   }
 });
 
+test('A full tank still gets suggestions: what could take the place of a species already in it (r380)', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('starter', true); SJ.calculateEcosystem();
+  const before = JSON.stringify(SJ.state.stockCounts), cap = SJ.state.computed.effectiveCapacity;
+  assert.equal(SJ.recommendTankmates(4).full, true);
+  const res = SJ.recommendTankmates(4, 'all', 'tr_white_cloud'), all = [...res.groups.swim, ...res.groups.bottom, ...res.groups.algae];
+  assert.equal(JSON.stringify(SJ.state.stockCounts), before, 'imagining a species away must not change the tank');
+  assert.ok(!res.full && all.length > 0);
+  for (const { sp, recCount } of all) {
+    assert.ok(!['tr_white_cloud', 'wn_jp_medaka_youkihi'].includes(sp.id));
+    const stock = { ...SJ.state.stockCounts, tr_white_cloud: 0, [sp.id]: recCount };
+    const load = Object.entries(stock).reduce((s, [id, n]) => s + SJ.stockLoad(SJ.SPECIES.find(q => q.id === id)) * n, 0);
+    assert.ok(load / cap <= 0.905, `${sp.id} x${recCount} must fit`);
+  }
+});
+
 test('Salt bath, liquid dosing, water-change temperature drop, and TDS dilution math are accurate', () => {
   const { SJ } = bootAppInVm({ lang: 'ko' });
   SJ.applySetupPreset('starter', true);

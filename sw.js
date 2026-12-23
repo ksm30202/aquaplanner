@@ -1,5 +1,5 @@
 // sw.js — Lightweight offline-ready Service Worker for Sujoda (sujoda.kr)
-const CACHE = 'sujoda-2026.12.02-r379';
+const CACHE = 'sujoda-2026.12.02-r380';
 const IMG_CACHE = 'sujoda-img-v1';
 const V = CACHE.slice(7);
 const SHELL = [
@@ -20,7 +20,16 @@ const SHELL = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {}))))
+      .then(async c => {
+        await Promise.all(SHELL.map(u => c.add(u).catch(() => {})));
+        // parts loaded only when used (the 3D view): whoever has them from the last version gets the new ones too, so they still open offline
+        const have = new Set(SHELL.map(u => u.split('?')[0]));
+        for (const k of await caches.keys()) {
+          if (!k.startsWith('sujoda-') || k === CACHE || k === IMG_CACHE) continue;
+          const more = (await (await caches.open(k)).keys()).map(r => new URL(r.url)).filter(u => u.pathname.startsWith('/app/') && !have.has(u.pathname));
+          await Promise.all(more.map(u => { have.add(u.pathname); return c.add(u.pathname + (u.search ? `?v=${V}` : '')).catch(() => {}); }));
+        }
+      })
       .then(() => self.skipWaiting())
   );
 });

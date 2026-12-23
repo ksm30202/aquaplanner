@@ -32,11 +32,13 @@
         }
         if (it.top || it.float) return D * 0.05;
         const big = clamp(it.itemH / T.h, 0, 1);
-        return -D * 0.12 + (h - 0.5) * D * 0.28 - big * D * 0.12;
+        // a big background plant drawn behind this piece needs the room at the back: the piece comes forward for it
+        const backed = !it.top && cap.items.some(q => q.kind === 'plant' && q.zone === 'bg' && !q.tied && q.itemW > T.w * 0.18 && q.itemH > it.itemH * 0.8 && Math.abs(q.px - it.px) < (q.itemW + it.itemW) * 0.42);
+        return -D * 0.12 + (h - 0.5) * D * 0.28 - big * D * 0.12 + (backed ? D * 0.32 : 0);
       };
       // stones and wood take a depth by size, and plants gather around the nearest one: tall ones behind it, low ones in front
       const hardSpots = [];
-      for (const it of cap.items) if (it.kind !== 'plant' && !it.top && !it.float) hardSpots.push({ px: it.px, half: it.itemW * 0.5, z: savedZ(it) ?? zoneZ(it) });
+      for (const it of cap.items) if (it.kind !== 'plant' && !it.top && !it.float) hardSpots.push({ px: it.px, half: it.itemW * 0.5, h: it.itemH, z: savedZ(it) ?? zoneZ(it) });
       const placeZ = (it) => {
         const sz = savedZ(it); if (sz !== null) return sz;
         if (it.top) return -D * 0.32;
@@ -61,13 +63,16 @@
         const subs = [], { built, cx, bottom, wCm } = o;
         if (it.kind !== 'plant' || it.tied || it.top || it.float || it.zone === 'fl') return subs;
         // as many as the tank can carry: a sparsely planted tank gets fuller stands, a crowded one fewer per plant
-        const nC = lowEnd ? (built ? 0 : 1) : clamp(Math.floor(40 / Math.max(1, nPlants)), 1, 3), ref = built ? bottom : 0, kids = grp.children.slice();
+        const nC = lowEnd ? (built ? 0 : 1) : clamp(Math.floor(40 / Math.max(1, nPlants)), 1, 3), ref = built ? bottom : 0, kids = grp.children.slice(), baseZ = placeZ(it);
         for (let i = 0; i < nC; i++) {
           const h1 = hash(it.uid + 'c' + i), h2 = hash(it.uid + 'd' + i), sd = (i ? -1 : 1) * (hash(it.uid + 's') < 0.5 ? -1 : 1);
           // the first two stand close beside it; the rest are young offshoots further out, toward the front and the
           // back, so the planting has depth and the open floor in front is not bare
           let dx = sd * Math.max(1.5, wCm * (0.32 + 0.26 * h1)), dz = it.zone === 'bg' ? D * (0.07 + 0.08 * h2) * (i ? 0.4 : 1) : (i ? -1 : 1) * sd * D * (0.09 + 0.08 * h2), sc = 0.7 + 0.22 * h1;
           if (i >= 2) { const fwd = i % 2 === 0 || it.zone === 'bg' ? 1 : -1; dx = (h1 - 0.5) * Math.max(4, wCm * 1.5); dz = fwd * D * (0.17 + 0.16 * h2); sc = 0.42 + 0.26 * h2; }
+          // a tall companion does not stand in front of a root or stone the layout is built around: it goes behind it
+          const tall = it.itemH * sc, sx = it.px + dx / W * T.w, sHalf = it.itemW * sc * 0.4;
+          for (const hs of hardSpots) if (hs.h > T.h * 0.14 && tall > hs.h * 0.4 && Math.abs(sx - hs.px) < hs.half * 0.9 + sHalf && baseZ + dz > hs.z - D * 0.04) dz = Math.max(-D * 0.44, hs.z - D * (0.1 + 0.08 * h2)) - baseZ;
           const sub = new THREE.Group(), hold = new THREE.Group(); hold.position.set(-cx, -ref, 0);
           for (const k of kids) hold.add(k.clone());
           sub.add(hold); sub.position.set(cx + dx, ref, dz); sub.scale.setScalar(sc); sub.rotation.y = (h2 - 0.5) * 2.4;
@@ -91,7 +96,11 @@
           // a drawn plant leans from side to side as it sways: its top reaches that much further
           if (sway) { const r = Math.sin(sway) * Math.max(0, bb.max.y - grp.position.y) + 0.1; ext.x0 -= r; ext.x1 += r; } };
         measure();
-        while (subs.length && (ext.x1 - ext.x0 > W - 1.4 || ext.z1 - ext.z0 > D - 1.4)) { grp.remove(subs.pop().sub); measure(); }
+        // too wide for the tank, or so wide that the glass would push the plant itself well away from where it was planted
+        const pushedBy = () => (it.top || it.float || it.zone === 'fl' ? 0 : Math.abs(inGlass(grp.position.x, ext.x0, ext.x1, W) - grp.position.x)), pushed = () => subs.length && pushedBy() > W * 0.08;
+        while (subs.length && (ext.x1 - ext.x0 > W - 1.4 || ext.z1 - ext.z0 > D - 1.4 || pushed())) { grp.remove(subs.pop().sub); measure(); }
+        // a broad plant in a corner: the planner lets the glass cut its leaves off, here it is a little smaller so it can stand near where it was planted
+        if (it.kind === 'plant' && !it.tied && pushedBy() > W * 0.08 && grp.scale.x === 1) { grp.scale.setScalar(0.76); measure(); }
         if (!it.top) { const nx = inGlass(grp.position.x, ext.x0, ext.x1, W), nz = inGlass(grp.position.z, ext.z0, ext.z1, D);
           if (!it.float && it.zone !== 'fl') grp.position.y += floorAt(nx + cx, nz) - floorAt(grp.position.x + cx, grp.position.z);
           grp.position.x = nx; grp.position.z = nz; }
@@ -105,7 +114,7 @@
       // under the substrate. Plants tied onto wood or stone keep their perch here (see seatTied), unless they are buried.
       const standRooted = (grp, it, o) => {
         if (it.kind !== 'plant' || it.top || it.float || it.zone === 'fl') return;
-        const { built, leaf, cx, bottom, hCm, x2d, y2d } = o, ref = built ? bottom : 0;
+        const { built, leaf, cx, bottom, hCm, x2d, y2d } = o, ref = (built ? bottom : 0) * grp.scale.y;
         // a drawn card goes as deep as the drawing had it planted (the 2D substrate is painted over its foot), so its roots stay under
         const dug = built ? 0 : clamp(floorAt(x2d + cx, D / 2) - y2d, 0.15, Math.max(0.15, hCm * 0.22));
         const fy = floorAt(grp.position.x + cx, grp.position.z) - (leaf ? 0.1 : built ? hCm * 0.05 : dug);
@@ -172,14 +181,14 @@
         for (const c of cards) { if (c.solid || c.tied || c.top || !c.movable || c.flHome) continue;
           const g = c.grp, px = g.position.x + c.cx, z0 = g.position.z, reach = Math.min(2.5, Math.max(0.8, (c.ext.z1 - c.ext.z0) / 4));
           if (!solidAt(px, z0, reach)) continue;
-          // the nearest clear spot: front to back first, a little sideways where the tank is too tight for that
+          // the nearest clear spot: front to back first, a little sideways where the tank is too tight for that; one in front of the piece counts as further away for all but foreground plants, so it is not hidden
           let to = null, best = 1e9; const x0 = g.position.x;
           for (const need of [reach, 0.8, 0.8, 0.8, 0.8]) {   // a stand too wide to step aside gives up a companion and tries again
             if (to === false && !c.thin?.()) break;
             to = null;
             for (const dx of [0, 2, -2, 4, -4, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 22, -22]) { const x = inGlass(x0 + dx, c.ext.x0, c.ext.x1, W); if (Math.abs(x - x0 - dx) > 0.01) continue;
               for (let k = 0; k <= 30; k++) { const cost = k * 0.8 + Math.abs(dx) * 1.6; if (cost >= best) break; if (!k && !dx) continue;
-                for (const sg of k ? [1, -1] : [1]) { const z = z0 + sg * k * 0.8; if (Math.abs(inGlass(z, c.ext.z0, c.ext.z1, D) - z) > 0.01 || solidAt(x + c.cx, z, need)) continue; to = { x, z }; best = cost; break; } } }
+                for (const sg of k ? (c.back ? [-1, 1] : [1, -1]) : [1]) { const z = z0 + sg * k * 0.8, front = c.back && sg > 0 && k ? 14 : 0; if (cost + front >= best || Math.abs(inGlass(z, c.ext.z0, c.ext.z1, D) - z) > 0.01 || solidAt(x + c.cx, z, need)) continue; to = { x, z }; best = cost + front; break; } } }
             if (to) break;
             if (need === 0.8) to = false;
           }

@@ -118,12 +118,20 @@
     return sp.sizeCm <= 5.5 || sp.shape === 'cory' || ['tr_otocinclus', 'tr_hillstream', 'tr_kuhli'].includes(sp.id);
   };
 
-  function recommendTankmates(limitPerRole = 4, filter = 'all') {
+  // without: a species imagined out of the tank — what could live there in its place (the tank itself is not changed)
+  function recommendTankmates(limitPerRole = 4, filter = 'all', without = null) {
+    if (without && state.stockCounts?.[without] > 0) {
+      const keep = state.stockCounts; state.stockCounts = Object.assign({}, keep); delete state.stockCounts[without];
+      try { return recommendTankmates.pick(limitPerRole, filter, without, keep[without]); } finally { state.stockCounts = keep; }
+    }
+    return recommendTankmates.pick(limitPerRole, filter, null, 0);
+  }
+  recommendTankmates.pick = (limitPerRole, filter, without, freed) => {
     const c = state.computed || {};
     const curTemp = Number(c.temp) || 24;
-    const usedAdultPct = Number(c.stockingPctAdult) || 0;
+    const cap = Math.max(3, Number(c.effectiveCapacity) || 30), out = without && SPECIES.find(s => s.id === without);
+    const usedAdultPct = (Number(c.stockingPctAdult) || 0) - (out ? SJ.stockLoad(out) * freed / cap * 100 : 0);
     const remainPct = Math.max(0, 90 - usedAdultPct);
-    const cap = Math.max(3, Number(c.effectiveCapacity) || 30);
     const allowTurtle = hasBaskSpot() || Object.entries(state.stockCounts || {}).some(([id, n]) => n > 0 && isTurtleSp(SPECIES.find(s => s.id === id)));
 
     const groups = { swim: [], bottom: [], algae: [] };
@@ -136,7 +144,7 @@
     const hasSoftPlants = (state.plantItems || []).some(it => !SJ.ATTACHED_PLANTS?.has(it.id) && ((SJ.PLANTS || []).find(p => p.id === it.id)?.zone !== 'fl'));
     const isSolitary = (sp) => SOLITARY_IDS.has(sp.id) || sp.cat === 'turtle' || sp.cat === 'axolotl' || sp.shape === 'crayfish';
     for (const sp of SPECIES) {
-      if ((state.stockCounts?.[sp.id] || 0) > 0) continue;
+      if ((state.stockCounts?.[sp.id] || 0) > 0 || sp.id === without) continue;
       if (sp.id === 'sh_kr_mussel') continue; // filter-feeding mussel starves in clean aquariums; never auto-recommend
       if (hasSoftPlants && (PLANT_EATERS_REC.has(sp.id) || sp.shape === 'crayfish')) continue;
       if (isTurtleSp(sp) && !allowTurtle) continue;
@@ -175,7 +183,7 @@
     }
 
     return { groups, remainPct: Math.round(remainPct), usedAdultPct: Math.round(usedAdultPct), full: false };
-  }
+  };
 
   // =========================================================================
   // 3. PRACTICAL CALCULATORS (SALT BATH / DOSING / WATER-CHANGE TEMP & TDS)
@@ -524,10 +532,22 @@
     const dims = getTankDims();
 
     if (res.full) {
+      // no room to add — but one kind could make way for another: the heaviest kinds in the tank, and what fits in their place
+      const inTank = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id, n]) => ({ sp: SPECIES.find(s => s.id === id), n })).filter(q => q.sp)
+        .sort((a, b) => SJ.stockLoad(b.sp) * b.n - SJ.stockLoad(a.sp) * a.n).slice(0, 3);
+      const swaps = inTank.map(q => { const r = recommendTankmates(2, 'all', q.sp.id); return { ...q, list: [...r.groups.swim, ...r.groups.bottom, ...r.groups.algae].sort((a, b) => a.score - b.score).slice(0, 3) }; }).filter(q => q.list.length);
+      const swapHtml = swaps.map(q => `<div class="tl-sec"><h4>🔁 ${L(`${esc(loc(q.sp.name))} ${q.n}마리 대신`, `Instead of ${q.n} ${esc(loc(q.sp.name))}`, `${esc(loc(q.sp.name))}${q.n}匹の代わりに`)}</h4><div class="tl-rec-list">${q.list.map(({ sp, recCount }) => `
+          <div class="tl-rec-row">
+            <div class="tl-rec-info"><b>${esc(loc(sp.name))}</b><small>${sp.sizeCm}cm · pH ${sp.ph[0]}${state.lang === 'en' ? '–' : '~'}${sp.ph[1]}</small></div>
+            <div class="tl-rec-acts">
+              <button type="button" class="btn btn-sm" data-tool-detail="${esc(sp.id)}">🔍 ${L('상세', 'Info', '詳細')}</button>
+              <button type="button" class="btn btn-teal btn-sm" data-tool-add-fish="${esc(sp.id)}" data-tool-add-n="${recCount}" data-tool-out="${esc(q.sp.id)}">🔁 ${L(`${recCount}마리로 바꾸기`, `Swap for ${recCount}`, `${recCount}匹に入れ替え`)}</button>
+            </div>
+          </div>`).join('')}</div></div>`).join('');
       return `<div class="tl-box tl-warn">
         <b>⚠️ ${L(`현재 다 자란 기준 수용률이 ${res.usedAdultPct}%예요`, `Adult stocking is already at ${res.usedAdultPct}%`, `成長時の収容率がすでに${res.usedAdultPct}%です`)}</b>
         <p>${L('지금 어항에 여유 공간이 거의 없어 추가 합사를 권하지 않아요. 더 큰 수조로 바꾸거나 기존 마릿수를 줄이면 추천 목록이 나타나요.', 'There is little stocking headroom left right now. Upgrade the tank or reduce current stock to see compatible additions.', '現在これ以上追加する余裕がありません。水槽を大きくするか既存の匹数を減らすとおすすめが表示されます。')}</p>
-      </div>`;
+      </div>${swapHtml}`;
     }
 
     const roles = [
@@ -1293,12 +1313,14 @@
         const sp = SPECIES.find(s => s.id === sid);
         if (!sp) return;
         historyCheckpoint?.();
+        const outId = addBtn.dataset.toolOut, outSp = outId && outId !== sid && SPECIES.find(s => s.id === outId);
+        if (outSp) state.stockCounts[outId] = 0;
         state.stockCounts[sid] = (state.stockCounts[sid] || 0) + n;
         notifyFishChange?.(sid, n);
         SJ.recalcAndRenderAll?.(true);
         historyCheckpoint?.();
-        addLog?.(L(`🐟 합사 추천으로 ${loc(sp.name)} ${n}마리 추가`, `🐟 Added ${n} ${loc(sp.name)} from recommendations`, `🐟 おすすめから${loc(sp.name)}を${n}匹追加`));
-        showToast?.(L(`✅ ${loc(sp.name)} ${n}마리를 추가했어요`, `✅ Added ${n} ${loc(sp.name)}`, `✅ ${loc(sp.name)}を${n}匹追加しました`), 'ok', {
+        addLog?.(outSp ? L(`🔁 합사 추천으로 ${loc(outSp.name)} 대신 ${loc(sp.name)} ${n}마리`, `🔁 Swapped ${loc(outSp.name)} for ${n} ${loc(sp.name)}`, `🔁 ${loc(outSp.name)}を${loc(sp.name)}${n}匹に入れ替え`) : L(`🐟 합사 추천으로 ${loc(sp.name)} ${n}마리 추가`, `🐟 Added ${n} ${loc(sp.name)} from recommendations`, `🐟 おすすめから${loc(sp.name)}を${n}匹追加`));
+        showToast?.(outSp ? L(`🔁 ${loc(outSp.name)} 대신 ${loc(sp.name)} ${n}마리로 바꿨어요`, `🔁 ${loc(outSp.name)} swapped for ${n} ${loc(sp.name)}`, `🔁 ${loc(outSp.name)}を${loc(sp.name)}${n}匹に入れ替えました`) : L(`✅ ${loc(sp.name)} ${n}마리를 추가했어요`, `✅ Added ${n} ${loc(sp.name)}`, `✅ ${loc(sp.name)}を${n}匹追加しました`), 'ok', {
           label: L('되돌리기', 'Undo', '元に戻す'),
           fn: () => { SJ.historyStep?.(-1); renderToolsModal(); }
         });
