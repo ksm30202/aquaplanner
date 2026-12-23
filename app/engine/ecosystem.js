@@ -474,7 +474,7 @@
     const icon = kind === 'hardscape' ? '🪨' : '🌿';
     if (delta > 0) {
       const size = state.pickSize[id] || 'M';
-      const fit = checkItemFit(kind, id, size);
+      const fit = checkItemFit(kind, id, size, true);
       const bad = fit.reasons.find(r => r.level === 'bad');
       const warn = fit.reasons.find(r => r.level === 'warn');
       const head = L(`${icon} ${name} (${size}) 추가됨 · 총 ${total}개`, `${icon} Added ${name} (${size}) · ${total} total`, `${icon} ${name}（${size}）を追加 · 計${total}個`);
@@ -1042,14 +1042,13 @@
 
     // Real-world aquarist check: GH/KH mineral hardeners (Seiryu stone, Coral sand) vs soft-water species/plants
     {
-      const SOFT_SPECIES = new Set(['sh_crs', 'sh_blue_bolt', 'tr_apisto_cacatuoides', 'tr_apisto_agassizii', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_discus', 'tr_discus_blue', 'tr_altum_angel', 'tr_cardinal', 'tr_green_neon', 'tr_rummynose', 'tr_chili_rasbora', 'tr_kuhli', 'tr_chocolate_gourami', 'tr_betta_albimarginata', 'wn_us_okefenokee_pygmy']);
       const softNames = Object.entries(state.stockCounts).filter(([sid, n]) => n > 0 && SOFT_SPECIES.has(sid)).map(([sid]) => loc(SPECIES.find(s => s.id === sid)?.name).split(' (')[0].split('（')[0]);
       if ((hardMineralIds.length > 0 || sub.id === 'coral_sand') && (softNames.length > 0 || gh >= 8.5)) {
         const cause = sub.id === 'coral_sand'
           ? L('산호사', 'coral sand', 'サンゴ砂')
           : L('청룡석·설산석 등 석회질 수석', 'calcareous stone (e.g. Seiryu / White stone)', '青龍石・雪山石などの石灰質石');
         if (softNames.length > 0) {
-          const hardWarn = gh >= 6.5 || ph > 7.0 || sub.id === 'coral_sand';
+          const hardWarn = gh >= HARD_GH || ph > 7.0 || sub.id === 'coral_sand';
           diagnostics.push({
             level: hardWarn ? 'warn' : 'info',
             text: hardWarn
@@ -1249,6 +1248,8 @@
   const clawHunts = (a, b) => (a.id === 'sh_kr_river_prawn' && isFishSp(b) && !isBottomDwellerSp(b) && b.sizeCm < 8) || (a.id === 'sh_kr_palaemon' && b.shape === 'shrimp' && b.sizeCm < 4);   // bottom fish and shrimp near a river prawn are covered by the crayfish line
   const palaemonRisk = (a, b) => a.id === 'sh_kr_palaemon' && isFishSp(b) && b.sizeCm < 5;
   const PLANT_EATERS = new Set(['tr_goldfish', 'tr_ryukin', 'tr_ranchu', 'kr_crucian', 'tr_oscar', 'tr_flowerhorn', 'tr_demasoni', 'tr_red_zebra', 'tr_electric_yellow', 'tr_acei', 'sh_apple_snail', 'sh_blue_cray', 'sh_cpo', 'sh_kr_river_prawn']);
+  const SOFT_SPECIES = new Set(['sh_crs', 'sh_blue_bolt', 'tr_apisto_cacatuoides', 'tr_apisto_agassizii', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_discus', 'tr_discus_blue', 'tr_altum_angel', 'tr_cardinal', 'tr_green_neon', 'tr_rummynose', 'tr_chili_rasbora', 'tr_kuhli', 'tr_chocolate_gourami', 'tr_betta_albimarginata', 'wn_us_okefenokee_pygmy']);
+  const HARD_GH = 6.5;
   const eatsSoftPlants = (s) => !!s && (PLANT_EATERS.has(s.id) || s.shape === 'crayfish');
   const isSoftPlant = (id) => !ATTACHED_PLANTS.has(id) && PLANTS.find(p => p.id === id)?.zone !== 'fl';
   // animals that take even grown Amano-size shrimp
@@ -1850,12 +1851,47 @@
         <button type="button" class="btn btn-sm btn-danger" data-fish-zero="${d.sp.id}">${L('빼기', 'Remove', '外す')}</button>
       </div>`).join('');
   }
+  // What a change of gear would newly spoil for the animals already in the tank. Texts are compared without their numbers.
+  function residentIssues() {
+    const out = new Map();
+    Object.entries(state.stockCounts || {}).forEach(([id, n]) => {
+      const sp = n > 0 && SPECIES.find(s => s.id === id); if (!sp) return;
+      checkSpeciesCompat(sp, { forAdd: false }).reasons.forEach(r => {
+        if (r.level !== 'info' && !/1마리 추가|after adding|1匹追加/.test(r.text)) out.set(id + '|' + r.text.replace(/[\d.]+/g, '#'), { id, sp, text: r.text });
+      });
+    });
+    return out;
+  }
+  const newIssues = (before, after) => [...after].filter(([k]) => !before.has(k)).map(([, v]) => v);
+  function harmText(list, done) {
+    if (!list.length) return '';
+    const names = [...new Set(list.map(v => v.sp))].map(sp => ({ sp })), who = joinNames(names) + (names.length > 3 ? L(' 등', ' and others', 'など') : '');
+    const why = `${names.length > 1 ? joinNames([names[0]]) + ': ' : ''}${list[0].text.replace(/^(현재|現在の?)\s*/, '')}`;
+    return done
+      ? L(`⚠️ 이제 ${who}에게 맞지 않아요 (${why})`, `⚠️ No longer suits ${who} (${why})`, `⚠️ ${who}には合わなくなりました（${why}）`)
+      : L(`⚠️ 적용하면 ${who}에게 맞지 않아요 (${why})`, `⚠️ Applying this will not suit ${who} (${why})`, `⚠️ 適用すると${who}には合いません（${why}）`);
+  }
+  // try something on the tank, look at the result, put everything back
+  function dryRun(change, look) {
+    const keep = Object.fromEntries([...FIX_KEYS, 'substrateDepthCm', 'hardscapeItems'].map(k => [k, state[k]]));
+    state.selectedFilterIds = [...(state.selectedFilterIds || [])];
+    state.hardscapeItems = [...(state.hardscapeItems || [])];
+    try { change(); calculateEcosystem(); return look(); }
+    finally { Object.assign(state, keep); calculateEcosystem(); }
+  }
+  const DRY_KINDS = new Set(['heater', 'cooler', 'filter', 'substrate', 'air', 'water', 'co2']);
+  function gearHarm(action, before) {
+    if (!action || !DRY_KINDS.has(action.kind)) return '';
+    return harmText(dryRun(() => setGear(action.kind, action.id), () => newIssues(before, residentIssues())));
+  }
+
   function renderNeedList(items) {
-    return items.map(it => `
+    const before = items.some(it => it.action) ? residentIssues() : null;
+    return items.map(it => { const harm = gearHarm(it.action, before); return `
       <div class="need-item ${it.level}">
-        <span>${it.text}</span>
+        <span>${it.text}${harm ? `<small class="need-harm">${harm}</small>` : ''}</span>
         ${it.action ? `<button type="button" class="btn btn-sm btn-teal" data-apply-kind="${it.action.kind}" data-apply-id="${it.action.id}">${actionLabel(it.action.kind)}</button>` : ''}
-      </div>`).join('');
+      </div>`; }).join('');
   }
 
   function renderCompatDetailHTML(sp) {
@@ -1915,7 +1951,11 @@
     const dockRawLvl = (origDims.h - (sp.sizeCm * 1.2 + 3)) / (origDims.h * 0.92);
     const dockId = (sp.sizeCm >= 15 || dockRawLvl < 0.45) ? 'tt_topper' : 'tt_float_dock';
     if (addDock) state.hardscapeItems.push({ uid: '__plan_dock', id: dockId, size: 'M', nx: 0.78, ny: 0.15 });
-    const restore = (o) => Object.assign(state, JSON.parse(JSON.stringify(o)));
+    const origDepth = state.substrateDepthCm, before = residentIssues();
+    const restore = (o) => {
+      Object.assign(state, JSON.parse(JSON.stringify(o)));
+      state.substrateDepthCm = state.substrateId !== 'bare' && !(origDepth > 0) ? 4 : origDepth;   // new substrate goes in 4 cm deep and takes room from the water
+    };
     const cost = (k, v) => {
       if (JSON.stringify(v) === JSON.stringify(orig[k])) return 0;
       if (k === 'tankPresetId') { const t = TANK_PRESETS.find(x => x.id === v); return 1.5 + (t ? t.w * t.d * t.h / 400000 : 0); }
@@ -2019,7 +2059,9 @@
     const endScore = fixScore(sp, selfOnly);
     calculateEcosystem();
     const after = checkSpeciesCompat(sp, { forAdd: (state.stockCounts[sp.id] || 0) === 0 });
+    const harm = newIssues(before, residentIssues());
     restore(orig);
+    state.substrateDepthCm = origDepth;
     if (addDock) state.hardscapeItems = state.hardscapeItems.filter(x => x.uid !== '__plan_dock');
     calculateEcosystem();
     const changes = [];
@@ -2036,7 +2078,7 @@
     if ((cur.waterLevel ?? 1) !== (orig.waterLevel ?? 1)) changes.push({ icon: '💧', label: L('수위', 'Water level', '水位'), to: `${Math.round((cur.waterLevel ?? 1) * 100)}%` });
     if (addDock) changes.push({ icon: '🐢', label: L('일광욕 자리', 'Basking spot', 'バスキング場所'), to: dockId === 'tt_topper' ? L('상단 아크릴 육지(탑퍼) 추가', 'Add above-tank topper', '上部陸地トッパーを追加') : L('부상형 거북 섬 추가', 'Add floating dock', '浮島を追加') });
     const leftover = after.reasons.filter(r => r.level !== 'info');
-    return { cur, changes, addDock, dockId, improved: endScore < startScore || addDock, leftover, unfixable: leftover.filter(r => UNFIXABLE_RX.test(r.text)) };
+    return { cur, changes, addDock, dockId, improved: endScore < startScore || addDock, leftover, harm, unfixable: leftover.filter(r => UNFIXABLE_RX.test(r.text)) };
   }
 
   function fixPlanBlock(sp, plan, mode, title) {
@@ -2047,6 +2089,7 @@
       <div class="fix-note">${left.length
         ? L('적용해도 남는 문제: ', 'Still left after applying: ', '適用後も残る問題：') + left.map(r => r.text).join(' · ')
         : L('적용하면 이 생물의 경고가 모두 사라져요. 수초·구조물 배치는 그대로 유지됩니다.', 'All warnings for this species clear. Plants and hardscape stay where they are.', 'この生体の警告はすべて解消します。水草・レイアウトはそのままです。')}</div>
+      ${plan.harm.length ? `<div class="fix-note fix-harm">${harmText(plan.harm)}</div>` : ''}
       <button type="button" class="btn ${mode === 'self' ? '' : 'btn-teal'} btn-sm fix-apply" data-fix-species="${sp.id}" data-fix-mode="${mode}">${mode === 'self' ? L('이 생물 기준으로 적용', 'Apply for this species', 'この生体基準で適用') : L('권장 값으로 적용', 'Apply recommended', 'おすすめ値を適用')}</button>
     </div>`;
   }
@@ -2065,10 +2108,13 @@
     const conflict = plan.unfixable.length > 0 && !!selfPlan;   // can't share a tank anyway → show the species-only setup
     const okMain = plan.changes.length && plan.improved && !conflict;
     if (!okMain && !selfPlan) {
-      return `<div class="fix-box">${head}<div class="fix-note">${L('장비·수조·바닥재를 바꿔도 더 나아지지 않아요. 함께 사는 생물이나 마릿수를 조정해 주세요.', 'Changing gear, tank or substrate will not help — adjust the tank mates or numbers instead.', '機材・水槽・底床の変更では改善しません。同居生体や数を調整してください。')}</div></div>`;
+      const plants = /연한 수초|soft plants|柔らかい水草/, lines = [];
+      if (plan.leftover.some(r => plants.test(r.text))) lines.push(L('뜯길 수 있는 연한 수초를 아누비아스·자바펀처럼 질긴 수초로 바꾸면 괜찮아요.', 'Swap the soft plants for tough ones such as Anubias or Java fern.', '柔らかい水草をアヌビアスやミクロソリウムなど丈夫な水草に替えれば大丈夫です。'));
+      if (plan.leftover.some(r => !plants.test(r.text)) || !lines.length) lines.push(L('장비·수조·바닥재를 바꿔도 더 나아지지 않아요. 함께 사는 생물이나 마릿수를 조정해 주세요.', 'Changing gear, tank or substrate will not help — adjust the tank mates or numbers instead.', '機材・水槽・底床の変更では改善しません。同居生体や数を調整してください。'));
+      return `<div class="fix-box">${head}<div class="fix-note">${lines.join(' ')}</div></div>`;
     }
     return `<div class="fix-box">${head}
-      ${okMain ? fixPlanBlock(sp, plan, 'all', selfPlan ? L('🤝 지금 사는 생물도 함께 고려', '🤝 Keeping current residents happy', '🤝 今いる生体も考慮') : '') : ''}
+      ${okMain ? fixPlanBlock(sp, plan, 'all', selfPlan ? (plan.harm.length ? L('⚖️ 지금 사는 생물과 절충한 조건', '⚖️ A compromise with your current residents', '⚖️ 今いる生体との折衷案') : L('🤝 지금 사는 생물도 함께 고려', '🤝 Keeping current residents happy', '🤝 今いる生体も考慮')) : '') : ''}
       ${selfPlan ? fixPlanBlock(sp, selfPlan, 'self', conflict
         ? L('⚠️ 지금 사는 생물과는 함께 키우기 어려워요. 따로 키운다면 이 조건을 추천해요', '⚠️ Hard to keep with your current residents. For a separate tank, use these conditions', '⚠️ 今いる生体との同居は難しいです。別水槽ならこの条件がおすすめ')
         : L('🎯 이 생물만 기준 (지금 사는 생물에게 경고가 생길 수 있어요)', '🎯 This species only (current residents may get warnings)', '🎯 この生体のみ基準（今いる生体に警告が出る場合あり）')) : ''}
@@ -2081,6 +2127,7 @@
     const plan = planSpeciesFix(sp, mode === 'self');
     if (!plan.changes.length) return;
     SJ.historyCheckpoint();
+    const before = residentIssues();
     Object.assign(state, JSON.parse(JSON.stringify(plan.cur)));
     if (state.substrateId !== 'bare' && !(state.substrateDepthCm > 0)) state.substrateDepthCm = 4;
     if (plan.addDock && !hasBaskSpot()) {
@@ -2090,15 +2137,16 @@
     if (typeof SJ.syncWiringAuto === 'function') SJ.syncWiringAuto();
     SJ.recalcAndRenderAll(true);
     SJ.historyCheckpoint();
+    const harm = harmText(newIssues(before, residentIssues()), true);
     if (state.detailOpen && document.getElementById('detailModal').classList.contains('open')) SJ.openDetailModal(state.detailOpen.kind, state.detailOpen.id);
     const msg = L(`✨ ${loc(sp.name).split(' (')[0]} 권장 조건 적용: `, `✨ Recommended for ${loc(sp.name).split(' (')[0]}: `, `✨ ${loc(sp.name).split('（')[0]} おすすめ条件: `) + plan.changes.map(c => `${c.label} → ${c.to}`).join(', ');
     addLog(msg);
-    showToast(msg + L(' · ↶ 로 되돌리기', ' · ↶ to undo', ' · ↶ で戻す'), 'ok');
+    showToast(msg + L(' · ↶ 로 되돌리기', ' · ↶ to undo', ' · ↶ で戻す') + (harm ? '\n' + harm : ''), harm ? 'warn' : 'ok');
   }
 
-  function applyGearAction(kind, id) {
+  // changes the tank only; returns the name of what was set
+  function setGear(kind, id) {
     let name = '';
-    try { SJ.historyCheckpoint?.(); } catch (_) {}
     if (kind === 'heater') {
       const h = HEATERS.find(x => x.id === id); if (!h) return;
       state.heaterId = id;
@@ -2165,16 +2213,25 @@
       }
       state.waterLevel = 0.8;
       name = loc(def.name);
-    } else return;
+    }
+    return name;
+  }
+
+  function applyGearAction(kind, id) {
+    try { SJ.historyCheckpoint?.(); } catch (_) {}
+    const before = residentIssues();
+    const name = setGear(kind, id);
+    if (!name) return;
 
     SJ.recalcAndRenderAll(true);
+    const harm = harmText(newIssues(before, residentIssues()), true);
     try { SJ.historyCheckpoint?.(); } catch (_) {}
     if (state.detailOpen && document.getElementById('detailModal').classList.contains('open')) {
       SJ.openDetailModal(state.detailOpen.kind, state.detailOpen.id);
     }
     const msg = L(`🧰 ${name} 적용됨`, `🧰 ${name} applied`, `🧰 ${name} を適用`);
     addLog(msg);
-    showToast(msg);
+    if (harm) showToast(`${msg}\n${harm}`, 'warn'); else showToast(msg);
   }
 
   function airPumpFit(p) {
@@ -3316,7 +3373,18 @@
     general: () => L('거북이항에는 수초를 잘 넣지 않아요: 뜯어 먹거나 뽑아 버리고, 다리·발톱에 걸릴 수 있어요', 'Turtle tanks usually go without plants: turtles eat or uproot them and can snag their legs and claws', 'カメ水槽には水草をあまり入れません：食べたり抜いたりし、脚や爪に絡むことがあります'),
     tough: () => L('거북이항이라면 이렇게 질긴 활착 수초를 돌·유목에 단단히 묶는 정도만 권해요 (뜯기거나 발톱에 걸릴 수 있음)', 'In a turtle tank only tough epiphytes like this, tied firmly to stone or wood, are worth trying (they may still be torn or snag claws)', 'カメ水槽ならこのような丈夫な活着水草を石や流木にしっかり固定する程度に（ちぎられたり爪に絡むことも）')
   };
-  function checkItemFit(kind, id, size) {
+  // stones and wood that move the pH: which residents would they push out of range?
+  function waterHarm(def, size, placed) {
+    if (!def?.phDelta || !Object.values(state.stockCounts || {}).some(n => n > 0)) return null;
+    const up = def.phDelta > 0, look = () => {
+      const { ph, gh } = state.computed, hard = def.phDelta >= 0.15 && (gh >= HARD_GH || ph > 7);
+      return { ph, hit: getOtherStock('').filter(o => (up ? ph > o.sp.ph[1] : ph < o.sp.ph[0]) || (hard && SOFT_SPECIES.has(o.sp.id))) };
+    };
+    const r = placed ? look() : dryRun(() => state.hardscapeItems.push({ uid: '__try', id: def.id, size, nx: 0.5, ny: 0.85 }), look);
+    return r.hit.length ? { up, ...r } : null;
+  }
+
+  function checkItemFit(kind, id, size, placed) {
     const { dims, sub, innerH, waterH } = getTankSpace();
     const cm = getItemCm(id, size);
     const reasons = [];
@@ -3342,6 +3410,13 @@
         add('warn', L(`수면 위로 ${r1(cm.h - waterH)}cm 노출 (수상 연출용)`, `${r1(cm.h - waterH)}cm above the waterline (emersed look)`, `水面上に${r1(cm.h - waterH)}cm出る（水上演出）`));
       } else if (cm.h > waterH * 0.85) {
         add('info', L('수면 가까이까지 올라옴', 'Reaches near the surface', '水面近くまで届く'));
+      }
+      const wh = waterHarm(HARDSCAPES.find(h => h.id === id), size, placed);
+      if (wh) {
+        const who = joinNames(wh.hit), v = wh.ph;
+        add('warn', wh.up
+          ? L(`pH·경도를 올려 ${who}에게 맞지 않음 (${placed ? '지금' : '넣으면'} pH ${v})`, `Raises pH and hardness — does not suit ${who} (pH ${v}${placed ? ' now' : ' after adding'})`, `pH・硬度を上げ${who}に合いません（${placed ? '現在' : '入れると'} pH ${v}）`)
+          : L(`pH를 낮춰 ${who}에게 맞지 않음 (${placed ? '지금' : '넣으면'} pH ${v})`, `Lowers pH — does not suit ${who} (pH ${v}${placed ? ' now' : ' after adding'})`, `pHを下げ${who}に合いません（${placed ? '現在' : '入れると'} pH ${v}）`));
       }
       const fp = getFootprintPct((FLOOR_LITTER.has(id) || BASK_IDS.has(id)) ? 0 : cm.w * cm.d);
       if (fp > 75) add('warn', L(`추가 시 바닥 점유 ${fp}% → 헤엄칠 공간 부족`, `Floor ${fp}% covered after adding → little swim space`, `追加で床占有 ${fp}% → 遊泳スペース不足`));
@@ -3401,7 +3476,7 @@
   function renderLayoutSpaceHTML() {
     const { dims, waterH } = getTankSpace();
     const fp = getFootprintPct();
-    const misfit = state.hardscapeItems.filter(it => checkItemFit('hardscape', it.id, it.size).level === 'bad').length;
+    const misfit = state.hardscapeItems.filter(it => checkItemFit('hardscape', it.id, it.size, true).level === 'bad').length;
     return `<div class="shop-summary">📏 ${L('수조', 'Tank', '水槽')} ${dims.w}×${dims.d}×${dims.h}cm · ${L('수심', 'Water', '水深')} ~${waterH}cm · ${L('바닥 점유', 'Floor used', '床占有')} <span style="${fp > 75 ? 'color:var(--c-amber);font-weight:700;' : ''}">${fp}%</span>${misfit ? ` · <span style="color:var(--c-bad);font-weight:700;">⛔ ${L(`안 들어가는 구조물 ${misfit}개`, `${misfit} item(s) don't fit`, `入らない素材 ${misfit}個`)}</span>` : ''}</div>`;
   }
 

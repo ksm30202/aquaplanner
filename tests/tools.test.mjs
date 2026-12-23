@@ -397,3 +397,24 @@ test('the card before adding and the diagnosis after it agree on plant eaters an
   SJ.calculateEcosystem();
   assert.ok(!Object.values(SJ.recommendTankmates(9, 'all').groups).flat().some(q => q.sp.id === 'sh_kr_palaemon'), 'no lake prawn suggested beside neon tetras');
 });
+
+test('a gear button and a stone card say which residents the change would not suit, and looking changes nothing', async () => {
+  const { SJ } = await bootAppInVm({ lang: 'ko' });
+  const sp = (id) => SJ.SPECIES.find(s => s.id === id), s = SJ.state;
+  SJ.applySetupPreset('n_bitterling', true); s.realTime = false; SJ.calculateEcosystem();
+  const heater = s.heaterId, temp = s.computed.temp;
+  assert.match(SJ.renderCompatDetailHTML(sp('tr_neon')), /적용하면 각시붕어[^<]*맞지 않아요/);
+  assert.equal(s.heaterId, heater); assert.equal(s.computed.temp, temp);
+  SJ.applySetupPreset('beginner', true); SJ.calculateEcosystem();
+  const n = s.hardscapeItems.length, ph = s.computed.ph;
+  assert.ok(SJ.checkItemFit('hardscape', 'st_seiryu', 'M').reasons.some(r => r.level === 'warn' && /카디널 테트라/.test(r.text)));
+  assert.equal(SJ.checkItemFit('hardscape', 'st_ohko', 'M').level, 'ok');
+  assert.equal(s.hardscapeItems.length, n); assert.equal(s.computed.ph, ph);
+  // new sand takes room from the water: the forecast has to count it
+  SJ.applySetupPreset('advanced', true); s.realTime = false; SJ.calculateEcosystem();
+  const html = SJ.renderCompatDetailHTML(sp('tr_guppy'));
+  if (/경고가 모두 사라져요/.test(html) && /data-fix-mode="all"/.test(html)) {
+    SJ.applySpeciesFix('tr_guppy', 'all'); SJ.calculateEcosystem();
+    assert.equal(SJ.checkSpeciesCompat(sp('tr_guppy')).level, 'ok');
+  }
+});
