@@ -1658,7 +1658,7 @@
 
     return [
       `${L('수조', 'Tank', '水槽')}: ${dimText} (${L('실수량', 'net', '実水量')} ${fmtVol(c.netL)}${wlNote})`,
-      (() => { const sc = substrateCalc(); return `${L('바닥재', 'Substrate', '底床')}: ${loc(sub.name)}${state.substrateId === 'bare' ? '' : ` (${state.substrateSlopeCm ? `${L('앞', 'front', '前')} ${sc ? Math.round(sc.front * 10) / 10 : ''}~${L('뒤', 'back', '奥')} ${sc ? Math.round(sc.back * 10) / 10 : ''}` : state.substrateDepthCm}cm)`}${sc ? ` · ${L('필요량', 'need', '必要量')} ${fmtVol(Math.round(sc.needL * 10) / 10)} ≈ ${fmtKg(sc.kg)}${sc.plan ? ` (${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')})` : ''}` : ''}`; })(),
+      (() => { const sc = substrateCalc(); return `${L('바닥재', 'Substrate', '底床')}: ${loc(sub.name)}${state.substrateId === 'bare' ? '' : ` (${state.substrateSlopeCm ? `${L('앞', 'front', '前')} ${sc ? Math.round(sc.front * 10) / 10 : ''}~${L('뒤', 'back', '奥')} ${sc ? Math.round(sc.back * 10) / 10 : ''}` : state.substrateDepthCm}cm)`}${sc ? ` · ${L('필요량', 'need', '必要量')} ${fmtVol(Math.round(sc.needL * 10) / 10)} ≈ ${fmtKg(Math.round(sc.kg * 10) / 10)}${sc.plan ? ` (${sc.plan.plan.map(([sz, n]) => `${sz}${sc.cfg.unit}×${n}`).join(' + ')})` : ''}` : ''}`; })(),
       `${L('여과기', 'Filter', 'ろ過')}: ${filterNames} (${c.totalFlowLph}L/h${state.lang === 'en' ? ` / ${Math.round(c.totalFlowLph / 3.785)} GPH` : ''} · ${c.turnover}${L('회/h', 'x/h', '回/h')})`,
       `${L('히터', 'Heater', 'ヒーター')}: ${loc(ht.name)}${ht.watts ? ` · ${hc.watts}W` : ''} (${L('실내', 'room', '室温')} ${fmtTemp(roomTempC())})`,
       cooler.id !== 'none' && !ht.cooling ? `${L('냉각팬·쿨러', 'Cooler', '冷却')}: ${loc(cooler.name)} (${coolDropC > 0 ? (state.lang === 'en' ? `−${(coolDropC * 1.8).toFixed(1)}°F` : `−${coolDropC}°C`) : L('대기', 'standby', '待機')} · ${cooler.watts}W · ${L('예상 증발', 'evap', '蒸発')} ~${fmtVol(hc.evapLPerDay ?? 0)}/${L('일', 'day', '日')})` : '',
@@ -4551,7 +4551,7 @@
     if (restored) { try { catchUpRealTime(); recalcAndRenderAll(false); } catch (_) {} }
     if (lookCarry && lookCarry.example) { exampleSig = exampleSigNow(); updateExampleBar(); }   // still the untouched example
     if (lookCarry && lookCarry.y) requestAnimationFrame(() => window.scrollTo(0, lookCarry.y));
-    historyCheckpoint();
+    SJ.historyReset();   // the tank on screen is where undo starts: nothing has been done by hand yet
     const shared = /[#&]s=/.test(location.hash || '');
     if (shared) SJ.handleSharedLinkOnLoad();
     else setTimeout(() => SJ.handleFishLinkOnLoad(), 0);

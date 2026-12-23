@@ -3393,7 +3393,12 @@
     'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'nightMode', 'lightForceOn', 'lightChosen', 'photoStart', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
     'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'tankGroup', 'customW', 'customD', 'customH'];
   const hist = { undo: [], redo: [], last: null, tank: 0, tanks: 0, slots: {} };   // each step is { s: the layout, tank: which tank it belongs to }; slots: the saved slot (if any) that tank was kept in
-  const snapLayout = () => JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
+  // drawing a canister fills in where its pipes go; filled in here first, or undoing to such a tank would count as a new edit and never get further back
+  function snapLayout() {
+    if (!state.filterPositions) state.filterPositions = {};
+    (state.selectedFilterIds || []).forEach(fid => { if (FILTERS.find(f => f.id === fid)?.type === 'canister') ensureCanisterPosKey(fid); });
+    return JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
+  }
   // the whole tank is about to be replaced by another one: what follows belongs to a new tank, so undo can also bring back the old one's slot
   function historyNewTank(slotId) {
     historyCheckpoint();

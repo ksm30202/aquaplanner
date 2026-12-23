@@ -340,3 +340,16 @@ test('A save that fails names the real reason: blocked by the browser, or no roo
   assert.equal(SJ.saveFailText('full', 'ko'), 'full');
   assert.deepEqual(errors, []);
 });
+
+test('Undo reaches back through every ready-made setup and redo returns, canister filters included', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  const ids = SJ.SETUP_PRESETS.map(p => p.id);
+  const now = () => JSON.stringify([SJ.state.stockCounts, SJ.state.selectedFilterIds, SJ.state.filterPositions, SJ.state.tankPresetId]);
+  SJ.setEmptyTank(); SJ.historyReset();
+  const seen = [now()];
+  ids.forEach(id => { SJ.applySetupPreset(id, true); SJ.recalcAndRenderAll(true); SJ.historyCheckpoint(); seen.push(now()); });
+  // what drawing does to a canister filter
+  const draw = () => SJ.state.selectedFilterIds.forEach(id => { if (SJ.FILTERS.find(f => f.id === id).type === 'canister') SJ.ensureCanisterPosKey(id); });
+  for (let i = seen.length - 2; i >= 0; i--) { SJ.historyStep(-1); draw(); assert.equal(now(), seen[i], `undo to ${ids[i - 1] || 'empty'}`); }
+  for (let i = 1; i < seen.length; i++) { SJ.historyStep(1); draw(); assert.equal(now(), seen[i], `redo to ${ids[i - 1]}`); }
+});
