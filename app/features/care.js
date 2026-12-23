@@ -20,6 +20,7 @@
     { k: 'fert', icon: '🧪', name: () => L('액비 투여', 'Liquid fertilizer', '液肥投与'), every: 3, opts: [1, 2, 3, 5, 7, 14] },
     { k: 'trim', icon: '✂️', name: () => L('수초 트리밍', 'Plant trimming', '水草トリミング'), every: 14, opts: [7, 14, 21, 30, 45] }
   ];
+  const MAX_CARE = 1000, KEEP_CARE = 1020;   // new entries stop at the first; the second leaves room for undoing a deletion
   function careLoad(slotId = _careSlotId) {
     try {
       const o = JSON.parse(localStorage.getItem(careStorageKey(slotId)) || 'null');
@@ -31,7 +32,7 @@
             if (Number.isFinite(n) && n >= 1 && n <= 365) ev[k] = n;
           }
         }
-        return { log: o.log.filter(e => e && typeof e.d === 'string' && typeof e.k === 'string').slice(0, 200), every: ev };
+        return { log: o.log.filter(e => e && typeof e.d === 'string' && typeof e.k === 'string').slice(0, KEEP_CARE), every: ev };
       }
     } catch (_) {}
     return { log: [], every: {} };
@@ -341,9 +342,9 @@
     }
     const add = (entry, slotId = _careSlotId, clearForm = false) => {
       const c = careLoad(slotId);
+      if (c.log.length >= MAX_CARE) { showToast?.(L(`⚠️ 관리 수첩은 ${MAX_CARE}개까지 저장돼요. 오래된 기록을 지운 뒤 다시 적어 주세요`, `⚠️ The care notebook holds ${MAX_CARE} entries. Delete an old one, then log again`, `⚠️ お世話ノートは${MAX_CARE}件までです。古い記録を削除してからもう一度記録してください`), 'warn'); return false; }
       c.log.unshift(entry);
       c.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
-      c.log.length = Math.min(c.log.length, 200);
       const wasEditing = slotId === _careSlotId && _careEditIdx >= 0;
       if (wasEditing) _careEditIdx = -1;
       const saved = careSave(c, slotId);
@@ -550,6 +551,7 @@
       }
       const rawDate = (document.getElementById('careDate')?.value || '').trim();
       const dStr = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : careToday();
+      if (dStr > careToday()) { showToast(L('⚠️ 아직 오지 않은 날짜예요. 날짜를 확인해 주세요', '⚠️ That date has not come yet. Please check the date', '⚠️ まだ来ていない日付です。日付を確認してください'), 'warn'); return; }
       const rawKind = (document.getElementById('careKind')?.value || 'note').trim();
       const kind = ['note', 'wc', 'filter', 'fert', 'trim'].includes(rawKind) ? rawKind : 'note';
       const v = (document.getElementById('careNote')?.value || '').trim().replace(/[<>]/g, '').slice(0, 80);
@@ -591,7 +593,7 @@
     const BAD = new Set(['__proto__', 'constructor', 'prototype']);
     const keys = Object.keys(care);
     if (!keys.every(k => (k === 'log' || k === 'every') && !BAD.has(k))) return false;
-    if (!Array.isArray(care.log) || care.log.length > 200) return false;
+    if (!Array.isArray(care.log) || care.log.length > KEEP_CARE) return false;
     const DATE = /^\d{4}-\d{2}-\d{2}$/, KIND = /^(?:wc|filter|fert|trim|note)$/;
     const NUMK = new Set(['ph', 'no3', 'tds', 'temp', 'nh3', 'no2']);
     for (const e of care.log) {

@@ -325,6 +325,8 @@
     // a true outline also looks like one of the known fish: that counts as well as standing out
     const worth = (r) => Math.max(...Object.values(FIND_REAL_SIG).map(ref => findRealSim(r.sig, ref) || 0)) / 100 - 0.12 * Math.min(3, r.leak);
     const pick = !a.ok || a.leak == null || !a.sig || worth(t) > worth(a) ? t : a;
+    // without a frame from the visitor, a patch that looks like none of the 64 (an empty tray, a palm, a stone) is not passed off as a fish
+    if (!box && pick.sig && (pick.leak > 0.2 || pick.ratio < 2.4) && Math.max(...Object.values(FIND_REAL_SIG).map(ref => findRealSim(pick.sig, ref) || 0)) < 60) return { ok: false };
     return { ...pick, busy: pick.leak > 0.5 };
   }
   function findRead(src, box, loose, tex) {
@@ -739,7 +741,7 @@
     }
     let r = null;
     try { const sp = SPECIES.find(x => x.id === id), c = document.createElement('canvas'); c.width = 300; c.height = 190; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 300, 190);
-      x.save(); x.translate(150, 95); (SJ.drawFishIllustration || drawFishIllustration)(x, sp, 250, 150, 0); x.restore(); const a = findAnalyze(c); if (a.ok) { r = a.ratio * 1.4; FIND_TONES[id] = findToneSet(a.col); }   // drawings show spread fins, which make them look about 1.4 times deeper than the body alone
+      x.save(); x.translate(150, 95); (SJ.drawFishIllustration || drawFishIllustration)(x, sp, 250, 150, 0); x.restore(); const a = findRead(c, null, false, false); if (a.ok) { r = a.ratio * 1.4; FIND_TONES[id] = findToneSet(a.col); }   // drawings show spread fins, which make them look about 1.4 times deeper than the body alone
       // better than the drawing: total length over body depth from the measured body depth (reference photos), with a little allowance for folded fins
       const profiles = SJ.FISH_PROFILES || (typeof FISH_PROFILES !== 'undefined' ? FISH_PROFILES : {});
       const pf = sp && sp.shape !== 'pleco' && profiles[sp.shape] ? Object.assign({}, profiles[sp.shape], sp.prof || {}) : null;
@@ -903,18 +905,19 @@
   const esc = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
+  const MAX_TRIPS = 300, KEEP_TRIPS = 320;   // new trips stop at the first; the second leaves room for undoing a deletion, so nothing stored is ever cut off
   function tameoLoad() {
     try {
       const o = JSON.parse(localStorage.getItem(TAMEO_KEY) || 'null');
       if (o && typeof o === 'object' && Array.isArray(o.trips)) {
-        return { trips: o.trips.slice(0, 80), dex: Array.isArray(o.dex) ? o.dex.filter(id => ALL_FIND_SET.has(id)) : [] };
+        return { trips: o.trips.slice(0, KEEP_TRIPS), dex: Array.isArray(o.dex) ? o.dex.filter(id => ALL_FIND_SET.has(id)) : [] };
       }
     } catch (_) {}
     return { trips: [], dex: [] };
   }
   function tameoSave(d) {
     try {
-      localStorage.setItem(TAMEO_KEY, JSON.stringify({ trips: (d.trips || []).slice(0, 80), dex: [...new Set((d.dex || []).filter(id => ALL_FIND_SET.has(id)))] }));
+      localStorage.setItem(TAMEO_KEY, JSON.stringify({ trips: (d.trips || []).slice(0, KEEP_TRIPS), dex: [...new Set((d.dex || []).filter(id => ALL_FIND_SET.has(id)))] }));
       return true;
     } catch (_) {
       showToast(L('⚠️ 브라우저 저장 공간이 가득 차서 저장하지 못했어요. [사진만 정리]로 용량을 확보하거나 JSON 백업을 저장해 주세요', '⚠️ Browser storage is full — could not save. Clear field photos or export a JSON backup.', '⚠️ 保存容量がいっぱいで保存できませんでした。写真整理かJSONバックアップをご利用ください'), 'warn');
@@ -925,7 +928,7 @@
     if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
     const BAD = new Set(['__proto__', 'constructor', 'prototype']);
     if (!Object.keys(o).every(k => (k === 'trips' || k === 'dex') && !BAD.has(k))) return false;
-    if (!Array.isArray(o.trips) || o.trips.length > 80) return false;
+    if (!Array.isArray(o.trips) || o.trips.length > KEEP_TRIPS) return false;
     if (o.dex !== undefined && (!Array.isArray(o.dex) || o.dex.length > 100 || !o.dex.every(x => typeof x === 'string' && ALL_FIND_SET.has(x)))) return false;
     for (const tr of o.trips) {
       if (!tr || typeof tr !== 'object' || Array.isArray(tr)) return false;
@@ -1030,7 +1033,8 @@
     x.fillText(`🎣 ${L('탐어 출조 리포트', 'FIELD COLLECTING LOG', 'ガサガサ採集レポート')}`, P, P);
     const maxLineW = W - P * 2;
     x.fillStyle = '#f8fafc'; x.font = F(44, 800);
-    x.fillText(`${sysLbl}${tr.place ? ` · ${tr.place}` : ''}`, P, P + 38, maxLineW);
+    const cut = (s) => { if (x.measureText(s).width <= maxLineW) return s; let q = [...s]; while (q.length > 1 && x.measureText(q.join('') + '…').width > maxLineW) q.pop(); return q.join('').trimEnd() + '…'; };
+    x.fillText(cut(`${sysLbl}${tr.place ? ` · ${tr.place}` : ''}`), P, P + 38, maxLineW);
     const uniqIds = [...new Set(allFish.map(f => f.id))];
     const endCnt = uniqIds.filter(id => FIND_KEY[id]?.[3]).length;
     const tempDisp = tr.temp != null ? (typeof SJ.fmtTemp === 'function' ? SJ.fmtTemp(tr.temp) : `${tr.temp}°C`) : '';
@@ -1140,24 +1144,27 @@
     const hx = G.cx + (G.hw + 21) * Math.cos(G.a), hy = G.cy + (G.hw + 21) * Math.sin(G.a);
     return hx < 14 || hx > r.width - 14 || hy < 14 || hy > r.height - 14;
   };
+  const draftHasText = (d) => !!(d && (d.place || d.temp || d.memo || d.photo || (d.fish && d.fish.length)));
+  // done with an old trip (saved, cancelled or deleted): the new one that was being written comes back
+  function endEdit(sys) {
+    const back = findState.stash; findState.editIdx = -1; findState.editId = null; findState.stash = null; findState.draft = back || blankDraft(sys);
+    return !!back;
+  }
   function saveDraft() {
     try {
       const d = findState.draft || blankDraft();
-      const hasContent = !!(d.place || d.temp || d.memo || d.photo || (d.fish && d.fish.length));
+      const hasContent = draftHasText(d) || !!findState.stash;
       if (!hasContent && !findState.editId && findState.editIdx < 0) { localStorage.removeItem(TAMEO_DRAFT_KEY); return; }
-      const payload = { editIdx: findState.editIdx, editId: findState.editId || null, draft: d };
+      const payload = { editIdx: findState.editIdx, editId: findState.editId || null, draft: d, ...(findState.stash ? { stash: findState.stash } : {}) };
       try { localStorage.setItem(TAMEO_DRAFT_KEY, JSON.stringify(payload)); }
-      catch (_) { localStorage.setItem(TAMEO_DRAFT_KEY, JSON.stringify({ ...payload, draft: { ...d, photo: '' } })); }
+      catch (_) { localStorage.setItem(TAMEO_DRAFT_KEY, JSON.stringify({ ...payload, draft: { ...d, photo: '' }, ...(findState.stash ? { stash: { ...findState.stash, photo: '' } } : {}) })); }
     } catch (_) {}
   }
   function loadDraft() {
     try {
       const o = JSON.parse(localStorage.getItem(TAMEO_DRAFT_KEY) || 'null');
       if (o && o.draft && typeof o.draft === 'object') {
-        const d = o.draft;
-        findState.editIdx = Number.isInteger(o.editIdx) ? o.editIdx : -1;
-        findState.editId = typeof o.editId === 'string' && o.editId ? o.editId : null;
-        findState.draft = {
+        const clean = (d) => ({
           date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : todayIso(),
           sys: RIVER_INFO[d.sys] ? d.sys : 'h',
           place: String(d.place || '').slice(0, 40),
@@ -1166,12 +1173,16 @@
           memo: String(d.memo || '').slice(0, 120),
           photo: typeof d.photo === 'string' && d.photo.startsWith('data:image/') ? d.photo : '',
           fish: Array.isArray(d.fish) ? d.fish.filter(f => f && ALL_FIND_SET.has(f.id)).map(f => ({ id: f.id, n: Math.max(1, Math.min(99, Number(f.n) || 1)), keep: !!f.keep })) : []
-        };
+        });
+        findState.stash = o.stash && typeof o.stash === 'object' ? clean(o.stash) : null;
+        findState.editIdx = Number.isInteger(o.editIdx) ? o.editIdx : -1;
+        findState.editId = typeof o.editId === 'string' && o.editId ? o.editId : null;
+        findState.draft = clean(o.draft);
         syncDraftTempUnit();
       }
     } catch (_) {}
   }
-  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', logQ: '', logSys: '', editIdx: -1, editId: null, draft: blankDraft(), dexOpen: false };
+  const findState = { tab: 'id', group: null, url: null, q: {}, an: null, box: null, pair: null, idQ: '', guideQ: '', logQ: '', logSys: '', editIdx: -1, editId: null, stash: null, draft: blankDraft(), dexOpen: false };
   loadDraft();
   function renderFind() {
     const body = document.getElementById('findBody'); if (!body) return;
@@ -1665,11 +1676,9 @@
         renderFind(); return;
       }
       if (e.target.closest('[data-tameo-edit-cancel]')) {
-        findState.editIdx = -1;
-        findState.editId = null;
-        findState.draft = blankDraft();
+        const back = endEdit();
         saveDraft();
-        renderFind(); return;
+        renderFind(); if (back) showToast(L('✍️ 쓰던 기록을 다시 열었어요', '✍️ The trip you were writing is back', '✍️ 書きかけの記録を開き直しました'), 'ok'); return;
       }
       if (e.target.closest('[data-tameo-save]')) {
         const dr = findState.draft;
@@ -1703,6 +1712,8 @@
         const d = tameoLoad();
         const resolvedIdx = findState.editId ? d.trips.findIndex(t => t && t.id === findState.editId) : findState.editIdx;
         const wasEdit = resolvedIdx >= 0 && resolvedIdx < d.trips.length;
+        if (!wasEdit && d.trips.length >= MAX_TRIPS) { showToast(L(`⚠️ 탐어 일지는 ${MAX_TRIPS}개까지 저장돼요. 오래된 기록을 지운 뒤 다시 저장해 주세요 — 쓰던 내용은 그대로 있어요`, `⚠️ The field log holds ${MAX_TRIPS} trips. Delete an old one, then save again — what you wrote is still here`, `⚠️ 採集日誌は${MAX_TRIPS}件までです。古い記録を削除してからもう一度保存してください（入力内容は残っています）`), 'warn'); return; }
+        if (date > todayIso()) { showToast(L('⚠️ 아직 오지 않은 날짜예요. 날짜를 확인해 주세요', '⚠️ That date has not come yet. Please check the date', '⚠️ まだ来ていない日付です。日付を確認してください'), 'warn'); return; }
         const rec = { id: wasEdit && d.trips[resolvedIdx]?.id ? d.trips[resolvedIdx].id : ('tm_' + Date.now()), date, sys: dr.sys || 'h', place, temp: tempN, fish: dr.fish.map(f => ({ id: f.id, n: f.n, keep: !!f.keep })) };
         if (memo) rec.memo = memo;
         if (dr.photo && /^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(dr.photo) && dr.photo.length <= 95000) rec.photo = dr.photo;
@@ -1710,17 +1721,16 @@
         else d.trips.unshift(rec);
         d.trips.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
         if (!tameoSave(d)) return;
-        findState.editIdx = -1;
-        findState.editId = null;
-        findState.draft = blankDraft(dr.sys || 'h');
+        const back = endEdit(dr.sys || 'h');
         saveDraft();
-        showToast(wasEdit ? L('✅ 탐어 출조 기록을 수정했어요!', '✅ Field trip updated!', '✅ 採集記録を更新しました！') : L('✅ 탐어 출조 기록을 저장했어요!', '✅ Field trip saved!', '✅ 採集記録を保存しました！'), 'ok');
+        showToast(back ? L('✅ 저장했어요 · 쓰던 기록을 다시 열었어요', '✅ Saved · the trip you were writing is back', '✅ 保存しました · 書きかけの記録を開き直しました') : wasEdit ? L('✅ 탐어 출조 기록을 수정했어요!', '✅ Field trip updated!', '✅ 採集記録を更新しました！') : L('✅ 탐어 출조 기록을 저장했어요!', '✅ Field trip saved!', '✅ 採集記録を保存しました！'), 'ok');
         renderFind(); return;
       }
       const trEdit = e.target.closest('[data-tameo-trip-edit]');
       if (trEdit) {
         const ti = Number(trEdit.dataset.tameoTripEdit), tr = tameoLoad().trips[ti];
         if (tr) {
+          if (findState.editIdx < 0 && !findState.editId && draftHasText(findState.draft)) findState.stash = findState.draft;   // a new trip was being written: put it aside, not away
           findState.editIdx = ti;
           findState.editId = tr.id || null;
           const editTemp = tr.temp != null ? String(state.lang === 'en' ? Math.round((tr.temp * 9 / 5 + 32) * 10) / 10 : tr.temp) : '';
@@ -1739,7 +1749,7 @@
         if (!removed) return;
         d.trips.splice(ti, 1); tameoSave(d);
         if ((findState.editId && removed.id === findState.editId) || (!findState.editId && findState.editIdx === ti)) {
-          findState.editIdx = -1; findState.editId = null; findState.draft = blankDraft();
+          endEdit();
         } else if (findState.editId) {
           findState.editIdx = d.trips.findIndex(t => t && t.id === findState.editId);
         } else if (findState.editIdx > ti) {
