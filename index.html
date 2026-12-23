@@ -43,7 +43,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { home: '', shop: '' };
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r387" />
+  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r388" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -73,13 +73,13 @@
     .intro.out { opacity: 0; visibility: hidden; }
     .intro-stage { display: grid; justify-items: center; gap: 6px; padding: 24px; text-align: center; }
     .intro-logo { width: min(42vw, 190px); height: auto; overflow: visible; filter: drop-shadow(0 18px 40px rgba(14, 165, 233, 0.28)); }
-    .intro-word { font: 900 clamp(40px, 11vw, 64px)/1 'Pretendard', -apple-system, 'Noto Sans KR', sans-serif; letter-spacing: 0.04em; margin-top: 14px; background: linear-gradient(90deg, #5eead4, #38bdf8); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: 0; transform: translateY(14px); }
+    .intro-word { font: 900 clamp(40px, 11vw, 64px)/1 'Pretendard', -apple-system, 'Noto Sans KR', sans-serif; letter-spacing: 0.04em; margin-top: 14px; padding-bottom: 0.16em; margin-bottom: -0.16em; background: linear-gradient(90deg, #5eead4, #38bdf8); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: 0; transform: translateY(14px); }
     :root[data-theme="light"] .intro-word { background: linear-gradient(90deg, #0f766e, #0369a1); -webkit-background-clip: text; background-clip: text; }
     .intro-sub { font: 700 12px/1 system-ui, sans-serif; letter-spacing: 0.55em; padding-left: 0.55em; opacity: 0; color: #7dd3fc; }
     :root[data-theme="light"] .intro-sub { color: #0369a1; }
-    .intro-mean { font: 500 clamp(13px, 3.6vw, 16px)/1.6 'Pretendard', -apple-system, 'Noto Sans KR', 'Noto Sans JP', sans-serif; margin-top: 10px; opacity: 0; color: #cfe3f3; max-width: 22em; }
+    .intro-mean { font: 500 clamp(13px, 3.6vw, 16px)/1.6 'Pretendard', -apple-system, 'Noto Sans KR', 'Noto Sans JP', sans-serif; margin-top: 10px; opacity: 0; color: #cfe3f3; max-width: 22em; text-wrap: balance; }
     :root[data-theme="light"] .intro-mean { color: #334155; }
-    .intro-mean b { color: #5eead4; font-weight: 800; }
+    .intro-mean b { color: #5eead4; font-weight: 800; white-space: nowrap; }
     :root[data-theme="light"] .intro-mean b { color: #0f766e; }
     .intro-skip { position: absolute; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); font: 600 12.5px system-ui, sans-serif; color: inherit; opacity: 0.75; background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
     .intro .sj-rim { stroke-dasharray: 400; stroke-dashoffset: 400; }
@@ -191,7 +191,7 @@
       // end after the animation AND once the app is ready underneath, so a slow connection never shows a half-built page
       var minDone = false, ready = !document.documentElement.classList.contains('sj-boot');
       var check = function () { if (minDone && ready) end(); };
-      setTimeout(function () { minDone = true; check(); }, reduce ? 700 : 1300);   // quick logo draw so visitors reach the tank promptly
+      setTimeout(function () { minDone = true; check(); }, reduce ? 700 : 2000);   // the logo, the name and its meaning are all in place by 1.6 s, then a moment to read them
       window.addEventListener('sj-ready', function () { ready = true; check(); });
       setTimeout(end, 15000);
     })();
@@ -429,7 +429,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r387</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r388</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="guide.html">생물·수초 도감</a>
@@ -644,25 +644,25 @@
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="app/error-guard.js?v=2026.12.02-r387"></script>
-  <script defer src="app/namespace.js?v=2026.12.02-r387"></script>
-  <script defer src="app/data/i18n.js?v=2026.12.02-r387"></script>
-  <script defer src="app/data/equipment.js?v=2026.12.02-r387"></script>
-  <script defer src="app/data/life.js?v=2026.12.02-r387"></script>
-  <script defer src="app/data/presets.js?v=2026.12.02-r387"></script>
-  <script defer src="app/data/coupang.js?v=2026.12.02-r387"></script>
-  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r387"></script>
-  <script defer src="app/engine/simulation.js?v=2026.12.02-r387"></script>
-  <script defer src="app/render/artwork.js?v=2026.12.02-r387"></script>
-  <script defer src="app/render/tank.js?v=2026.12.02-r387"></script>
-  <script defer src="app/features/presets.js?v=2026.12.02-r387"></script>
-  <script defer src="app/features/photo.js?v=2026.12.02-r387"></script>
-  <script defer src="app/features/tools.js?v=2026.12.02-r387"></script>
+  <script defer src="app/error-guard.js?v=2026.12.02-r388"></script>
+  <script defer src="app/namespace.js?v=2026.12.02-r388"></script>
+  <script defer src="app/data/i18n.js?v=2026.12.02-r388"></script>
+  <script defer src="app/data/equipment.js?v=2026.12.02-r388"></script>
+  <script defer src="app/data/life.js?v=2026.12.02-r388"></script>
+  <script defer src="app/data/presets.js?v=2026.12.02-r388"></script>
+  <script defer src="app/data/coupang.js?v=2026.12.02-r388"></script>
+  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r388"></script>
+  <script defer src="app/engine/simulation.js?v=2026.12.02-r388"></script>
+  <script defer src="app/render/artwork.js?v=2026.12.02-r388"></script>
+  <script defer src="app/render/tank.js?v=2026.12.02-r388"></script>
+  <script defer src="app/features/presets.js?v=2026.12.02-r388"></script>
+  <script defer src="app/features/photo.js?v=2026.12.02-r388"></script>
+  <script defer src="app/features/tools.js?v=2026.12.02-r388"></script>
   <!-- the fish finder is not needed to show a tank: ui.js brings it in once the page is up, or at the first press -->
-  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r387"></script>
-  <script defer src="app/features/care.js?v=2026.12.02-r387"></script>
-  <script defer src="app/features/slots.js?v=2026.12.02-r387"></script>
-  <script defer src="app/features/share-buy.js?v=2026.12.02-r387"></script>
-  <script defer src="app/features/ui.js?v=2026.12.02-r387"></script>
+  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r388"></script>
+  <script defer src="app/features/care.js?v=2026.12.02-r388"></script>
+  <script defer src="app/features/slots.js?v=2026.12.02-r388"></script>
+  <script defer src="app/features/share-buy.js?v=2026.12.02-r388"></script>
+  <script defer src="app/features/ui.js?v=2026.12.02-r388"></script>
 </body>
 </html>
