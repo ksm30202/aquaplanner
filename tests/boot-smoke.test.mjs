@@ -1238,6 +1238,8 @@ test('User-perspective UX polish (r300): articles tap-water category & choseong 
   assert.ok(doc.getElementById('tlSaltOut').innerHTML.includes('15g'), '5L at 0.3% salt should immediately compute 15g');
 
   // 3. Tools Recommend: shrimp-safe & beginner filters narrow recommendations cleanly & exclude predators/crayfish
+  SJ.state.stockCounts.sh_nerite = 0;   // the example tank already keeps one: start without an algae eater
+  SJ.recalcAndRenderAll(true);
   SJ.openToolsModal('recommend');
   assert.ok(doc.getElementById('toolsBody').innerHTML.includes('data-rec-filter="shrimp_safe"'), 'Recommend tab should show shrimp-safe filter chip');
   const ssRes = SJ.recommendTankmates(6, 'shrimp_safe');

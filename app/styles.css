@@ -1261,8 +1261,9 @@ body.compact.tools-open:not(.tank-full) .tank-status { flex-wrap: wrap; }
 body.compact.tools-open:not(.tank-full) .tank-status .ts-clock { margin-right: auto; }
 body.compact.tools-open:not(.tank-full) .tank-status .ts-chem { order: 5; flex: 1 0 100%; }
 body.compact.tools-open .more-tools-btn { border-color: var(--accent, #38bdf8); }
-body.compact:not(.tools-open):has(#btnReport.warn) .more-tools-btn::after { content: '●'; color: #f59e0b; font-size: 10px; }
-body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn::after { content: '●'; color: #ef4444; font-size: 10px; }
+body.compact .more-tools-btn { position: relative; }
+body.compact:not(.tools-open):has(#btnReport.warn, #btnReport.bad) .more-tools-btn::after { content: ''; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; }   /* a badge on the corner: it takes no room in the row */
+body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn::after { background: #ef4444; }
 body.compact:not(.tools-open):has(#btnReport.warn) .more-tools-btn { border-color: rgba(245, 158, 11, 0.8); }
 body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color: rgba(239, 68, 68, 0.85); }
 .header-actions a.btn.hdr-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }   /* visible top navigation to editorial pages on desktop and inside phone ☰ menu */
@@ -1667,6 +1668,7 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
 .photo-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 10px; text-align: left; }
 .toast:not(.show) { pointer-events: none; }
+.toast.note { top: calc(8px + env(safe-area-inset-top, 0px)); bottom: auto !important; padding: 5px 12px; font-size: 11.5px; font-weight: 600; }   /* by the way: small, at the top, over nothing one is working on */
 .toast-action { appearance: none; flex-shrink: 0; border: 1px solid #fbbf24; background: rgba(251, 191, 36, 0.16); color: #fde68a; font: inherit; font-weight: 800; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
 .toast.warn { border-color: #f59e0b; background: #1c1405; }
 .toast.bad { border-color: #f87171; background: #1f0a0a; }
@@ -2039,6 +2041,18 @@ body.sel-docked:has(.sel-dock:not(.top)) .page-scroll-fab { bottom: calc(var(--s
   .app-split .view-tools { flex-wrap: wrap; gap: 3px; }
   .app-split .view-tools .vt-btn { min-width: 30px; padding: 3px 5px; }
   .app-split > main.container { max-width: none; padding: 8px 0 28px; min-width: 0; margin: 0; }
+  /* the header is one slim row (its buttons slide sideways if they do not all fit), so the whole tank is on screen at once */
+  .app-header { padding: 4px 8px; }
+  .header-inner { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; }
+  .brand { flex: 0 0 auto; gap: 8px; }
+  .brand-icon { width: 30px; height: 30px; }
+  .brand-meaning, .brand-sub { display: none; }
+  .brand-title { font-size: 15px; }
+  .header-actions { display: flex; flex-wrap: nowrap; flex: 1 1 auto; min-width: 0; width: auto; overflow-x: auto; scrollbar-width: none; gap: 5px; justify-content: flex-start; }
+  .header-actions::-webkit-scrollbar { display: none; }
+  .header-actions .btn { flex: 0 0 auto; width: auto; min-height: 32px; height: 32px; padding: 3px 9px; font-size: 12px; }
+  .app-split #txtStageTitle, .app-split #stageZoomBadge { display: none; }
+  .app-split .home-actions button { padding-top: 8px; padding-bottom: 8px; }
 }
 /* ===== LIGHT THEME =====
    Generated from the dark rules above (light text → dark until readable, dark surfaces → light; accent fills kept),
@@ -3039,6 +3053,15 @@ body.sel-docked:not(.tank-full):has(.sel-dock:not(.top)) .acclim-float-pill { bo
 
 /* 🧊 3D view (preview) */
 body.v3-open { overflow: hidden; }
+#view3d.v3-rot { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: top left; transform: translateX(100vw) rotate(90deg); }
+body.v3-turned .toast { left: 70px; top: 50vh; top: 50dvh; bottom: auto; max-width: min(84vh, 520px); transform-origin: 50% 100%; transform: translate(-50%, -100%) rotate(90deg); }
+body.v3-open:not(.v3-turned) .toast:not(.note) { bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 56px); }
+#view3d .v3-bar { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+#view3d .v3-bar button { pointer-events: auto; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(230,244,251,0.35); background: rgba(10,20,29,0.6); color: #e6f4fb; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+#view3d .v3-bar button:disabled { opacity: 0.5; }
+#view3d .v3-turn { display: none; }
+@media (orientation: portrait) and (max-width: 700px) { #view3d .v3-turn { display: inline-block; } }
+@media (max-width: 480px) { #view3d .v3-bar { gap: 6px; } #view3d .v3-bar button { padding: 0 11px; font-size: 12.5px; } }
 #view3d { position: fixed; inset: 0; z-index: 2000; background: #0a141d; color: #e6f4fb; }
 #view3d .v3-stage { position: absolute; inset: 0; }
 #view3d .v3-stage canvas { display: block; }
@@ -3054,7 +3077,7 @@ body.v3-open { overflow: hidden; }
 #view3d .v3-move[aria-pressed="true"] { background: #e6f4fb; color: #0a141d; }
 @media (max-width: 480px) { #view3d .v3-top b small { display: none; } #view3d .v3-move, #view3d .v3-look { padding: 0 9px; font-size: 12px; } }
 #view3d .v3-close { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(230,244,251,0.35); background: rgba(10,20,29,0.6); color: #e6f4fb; font-size: 18px; cursor: pointer; }
-#view3d .v3-hint { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(10,20,29,0.6); font-size: 13px; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; text-align: center; transition: opacity 0.8s; pointer-events: none; }
+#view3d .v3-hint { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 54px); transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(10,20,29,0.6); font-size: 13px; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; text-align: center; transition: opacity 0.8s; pointer-events: none; }
 #view3d .v3-hint.fade { opacity: 0; }
 #view3d .v3-load { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; opacity: 0.85; }
 

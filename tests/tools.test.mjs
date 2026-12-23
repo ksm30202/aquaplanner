@@ -168,3 +168,25 @@ test('A mussel stays in open bed, all but still, and never passes over a stone',
   assert.ok(crawled > 0, 'but it does move now and then');
   assert.deepEqual(errors, []);
 });
+
+test('Recommended layouts keep their own algae eaters: four weeks without care stay under 60%', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  for (const id of ['starter', 'beginner', 'w_japan', 'w_pygmy', 'w_creek', 'w_europe', 'w_australia', 'b_amazon', 'b_peat', 'b_wafrica', 'b_malawi']) {
+    SJ.applySetupPreset(id, true); SJ.state.autoCare = false;
+    for (const [sid, n] of Object.entries(SJ.state.stockCounts)) if (n > 0) assert.notEqual(SJ.checkSpeciesCompat(SJ.SPECIES.find(s => s.id === sid), { forAdd: false }).level, 'bad', `${id}: ${sid}`);
+    assert.equal(SJ.stockDangers().length, 0, id);
+    for (let d = 0; d < 28; d++) SJ.advanceSimulationHours(24);
+    assert.ok(SJ.state.algaeLevel < 60, `${id}: ${Math.round(SJ.state.algaeLevel)}%`);
+  }
+});
+
+test('Animals that must not share a tank are named until one is taken out, and the layers are not called balanced', () => {
+  const { SJ } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('starter', true);
+  assert.deepEqual(Array.from(SJ.stockDangers(), d => d.sp.id), []);
+  SJ.state.stockCounts.tr_oscar = 1; SJ.recalcAndRenderAll(true);
+  assert.deepEqual(Array.from(SJ.stockDangers(), d => d.sp.id), ['tr_oscar'], 'the hunter is named once, not every fish it would eat');
+  assert.match(SJ.calcZoneBalance().tip, /⛔/);
+  SJ.state.stockCounts.tr_oscar = 0; SJ.recalcAndRenderAll(true);
+  assert.equal(SJ.stockDangers().length, 0);
+});

@@ -2051,6 +2051,8 @@
       if (fx) { applySpeciesFix(fx.dataset.fixSpecies, fx.dataset.fixMode); return; }
       const b = e.target.closest('[data-apply-kind]');
       if (b) applyGearAction(b.dataset.applyKind, b.dataset.applyId);
+      const out = e.target.closest('#shopNotice [data-fish-zero]');
+      if (out) removeAllOf(out.dataset.fishZero);
     });
 
     // Tap outside a modal to close it (cropModal excluded so dragging handles outside never accidentally dismisses)
@@ -2250,38 +2252,7 @@
         return;
       }
       const fishZeroBtn = e.target.closest('[data-fish-zero]');
-      if (fishZeroBtn) {
-        e.stopPropagation();
-        const id = fishZeroBtn.dataset.fishZero;
-        const before = state.stockCounts[id] || 0;
-        if (before > 0) {
-          const snapMeta = (obj) => {
-            const out = {};
-            Object.entries(obj || {}).forEach(([k, v]) => {
-              if (k === id || (k.startsWith(id + '_') && /^\d+$/.test(k.slice(id.length + 1)))) out[k] = JSON.parse(JSON.stringify(v));
-            });
-            return out;
-          };
-          const prevMeta = {
-            fishSex: snapMeta(state.fishSex), fishAge: snapMeta(state.fishAge), fishBorn: snapMeta(state.fishBorn),
-            fishSick: snapMeta(state.fishSick), fishPreg: snapMeta(state.fishPreg)
-          };
-          state.stockCounts[id] = 0;
-          if (state.selectedFishId === id) { state.selectedFishId = null; state.selectedFishKey = null; }
-          recalcAndRenderAll(true);
-          const sp = SPECIES.find(x => x.id === id);
-          showToast(L(`🗑 ${loc(sp?.name)} ${before}마리를 모두 뺐어요`, `🗑 Removed all ${before} ${loc(sp?.name)}`, `🗑 ${loc(sp?.name)} ${before}匹をすべて外しました`), '', {
-            label: L('되돌리기', 'Undo', '元に戻す'),
-            fn: () => {
-              state.stockCounts[id] = before;
-              Object.entries(prevMeta).forEach(([k, m]) => { state[k] = Object.assign(state[k] || {}, m); });
-              recalcAndRenderAll(true);
-              showToast(L('↩ 되돌렸습니다', '↩ Restored', '↩ 元に戻しました'), 'ok');
-            }
-          });
-        }
-        return;
-      }
+      if (fishZeroBtn) { e.stopPropagation(); removeAllOf(fishZeroBtn.dataset.fishZero); return; }
       const fishDeltaBtn = e.target.closest('[data-fish-delta]');
       if (fishDeltaBtn) {
         e.stopPropagation();
@@ -2774,7 +2745,14 @@
       });
     });
     document.querySelectorAll('[data-step]').forEach(btn => {
-      btn.addEventListener('click', () => advanceSimulationHours(Number(btn.dataset.step)));
+      btn.addEventListener('click', () => {
+        const was = state.algaeLevel || 0, h = Number(btn.dataset.step);
+        advanceSimulationHours(h);
+        // nobody looked after the tank while time ran: say so when the algae shows, and offer to have it done
+        if (h >= 24 && !state.autoCare && was < 45 && state.algaeLevel >= 45) showToast(L(`🌿 관리를 하지 않아 이끼가 ${Math.round(state.algaeLevel)}%까지 늘었어요`, `🌿 With no care, algae has grown to ${Math.round(state.algaeLevel)}%`, `🌿 手入れなしでコケが${Math.round(state.algaeLevel)}%まで増えました`), 'warn', {
+          label: L('🤖 자동 관리 켜기', '🤖 Turn on auto care', '🤖 自動管理をオン'), epoch: false, fn: () => { if (!state.autoCare) document.getElementById('btnAutoCare').click(); }
+        });
+      });
     });
 
     document.getElementById('btnAutoSim').addEventListener('click', () => {
@@ -3584,7 +3562,8 @@
     });
     setInterval(autoSaveTick, 4000);
     window.addEventListener('pagehide', autoSaveTick);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) autoSaveTick(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) autoSaveTick(); else if (autoSaveOn()) takeOtherTab(); });
+    window.addEventListener('storage', (e) => { if (e.key === SAVE_KEY && autoSaveOn()) takeOtherTab(); });
     // a new release went live while this page stayed open: say so and offer a reload (never reload by itself)
     (function () {
       let last = 0, shown = false;
@@ -3887,9 +3866,59 @@
       const json = JSON.stringify(setupData());
       if (json === lastSavedJson) return true;
       localStorage.setItem(SAVE_KEY, json);
-      lastSavedJson = json;
+      lastSavedJson = seenRaw = json;
       return true;
     } catch (_) { return false; }
+  }
+  // the same tank open in two tabs: a tab never writes over what another one has saved since. It takes that over first, when it is looked at
+  let seenRaw = null;   // the saved tank as this tab last read or wrote it
+  function otherTabSaved() {
+    try { const raw = localStorage.getItem(SAVE_KEY); return raw && raw !== seenRaw ? raw : null; } catch (_) { return null; }
+  }
+  // every animal of one kind out of the tank, with a way back
+  function removeAllOf(id) {
+    const before = state.stockCounts[id] || 0;
+    if (before > 0) {
+      const snapMeta = (obj) => {
+        const out = {};
+        Object.entries(obj || {}).forEach(([k, v]) => {
+          if (k === id || (k.startsWith(id + '_') && /^\d+$/.test(k.slice(id.length + 1)))) out[k] = JSON.parse(JSON.stringify(v));
+        });
+        return out;
+      };
+      const prevMeta = {
+        fishSex: snapMeta(state.fishSex), fishAge: snapMeta(state.fishAge), fishBorn: snapMeta(state.fishBorn),
+        fishSick: snapMeta(state.fishSick), fishPreg: snapMeta(state.fishPreg)
+      };
+      state.stockCounts[id] = 0;
+      if (state.selectedFishId === id) { state.selectedFishId = null; state.selectedFishKey = null; }
+      recalcAndRenderAll(true);
+      const sp = SPECIES.find(x => x.id === id);
+      showToast(L(`🗑 ${loc(sp?.name)} ${before}마리를 모두 뺐어요`, `🗑 Removed all ${before} ${loc(sp?.name)}`, `🗑 ${loc(sp?.name)} ${before}匹をすべて外しました`), '', {
+        label: L('되돌리기', 'Undo', '元に戻す'),
+        fn: () => {
+          state.stockCounts[id] = before;
+          Object.entries(prevMeta).forEach(([k, m]) => { state[k] = Object.assign(state[k] || {}, m); });
+          recalcAndRenderAll(true);
+          showToast(L('↩ 되돌렸습니다', '↩ Restored', '↩ 元に戻しました'), 'ok');
+        }
+      });
+    }
+  }
+  function takeOtherTab() {
+    const raw = otherTabSaved();
+    if (!raw || document.hidden || document.getElementById('view3d')) return;
+    const look = (d) => JSON.stringify([d.tankPresetId, d.customW, d.customD, d.customH, d.substrateId, d.selectedFilterIds, d.heaterId, d.lightId, d.stockCounts, (d.plantItems || []).map(i => [i.id, i.nx, i.ny]), (d.hardscapeItems || []).map(i => [i.id, i.nx, i.ny])]);
+    try {
+      const prev = JSON.parse(JSON.stringify(setupData())), data = JSON.parse(raw);
+      delete data.lang; delete prev.lang;
+      const show = (d) => { applySavedData(d); evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = []; recalcAndRenderAll(true); renderLogs(); };
+      show(data);
+      exampleSig = null; seenRaw = raw; lastSavedJson = JSON.stringify(setupData());
+      if (look(prev) !== look(setupData())) showToast(L('🔄 다른 탭에서 바꾼 어항을 불러왔어요', '🔄 Loaded the tank as changed in another tab', '🔄 別のタブで変更した水槽を読み込みました'), 'ok', {
+        label: L('이 탭 것으로', 'Keep this one', 'このタブのまま'), epoch: false, fn: () => { show(prev); saveSetupNow(); }
+      });
+    } catch (_) { seenRaw = raw; }
   }
   // ---- backup file: the saved setup (+ real-tank care notebook + tank slots + tameo field log) written to (and read back from) a file, so a tank survives cleared browser data or a new device
   function buildBackupPayload() {
@@ -4056,6 +4085,7 @@
   }
   function autoSaveTick() {
     if (!autoSaveOn()) return;
+    if (otherTabSaved()) { takeOtherTab(); return; }
     if (isExampleTank()) return;   // the untouched example of a first visit is not the visitor's tank yet
     let has = false; try { has = !!localStorage.getItem('aquarium_sim_save_v2'); } catch (_) {}
     if (!tankBegun() && !has) return;   // nothing worth keeping yet
@@ -4064,7 +4094,7 @@
       const busy = !!document.querySelector('#toast.show .toast-action');   // never push away a message that has a button (Undo …): say it on a later tick
       if (!busy && tankBegun() && (FIRST_LOOK || localStorage.getItem('aq_autosave_auto') === '1') && !localStorage.getItem('aq_autosave_told')) {
         localStorage.setItem('aq_autosave_told', '1');
-        if (FIRST_LOOK) showToast(L('⟳ 바꾼 내용은 이 브라우저에 자동으로 저장돼요 · 다음에 열면 그대로 이어져요', '⟳ Your changes are saved in this browser by themselves · next time it opens as you left it', '⟳ 変更はこのブラウザに自動保存されます · 次に開くとそのまま続きます'), 'ok');
+        if (FIRST_LOOK) showToast(L('⟳ 자동 저장돼요 · 다음에 열면 이어져요', '⟳ Saved by itself · opens as you left it', '⟳ 自動保存 · 次回はこの続きから'), 'note');
         else showToast(L('⟳ 자동 저장 중이에요 · 이 브라우저에만 저장되고, "자동저장" 버튼으로 끌 수 있어요', '⟳ Auto-saving in this browser only · the "Auto" button turns it off', '⟳ 自動保存中 · このブラウザにだけ保存され、「自動」ボタンでオフにできます'));
       }
     } catch (_) {}
@@ -4176,6 +4206,7 @@
       if (carry && carry.data) { applySavedData(carry.data); lookCarry = carry; return true; }
       const raw = localStorage.getItem('aquarium_sim_save_v2');
       if (!raw) return false;
+      seenRaw = raw;
       const data = JSON.parse(raw);
       const pathLang = /^\/(en|ja)(\/|$)/.test(location.pathname) ? location.pathname.slice(1, 3) : null;
       const urlLang = new URLSearchParams(location.search).get('lang');

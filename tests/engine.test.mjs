@@ -137,7 +137,7 @@ test('Share link encode/decode round-trip and backup validation', async () => {
   const decoded = await SJ.decodeShare(encoded);
   assert.equal(decoded.tankPresetId, 'tank45');
   assert.equal(decoded.substrateId, 'black_sand');
-  assert.deepEqual(decoded.stockCounts, { wn_jp_medaka_youkihi: 6, tr_white_cloud: 8 });
+  assert.deepEqual(decoded.stockCounts, { wn_jp_medaka_youkihi: 6, tr_white_cloud: 8, sh_nerite: 1 });
 
   // Backup validation accepts valid state snapshot and rejects corrupted/foreign inputs
   assert.equal(SJ.backupDataOk({ tankPresetId: 'tank60', substrateId: 'aquasoil', stockCounts: { tr_neon: 6 }, hardscapeItems: [], plantItems: [] }), true);

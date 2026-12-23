@@ -13,11 +13,11 @@
       level: { ko: '입문', en: 'First tank', ja: '入門' },
       title: { ko: '히터 없는 튼튼 어항 — 화이트 클라우드·메다카', en: 'No-heater hardy tank — white clouds & medaka', ja: 'ヒーターなしの丈夫な水槽 — アカヒレ・メダカ' },
       desc: { ko: '수온·수질 적응력이 뛰어나 물잡이 직후에도 잘 버티는 두 종으로, 실내 온도(18~24°C)에서 히터 없이 기릅니다. 스펀지 여과기와 CO₂ 없이 자라는 수초만 썼어요.', en: 'Two species that shrug off temperature and water swings, even just after cycling, kept at room temperature (18–24°C) without a heater; sponge filter and plants that need no CO₂.', ja: '水温・水質の変化に強く立ち上げ直後でも丈夫な2種を、ヒーターなしの室温（18〜24°C）で。スポンジフィルターとCO₂不要の水草だけ。' },
-      tips: { ko: ['메다카·화이트 클라우드도 놀라면 뛰어오르니 뚜껑을 덮어 주세요', '화이트 클라우드는 5마리 이상 모이면 발색이 살아나요', '주 1회 1/4 환수, 먹이는 2분 안에 먹을 만큼'], en: ['Medaka and white clouds can jump when startled — use a lid', 'White clouds colour up in groups of 5+', 'Change 1/4 of the water weekly; feed what is eaten in 2 min'], ja: ['メダカやアカヒレも驚くと飛び出すのでフタを', 'アカヒレは5匹以上の群れで発色が良くなる', '週1回1/4換水、餌は2分で食べきる量'] },
+      tips: { ko: ['메다카·화이트 클라우드도 놀라면 뛰어오르니 뚜껑을 덮어 주세요', '화이트 클라우드는 5마리 이상 모이면 발색이 살아나요', '주 1회 1/4 환수, 먹이는 2분 안에 먹을 만큼', '유리 이끼는 네라이트 달팽이가 먹어 줘요 (민물에서는 늘어나지 않아요)'], en: ['Medaka and white clouds can jump when startled — use a lid', 'White clouds colour up in groups of 5+', 'Change 1/4 of the water weekly; feed what is eaten in 2 min', 'A nerite snail keeps the glass clean (it does not multiply in fresh water)'], ja: ['メダカやアカヒレも驚くと飛び出すのでフタを', 'アカヒレは5匹以上の群れで発色が良くなる', '週1回1/4換水、餌は2分で食べきる量', 'ガラスのコケはカノコガイが食べます（淡水では増えません）'] },
       cfg: { tankPresetId: 'tank45', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['st_river', 'M', 0.62], ['st_river', 'S', 0.74], ['dc_moss_ball', 'M', 0.34], ['dc_moss_ball', 'S', 0.44]],
       plants: [['pl_hornwort', 'M', 0.06], ['pl_javafern', 'M', 0.6], ['pl_anubias', 'M', 0.75], ['pl_vallisneria', 'M', 0.86, 0.95], ['pl_frogbit', 'S', 0.3], ['pl_egeria', 'M', 0.4, 0.5, 0.14], ['pl_crypto', 'M', 0.22, null, 0.5], ['pl_dwarf_sag', 'S', 0.14, 0.28, 0.84], ['pl_crypto_parva', 'S', 0.5, 0.62, 0.88]],
-      fish: { wn_jp_medaka_youkihi: 6, tr_white_cloud: 8 }
+      fish: { wn_jp_medaka_youkihi: 6, tr_white_cloud: 8, sh_nerite: 1 }
     },
     {
       id: 'starter_live', icon: '🐣', color: '#4ade80', stars: 1,
@@ -40,7 +40,7 @@
       cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['hob_filter'], heaterId: 'heater_25', lightId: 'wrgb_plant', lightBrightness: 50, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
       hard: [['dw_branch', 'M', 0.38], ['st_river', 'S', 0.27], ['st_river', 'S', 0.49]],
       plants: [['pl_crypto', 'M', 0.21], ['pl_anubias_barteri', 'M', 0.4], ['pl_anubias_petite', 'S', 0.56, 0.8], ['pl_vallisneria', 'M', 0.03, 0.12], ['pl_hygrophila', 'M', 0.86, 0.95], ['pl_bacopa', 'M', 0.52, 0.64, 0.1], ['pl_crypto_green', 'M', 0.68, null, 0.45], ['pl_dwarf_sag', 'S', 0.08, 0.22, 0.82], ['pl_crypto_parva', 'S', 0.5, 0.66, 0.88], ['pl_salvinia', 'S', 0.62]],
-      fish: { tr_neon: 10, tr_cardinal: 6, tr_cory_bronze: 3, tr_cory_albino: 3 }
+      fish: { tr_neon: 10, tr_cardinal: 6, tr_cory_bronze: 3, tr_cory_albino: 3, sh_nerite: 1 }
     },
     {
       id: 'beginner_betta', icon: '🐠', color: '#38bdf8', stars: 2,
@@ -198,7 +198,7 @@
       cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_large'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 60, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_log', 'S', 0.3], ['st_river', 'S', 0.66], ['st_river', 'S', 0.74], ['bio_reed', 'M', 0.92], ['bio_leaf_litter', 'S', 0.5]],
       plants: [['pl_hornwort', 'M', 0.04, 0.12], ['pl_vallisneria_spiralis', 'M', 0.8, 0.88], ['pl_sagittaria', 'S', 0.4, 0.5], ['pl_salvinia', 'S', 0.3], ['pl_egeria', 'M', 0.5, 0.6, 0.12], ['pl_sagittaria', 'S', 0.1, 0.22, 0.84], ['pl_sagittaria', 'S', 0.6, 0.72, 0.88]],
-      fish: { wn_jp_medaka_youkihi: 10, wn_jp_tanago: 6 }
+      fish: { wn_jp_medaka_youkihi: 10, wn_jp_tanago: 6, sh_nerite: 1 }
     },
     {
       id: 'w_pygmy', group: 'world', icon: '🌿', color: '#38bdf8', stars: 2,
@@ -209,29 +209,29 @@
       cfg: { tankPresetId: 'tank45', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: true },
       hard: [['dw_branch', 'S', 0.62], ['bio_leaf_litter', 'S', 0.4], ['bio_twigs', 'S', 0.8]],
       plants: [['pl_ludwigia_repens', 'M', 0.04, 0.12], ['pl_bacopa', 'M', 0.86, 0.95], ['pl_heteranthera', 'M', 0.22], ['pl_sagittaria', 'S', 0.45, 0.56], ['pl_hornwort', 'M', 0.72], ['pl_salvinia', 'S', 0.5], ['pl_bacopa', 'M', 0.34, 0.42, 0.14], ['pl_dwarf_sag', 'S', 0.1, 0.24, 0.84], ['pl_crypto_parva', 'S', 0.66, 0.78, 0.88]],
-      fish: { wn_us_pygmy_sunfish: 6 }
+      fish: { wn_us_pygmy_sunfish: 6, sh_nerite: 1 }
     },
     {
       id: 'w_creek', group: 'world', icon: '🏞️', color: '#fbbf24', stars: 3,
       level: { ko: '중수', en: 'Intermediate', ja: '中級' },
       title: { ko: '북미 개울 — 샤이너·데이스·다터 3자 어항', en: 'A North American creek — shiners, dace & darters in 90cm', ja: '北米の小川 — シャイナー・デイス・ダーターの90cm水槽' },
       desc: { ko: '북미 동부의 자갈 여울을 옮긴 어항입니다. 레인보우 샤이너와 레드벨리 데이스가 물살 속을 무리 지어 헤엄치고, 바닥에서는 레인보우 다터가 돌 위를 옮겨 다녀요. 찬물 종이라 냉각기와 강한 수류를 갖췄어요.', en: 'A gravel riffle from eastern North America. Rainbow shiners and redbelly dace school in the current while rainbow darters hop from stone to stone on the bottom. These are coolwater fish, so it has a chiller and strong flow.', ja: '北米東部の砂利の瀬を写した水槽。レインボーシャイナーとレッドベリーデイスが流れの中を群れで泳ぎ、底ではレインボーダーターが石の上を移動します。冷水の魚なのでクーラーと強い水流を備えました。' },
-      tips: { ko: ['샤이너와 데이스는 잘 뛰어올라요 — 틈 없는 뚜껑이 필요해요', '다터는 바닥에서 냉동 장구벌레를 먹어요 — 가라앉는 먹이를 같이 줘요', '여름에도 22°C 아래로 지켜요'], en: ['Shiners and dace jump — a tight lid is needed', 'Darters feed on the bottom on frozen bloodworms — add sinking food', 'Keep it under 22°C even in summer'], ja: ['シャイナーとデイスはよく跳ねます。すき間のないフタを', 'ダーターは底で冷凍アカムシを食べます。沈む餌も一緒に', '夏も22°C以下を保ちます'] },
+      tips: { ko: ['샤이너와 데이스는 잘 뛰어올라요 — 틈 없는 뚜껑이 필요해요', '다터는 바닥에서 냉동 장구벌레를 먹어요 — 가라앉는 먹이를 같이 줘요', '여름에도 22°C 아래로 지켜요', '달팽이는 이 지역 생물이 아니라 이끼 청소용이에요'], en: ['Shiners and dace jump — a tight lid is needed', 'Darters feed on the bottom on frozen bloodworms — add sinking food', 'Keep it under 22°C even in summer', 'The snails are not from this region; they are there to clean up algae'], ja: ['シャイナーとデイスはよく跳ねます。すき間のないフタを', 'ダーターは底で冷凍アカムシを食べます。沈む餌も一緒に', '夏も22°C以下を保ちます', '貝はこの地域の生き物ではなく、コケ掃除のために入れています'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 80, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
       hard: [['st_river', 'L', 0.66], ['st_river', 'M', 0.8], ['st_river', 'M', 0.5], ['dw_log', 'M', 0.2], ['st_river', 'S', 0.36], ['bio_cobble', 'M', 0.9], ['bio_gravel_pile', 'M', 0.42], ['bio_pebbles', 'M', 0.28]],
       plants: [['pl_vallisneria', 'M', 0.03, 0.1], ['pl_heteranthera', 'M', 0.92, 0.98], ['pl_sagittaria', 'S', 0.58, 0.64], ['pl_vallisneria', 'M', 0.4, 0.5, 0.12], ['pl_hornwort', 'M', 0.72, null, 0.2], ['pl_sagittaria', 'S', 0.1, 0.2, 0.82], ['pl_sagittaria', 'S', 0.7, 0.8, 0.86], ['pl_sagittaria', 'S', 0.36, 0.48, 0.9], ['pl_heteranthera', 'M', 0.58, 0.64, 0.1]],
-      fish: { wn_us_rainbow_shiner: 6, wn_us_redbelly_dace: 6, wn_us_rainbow_darter: 2 }
+      fish: { wn_us_rainbow_shiner: 6, wn_us_redbelly_dace: 6, wn_us_rainbow_darter: 2, sh_kr_snail: 2 }
     },
     {
       id: 'w_europe', group: 'world', icon: '🏰', color: '#fbbf24', stars: 3,
       level: { ko: '중수', en: 'Intermediate', ja: '中級' },
       title: { ko: '유럽 하천 — 납줄개·미노우·고비오 어항', en: 'A European river — bitterling, minnows & gudgeon', ja: 'ヨーロッパの川 — タナゴ・ミノー・ゴビオの水槽' },
       desc: { ko: '유럽의 맑고 느린 하천을 옮긴 어항입니다. 미노우가 중층을 무리 지어 헤엄치고, 유럽 납줄개가 수초 사이를 오가며, 바닥에서는 고비오가 수염으로 모래를 더듬고 스톤 로치가 돌 밑에 숨어요.', en: 'A clear, slow European river. Minnows school in midwater, European bitterling move among the plants, and on the bottom gudgeon feel through the sand with their barbels while stone loaches hide under stones.', ja: 'ヨーロッパの澄んだ緩やかな川を写した水槽。ミノーが中層を群れで泳ぎ、ヨーロッパタナゴが水草の間を行き来し、底ではゴビオがヒゲで砂を探り、ストーンローチが石の下に隠れます。' },
-      tips: { ko: ['모두 찬물을 좋아해요 — 냉각기로 여름에도 22°C 아래로', '고비오가 모래를 뒤지니 바닥은 고운 모래로', '스톤 로치는 밤에 나와요 — 소등 전에 가라앉는 먹이를 조금 줘요'], en: ['All like cool water — a chiller keeps it under 22°C in summer', 'Gudgeon sift the floor, so use fine sand', 'Stone loaches come out at night — drop a little sinking food before lights out'], ja: ['どれも冷たい水を好みます。クーラーで夏も22°C以下に', 'ゴビオが砂を探るので底は細かい砂に', 'ストーンローチは夜に出てきます。消灯前に沈む餌を少し'] },
+      tips: { ko: ['모두 찬물을 좋아해요 — 냉각기로 여름에도 22°C 아래로', '고비오가 모래를 뒤지니 바닥은 고운 모래로', '스톤 로치는 밤에 나와요 — 소등 전에 가라앉는 먹이를 조금 줘요', '달팽이는 이 지역 생물이 아니라 이끼 청소용이에요'], en: ['All like cool water — a chiller keeps it under 22°C in summer', 'Gudgeon sift the floor, so use fine sand', 'Stone loaches come out at night — drop a little sinking food before lights out', 'The snails are not from this region; they are there to clean up algae'], ja: ['どれも冷たい水を好みます。クーラーで夏も22°C以下に', 'ゴビオが砂を探るので底は細かい砂に', 'ストーンローチは夜に出てきます。消灯前に沈む餌を少し', '貝はこの地域の生き物ではなく、コケ掃除のために入れています'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'chiller_18', lightId: 'basic_led', lightBrightness: 75, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: false },
       hard: [['dw_log', 'M', 0.7], ['st_river', 'M', 0.3], ['st_river', 'S', 0.4], ['st_river', 'S', 0.86], ['bio_pebbles', 'M', 0.55], ['bio_leaf_litter', 'S', 0.16]],
       plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.12], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_potamogeton', 'M', 0.6], ['pl_hornwort', 'M', 0.2], ['pl_hornwort', 'M', 0.42, 0.5, 0.12], ['pl_potamogeton', 'S', 0.14, null, 0.8], ['pl_myriophyllum', 'S', 0.66, null, 0.84]],
-      fish: { wn_eu_minnow: 6, wn_eu_bitterling: 6, wn_eu_gudgeon: 6, wn_eu_stone_loach: 2 }
+      fish: { wn_eu_minnow: 6, wn_eu_bitterling: 6, wn_eu_gudgeon: 6, wn_eu_stone_loach: 2, sh_kr_snail: 2 }
     },
     {
       id: 'w_australia', group: 'world', icon: '🦘', color: '#38bdf8', stars: 2,
@@ -242,7 +242,7 @@
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 2, substrateShape: 'right', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 85, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair1500sb', liquidFert: true },
       hard: [['dw_root', 'M', 0.76], ['st_river', 'M', 0.2], ['st_river', 'S', 0.3], ['st_seiryu', 'S', 0.62]],
       plants: [['pl_vallisneria', 'M', 0.03, 0.14], ['pl_myriophyllum', 'M', 0.88, 0.97], ['pl_crypto_green', 'M', 0.4, 0.5], ['pl_hornwort', 'M', 0.64], ['pl_vallisneria', 'M', 0.5, 0.58, 0.12], ['pl_dwarf_sag', 'S', 0.08, 0.2, 0.84], ['pl_dwarf_sag', 'S', 0.5, 0.62, 0.88], ['pl_dwarf_sag', 'S', 0.3, 0.42, 0.9], ['pl_crypto_green', 'S', 0.68, null, 0.68], ['pl_vallisneria', 'M', 0.24, 0.3, 0.1]],
-      fish: { wn_au_murray_rainbow: 6, wn_au_blue_eye: 8 }
+      fish: { wn_au_murray_rainbow: 6, wn_au_blue_eye: 8, sh_nerite: 2 }
     },
     // ---- biotope: one natural habitat each
     {
@@ -254,40 +254,40 @@
       cfg: { tankPresetId: 'tank60w', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['eheim_2213'], heaterId: 'heater_27', lightId: 'basic_led', lightBrightness: 40, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_root', 'L', 0.36], ['dw_mangrove', 'M', 0.76], ['bio_leaf_litter', 'L', 0.3], ['bio_leaf_litter', 'M', 0.62], ['bio_catappa', 'M', 0.48], ['bio_seed_pods', 'M', 0.88], ['bio_twigs', 'M', 0.14]],
       plants: [['pl_frogbit', 'S', 0.28], ['pl_salvinia', 'S', 0.7], ['pl_sword', 'M', 0.94]],
-      fish: { tr_cardinal: 12, tr_pencilfish: 6, tr_cory_sterbai: 6, tr_apisto_agassizii: 2 }
+      fish: { tr_cardinal: 12, tr_pencilfish: 6, tr_cory_sterbai: 6, tr_apisto_agassizii: 2, tr_otocinclus: 4 }
     },
     {
       id: 'b_peat', group: 'biotope', icon: '🍂', color: '#f59e0b', stars: 2,
       level: { ko: '동남아', en: 'Southeast Asia', ja: '東南アジア' },
       title: { ko: '보르네오 이탄 습지', en: 'Borneo peat swamp', ja: 'ボルネオの泥炭湿地' },
       desc: { ko: '나무뿌리와 낙엽이 쌓인 얕고 잔잔한 숲속 물웅덩이예요. 손톱만 한 칠리 라스보라와 스파클링 구라미, 낙엽 밑을 파고드는 쿨리 로치가 함께 살아요. 크립토코리네가 그늘에서 자라요.', en: 'A shallow, still forest pool lined with roots and leaf litter. Tiny chili rasboras and sparkling gouramis share it with kuhli loaches that burrow under the leaves; cryptocorynes grow in the shade.', ja: '木の根と落ち葉が積もる浅く静かな森の水たまりです。小さなチリラスボラとピグミーグラミー、落ち葉の下に潜るクーリーローチが一緒に暮らし、クリプトコリネが木陰で育ちます。' },
-      tips: { ko: ['물살은 거의 없게 — 스펀지 여과기가 알맞아요', '쿨리 로치는 틈으로 빠져나가니 뚜껑을 꼭', '작은 물고기라 먹이는 잘게 부숴서'], en: ['Hardly any current — a sponge filter suits it', 'Kuhli loaches escape through gaps: keep a tight lid', 'Crush the food small for these tiny fish'], ja: ['水流はほぼ無しに — スポンジフィルター向き', 'クーリーローチはすき間から逃げるので蓋を', '小さな魚なので餌は細かく砕いて'] },
+      tips: { ko: ['물살은 거의 없게 — 스펀지 여과기가 알맞아요', '쿨리 로치는 틈으로 빠져나가니 뚜껑을 꼭', '작은 물고기라 먹이는 잘게 부숴서', '오토싱은 이 지역 생물이 아니라 이끼 청소용이에요'], en: ['Hardly any current — a sponge filter suits it', 'Kuhli loaches escape through gaps: keep a tight lid', 'Crush the food small for these tiny fish', 'The otocinclus are not from this region; they are there to clean up algae'], ja: ['水流はほぼ無しに — スポンジフィルター向き', 'クーリーローチはすき間から逃げるので蓋を', '小さな魚なので餌は細かく砕いて', 'オトシンはこの地域の魚ではなく、コケ掃除のために入れています'] },
       cfg: { tankPresetId: 'tank60', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 2, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 30, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_branch', 'M', 0.66], ['bio_bamboo', 'S', 0.92], ['bio_leaf_litter', 'M', 0.3], ['bio_leaf_litter', 'S', 0.56], ['bio_twigs', 'S', 0.44], ['bio_alder_cones', 'S', 0.16], ['bio_catappa', 'S', 0.78]],
       plants: [['pl_crypto', 'M', 0.12], ['pl_crypto_green', 'S', 0.24], ['pl_javafern', 'M', 0.7], ['pl_salvinia', 'S', 0.4], ['pl_crypto_balansae', 'M', 0.04, 0.12, 0.14], ['pl_crypto', 'S', 0.5, null, 0.75], ['pl_crypto_parva', 'S', 0.82, 0.9, 0.85], ['pl_crypto_parva', 'S', 0.28, 0.42, 0.88], ['pl_crypto_green', 'S', 0.6, null, 0.6], ['pl_crypto_balansae', 'M', 0.84, 0.9, 0.12]],
-      fish: { tr_chili_rasbora: 10, tr_sparkling_gourami: 4, tr_kuhli: 6 }
+      fish: { tr_chili_rasbora: 10, tr_sparkling_gourami: 4, tr_kuhli: 6, tr_otocinclus: 2 }
     },
     {
       id: 'b_wafrica', group: 'biotope', icon: '🥥', color: '#f59e0b', stars: 3,
       level: { ko: '서아프리카', en: 'West Africa', ja: '西アフリカ' },
       title: { ko: '서아프리카 숲속 강', en: 'West African forest river', ja: '西アフリカの森の川' },
       desc: { ko: '나이지리아·콩고의 느린 숲속 강이에요. 돌과 뿌리에 아누비아스·볼비티스가 붙어 자라고, 크리벤시스 한 쌍이 동굴을 지키며, 콩고 테트라 떼가 넓은 물을 헤엄쳐요.', en: 'A slow forest river of Nigeria and the Congo basin. Anubias and bolbitis cling to stones and roots, a kribensis pair guards its cave and Congo tetras cruise the open water.', ja: 'ナイジェリアやコンゴのゆるやかな森の川です。石や根にアヌビアスやボルビティスが着生し、クリベンシスのペアが洞窟を守り、コンゴテトラの群れが広い水を泳ぎます。' },
-      tips: { ko: ['크리벤시스는 동굴에 알을 낳아요 — 코코넛 껍질을 그대로 두세요', '번식기에는 바닥 근처 물고기를 쫓으니 수조를 넓게', '콩고 테트라는 넓은 유영 공간과 뚜껑이 필요해요'], en: ['Kribensis spawn in caves — leave the coconut shells in place', 'They chase bottom fish while breeding: give them room', 'Congo tetras need open swimming space and a lid'], ja: ['クリベンシスは洞窟に産卵 — ココナッツシェルターはそのままに', '繁殖期は底の魚を追うので広い水槽で', 'コンゴテトラには広い遊泳スペースと蓋が必要'] },
+      tips: { ko: ['크리벤시스는 동굴에 알을 낳아요 — 코코넛 껍질을 그대로 두세요', '번식기에는 바닥 근처 물고기를 쫓으니 수조를 넓게', '콩고 테트라는 넓은 유영 공간과 뚜껑이 필요해요', '달팽이는 이 지역 생물이 아니라 이끼 청소용이에요'], en: ['Kribensis spawn in caves — leave the coconut shells in place', 'They chase bottom fish while breeding: give them room', 'Congo tetras need open swimming space and a lid', 'The snails are not from this region; they are there to clean up algae'], ja: ['クリベンシスは洞窟に産卵 — ココナッツシェルターはそのままに', '繁殖期は底の魚を追うので広い水槽で', 'コンゴテトラには広い遊泳スペースと蓋が必要', '貝はこの地域の生き物ではなく、コケ掃除のために入れています'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'river_sand', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
       hard: [['dw_root', 'L', 0.32], ['bio_cobble', 'L', 0.72], ['bio_cobble', 'M', 0.86], ['bio_coconut', 'M', 0.56], ['bio_coconut', 'S', 0.12], ['bio_pebbles', 'M', 0.46], ['bio_leaf_litter', 'S', 0.22]],
       plants: [['pl_anubias_barteri', 'M', 0.3], ['pl_anubias', 'M', 0.74], ['pl_bolbitis', 'M', 0.4], ['pl_tiger_lotus', 'M', 0.62], ['pl_vallisneria', 'M', 0.94, 0.98], ['pl_crinum', 'M', 0.5, null, 0.14], ['pl_vallisneria', 'M', 0.02, 0.08, 0.14], ['pl_anubias_barteri', 'M', 0.84, null, 0.55]],
-      fish: { tr_kribensis: 2, tr_congo_tetra: 8 }
+      fish: { tr_kribensis: 2, tr_congo_tetra: 8, sh_nerite: 2 }
     },
     {
       id: 'b_malawi', group: 'biotope', icon: '🪨', color: '#f59e0b', stars: 3,
       level: { ko: '동아프리카', en: 'East Africa', ja: '東アフリカ' },
       title: { ko: '말라위 호수 암석 지대', en: 'Lake Malawi rocky shore', ja: 'マラウイ湖の岩場' },
       desc: { ko: '수초가 거의 없고 돌무더기와 모래뿐인, 물이 단단하고 알칼리성인 호숫가예요. 일렉트릭 옐로우가 돌 틈마다 자기 영역을 잡고, 옐로우테일 아세이 무리가 그 위 넓은 물을 헤엄쳐요. 산호사로 pH를 높게 유지해요.', en: 'A lake shore of rock piles and sand with almost no plants, and hard, alkaline water. Electric yellows each claim a crevice while a group of yellow-tail acei cruises the open water above. Coral sand keeps the pH high.', ja: '水草がほとんどなく、積み石と砂だけの、硬くアルカリ性の湖岸です。ラビドクロミス・イエローが岩のすき間ごとに縄張りを作り、イエローテールアセイの群れがその上の開けた水を泳ぎます。サンゴ砂でpHを高く保ちます。' },
-      tips: { ko: ['돌은 유리에 직접 쌓지 말고 바닥에 단단히 — 시클리드가 모래를 파요', '틈새를 넉넉히 만들면 다툼이 줄어요', '수컷 1마리에 암컷 여러 마리가 안정적이에요'], en: ['Seat the rocks firmly on the floor, not on loose sand — cichlids dig', 'Plenty of crevices means fewer fights', 'One male with several females keeps the peace'], ja: ['石は砂の上でなく底にしっかり — シクリッドは砂を掘ります', 'すき間を多く作ると争いが減ります', 'オス1匹にメス複数が安定します'] },
+      tips: { ko: ['돌은 유리에 직접 쌓지 말고 바닥에 단단히 — 시클리드가 모래를 파요', '틈새를 넉넉히 만들면 다툼이 줄어요', '수컷 1마리에 암컷 여러 마리가 안정적이에요', '달팽이는 이 지역 생물이 아니라 이끼 청소용이에요'], en: ['Seat the rocks firmly on the floor, not on loose sand — cichlids dig', 'Plenty of crevices means fewer fights', 'One male with several females keeps the peace', 'The snails are not from this region; they are there to clean up algae'], ja: ['石は砂の上でなく底にしっかり — シクリッドは砂を掘ります', 'すき間を多く作ると争いが減ります', 'オス1匹にメス複数が安定します', '貝はこの地域の生き物ではなく、コケ掃除のために入れています'] },
       cfg: { tankPresetId: 'tank90', substrateId: 'coral_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'flat', substrateShapeCm: 0, selectedFilterIds: ['eheim_2217'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'gex_eair2000sb', liquidFert: false },
       hard: [['bio_rock_pile', 'L', 0.3], ['bio_rock_pile', 'M', 0.74], ['bio_cobble', 'L', 0.54], ['bio_cobble', 'M', 0.92], ['bio_pebbles', 'M', 0.1]],
       plants: [['pl_anubias_barteri', 'M', 0.94]],
-      fish: { tr_electric_yellow: 4, tr_acei: 4 }
+      fish: { tr_electric_yellow: 4, tr_acei: 4, sh_nerite: 2 }
     },
     {
       id: 'b_rapids', group: 'biotope', icon: '🌊', color: '#f59e0b', stars: 2,

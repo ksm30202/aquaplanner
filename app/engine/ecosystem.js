@@ -412,7 +412,7 @@
     if (el.replaceChildren) el.replaceChildren();
     else if (Array.isArray(el.children)) el.children.length = 0;
     el.textContent = msg;
-    el.classList.remove('ok', 'warn', 'bad', 'has-action');
+    el.classList.remove('ok', 'warn', 'bad', 'note', 'has-action');
     if (tone) el.classList.add(tone);
     if (action) {
       const btn = document.createElement('button');
@@ -1253,7 +1253,7 @@
     const dims = getTankDims();
     const others = getOtherStock(sp.id);
     const reasons = [];
-    const add = (level, text) => reasons.push({ level, text });
+    const add = (level, text, pair) => reasons.push(pair ? { level, text, pair } : { level, text });   // pair: how it concerns the others in the tank (eats / eaten / clash / self)
 
     if (!state.selectedFilterIds.length) {
       add('warn', L('여과기를 먼저 골라 주세요', 'Choose a filter first', '先にろ過器を選んでください'));
@@ -1283,16 +1283,16 @@
       add('bad', L(
         `${joinNames(tempClash)}와(과) 적정 수온대가 겹치지 않음`,
         `No shared temperature range with ${joinNames(tempClash)}`,
-        `${joinNames(tempClash)}と適正水温が重なりません`));
+        `${joinNames(tempClash)}と適正水温が重なりません`), 'clash');
     }
 
     if (isPredatorSp(sp)) {
       const preys = others.filter(o => o.sp.shape !== 'snail' && !isTurtleSp(o.sp) && sp.sizeCm >= o.sp.sizeCm * 2.5);
-      if (preys.length) add('bad', L(`기존 ${joinNames(preys)}을(를) 잡아먹을 수 있음`, `May eat your ${joinNames(preys)}`, `既存の${joinNames(preys)}を捕食する恐れ`));
+      if (preys.length) add('bad', L(`기존 ${joinNames(preys)}을(를) 잡아먹을 수 있음`, `May eat your ${joinNames(preys)}`, `既存の${joinNames(preys)}を捕食する恐れ`), 'eats');
     }
     if (sp.shape !== 'snail' && !isTurtleSp(sp)) {
       const preds = others.filter(o => isPredatorSp(o.sp) && o.sp.sizeCm >= sp.sizeCm * 2.5);
-      if (preds.length) add('bad', L(`기존 ${joinNames(preds)}에게 잡아먹힐 수 있음`, `May be eaten by ${joinNames(preds)}`, `既存の${joinNames(preds)}に捕食される恐れ`));
+      if (preds.length) add('bad', L(`기존 ${joinNames(preds)}에게 잡아먹힐 수 있음`, `May be eaten by ${joinNames(preds)}`, `既存の${joinNames(preds)}に捕食される恐れ`), 'eaten');
     }
     if (sp.cat === 'axolotl' && others.some(o => isFishSp(o.sp))) {
       add('warn', L('물고기가 아가미를 쪼을 수 있어 단독 사육 권장', 'Fish may nip gills — keep axolotls alone', '魚がエラをかじる恐れ・単独飼育推奨'));
@@ -1353,23 +1353,23 @@
       add('warn', L('보티아 로치류에게 잡아먹힐 수 있음', 'May be eaten by Botia loaches', 'ローチ類に食べられる恐れ'));
     }
     if (sp.shape === 'puffer' && others.some(o => ['shrimp', 'snail'].includes(o.sp.shape))) {
-      add('bad', L('새우·달팽이를 잡아먹음', 'Eats shrimp & snails', 'エビ・貝を食べる'));
+      add('bad', L('새우·달팽이를 잡아먹음', 'Eats shrimp & snails', 'エビ・貝を食べる'), 'eats');
     }
     if (['shrimp', 'snail'].includes(sp.shape) && others.some(o => o.sp.shape === 'puffer')) {
-      add('bad', L('복어에게 잡아먹힘', 'Will be eaten by the puffer', 'フグに食べられる'));
+      add('bad', L('복어에게 잡아먹힘', 'Will be eaten by the puffer', 'フグに食べられる'), 'eaten');
     }
     if (sp.id === 'tr_redtail_shark') {
-      if ((state.stockCounts.tr_redtail_shark || 0) >= (forAdd ? 1 : 2)) add('bad', L('레드테일 블랙샤크끼리는 영역 다툼이 심해 한 마리만 권장', 'Red-tailed black sharks fight each other — keep only one', 'レッドテールブラックシャーク同士は縄張り争いが激しく1匹飼い推奨'));
+      if ((state.stockCounts.tr_redtail_shark || 0) >= (forAdd ? 1 : 2)) add('bad', L('레드테일 블랙샤크끼리는 영역 다툼이 심해 한 마리만 권장', 'Red-tailed black sharks fight each other — keep only one', 'レッドテールブラックシャーク同士は縄張り争いが激しく1匹飼い推奨'), 'self');
       const bd = others.filter(o => isBottomDwellerSp(o.sp) || o.sp.shape === 'pleco');
       if (bd.length) add('warn', L(`바닥 영역을 지키며 ${joinNames(bd)}을(를) 쫓을 수 있음`, `Guards the bottom and may chase ${joinNames(bd)}`, `底の縄張りを守り${joinNames(bd)}を追い回す恐れ`));
     } else if ((isBottomDwellerSp(sp) || sp.shape === 'pleco') && others.some(o => o.sp.id === 'tr_redtail_shark')) {
       add('warn', L('기존 레드테일 블랙샤크가 바닥 영역을 지키며 쫓을 수 있음', 'The Red-tailed Black Shark guards the bottom and may chase it', 'レッドテールブラックシャークに底の縄張りから追い払われる恐れ'));
     }
     if (sp.id === 'tr_flowerhorn') {
-      if ((state.stockCounts.tr_flowerhorn || 0) >= (forAdd ? 1 : 2)) add('bad', L('플라워혼끼리는 심하게 싸워 1수조 1마리만 길러야 함', 'Flowerhorns fight fiercely — keep strictly 1 per tank', 'フラワーホーン同士は激しく争うため1匹のみ'));
-      if (others.length) add('bad', L(`극도로 사나워 기존 ${joinNames(others)}을(를) 공격할 수 있음 (단독 사육 권장)`, `Extremely aggressive — may attack ${joinNames(others)} (keep solo)`, `非常に攻撃的で${joinNames(others)}を襲う恐れ（単独推奨）`));
+      if ((state.stockCounts.tr_flowerhorn || 0) >= (forAdd ? 1 : 2)) add('bad', L('플라워혼끼리는 심하게 싸워 1수조 1마리만 길러야 함', 'Flowerhorns fight fiercely — keep strictly 1 per tank', 'フラワーホーン同士は激しく争うため1匹のみ'), 'self');
+      if (others.length) add('bad', L(`극도로 사나워 기존 ${joinNames(others)}을(를) 공격할 수 있음 (단독 사육 권장)`, `Extremely aggressive — may attack ${joinNames(others)} (keep solo)`, `非常に攻撃的で${joinNames(others)}を襲う恐れ（単独推奨）`), 'eats');
     } else if (others.some(o => o.sp.id === 'tr_flowerhorn')) {
-      add('bad', L('기존 플라워혼이 극도로 사나워 합사가 매우 위험함 (단독 사육 어종)', 'Existing Flowerhorn is extremely aggressive — solo-only species', '既存のフラワーホーンが非常に攻撃的で混泳危険'));
+      add('bad', L('기존 플라워혼이 극도로 사나워 합사가 매우 위험함 (단독 사육 어종)', 'Existing Flowerhorn is extremely aggressive — solo-only species', '既存のフラワーホーンが非常に攻撃的で混泳危険'), 'eaten');
     }
     const MBUNA_IDS_C = new Set(['tr_demasoni', 'tr_red_zebra', 'tr_acei', 'tr_electric_yellow']);
     const isMbunaSafeC = (s) => MBUNA_IDS_C.has(s.id) || s.shape === 'snail' || s.id === 'tr_ancistrus' || s.id === 'tr_clown_pleco';
@@ -1381,7 +1381,7 @@
     }
     const isMaleBetta = (s) => s.id === 'tr_betta' || s.id === 'tr_betta_plakat';
     if (isMaleBetta(sp) && ((state.stockCounts[sp.id] || 0) >= (forAdd ? 1 : 2) || others.some(o => isMaleBetta(o.sp)))) {
-      add('bad', L('수컷 베타끼리는 심하게 싸움', 'Male bettas fight each other', 'オスのベタ同士は激しく争います'));
+      add('bad', L('수컷 베타끼리는 심하게 싸움', 'Male bettas fight each other', 'オスのベタ同士は激しく争います'), 'self');
     }
     // a male betta takes other showy, long-finned fish for rivals, and hunts small shrimp
     const isBettaRival = (s) => (s.shape === 'guppy' && !['kr_medaka', 'wn_jp_medaka_youkihi', 'wn_us_least_killifish'].includes(s.id)) || s.shape === 'gourami' || s.shape === 'angel';
@@ -1781,6 +1781,27 @@
     return L('적용', 'Apply', '適用');
   }
 
+  // animals in the tank now that must not live together, each told once and on the side of the one to take out
+  function stockDangers() {
+    const out = []; let clash = null;
+    Object.entries(state.stockCounts || {}).forEach(([id, n]) => {
+      const sp = n > 0 && SPECIES.find(s => s.id === id); if (!sp) return;
+      checkSpeciesCompat(sp, { forAdd: false }).reasons.forEach(r => {
+        if (r.level !== 'bad' || !r.pair || r.pair === 'eaten') return;
+        if (r.pair === 'clash') { if (!clash || n < clash.n) clash = { sp, n, text: r.text }; return; }
+        out.push({ sp, n, text: r.text });
+      });
+    });
+    if (clash && !out.some(o => o.sp.id === clash.sp.id)) out.push(clash);
+    return out;
+  }
+  function renderDangerList(list) {
+    return list.slice(0, 3).map(d => `
+      <div class="need-item bad danger-item">
+        <span>⛔ <b>${loc(d.sp.name)}</b> · ${d.text}</span>
+        <button type="button" class="btn btn-sm btn-danger" data-fish-zero="${d.sp.id}">${L('빼기', 'Remove', '外す')}</button>
+      </div>`).join('');
+  }
   function renderNeedList(items) {
     return items.map(it => `
       <div class="need-item ${it.level}">
@@ -2530,6 +2551,7 @@
       const gaps = getTankGearGaps().filter(g => g.level !== 'ok');
       noticeEl.innerHTML = `
         <div class="shop-summary">${L('현재 수조', 'Current tank', '現在の水槽')}: ${fmtTemp(c.temp)} · pH ${c.ph} · ${c.turnover}x/h · ${L('수용률', 'Stocking', '収容率')} ${stockingText(c)} (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</div>
+        ${renderDangerList(stockDangers())}
         ${renderNeedList(gaps)}`;
     } else {
       noticeEl.innerHTML = '';
@@ -4001,6 +4023,10 @@
     } else {
       tip = L('상·중·하층 활동 공간이 고르게 나뉘어 시야가 시원하고 영역 충돌이 적어요.', 'Nice vertical balance across top, mid, and bottom zones with low crowding.', '上・中・下層にバランス良く分かれ、見栄えも縄張り面も良好です。');
     }
+    if (total && stockDangers().length) {   // never call it balanced while some of them would be eaten or cannot share the water
+      level = 'warn';
+      tip = L('수층보다 먼저 볼 것이 있어요. 함께 두면 위험한 생물이 있으니 위의 ⛔ 경고부터 확인해 주세요.', 'Something matters more than layers here: some of these animals are not safe together. See the ⛔ warning first.', '層のバランスより先に確認してください。一緒にすると危険な生体がいます（⛔ の警告）。');
+    }
     return { total, top, mid, bot, pTop, pMid, pBot, level, tip };
   }
 
@@ -4098,6 +4124,6 @@
 
 
   Object.assign(SJ, {
-    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

@@ -753,6 +753,15 @@
       }
     };
     buildGear(cap.gear);
+    // food: the planner's own pellets, sinking where the fish go for them
+    const foodPos = new Float32Array(30 * 3), food = new THREE.Points(keep(new THREE.BufferGeometry()), keep(new THREE.PointsMaterial({ color: 0xc98a4b, size: Math.max(0.45, H * 0.014) })));
+    food.geometry.setAttribute('position', new THREE.BufferAttribute(foodPos, 3)); food.geometry.setDrawRange(0, 0); food.frustumCulled = false; root.add(food);
+    const drawFood = () => {
+      const P = state.pellets || [], n = Math.min(30, P.length);
+      for (let i = 0; i < n; i++) { const q = P[i]; if (q._z3 == null) q._z3 = (Math.random() - 0.5) * 0.6;
+        const x = (q.nx - 0.5) * W, z = q._z3 * D; foodPos[i * 3] = x; foodPos[i * 3 + 1] = Math.max(floorAt(x, z) + 0.25, Math.min(surfY, (1 - q.ny) * H)); foodPos[i * 3 + 2] = z; }
+      if (n || food.geometry.drawRange.count) { food.geometry.setDrawRange(0, n); food.geometry.attributes.position.needsUpdate = true; }
+    };
     // camera: in front of the glass, swings left/right and up/down by drag, zooms by pinch / wheel
     const target = new THREE.Vector3(0, H * 0.48, 0);
     // it opens nearly square to the glass, so nothing in the layout is hidden behind something else; on an upright phone from a little higher
@@ -784,7 +793,9 @@
     // ✋ arrange mode: drag a plant, stone or piece of wood over the floor (left/right and front/back); saved to the layout
     let editMode = false, drag = null, shadowDirty = false;
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hitP = new THREE.Vector3();
-    const toNdc = (e) => { const r = el.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
+    // where a finger is on the picture; the whole view may lie on its side (turned a quarter on an upright phone)
+    const spot = (e) => { const r = el.getBoundingClientRect(); return host.closest('.v3-rot') ? { x: e.clientY - r.top, y: r.right - e.clientX, w: r.height, h: r.width } : { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height }; };
+    const toNdc = (e) => { const q = spot(e); ndc.set(q.x / q.w * 2 - 1, -(q.y / q.h) * 2 + 1); ray.setFromCamera(ndc, camera); };
     const pickCard = (e) => {
       toNdc(e);
       const hits = ray.intersectObjects(moveCards.filter(c => c.movable).map(c => c.grp), true);
@@ -854,17 +865,18 @@
           if (fh) { el.setPointerCapture(e.pointerId); drag = { id: e.pointerId, c, ox: c.grp.position.x + c.cx - fh.x, oz: c.grp.position.z - fh.z, fy, was: snapCards(c) }; if (c.blob) c.blob.material.opacity = 0.85; view.idle = 0; return; }
         }
       }
-      el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = view.zoom; } view.idle = 0; });
+      el.setPointerCapture(e.pointerId); pts.set(e.pointerId, spot(e)); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = view.zoom; } view.idle = 0; });
     el.addEventListener('pointermove', (e) => {
       if (drag && drag.g && e.pointerId === drag.id) { const h = planeHit(e, drag.gz); view.idle = 0; if (!h) return;
         drag.dx = clamp(drag.c.x + h.x - drag.hx, -W / 2 + 2, W / 2 - 2) - drag.c.x; drag.dy = drag.g.userData.gear.t === 'wave' ? clamp(drag.c.y + h.y - drag.hy, 3, surfY - 2) - drag.c.y : 0;
         drag.g.position.set(drag.dx, drag.dy, 0); shadowDirty = true; return; }
       if (drag && e.pointerId === drag.id) { const fh = floorHit(e, drag.fy); if (fh) placeCard(drag.c, fh.x + drag.ox, fh.z + drag.oz); view.idle = 0; return; }
       const p = pts.get(e.pointerId); if (!p) return;
-      if (pts.size === 2) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) view.zoom = clamp(zoom0 * pinch0 / d, 0.55, 1.5); return; }
-      view.yaw = clamp(view.yaw - (e.clientX - p.x) * 0.005, -0.95, 0.95);
-      view.pitch = clamp(view.pitch + (e.clientY - p.y) * 0.004, -0.2, 0.42);
-      p.x = e.clientX; p.y = e.clientY; view.idle = 0;
+      const q = spot(e);
+      if (pts.size === 2) { p.x = q.x; p.y = q.y; const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) view.zoom = clamp(zoom0 * pinch0 / d, 0.55, 1.5); return; }
+      view.yaw = clamp(view.yaw - (q.x - p.x) * 0.005, -0.95, 0.95);
+      view.pitch = clamp(view.pitch + (q.y - p.y) * 0.004, -0.2, 0.42);
+      p.x = q.x; p.y = q.y; view.idle = 0;
     });
     const up = (e) => {
       if (drag && drag.g && e.pointerId === drag.id) { const q = drag; drag = null; if (Math.abs(q.dx) + Math.abs(q.dy) > 0.5) dropGearAt(q.g, q.c.x + q.dx, q.c.y + q.dy); else q.g.position.set(0, 0, 0); return; }
@@ -905,7 +917,7 @@
       for (const s of shafts) s.rotation.z = s.userData.rz + Math.sin(t * 0.25 + s.userData.ph) * 0.06;
       if (frames % 30 === 0) syncFish();
       const dims2 = SJ.getTankDims();
-      const feeding = (state.pellets || []).length > 0;
+      const feeding = (state.pellets || []).length > 0; drawFood();
       if (swim) swim.begin(fish.values(), dt);
       for (const f of fish.values()) {
         const e = f.ent, sp = e.sp;
@@ -1054,6 +1066,7 @@
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
       focus: (o) => { dbgFocus = o; }, inSolid: () => moveCards.filter(c => !c.solid && !c.flHome && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', dig: f.dig || 0, belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
       stats: () => ({ movedOut, flowPlants: cards.filter(c => c.fm > 0.02).length, flowFish: [...fish.values()].filter(f => f.sw && f.sw.fm > 0.05).length, gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
+      view, food: () => food.geometry.drawRange.count,
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }
@@ -1073,11 +1086,40 @@
     ov.innerHTML = `<div class="v3-stage"></div>
       <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-undo" hidden disabled title="${L('되돌리기', 'Undo', '元に戻す')}" aria-label="${L('되돌리기', 'Undo', '元に戻す')}">↶</button><button type="button" class="v3-shot" title="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}" aria-label="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}">📷</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
+      <div class="v3-bar"><button type="button" class="v3-feed">🍖 ${L('먹이', 'Feed', '餌やり')}</button><button type="button" class="v3-light" aria-pressed="false"></button><button type="button" class="v3-turn" aria-pressed="false">⟳ ${L('가로로 크게', 'Turn · larger', '横向きで大きく')}</button></div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
-    const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open'); document.removeEventListener('keydown', onKey, true); };
+    const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open', 'v3-turned'); upright.removeEventListener?.('change', onTurn); document.removeEventListener('keydown', onKey, true); };
     const onKey = (e) => { if (e.key === 'Escape') close();
       else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && String(e.key).toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); live?.undoMove?.(); } };   // the planner's own Ctrl+Z would change the tank behind this view
+    // an upright phone can lay the view on its side, so a wide tank fills the screen (as the full-screen tank does); remembered
+    const upright = matchMedia('(orientation: portrait) and (max-width: 700px)'), turnB = ov.querySelector('.v3-turn');
+    const turn = (on, keep) => {
+      on = !!on && upright.matches; ov.classList.toggle('v3-rot', on); document.body.classList.toggle('v3-turned', on);
+      turnB.setAttribute('aria-pressed', on ? 'true' : 'false'); turnB.textContent = on ? `⟲ ${L('세로로', 'Upright', '縦向き')}` : `⟳ ${L('가로로 크게', 'Turn · larger', '横向きで大きく')}`;
+      if (live?.view) live.view.zoom = on ? 0.84 : 0.98;   // on its side there is room to come closer
+      if (keep) try { localStorage.setItem('aq_3d_turn', on ? '1' : '0'); } catch (_) {}
+    };
+    const saved = () => { try { return localStorage.getItem('aq_3d_turn') === '1'; } catch (_) { return false; } };
+    const onTurn = () => turn(saved());
+    upright.addEventListener?.('change', onTurn); turn(saved());
+    turnB.addEventListener('click', () => turn(turnB.getAttribute('aria-pressed') !== 'true', true));
+    ov.querySelector('.v3-feed').addEventListener('click', () => SJ.feedFish?.());
+    const lightB = ov.querySelector('.v3-light'), lightText = () => { const on = SJ.tankShownLit(); lightB.setAttribute('aria-pressed', on ? 'true' : 'false'); lightB.textContent = on ? `💡 ${L('조명 켜짐', 'Light on', '照明オン')}` : `🌙 ${L('조명 꺼짐', 'Light off', '照明オフ')}`; };
+    lightText();
+    lightB.addEventListener('click', async () => {
+      if (!live?.dispose || lightB.disabled) return;
+      if (state.lightId === 'off') { SJ.showToast?.(L('💡 아직 조명이 없어요 · 장비에서 먼저 골라 주세요', '💡 No light yet · choose one under gear first', '💡 照明がまだありません · 機器で選んでください'), 'warn'); return; }
+      lightB.disabled = true;
+      try {
+        const on = !SJ.tankShownLit(); state.lightForceOn = on; state.nightMode = !on; state.lightChosen = true; SJ.recalcAndRenderAll(false); lightText();
+        const cap = capture(), [pics, models] = await Promise.all([preloadReal(cap), preloadModels(cap)]); if (!live?.dispose) return;
+        const at = { ...live.view }; live.dispose(); live = null;   // the lamp is part of how everything is shaded: the scene is built again, seen from the same side
+        const v = build(ov.querySelector('.v3-stage'), pics, cap, models, onUndo); Object.assign(v.view, at); undoB.disabled = true; live = v; SJ._view3d = v;
+        if (!undoB.hidden) v.setEdit?.(true);
+      } catch (e) { console.warn(e); SJ.showToast?.(L('3D 화면을 열지 못했어요', 'Could not open the 3D view', '3D表示を開けませんでした'), 'warn'); close(); }
+      finally { lightB.disabled = false; }
+    });
     ov.querySelector('.v3-close').addEventListener('click', close);
     ov.querySelector('.v3-shot').addEventListener('click', async (e) => {
       const b = e.currentTarget; if (!live?.shot || b.disabled) return; b.disabled = true;
@@ -1110,7 +1152,7 @@
       const [pics, models] = await Promise.all([preloadReal(cap), preloadModels(cap)]);
       if (!live) return;
       const v = build(ov.querySelector('.v3-stage'), pics, cap, models, onUndo);
-      live = v; SJ._view3d = v; SJ._view3dOn = true;
+      live = v; SJ._view3d = v; SJ._view3dOn = true; if (ov.classList.contains('v3-rot')) v.view.zoom = v.view.aZoom = 0.84;
       ov.querySelector('.v3-load').remove();
       setTimeout(() => ov.querySelector('.v3-hint')?.classList.add('fade'), 3500);
       window.sjTrack?.('view_3d', {});
