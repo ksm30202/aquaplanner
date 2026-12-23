@@ -1,0 +1,5 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 390, height: 700 }, locale: 'ko-KR', serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); let i = 0; for (const f of ['fish-cardinal-tetra.html', 'article-tank-size.html', 'article-temperature.html']) { await p.goto('http://sj.test/' + f); await p.waitForTimeout(500); await p.evaluate(() => { const t = document.querySelectorAll('table'); t[t.length - 1].scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(400); await p.screenshot({ path: `../aud11/a99_${i++}.png` });
+  // how wide would the table be if it were allowed to wrap?
+  console.log(f, await p.evaluate(() => [...document.querySelectorAll('table')].map(t => { const q = t.closest('.tbl-scroll'); t.style.minWidth = '0'; const r = [q.clientWidth, q.scrollWidth, t.scrollWidth, t.offsetHeight]; t.style.minWidth = ''; return r.join('/'); }).join(' '))); }
+ await b.close(); })();

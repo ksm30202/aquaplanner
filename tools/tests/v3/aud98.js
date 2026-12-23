@@ -1,0 +1,6 @@
+// how many presets show stems bent over the surface, by day (photo style): counts drawn trails
+const { chromium } = require('playwright'); const attach = require('./serve.js'); const k = +process.argv[2];
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 1000, height: 800 }, locale: 'ko-KR', serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(2300);
+ const ids = await p.evaluate(() => { const J = window.__SJ; let v = null; window.__n = new Set(); Object.defineProperty(J, 'PLANT_SURF', { get: () => v, set: x => { v = x; if (x) window.__n.add(Math.round(x.y) + '|' + x.over.toFixed(3)); }, configurable: true }); return J.SETUP_PRESETS.map(q => q.id); });
+ for (const id of ids.filter((x, i) => i % 3 === k)) { const r = [id]; for (const d of [0, 14, 30]) { await p.evaluate(([id, d]) => { const J = window.__SJ; J.applySetupPreset(id, true); J.state.realTime = false; if (d) J.advanceSimulationHours(24 * d, true); J.recalcAndRenderAll(true); window.__n.clear(); }, [id, d]); await p.waitForTimeout(400); r.push(await p.evaluate(() => window.__n.size)); } console.log(r.join(' ')); }
+ await b.close(); })();

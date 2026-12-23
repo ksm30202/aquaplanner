@@ -1,0 +1,5 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js'); 
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, locale: 'ko-KR', serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(2300);
+ for (const [id, d] of [['beginner_shrimp', 14], ['n_pond', 14], ['w_pygmy', 14]]) { await p.evaluate(([id, d]) => { const J = window.__SJ, s = J.state; J.applySetupPreset(id, true); s.realTime = false; if (d) J.advanceSimulationHours(24 * d, true); J.recalcAndRenderAll(true); window.scrollTo(0, 0); }, [id, d]); await p.waitForTimeout(1500); await (await p.$('#aquariumCanvas')).screenshot({ path: `../aud11/d405_${id}.png` }); 
+ console.log(id, await p.evaluate(() => { const s = window.__SJ.state; return JSON.stringify((s._drawSeq || []).map(e => { const it = s.plantItems.find(i => i.uid === e.uid) || s.hardscapeItems.find(i => i.uid === e.uid); return [it?.id, e.key, +(it?.nx || 0).toFixed(2)]; })); })); }
+ await b.close(); })();
