@@ -1,0 +1,10 @@
+process.chdir('/home/user/aquaplanner'); import fs from 'node:fs';
+const { bootAppInVm } = await import('/home/user/aquaplanner/tests/helpers/runtime-harness.mjs'); const { SJ } = await bootAppInVm({ lang: 'ko' }); const s = SJ.state, F = q => SJ.SPECIES.find(z => q.test(z.name.ko));
+const set = (w, d, h, st, o = {}) => { SJ.setEmptyTank(); Object.assign(s, { realTime: false, tankPresetId: 'custom', customW: w, customD: d, customH: h, heaterId: 'heater_25', substrateId: 'black_sand', substrateDepthCm: 4, selectedFilterIds: ['hob_filter'] }, o); s.stockCounts = st; SJ.recalcAndRenderAll(true); SJ.calculateEcosystem(); return s.computed; };
+const show = c => `now ${c.stockingPct}% grown ${c.stockingPctAdult}% ` + Array.from(c.diagnostics).filter(x => /warn|bad/.test(x.level)).map(x => x.level + ':' + x.text.replace(/<[^>]+>/g, '').slice(0, 140)).join(' / ');
+// full diagnosis (not the add check) for the shrimp pairs the pages warn about
+for (const a of ['tr_dwarf_gourami', 'tr_ramirezi', 'tr_black_molly', 'tr_betta']) { const c = set(90, 45, 45, { [a]: 2, sh_amano: 6 }); console.log(a, '+ amano:', Array.from(c.diagnostics).filter(x => /새우|포식/.test(x.text)).map(x => x.level + ':' + x.text.replace(/<[^>]+>/g, '').slice(0, 150)).join(' / ') || 'nothing'); }
+console.log('filters', SJ.FILTERS.map(f => f.id + ':' + f.type + ':' + f.lph).join(' '));
+const ext = SJ.FILTERS.filter(f => /외부/.test(f.name.ko)).map(f => f.id), an = F(/^엔젤피쉬/).id, gf = SJ.SPECIES.filter(q => /금붕어|유금|화금/.test(q.name.ko)).map(q => [q.id, q.name.ko, q.sizeCm]); console.log(ext, gf);
+for (const e of ext) { console.log('3자', e, show(set(90, 45, 45, { [an]: 4, tr_cardinal: 30, tr_cory_panda: 8 }, { selectedFilterIds: [e] }))); for (const g of gf) console.log('2자 금붕어2', e, g[1], show(set(60, 30, 36, { [g[0]]: 2 }, { selectedFilterIds: [e], heaterId: 'none' }))); }
+console.log('angel+cardinal', Array.from(set(90, 45, 45, { [an]: 2, tr_cardinal: 10 }).diagnostics).filter(x => x.level === 'bad').map(x => x.text)); console.log('angel+neon', Array.from(set(90, 45, 45, { [an]: 2, tr_neon: 10 }).diagnostics).filter(x => x.level === 'bad').map(x => x.text));
