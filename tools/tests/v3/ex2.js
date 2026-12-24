@@ -1,0 +1,4 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 1280, height: 860 }, locale: 'ko-KR', serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(2500); const S = f => p.evaluate(f);
+ await S(() => document.getElementById('btnResetTank').click()); await p.waitForTimeout(600); await p.screenshot({ path: '../aud11/ex2.png' }); console.log(await S(() => [...document.querySelectorAll('button')].filter(q => q.offsetParent && /초기화|비우|취소/.test(q.textContent)).map(q => q.outerHTML.slice(0, 160)).join('\n')));
+ console.log(await S(() => { const e = document.elementFromPoint(900, 500); return e.outerHTML.slice(0, 200); })); await b.close(); })();
