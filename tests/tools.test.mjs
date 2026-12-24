@@ -607,11 +607,10 @@ test('r420: weak flow from a clogged filter is answered with rinsing, not with a
   assert.match(src, /targetTurnover - \(c\.ratedFlowLph \|\| c\.totalFlowLph\)/);
 });
 
-test('r421: the fish view on trial stays out of the way of everyone who did not ask for it', () => {
+test('r426: the fish view is there for everyone, without an address of its own', () => {
   const src = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
-  assert.match(src, /TRY_RIDE = \/\[\?&\]fishview=1/);
-  assert.match(src, /\$\{TRY_RIDE \? `<button type="button" class="v3-ride"/);
-  assert.match(src, /if \(TRY_RIDE\) \{ const done = new Set\(\)/, 'plant shaders are left alone otherwise');
+  assert.doesNotMatch(src, /TRY_RIDE|fishview/);
+  for (const c of ['v3-ride', 'v3-eye', 'v3-next']) assert.match(src, new RegExp(`<button type="button" class="${c}"`));
 });
 
 test('r422: on a phone the 3D view does not draw as often as the screen allows', () => {
@@ -632,7 +631,6 @@ test('r424: seen through the eyes of a fish, the camera is put back as it was af
   const src = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
   assert.match(src, /const rideOff = [^\n]*camera\.fov = 38; camera\.near = 1;/);
   assert.match(src, /if \(ride\.eye\) \{ eyeStep\(f, dt\); return; \}/);
-  assert.match(src, /TRY_RIDE \? [^\n]*class="v3-eye"/, 'still part of the trial');
 });
 
 test('every script of the app can be parsed', async () => {

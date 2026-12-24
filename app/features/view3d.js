@@ -7,7 +7,6 @@
 (function (SJ) {
   'use strict';
   const { state, L } = SJ;
-  const TRY_RIDE = /[?&]fishview=1(&|$)/.test(location.search);   // the fish view is on trial: only for those who open the page with ?fishview=1
   let THREE = null, live = null;
 
   const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
@@ -936,14 +935,14 @@
       return [...by.values()].sort((a, z) => (z.f.sw ? 1 : 0) - (a.f.sw ? 1 : 0) || z.f.m.scale.x - a.f.m.scale.x);
     };
     // from inside, the water fades into the dark at the glass: paler near the surface, deeper toward the floor
-    const deepCol = waterCol.clone().multiplyScalar(0.3), shell = TRY_RIDE && (() => {
+    const deepCol = waterCol.clone().multiplyScalar(0.3), shell = (() => {
       const g = keep(new THREE.BoxGeometry(W * 1.6, surfY * 1.02, D * 2.2, 1, 6, 1)), p = g.attributes.position, a = new Float32Array(p.count * 3), c = new THREE.Color();
       for (let i = 0; i < p.count; i++) { const k = clamp(p.getY(i) / surfY + 0.5, 0, 1); c.copy(waterCol).multiplyScalar(0.1 + 0.42 * k * k); a.set([c.r, c.g, c.b], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(a, 3));
       const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }))); m.position.set(0, surfY * 0.51, 0); m.visible = false; scene.add(m); return m; })();
     // leaves between the eye and the fish are thinned away, softly, so it is never lost behind them (x, y, z of the fish as the camera sees it, and how wide)
     const see = { value: new THREE.Vector4(0, 0, -1, 0) }, seeV = new THREE.Vector3();
-    if (TRY_RIDE) { const done = new Set(); for (const c of moveCards) if (!c.solid) c.grp.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) {
+    { const done = new Set(); for (const c of moveCards) if (!c.solid) c.grp.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) {
       if (done.has(m) || !m.isMeshLambertMaterial) continue; done.add(m);
       const was = m.onBeforeCompile, key = 'see|' + m.customProgramCacheKey();
       m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); sh.uniforms.uSee = see;
@@ -990,7 +989,7 @@
     };
     const rideEye = (on) => { if (!ride) return; ride.eye = !!on; ride.pos = ride.look = null; ride.turn = ride.up = 0; const f = fish.get(ride.k); if (f) ride.yaw = on ? gazeOf(f) : headOf(f); camera.fov = on ? EYE_FOV : RIDE_FOV; camera.near = on ? 0.3 : 1; resize(); };   // it brushes past stones: they must not be cut open
     const rideStep = (dt) => {
-      let f = fish.get(ride.k); if (!f) { const l = rideList(); const q = l.find(x => x.f.ent.sp.id === ride.id) || l[0]; if (!q) { rideOff(); return; } ride.k = q.k; ride.id = q.f.ent.sp.id; f = q.f; }
+      let f = fish.get(ride.k); if (!f) { const l = rideList(); const q = l.find(x => x.f.ent.sp.id === ride.id) || l[0]; if (!q) { rideOff(); renderer.domElement.dispatchEvent(new Event('rideend', { bubbles: true })); return; } ride.k = q.k; ride.id = q.f.ent.sp.id; f = q.f; }
       if (ride.eye) { eyeStep(f, dt); return; }
       const p = f.m.position, len = f.m.scale.x, slim = clamp(camera.aspect / 1.5, 0.3, 1), d = clamp(len * 2 * (1.35 - 0.35 * slim), 7.5, Math.min(34, D * 0.8)) * ride.near;   // an upright screen sees less to the sides: a little farther back
       ride.yaw = wrapA(ride.yaw + clamp(wrapA(headOf(f) - ride.yaw), -0.9 * dt, 0.9 * dt));   // it comes round slowly: a fish's quick turn must not swing the whole picture
@@ -1230,12 +1229,12 @@
     if (live || document.getElementById('view3d')) return;
     if (!webgl2()) { SJ.showToast?.(L('이 기기·브라우저는 3D(WebGL 2)를 지원하지 않아요', 'This device or browser does not support 3D (WebGL 2)', 'この端末・ブラウザは3D（WebGL 2）に対応していません'), 'warn'); return; }
     const ov = document.createElement('div');
-    const turnText = () => (TRY_RIDE ? L('가로로', 'Turn', '横向き') : L('가로로 크게', 'Turn · larger', '横向きで大きく'));   // four buttons need shorter words
-    ov.id = 'view3d'; ov.classList.toggle('v3-try', TRY_RIDE); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
+    const turnText = () => L('가로로', 'Turn', '横向き');   // four buttons need shorter words
+    ov.id = 'view3d'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
     ov.innerHTML = `<div class="v3-stage"></div>
       <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-undo" hidden disabled title="${L('되돌리기', 'Undo', '元に戻す')}" aria-label="${L('되돌리기', 'Undo', '元に戻す')}">↶</button><button type="button" class="v3-shot" title="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}" aria-label="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}">📷</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
-      <div class="v3-bar"><button type="button" class="v3-feed">🍖 ${L('먹이', 'Feed', '餌やり')}</button><button type="button" class="v3-light" aria-pressed="false"></button>${TRY_RIDE ? `<button type="button" class="v3-ride" aria-pressed="false">🐟 ${L('물고기 시점', 'Fish view', '魚の目線')}</button><button type="button" class="v3-eye" aria-pressed="false" hidden></button><button type="button" class="v3-next" hidden>${L('다른 물고기', 'Next fish', '次の魚')} ›</button>` : ''}<button type="button" class="v3-turn" aria-pressed="false">⟳ ${turnText()}</button></div>
+      <div class="v3-bar"><button type="button" class="v3-feed">🍖 ${L('먹이', 'Feed', '餌やり')}</button><button type="button" class="v3-light" aria-pressed="false"></button><button type="button" class="v3-ride" aria-pressed="false">🐟 ${L('물고기 시점', 'Fish view', '魚の目線')}</button><button type="button" class="v3-eye" aria-pressed="false" hidden></button><button type="button" class="v3-next" hidden>${L('다른 물고기', 'Next fish', '次の魚')} ›</button><button type="button" class="v3-turn" aria-pressed="false">⟳ ${turnText()}</button></div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
     const from = document.activeElement;
@@ -1296,6 +1295,7 @@
       const r = live.ride(false); if (!r) { SJ.showToast?.(L('🐟 아직 물고기가 없어요 · 생물을 먼저 넣어 주세요', '🐟 No fish yet · add some first', '🐟 まだ魚がいません · 先に生体を入れてください'), 'warn'); return; }
       riding(r); window.sjTrack?.('view_3d_ride', {});
     });
+    ov.addEventListener('rideend', () => { if (ov.classList.contains('v3-rot') && live?.view) live.view.zoom = 0.84; riding(null); });   // the last fish has left the tank
     eyeB?.addEventListener('click', () => { if (!live?.riding?.()) return; eyeOn = !eyeOn; live.rideEye(eyeOn); riding(last); if (eyeOn) window.sjTrack?.('view_3d_eye', {}); });
     nextB?.addEventListener('click', () => { const r = live?.ride?.(true); if (r) riding(r); });
     const undoB = ov.querySelector('.v3-undo'), onUndo = (n) => { undoB.disabled = !n; };
