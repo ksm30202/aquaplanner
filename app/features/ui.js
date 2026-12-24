@@ -3802,6 +3802,21 @@
     if (!FC.cap && FC.ema > 13) { FC.cap = true; FC.n = 0; FC.flips++; }
     else if (FC.cap && FC.ema < 5) { FC.cap = false; FC.n = 0; FC.flips++; }
   }
+  // The time above is only our own share: a phone's graphics can fall behind while it looks small. So the frames that really come are
+  // watched too, and the picture is made lighter a step at a time: 1 fewer dots, 2 thirty frames a second, 3 fewer still and simpler light.
+  // Full screen is judged apart from the page, and nothing is judged while pictures load or something covers the tank.
+  const LV = { page: 0, full: 0 }; let lvD = [], lvWait = 0, lvMode = 'page';
+  const lvHold = (ms) => { lvD = []; lvWait = Math.max(lvWait, performance.now() + ms); };
+  function lvTick(gap, now) {
+    const mode = document.body.classList.contains('tank-full') ? 'full' : 'page';
+    if (mode !== lvMode) { lvMode = mode; lvHold(1500); }
+    SJ.FRAME_LV = LV[mode];
+    if (now < lvWait || SJ.realImgsPending?.()) { lvD = []; return; }
+    if (!(gap > 0 && gap < 400)) return;
+    lvD.push(gap); if (lvD.length < 45) return;
+    const mid = lvD.slice().sort((a, b) => a - b)[22]; lvD = [];
+    if (LV[mode] < 3 && mid > (LV[mode] >= 2 ? 45 : 23)) { LV[mode]++; SJ.FRAME_LV = LV[mode]; lvHold(1200); }
+  }
   let autoSimAccum = 0;
 
   function mainLoop(now) {
@@ -3828,9 +3843,12 @@
       return;
     }
     if (!FC.seen || state.tankCollapsed) { FC.off++; return; }   // folded: the canvas shrinks to nothing, which still counts as 'in view'   // nothing to see: the simulation above still runs, the drawing waits
-    if (FC.cap && !FC.held && FC.last && now - FC.last < 28) return;
+    const covered = !!document.querySelector('.modal-backdrop.open, .intro:not(.out):not([hidden])');
+    if (covered) { lvHold(600); if (FC.last && now - FC.last < 150) return; }   // a window lies over the tank: a slow stir behind it is enough
+    if ((FC.cap || SJ.FRAME_LV >= 2) && !FC.held && FC.last && now - FC.last < 28) return;
+    if (!covered) lvTick(FC.last ? now - FC.last : 0, now);
     const edt = FC.last ? Math.min(3, (now - FC.last) / 16.67) : dt;
-    FC.last = now; FC.drawn++; SJ.FRAME_DT = edt;
+    FC.last = now; FC.drawn++; SJ.FRAME_DT = edt; SJ.FRAME_NO = FC.drawn;
     try {
       const e0 = performance.now();
       updateEntities(edt);

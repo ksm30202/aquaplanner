@@ -4259,8 +4259,38 @@
     const base = itemH * 0.46, lean = tied ? 0 : Math.sin(time * 1.2 + (item.nx || 0) * 20) * 0.03 * (1 + 2 * (SJ.PLANT_FLOW?.s || 0));
     ctx.save(); ctx.transform(1, 0, -lean, 1, lean * base, 0); ctx.drawImage(c, -W / 2, -up, W, H); ctx.restore();
   }
+  // a photo plant is laid down in up to 40 bending rows per stem — some 1,800 pieces a frame in a planted tank. It sways slowly, so
+  // each plant is painted into its own picture some 24 times a second (not all in the same frame) and that is laid down in between
+  const _livePlants = new Map(); let liveArea = 0, liveSweep = 0, liveS = 0;
+  function plantReuse(ctx, def, item, itemW, itemH, pcm, tied, time) {
+    const m = ctx.getTransform(), S = Math.hypot(m.a, m.b), now = time * 1000, sameS = Math.abs(S - liveS) < 0.001; liveS = S;
+    if (!sameS || S > 3.2 || !item.uid) return false;   // while zooming, or zoomed far in: straight onto the tank
+    const surf = SJ.PLANT_SURF, half = itemW * 1.3 + (surf ? surf.maxExt || 0 : 0) + (tied ? itemW * 0.4 : 0), up = itemH * 0.8, H = itemH * 1.55;
+    const cw = Math.ceil(half * 2 * S), ch = Math.ceil(H * S);
+    if (now - liveSweep > 4000) { liveSweep = now; _livePlants.forEach((e, k) => { if (now - e.seen > 3000) { liveArea -= e.c.width * e.c.height; _livePlants.delete(k); } }); }
+    let e = _livePlants.get(item.uid);
+    if (!e || e.c.width !== cw || e.c.height !== ch || e.id !== def.id) {
+      const area = cw * ch - (e ? e.c.width * e.c.height : 0);
+      if (cw < 2 || ch < 2 || cw > 2400 || ch > 2400 || liveArea + area > 2.4e7) return false;
+      liveArea += area;
+      if (!e) { let k = 0; for (const x of String(item.uid)) k = (k * 31 + x.charCodeAt(0)) % 97; _livePlants.set(item.uid, e = { c: document.createElement('canvas'), late: k / 97 }); }
+      e.c.width = cw; e.c.height = ch; e.id = def.id; e.at = -1;
+    }
+    e.seen = now;
+    const slow = (SJ.FRAME_LV || 0) >= 3, no = SJ.FRAME_NO || 0;
+    if (e.at < 0 || (now - e.at >= (slow ? 90 : 40) && no - e.no >= (slow ? 3 : 2))) {   // however few frames come, never in every one of them
+      const g = e.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.setTransform(S, 0, 0, S, half * S, up * S);
+      standing = true; try { drawPlantClump(g, def, item, itemW, itemH, pcm, tied, time); } finally { standing = false; }
+      e.no = e.at < 0 && e.late > 0.5 ? no - 1 : no; e.at = now;
+    }
+    let x = -half, y = -up;
+    if (def.zone !== 'fl' && !m.b && !m.c) { const X = m.e + m.a * x, Y = m.f + m.d * y; x += (Math.round(X) - X) / m.a; y += (Math.round(Y) - Y) / m.d; }   // dot on dot: stays as sharp as drawn straight
+    ctx.drawImage(e.c, x, y, cw / S, ch / S);
+    return true;
+  }
   function drawPlantClump(ctx, def, item, itemW, itemH, pcm, tied, time) {
     const rp = REAL_FX && REAL_PLANTS[def.id];
+    if (rp && !standing && SJ.PLANT_REUSE && plantPhotos(rp) && plantReuse(ctx, def, item, itemW, itemH, pcm, tied, time)) return;
     if (rp && !standing && !plantPhotos(rp)) { plantStandIn(ctx, def, item, itemW, itemH, pcm, tied, time); return; }
     if (rp && rp.kind !== 'stem') { drawPlantIllustration(ctx, def.id, itemW, itemH, item.uid, time); return; }
     if (tied && SJ.PLANT_ATTACH && EPI_CROWNS.has(def.id) && !rp) { drawEpiphyteOnSurface(ctx, def, item, itemW, itemH, time); return; }

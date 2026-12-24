@@ -58,7 +58,14 @@
   function fitCanvasToDisplay(canvas) {
     const W = Math.round(canvas.offsetWidth || canvas.getBoundingClientRect().width);   // layout size (unaffected by the full-screen turn)
     const H = Math.round(canvas.offsetHeight || canvas.getBoundingClientRect().height);
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    let dpr = Math.min(3, window.devicePixelRatio || 1);
+    // a phone's full screen at its own 3x density is some 3 million dots, redrawn every frame: keep within what looks sharp,
+    // less on a device that is seen to fall behind (SJ.FRAME_LV). Never under 1 dot per CSS px; a saved picture gets them all
+    if (canvas.id === 'aquariumCanvas' && !state._cleanCapture && dpr > 1) {
+      const lv = SJ.FRAME_LV || 0, A = W * H;
+      const most = lv >= 3 ? Math.max(0.65e6, A * 1.2) : (lv >= 1 ? Math.max(1e6, A * 2) : (window.matchMedia?.('(pointer: coarse)').matches ? 1.5e6 : Infinity));   // a computer starts at full sharpness
+      if (A * dpr * dpr > most) dpr = Math.max(1, Math.sqrt(most / A));
+    }
     const bw = Math.max(1, Math.round(W * dpr));
     const bh = Math.max(1, Math.round(H * dpr));
     if (canvas.width !== bw || canvas.height !== bh) {
@@ -226,6 +233,7 @@
   // natural view adapts to the device: when frames get slow, the costliest extra (lighting the front plants on their own layer) is dropped;
   // it comes back once there is room again. Fast / GPU-drawn canvases keep everything.
   function nvQualityTick(ms) {
+    if ((SJ.FRAME_LV || 0) >= 3) { NV.q = 0; NV.n = 0; return; }   // the frames themselves come too slowly
     NV.ema = NV.n++ ? NV.ema * 0.9 + ms * 0.1 : ms;
     if (NV.n < 20) return;
     if (NV.q === 1 && NV.ema > 24) { NV.q = 0; NV.n = 0; NV.drops = (NV.drops || 0) + 1; }
@@ -1239,7 +1247,9 @@
       const attachInfo = rested ? (item.flip ? { lo: -rested.hi * 0.92, hi: -rested.lo * 0.92, prof: rested.prof ? rested.prof.map(([x, y]) => [-x, y]).reverse() : null, slope: -(rested.slope || 0) } : { lo: rested.lo * 0.92, hi: rested.hi * 0.92, prof: rested.prof, slope: rested.slope || 0 }) : null;
       if (SJ._cap3d) { const ai = attachInfo, tied = !!(rested || attachInfo), cy = centerY, pv = pivotY, iw = itemW, ih = itemH, fl = item.flip ? -1 : 1; SJ._cap3d.push({ kind: 'plant', over: tied || def.zone === 'fl' || item.rot ? 0 : Math.max(0, (pcm.h / tankDimsCm.h) * tank.h / itemH - 1), id: def.id, uid: item.uid, zone: def.zone, tied: !!rested, px, baseY: pv, itemW: iw, itemH: ih, rot, fx: fl, draw: (g) => { g.scale(fl, 1); g.translate(0, cy - pv); SJ.PLANT_ATTACH = ai; SJ.PLANT_FLOW = { s: 0, bias: 0 }; drawPlantClump(g, def, item, iw, ih, pcm, tied, 0); SJ.PLANT_ATTACH = null; } }); }
       SJ.PLANT_ATTACH = attachInfo;
+      SJ.PLANT_REUSE = !state._cleanCapture && !SJ._cap3d && !pvDays;   // the live view may lay down a plant painted a moment ago
       drawPlantClump(ctx, def, item, itemW, itemH, pcm, !!(rested || SJ.PLANT_ATTACH), performance.now() / 1000);
+      SJ.PLANT_REUSE = false;
       SJ.PLANT_ATTACH = null;
       SJ.PLANT_SURF = null;
       SJ.PLANT_FLOW = { s: 0, bias: 0 };
