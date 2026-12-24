@@ -3084,7 +3084,7 @@ body.v3-open:not(.v3-turned) .toast:not(.note) { bottom: calc(max(14px, env(safe
 #view3d .v3-bar button:disabled { opacity: 0.5; }
 #view3d .v3-turn { display: none; }
 #view3d .v3-ride[aria-pressed="true"] { background: #e6f4fb; color: #0a141d; }
-#view3d .v3-next[hidden] { display: none; }
+#view3d .v3-next[hidden], #view3d .v3-eye[hidden], #view3d.v3-riding .v3-light { display: none; }
 #view3d.v3-riding .v3-turn { display: none; }
 #view3d.v3-try .v3-bar button { white-space: nowrap; }
 @media (orientation: portrait) and (max-width: 700px) { #view3d .v3-turn { display: inline-block; } }

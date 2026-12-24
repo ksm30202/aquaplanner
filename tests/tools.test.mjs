@@ -627,3 +627,15 @@ test('r423: in 3D two bodies do not share the same water, whatever their kinds',
   assert.match(src, /for \(const g of all\) \{ if \(g === f \|\| \(sp\.schooling && g\.ent\.sp\.id === sp\.id\)\) continue;/);
   assert.match(v, /const xx = crawl \? f\.gx : gx0;/, 'the lighter movement of slow phones makes room as well');
 });
+
+test('r424: seen through the eyes of a fish, the camera is put back as it was afterwards', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(src, /const rideOff = [^\n]*camera\.fov = 38; camera\.near = 1;/);
+  assert.match(src, /if \(ride\.eye\) \{ eyeStep\(f, dt\); return; \}/);
+  assert.match(src, /TRY_RIDE \? [^\n]*class="v3-eye"/, 'still part of the trial');
+});
+
+test('every script of the app can be parsed', async () => {
+  const vm = await import('node:vm'), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name === 'vendor' ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []);
+  for (const f of walk(path.join(ROOT, 'app'))) assert.doesNotThrow(() => new vm.Script(fs.readFileSync(f, 'utf8'), { filename: f, importModuleDynamically: () => {} }), f);
+});

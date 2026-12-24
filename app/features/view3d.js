@@ -914,7 +914,7 @@
       const p = pts.get(e.pointerId); if (!p) return;
       const q = spot(e);
       if (ride) { if (pts.size === 2) { p.x = q.x; p.y = q.y; const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 && d) { ride.near = clamp(ride.near * pinch0 / d, 0.6, 2); pinch0 = d; } return; }
-        ride.turn = clamp(ride.turn - (q.x - p.x) * 0.006, -1.6, 1.6); ride.up = clamp(ride.up + (q.y - p.y) * 0.005, -0.5, 0.7); p.x = q.x; p.y = q.y; return; }
+        ride.turn = clamp(ride.turn - (q.x - p.x) * 0.006 * (ride.eye ? -1 : 1), -1.9, 1.9); ride.up = clamp(ride.up + (q.y - p.y) * 0.005, -0.5, 0.7); p.x = q.x; p.y = q.y; return; }
       if (pts.size === 2) { p.x = q.x; p.y = q.y; const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) view.zoom = clamp(zoom0 * pinch0 / d, 0.55, 1.5); return; }
       view.yaw = clamp(view.yaw - (q.x - p.x) * 0.005, -0.95, 0.95);
       view.pitch = clamp(view.pitch + (q.y - p.y) * 0.004, -0.2, 0.42);
@@ -930,7 +930,7 @@
     el.addEventListener('wheel', (e) => { e.preventDefault(); if (ride) { ride.near = clamp(ride.near * (1 + Math.sign(e.deltaY) * 0.08), 0.6, 2); return; } view.zoom = clamp(view.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.55, 1.5); view.idle = 0; }, { passive: false });
 
     // 🐟 seen from beside a fish: the camera swims a little behind it and to the side, inside the glass, over the floor and round the stones
-    let ride = null; const rideP = new THREE.Vector3(), rideQ = new THREE.Vector3(), RIDE_FOV = 58, wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    let ride = null; const rideP = new THREE.Vector3(), rideQ = new THREE.Vector3(), RIDE_FOV = 58, EYE_FOV = 76, wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     const rideList = () => {   // one of each kind, the free swimmers first, the larger before the smaller
       const by = new Map(); for (const [k, f] of fish) { const id = f.ent.sp.id; if (id === 'sh_kr_mussel') continue; const was = by.get(id); if (!was || (f.sw && !was.f.sw) || (!!f.sw === !!was.f.sw && f.m.scale.x > was.f.m.scale.x)) by.set(id, { k, f }); }
       return [...by.values()].sort((a, z) => (z.f.sw ? 1 : 0) - (a.f.sw ? 1 : 0) || z.f.m.scale.x - a.f.m.scale.x);
@@ -958,16 +958,40 @@
         if (Math.abs(cx - dx * u) < (c.ext.x1 - c.ext.x0) * 0.4 && Math.abs(cz - dz * u) < (c.ext.z1 - c.ext.z0) * 0.4) n++; }
       for (const u of [0.3, 0.6]) if ((place.topAt(x + dx * u, z + dz * u) ?? -1e9) > p.y) n += 2;
       return n; };
-    const rideOff = () => { if (!ride) return; ride = null; see.value.w = 0; camera.fov = 38; scene.background = roomCol; shell.visible = false; scene.fog.color.copy(waterCol); view.idle = 0; view.yaw = view.aYaw = 0; renderer.setPixelRatio(pixNow()); resize(); };
+    const rideOff = () => { if (!ride) return; ride = null; see.value.w = 0; camera.fov = 38; camera.near = 1; scene.background = roomCol; shell.visible = false; scene.fog.color.copy(waterCol); view.idle = 0; view.yaw = view.aYaw = 0; renderer.setPixelRatio(pixNow()); resize(); };
     const rideOn = (next) => {
       const l = rideList(); if (!l.length) return null;
       const at = ride ? l.findIndex(q => q.f.ent.sp.id === ride.id) : -1, q = next && at >= 0 ? l[(at + 1) % l.length] : l[0];
-      ride = { k: q.k, id: q.f.ent.sp.id, yaw: headOf(q.f), pos: null, look: null, turn: 0, up: 0, near: 1, side: 0.9, look2: 0 };
-      camera.fov = RIDE_FOV; renderer.setPixelRatio(pixNow()); resize(); view.yaw = view.aYaw = 0; scene.background = deepCol; shell.visible = true; scene.fog?.color.copy(deepCol); return { id: ride.id, name: SJ.loc(q.f.ent.sp.name), kinds: l.length };
+      ride = { k: q.k, id: q.f.ent.sp.id, yaw: headOf(q.f), pos: null, look: null, turn: 0, up: 0, near: 1, side: 0.9, look2: 0, eye: ride?.eye || false, tilt: 0 };
+      camera.fov = ride.eye ? EYE_FOV : RIDE_FOV; camera.near = ride.eye ? 0.3 : 1; renderer.setPixelRatio(pixNow()); resize(); view.yaw = view.aYaw = 0; scene.background = deepCol; shell.visible = true; scene.fog?.color.copy(deepCol); return { id: ride.id, name: SJ.loc(q.f.ent.sp.name), kinds: l.length };
     };
     const headOf = (f) => (f.sw ? f.sw.yaw : f.yaw3 != null ? f.yaw3 : (f.face ?? 1) < 0 ? Math.PI : 0);
+    // … or as the fish itself: the eye sits just before its snout, so its own body is never in the way. The head comes round more softly than the fish turns
+    const gazeOf = (f) => {   // there is nothing to see in bare glass: near it, the fish looks along it and back into the tank
+      const p = f.m.position, h = headOf(f), hx = Math.cos(h), hz = -Math.sin(h); let gx = hx, gz = hz;
+      const kx = clamp(1.25 - (W / 2 - p.x * Math.sign(hx)) / Math.min(34, W * 0.4), 0, 1) * Math.abs(hx), kz = clamp(1.25 - (D / 2 - p.z * Math.sign(hz)) / Math.min(30, D * 0.75), 0, 1) * Math.abs(hz);
+      gx -= Math.sign(hx) * kx * 1.5; gz -= Math.sign(hz) * kz * 1.5;
+      if (kx > 0.2) { ride.sz = Math.abs(p.z) > D * 0.12 || !ride.sz ? -Math.sign(p.z || 1) : ride.sz; gz += ride.sz * kx * 0.7; } if (kz > 0.2) { ride.sx = Math.abs(p.x) > W * 0.12 || !ride.sx ? -Math.sign(p.x || 1) : ride.sx; gx += ride.sx * kz * 1.1; }
+      return Math.atan2(-gz, gx); };
+    const eyeStep = (f, dt) => {
+      const p = f.m.position, len = f.m.scale.x, d = wrapA(gazeOf(f) - ride.yaw), ease = (r) => 1 - Math.exp(-dt * r);
+      ride.yaw = wrapA(ride.yaw + clamp(d * ease(2.2), -1.5 * dt, 1.5 * dt));
+      ride.tilt += (clamp(f.sw ? f.sw.pitch : 0, -0.3, 0.3) * 0.7 - ride.tilt) * ease(1.5);
+      if (!pts.size && performance.now() - touchedAt > 2500) { ride.turn *= 1 - ease(0.9); ride.up *= 1 - ease(0.9); }   // left alone, it looks ahead again
+      const out = len * 0.5 + 0.9; let k = 1;
+      for (; k > 0.2; k -= 0.2) { rideP.set(clamp(p.x + Math.cos(ride.yaw) * out * k, -W / 2 + 1.1, W / 2 - 1.1), p.y + len * 0.05, clamp(p.z - Math.sin(ride.yaw) * out * k, -D / 2 + 1.1, D / 2 - 1.1)); if (!place.solidAt(rideP.x, rideP.z, 1.2) || rideP.y > (place.topAt(rideP.x, rideP.z) ?? -1e9) + 0.8) break; }
+      const low = floorAt(rideP.x, rideP.z) + 1.1; rideP.y = clamp(rideP.y, low, Math.max(low, surfY - 1.2));
+      if (!ride.pos) ride.pos = rideP.clone(); else { const far = ride.pos.distanceTo(rideP); ride.pos.lerp(rideP, far > 25 ? 1 : ease(7)); }
+      ride.pos.y = Math.max(ride.pos.y, floorAt(ride.pos.x, ride.pos.z) + 1.05);
+      const a = ride.yaw + ride.turn, e = clamp(ride.tilt + ride.up, -1.1, 1.1);
+      camera.position.copy(ride.pos); rideQ.set(ride.pos.x + Math.cos(a) * Math.cos(e) * 10, ride.pos.y + Math.sin(e) * 10, ride.pos.z - Math.sin(a) * Math.cos(e) * 10); ride.look = ride.look || new THREE.Vector3(); ride.look.copy(rideQ); camera.lookAt(rideQ); camera.updateMatrixWorld();
+      see.value.set(0, 0, -0.01, 0.01);   // only the leaves right at the eye are thinned
+      scene.fog.near = 12; scene.fog.far = Math.max(80, W * 1.2);
+    };
+    const rideEye = (on) => { if (!ride) return; ride.eye = !!on; ride.pos = ride.look = null; ride.turn = ride.up = 0; const f = fish.get(ride.k); if (f) ride.yaw = on ? gazeOf(f) : headOf(f); camera.fov = on ? EYE_FOV : RIDE_FOV; camera.near = on ? 0.3 : 1; resize(); };   // it brushes past stones: they must not be cut open
     const rideStep = (dt) => {
       let f = fish.get(ride.k); if (!f) { const l = rideList(); const q = l.find(x => x.f.ent.sp.id === ride.id) || l[0]; if (!q) { rideOff(); return; } ride.k = q.k; ride.id = q.f.ent.sp.id; f = q.f; }
+      if (ride.eye) { eyeStep(f, dt); return; }
       const p = f.m.position, len = f.m.scale.x, slim = clamp(camera.aspect / 1.5, 0.3, 1), d = clamp(len * 2 * (1.35 - 0.35 * slim), 7.5, Math.min(34, D * 0.8)) * ride.near;   // an upright screen sees less to the sides: a little farther back
       ride.yaw = wrapA(ride.yaw + clamp(wrapA(headOf(f) - ride.yaw), -0.9 * dt, 0.9 * dt));   // it comes round slowly: a fish's quick turn must not swing the whole picture
       if (t > ride.look2) { ride.look2 = t + 0.7;   // now and then: is there a clearer side to follow it from?
@@ -1155,7 +1179,7 @@
     raf = requestAnimationFrame(loop);
     return {
       setEdit(on) { if (on) rideOff(); editMode = !!on; },
-      ride: (next) => rideOn(next), rideOff, riding: () => ride && { id: ride.id, key: ride.k, pos: ride.pos && ride.pos.toArray(), off: +Math.hypot(...camera.worldToLocal(fish.get(ride.k)?.m.position.clone() || ride.look.clone()).toArray().slice(0, 2)).toFixed(1), turn: ride.turn, near: ride.near, ndc: (() => { const m = fish.get(ride.k)?.m; if (!m) return 0; const v = m.position.clone().project(camera); return Math.max(Math.abs(v.x), Math.abs(v.y)); })(), inSolid: !!(ride.pos && place.solidAt(ride.pos.x, ride.pos.z, 0.2) && ride.pos.y < (place.topAt(ride.pos.x, ride.pos.z) ?? -1e9)), floor: ride.pos ? floorAt(ride.pos.x, ride.pos.z) : 0, W, D, surfY }, undoMove, undoCount: () => undos.length,
+      ride: (next) => rideOn(next), rideOff, rideEye, riding: () => ride && { eye: ride.eye, yaw: ride.yaw, up: ride.up, id: ride.id, key: ride.k, pos: ride.pos && ride.pos.toArray(), off: +Math.hypot(...camera.worldToLocal(fish.get(ride.k)?.m.position.clone() || ride.look.clone()).toArray().slice(0, 2)).toFixed(1), turn: ride.turn, near: ride.near, ndc: (() => { const m = fish.get(ride.k)?.m; if (!m) return 0; const v = m.position.clone().project(camera); return Math.max(Math.abs(v.x), Math.abs(v.y)); })(), inSolid: !!(ride.pos && place.solidAt(ride.pos.x, ride.pos.z, 0.2) && ride.pos.y < (place.topAt(ride.pos.x, ride.pos.z) ?? -1e9)), floor: ride.pos ? floorAt(ride.pos.x, ride.pos.z) : 0, W, D, surfY }, undoMove, undoCount: () => undos.length,
       // a picture of the tank from where it is being looked at: wide whatever the screen's shape, drawn afresh at a size worth keeping
       shot() {
         const host0 = camera.aspect, asp = Math.max(4 / 3, Math.min(1.9, host0)), w = lowEnd ? 1200 : 1600, h = Math.round(w / asp), pr0 = pixNow();
@@ -1209,7 +1233,7 @@
     ov.innerHTML = `<div class="v3-stage"></div>
       <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-undo" hidden disabled title="${L('되돌리기', 'Undo', '元に戻す')}" aria-label="${L('되돌리기', 'Undo', '元に戻す')}">↶</button><button type="button" class="v3-shot" title="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}" aria-label="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}">📷</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
-      <div class="v3-bar"><button type="button" class="v3-feed">🍖 ${L('먹이', 'Feed', '餌やり')}</button><button type="button" class="v3-light" aria-pressed="false"></button>${TRY_RIDE ? `<button type="button" class="v3-ride" aria-pressed="false">🐟 ${L('물고기 시점', 'Fish view', '魚の目線')}</button><button type="button" class="v3-next" hidden>${L('다른 물고기', 'Next fish', '次の魚')} ›</button>` : ''}<button type="button" class="v3-turn" aria-pressed="false">⟳ ${turnText()}</button></div>
+      <div class="v3-bar"><button type="button" class="v3-feed">🍖 ${L('먹이', 'Feed', '餌やり')}</button><button type="button" class="v3-light" aria-pressed="false"></button>${TRY_RIDE ? `<button type="button" class="v3-ride" aria-pressed="false">🐟 ${L('물고기 시점', 'Fish view', '魚の目線')}</button><button type="button" class="v3-eye" aria-pressed="false" hidden></button><button type="button" class="v3-next" hidden>${L('다른 물고기', 'Next fish', '次の魚')} ›</button>` : ''}<button type="button" class="v3-turn" aria-pressed="false">⟳ ${turnText()}</button></div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
     const from = document.activeElement;
@@ -1241,7 +1265,7 @@
         const at = { ...live.view }; live.dispose(); live = null;   // the lamp is part of how everything is shaded: the scene is built again, seen from the same side
         const v = build(ov.querySelector('.v3-stage'), pics, cap, models, onUndo); Object.assign(v.view, at); undoB.disabled = true; live = v; SJ._view3d = v;
         if (!undoB.hidden) v.setEdit?.(true);
-        if (rideB?.getAttribute('aria-pressed') === 'true') riding(v.ride(false));
+        if (rideB?.getAttribute('aria-pressed') === 'true') { const r = v.ride(false); if (eyeOn) v.rideEye(true); riding(r); }
       } catch (e) { console.warn(e); SJ.showToast?.(L('3D 화면을 열지 못했어요', 'Could not open the 3D view', '3D表示を開けませんでした'), 'warn'); close(); }
       finally { lightB.disabled = false; }
     });
@@ -1259,9 +1283,10 @@
       } catch (err) { console.warn(err); SJ.showToast?.(L('사진을 만들지 못했어요', 'Could not make the picture', '写真を作れませんでした'), 'warn'); }
       finally { b.disabled = false; }
     });
-    const rideB = ov.querySelector('.v3-ride'), nextB = ov.querySelector('.v3-next'), hintE = ov.querySelector('.v3-hint');
-    const riding = (r) => { rideB.setAttribute('aria-pressed', r ? 'true' : 'false'); rideB.textContent = r ? `↩ ${L('전체 보기', 'Whole tank', '全体へ')}` : `🐟 ${L('물고기 시점', 'Fish view', '魚の目線')}`; ov.classList.toggle('v3-riding', !!r); nextB.hidden = !(r && r.kinds > 1);
-      hintE.textContent = r ? `🐟 ${r.name} · ${L('끌어서 둘러보기', 'drag to look around', 'ドラッグで見回す')}` : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); showHint(3500); };
+    const rideB = ov.querySelector('.v3-ride'), nextB = ov.querySelector('.v3-next'), eyeB = ov.querySelector('.v3-eye'), hintE = ov.querySelector('.v3-hint');
+    let eyeOn = false, last = null;
+    const riding = (r) => { last = r; if (!r) eyeOn = false; if (eyeB) { eyeB.hidden = !r; eyeB.setAttribute('aria-pressed', eyeOn ? 'true' : 'false'); eyeB.textContent = eyeOn ? `🐟 ${L('따라가기', 'Follow', 'ついていく')}` : `👁 ${L('물고기 되기', 'Be the fish', '魚になる')}`; } rideB.setAttribute('aria-pressed', r ? 'true' : 'false'); rideB.textContent = r ? `↩ ${L('전체 보기', 'Whole tank', '全体へ')}` : `🐟 ${L('물고기 시점', 'Fish view', '魚の目線')}`; ov.classList.toggle('v3-riding', !!r); nextB.hidden = !(r && r.kinds > 1);
+      hintE.textContent = r ? `🐟 ${eyeOn ? L('지금 나는', 'You are now:', 'いまのあなた：') + ' ' : ''}${r.name} · ${L('끌어서 둘러보기', 'drag to look around', 'ドラッグで見回す')}` : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); showHint(3500); };
     rideB?.addEventListener('click', () => {
       if (!live?.ride) return;
       if (live.riding()) { live.rideOff(); if (ov.classList.contains('v3-rot')) live.view.zoom = 0.84; riding(null); return; }
@@ -1269,6 +1294,7 @@
       const r = live.ride(false); if (!r) { SJ.showToast?.(L('🐟 아직 물고기가 없어요 · 생물을 먼저 넣어 주세요', '🐟 No fish yet · add some first', '🐟 まだ魚がいません · 先に生体を入れてください'), 'warn'); return; }
       riding(r); window.sjTrack?.('view_3d_ride', {});
     });
+    eyeB?.addEventListener('click', () => { if (!live?.riding?.()) return; eyeOn = !eyeOn; live.rideEye(eyeOn); riding(last); if (eyeOn) window.sjTrack?.('view_3d_eye', {}); });
     nextB?.addEventListener('click', () => { const r = live?.ride?.(true); if (r) riding(r); });
     const undoB = ov.querySelector('.v3-undo'), onUndo = (n) => { undoB.disabled = !n; };
     let hintT = 0; const showHint = (ms) => { const h = ov.querySelector('.v3-hint'); h?.classList.remove('fade'); clearTimeout(hintT); hintT = setTimeout(() => h?.classList.add('fade'), ms); };   // read once, then out of the way of the tank
