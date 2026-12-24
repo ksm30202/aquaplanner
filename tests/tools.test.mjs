@@ -620,3 +620,10 @@ test('r422: on a phone the 3D view does not draw as often as the screen allows',
   assert.match(src, /now - last < gapNow\(now\)/);
   assert.match(src, /t - shadowAt >= \(handheld \? 0\.095 : 0\.03\)/);
 });
+
+test('r423: in 3D two bodies do not share the same water, whatever their kinds', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fish.js'), 'utf8'), v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(src, /all = \[\.\.\.list\][^\n]*giveWay\(dt\)/);
+  assert.match(src, /for \(const g of all\) \{ if \(g === f \|\| \(sp\.schooling && g\.ent\.sp\.id === sp\.id\)\) continue;/);
+  assert.match(v, /const xx = crawl \? f\.gx : gx0;/, 'the lighter movement of slow phones makes room as well');
+});

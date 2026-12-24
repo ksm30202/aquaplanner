@@ -1064,14 +1064,18 @@
         // dashes and settle, weave front to back as they go, and point along the way they are actually moving
         const crawl = !!(f.pf && e.habit && Math.abs(e.tilt || 0) < 0.5);
         if (sp.id === 'sh_kr_mussel') { mussel(f, e, x, len, seedZ(f)); continue; }
+        f.floor = !!e.habit && !/^sh_|^tt_/.test(sp.id) && sp.cat !== 'turtle';
+        if (f.offX || f.offZ) { const k = Math.exp(-dt * 0.12); f.offX *= k; f.offZ *= k; }   // room given to a neighbour, taken back slowly
+        const gx0 = f.offX ? clamp(x + f.offX, -W / 2 + 1 + len * 0.45, W / 2 - 1 - len * 0.45) : x; if (!crawl && f.offZ) zt += f.offZ;
         if (crawl) {
           if (f.gx == null) { f.gx = x; f.yaw3 = (e.facing || 1) < 0 ? Math.PI : 0; }
-          const gap = x - f.gx, pulse = Math.pow(Math.max(0, Math.sin(t * (1.1 + f.seed) + f.seed * 50)), 2);
-          f.gx += gap * Math.min(1, dt * (0.35 + 4.5 * pulse));
-          if (Math.abs(x - f.gx) > len * 3) f.gx = x - Math.sign(x - f.gx) * len * 3;   // never far from where the planner has it
-          zt = (f.seed - 0.5) * D * 0.6 + Math.sin(f.gx * 0.16 + f.seed * 40) * D * 0.13 + Math.sin(t * 0.21 + f.seed * 17) * D * 0.05;
+          const gap = gx0 - f.gx, pulse = Math.pow(Math.max(0, Math.sin(t * (1.1 + f.seed) + f.seed * 50)), 2);
+          if (f.halt > 0) f.halt -= dt;
+          f.gx += gap * Math.min(1, dt * (0.35 + 4.5 * pulse)) * (f.halt > 0 ? 0.12 : 1);   // no dashing on through someone it has just run into
+          if (Math.abs(gx0 - f.gx) > len * 3 && !(f.halt > 0)) f.gx = gx0 - Math.sign(gx0 - f.gx) * len * 3;   // never far from where the planner has it
+          zt = (f.seed - 0.5) * D * 0.6 + Math.sin(f.gx * 0.16 + f.seed * 40) * D * 0.13 + Math.sin(t * 0.21 + f.seed * 17) * D * 0.05 + (f.offZ || 0);
         }
-        const xx = crawl ? f.gx : x;
+        const xx = crawl ? f.gx : gx0;
         if (crawl && e.surface === 'rock') {   // the planner has it on a stone: go to a stone that is really there at this spot
           let bz = null, bd = 1e9; for (const so of rocksNow()) { if (Math.abs(xx - so.x) > so.rx) continue; const d = Math.abs(so.z - f.z); if (d < bd) { bd = d; bz = so.z; } }
           if (bz != null) zt = bz; }
@@ -1182,7 +1186,7 @@
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; const was = snapCards(c); placeCard(c, x, z); commitCard(c); noteUndo(was); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp, true), r = (v) => Math.round(v * 10) / 10; return { uid: c.uid, id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
-      focus: (o) => { dbgFocus = o; }, parted: () => parted, inSolid: () => moveCards.filter(c => !c.solid && !c.flHome && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', dig: f.dig || 0, belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face })),
+      focus: (o) => { dbgFocus = o; }, parted: () => parted, inSolid: () => moveCards.filter(c => !c.solid && !c.flHome && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', dig: f.dig || 0, belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face, len: f.m.scale.x, tall: f.m.scale.x * (f.asp || 0.4) })),
       stats: () => ({ movedOut, flowPlants: cards.filter(c => c.fm > 0.02).length, flowFish: [...fish.values()].filter(f => f.sw && f.sw.fm > 0.05).length, gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       view, food: () => food.geometry.drawRange.count,
       dispose() {

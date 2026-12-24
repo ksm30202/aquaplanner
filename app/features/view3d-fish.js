@@ -24,7 +24,27 @@
     // env: { W, D, H, surfY, floorAt(x, z), solids() → [{ x, z, rx, rz, top }] }
     make(env) {
       const { W, D, H, surfY, floorAt } = env;
-      const schools = new Map();
+      const schools = new Map(); let all = [];
+      // two bodies never share the same water: each is a line from head to tail with some thickness. Where they touch, both give way
+      // a little at a time (the smaller one more); an animal on the bottom stays put and the swimmer goes over or round it
+      const yawOf = (f) => (f.sw ? f.sw.yaw : f.yaw3 != null ? f.yaw3 : f.m.rotation.y), T = [-1, -0.5, 0, 0.5, 1];
+      const giveWay = (dt) => {
+        for (let i = 0; i < all.length; i++) { const a = all[i], A = a.sw || a.m.position, la = a.m.scale.x, ha = la * (a.asp || 0.4);
+          for (let j = i + 1; j < all.length; j++) { const b = all[j], B = b.sw || b.m.position, lb = b.m.scale.x; const ra = a.sw ? 2 : a.floor ? 1 : 0, rb = b.sw ? 2 : b.floor ? 1 : 0; if (!ra && !rb) continue;
+            const ex = A.x - B.x, ez = A.z - B.z, r = (la + lb) * 0.55; if (ex * ex + ez * ez > r * r) continue;
+            if (ra === 1 && rb === 1 && Math.min(la, lb) > 2.5 && !(a.ent.sp.schooling && b.ent.sp.schooling) && Math.abs(A.y - B.y) < ha + lb * (b.asp || 0.4)) {   // perches, gobies, loaches: a spot each. They move over sideways, so seen from the front they are not one on top of the other
+              const go = Math.min((r - Math.hypot(ex, ez)) * 1.5, Math.min(la, lb) * 1.2) * dt * 2, sd = Math.abs(ex) > 0.3 ? Math.sign(ex) : i % 2 ? 1 : -1, lim = la + lb, k = lb / (la + lb);
+              a.offX = clamp((a.offX || 0) + sd * go * k, -lim, lim); b.offX = clamp((b.offX || 0) - sd * go * (1 - k), -lim, lim); }
+            const hs = (ha + lb * (b.asp || 0.4)) * (ra === 1 && rb === 1 ? 1.1 : 0.46),   // one settling down from above moves aside before it lands on the other
+              dy = A.y - B.y; if (Math.abs(dy) >= hs) continue;
+            const ya = yawOf(a), yb = yawOf(b), ax = Math.cos(ya) * la * 0.38, az = -Math.sin(ya) * la * 0.38, bx = Math.cos(yb) * lb * 0.38, bz = -Math.sin(yb) * lb * 0.38;
+            let m = 1e9, nx = 0, nz = 0; for (const p of T) for (const q of T) { const x = ex + ax * p - bx * q, z = ez + az * p - bz * q, d = x * x + z * z; if (d < m) { m = d; nx = x; nz = z; } }
+            m = Math.sqrt(m); const w = (la + lb) * (ra === 1 && rb === 1 ? 0.14 : 0.115); if (m >= w) continue;
+            if (m < 0.05 * w) { nx = -ex || 0.01; nz = -ez || 0.01; const h = Math.hypot(nx, nz); nx /= -h; nz /= -h; } else { nx /= m; nz /= m; }
+            const go = Math.min(w - m, hs - Math.abs(dy), (0.6 + Math.min(la, lb) * 1.6) * dt), up = (dy || (i % 2 ? 0.01 : -0.01)) > 0 ? 1 : -1;
+            const both = ra === rb, ka = both ? lb / (la + lb) : ra > rb ? 1 : 0, kb = 1 - ka;   // the free swimmer goes round the one on the bottom, a fish on the bottom round a shrimp or a snail
+            const move = (f, P, k, s) => { if (!k) return; if (f.sw) { P.x += nx * go * k * s; P.z += nz * go * k * s; P.y += (both ? up * s : 1) * go * k * 0.9; } else { const lim = la + lb; f.halt = 0.35; if (f.gx != null) f.gx += nx * go * k * s; f.z += nz * go * k * s; f.offX = clamp((f.offX || 0) + nx * go * k * s, -lim, lim); f.offZ = clamp((f.offZ || 0) + nz * go * k * s * 1.6, -lim, lim); } };   // on the bottom each keeps to a place of its own beside the other
+            move(a, A, ka, 1); move(b, B, kb, -1); } } };
       const box = (len) => ({ bx: Math.max(1, W / 2 - 1 - len * 0.5), bz: Math.max(0.5, D / 2 - 1 - len * 0.4) });
       const pick = (s, len, band, far) => {
         const { bx, bz } = box(len); let x = 0, z = 0, best = -1;
@@ -40,8 +60,9 @@
         },
         // called once per frame before the swimmers: each shoal has one point it is heading for
         begin(list, dt) {
+          all = [...list].filter(f => f.m && f.m.visible !== false); giveWay(dt);
           for (const sc of schools.values()) { sc.n = 0; sc.hx = sc.hz = 0; sc.sx = sc.sy = sc.sz = 0; sc.band0 = 0; sc.members.length = 0; }
-          for (const f of list) { if (!f.sw || !f.ent.sp.schooling) continue; const id = f.ent.sp.id;
+          for (const f of all) { if (!f.sw || !f.ent.sp.schooling) continue; const id = f.ent.sp.id;
             let sc = schools.get(id); if (!sc) { sc = { wp: null, wt: 0, hx: 0, hz: 0, n: 0, sx: 0, sy: 0, sz: 0, band0: 0, members: [] }; schools.set(id, sc); }
             sc.hx += Math.cos(f.sw.yaw); sc.hz -= Math.sin(f.sw.yaw); sc.n++; sc.sx += f.sw.x; sc.sy += f.sw.y; sc.sz += f.sw.z; sc.band0 += f.sw.band; sc.members.push(f); }
           for (const [id, sc] of schools) { if (!sc.n) { schools.delete(id); continue; }
@@ -84,6 +105,10 @@
           if (sp.schooling && !o.feeding) { const sc = schools.get(sp.id); if (sc && sc.n > 1) { dx += sc.hx / sc.n * 0.7; dz += sc.hz / sc.n * 0.7; } }   // and turns with its neighbours
           if (sp.schooling) { const sc = schools.get(sp.id); if (sc) for (const g of sc.members) { if (g === f) continue; const q = g.sw, ex = s.x - q.x, ez = s.z - q.z, d = Math.hypot(ex, s.y - q.y, ez), r = len * 1.3;
             if (d < r && d > 1e-4) { const k = (r - d) / r * 1.6 / d; dx += ex * k; dz += ez * k; lift += (s.y - q.y) * k * 0.5; } } }
+          for (const g of all) { if (g === f || (sp.schooling && g.ent.sp.id === sp.id)) continue;   // anyone else on the way is given a berth in good time
+            const q = g.sw || g.m.position, lg = g.m.scale.x, r = (len + lg) * 0.75, ex = s.x - q.x, ez = s.z - q.z, d = Math.hypot(ex, ez); if (d > r || d < 1e-4) continue;
+            const ey = s.y - q.y, hs = half + lg * (g.asp || 0.4) * 0.5; if (Math.abs(ey) > hs * 1.5) continue;
+            const k = (r - d) / r * 1.5 * Math.min(1, lg / len) / d; dx += ex * k; dz += ez * k; lift += g.sw ? Math.sign(ey || s.o[1]) * (r - d) / r * 0.5 : (r - d) / r; }
           for (const so of env.solids()) { const ex = s.x - so.x, ez = s.z - so.z, rx = so.rx + len * 0.8, rz = so.rz + len * 0.6;
             if (s.y - half < so.top && Math.abs(ex) < rx && Math.abs(ez) < rz) { const sg = ez >= 0 ? 1 : -1, room = sg > 0 ? bz - (so.z + so.rz) : (so.z - so.rz) + bz;
               if (room > len * 1.2) { dz += sg * 2.2; dx += (ex >= 0 ? 1 : -1) * 0.6; } else lift += 2; } }
