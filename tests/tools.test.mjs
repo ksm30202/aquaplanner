@@ -656,3 +656,11 @@ test('r428: the side fins of a 3D fish are round, rayed membranes, one picture f
   assert.match(m, /finPicture\(\)/); assert.ok(+m.match(/const N = (\d+), R = \d+, pv/)[1] >= 12, 'round enough close up'); assert.match(m, /setAttribute\('uv'/);
   assert.match(v, /finTex = keep\(texOf\(SJ\.View3dFishModel\.finPicture\(\)\)\)/, 'disposed with the renderer');
 });
+
+test('r429: Korean pages meant for search have descriptions of 80 characters or fewer (Naver)', () => {
+  for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html'))) {
+    const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); if (/<meta name="robots"[^>]*noindex/.test(t)) continue;
+    const g = (re) => t.match(re)?.[1] || '', d = g(/<meta name="description" content="([^"]*)"/), o = g(/<meta property="og:description" content="([^"]*)"/);
+    assert.ok(d.length <= 80, `${f} ${d.length}`); assert.equal(o, d, f);
+  }
+});
