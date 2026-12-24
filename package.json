@@ -1,6 +1,6 @@
 {
   "name": "aquaplanner",
-  "version": "2026.12.02-r407",
+  "version": "2026.12.02-r408",
   "private": true,
   "description": "Sujoda (sujoda.kr) — Static multilingual aquarium simulator & planner",
   "scripts": {

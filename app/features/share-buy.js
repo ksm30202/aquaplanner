@@ -29,7 +29,15 @@
     if (state.nightMode) o.nightMode = true;
     if (state.lightForceOn) o.lightForceOn = true;
     if (state.lightChosen) o.lightChosen = true;
-    const pack = (it) => { const a = [it.id, it.size || 'M', r3(it.nx), r3(it.ny)]; if (it.rot || it.flip || it.fall) { a.push(it.rot || 0); if (it.flip || it.fall) a.push(it.flip ? 1 : 0); if (it.fall) a.push(1); } if (typeof it.z === 'number') { while (a.length < 7) a.push(0); a.push(Math.round(it.z * 1e4) / 1e4); } if (typeof it.nz === 'number') { while (a.length < 8) a.push(0); a.push(r3(it.nz)); } return a; };   // fall: a tied-on plant placed by hand on a lower limb
+    // how old the animals are: a grown tank opens with grown animals (one number when a species is all of an age)
+    const age = {};
+    Object.entries(o.stockCounts).forEach(([sid, n]) => {
+      const l = Array.from({ length: n }, (_, i) => Math.round(clampNum(state.fishAge?.[`${sid}_${i}`], -60, 5000, 0)));
+      if (l.some(a => a)) age[sid] = l.every(a => a === l[0]) ? l[0] : l;
+    });
+    if (Object.keys(age).length) o.age = age;
+    const pad = (a, n) => { while (a.length < 7) a.push(0); while (a.length < n) a.push(null); };   // null: not set (0 would be a place in the stack)
+    const pack = (it) => { const a = [it.id, it.size || 'M', r3(it.nx), r3(it.ny)]; if (it.rot || it.flip || it.fall) { a.push(it.rot || 0); if (it.flip || it.fall) a.push(it.flip ? 1 : 0); if (it.fall) a.push(1); } if (typeof it.z === 'number') { while (a.length < 7) a.push(0); a.push(Math.round(it.z * 1e4) / 1e4); } if (typeof it.nz === 'number') { pad(a, 8); a.push(r3(it.nz)); } if (it.gr > 1.004) { pad(a, 9); a.push(Math.round(it.gr * 100) / 100); } return a; };   // fall: a tied-on plant placed by hand on a lower limb
     o.h = state.hardscapeItems.map(pack);
     o.p = state.plantItems.map(pack);
     return o;
@@ -78,6 +86,7 @@
       if (a[6]) it.fall = true;
       if (typeof a[7] === 'number' && Number.isFinite(a[7])) it.z = a[7];
       if (typeof a[8] === 'number' && Number.isFinite(a[8])) it.nz = clampNum(a[8], 0.03, 0.97, 0.5);   // front-to-back place in the 3D view
+      if (prefix === 'pl' && Number(a[9]) > 1) it.gr = Math.min(SJ.GROW_MAX[SJ.growClass(it.id)] || 1, Number(a[9]));   // how far it had grown
       return it;
     };
     SJ.detachActiveSlot?.();
@@ -139,6 +148,13 @@
     state.plantItems = (Array.isArray(o.p) ? o.p : []).filter(a => Array.isArray(a) && PLANTS.some(p => p.id === a[0])).map(unpack('pl'));
     state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
     state.stockCounts = Object.fromEntries(Object.entries(o.stockCounts || {}).filter(([id, n]) => Number(n) > 0 && SPECIES.some(s => s.id === id)).map(([id, n]) => [id, Math.min(200, Math.max(1, Math.round(Number(n))))]));
+    if (isPlainObj(o.age)) {   // links made before r408 have no ages: their animals open young, as they always did
+      state.fishAge = {};
+      Object.entries(state.stockCounts).forEach(([sid, n]) => {
+        const v = Object.prototype.hasOwnProperty.call(o.age, sid) ? o.age[sid] : 0;
+        for (let i = 0; i < n; i++) state.fishAge[`${sid}_${i}`] = Math.round(clampNum(Array.isArray(v) ? v[i] : v, -60, 5000, 0));
+      });
+    }
     state.fishSex = {};
     if (isPlainObj(o.fishSex)) {
       Object.entries(o.fishSex).forEach(([k, v]) => {

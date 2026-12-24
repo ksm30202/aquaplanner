@@ -185,7 +185,7 @@
   function renderChemChartHTML() {
     const pts = Array.isArray(state.chemHistory) ? state.chemHistory.filter(p => p && Number.isFinite(p.d)) : [];
     if (pts.length < 2) {
-      return `<div class="chem-chart-empty">📈 ${L('시간을 +24시간 / +7일 돌리면 질소 사이클(NH₃·NO₂·NO₃) 추이 그래프가 그려져요.', 'Advance time (+24h / +7d) to chart the nitrogen cycle (NH₃ · NO₂ · NO₃) curve.', '時間を+24時間/+7日進めると窒素サイクル（NH₃・NO₂・NO₃）推移グラフが表示されます。')}</div>`;
+      return `<div class="chem-chart-empty">📈 ${L('시간을 +1일 / +7일 넘기면 질소 사이클(NH₃·NO₂·NO₃) 추이 그래프가 그려져요.', 'Advance time (+1 day / +7 days) to chart the nitrogen cycle (NH₃ · NO₂ · NO₃) curve.', '時間を+1日/+7日進めると窒素サイクル（NH₃・NO₂・NO₃）推移グラフが表示されます。')}</div>`;
     }
     const W = 280, H = 68, pad = 6;
     const nh3Max = Math.max(0.5, ...pts.map(p => p.nh3 || 0));

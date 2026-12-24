@@ -512,3 +512,25 @@ test('algae and nitrate advice only names what the tank can take', async () => {
   }
   assert.ok(some > 10 && none > 10, `${some} ${none}`);
 });
+
+test('a share link opens the tank as it is: grown animals, grown plants, same stocking; links without ages still open', async () => {
+  const { SJ } = await bootAppInVm({ lang: 'ko' });
+  const s = SJ.state, look = () => { SJ.recalcAndRenderAll(true); const c = s.computed; return JSON.stringify([c.stockingPct, c.stockingPctAdult, c.netL, c.temp, s.stockCounts, s.plantItems.map(p => [p.id, p.size, Math.round((p.gr || 1) * 100), p.z ?? null, p.nz ?? null])]); };
+  for (const p of SJ.SETUP_PRESETS) for (const days of [0, 60]) {
+    SJ.applySetupPreset(p.id, true); s.realTime = false; if (days) { s.breeding = false; SJ.advanceSimulationHours(24 * days, true); }
+    s.plantItems.forEach(i => { if (i.gr) i.gr = Math.round(i.gr * 100) / 100; if (typeof i.nz === 'number') i.nz = Math.round(i.nz * 1000) / 1000; });
+    for (const k of Object.keys(s.fishAge)) s.fishAge[k] = Math.round(s.fishAge[k]);
+    const was = look(), sent = JSON.parse(JSON.stringify(SJ.buildSharePayload()));
+    SJ.applySetupPreset('starter', true); SJ.applySharePayload(sent); assert.equal(look(), was, `${p.id} day ${days}`);
+  }
+  SJ.applySetupPreset('starter_live', true); const old = SJ.buildSharePayload(); delete old.age; SJ.applySharePayload(old); SJ.recalcAndRenderAll(true);
+  assert.ok(Object.values(s.fishAge).every(a => a === 0));
+  SJ.applySharePayload({ ...old, age: { tr_platy: ['x', 1e9, null], nope: 5 }, p: [[SJ.PLANTS[0].id, 'M', 0.5, 0.8, 0, 0, 0, null, null, 1e9]] }); SJ.recalcAndRenderAll(true);
+  assert.ok(Object.values(s.fishAge).every(a => a >= 0 && a <= 5000) && s.plantItems.length === 1 && s.plantItems[0].gr <= 2.4 && Number.isFinite(s.computed.stockingPct));
+});
+
+test('guides name the time button as it is on screen', () => {
+  const files = ['', 'en/', 'ja/'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).filter(f => /^article-.*\.html$/.test(f)).map(f => d + f));
+  assert.ok(files.length > 30);
+  for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/<[^>]*>/g, ''), /\+24 ?(시간|h\b|時間)/, f);
+});
