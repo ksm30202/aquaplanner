@@ -613,3 +613,10 @@ test('r421: the fish view on trial stays out of the way of everyone who did not 
   assert.match(src, /\$\{TRY_RIDE \? `<button type="button" class="v3-ride"/);
   assert.match(src, /if \(TRY_RIDE\) \{ const done = new Set\(\)/, 'plant shaders are left alone otherwise');
 });
+
+test('r422: on a phone the 3D view does not draw as often as the screen allows', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(src, /const gapNow = .*handheld.*1000 \/ 60 : 1000 \/ 30/);
+  assert.match(src, /now - last < gapNow\(now\)/);
+  assert.match(src, /t - shadowAt >= \(handheld \? 0\.095 : 0\.03\)/);
+});

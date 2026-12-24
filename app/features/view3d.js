@@ -958,12 +958,12 @@
         if (Math.abs(cx - dx * u) < (c.ext.x1 - c.ext.x0) * 0.4 && Math.abs(cz - dz * u) < (c.ext.z1 - c.ext.z0) * 0.4) n++; }
       for (const u of [0.3, 0.6]) if ((place.topAt(x + dx * u, z + dz * u) ?? -1e9) > p.y) n += 2;
       return n; };
-    const rideOff = () => { if (!ride) return; ride = null; see.value.w = 0; camera.fov = 38; scene.background = roomCol; shell.visible = false; scene.fog.color.copy(waterCol); view.idle = 0; view.yaw = view.aYaw = 0; resize(); };
+    const rideOff = () => { if (!ride) return; ride = null; see.value.w = 0; camera.fov = 38; scene.background = roomCol; shell.visible = false; scene.fog.color.copy(waterCol); view.idle = 0; view.yaw = view.aYaw = 0; renderer.setPixelRatio(pixNow()); resize(); };
     const rideOn = (next) => {
       const l = rideList(); if (!l.length) return null;
       const at = ride ? l.findIndex(q => q.f.ent.sp.id === ride.id) : -1, q = next && at >= 0 ? l[(at + 1) % l.length] : l[0];
       ride = { k: q.k, id: q.f.ent.sp.id, yaw: headOf(q.f), pos: null, look: null, turn: 0, up: 0, near: 1, side: 0.9, look2: 0 };
-      camera.fov = RIDE_FOV; camera.updateProjectionMatrix(); view.yaw = view.aYaw = 0; scene.background = deepCol; shell.visible = true; scene.fog?.color.copy(deepCol); return { id: ride.id, name: SJ.loc(q.f.ent.sp.name), kinds: l.length };
+      camera.fov = RIDE_FOV; renderer.setPixelRatio(pixNow()); resize(); view.yaw = view.aYaw = 0; scene.background = deepCol; shell.visible = true; scene.fog?.color.copy(deepCol); return { id: ride.id, name: SJ.loc(q.f.ent.sp.name), kinds: l.length };
     };
     const headOf = (f) => (f.sw ? f.sw.yaw : f.yaw3 != null ? f.yaw3 : (f.face ?? 1) < 0 ? Math.PI : 0);
     const rideStep = (dt) => {
@@ -991,7 +991,13 @@
       scene.fog.near = d * 1.2; scene.fog.far = d + Math.max(70, W * 1.15);
     };
     let raf = 0, last = performance.now(), t = 0, frames = 0, slow = 0;
-    const loop = (now) => { raf = requestAnimationFrame(loop); if (!renderer.getContext().isContextLost()) frame(now); };
+    // a hand-held screen gets hot if the tank is drawn as often as the screen allows: fish drift gently at 30 pictures a second, and it goes back to 60 under a finger.
+    // elsewhere 60 is plenty, however fast the monitor. The first two seconds run free, to find out how strong the device is
+    const handheld = matchMedia('(pointer: coarse)').matches; let touchedAt = -1e9, shadowAt = -1;
+    for (const n of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) el.addEventListener(n, () => { touchedAt = performance.now(); }, { passive: true });
+    const gapNow = (now) => (frames <= 130 || !handheld || pts.size || drag || now - touchedAt < 900 ? 1000 / 60 : 1000 / 30);
+    const pixNow = () => (ride && handheld ? Math.min(pixRatio, 1.35) : pixRatio);   // among the leaves every point is painted many times over
+    const loop = (now) => { raf = requestAnimationFrame(loop); if (now - last < gapNow(now) - 5.6 || renderer.getContext().isContextLost()) return; frame(now); };
     // the phone may take the graphics memory back while the view is open: say so over the dark stage until it returns
     let gone = null;
     const onLost = () => { if (gone) return; gone = document.createElement('div'); gone.className = 'v3-load v3-gone'; gone.setAttribute('role', 'status'); gone.textContent = L('3D 화면을 다시 준비하고 있어요… 계속되면 닫고 다시 열어 주세요', 'Getting the 3D view back… if this stays, close it and open it again', '3D表示を準備し直しています… 続く場合は閉じて開き直してください'); host.appendChild(gone); };
@@ -1136,7 +1142,7 @@
         root.scale.y = 1; root.position.y = 0; root.updateMatrixWorld(true);
         hid.forEach(o => { o.visible = true; });
       }
-      if (lowEnd ? (frames < 3 || shadowDirty) : frames % 2 === 0) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
+      if (lowEnd ? (frames < 3 || shadowDirty) : frames < 3 || (drag && shadowDirty) || t - shadowAt >= (handheld ? 0.095 : 0.03)) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; shadowAt = t; }
       if (dbgFocus) { const ff = [...fish.values()].filter(q => !dbgFocus.id || q.ent.sp.id === dbgFocus.id)[dbgFocus.i || 0]; if (ff) { const p = ff.m.position, ry = ff.m.rotation.y + (dbgFocus.rel || 0), d = ff.m.scale.x * (dbgFocus.d || 2.2), el = dbgFocus.el || 0;
         camera.position.set(p.x + Math.cos(ry) * Math.cos(el) * d, p.y + Math.sin(el) * d, p.z - Math.sin(ry) * Math.cos(el) * d); camera.lookAt(p); } }   // test hook: a close look at one fish
       renderer.render(scene, camera);
@@ -1148,7 +1154,7 @@
       ride: (next) => rideOn(next), rideOff, riding: () => ride && { id: ride.id, key: ride.k, pos: ride.pos && ride.pos.toArray(), off: +Math.hypot(...camera.worldToLocal(fish.get(ride.k)?.m.position.clone() || ride.look.clone()).toArray().slice(0, 2)).toFixed(1), turn: ride.turn, near: ride.near, ndc: (() => { const m = fish.get(ride.k)?.m; if (!m) return 0; const v = m.position.clone().project(camera); return Math.max(Math.abs(v.x), Math.abs(v.y)); })(), inSolid: !!(ride.pos && place.solidAt(ride.pos.x, ride.pos.z, 0.2) && ride.pos.y < (place.topAt(ride.pos.x, ride.pos.z) ?? -1e9)), floor: ride.pos ? floorAt(ride.pos.x, ride.pos.z) : 0, W, D, surfY }, undoMove, undoCount: () => undos.length,
       // a picture of the tank from where it is being looked at: wide whatever the screen's shape, drawn afresh at a size worth keeping
       shot() {
-        const host0 = camera.aspect, asp = Math.max(4 / 3, Math.min(1.9, host0)), w = lowEnd ? 1200 : 1600, h = Math.round(w / asp), pr0 = pixRatio;
+        const host0 = camera.aspect, asp = Math.max(4 / 3, Math.min(1.9, host0)), w = lowEnd ? 1200 : 1600, h = Math.round(w / asp), pr0 = pixNow();
         try {
           renderer.setPixelRatio(1); sizeTo(w, h); shadowDirty = true; frame(performance.now());
           const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(renderer.domElement, 0, 0, w, h);
