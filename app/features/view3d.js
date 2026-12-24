@@ -99,6 +99,35 @@
       return sjWeb(q, t) * 0.7 + sjWeb(q * 1.9 + 3.1 - vec2(t * 0.09, t * 0.05), t * 1.4) * 0.3;
     }`;
 
+  // trial (?photo3d=1): light as it falls in a real tank, laid over the materials that are there. Wet shine on scales, stones and
+  // leaves, small relief read from the pictures, dapples from the surface, light that comes from above and fades between the
+  // stems, leaves that glow when lit from behind, and a camera-like tone curve. Nothing of it runs without the switch.
+  const PHOTO = /[?&]photo3d=1\b/.test(location.search);
+  // shine, how tight it is, relief in cm, dapples, light from above, water-coloured edge, glow through the leaf, how dark it gets towards the floor
+  const SKIN = { fish: [0.95, 38, 0.045, 0.55, 0.42, 0.12, 0, 0.1], solid: [0.3, 24, 0.14, 1.0, 0.5, 0, 0, 0.25], plant: [0.12, 30, 0.03, 0.4, 0.4, 0, 0.42, 0.62], floor: [0.05, 14, 0.08, 0, 0.1, 0, 0, 0] };
+  const photoSkin = (m, kind, u) => {
+    if (m.userData.skin) return; m.userData.skin = kind; const was = m.onBeforeCompile, key = 'photo|' + kind + '|' + m.customProgramCacheKey(), n = SKIN[kind].map(v => v.toFixed(4));
+    m.onBeforeCompile = (sh, rd) => { was.call(m, sh, rd); Object.assign(sh.uniforms, u);
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform vec3 uPhL; uniform vec3 uPhW; uniform float uPhS; uniform float uPhT; uniform float uPhB; uniform float uPhK;
+        float phWave(vec2 p, float t) { p *= 0.34; for (float i = 1.0; i < 4.0; i++) p += vec2(sin(p.y * 1.3 + t * 0.7 + i * 2.1), cos(p.x * 1.1 - t * 0.6 + i)) * 0.62; return pow(1.0 - abs(sin(p.x + p.y * 0.4)), 5.0); }
+        void main() {`).replace('#include <opaque_fragment>', `if (uPhK > 0.5) {
+          vec3 phV = normalize(vViewPosition), phN = normal, phU = mat3(viewMatrix) * vec3(0.0, 1.0, 0.0), phL = mat3(viewMatrix) * uPhL, phP = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition;
+          float phD = length(vViewPosition), phLum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          vec3 phX = dFdx(vViewPosition), phY = dFdy(vViewPosition), r1 = cross(phY, phN), r2 = cross(phN, phX); float phK = dot(phX, r1);
+          phN = normalize(abs(phK) * phN + sign(phK) * ${n[2]} * (1.0 - smoothstep(30.0, 110.0, phD)) * (dFdx(phLum) * r1 + dFdy(phLum) * r2));
+          float phUp = dot(phN, phU), phHt = clamp(phP.y / uPhT, 0.0, 1.0);
+          outgoingLight *= 1.0 + ${n[4]} * phUp * (0.6 + 0.4 * phHt);
+          outgoingLight *= mix(1.0 - ${n[7]}, 1.0 + ${n[7]} * 0.35, smoothstep(0.0, 0.85, phHt));
+          outgoingLight *= 1.0 + ${n[3]} * uPhB * (phWave(phP.xz + phP.y * 0.25, uPhS) * 1.7 - 0.35) * clamp(phUp * 0.7 + 0.45, 0.0, 1.0);
+          outgoingLight += diffuseColor.rgb * diffuseColor.rgb * vec3(1.05, 1.15, 0.5) * ${n[6]} * uPhB * pow(clamp(dot(-phV, phL) * 0.5 + 0.55, 0.0, 1.0), 2.0) * phHt;
+          vec3 phH = normalize(phL + phV); float phSp = pow(max(dot(phN, phH), 0.0), ${n[1]}) + 0.35 * pow(max(dot(phN, normalize(phU + phV * 0.9)), 0.0), ${n[1]} * 0.5);
+          outgoingLight += mix(vec3(phLum), diffuseColor.rgb, 0.6) / max(phLum, 0.02) * vec3(1.0, 0.98, 0.93) * ${n[0]} * uPhB * phSp * (0.12 + phLum * 1.1);
+          outgoingLight += uPhW * ${n[5]} * pow(1.0 - clamp(dot(phN, phV), 0.0, 1.0), 3.0);
+        }
+        #include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => key; m.needsUpdate = true;
+  };
+
   // photo-real look (the planner's developer preview, ?real=1): which pictures the 3D tank wants
   // 3D look: 'real' (default) builds the tank from the planner's photo sprites wherever one exists; 'illust' keeps the drawings
   // the 3D tank is always shown in the photo look; the drawn look stays reachable only by ?look3d=illust, for comparison
@@ -156,6 +185,12 @@
     let pixRatio = lowEnd ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
     renderer.setPixelRatio(pixRatio);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    if (PHOTO && !lowEnd) {   // like a camera: a little more light, deeper darks, whites that roll off instead of clipping
+      const ch = THREE.ShaderChunk; ch.tonemapping_pars_fragment = ch.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/, `vec3 CustomToneMapping( vec3 color ) {
+        if (toneMappingExposure < 0.5) return clamp(color, 0.0, 1.0); color *= toneMappingExposure; float l = dot(color, vec3(0.2126, 0.7152, 0.0722)); color = max(vec3(0.0), mix(vec3(l), color, 0.98));
+        color = pow(color, vec3(1.25)); return clamp(color * 1.4 / (1.0 + color * 0.45), 0.0, 1.0); }`);
+      renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1.15;
+    }
     host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     const roomCol = new THREE.Color(0x0a141d);
@@ -174,6 +209,7 @@
     scene.add(new THREE.AmbientLight(lit ? 0xffffff : 0xc4d6ff, Math.PI * AMB * shade));
     const sun = new THREE.DirectionalLight(0xfff6e8, Math.PI * SUN * shade); sun.position.set(W * 0.25, H * 3, -D * 0.45); scene.add(sun);   // the lamp sits above, a little behind the front glass: shadows fall toward the viewer
     const sunUp = sun.position.clone().normalize().y;
+    const skinU = { uPhL: { value: sun.position.clone().normalize() }, uPhW: { value: waterCol.clone().multiplyScalar(1.4) }, uPhS: uTime, uPhT: { value: H }, uPhB: { value: lit ? bright : 0.12 }, uPhK: { value: 1 } }, skin = (m, kind) => { if (PHOTO && !lowEnd && m.isMeshLambertMaterial) photoSkin(m, kind, skinU); };
     // shadows: plants, stones and wood darken the floor under the lamp (lighter phones: drawn once, still)
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
     sun.castShadow = true; sun.shadow.mapSize.set(lowEnd ? 1024 : 2048, lowEnd ? 1024 : 2048);
@@ -276,7 +312,7 @@
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\nuniform float uCaus;\n' + CAUSTIC)
           .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb += vec3(0.8, 0.96, 1.0) * uCaus * pow(sjCaustic(vW.xz, uTime), 2.4) * clamp(0.12 + dot(gl_FragColor.rgb, vec3(0.3, 0.6, 0.1)) * 1.5, 0.0, 1.0);   // light dances on the floor in proportion to how bright the floor is: on dark sand it must not read as white lines');
       };
-      const floor = new THREE.Mesh(geo, mat); floor.receiveShadow = true; root.add(floor);
+      skin(mat, 'floor'); const floor = new THREE.Mesh(geo, mat); floor.receiveShadow = true; root.add(floor);
       // the substrate seen through the front glass: a solid band down to the bottom
       const fg = keep(new THREE.PlaneGeometry(W, 1, 64, 1)), fp = fg.attributes.position;
       for (let i = 0; i < fp.count; i++) { const x = fp.getX(i); fp.setY(i, fp.getY(i) > 0 ? floorAt(x, D / 2) : 0); }
@@ -694,7 +730,7 @@
           mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
           mat.onBeforeCompile = (sh) => bend(sh, u);
           m = new THREE.Group(); const a = new THREE.Mesh(tx.front, mat), b2 = new THREE.Mesh(tx.back, mat); a.castShadow = true; m.add(a); m.add(b2);
-          mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR');
+          mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR'); skin(mat, 'fish');
           if (tx.model) { const q = tx.model.pect; pf = [1, -1].map(sd => { const fm = new THREE.Mesh(q.geo, tx.pectMat); fm.position.set(q.x, q.y, q.z * sd); fm.scale.z = sd; fm.rotation.order = 'YXZ'; m.add(fm); return fm; }); }
         } else {
           mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar((0.6 + bright * 0.4) * night) });
@@ -940,6 +976,7 @@
       for (let i = 0; i < p.count; i++) { const k = clamp(p.getY(i) / surfY + 0.5, 0, 1); c.copy(waterCol).multiplyScalar(0.1 + 0.42 * k * k); a.set([c.r, c.g, c.b], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(a, 3));
       const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }))); m.position.set(0, surfY * 0.51, 0); m.visible = false; scene.add(m); return m; })();
+    if (PHOTO) for (const c of moveCards) c.grp.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) skin(m, c.solid ? 'solid' : 'plant'); });
     // leaves between the eye and the fish are thinned away, softly, so it is never lost behind them (x, y, z of the fish as the camera sees it, and how wide)
     const see = { value: new THREE.Vector4(0, 0, -1, 0) }, seeV = new THREE.Vector3();
     { const done = new Set(); for (const c of moveCards) if (!c.solid) c.grp.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) {
@@ -1209,7 +1246,7 @@
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; const was = snapCards(c); placeCard(c, x, z); commitCard(c); noteUndo(was); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp, true), r = (v) => Math.round(v * 10) / 10; return { uid: c.uid, id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
-      focus: (o) => { dbgFocus = o; }, parted: () => parted, inSolid: () => moveCards.filter(c => !c.solid && !c.flHome && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', dig: f.dig || 0, belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face, len: f.m.scale.x, tall: f.m.scale.x * (f.asp || 0.4) })),
+      focus: (o) => { dbgFocus = o; }, photo: (on) => { skinU.uPhK.value = on ? 1 : 0; renderer.toneMappingExposure = on ? 1.15 : 0; }, parted: () => parted, inSolid: () => moveCards.filter(c => !c.solid && !c.flHome && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', dig: f.dig || 0, belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face, len: f.m.scale.x, tall: f.m.scale.x * (f.asp || 0.4) })),
       stats: () => ({ movedOut, flowPlants: cards.filter(c => c.fm > 0.02).length, flowFish: [...fish.values()].filter(f => f.sw && f.sw.fm > 0.05).length, gear: (cap.gear || []).map(g => g.t), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       view, food: () => food.geometry.drawRange.count,
       dispose() {
