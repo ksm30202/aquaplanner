@@ -28,6 +28,11 @@
     };
   }
 
+  // Safari before 15.4 and Chrome before 97: without this the minus buttons for stones and plants did nothing
+  for (const [name, val] of [['findLastIndex', (i) => i], ['findLast', (i, arr) => (i < 0 ? undefined : arr[i])]]) if (!Array.prototype[name]) {
+    Object.defineProperty(Array.prototype, name, { configurable: true, writable: true, value: function (fn, self) { let i = this.length - 1; while (i >= 0 && !fn.call(self, this[i], i, this)) i--; return val(i, this); } });
+  }
+
   // rounded boxes for browsers from before 2022–23 (Safari 15, Chrome 98): without this a whole frame of the tank was lost
   for (const P of [root.CanvasRenderingContext2D, root.Path2D]) if (P && P.prototype && !P.prototype.roundRect) {
     P.prototype.roundRect = function (x, y, w, h, r) {

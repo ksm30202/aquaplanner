@@ -1468,8 +1468,8 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
 .ps-combo-opt { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
 .ps-combo-opt:hover, .ps-combo-opt:focus-visible { background: var(--panel-2); }
 .ps-combo-opt.active { color: var(--teal); font-weight: 700; }
-.ps-levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
-.ps-levels .btn { padding-left: 2px; padding-right: 2px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-levels { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }   /* as wide as each name needs: "Intermediate" was cut in five equal columns */
+.ps-levels .btn { flex: 1 1 auto; padding-left: 7px; padding-right: 7px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ps-level-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; line-height: 1.5; }
 .ps-legal { font-size: 11.5px; line-height: 1.5; color: #fde68a; background: rgba(250,204,21,0.08); border: 1px solid rgba(250,204,21,0.35); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
 .cat-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; margin: 10px 0 4px; }
@@ -3198,3 +3198,9 @@ body:not(.tank-full):not(.v3-turned) .toast.at-top { top: calc(8px + env(safe-ar
 .home-stock .hs-top { min-width: 0; }
 @media (max-width: 560px) { .comp-tpls { grid-template-columns: minmax(0, 1fr); } }
 @media (max-height: 480px) and (orientation: landscape) { body.in-shop .look-switch { left: auto; right: 6px; } }   /* clear of the wiring note under the cabinet */
+/* r419: small labels that can be pressed are easier to hit; longer Japanese words fit their buttons */
+button.ps-chip { min-height: 26px; }
+.ts-chip { position: relative; }
+.ts-chip::before { content: ''; position: absolute; inset: -3px 0; }   /* pressed a little above and below what is seen, so the row stays as low as it was */
+:lang(ja) .ta-btn { padding-left: 1px; padding-right: 1px; font-size: 11px; letter-spacing: -0.03em; }
+#listModal .nm { overflow-wrap: anywhere; }

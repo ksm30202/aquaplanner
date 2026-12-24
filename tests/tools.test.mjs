@@ -588,3 +588,14 @@ test('r418: the notebook, home cards and template cards keep to the width of the
   assert.match(css, /@media \(max-width: 560px\) \{ \.comp-tpls \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
   assert.ok(css.lastIndexOf('.comp-tpls {') > css.indexOf('.comp-tpls { display: grid'), 'the one-column rule comes after the general one');
 });
+
+test('r419: older browsers get findLast and findLastIndex, which the minus buttons use', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/namespace.js'), 'utf8'), a = src.indexOf("for (const [name, val] of [['findLastIndex'"), b = src.indexOf('// rounded boxes', a); assert.ok(a > 0 && b > a);
+  const keep = ['findLastIndex', 'findLast'].map(k => [k, Object.getOwnPropertyDescriptor(Array.prototype, k)]);
+  try {
+    for (const [k] of keep) delete Array.prototype[k];
+    new Function(src.slice(a, b))();
+    assert.equal([1, 2, 1, 3].findLastIndex(x => x === 1), 2); assert.equal([].findLastIndex(() => true), -1); assert.equal([1, 2].findLastIndex(x => x > 5), -1);
+    assert.equal([1, 2, 3].findLast(x => x < 3), 2); assert.equal([1].findLast(x => x > 5), undefined); assert.deepEqual(Object.keys([7]), ['0']);
+  } finally { for (const [k, d] of keep) if (d) Object.defineProperty(Array.prototype, k, d); }
+});
