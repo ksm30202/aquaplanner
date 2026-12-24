@@ -604,7 +604,7 @@
     const seatTied = place.seatTied;
 
     // fish: one texture per species, a bending card per animal
-    const fishTex = new Map(), fish = new Map(), fishLight = 1.05 / (AMB + SUN * 0.45);
+    let finTex = null; const fishTex = new Map(), fish = new Map(), fishLight = 1.05 / (AMB + SUN * 0.45);
     const bend = (sh, u) => {
       sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uLag = u.lag;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uLag;' + (u.model ? '\nattribute float aFin;' : ''))
@@ -624,7 +624,7 @@
       if (r && !lowEnd && SJ.View3dFishModel && SJ.View3dFishModel.fits(sp)) {   // a fish: its own 3D body with fins (view3d-fishmodel.js)
         const md = SJ.View3dFishModel.build(THREE, out, sp);
         if (md) { r.front = keep(md.front); r.back = keep(md.back); r.model = md; keep(md.pect.geo);
-          r.pectMat = keep(new THREE.MeshLambertMaterial({ color: md.pect.color.multiplyScalar(fishLight), transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })); }
+          r.pectMat = keep(new THREE.MeshLambertMaterial({ color: md.pect.color.multiplyScalar(fishLight), map: finTex || (finTex = keep(texOf(SJ.View3dFishModel.finPicture()))), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); }
       }
       if (r && !r.front && REAL && !lowEnd) {   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
         const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * (sp.category === 'turtle' ? 1.6 : 1), g = reliefGeo(out, 1, asp, thick, 36, true);
@@ -695,7 +695,7 @@
           mat.onBeforeCompile = (sh) => bend(sh, u);
           m = new THREE.Group(); const a = new THREE.Mesh(tx.front, mat), b2 = new THREE.Mesh(tx.back, mat); a.castShadow = true; m.add(a); m.add(b2);
           mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR');
-          if (tx.model) { const q = tx.model.pect; pf = [1, -1].map(sd => { const fm = new THREE.Mesh(q.geo, tx.pectMat); fm.position.set(q.x, q.y, q.z * sd); fm.rotation.order = 'YXZ'; m.add(fm); return fm; }); }
+          if (tx.model) { const q = tx.model.pect; pf = [1, -1].map(sd => { const fm = new THREE.Mesh(q.geo, tx.pectMat); fm.position.set(q.x, q.y, q.z * sd); fm.scale.z = sd; fm.rotation.order = 'YXZ'; m.add(fm); return fm; }); }
         } else {
           mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar((0.6 + bright * 0.4) * night) });
           mat.onBeforeCompile = (sh) => bend(sh, u);

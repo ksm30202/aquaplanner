@@ -650,3 +650,9 @@ test('r427: the picture on the spec card is trimmed to the tank', () => {
   const src = fs.readFileSync(path.join(ROOT, 'app/features/share-buy.js'), 'utf8');
   assert.match(src, /return trimToTank\(snap\);/); assert.match(src, /catch \(_\) \{ return cv; \}/, 'the whole canvas if it cannot be read');
 });
+
+test('r428: the side fins of a 3D fish are round, rayed membranes, one picture for all and let go with the view', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8'), v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(m, /finPicture\(\)/); assert.ok(+m.match(/const N = (\d+), R = \d+, pv/)[1] >= 12, 'round enough close up'); assert.match(m, /setAttribute\('uv'/);
+  assert.match(v, /finTex = keep\(texOf\(SJ\.View3dFishModel\.finPicture\(\)\)\)/, 'disposed with the renderer');
+});

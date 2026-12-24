@@ -15,6 +15,15 @@
   const NOT_FISH = { shrimp: 1, snail: 1, turtle: 1, crayfish: 1, axolotl: 1, stingray: 1, crab: 1, frog: 1, newt: 1 };
 
   SJ.View3dFishModel = {
+    // the fin's skin, base at the foot of the picture: fine rays that fork towards the edge, clear skin between them, thinner
+    // and thinner to the rim. One for all fish; the colour comes from the material.
+    finPicture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), sk = g.createLinearGradient(0, 128, 0, 0);
+      sk.addColorStop(0, 'rgba(255,255,255,0.75)'); sk.addColorStop(0.35, 'rgba(255,255,255,0.4)'); sk.addColorStop(0.85, 'rgba(255,255,255,0.2)'); sk.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sk; g.fillRect(0, 0, 256, 128);
+      const ry = g.createLinearGradient(0, 128, 0, 0); ry.addColorStop(0, 'rgba(255,255,255,0.8)'); ry.addColorStop(0.8, 'rgba(255,255,255,0.5)'); ry.addColorStop(1, 'rgba(255,255,255,0)'); g.strokeStyle = ry;
+      for (let i = 0; i < 12; i++) { const x = 11 + i * 21.3; g.lineWidth = 5; g.beginPath(); g.moveTo(x, 128); g.lineTo(x, 62); g.stroke(); g.lineWidth = 2.6; for (const d of [-5, 5]) { g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + d, 44, x + d, 0); g.stroke(); } }
+      return c;
+    },
     fits: (sp) => !!sp && !NOT_FISH[sp.shape],
     // canvas: the picture cropped to the animal, head to the right. Returns geometry in body lengths (1 wide, asp tall).
     build(THREE, canvas, sp) {
@@ -58,9 +67,13 @@
       const gx = xb - Lb * 0.3, gy = cAt(Math.round(gx)) + dn[Math.round(gx)] * 0.3, len = pecLen * Lb * cell;
       const fc = [0, 0, 0, 0]; for (let x = xa; x < xp; x++) for (let y = top[x]; y <= bot[x]; y++) { if (y < 0 || !on(x, y)) continue; const k = (y * nx + x) * 4; fc[0] += px[k]; fc[1] += px[k + 1]; fc[2] += px[k + 2]; fc[3]++; }
       const col = fc[3] ? new THREE.Color(fc[0] / fc[3] / 255, fc[1] / fc[3] / 255, fc[2] / fc[3] / 255).lerp(new THREE.Color(1, 1, 1), 0.15) : new THREE.Color(0.85, 0.85, 0.85);
-      // a fan pointing back along the body from its base at the origin
-      const N = 6, pv = [0, 0, 0], pi = []; for (let k = 0; k <= N; k++) { const a = -0.75 + 1.1 * k / N, r = len * 0.85 * (0.7 + 0.3 * Math.sin(Math.PI * k / N)); pv.push(-Math.cos(a) * r, Math.sin(a) * r, 0); if (k) pi.push(0, k, k + 1); }
-      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pv, 3)); pg.setIndex(pi); pg.computeVertexNormals();
+      // a fan pointing back along the body from its base at the origin: round at the edge and a little cupped, so that it
+      // still looks like a fin from a hand's breadth away (another fish passing by in the fish's own view, r428)
+      const N = 14, R = 4, pv = [], uv = [], pi = [];
+      for (let k = 0; k <= N; k++) { const s = k / N, a = -0.75 + 1.1 * s, r = len * 0.86 * (0.35 + 0.65 * Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * s)), 0.75));
+        for (let q = 0; q <= R; q++) { const e = q / R; pv.push(-Math.cos(a) * r * e, Math.sin(a) * r * e, len * 0.1 * Math.sin(Math.PI * s) * e * e); uv.push(s, e); } }
+      for (let k = 0; k < N; k++) for (let q = 0; q < R; q++) { const o = k * (R + 1) + q, n = o + R + 1; pi.push(o, n, o + 1, o + 1, n, n + 1); }
+      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pv, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); pg.setIndex(pi); pg.computeVertexNormals();
       return { front, back, asp, half: (Math.max(...up) + Math.max(...dn)) * cell / 2, width: wRatio * Hmax * cell,
         pect: { geo: pg, color: col, x: gx * cell - 0.5, y: asp / 2 - gy * cell, z: zAt(gx, gy) * 0.92 } };
     }
