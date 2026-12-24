@@ -1,0 +1,2 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js'); const fs = require('fs');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(1500); const x = JSON.parse(fs.readFileSync('../pay.json')).out.find(a => a.id === 'beginner' && a.d === 40).o; console.log(await p.evaluate(x => window.__SJ.encodeShare(x), x)); await b.close(); })();
