@@ -61,7 +61,8 @@
     // round profile, never thicker than the piece is wide there (thin roots stay thin)
     const cell = wCm / (nx - 1);
     if (lens) {   // animals: thickest along the middle of the body, fins and tail stay thin
-      for (let i = 0; i < pos.count; i++) { const q = mx > 0 ? dist[i] / mx : 0; pos.setZ(i, q <= 0 ? 0 : depthCm * Math.pow(Math.min(1, q * 1.15), 1.35)); }
+      for (let i = 0; i < pos.count; i++) { const q = mx > 0 ? dist[i] / mx : 0; pos.setZ(i, q <= 0 ? 0 : depthCm * Math.pow(Math.sin(Math.min(1, q * 1.05) * Math.PI / 2), 1.3)); }
+      SJ.View3dFishModel?.seal(canvas, pos, nx, ny, cell);
     } else
     for (let i = 0; i < pos.count; i++) { const d = dist[i] * cell; pos.setZ(i, d <= 0 ? 0 : Math.min(depthCm, d * 0.9, Math.sqrt(Math.max(0, d * (2 * depthCm - d))))); }
     front.computeVertexNormals();
@@ -981,6 +982,7 @@
     const see = { value: new THREE.Vector4(0, 0, -1, 0) }, seeV = new THREE.Vector3();
     { const done = new Set(); for (const c of moveCards) if (!c.solid) c.grp.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) {
       if (done.has(m) || !m.isMeshLambertMaterial) continue; done.add(m);
+      if (!lowEnd) m.alphaToCoverage = true;   // stems as well, which have no cut-out picture of their own
       const soft = m.alphaToCoverage && renderer.getContext().getParameter(renderer.getContext().SAMPLES) >= 4;   // where edges are smoothed, a thinned leaf is half there instead of dotted
       const was = m.onBeforeCompile, key = 'see|' + (soft ? 's|' : '') + m.customProgramCacheKey();
       m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); sh.uniforms.uSee = see;

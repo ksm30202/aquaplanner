@@ -678,3 +678,15 @@ test('r430: leaves around the followed fish fade instead of being cut straight a
   const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
   assert.match(v, /max\(smoothstep\(sL - uSee\.w \* 0\.35, sL \+ uSee\.w \* 0\.5, sA\)/); assert.doesNotMatch(v, /sA > sL - uSee\.w \* 0\.35 \? 1\.0/);
 });
+
+test('r431: the two halves of every animal\'s body are closed along the outline', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8'), v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(m, /this\.seal\(canvas, pos, nx, ny, cell\);\s+front\.setAttribute/); assert.match(v, /View3dFishModel\?\.seal\(canvas, pos, nx, ny, cell\)/);
+  // a disc 8 cells wide, bulging 2 cells: just outside its edge the near half has gone past the middle, so that both halves cross on the outline
+  const n = 13, M = 8, w = (n - 1) * M, ctx = { drawImage() {}, getImageData: () => { const d = new Uint8Array(w * w * 4); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (Math.hypot(x - w / 2, y - w / 2) < 4.3 * M) d[(y * w + x) * 4 + 3] = 255; return { data: d }; } };
+  const SJ = {}; new Function('window', 'document', m)({ __SJ: SJ }, { createElement: () => ({ getContext: () => ctx }) });
+  const z = new Float32Array(n * n), at = (i, j) => Math.hypot(i - 6, j - 6); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) z[j * n + i] = at(i, j) < 4.3 ? 2 : 0;
+  SJ.View3dFishModel.seal({}, { getZ: i => z[i], setZ: (i, q) => { z[i] = q; } }, n, n, 1);
+  assert.equal(z[6 * n + 6], 2, 'the middle keeps its thickness'); const zi = z[6 * n + 10], zo = z[6 * n + 11]; assert.ok(zi > 0 && zo < 0, `${zi} ${zo}`);
+  const cross = 4 + zi / (zi - zo); assert.ok(cross > 3.95 && cross <= 4.3, 'they meet on the outline: ' + cross); assert.equal(Math.abs(z[0]), 0);
+});

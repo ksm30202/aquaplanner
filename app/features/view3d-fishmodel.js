@@ -24,6 +24,21 @@
       for (let i = 0; i < 12; i++) { const x = 11 + i * 21.3; g.lineWidth = 5; g.beginPath(); g.moveTo(x, 128); g.lineTo(x, 62); g.stroke(); g.lineWidth = 2.6; for (const d of [-5, 5]) { g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + d, 44, x + d, 0); g.stroke(); } }
       return c;
     },
+    // The two halves of a body are cut out along the picture's outline, which runs between the points of the grid. Each point just
+    // outside it is set beyond the middle, as far as its neighbours inside stand out, so that the halves meet right on the outline:
+    // otherwise the body gapes like an open shell when seen from above. pos: the points of the near half, nx × ny, cell apart.
+    seal(canvas, pos, nx, ny, cell) {
+      const M = 8, w = (nx - 1) * M, h = (ny - 1) * M, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(canvas, 0, 0, w, h);
+      const px = g.getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && px[(y * w + x) * 4 + 3] > 102, R = 14, sd = new Float32Array(nx * ny);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {   // how far it is to the outline, in cells: more than 0 inside, less outside
+        const x = Math.min(w - 1, i * M), y = Math.min(h - 1, j * M), me = on(x, y); let best = R * R;
+        for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const d = a * a + b * b; if (d < best && on(x + a, y + b) !== me) best = d; }
+        sd[j * nx + i] = Math.max(0.5, Math.sqrt(best) - 0.5) / M * (me ? 1 : -1) - 0.22; }   // they meet a hair inside it, so that no slit is left where the outline bends within a cell
+      const z = new Float32Array(nx * ny); for (let v = 0; v < z.length; v++) z[v] = sd[v] > 0 ? Math.min(pos.getZ(v), sd[v] * 2.2 * cell) : 0;
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = j * nx + i; if (sd[v] > 0) { pos.setZ(v, z[v]); continue; }
+        let out = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = (j + b) * nx + i + a; if (i + a < 0 || i + a >= nx || j + b < 0 || j + b >= ny || sd[q] <= 0) continue; out = Math.max(out, z[q] * Math.min(3, -sd[v] / sd[q])); }
+        pos.setZ(v, -Math.min(out, 2 * cell)); }
+    },
     fits: (sp) => !!sp && !NOT_FISH[sp.shape],
     // canvas: the picture cropped to the animal, head to the right. Returns geometry in body lengths (1 wide, asp tall).
     build(THREE, canvas, sp) {
@@ -59,6 +74,7 @@
         pos.setZ(v, zAt(i, j));
         let f = out > 0 ? clamp(out / (Hmax * 0.7 + 1), 0, 1) : 0; if (i < xp) f = Math.max(f, clamp((xp - i) / Math.max(2, xp - xa), 0, 1) * 0.9 + 0.1);
         fin[v] = f; }
+      this.seal(canvas, pos, nx, ny, cell);
       front.setAttribute('aFin', new THREE.BufferAttribute(fin, 1)); front.computeVertexNormals();
       const back = front.clone(), bp = back.attributes.position, bn = back.attributes.normal;
       for (let i = 0; i < bp.count; i++) { bp.setZ(i, -bp.getZ(i)); bn.setZ(i, -bn.getZ(i)); }
