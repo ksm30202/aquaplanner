@@ -1217,6 +1217,8 @@
         cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('webglcontextlost', onLost); el.removeEventListener('webglcontextrestored', onBack); gone?.remove();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }
         dropGear(); disposables.forEach(o => { try { o.dispose(); } catch (_) {} });
+        // three.js leaves a listener of this renderer on everything it has drawn: the bark, moss … pictures that live on for the next opening would hold the whole closed view (r425)
+        scene.traverse(o => { o.geometry?.dispose(); for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose(); } }); SJ.View3dWood.release();
         renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
       }
     };
@@ -1237,7 +1239,7 @@
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
     const from = document.activeElement;
-    const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; ov.remove(); document.body.classList.remove('v3-open', 'v3-turned'); upright.removeEventListener?.('change', onTurn); document.removeEventListener('keydown', onKey, true); from?.focus?.({ preventScroll: true }); };
+    const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; SJ._view3d = null; ov.remove(); document.body.classList.remove('v3-open', 'v3-turned'); upright.removeEventListener?.('change', onTurn); document.removeEventListener('keydown', onKey, true); from?.focus?.({ preventScroll: true }); };
     const onKey = (e) => { if (e.key === 'Escape') close();
       else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && String(e.key).toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); live?.undoMove?.(); } };   // the planner's own Ctrl+Z would change the tank behind this view
     // an upright phone can lay the view on its side, so a wide tank fills the screen (as the full-screen tank does); remembered

@@ -279,5 +279,7 @@
     }
     return grp;
   }
-  SJ.View3dWood = { init(T) { THREE = T; }, MODELS3D, PROC_WOOD, makeWood };
+  // the pictures kept for the next opening are let go by the renderer that is closing (they stay here, ready to be sent to the next one)
+  const release = () => { for (const t of [barkTex, barkSmooth, mossTex, chollaTex, ...Object.values(procTex)]) t?.dispose(); };
+  SJ.View3dWood = { init(T) { THREE = T; }, release, MODELS3D, PROC_WOOD, makeWood };
 })(window.__SJ);

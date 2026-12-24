@@ -4256,6 +4256,7 @@
       _standIns.set(key, c);
       while (_standIns.size > 90) _standIns.delete(_standIns.keys().next().value);
     }
+    c._at = performance.now();
     const base = itemH * 0.46, lean = tied ? 0 : Math.sin(time * 1.2 + (item.nx || 0) * 20) * 0.03 * (1 + 2 * (SJ.PLANT_FLOW?.s || 0));
     ctx.save(); ctx.transform(1, 0, -lean, 1, lean * base, 0); ctx.drawImage(c, -W / 2, -up, W, H); ctx.restore();
   }
@@ -4267,7 +4268,8 @@
     if (!sameS || S > 3.2 || !item.uid) return false;   // while zooming, or zoomed far in: straight onto the tank
     const surf = SJ.PLANT_SURF, half = itemW * 1.3 + (surf ? surf.maxExt || 0 : 0) + (tied ? itemW * 0.4 : 0), up = itemH * 0.8, H = itemH * 1.55;
     const cw = Math.ceil(half * 2 * S), ch = Math.ceil(H * S);
-    if (now - liveSweep > 4000) { liveSweep = now; _livePlants.forEach((e, k) => { if (now - e.seen > 3000) { liveArea -= e.c.width * e.c.height; _livePlants.delete(k); } }); }
+    if (now - liveSweep > 4000) { liveSweep = now; _livePlants.forEach((e, k) => { if (now - e.seen > 3000) { liveArea -= e.c.width * e.c.height; _livePlants.delete(k); } });
+      const old = performance.now() - 6000; _standIns.forEach((c, k) => { if (c._at < old) _standIns.delete(k); }); }   // the photo has arrived: its stand-in is not needed any more
     let e = _livePlants.get(item.uid);
     if (!e || e.c.width !== cw || e.c.height !== ch || e.id !== def.id) {
       const area = cw * ch - (e ? e.c.width * e.c.height : 0);

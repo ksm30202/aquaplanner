@@ -639,3 +639,11 @@ test('every script of the app can be parsed', async () => {
   const vm = await import('node:vm'), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name === 'vendor' ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []);
   for (const f of walk(path.join(ROOT, 'app'))) assert.doesNotThrow(() => new vm.Script(fs.readFileSync(f, 'utf8'), { filename: f, importModuleDynamically: () => {} }), f);
 });
+
+test('r425: a closed 3D view is let go of whole', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), w = fs.readFileSync(path.join(ROOT, 'app/features/view3d-wood.js'), 'utf8');
+  assert.match(v, /SJ\.View3dWood\.release\(\);[\s\S]{0,40}renderer\.dispose\(\)/, 'before the renderer goes');
+  assert.match(v, /live = null; SJ\._view3d = null; ov\.remove\(\)/);
+  const kept = [...w.matchAll(/^  let ([a-zA-Z]+Tex) = null(?:, ([a-zA-Z]+) = null)?;/gm)].flatMap(m => [m[1], m[2]]).filter(Boolean), rel = w.match(/const release = [^\n]*/)[0];
+  assert.ok(kept.length >= 4); for (const k of [...kept, 'procTex']) assert.ok(rel.includes(k), k + ' outlives the view and must be released');
+});
