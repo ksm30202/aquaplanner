@@ -1,0 +1,2 @@
+import { bootAppInVm } from '/home/user/aquaplanner/tests/helpers/runtime-harness.mjs';
+const { SJ } = await bootAppInVm({ lang: 'ko' }); const no = (l, m) => l.filter(x => !m?.[x.id]).map(x => x.id).join(' '); console.log('species w/o photo:', no(SJ.SPECIES, SJ.REAL_SPRITES)); console.log('plants:', no(SJ.PLANTS, SJ.REAL_PLANTS)); console.log('hard:', no(SJ.HARDSCAPES, SJ.REAL_HARD)); console.log('sub:', no(SJ.SUBSTRATES, SJ.REAL_SUB));
