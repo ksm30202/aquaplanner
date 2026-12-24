@@ -1169,7 +1169,9 @@
       const seq = [...back.map((it, i) => ({ it, key: 1000 + i })), ...hardDraws.map((f, i) => ({ it: f.item, hd: f, key: 2000 + i })),
         ...plantList.filter(it => !back.includes(it)).map((it, i) => ({ it, key: 3000 + i }))];
       if (hardDraws.some(f => deep(f.item) !== null)) {   // nearer pieces over the ones behind; a plant with a depth of its own goes behind or before the pieces it crosses
-        const hs = seq.filter(e => e.hd), W = tankDimsCm.w, half = (e) => getItemCm(e.it.id, e.it.size).w / W * 0.45, dz = (e) => deep(e.it) ?? 0.5;
+        const hs = seq.filter(e => e.hd), W = tankDimsCm.w, half = (e) => getItemCm(e.it.id, e.it.size).w / W * 0.45, zs = new Map(); let far = -1;
+        hs.forEach(e => { const z = deep(e.it) ?? Math.max(0.5, far); zs.set(e, z); far = Math.max(far, z); });   // one just added has no depth yet: it goes in front of what was there before it
+        const dz = (e) => zs.get(e);
         hs.map((e, i) => [e, i]).sort((a, b) => dz(a[0]) - dz(b[0]) || a[1] - b[1]).forEach(([e], i) => { e.key = 2000 + i; });
         seq.forEach((e, i) => { const z = e.hd ? null : deep(e.it); if (z === null) return;
           const met = hs.filter(h => deep(h.it) !== null && onDeck(h.it) && Math.abs(h.it.nx - e.it.nx) < half(h) + half(e)), ahead = met.filter(h => dz(h) > z + 0.03), behind = met.filter(h => dz(h) < z - 0.03);

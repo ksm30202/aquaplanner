@@ -574,3 +574,10 @@ test('r416: a layer button on a tank without depths tells a plant where to stand
   m.depthFollow(pl, false); assert.ok(pl.nz < 0.3); m.depthReset(pl); assert.ok(!('nz' in pl) && !('nz0' in pl));
   st.nz = 0.4; wd.nz = 0.6; m.depthFollow(st, true, wd); assert.ok(st.nz > 0.6); m.depthReset(st); assert.equal(st.nz, 0.4);
 });
+
+test('r417: a piece just added, with no depth yet, is drawn in front of those before it', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8'), a = src.indexOf('const zs = new Map(); let far') >= 0 ? src.indexOf('const zs = new Map(); let far') : src.indexOf('zs = new Map(); let far'), b = src.indexOf('forEach(([e], i) => { e.key = 2000 + i; });', a);
+  assert.ok(a > 0 && b > a);
+  const run = (nzs) => { const hs = nzs.map((nz, i) => ({ it: { nz }, key: 2000 + i })); new Function('hs', 'deep', 'let ' + src.slice(a, b) + 'forEach(([e], i) => { e.key = 2000 + i; });')(hs, (it) => (typeof it.nz === 'number' ? it.nz : null)); return hs.map((e, i) => [e.key, i]).sort((x, y) => x[0] - y[0]).map(x => x[1]); };
+  assert.deepEqual(run([0.62, 0.4, undefined]), [1, 0, 2]); assert.deepEqual(run([0.62, undefined, undefined, 0.3]), [3, 0, 1, 2]); assert.deepEqual(run([0.3, undefined]), [0, 1]);
+});

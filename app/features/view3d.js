@@ -511,6 +511,7 @@
           mat.onBeforeCompile = (sh) => { groundShade(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
             { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${md.sat.toFixed(2)}) * vec3(${(own ? [1, 1, 1] : md.tint).map(v => v.toFixed(3)).join(', ')}); }`); };
           mat.customProgramCacheKey = () => `solid|${md.sat}|${own ? '' : md.tint.join()}`;   // the numbers are written into the shader: without them in the key every stone and root would share the first one's colour
+          if (it.id === 'bio_bamboo' || it.id === 'bio_reed') { renderer.localClippingEnabled = true; mat.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), H - 0.2)]; mat.side = THREE.DoubleSide; }   // canes taller than the tank end at its rim, as they are drawn, not through the lamp
           m.material = mat; m.castShadow = true; m.receiveShadow = true; ms.push(m);
         });
         grp.add(piv); solidDepth = dep / 2;
@@ -1150,7 +1151,7 @@
     upright.addEventListener?.('change', onTurn); turn(saved());
     turnB.addEventListener('click', () => turn(turnB.getAttribute('aria-pressed') !== 'true', true));
     ov.querySelector('.v3-feed').addEventListener('click', () => SJ.feedFish?.());
-    const lightB = ov.querySelector('.v3-light'), lightText = () => { const on = SJ.tankShownLit(); lightB.setAttribute('aria-pressed', on ? 'true' : 'false'); lightB.textContent = on ? `💡 ${L('조명 켜짐', 'Light on', '照明オン')}` : `🌙 ${L('조명 꺼짐', 'Light off', '照明オフ')}`; };
+    const lightB = ov.querySelector('.v3-light'), lightText = () => { if (state.lightId === 'off') { lightB.setAttribute('aria-pressed', 'false'); lightB.textContent = `💡 ${L('조명 없음', 'No light', '照明なし')}`; return; } const on = SJ.tankShownLit(); lightB.setAttribute('aria-pressed', on ? 'true' : 'false'); lightB.textContent = on ? `💡 ${L('조명 켜짐', 'Light on', '照明オン')}` : `🌙 ${L('조명 꺼짐', 'Light off', '照明オフ')}`; };
     lightText();
     lightB.addEventListener('click', async () => {
       if (!live?.dispose || lightB.disabled) return;
