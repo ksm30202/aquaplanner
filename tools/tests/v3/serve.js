@@ -3,6 +3,8 @@ const fs = require('fs'), path = require('path');
 const ROOT = process.env.SJ_ROOT || '/home/user/aquaplanner';
 const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', xml: 'application/xml', txt: 'text/plain', woff2: 'font/woff2' };
 module.exports = async function attach(ctx) {
+  // SJ_ENV=old: an older phone browser (Safari 15.0, Chrome 90): newer functions are gone before anything loads
+  if (process.env.SJ_ENV === 'old') await ctx.addInitScript(() => { const del = (o, k) => { try { delete o[k]; } catch {} }; const TA = Object.getPrototypeOf(Int8Array); for (const A of [Array, TA]) for (const k of ['findLast', 'findLastIndex', 'toSorted', 'toReversed', 'toSpliced', 'with', 'at']) del(A.prototype, k); del(String.prototype, 'at'); del(Object, 'hasOwn'); del(Object, 'groupBy'); del(Promise, 'withResolvers'); for (const k of ['structuredClone', 'requestIdleCallback', 'cancelIdleCallback', 'OffscreenCanvas', 'CompressionStream', 'DecompressionStream', 'scheduler', 'CSSContainerRule']) del(window, k); for (const k of ['roundRect', 'filter', 'reset', 'createConicGradient', 'letterSpacing']) del(CanvasRenderingContext2D.prototype, k); del(Path2D.prototype, 'roundRect'); for (const k of ['checkVisibility', 'replaceChildren']) del(Element.prototype, k); del(HTMLElement.prototype, 'inert'); del(HTMLElement.prototype, 'showPopover'); del(Navigator.prototype, 'userAgentData'); del(Navigator.prototype, 'deviceMemory'); del(Navigator.prototype, 'vibrate'); del(Navigator.prototype, 'share'); del(Navigator.prototype, 'canShare'); del(Navigator.prototype, 'wakeLock'); del(Crypto.prototype, 'randomUUID'); if (window.AbortSignal) { del(AbortSignal, 'timeout'); del(AbortSignal, 'any'); } del(HTMLCanvasElement.prototype, 'fetchPriority'); });
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url());
     if (u.hostname !== 'sj.test') return route.fulfill({ status: 204, body: '' });   // ads, analytics, fonts: offline
@@ -10,6 +12,10 @@ module.exports = async function attach(ctx) {
     if (!f.startsWith(ROOT)) return route.fulfill({ status: 403, body: '' });
     if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
     if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: 'nf' });
+    if (process.env.SJ_ENV === 'old' && f.endsWith('.css')) return route.fulfill({ status: 200, contentType: 'text/css', body: oldCss(fs.readFileSync(f, 'utf8')) });
     route.fulfill({ status: 200, contentType: TYPES[path.extname(f).slice(1)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
 };
+
+// what an older browser keeps of a style sheet: no :has() rules, no declarations with dvh/svh/color-mix
+function oldCss(c) { c = c.replace(/\/\*[\s\S]*?\*\//g, ''); return c.replace(/([^{};]+)\{([^{}]*)\}/g, (m, s, d) => (/:has\(/.test(s) ? '' : s + '{' + d.split(';').filter(x => !/[\d.)](dvh|svh|lvh)|\dd?vh\b.*dvh|color-mix/.test(x)).join(';') + '}')); }

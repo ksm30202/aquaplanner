@@ -1,5 +1,2 @@
 const { chromium } = require('playwright'); const attach = require('./serve.js');
-(async () => { const b = await chromium.launch(); const ctx = await b.newContext(); await attach(ctx); const p = await ctx.newPage();
-  await p.goto('http://sj.test/'); await p.waitForTimeout(2000);
-  console.log(await p.evaluate(() => { const c = {}; window.__SJ.SETUP_PRESETS.forEach(x => c[x.group || 'fish'] = (c[x.group || 'fish'] || 0) + 1); return JSON.stringify(c) + ' groups ' + window.__SJ.PRESET_GROUPS.map(g => g.id).join(','); }));
-  await b.close(); })();
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ locale: 'ko-KR', serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(2300); console.log((await p.evaluate(() => { const J = window.__SJ; return J.SETUP_PRESETS.map(x => { J.applySetupPreset(x.id, true); return [J.state.plantItems.length, x.id, x.group || 'fish', J.loc(x.level || {}), J.loc(x.title || x.name || {}), J.state.tankPresetId, Object.values(J.state.stockCounts).reduce((a, b) => a + b, 0)].join(' | '); }).sort((a, b) => parseInt(b) - parseInt(a)); })).slice(0, 8).join('\n')); await b.close(); })();
