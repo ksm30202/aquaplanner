@@ -534,3 +534,12 @@ test('guides name the time button as it is on screen', () => {
   assert.ok(files.length > 30);
   for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/<[^>]*>/g, ''), /\+24 ?(시간|h\b|時間)/, f);
 });
+
+test('r412: the installed app opens on white, so a phone that puts the icon on a white plate shows no frame round it', () => {
+  for (const f of ['manifest.webmanifest', 'en/manifest.webmanifest', 'ja/manifest.webmanifest']) {
+    const m = JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+    assert.equal(m.background_color, '#ffffff', f);
+    assert.ok(m.icons.some(i => i.purpose === 'maskable') && m.icons.some(i => i.purpose === 'any'), f + ' keeps both icon kinds');
+    for (const i of m.icons) assert.ok(fs.existsSync(path.join(ROOT, i.src)), f + ' ' + i.src);
+  }
+});
