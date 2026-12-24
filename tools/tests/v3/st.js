@@ -1,0 +1,2 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(1500); console.log(await p.evaluate(() => Object.entries(window.__SJ.state).filter(([, v]) => Array.isArray(v)).map(([k, v]) => k + ':' + v.length).join(' '))); await b.close(); })();

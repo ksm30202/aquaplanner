@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const attach = require('./serve.js')
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
   await p.goto('http://sj.test/'); await p.waitForTimeout(1500);
   await p.evaluate((pr) => window.__SJ.applySetupPreset(pr, true), process.argv[2] || 'intermediate'); await p.waitForTimeout(600);
-  await p.click('#btnView3D'); await p.waitForSelector('#view3d canvas', { timeout: 30000 }); await p.waitForTimeout(3500);
+  await p.evaluate(() => document.getElementById('btnView3D').click()); await p.waitForSelector('#view3d canvas', { timeout: 30000 }); await p.waitForTimeout(3500);
   console.log('stats', JSON.stringify(await p.evaluate(() => window.__SJ._view3d.stats())));
   await p.screenshot({ path: 'ux/m_before.png' });
   await p.click('.v3-move'); console.log('pressed', await p.getAttribute('.v3-move', 'aria-pressed'));
@@ -21,6 +21,6 @@ const { chromium } = require('playwright'); const attach = require('./serve.js')
   console.log('drag changed', before !== after);
   await p.waitForTimeout(800); await p.screenshot({ path: 'ux/m_after.png' });
   // reopen keeps nz
-  await p.click('.v3-close'); await p.waitForTimeout(300); await p.click('#btnView3D'); await p.waitForSelector('#view3d canvas'); await p.waitForTimeout(2500);
+  await p.click('.v3-close'); await p.waitForTimeout(300); await p.evaluate(() => document.getElementById('btnView3D').click()); await p.waitForSelector('#view3d canvas'); await p.waitForTimeout(2500);
   await p.screenshot({ path: 'ux/m_reopen.png' });
   console.log('errs', errs.slice(0, 8)); await b.close(); })();
