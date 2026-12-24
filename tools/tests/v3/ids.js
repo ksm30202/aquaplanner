@@ -1,3 +1,1 @@
-const { chromium } = require('playwright'); const attach = require('./serve.js');
-(async()=>{const b=await chromium.launch();const c=await b.newContext();await attach(c);const p=await c.newPage();await p.goto('http://sj.test/');await p.waitForTimeout(1500);
-console.log(await p.evaluate(()=>JSON.stringify(__SJ.PRESET_GROUPS.map(g=>[g.id,Object.keys(g)]))), await p.evaluate(()=>JSON.stringify(Object.values(__SJ.SETUP_PRESETS).slice(0,40).map(x=>[x.id,x.group]))));await b.close();})();
+global.window=undefined;const fs=require('fs');const s=fs.readFileSync('/home/user/aquaplanner/app/data/presets.js','utf8');console.log([...s.matchAll(/^\s+id: '([a-z_]+)'/gm)].map(m=>m[1]).join(' '));
