@@ -39,15 +39,36 @@
       };
       // stones and wood take a depth by size, and plants gather around the nearest one: tall ones behind it, low ones in front
       const hardSpots = [];
-      for (const it of cap.items) if (it.kind !== 'plant' && !it.top && !it.float) hardSpots.push({ px: it.px, half: it.itemW * 0.5, h: it.itemH, z: savedZ(it) ?? zoneZ(it) });
+      for (const it of cap.items) if (it.kind !== 'plant' && !it.top && !it.float) hardSpots.push({ uid: it.uid, top: it.baseY - it.itemH, px: it.px, half: it.itemW * 0.5, h: it.itemH, z: savedZ(it) ?? zoneZ(it) });
+      // pieces nobody has given a depth keep the order the flat view shows: where two cross, the one drawn over the other stands nearer
+      const autoZ = new Map();
+      { const at = new Map((SJ.state._drawSeq || []).map((e, i) => [e.uid, i])), gap = D * 0.09, lim = D * 0.36;
+        const row = cap.items.filter(q => q.kind !== 'plant' && !q.top && !q.float).map(q => ({ q, own: savedZ(q) !== null, z: savedZ(q) ?? zoneZ(q), n: at.get(q.uid) ?? 0 })).sort((a, b) => a.n - b.n);
+        const cross = (a, b) => Math.abs(a.q.px - b.q.px) < (a.q.itemW + b.q.itemW) * 0.48;
+        for (let i = row.length - 1; i >= 0; i--) if (!row[i].own) for (let j = i + 1; j < row.length; j++) if (row[j].own && cross(row[i], row[j])) row[i].z = Math.max(-lim, Math.min(row[i].z, row[j].z - gap));
+        for (let i = 0; i < row.length; i++) if (!row[i].own) for (let j = 0; j < i; j++) if (cross(row[i], row[j])) row[i].z = Math.min(lim, Math.max(row[i].z, row[j].z + gap));
+        for (const r of row) { if (!r.own) autoZ.set(r.q.uid, r.z); }
+        for (const hs of hardSpots) hs.z = autoZ.get(hs.uid) ?? hs.z; }
+      // a low mid-ground plant set before a stone or wood in the flat view (it is drawn over it) stands before it here too; behind it, it would not be seen at all
+      const sitsOn = new Map();   // tied plant → the piece in front it belongs to, where several cross
+      const foreOf = (it) => {
+        if (it.kind !== 'plant' || it.zone === 'bg' || it.zone === 'fg' || it.zone === 'fl' || it.tied || savedZ(it) !== null) return null;
+        let f = null, low = false;   // low beside one of the pieces it crosses: then it stands before the nearest of them
+        for (const hs of hardSpots) if (hs.h > T.h * 0.05 && Math.abs(it.px - hs.px) < hs.half * 0.8) { low = low || it.itemH < Math.max(hs.h * 0.6, Math.min(hs.h * 1.1, T.h * 0.22)); if (!f || hs.z > f.z) f = hs; }
+        if (!low) return null;
+        return f;
+      };
       const placeZ = (it) => {
-        const sz = savedZ(it); if (sz !== null) return sz;
+        const sz = savedZ(it) ?? autoZ.get(it.uid) ?? null; if (sz !== null) return sz;
         if (it.top) return -D * 0.32;
         if (it.kind !== 'plant') return zoneZ(it);
         const h = hash(sk(it) + 'z');
         if (it.zone === 'fl') return zoneZ(it);
         let host = null, best = 1e9;
         for (const hs of hardSpots) { const d = Math.abs(it.px - hs.px); if (d < hs.half + it.itemW * 0.35 && d < best) { best = d; host = hs; } }
+        const fr = foreOf(it); if (fr) return Math.min(D * 0.42, fr.z + D * (0.12 + 0.05 * h));
+        // tied on where several pieces cross: it sits on the one seen in front there, as in the flat view, not on what is behind
+        if (host && it.tied) { let f = null; for (const hs of hardSpots) if (Math.abs(it.px - hs.px) < hs.half * 0.8 && hs.top < it.baseY + T.h * 0.02 && (!f || hs.z > f.z)) f = hs; if (f) { sitsOn.set(it.uid, f.uid); if (f !== host) return f.z; } }
         if (host) return it.zone === 'fg' ? Math.min(D * 0.42, host.z + D * (0.1 + 0.08 * h)) : Math.max(-D * 0.42, host.z - D * (0.07 + 0.08 * h));
         return clamp(zoneZ(it) + Math.sin(it.px * 0.045 + h * 6) * D * 0.06, -D * 0.42, D * 0.42);   // a gentle wave, not a straight row
       };
@@ -140,9 +161,10 @@
       // tp: { grp, cx, bottom } (bottom: the height in the piece that should touch); fromY: look down from here;
       // zLim: only pieces this close in depth count
       const seatRay = new THREE.Raycaster(), seatDown = new THREE.Vector3(0, -1, 0);
-      const seatTied = (tp, fromY, zLim) => {
+      const seatTied = (tp, fromY, zLim, only) => {
         const wx = tp.grp.position.x + tp.cx, wy = tp.grp.position.y + tp.bottom; let best = null;
         for (const so of solids) {
+          if (only && so.grp.userData.card?.uid !== only) continue;
           if (wx < so.grp.position.x + so.x0 || wx > so.grp.position.x + so.x1 || Math.abs(so.grp.position.z - tp.grp.position.z) > zLim) continue;
           seatRay.set(new THREE.Vector3(wx, fromY, so.grp.position.z), seatDown);
           for (const h of seatRay.intersectObjects(so.ms, false)) {
@@ -170,7 +192,7 @@
       // once everything is built: each tied plant first looks just under its drawn perch, then anywhere below it
       const seatAll = (tiedPl) => {
         env.root().updateMatrixWorld(true);
-        for (const tp of tiedPl) { const c = tp.grp.userData.card; if (c) c.tp = tp; tp.perch = tp.grp.position.y + tp.bottom; seatTied(tp, tp.grp.position.y + tp.bottom + 2, 1e9); if (!tp.on) seatTied(tp, H, 1e9); if (!tp.on) seatNear(tp, tp.perch); }
+        for (const tp of tiedPl) { const c = tp.grp.userData.card; if (c) c.tp = tp; tp.perch = tp.grp.position.y + tp.bottom; const on = sitsOn.get(c?.uid); if (on) seatTied(tp, H, 1e9, on); if (!tp.on) seatTied(tp, tp.perch + 2, 1e9); if (!tp.on) seatTied(tp, H, 1e9); if (!tp.on) seatNear(tp, tp.perch); }
       };
 
       // ---- not inside wood or stone -------------------------------------------------------------------
@@ -212,7 +234,9 @@
           const near = L.slice(0, i).filter(o => { const q = boxOf(o); return q.max.x > b.min.x && q.min.x < b.max.x; });
           const buried = (dz) => pts.filter(([x, y, z]) => near.some(o => { const q = boxOf(o); if (x < q.min.x || x > q.max.x || z + dz < q.min.z || z + dz > q.max.z) return false; const t = top(o, x, z + dz); return t !== null && t > y - 0.5; })).length / pts.length;
           if (!near.length || buried(0) < 0.6) return;
-          for (let k = 1; k <= 24; k++) for (const sg of [1, -1]) { const dz = sg * k, z0 = c.grp.position.z;
+          // the side the flat view shows it on comes first: drawn over what buries it → toward the viewer
+          const seq = (SJ.state._drawSeq || []).map(e => e.uid), at = (o) => seq.indexOf(o.grp.userData.card?.uid), fwd = near.every(o => at(o) < at(so)) ? 1 : near.every(o => at(o) > at(so)) ? -1 : 0;
+          for (const pass of fwd ? [[fwd], [-fwd]] : [[1, -1]]) for (let k = 1; k <= 24; k++) for (const sg of pass) { const dz = sg * k, z0 = c.grp.position.z;
             if (Math.abs(inGlass(z0 + dz, c.ext.z0, c.ext.z1, D) - z0 - dz) > 0.01 || buried(dz) > 0.25) continue;
             const x = c.grp.position.x + c.cx; c.grp.position.y += floorAt(x, z0 + dz) - floorAt(x, z0); c.grp.position.z = z0 + dz; c.grp.userData.conform?.(); if (c.blob) c.blob.position.set(x, floorAt(x, z0 + dz) + 0.04, z0 + dz);
             c.grp.updateMatrixWorld(true); so.bb = null; moved++; return; }
@@ -251,7 +275,7 @@
         for (const c of cards) if (c.solid && !c.top) { sb.setFromObject(c.grp); if (sb.max.y - sb.min.y > H * 0.12) rocks.push({ x0: sb.min.x, x1: sb.max.x, y: sb.min.y + (sb.max.y - sb.min.y) * 0.45, z: (sb.min.z + sb.max.z) / 2 }); }
         const over = (b) => { let m = 0; for (const r of rocks) if (b.max.y > r.y && Math.min(b.max.x, r.x1) - Math.max(b.min.x, r.x0) > (r.x1 - r.x0) * 0.22) m = Math.max(m, b.max.z - r.z); return m; };
         let n = 0; if (!rocks.length) return n;
-        for (const c of cards) { if (c.solid || c.top || c.tied || c.flHome || !c.subs) continue;
+        for (const c of cards) { if (c.solid || c.top || c.tied || c.flHome || !c.subs || c.fore) continue;
           let cut = false; c.grp.updateMatrixWorld(true);
           const it = itemOf(c.uid);
           if (!(it && typeof it.nz === 'number')) { bb.makeEmpty(); for (const k of c.grp.children) if (!c.subs.some(q => q.sub === k)) bb.expandByObject(k);
@@ -264,7 +288,7 @@
         return n;
       };
 
-      return { savedZ, reveal, zoneZ, placeZ, inGlass, addStand, byHard, fit, standRooted, seatTied, seatAll, partSolids, clearSolids, solidAt, topAt, dropBoxes };
+      return { savedZ, foreOf, reveal, zoneZ, placeZ, inGlass, addStand, byHard, fit, standRooted, seatTied, seatAll, partSolids, clearSolids, solidAt, topAt, dropBoxes };
     }
   };
 })(window.__SJ);

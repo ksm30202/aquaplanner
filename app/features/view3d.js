@@ -586,7 +586,7 @@
       const grounded = !it.top && !it.float && it.zone !== 'fl';
       const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
       grp.userData.conform?.();
-      const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, back: it.zone !== 'fg', y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
+      const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, back: it.zone !== 'fg' && !place.foreOf(it), fore: !!place.foreOf(it), y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
       card.subs = subs; card.refit = () => Object.assign(ext, place.fit(grp, it, { turn, cx, subs, sway }));
       card.thin = () => { if (!subs.length) return false; grp.remove(subs.pop().sub); Object.assign(ext, place.fit(grp, it, { turn, cx, subs, sway })); return true; };   // one companion fewer: a narrower stand
       grp.userData.card = card; moveCards.push(card);
@@ -851,13 +851,15 @@
     const undos = [], noteUndo = (u) => { undos.push(u); if (undos.length > 60) undos.shift(); onUndo?.(undos.length); };
     const refreshGear = () => { try { SJ.recalcAndRenderAll?.(true); SJ.historyCheckpoint?.(); } catch (_) {}
       buildGear(cap.gear = capture().gear); shadowDirty = true; for (const c of cards) if (c.plant) c.ft = -1; };
-    const snapCards = (c) => ({ pcs: [c, ...(c.riders || [])].map(k => { const o = itemOf(k.uid); return { k, nx: o?.nx, nz: o?.nz, p: k.grp.position.clone(), fl: k.flHome ? { ...k.flHome } : null, on: k.tp?.on, bv: k.blob?.visible, bp: k.blob?.position.clone() }; }) });
+    const standing = (c) => moveCards.filter(k => k.solid && k.movable && k !== c && !(c.riders || []).includes(k));   // the other stones and wood on the floor
+    const snapCards = (c) => ({ pcs: [c, ...(c.riders || [])].map(k => { const o = itemOf(k.uid); return { k, nx: o?.nx, nz: o?.nz, p: k.grp.position.clone(), fl: k.flHome ? { ...k.flHome } : null, on: k.tp?.on, bv: k.blob?.visible, bp: k.blob?.position.clone() }; }), still: standing(c).map(k => ({ uid: k.uid, nz: itemOf(k.uid)?.nz })) });
     const undoMove = () => {
       const u = undos.pop(); if (!u) return false;
       if (u.gear !== undefined) { state.filterPositions = JSON.parse(u.gear); refreshGear(); }
       else {
         for (const q of u.pcs) { const o = itemOf(q.k.uid), g = q.k.grp; if (o) { o.nx = q.nx; if (q.nz === undefined) delete o.nz; else o.nz = q.nz; }
           g.position.copy(q.p); if (q.fl) Object.assign(q.k.flHome, q.fl); if (q.k.tp) q.k.tp.on = q.on; if (q.k.blob) { q.k.blob.visible = q.bv; q.k.blob.position.copy(q.bp); } g.userData.conform?.(); foldAtSurface(g, q.k.cx); }
+        for (const q of u.still || []) { const o = itemOf(q.uid); if (o) { if (q.nz === undefined) delete o.nz; else o.nz = q.nz; } }
         shadowDirty = true; solidBoxes = null; place.dropBoxes(); for (const c of cards) if (c.plant) c.ft = -1;
         try { SJ.recalcAndRenderAll?.(true); SJ.historyCheckpoint?.(); } catch (_) {}
       }
@@ -886,6 +888,8 @@
       const o = itemOf(c.uid); if (!o) return;
       o.nx = clamp(c.grp.position.x / W + 0.5, 0.02, 0.98); o.nz = clamp(c.grp.position.z / D + 0.5, 0.03, 0.97);
       for (const f of c.riders || []) { const q = itemOf(f.uid); if (q) { q.nx = clamp(f.grp.position.x / W + 0.5, 0.02, 0.98); q.nz = clamp(f.grp.position.z / D + 0.5, 0.03, 0.97); } }
+      // one piece now has a place of its own front to back: the others keep the one they are seen in, so the flat view can tell who is nearer
+      for (const k of standing(c)) { const q = itemOf(k.uid); if (q && typeof q.nz !== 'number') q.nz = clamp(k.grp.position.z / D + 0.5, 0.03, 0.97); }
       try { SJ.historyCheckpoint?.(); } catch (_) {}
     };
     el.addEventListener('pointerdown', (e) => {

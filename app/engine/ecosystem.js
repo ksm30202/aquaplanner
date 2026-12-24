@@ -3166,7 +3166,10 @@
     const floor = (x) => !!x && !TOP_IDS.has(x.id) && !FLOAT_IDS.has(x.id) && !SIDE_IDS.has(x.id) && PLANTS.find(p => p.id === x.id)?.zone !== 'fl';
     if (!floor(it) || ATTACHED_PLANTS.has(it.id)) return;   // floating, hung and tied pieces have no place of their own on the floor
     const zs = (past ? [past] : state.hardscapeItems.concat(state.plantItems)).filter(x => x !== it && floor(x) && typeof x.nz === 'number').map(x => x.nz);
-    if (!zs.length) return;
+    if (!zs.length) {   // nothing has a depth yet: stones and wood follow the drawing order in 3D by themselves, a plant is told
+      if (past || state.hardscapeItems.includes(it)) return;
+      zs.push(fwd ? 0.74 : 0.24);
+    }
     const z = Math.max(0.06, Math.min(0.94, fwd ? Math.max(...zs) + 0.1 : Math.min(...zs) - 0.1));
     if (typeof it.nz === 'number' && (fwd ? it.nz >= z : it.nz <= z)) return;
     if (it.nz0 === undefined) it.nz0 = typeof it.nz === 'number' ? it.nz : null;   // for 'back to the usual order'

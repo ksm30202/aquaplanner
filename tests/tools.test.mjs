@@ -564,3 +564,13 @@ test('r415: every stone and wood of a setup or template has a front-to-back plac
   assert.match(rd('app/engine/ecosystem.js'), /depthFollow\(it, dir > 0/);
   assert.match(rd('app/features/view3d.js'), /place\.partSolids\(moveCards\), movedOut = place\.clearSolids/);
 });
+
+test('r416: a layer button on a tank without depths tells a plant where to stand, and going back to the usual order takes it away', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8'), a = src.indexOf('  function depthFollow('), b = src.indexOf('  function reorderPlaced(');
+  const none = { has: () => false }, make = (state) => new Function('state', 'TOP_IDS', 'FLOAT_IDS', 'SIDE_IDS', 'ATTACHED_PLANTS', 'PLANTS', src.slice(a, b) + 'return { depthFollow, depthReset };')(state, none, none, none, { has: (i) => i === 'tied' }, [{ id: 'pl', zone: 'mg' }, { id: 'fl', zone: 'fl' }]);
+  const st = { id: 'st' }, wd = { id: 'dw' }, pl = { id: 'pl' }, fl = { id: 'fl' }, m = make({ hardscapeItems: [st, wd], plantItems: [pl, fl] });
+  m.depthFollow(st, true); assert.equal(st.nz, undefined);   // stones follow the drawing order by themselves
+  m.depthFollow(fl, true); assert.equal(fl.nz, undefined);
+  m.depthFollow(pl, false); assert.ok(pl.nz < 0.3); m.depthReset(pl); assert.ok(!('nz' in pl) && !('nz0' in pl));
+  st.nz = 0.4; wd.nz = 0.6; m.depthFollow(st, true, wd); assert.ok(st.nz > 0.6); m.depthReset(st); assert.equal(st.nz, 0.4);
+});
