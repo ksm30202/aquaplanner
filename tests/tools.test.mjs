@@ -599,3 +599,10 @@ test('r419: older browsers get findLast and findLastIndex, which the minus butto
     assert.equal([1, 2, 3].findLast(x => x < 3), 2); assert.equal([1].findLast(x => x > 5), undefined); assert.deepEqual(Object.keys([7]), ['0']);
   } finally { for (const [k, d] of keep) if (d) Object.defineProperty(Array.prototype, k, d); }
 });
+
+test('r420: weak flow from a clogged filter is answered with rinsing, not with another filter', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  const a = src.indexOf('function getTankGearGaps()'), g = src.slice(a, src.indexOf('stockingPct > 100', a)), rinse = g.indexOf('c.rinseForStream'), buy = g.indexOf('flowNeed(6);');
+  assert.ok(rinse > 0 && buy > rinse, 'rinsing is considered before a stronger filter');
+  assert.match(src, /targetTurnover - \(c\.ratedFlowLph \|\| c\.totalFlowLph\)/);
+});

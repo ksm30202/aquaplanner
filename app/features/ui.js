@@ -425,7 +425,7 @@
       }
       if ((state.plantItems || []).length === 0 && state.liquidFert) acts.push(`<button type="button" class="btn btn-sm" data-report-act="fertoff">🧪 ${L('액비 끄기', 'Turn fert OFF', '液肥をオフ')}</button>`);
       if ((state.algaeLevel || 0) >= 30) acts.push(`<button type="button" class="btn btn-sm" data-report-act="algae">🧽 ${L('이끼 청소', 'Clean algae', 'コケ掃除')}</button>`);
-      if ((state.filterClog || 0) >= 0.45) acts.push(`<button type="button" class="btn btn-sm" data-report-act="filter">🧰 ${L('여과기 청소', 'Rinse filter', 'ろ過器掃除')}</button>`);
+      if ((state.filterClog || 0) >= 0.45 || state.computed.needsRinse) acts.push(`<button type="button" class="btn btn-sm" data-report-act="filter">🧰 ${L('여과기 청소', 'Rinse filter', 'ろ過器掃除')}</button>`);
       if (plantsNeedingTrim().length > 0) acts.push(`<button type="button" class="btn btn-sm" data-report-act="trim">✂️ ${L('수초 트리밍', 'Trim plants', '水草トリミング')}</button>`);
       if (sickCount() > 0) acts.push(`<button type="button" class="btn btn-sm" data-report-act="treat">💊 ${L('질병 치료', 'Treat fish', '治療を開始')}</button>`);
       if (badCount > 0 || warnCount > 0 || (state.algaeLevel || 0) >= 30 || sickCount() > 0) {
@@ -2780,7 +2780,7 @@
       lines.push(water.join(' · '), ...news);
       const todo = [], trim = plantsNeedingTrim().length;
       if (state.nitrate >= 40 || state.ammonia >= 0.25 || state.nitrite >= 0.25) todo.push(L('💧 환수', '💧 water change', '💧 換水'));
-      if (state.selectedFilterIds.length && (state.filterClog || 0) >= 0.45) todo.push(L('🧰 여과기 청소', '🧰 rinse the filter', '🧰 ろ過器の掃除'));
+      if (state.selectedFilterIds.length && ((state.filterClog || 0) >= 0.45 || state.computed.needsRinse)) todo.push(L('🧰 여과기 청소', '🧰 rinse the filter', '🧰 ろ過器の掃除'));
       if (state.algaeLevel >= 30) todo.push(L('🧽 이끼 닦기', '🧽 wipe the algae', '🧽 コケ取り'));
       if (trim) todo.push(L('✂️ 수초 트리밍', '✂️ trim the plants', '✂️ 水草のトリミング'));
       if (todo.length) lines.push(L('할 일: ', 'To do: ', 'やること: ') + todo.join(', '));
@@ -2867,7 +2867,7 @@
         return;
       }
       const clog = Math.round((state.filterClog || 0) * 100);
-      if (clog < 5) {
+      if (clog < 5 && !state.computed.needsRinse) {
         showToast(L(`✨ 여과재가 아직 깨끗해요 (막힘 ${clog}%) — 굳이 헹구지 않아도 됩니다`, `✨ Filter media is still clean (${clog}% clog) — no rinse needed yet`, `✨ ろ材はまだきれいです（詰まり${clog}%）— 今はすすがなくて大丈夫です`), 'ok');
         return;
       }

@@ -557,6 +557,9 @@
     const waveLph = Math.round(wave.lph * (state.wavePump?.power ?? 70) / 100);
     const circTurnover = (totalFlowLph + waveLph) / netL;      // filter + circulation pump: what the fish feel
     const flowPat = SJ.flowPattern(netL, clogF);                   // do the streams work together, collide, or leave water standing?
+    // what the flow would be with the media rinsed: if that is enough, the answer is to rinse, not to buy another filter
+    const clogged = clogF < 0.99 && netL > 0, cleanEff = clogged ? (ratedFlowLph + waveLph) / netL * SJ.flowPattern(netL, 1).eff : circTurnover * flowPat.eff;
+    const rinseForStream = clogged && circTurnover * flowPat.eff < 6 && cleanEff >= 6, rinseForTurn = clogged && turnover < 4 && ratedFlowLph / netL >= 4;
     const waveWatts = wave.watts * Math.max(0.3, (state.wavePump?.power ?? 70) / 100);
     const heat = heatCalc(heater, getCooler(), netL);
     const temp = heat.temp;
@@ -606,6 +609,9 @@
       if (isBottomDwellerSp(sp)) hasBottomDweller = true;
     });
 
+    const kept = SPECIES.filter(s => (state.stockCounts[s.id] || 0) > 0), spongeOnly = state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
+    const gentleOnly = kept.length > 0 && spongeOnly && turnover >= 2.5 && kept.every(s => s.flowPref === 'low');   // a slow sponge filter is right for them
+    const needsRinse = (rinseForTurn && !gentleOnly) || (rinseForStream && kept.some(s => s.flowPref === 'high'));
     const effectiveCapacity = Math.max(3, stockRoomWater(netL) + Math.min(bioCapacity * 0.45, stockRoomFilterMax(netL)));
     // the water-quality model keeps its own scale (mulm, filter clogging): tightening the stocking advice must not make a well-kept tank dirtier
     const simCapacity = Math.max(8, netL * 0.48 + bioCapacity * 0.55);
@@ -656,8 +662,8 @@
     } else if (flowPat.dead >= 0.35) {
       diagnostics.push({ level: 'warn', text: L(`🌊 물줄기가 수조 길이의 약 ${Math.round(flowPat.dead * 100)}%에 닿지 않아 그쪽에 찌꺼기가 쌓여요. 출수구를 긴 쪽으로 향하게 하거나 수류 모터를 더해 보세요.`, `🌊 The streams do not reach about ${Math.round(flowPat.dead * 100)}% of the tank's length, so debris settles there. Aim the outlet along the tank or add a circulation pump.`, `🌊 水流が水槽の長さの約${Math.round(flowPat.dead * 100)}%に届かず、そこにゴミがたまります。吐出を長辺方向へ向けるか、水流ポンプを追加してみてください。`) });
     }
-    if (state.selectedFilterIds.length && (state.filterClog || 0) >= 0.45) {
-      diagnostics.push({ level: state.filterClog >= 0.75 ? 'bad' : 'warn', text: L(`🧰 여과기가 막혀 출수량이 ${Math.round((1 - clogF) * 100)}% 줄었어요 (${totalFlowLph}/${ratedFlowLph} L/h). 여과재를 어항 물로 헹궈 주세요.`, `🧰 The filter is clogging: flow is down ${Math.round((1 - clogF) * 100)}% (${totalFlowLph}/${ratedFlowLph} L/h). Rinse the media in tank water.`, `🧰 ろ過器が詰まり、流量が${Math.round((1 - clogF) * 100)}%減っています（${totalFlowLph}/${ratedFlowLph} L/h）。ろ材を飼育水ですすぎましょう。`) });
+    if (state.selectedFilterIds.length && ((state.filterClog || 0) >= 0.45 || needsRinse)) {
+      diagnostics.push({ level: state.filterClog >= 0.75 ? 'bad' : state.filterClog >= 0.45 ? 'warn' : 'info', text: L(`🧰 여과기가 막혀 출수량이 ${Math.round((1 - clogF) * 100)}% 줄었어요 (${totalFlowLph}/${ratedFlowLph} L/h). 여과재를 어항 물로 헹궈 주세요.`, `🧰 The filter is clogging: flow is down ${Math.round((1 - clogF) * 100)}% (${totalFlowLph}/${ratedFlowLph} L/h). Rinse the media in tank water.`, `🧰 ろ過器が詰まり、流量が${Math.round((1 - clogF) * 100)}%減っています（${totalFlowLph}/${ratedFlowLph} L/h）。ろ材を飼育水ですすぎましょう。`) });
     }
     if (stockingPctAdult > 100 && stockingPct <= 100) {
       diagnostics.push({ level: 'warn', text: L(`🐟 지금은 어린 개체라 수용률 ${stockingPct}%지만, 다 자라면 ${stockingPctAdult}%가 돼요. ${Object.keys(state.fishBorn || {}).length ? '태어난 새끼는 분양하고, ' : ''}마릿수를 줄이거나 더 큰 수조·여과를 준비해 주세요.`, `🐟 Stocking is ${stockingPct}% while the animals are young, but ${stockingPctAdult}% once they are full-grown. ${Object.keys(state.fishBorn || {}).length ? 'Rehome the young born here, keep' : 'Keep'} fewer, or plan a bigger tank or filter.`, `🐟 今は幼魚なので収容率${stockingPct}%ですが、成長すると${stockingPctAdult}%になります。数を減らすか、大きな水槽・ろ過を用意しましょう。`) });
@@ -790,7 +796,7 @@
       if (sp.flowPref === 'high' && (circTurnover * flowPat.eff) < 6) {
         diagnostics.push({
           level: 'warn',
-          text: L(`🌊 ${spName}: 계류성 어종이라 수류가 부족합니다(체감 ${(circTurnover * flowPat.eff).toFixed(1)}회/h · 권장 6회 이상). 여과 유량이나 수류모터를 보강해 주세요.`, `🌊 ${spName}: Stream fish needs stronger flow (felt ${(circTurnover * flowPat.eff).toFixed(1)}x/h · 6x+ recommended). Upgrade filtration or add a wave pump.`, `🌊 ${spName}：渓流魚のため水流が不足しています（体感 ${(circTurnover * flowPat.eff).toFixed(1)}回/h・推奨6回以上）。ろ過流量や水流ポンプを強化してください。`)
+          text: L(`🌊 ${spName}: 계류성 어종이라 수류가 부족합니다(체감 ${(circTurnover * flowPat.eff).toFixed(1)}회/h · 권장 6회 이상). ${rinseForStream ? '여과기를 청소하면 물살이 돌아와요.' : '여과 유량이나 수류모터를 보강해 주세요.'}`, `🌊 ${spName}: Stream fish needs stronger flow (felt ${(circTurnover * flowPat.eff).toFixed(1)}x/h · 6x+ recommended). ${rinseForStream ? 'Rinsing the filter brings the flow back.' : 'Upgrade filtration or add a wave pump.'}`, `🌊 ${spName}：渓流魚のため水流が不足しています（体感 ${(circTurnover * flowPat.eff).toFixed(1)}回/h・推奨6回以上）。${rinseForStream ? 'ろ過器を掃除すれば水流が戻ります。' : 'ろ過流量や水流ポンプを強化してください。'}`)
         });
       }
       const recW = FISH_MIN_W[sp.id], minW = minWidthOf(sp), wLevel = widthFit(sp, dims.w);
@@ -1217,6 +1223,7 @@
       flowPat,
       effTurnover: Number((circTurnover * flowPat.eff).toFixed(1)),
       ratedFlowLph,
+      rinseForStream, needsRinse,
       clogF,
       effectiveCapacity: Number(effectiveCapacity.toFixed(2)),
       simCapacity: Number(simCapacity.toFixed(2)),
@@ -1480,7 +1487,7 @@
       add('warn', L(`약한 수류 선호 · 현재 수류 ${c.circTurnover ?? c.turnover}회/h로 강함${c.waveLph ? ' (수류 모터 포함 · 세기를 낮추거나 방향을 바꿔 보세요)' : ''}`, `Prefers gentle flow · circulation ${c.circTurnover ?? c.turnover}x/h${c.waveLph ? ' (incl. the pump — turn it down or re-aim it)' : ''}`, `弱い水流を好む · 現在の水流 ${c.circTurnover ?? c.turnover}回/h`));
     }
     if (sp.flowPref === 'high' && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6) {
-      add('warn', L(`계류성 어종 · 수류 부족 (체감 ${c.effTurnover ?? c.circTurnover ?? c.turnover}회/h, 권장 6회 이상 · 수류 모터로 보충 가능)`, `Stream fish · flow too weak (felt ${c.effTurnover ?? c.circTurnover ?? c.turnover}x/h, 6x+ ideal · a circulation pump can help)`, `渓流魚 · 水流不足（体感 ${c.effTurnover ?? c.circTurnover ?? c.turnover}回/h、6回以上推奨）`));
+      add('warn', L(`계류성 어종 · 수류 부족 (체감 ${c.effTurnover ?? c.circTurnover ?? c.turnover}회/h, 권장 6회 이상 · ${c.rinseForStream ? '여과기 청소로 회복' : '수류 모터로 보충 가능'})`, `Stream fish · flow too weak (felt ${c.effTurnover ?? c.circTurnover ?? c.turnover}x/h, 6x+ ideal · ${c.rinseForStream ? 'rinsing the filter restores it' : 'a circulation pump can help'})`, `渓流魚 · 水流不足（体感 ${c.effTurnover ?? c.circTurnover ?? c.turnover}回/h、6回以上推奨）`));
     }
 
     if (sp.cat === 'axolotl' && sub.id === 'gravel') add('bad', L('굵은 자갈 삼킴 위험 (장폐색)', 'Coarse gravel impaction risk', '大粒砂利の誤飲リスク'));
@@ -1635,7 +1642,7 @@
 
   function flowNeed(targetTurnover) {
     const c = state.computed;
-    const needLph = Math.max(0, Math.ceil(c.netL * targetTurnover - c.totalFlowLph));
+    const needLph = Math.max(0, Math.ceil(c.netL * targetTurnover - (c.ratedFlowLph || c.totalFlowLph)));   // counted with clean media
     if (needLph <= 0) return null;
     const f = suggestFilter(needLph, 0);
     return {
@@ -1670,7 +1677,7 @@
     if (c.temp < sp.temp[0] || c.temp > sp.temp[1]) {
       needs.push(heaterNeed([sp.temp, ...getOtherStock(sp.id).map(o => o.sp.temp)], c.temp < sp.temp[0]));
     }
-    if (!state.selectedFilterIds.length || (sp.flowPref === 'high' && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6)) {
+    if (!state.selectedFilterIds.length || (sp.flowPref === 'high' && !c.rinseForStream && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6)) {
       const n = flowNeed(sp.flowPref === 'high' ? 6 : 5);
       if (n) needs.push(n);
     }
@@ -1709,15 +1716,18 @@
       const allLowFlow = stock.length > 0 && stock.every(o => o.sp.flowPref === 'low');
       const onlySpongeNow = state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
       const cleanTurnover = c.netL ? (c.ratedFlowLph || c.totalFlowLph) / c.netL : c.turnover;
-      if ((state.filterClog || 0) >= 0.4 && cleanTurnover >= 4) {
+      const gentleOk = allLowFlow && onlySpongeNow && c.turnover >= 2.5;
+      if (cleanTurnover >= 4 && (state.filterClog || 0) >= (gentleOk ? 0.4 : 0.02)) {
         gaps.push({ level: 'warn', text: L(`여과기 막힘으로 순환이 ${c.turnover}회/h로 떨어졌어요 → 🧰 여과기 청소로 유량 회복`, `Filter clog cut turnover to ${c.turnover}x/h → rinse filter media to restore flow`, `ろ過器の詰まりで循環が${c.turnover}回/hに低下 → 🧰 ろ過掃除で回復`), action: null });
-      } else if (!(allLowFlow && onlySpongeNow && c.turnover >= 2.5)) {
+      } else if (!gentleOk) {
         const n = allLowFlow ? (() => {
           const spg = FILTERS.find(f => f.type === 'sponge' && !state.selectedFilterIds.includes(f.id));
           return spg ? { level: 'warn', text: L(`약수류 어종용 스펀지 여과 보강 → ${loc(spg.name)}`, `Add gentle sponge filter for low-flow fish → ${loc(spg.name)}`, `弱水流魚向けスポンジ追加 → ${loc(spg.name)}`), action: { kind: 'filter', id: spg.id } } : flowNeed(5);
         })() : flowNeed(5);
         if (n) gaps.push({ ...n, text: L(`순환 ${c.turnover}회/h로 부족 (권장 4~10회) · `, `Turnover ${c.turnover}x/h is low (4–10x) · `, `循環 ${c.turnover}回/hで不足（4〜10回推奨）· `) + n.text });
       }
+    } else if (stock.some(o => o.sp.flowPref === 'high') && c.rinseForStream) {
+      gaps.push({ level: 'warn', text: L(`여과기가 막혀 계류어에게 물살이 약해요(체감 ${c.effTurnover}회/h) → 🧰 여과기 청소로 유량 회복`, `The clogging filter leaves stream fish short of flow (felt ${c.effTurnover}x/h) → rinse the media to restore it`, `ろ過器の詰まりで渓流魚には水流が弱めです（体感${c.effTurnover}回/h）→ 🧰 ろ過掃除で回復`), action: null });
     } else if (stock.some(o => o.sp.flowPref === 'high') && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6) {
       const n = flowNeed(6);
       if (n) gaps.push({ ...n, text: L(`계류어 수류 부족(체감 ${(c.effTurnover ?? c.circTurnover ?? c.turnover).toFixed(1)}회/h · 권장 6회+) · `, `Stream fish flow low (felt ${(c.effTurnover ?? c.circTurnover ?? c.turnover).toFixed(1)}x/h · 6x+ recommended) · `, `渓流魚の水流不足（体感${(c.effTurnover ?? c.circTurnover ?? c.turnover).toFixed(1)}回/h・推奨6回+）· `) + n.text });
