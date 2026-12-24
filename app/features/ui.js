@@ -3805,7 +3805,8 @@
   // The time above is only our own share: a phone's graphics can fall behind while it looks small. So the frames that really come are
   // watched too, and the picture is made lighter a step at a time: 1 fewer dots, 2 thirty frames a second, 3 fewer still and simpler light.
   // Full screen is judged apart from the page, and nothing is judged while pictures load or something covers the tank.
-  const LV = { page: 0, full: 0 }; let lvD = [], lvWait = 0, lvMode = 'page';
+  // after a good while without trouble one step is given back, a few times at most: a passing slow spell does not blur the tank for good
+  const LV = { page: 0, full: 0 }, lvGood = { page: 0, full: 0 }, lvTry = { page: 0, full: 0 }; let lvD = [], lvWait = 0, lvMode = 'page';
   const lvHold = (ms) => { lvD = []; lvWait = Math.max(lvWait, performance.now() + ms); };
   function lvTick(gap, now) {
     const mode = document.body.classList.contains('tank-full') ? 'full' : 'page';
@@ -3815,7 +3816,11 @@
     if (!(gap > 0 && gap < 400)) return;
     lvD.push(gap); if (lvD.length < 45) return;
     const mid = lvD.slice().sort((a, b) => a - b)[22]; lvD = [];
-    if (LV[mode] < 3 && mid > (LV[mode] >= 2 ? 45 : 23)) { LV[mode]++; SJ.FRAME_LV = LV[mode]; lvHold(1200); }
+    if (LV[mode] < 3 && mid > (LV[mode] >= 2 ? 45 : 23)) { LV[mode]++; SJ.FRAME_LV = LV[mode]; lvGood[mode] = 0; lvHold(1200); return; }
+    if (LV[mode] && lvTry[mode] < 5 && mid < (LV[mode] >= 2 ? 37 : 19)) {
+      lvGood[mode] += mid * 45;
+      if (lvGood[mode] > 12000 * (1 + lvTry[mode])) { LV[mode]--; lvTry[mode]++; SJ.FRAME_LV = LV[mode]; lvGood[mode] = 0; lvHold(1200); }
+    }
   }
   let autoSimAccum = 0;
 

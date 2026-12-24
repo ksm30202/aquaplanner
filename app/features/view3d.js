@@ -146,6 +146,8 @@
     cap = cap || capture(); const T = cap.tank || { x: 0, y: 0, w: 1, h: 1 };
     const cmPerPx = W / T.w, cmPerPxY = H / T.h;
     const X = (px) => ((px - T.x) / T.w - 0.5) * W, Y = (py) => (T.y + T.h - py) * cmPerPxY;
+    // how high the land over the tank and its lamp reach (0 without them): the picture and the ceiling rail leave room for it
+    let topY = 0; for (const it of cap.items) if (it.top) topY = Math.max(topY, Y(it.baseY) + it.itemH * 0.95 * cmPerPxY + 7);
     const lit = SJ.tankShownLit ? SJ.tankShownLit() : !!state.computed?.isLightActuallyOn;
     const bright = lit ? 0.45 + (state.lightBrightness || 70) / 100 * 0.55 : 0.2;
 
@@ -315,7 +317,7 @@
       if (nSpot) {
         // spotlights on a ceiling rail, spread over the water: a basking box has its own lamp and keeps its end free
         let a0 = -W / 2, a1 = W / 2; for (const it of cap.items) if (it.id === 'tt_topper') { const w = SJ.getItemCm(it.id, it.size).w; if (X(it.px) < 0) a0 = Math.max(a0, -W / 2 + w); else a1 = Math.min(a1, W / 2 - w); }
-        const yR = H + clamp(H * 0.22, 8, 13), r = clamp(W * 0.022, 1.6, 3), dk = keep(new THREE.MeshBasicMaterial({ color: 0x1b2530 }));
+        const yR = Math.max(H + clamp(H * 0.22, 8, 13), topY + 5), r = clamp(W * 0.022, 1.6, 3), dk = keep(new THREE.MeshBasicMaterial({ color: 0x1b2530 }));
         const rail = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 0.98, 0.9, 1.6)), dk); rail.position.set(0, yR, 0); root.add(out(rail));
         for (let i = 0; i < nSpot; i++) { const x = a0 + (a1 - a0) * (i + 0.5) / nSpot, yS = yR - r * 2.4;
           const head = new THREE.Mesh(keep(new THREE.CylinderGeometry(r * 0.8, r, r * 2.4, 14)), dk); head.position.set(x, yS, 0); root.add(out(head));
@@ -421,6 +423,7 @@
       const r = g.createRadialGradient(32, 32, 3, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.85)'); r.addColorStop(0.55, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return keep(texOf(c)); })();
     const contactGeo = keep(new THREE.PlaneGeometry(1, 1)); contactGeo.rotateX(-Math.PI / 2);
     const addContact = (w, d, op) => { const m = new THREE.Mesh(contactGeo, keep(new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: op, polygonOffset: true, polygonOffsetFactor: -3 }))); m.scale.set(w, 1, d); m.userData.op = op; root.add(m); return m; };
+    const landTops = [];
     for (const it of cap.items) {
       const res = clamp(420 / Math.max(it.itemW, it.itemH, 1), 1, 5);
       const p = paintCard(it.draw, -it.itemW * 1.05, -it.itemH * 1.45, it.itemW * 2.1, it.itemH * 1.75, res);
@@ -443,7 +446,10 @@
         const asp = hIm.naturalWidth / hIm.naturalHeight, rh = typeof SJ.REAL_HARD[it.id] === 'string' ? {} : SJ.REAL_HARD[it.id];
         const dw = Math.min(it.itemW * (rh.wScale ?? 1), it.itemH * (rh.hScale ?? 0.96) * asp);
         wCm = dw * cmPerPx; hCm = wCm / asp;
-        cy = bottom + hCm / 2; canvas = hIm; tex = keep(texOf(hIm));
+        cy = it.top ? it.itemH * 0.45 * cmPerPxY : bottom + hCm / 2; canvas = hIm;
+        if (it.fx < 0) {   // turned round in the plan (or held on the right-hand glass): the photo is turned too, so a ramp leads down the same way
+          canvas = document.createElement('canvas'); canvas.width = hIm.naturalWidth; canvas.height = hIm.naturalHeight; const g = canvas.getContext('2d'); g.translate(canvas.width, 0); g.scale(-1, 1); g.drawImage(hIm, 0, 0); }
+        tex = keep(texOf(canvas));
       }
       let turn = solid ? 0.15 : 0.35, solidDepth = 0;
       const sinkS = mdl ? 0.25 : hIm ? ((typeof SJ.REAL_HARD[it.id] === 'object' ? SJ.REAL_HARD[it.id].sink : 0) ?? 0.04) * hCm + 0.3 : 0.15;
@@ -503,7 +509,7 @@
         solidDepth = depth;
         const ms = [];
         for (const g of [r.front, r.back]) { keep(g); const m = new THREE.Mesh(g, mat); m.position.set(cx, cy, 0); m.castShadow = true; m.receiveShadow = true; grp.add(m); ms.push(m); }
-        if (!it.top) solids.push({ grp, ms, alpha: alphaOf(hIm || canvas), x0: cx - wCm / 2, x1: cx + wCm / 2 });
+        if (!it.top) solids.push({ grp, ms, alpha: alphaOf(canvas), x0: cx - wCm / 2, x1: cx + wCm / 2 });
       } else if (l3Im) {
         // plants with real leaf sheets: built leaf by leaf (or pad by pad on the surface) instead of standing photos
         if (it.zone === 'fl') topPlant(grp, l3, l3Im, it, cx, wCm); else if (l3.form === 'mound' || l3.form === 'carpet') mossPlant(grp, l3, l3Im, it, cx, bottom, wCm, hCm); else leafPlant(grp, l3, l3Im, it, cx, bottom, wCm, hCm);
@@ -541,8 +547,8 @@
         if (hCm > 5) for (const [sx, sz] of [[-0.35, 0], [0.35, 0], [0, 0.8]]) f1 = Math.min(f1, floorAt(gx + sx * wCm, Math.min(D / 2, z + sz * solidDepth)));
         grp.position.y = Math.max(f1, f0 - Math.min(1.6, hCm * 0.12)) - bottom - Math.min(0.6, 0.12 * hCm);
       }
-      // hang-on pieces (basking dock, hang-on filter) sit with their top at the rim, not above the lamp
-      if (it.top) grp.position.y = H + 1.2 - (cy + hCm / 2);
+      // the land over the tank stands on the rim just as it is drawn, its ramp reaching down into the water
+      if (it.top) landTops.push({ x: grp.position.x + cx, w: wCm, z: z + solidDepth });
       grp.rotation.z = -(it.rot || 0);
       root.add(grp);
       // keep the whole clump/stone inside the glass (a stand too big for this tank loses its companions)
@@ -771,7 +777,7 @@
     // how far back the whole tank fits the picture, from any side the slow walk past the glass takes (measured on its eight corners)
     let fitD = 0;
     const measureFit = () => {
-      const f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), a = camera.aspect, top = H * (a < 1 ? 1.06 : 1.12), P = [0, 0.08, 0.17]; fitD = 0;
+      const f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), a = camera.aspect, top = Math.max(H * (a < 1 ? 1.06 : 1.12), topY + 6), P = [0, 0.08, 0.17]; fitD = 0;
       for (const yw of [0, 0.2, 0.4]) for (const pt of P) { const cy = Math.cos(yw), sy = Math.sin(yw), cp = Math.cos(pt), sp = Math.sin(pt);
         for (const cx of [-W / 2, W / 2]) for (const cz of [-D / 2, D / 2]) for (const y of [0, top]) { const u = cx * cy - cz * sy, d = cx * sy + cz * cy, v = y - target.y;   // across, toward the viewer, up
           const near = d * cp + v * sp, upp = v * cp - d * sp;
@@ -784,7 +790,7 @@
       renderer.setSize(w, h, false);
       const db = renderer.getDrawingBufferSize(new THREE.Vector2()); surfU.uRes.value.copy(db);
       if (reflRT) reflRT.setSize(Math.max(4, Math.round(db.x / 2)), Math.max(4, Math.round(db.y / 2))); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
-      camera.aspect = w / h; camera.updateProjectionMatrix(); target.y = H * (camera.aspect < 0.8 ? 0.24 : 0.48); measureFit();   // on an upright screen the tank sits a little above the middle, its cabinet below
+      camera.aspect = w / h; camera.updateProjectionMatrix(); target.y = H * (camera.aspect < 0.8 ? 0.24 : 0.48) + (topY > H ? (topY - H) * 0.45 : 0); measureFit();   // on an upright screen the tank sits a little above the middle, its cabinet below
     };
     const resize = () => sizeTo(host.clientWidth || innerWidth, host.clientHeight || innerHeight);
     resize();
@@ -967,6 +973,7 @@
         if (crawl && e.surface === 'rock') {   // the planner has it on a stone: go to a stone that is really there at this spot
           let bz = null, bd = 1e9; for (const so of rocksNow()) { if (Math.abs(xx - so.x) > so.rx) continue; const d = Math.abs(so.z - f.z); if (d < bd) { bd = d; bz = so.z; } }
           if (bz != null) zt = bz; }
+        const land = landTops.length && (e.onRamp || y > surfY) ? landTops.find(q => Math.abs(q.x - x) < q.w * 0.6) : null; if (land) zt = land.z + len * 0.12;   // up on the land, or on its way: on it, not beside it
         const zLim = Math.max(0, D / 2 - 1.2 - len * 0.35); zt = clamp(zt, -zLim, zLim);
         const pz = f.z; f.z += (zt - f.z) * Math.min(1, dt * (crawl ? 0.8 + 2.5 * Math.min(1, Math.abs(x - f.gx) / len) : 1.1));
         const want = (e.facing || 1) < 0 ? -1 : 1; f.face += (want - f.face) * Math.min(1, dt * 3.2);
