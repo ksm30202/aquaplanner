@@ -1321,7 +1321,7 @@
       if (ageNow != null && ageNow < 0) ctx.globalAlpha *= 0.85;                      // fry are see-through
       const sk = state.fishSick?.[ent.key];
       if (st && SJ.SWIM_ON) drawSwimming(ctx, ent, look.sp, fishLen, st, sk);
-      else { drawFishIllustration(ctx, look.sp, fishLen, fishLen * 3, ent.phase); if (sk) drawSickMarks(ctx, ent.key, fishLen, sk); }
+      else if (!SJ.fishStandIn(ctx, look.sp, fishLen, ent, sk)) { drawFishIllustration(ctx, look.sp, fishLen, fishLen * 3, ent.phase); if (sk) drawSickMarks(ctx, ent.key, fishLen, sk); }
       ctx.restore();
       fishHits.push({ id: ent.sp.id, key: ent.key, x: px, y: py - by * lift, r: Math.max(fishLen * 0.55, 12) });
       if (!state._cleanCapture && state.selectedFishId === ent.sp.id) {

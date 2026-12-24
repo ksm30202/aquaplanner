@@ -23,13 +23,12 @@ test('Photo look (default) and drawn look (?real=0) boot cleanly and all sprite 
   const dev = bootAppInVm({ lang: 'ko', search: '?real=1' });
   assert.deepEqual(dev.errors, [], `Uncaught errors in ?real=1 boot: ${JSON.stringify(dev.errors)}`);
   assert.equal(dev.SJ.REAL_FX, true, '?real=1 should activate REAL_FX');
-  assert.equal(dev.storage.getItem('aq_real_dev'), '1', '?real=1 should persist aq_real_dev=1');
   dev.rafQueue[0](1016);
   assert.deepEqual(dev.errors, [], 'Animation frame in ?real=1 should have zero errors');
 
   const off = bootAppInVm({ lang: 'ko', search: '?real=0' });
   assert.equal(off.SJ.REAL_FX, false, '?real=0 should disable REAL_FX');
-  assert.equal(off.storage.getItem('aq_real_dev'), '0', '?real=0 should remember the drawn look');
+  assert.equal(off.storage.getItem('aq_real_dev'), null, 'the drawn look is not remembered');
   assert.deepEqual(off.errors, [], 'The drawn look should boot without errors');
   off.rafQueue[0](1016);
   assert.deepEqual(off.errors, [], 'Animation frame in the drawn look should have zero errors');

@@ -566,14 +566,12 @@
     if (sh === 'catfish' || sh === 'snakehead' || sh === 'arowana' || sh === 'goby' || sh === 'sleeper' || sh === 'gudgeon') return { amp: 0.05, k: 0.95, pow: 1.4, start: 0.2, beat: 0.8 };
     return { amp: 0.055, k: 0.85, pow: 2.2, start: 0.28, beat: 1.0 };   // ordinary fish: the back third does most of the work
   }
-  // ---- photo-real look: what every visitor sees first; the "그림 | 실사" switch on the tank picks the drawn look, kept as aq_real_dev = '0'
-  // (?real=0 / ?real=1 do the same from the address). Until a photo has arrived, or if it cannot load, the drawn piece stands in for it.
+  // ---- photo-real look: what every visitor sees. Until a photo has arrived, or if it cannot load, the drawn piece stands in for it,
+  // painted once and reused as a picture (see plantStandIn / fishStandIn): drawing it afresh every frame is far too heavy for a phone.
+  // (?real=0 on the address draws everything, for comparing while developing; it is not remembered)
   const REAL_FX = (() => {
     let p = null; try { p = new URLSearchParams(location.search).get('real'); } catch (_) {}
-    try {
-      if (p === '1' || p === '0') localStorage.setItem('aq_real_dev', p);
-      else p = localStorage.getItem('aq_real_dev');
-    } catch (_) {}
+    try { localStorage.removeItem('aq_real_dev'); } catch (_) {}   // the choice of the drawn look, up to r408
     return p !== '0';
   })();
   // each photo is cut into 5 stacked layers (body, tail, dorsal, ventral, pectoral) so the fins can move on their own;
@@ -986,17 +984,32 @@
     _softArt.set(url, out);
     return out || im;
   }
+  // a photo that failed is asked for again: a few times, further and further apart, and when the connection comes back
+  const _failed = new Map();
+  const askAgain = (im, url) => { if (_failed.delete(url)) im.src = url; };
+  function retryPhoto(im, url) {
+    im._tries = (im._tries || 0) + 1; _failed.set(url, im);
+    const wait = [2, 6, 20, 60][im._tries - 1];
+    if (wait) setTimeout(() => askAgain(im, url), wait * 1000);
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => { [..._failed].forEach(([url, im]) => { im._tries = 0; askAgain(im, url); }); });
+  const photoFailed = (url) => _failed.has(url);
+  // the photos a plant can be drawn with now: one that failed is left out if there are others; null while any is still on its way
+  function plantPhotos(P) {
+    const all = P.urls.map(u => realImg(u)), have = all.filter(Boolean);
+    return have.length && all.every((im, i) => im || photoFailed(P.urls[i])) ? have : null;
+  }
   function realImg(url, onload) {   // null until loaded; redraws whatever caches the drawn look
     let im = _realImg[url];
-    if (!im) { im = _realImg[url] = new Image(); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); SHAPE_CACHE.clear(); } catch (_) {} clearTimeout(realImg._t); realImg._t = setTimeout(() => { try { SJ.drawAllThumbnails(); } catch (_) {} try { SJ.drawSubstrateSwatches(); } catch (_) {} try { SJ.redrawDetailArt?.(); } catch (_) {} }, 60); }; im.src = url; }   // (thumbnails drawn before the picture arrived are redrawn with it)
+    if (!im) { im = _realImg[url] = new Image(); im.onerror = () => retryPhoto(im, url); im.onload = () => { _swimCache.clear(); try { HARDSCAPE_CACHE.clear(); SHAPE_CACHE.clear(); } catch (_) {} clearTimeout(realImg._t); realImg._t = setTimeout(() => { try { SJ.drawAllThumbnails(); } catch (_) {} try { SJ.drawSubstrateSwatches(); } catch (_) {} try { SJ.redrawDetailArt?.(); } catch (_) {} }, 60); }; im.src = url; }   // (thumbnails drawn before the picture arrived are redrawn with it)
     return im.complete && im.naturalWidth ? im : null;
   }
   // a photo plant: cut into thin rows that bend with the current, the base stays put (a floating plant hangs from its leaves)
   function drawRealPlant(ctx, id, w, h, seed, time) {
     const P = REAL_FX && REAL_PLANTS[id];
     if (!P) return false;
-    const ims = P.urls.map(u => realImg(u));
-    if (ims.some(im => !im)) return false;
+    const ims = plantPhotos(P);
+    if (!ims) return false;
     if (P.tied) realImg(P.tied);   // start loading the tied-on look too
     const rnd = seededRandom(`${id}|${seed}|real`), base = h * 0.46, H = h * 0.92;
     const flow = SJ.PLANT_FLOW.s, bias = SJ.PLANT_FLOW.bias, flex = Math.min(1.4, SJ.PLANT_FLOW.flex ?? 1);
@@ -1296,8 +1309,8 @@
           syncBadge();
         });
         pill.querySelector('.drb-off').addEventListener('click', () => {
-          try { localStorage.setItem('aq_real_dev', '0'); } catch (_) {}
-          const u = new URL(location.href); u.searchParams.delete('real'); location.href = u.toString();
+          
+          const u = new URL(location.href); u.searchParams.set('real', '0'); location.href = u.toString();
         });
         document.body.appendChild(pill);
       } catch (_) {}
@@ -1455,6 +1468,13 @@
     while (_swimCache.size > 420) _swimCache.delete(_swimCache.keys().next().value);
     return c;
   }
+  // an animal that does not swim in strips (shrimp, snails, turtles …) and has no photo yet: its drawing, painted once
+  function fishStandIn(ctx, sp, len, ent, sick) {
+    if (!REAL_FX || !REAL_SPRITES[sp.id] || realSprite(sp)) return false;
+    const m = ctx.getTransform(), S = Math.min(3, Math.max(1.25, Math.hypot(m.a, m.b))), c = swimSprite(sp, len, S, 0, ent, sick);
+    ctx.drawImage(c, -c.width / S / 2, -c.height / S / 2, c.width / S, c.height / S);
+    return true;
+  }
   // lay the sprite down in strips displaced by the body wave (in the fish's own facing-right frame)
   function drawSwimming(ctx, ent, lookSp, len, st, sick) {
     const m = ctx.getTransform(); const S = Math.max(0.5, Math.hypot(m.a, m.b));
@@ -1464,7 +1484,7 @@
     const ph = ((ent.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const frame = Math.round(ph / (Math.PI * 2) * SWIM_FRAMES) % SWIM_FRAMES;
     SWIM.idle = Math.max(0, 1 - (ent._sn || 0) * 2) > 0.5 ? 1 : 0;   // two looks: hovering (fins up, pectorals rowing) and cruising (fins laid back)
-    const spr = swimSprite(lookSp, len, SS, frame, ent, sick);
+    const spr = swimSprite(lookSp, len, SS, isReal && !realSprite(lookSp) ? 0 : frame, ent, sick);   // no photo yet: one drawn picture does for every beat
     const OW = spr.width, OH = spr.height, w = OW / SS, h = OH / SS;
     const isSingleReal = !!(isReal && REAL_SPRITES[lookSp.id]?.m?.single);
     const act = (isSingleReal ? 0.48 : 0.3) + (isSingleReal ? 0.72 : 0.7) * Math.min(1.4, ent._sn || 0);   // faster = bigger swings
@@ -4221,8 +4241,27 @@
     });
     SJ.PLANT_ATTACH = keep;
   }
+  // no photo of this plant (yet): paint the drawn one once and lay that picture down every frame, leaning a little with the current
+  const _standIns = new Map();
+  let standing = false;
+  function plantStandIn(ctx, def, item, itemW, itemH, pcm, tied, time) {
+    const m = ctx.getTransform(), S = Math.min(3, Math.max(0.5, Math.hypot(m.a, m.b))), surf = SJ.PLANT_SURF;
+    const key = [item.uid, def.id, Math.round(itemW), Math.round(itemH), Math.round(S * 8), tied ? `${item.nx},${item.ny}` : '', surf ? Math.round(surf.y / 2) : ''].join('|');
+    let c = _standIns.get(key);
+    const W = itemW * 2.2, up = itemH * 0.95, H = itemH * 1.65;   // room for leaves that reach past the plant's own box
+    if (!c) {
+      c = document.createElement('canvas'); c.width = Math.max(2, Math.min(2048, Math.ceil(W * S))); c.height = Math.max(2, Math.min(2048, Math.ceil(H * S)));
+      const g = c.getContext('2d'); g.setTransform(c.width / W, 0, 0, c.height / H, c.width / 2, up * c.height / H);
+      standing = true; try { drawPlantClump(g, def, item, itemW, itemH, pcm, tied, 0); } finally { standing = false; }
+      _standIns.set(key, c);
+      while (_standIns.size > 90) _standIns.delete(_standIns.keys().next().value);
+    }
+    const base = itemH * 0.46, lean = tied ? 0 : Math.sin(time * 1.2 + (item.nx || 0) * 20) * 0.03 * (1 + 2 * (SJ.PLANT_FLOW?.s || 0));
+    ctx.save(); ctx.transform(1, 0, -lean, 1, lean * base, 0); ctx.drawImage(c, -W / 2, -up, W, H); ctx.restore();
+  }
   function drawPlantClump(ctx, def, item, itemW, itemH, pcm, tied, time) {
     const rp = REAL_FX && REAL_PLANTS[def.id];
+    if (rp && !standing && !plantPhotos(rp)) { plantStandIn(ctx, def, item, itemW, itemH, pcm, tied, time); return; }
     if (rp && rp.kind !== 'stem') { drawPlantIllustration(ctx, def.id, itemW, itemH, item.uid, time); return; }
     if (tied && SJ.PLANT_ATTACH && EPI_CROWNS.has(def.id) && !rp) { drawEpiphyteOnSurface(ctx, def, item, itemW, itemH, time); return; }
     const parts = tied ? null : plantClumpParts(def, item, itemW, itemH, pcm);
@@ -5748,6 +5787,6 @@
   }
 
   Object.assign(SJ, {
-    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_PLANTS, REAL_HARD, REAL_SUB, REAL_BG, realImg, realImgsPending, realHardWidthFrac, hardscapeDrawBox, plantDrawBox, drawRealThumb, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
+    FISH_PROFILES, swimGait, swimStyle, REAL_FX, REAL_SPRITES, REAL_PLANTS, REAL_HARD, REAL_SUB, REAL_BG, realImg, realImgsPending, fishStandIn, realHardWidthFrac, hardscapeDrawBox, plantDrawBox, drawRealThumb, drawSwimming, drawFishIllustration, PLANT_ART, drawPlantClump, MOSS_LOOK, drawPlantIllustration, hardscapeShape, drawHardscapeCached, tanninLevel, WOOD_ART, drawHardscapeIllustration
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

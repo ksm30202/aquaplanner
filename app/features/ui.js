@@ -160,11 +160,8 @@
       vt('btnZoomIn', '', L('확대', 'Zoom in', '拡大'), undefined, ic('plus'));
       vt('btnFullTank', '', L('수조 전체 화면으로 보기', 'View the tank full screen', '水槽を全画面で見る'), undefined, `${ic('expand')}<span class="vt-lbl">${L('전체', 'Full', '全画面')}</span>`);
       vt('btnView3D', '', L('3D로 보기 (미리보기)', '3D view (preview)', '3Dで見る（プレビュー）'), undefined, `${ic('cube')}<span class="vt-lbl">3D</span>`);
-      { const lk = document.getElementById('lookSwitch');   // drawn / photo look, on the tank itself
-        if (lk) { lk.setAttribute('aria-label', L('화면 보기 방식', 'Tank look', '表示の見た目'));
-          for (const b of lk.querySelectorAll('[data-look]')) { const ph = b.dataset.look === 'photo', on = ph === !!SJ.REAL_FX;
-            b.textContent = ph ? L('실사', 'Photo', '実写') : L('그림', 'Drawn', 'イラスト'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-            b.title = ph ? L('실사 화면으로 보기 (사진 느낌의 생물·수초)', 'Photo look (photo-like animals and plants)', '実写表示（写真のような生体・水草）') : L('그림 화면으로 보기', 'Drawn look', 'イラスト表示'); }
+      { const lk = document.getElementById('lookSwitch');   // 2D | 3D, on the tank itself
+        if (lk) { lk.setAttribute('aria-label', L('화면 보기 방식', 'Tank view', '表示の切り替え'));
           const b3 = document.getElementById('btnLook3D'); if (b3) { b3.title = L('3D로 돌려 보기', 'Look around in 3D', '3Dで見回す'); b3.setAttribute('aria-label', b3.title); } } }
       vt('btnNatural', '', SJ.NATURAL ? L('기본 화면으로 보기', 'Back to the classic view', 'いつもの表示に戻す') : L('자연 라이브뷰로 보기 (햇빛·물결 빛·깊이감)', 'Natural live view (sunlight, rippling light, depth)', 'ナチュラルライブビュー（光・ゆらめき・奥行き）'), SJ.NATURAL, `${ic('waves')}<span class="vt-lbl">${L('자연광', 'Natural', '自然光')}</span>`);
       { const bk = document.getElementById('btnKeysHint'); if (bk) { bk.innerHTML = ic('keys'); bk.title = L('키보드 단축키 (?)', 'Keyboard shortcuts (?)', 'ショートカット (?)'); bk.setAttribute('aria-label', bk.title); } }
@@ -3026,20 +3023,6 @@
       updateAllDisplays();
     };
     document.getElementById('btnNatural').addEventListener('click', toggleNatural);
-    // drawn / photo look: the look is fixed when the page loads, so the tank is carried across a reload exactly as it is now
-    document.getElementById('lookSwitch')?.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-look]'); if (!b) return;
-      const photo = b.dataset.look === 'photo'; if (photo === !!SJ.REAL_FX) return;
-      try {
-        sessionStorage.setItem('aq_look_carry', JSON.stringify({ data: setupData(), example: isExampleTank(), y: window.scrollY || 0, own: !otherTabSaved() }));
-        localStorage.setItem('aq_real_dev', photo ? '1' : '0');
-      } catch (_) {   // no browser storage: a reload would lose the tank, so stay as we are
-        try { sessionStorage.removeItem('aq_look_carry'); } catch (_) {}
-        showToast(L('⚠️ 이 브라우저는 저장 공간을 막아 두어 화면을 바꿀 수 없어요', '⚠️ This browser blocks storage, so the look cannot be switched', '⚠️ このブラウザは保存領域が使えないため、表示を切り替えられません'), 'warn'); return;
-      }
-      try { const u = new URL(location.href); u.searchParams.delete('real'); history.replaceState(null, '', u.toString()); } catch (_) {}
-      location.reload();
-    });
     document.getElementById('btnNvFull').addEventListener('click', toggleNatural);
     document.getElementById('btnFsFill').addEventListener('click', () => {
       SJ.FS_FILL = !SJ.FS_FILL;
@@ -4313,15 +4296,8 @@
       if (empty) { state.detritus = 0; state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.cycleMaturity = 100; state.simDay = 1; state.simHour = 0; }
     }
   }
-  let lookCarry = null;   // set when this load is a switch between the drawn and the photo look
   function restoreSavedSetup() {
     try {
-      let carry = null; try { carry = JSON.parse(sessionStorage.getItem('aq_look_carry') || 'null'); sessionStorage.removeItem('aq_look_carry'); } catch (_) {}   // the tank as it was when the look was switched
-      if (carry && carry.data) {
-        applySavedData(carry.data); lookCarry = carry;
-        if (carry.own) { try { seenRaw = localStorage.getItem(SAVE_KEY); } catch (_) {} }   // what is stored came from this very tab, not from another one
-        return true;
-      }
       const raw = localStorage.getItem('aquarium_sim_save_v2');
       if (!raw) return false;
       seenRaw = raw;
@@ -4571,13 +4547,11 @@
     recalcAndRenderAll(true);
     renderLogs();
     if (restored) { try { catchUpRealTime(); recalcAndRenderAll(false); } catch (_) {} }
-    if (lookCarry && lookCarry.example) { exampleSig = exampleSigNow(); updateExampleBar(); }   // still the untouched example
-    if (lookCarry && lookCarry.y) requestAnimationFrame(() => window.scrollTo(0, lookCarry.y));
     SJ.historyReset();   // the tank on screen is where undo starts: nothing has been done by hand yet
     const shared = /[#&]s=/.test(location.hash || '');
     if (shared) SJ.handleSharedLinkOnLoad();
     else setTimeout(() => SJ.handleFishLinkOnLoad(), 0);
-    if (restored && !shared && !lookCarry) setTimeout(() => showToast(L('📂 저장해 둔 세팅으로 열었어요', '📂 Opened your saved setup', '📂 保存した設定で開きました'), 'ok'), 400);
+    if (restored && !shared) setTimeout(() => showToast(L('📂 저장해 둔 세팅으로 열었어요', '📂 Opened your saved setup', '📂 保存した設定で開きました'), 'ok'), 400);
     requestAnimationFrame(mainLoop);
     // after the first tank frame is drawn; the photo look waits a moment for its pictures, so the drawn stand-ins do not flash first
     const revealBy = Date.now() + 1200;
