@@ -581,3 +581,10 @@ test('r417: a piece just added, with no depth yet, is drawn in front of those be
   const run = (nzs) => { const hs = nzs.map((nz, i) => ({ it: { nz }, key: 2000 + i })); new Function('hs', 'deep', 'let ' + src.slice(a, b) + 'forEach(([e], i) => { e.key = 2000 + i; });')(hs, (it) => (typeof it.nz === 'number' ? it.nz : null)); return hs.map((e, i) => [e.key, i]).sort((x, y) => x[0] - y[0]).map(x => x[1]); };
   assert.deepEqual(run([0.62, 0.4, undefined]), [1, 0, 2]); assert.deepEqual(run([0.62, undefined, undefined, 0.3]), [3, 0, 1, 2]); assert.deepEqual(run([0.3, undefined]), [0, 1]);
 });
+
+test('r418: the notebook, home cards and template cards keep to the width of the screen', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.match(css, /\.care-body, \.care-plan-body, \.home-stock \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  assert.match(css, /@media \(max-width: 560px\) \{ \.comp-tpls \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+  assert.ok(css.lastIndexOf('.comp-tpls {') > css.indexOf('.comp-tpls { display: grid'), 'the one-column rule comes after the general one');
+});
