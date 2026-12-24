@@ -1795,6 +1795,7 @@
                 try {
                   const isTouch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
                   const file = typeof File === 'function' ? new File([blob], fname, { type: 'image/png' }) : null;
+                  if (!(isTouch && file && navigator.canShare?.({ files: [file] })) && SJ.showToKeep?.(blob)) return;
                   if (isTouch && file && navigator.canShare?.({ files: [file] }) && typeof navigator.share === 'function') {
                     await navigator.share({ files: [file], title: fname });
                     return;

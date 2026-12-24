@@ -504,6 +504,7 @@
         const curSlot = (typeof SJ.slotsLoad === 'function' ? SJ.slotsLoad().slots : []).find(s => s.id === _careSlotId);
         const ics = buildCareIcs(careLoad(), curSlot ? curSlot.name : '', _careSlotId);
         const slug = curSlot ? curSlot.name.replace(/[^\w가-힣ぁ-んァ-ヶ一-龥-]+/g, '_').slice(0, 20) : '';
+        if (SJ.noFilesHere?.()) return;
         const u = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
         const a = document.createElement('a'); a.href = u; a.download = slug ? `sujoda-care-${slug}.ics` : 'sujoda-care.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
         showToast(L('📅 캘린더 파일(.ics)을 저장했어요 — 열면 폰 캘린더에 등록돼요', '📅 Saved calendar (.ics) — open it to add reminders', '📅 カレンダーファイル(.ics)を保存しました'), 'ok');

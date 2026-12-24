@@ -543,3 +543,12 @@ test('r412: the installed app opens on white, so a phone that puts the icon on a
     for (const i of m.icons) assert.ok(fs.existsSync(path.join(ROOT, i.src)), f + ' ' + i.src);
   }
 });
+
+test('r414: a browser without rounded boxes still draws them, and one that has them keeps its own', () => {
+  const run = (P) => { const w = { CanvasRenderingContext2D: P }; new Function('window', 'module', fs.readFileSync(path.join(ROOT, 'app/namespace.js'), 'utf8'))(w, undefined); return P; };
+  function Old() { this.pts = []; } for (const k of ['moveTo', 'lineTo', 'quadraticCurveTo']) Old.prototype[k] = function (...a) { this.pts.push(...a); }; Old.prototype.closePath = function () { this.closed = true; };
+  const o = new (run(Old))(); o.roundRect(10, 20, 100, 40, 99); assert.ok(o.closed && o.pts.every(Number.isFinite));
+  const xs = o.pts.filter((_, i) => i % 2 === 0), ys = o.pts.filter((_, i) => i % 2); assert.deepEqual([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], [10, 110, 20, 60]);
+  o.roundRect(0, 0, 10, 10, [1, 2, 3, 4]); o.roundRect(0, 0, 10, 10); assert.ok(o.pts.every(Number.isFinite));
+  function New() {} const own = New.prototype.roundRect = () => 1; assert.equal(run(New).prototype.roundRect, own);
+});

@@ -28,6 +28,16 @@
     };
   }
 
+  // rounded boxes for browsers from before 2022–23 (Safari 15, Chrome 98): without this a whole frame of the tank was lost
+  for (const P of [root.CanvasRenderingContext2D, root.Path2D]) if (P && P.prototype && !P.prototype.roundRect) {
+    P.prototype.roundRect = function (x, y, w, h, r) {
+      const q = Array.isArray(r) ? r : [r ?? 0], v = (k) => { const c = q.length === 1 ? q[0] : q.length === 2 ? q[k % 2] : q.length === 3 ? q[[0, 1, 2, 1][k]] : q[k]; return Math.max(0, Math.min(typeof c === 'object' ? c.x : +c || 0, Math.abs(w) / 2, Math.abs(h) / 2)); };
+      const [a, b, c, d] = [v(0), v(1), v(2), v(3)], sx = w < 0 ? -1 : 1, sy = h < 0 ? -1 : 1;
+      this.moveTo(x + a * sx, y); this.lineTo(x + w - b * sx, y); this.quadraticCurveTo(x + w, y, x + w, y + b * sy); this.lineTo(x + w, y + h - c * sy); this.quadraticCurveTo(x + w, y + h, x + w - c * sx, y + h);
+      this.lineTo(x + d * sx, y + h); this.quadraticCurveTo(x, y + h, x, y + h - d * sy); this.lineTo(x, y + a * sy); this.quadraticCurveTo(x, y, x + a * sx, y); this.closePath();
+    };
+  }
+
   const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   const SEARCH_ALIASES = {
     '안시': ['안시스트루스', '안시롱핀', 'ancistrus'],

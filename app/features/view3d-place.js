@@ -34,7 +34,8 @@
         const big = clamp(it.itemH / T.h, 0, 1);
         // a big background plant drawn behind this piece needs the room at the back: the piece comes forward for it
         const backed = !it.top && cap.items.some(q => q.kind === 'plant' && q.zone === 'bg' && !q.tied && q.itemW > T.w * 0.18 && q.itemH > it.itemH * 0.8 && Math.abs(q.px - it.px) < (q.itemW + it.itemW) * 0.42);
-        return -D * 0.12 + (h - 0.5) * D * 0.28 - big * D * 0.12 + (backed ? D * 0.32 : 0);
+        const tallBy = big > 0.14 && cap.items.some(q => q.kind === 'plant' && !q.tied && q.zone !== 'fg' && q.zone !== 'fl' && q.itemH > it.itemH * 0.6 && Math.abs(q.px - it.px) < (q.itemW + it.itemW) * 0.4);
+        return -D * 0.12 + (h - 0.5) * D * 0.28 - big * D * 0.12 + (backed ? D * 0.32 : tallBy ? D * 0.17 : 0);
       };
       // stones and wood take a depth by size, and plants gather around the nearest one: tall ones behind it, low ones in front
       const hardSpots = [];
@@ -58,28 +59,40 @@
       // ---- stands of plants ---------------------------------------------------------------------------
       // a planted spot is a small stand, not one stem: the drawing shows a single row, so in depth each rooted plant
       // gets smaller companions beside it and young offshoots in front of and behind it (they move with it as one piece)
-      const nPlants = cap.items.filter(q => q.kind === 'plant' && !q.float && q.zone !== 'fl').length;
+      // The drawing is one flat view, so it can only be so full; the tank has room front to back as well. Leaves are shared out:
+      // what is left of the whole tank's allowance over the plants still to come, so a sparse tank fills up and a crowded one stays light.
+      const stands = (q) => q.kind === 'plant' && !q.float && !q.tied && !q.top && q.zone !== 'fl';
+      // the low plants in front have a share of their own: they are planted as a drift, many small ones close together
+      const lowOne = (q) => q.zone === 'fg' || (q.zone !== 'bg' && q.itemH < T.h * 0.24);
+      const share = (fg) => ({ left: fg ? (lowEnd ? 40000 : 110000) : lowEnd ? 80000 : 300000, toCome: cap.items.filter(q => stands(q) && lowOne(q) === fg).length }), front = share(true), rest = share(false);
+      const trisOf = (o3) => { let n = 0; o3.traverse(o => { const g = o.isMesh && o.geometry; if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3; }); return n; };
+      // a rooted plant taller than the stone or wood it stands beside keeps to a thin row behind it, so the piece stays in view
+      const byHard = (it) => stands(it) && savedZ(it) === null && it.zone !== 'fg' && hardSpots.some(hs => hs.h > T.h * 0.14 && it.itemH > hs.h * 0.4 && Math.abs(it.px - hs.px) < hs.half * 0.9 + it.itemW * 0.45);
       const addStand = (grp, it, o) => {
         const subs = [], { built, cx, bottom, wCm } = o;
         if (it.kind !== 'plant' || it.tied || it.top || it.float || it.zone === 'fl') return subs;
-        // as many as the tank can carry: a sparsely planted tank gets fuller stands, a crowded one fewer per plant
-        const nC = lowEnd ? (built ? 0 : 1) : clamp(Math.floor(40 / Math.max(1, nPlants)), 1, 3), ref = built ? bottom : 0, kids = grp.children.slice(), baseZ = placeZ(it);
+        const own = Math.max(1, trisOf(grp)), fg = lowOne(it), S = fg ? front : rest, nC = clamp(Math.floor(S.left / Math.max(1, S.toCome) / own) - 1, 1, fg ? (lowEnd ? 5 : 9) : lowEnd ? 3 : 5); S.left -= own * (nC + 1); S.toCome--;
+        const ref = built ? bottom : 0, kids = grp.children.slice(), baseZ = placeZ(it);
         for (let i = 0; i < nC; i++) {
           const h1 = hash(it.uid + 'c' + i), h2 = hash(it.uid + 'd' + i), sd = (i ? -1 : 1) * (hash(it.uid + 's') < 0.5 ? -1 : 1);
           // the first two stand close beside it; the rest are young offshoots further out, toward the front and the
           // back, so the planting has depth and the open floor in front is not bare
           let dx = sd * Math.max(1.5, wCm * (0.32 + 0.26 * h1)), dz = it.zone === 'bg' ? D * (0.07 + 0.08 * h2) * (i ? 0.4 : 1) : (i ? -1 : 1) * sd * D * (0.09 + 0.08 * h2), sc = 0.7 + 0.22 * h1;
-          if (i >= 2) { const fwd = i % 2 === 0 || it.zone === 'bg' ? 1 : -1; dx = (h1 - 0.5) * Math.max(4, wCm * 1.5); dz = fwd * D * (0.17 + 0.16 * h2); sc = 0.42 + 0.26 * h2; }
+          if (i >= 2) { const fwd = i % 2 === 0 || it.zone === 'bg' ? 1 : -1; dx = (h1 - 0.5) * Math.max(4, wCm * 1.5); dz = fwd * D * (0.17 + 0.16 * h2); sc = (o.low ? 0.62 : 0.45) + 0.26 * h2; }
+          if (fg) { const a = i * 2.39996 + h1 * 0.9, r = Math.sqrt((i + 0.7) / nC), rx = Math.max(3.2, wCm * (o.low ? 0.95 : 1.15)), rz = Math.min(D * 0.24, Math.max(3.5, wCm * 1.1));   // a drift around it
+            dx = Math.cos(a) * r * rx; dz = Math.sin(a) * r * rz + D * 0.02; sc = 0.98 - 0.3 * r * (0.6 + 0.4 * h2); }
+          { const x0 = (it.px - T.x) / T.w * W - W / 2, reach = wCm * 0.5 * sc; if (Math.abs(x0 + dx) + reach > W / 2 - 0.6 && dx * x0 > 0) dx = -dx; }   // no room by the glass: it stands on the other side
           // a tall companion does not stand in front of a root or stone the layout is built around: it goes behind it
-          const tall = it.itemH * sc, sx = it.px + dx / W * T.w, sHalf = it.itemW * sc * 0.4;
-          for (const hs of hardSpots) if (hs.h > T.h * 0.14 && tall > hs.h * 0.4 && Math.abs(sx - hs.px) < hs.half * 0.9 + sHalf && baseZ + dz > hs.z - D * 0.04) dz = Math.max(-D * 0.44, hs.z - D * (0.1 + 0.08 * h2)) - baseZ;
+          const tall = it.itemH * sc, sx = it.px + dx / W * T.w, sHalf = it.itemW * sc * 0.5, zHalf = Math.min(D * 0.2, wCm * 0.3) * sc; let hides = false;
+          for (const hs of hardSpots) if (hs.h > T.h * 0.14 && tall > hs.h * 0.4 && Math.abs(sx - hs.px) < hs.half * 0.9 + sHalf && baseZ + dz + zHalf > hs.z - D * 0.02) { dz = Math.max(-D * 0.44, hs.z - zHalf - D * (0.04 + 0.06 * h2)) - baseZ; hides = hides || baseZ + dz + zHalf * 0.6 > hs.z; }
+          if (hides && i) continue;
           const sub = new THREE.Group(), hold = new THREE.Group(); hold.position.set(-cx, -ref, 0);
           for (const k of kids) hold.add(k.clone());
           sub.add(hold); sub.position.set(cx + dx, ref, dz); sub.scale.setScalar(sc); sub.rotation.y = (h2 - 0.5) * 2.4;
           grp.add(sub); subs.push({ sub, dx, dz, ref });
         }
-        if (subs.length) { const own = grp.userData.conform;   // each companion stands on the floor where it is
-          grp.userData.conform = () => { own?.(); const gx = grp.position.x + cx, gz = grp.position.z, f0 = floorAt(gx, gz);
+        if (subs.length) { const conform0 = grp.userData.conform;   // each companion stands on the floor where it is
+          grp.userData.conform = () => { conform0?.(); const gx = grp.position.x + cx, gz = grp.position.z, f0 = floorAt(gx, gz);
             for (const q of subs) q.sub.position.y = q.ref + floorAt(clamp(gx + q.dx, -W / 2, W / 2), clamp(gz + q.dz, -D / 2, D / 2)) - f0; }; }
         return subs;
       };
@@ -145,10 +158,19 @@
         else tp.grp.position.y += floorAt(wx, tp.grp.position.z) - 0.15 - wy;
         if (c?.blob) { c.blob.visible = !best; c.blob.position.set(wx, floorAt(wx, tp.grp.position.z) + 0.04, tp.grp.position.z); }
       };
+      // between the limbs of an open root there is nothing straight below: then the nearest limb, sideways or in depth, takes the plant
+      const seatNear = (tp, wantY) => {
+        const wx = tp.grp.position.x + tp.cx, c = tp.grp.userData.card; let best = null, bc = 1e9;
+        for (const so of solids) { if (so.alpha) continue; const bb = boxOf(so); if (wx < bb.min.x - 2 || wx > bb.max.x + 2 || bb.max.y - bb.min.y < 3) continue;
+          for (let dx = -6; dx <= 6; dx++) for (let z = bb.min.z + 0.4; z < bb.max.z; z += 1) { const side = Math.abs(dx) * 1.1 + Math.abs(z - so.grp.position.z) * 0.5; if (side >= bc) continue;
+            seatRay.set(new THREE.Vector3(wx + dx, bb.max.y + 1, z), seatDown); const h = seatRay.intersectObjects(so.ms, false)[0]; if (!h || h.point.y < floorAt(wx + dx, z) + 1.5) continue;
+            const cost = side + Math.abs(h.point.y - wantY) * 0.6; if (cost < bc) { bc = cost; best = { dx, y: h.point.y, z }; } } }
+        if (!best) return; const g = tp.grp; tp.on = true; g.position.x += best.dx; g.position.y += best.y - (g.position.y + tp.bottom) - 0.25; g.position.z = c ? inGlass(best.z, c.ext.z0, c.ext.z1, D) : best.z; if (c?.blob) c.blob.visible = false;
+      };
       // once everything is built: each tied plant first looks just under its drawn perch, then anywhere below it
       const seatAll = (tiedPl) => {
         env.root().updateMatrixWorld(true);
-        for (const tp of tiedPl) { const c = tp.grp.userData.card; if (c) c.tp = tp; seatTied(tp, tp.grp.position.y + tp.bottom + 2, 1e9); if (!tp.on) seatTied(tp, H, 1e9); }
+        for (const tp of tiedPl) { const c = tp.grp.userData.card; if (c) c.tp = tp; tp.perch = tp.grp.position.y + tp.bottom; seatTied(tp, tp.grp.position.y + tp.bottom + 2, 1e9); if (!tp.on) seatTied(tp, H, 1e9); if (!tp.on) seatNear(tp, tp.perch); }
       };
 
       // ---- not inside wood or stone -------------------------------------------------------------------
@@ -200,7 +222,27 @@
         return moved;
       };
 
-      return { savedZ, zoneZ, placeZ, inGlass, addStand, fit, standRooted, seatTied, seatAll, clearSolids, solidAt, topAt, dropBoxes };
+      // the stones and wood a layout is built around stay in view: a companion standing tall in front of one steps behind it, or
+      // is left out; the plant itself steps back as far as the glass and the stone allow (one the visitor placed stays where it is)
+      const reveal = (cards) => {
+        const bb = new THREE.Box3(), sb = new THREE.Box3(), rocks = [];
+        for (const c of cards) if (c.solid && !c.top) { sb.setFromObject(c.grp); if (sb.max.y - sb.min.y > H * 0.12) rocks.push({ x0: sb.min.x, x1: sb.max.x, y: sb.min.y + (sb.max.y - sb.min.y) * 0.45, z: (sb.min.z + sb.max.z) / 2 }); }
+        const over = (b) => { let m = 0; for (const r of rocks) if (b.max.y > r.y && Math.min(b.max.x, r.x1) - Math.max(b.min.x, r.x0) > (r.x1 - r.x0) * 0.22) m = Math.max(m, b.max.z - r.z); return m; };
+        let n = 0; if (!rocks.length) return n;
+        for (const c of cards) { if (c.solid || c.top || c.tied || c.flHome || !c.subs) continue;
+          let cut = false; c.grp.updateMatrixWorld(true);
+          const it = itemOf(c.uid);
+          if (!(it && typeof it.nz === 'number')) { bb.makeEmpty(); for (const k of c.grp.children) if (!c.subs.some(q => q.sub === k)) bb.expandByObject(k);
+            const back = Math.min(over(bb), bb.min.z + D / 2 - 0.7), z = c.grp.position.z; if (back > 0.3 && !solidAt(c.grp.position.x + c.cx, z - back, 0.5)) {
+              c.grp.position.y += floorAt(c.grp.position.x + c.cx, z - back) - floorAt(c.grp.position.x + c.cx, z); c.grp.position.z = z - back; for (const q of c.subs) { q.dz += back; q.sub.position.z += back; } c.grp.updateMatrixWorld(true); cut = true; } }
+          for (let i = c.subs.length - 1; i >= 0; i--) { const q = c.subs[i]; bb.setFromObject(q.sub); const o = over(bb); if (o <= 0.3) continue; cut = true;
+            if (bb.min.z - o > -D / 2 + 0.6) { q.dz -= o; q.sub.position.z -= o; } else { c.grp.remove(q.sub); c.subs.splice(i, 1); } n++; }
+          if (cut) { c.refit(); c.grp.userData.conform?.(); if (c.blob) c.blob.position.set(c.grp.position.x + c.cx, floorAt(c.grp.position.x + c.cx, c.grp.position.z) + 0.04, c.grp.position.z); }
+        }
+        return n;
+      };
+
+      return { savedZ, reveal, zoneZ, placeZ, inGlass, addStand, byHard, fit, standRooted, seatTied, seatAll, clearSolids, solidAt, topAt, dropBoxes };
     }
   };
 })(window.__SJ);

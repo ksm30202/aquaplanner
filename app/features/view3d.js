@@ -400,6 +400,21 @@
       pl_ludwigia: RED, pl_rotala: RED, pl_rotala_hra: RED, pl_rotala_macrandra: RED, pl_alternanthera: RED, pl_alternanthera_mini: RED, pl_tiger_lotus: RED, pl_ludwigia_arcuata: RED, pl_ammannia: RED, pl_buce_red: RED,
       pl_rotala_rotundifolia: PINK, pl_ludwigia_repens: PINK, pl_ludwigia_palustris: PINK, pl_rotala_wallichii: PINK, pl_pogostemon_stellatus: PINK };
 
+    // The leaves come from other pictures than the planner's plant photos, so each kind had a green of its own. Here every plant is
+    // given the colours of its photo, measured low down and at the top (red tips over olive stems), as a gain on its own leaf's colour.
+    const palOf = new Map(), lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const meanOf = (im, y0, y1) => { const n = 72, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data, px = [];
+      for (let y = Math.floor(n * y0); y < n * y1; y++) for (let x = 0; x < n; x++) { const q = (y * n + x) * 4; if (d[q + 3] > 200) px.push([lin(d[q]), lin(d[q + 1]), lin(d[q + 2])]); }
+      if (px.length < 12) return null; const L = (p) => p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11; px.sort((a, b) => L(a) - L(b)); const up = px.slice(Math.floor(px.length * 0.35));   // without the gaps and shadows between the leaves
+      return [0, 1, 2].map(k => up.reduce((t, p) => t + p[k], 0) / up.length); };
+    const likePhoto = (id, photo, leaf) => { if (palOf.has(id)) return palOf.get(id); let out = null;
+      try {
+        const all = meanOf(photo, 0, 1), rich = (c) => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return c.map(v => Math.max(0.004, l + (v - l) * 1.1)); };
+        if (all) { const hi = rich(meanOf(photo, 0, 0.35) || all), lo = rich(meanOf(photo, 0.5, 0.95) || all), own = leaf ? meanOf(leaf, 0, 1) : all, g = (c) => c.map((v, k) => clamp(0.84 * v / Math.max(0.004, own[k]), 0.3, 3.2)), kl = 0.84 / (AMB + SUN * 0.35);
+          if (own) { const moss = !!MOSS3D[id], a = rich(all); out = { lo: g(moss ? a : lo), hi: g(moss ? a : hi), stemLo: lo.map(v => v * kl), stemHi: hi.map(v => v * kl) }; if (!leaf) out.lo = out.hi = g(a); } }
+      } catch (_) {}
+      palOf.set(id, out); return out; };
+
     // photo wood is shaped differently from the drawing: plants tied onto wood settle onto the photo's real surface
     const solids = [], tiedPl = [], moveCards = [];
     // where things stand (depth by zone, stands of plants, standing on the floor, sitting on wood and stone): view3d-place.js
@@ -434,7 +449,7 @@
       // card centre relative to the pivot (y up in 3D); the drawing's own bottom is where the piece meets the floor
       let cx = (p.l + p.w / 2) * cmPerPx, cy = -(p.t + p.h / 2) * cmPerPxY;
       const bottom = cy - hCm / 2;
-      const solid = it.kind !== 'plant';
+      const solid = it.kind !== 'plant'; it.byHard = !solid && place.byHard(it);
       const rp = REAL && !solid ? SJ.REAL_PLANTS?.[it.id] : null, rpIms = rp ? (rp.urls || []).map(u => pics.get(u)).filter(Boolean) : [];
       const mdl = !(REAL && solid && !it.top) ? null : MODELS3D[it.id] ? models.get(MODELS3D[it.id].m) : PROC_WOOD[it.id] ? makeWood(it.id, Math.floor(hash(sk(it)) * 1e6) + 11, lowEnd) : null;
       const hIm = REAL && solid ? pics.get(hardUrl(it.id)) : null;
@@ -533,12 +548,22 @@
       }
       // red plants: the photo leaves are a muted red-brown and the water takes more red out of them, so next to the
       // planner's drawing they looked green. Their red is lifted here (same leaves, a warmer light on them).
-      const tone = REAL && !solid ? RED_TONE[it.id] : null;
-      if (tone) grp.traverse(o => { if (!o.isMesh || !o.material?.color) return; const k = o.material.uuid + tone.join();
-        let m = toned.get(k); if (!m) { m = keep(o.material.clone()); m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; m.alphaToCoverage = o.material.alphaToCoverage;
-          m.color.setRGB(o.material.color.r * tone[0], o.material.color.g * tone[1], o.material.color.b * tone[2]); toned.set(k, m); }
+      const pal = REAL && !solid && it.zone !== 'fl' && rpIms.length ? likePhoto(it.id, rpIms[0], l3Im) : null, tone = REAL && !solid && !pal ? RED_TONE[it.id] : null;
+      if (pal || tone) grp.traverse(o => { if (!o.isMesh || !o.material?.color) return; const stem = pal && !o.material.map, k = o.material.uuid + (pal ? it.id + Math.round(hCm) : tone.join());
+        let m = toned.get(k); if (!m) { const was = o.material.onBeforeCompile; m = keep(o.material.clone()); m.onBeforeCompile = was; m.customProgramCacheKey = o.material.customProgramCacheKey; m.alphaToCoverage = o.material.alphaToCoverage;
+          if (tone) m.color.setRGB(o.material.color.r * tone[0], o.material.color.g * tone[1], o.material.color.b * tone[2]);
+          else {
+            if (stem) m.color.setScalar(1);
+            const lo = stem ? pal.stemLo : pal.lo, hi = stem ? pal.stemHi : pal.hi, u = { sjLo: { value: new THREE.Vector3(...lo) }, sjHi: { value: new THREE.Vector3(...hi) }, sjSpan: { value: l3Im && !MOSS3D[it.id] ? new THREE.Vector2(bottom + hCm * 0.15, bottom + hCm * 0.9) : new THREE.Vector2(0, 1) } };
+            m.onBeforeCompile = (sh) => { was.call(m, sh); Object.assign(sh.uniforms, u);
+              sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float sjLy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nsjLy = position.y;');
+              sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float sjLy;\nuniform vec3 sjLo;\nuniform vec3 sjHi;\nuniform vec2 sjSpan;')
+                .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(sjLo, sjHi, smoothstep(sjSpan.x, sjSpan.y, sjLy));')
+                .replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * 0.2);\n#endif'); };   // the water's blue lies on them more lightly
+            const base = String(was); m.customProgramCacheKey = () => 'pal|' + base; }
+          toned.set(k, m); }
         o.material = m; });
-      const subs = place.addStand(grp, it, { built: !!(l3Im || rpIms.length), cx, bottom, wCm });
+      const subs = place.addStand(grp, it, { built: !!(l3Im || rpIms.length), low: !!MOSS3D[it.id], cx, bottom, wCm });
       const z = placeZ(it);
       grp.position.set(X(it.px), Y(it.baseY), z);
       if (!it.top && !it.float && solid) grp.position.y = Math.min(grp.position.y, floorAt(grp.position.x, z) + 0.6) - sinkS;
@@ -562,6 +587,7 @@
       const blob = grounded ? (solid ? addContact(wCm * 1.12, Math.max(3, solidDepth * 2.6), 0.5) : addContact(wCm * 0.95, Math.max(2.5, wCm * 0.55), 0.3)) : null;
       grp.userData.conform?.();
       const card = { uid: it.uid, grp, cx, ext, w: wCm, solid, blob, movable: !it.top && !it.float, tied: !!it.tied, back: it.zone !== 'fg', y2d: Y(it.baseY), drawn: !(l3Im || rpIms.length || mdl), top: !!it.top };
+      card.subs = subs; card.refit = () => Object.assign(ext, place.fit(grp, it, { turn, cx, subs, sway }));
       card.thin = () => { if (!subs.length) return false; grp.remove(subs.pop().sub); Object.assign(ext, place.fit(grp, it, { turn, cx, subs, sway })); return true; };   // one companion fewer: a narrower stand
       grp.userData.card = card; moveCards.push(card);
       if (blob) blob.position.set(grp.position.x + cx, floorAt(grp.position.x + cx, grp.position.z) + 0.04, grp.position.z);
@@ -571,7 +597,7 @@
     }
 
     // plants tied onto wood or stone settle onto that piece's real surface (or the floor, with nothing under them)
-    const movedOut = place.clearSolids(moveCards);   // rooted plants step out of stones and wood
+    const movedOut = place.clearSolids(moveCards); place.reveal(moveCards);   // rooted plants step out of stones and wood
     place.seatAll(tiedPl);
     for (const c of moveCards) foldAtSurface(c.grp, c.cx);   // where everything stands is settled: what is taller than the water lies down along the surface
     const seatTied = place.seatTied;
@@ -904,7 +930,7 @@
     const frame = (now) => {
       const raw = Math.max(0, now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += Math.min(0.25, raw); uTime.value = t; frames++;   // water keeps real time even when frames are slow
       // a slow phone gets a lighter picture instead of a stutter
-      if (frames > 10 && frames <= 130) { slow += raw > 0.042 ? 1 : 0; if (frames === 130 && slow > 70 && pixRatio > 1) { pixRatio = 1; renderer.setPixelRatio(1); resize(); } }
+      if (frames > 10 && frames <= 130) { slow += raw > 0.042 ? 1 : 0; if (frames === 130 && slow > 70) { for (const c of moveCards) (c.subs || []).forEach((q, i) => { if (i >= 2) q.sub.visible = false; }); shadowDirty = true; if (pixRatio > 1) { pixRatio = 1; renderer.setPixelRatio(1); resize(); } } }   // too much for this device: fewer young plants, fewer dots
       view.idle += dt;
       if (view.idle > 4 && !editMode) view.yaw = Math.sin(t * 0.12) * 0.4;   // left alone: a slow walk past the glass
       view.aYaw += (view.yaw - view.aYaw) * Math.min(1, dt * 4); view.aPitch += (view.pitch - view.aPitch) * Math.min(1, dt * 4); view.aZoom += (view.zoom - view.aZoom) * Math.min(1, dt * 5);
@@ -1090,7 +1116,7 @@
     };
   }
 
-  function webgl2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (_) { return false; } }
+  function webgl2() { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch (_) { return false; } }
 
   async function open3D() {
     if (live || document.getElementById('view3d')) return;
@@ -1143,6 +1169,7 @@
         window.sjTrack?.('view_3d_shot', {});
         // a phone hands the picture to its share sheet (save to photos, send to an app); elsewhere it is downloaded
         try { const f = new File([blob], 'sujoda-3d.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer: coarse)').matches) { await navigator.share({ files: [f], title: L('수조다 3D 어항', 'Sujoda 3D aquarium', 'スジョダの3D水槽') }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+        if (SJ.showToKeep?.(blob)) return;
         const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'sujoda-3d.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
         SJ.showToast?.(L('📷 3D 사진을 저장했어요', '📷 3D picture saved', '📷 3D写真を保存しました'), 'ok');
       } catch (err) { console.warn(err); SJ.showToast?.(L('사진을 만들지 못했어요', 'Could not make the picture', '写真を作れませんでした'), 'warn'); }

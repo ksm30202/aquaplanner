@@ -199,14 +199,14 @@
     let leaf3d = 0;
     function leafPlant(grp, P, im, it, cx, bottom, wCm, hCm) {
       const rnd = SJ.seededRandom ? SJ.seededRandom(Math.floor(hash(it.uid) * 1e6) + 5) : Math.random;
-      const L = newBuf(), S = newBuf(), depth = Math.max(2.5, Math.min(D * 0.35, wCm * 0.45)), y0 = bottom - 0.3;
+      const L = newBuf(), S = newBuf(), depth = it.byHard ? Math.max(2.5, Math.min(D * 0.26, wCm * 0.4)) : Math.max(3, Math.min(D * 0.4, wCm * 0.62)), y0 = bottom - 0.3;
       const long = it.over > 0.04 && !it.tied, hAll = long ? hCm + Math.min(hCm * it.over, W * 0.3) : hCm;   // its real length when it has outgrown the water (it is laid along the surface once it stands in its place)
       const fine = P.form === 'whorl' || P.form === 'tuft';   // thin needles and blades fade out of a half-way cut when seen small
       const leafMat = swayMat('L' + P.u, { map: keep(texOf(im)), alphaTest: fine ? 0.2 : 0.5, side: THREE.DoubleSide, color: new THREE.Color().setScalar(plantLight * 0.96) });
       if (P.form === 'stem') {
         // stems rising from the footprint, leaves in opposite pairs, each pair turned a quarter from the last
         let leaf = Math.min(P.leaf * 1.15, hCm * 0.34), node = P.node * 0.62 * leaf / P.leaf;
-        const ns = Math.round(clamp(wCm * depth / (leaf * leaf * 0.8), 5, lowEnd ? 7 : 14)), cap = lowEnd ? 150 : 420, tot = ns * (hAll / node) * 2;
+        const ns = Math.round(clamp(wCm * depth / (leaf * leaf * 0.8), 6, lowEnd ? 9 : 20)), cap = lowEnd ? 230 : 640, tot = ns * (hAll / node) * 2;
         if (tot > cap) { const f = tot / cap; node *= f; leaf *= Math.min(1.5, Math.sqrt(f)); }
         for (let si = 0; si < ns; si++) {
           const ux = ((si + rnd()) / ns - 0.5) * 0.85, uz = (rnd() + rnd()) / 2 - 0.5, edge = Math.min(1, Math.hypot(ux * 2.2, uz * 2));
@@ -223,7 +223,7 @@
         }
       } else if (P.form === 'whorl') {
         // fine-leaved stems: at every node a ring of leaves (one real whorl seen from above) opened like a shallow funnel
-        const r = Math.min(P.r, hCm * 0.22), ns = Math.round(clamp(wCm * depth / (r * r * 1.6), 5, lowEnd ? 7 : 14)), seg = lowEnd ? 5 : 8, cap = lowEnd ? 110 : 380;
+        const r = Math.min(P.r, hCm * 0.22), ns = Math.round(clamp(wCm * depth / (r * r * 1.6), 6, lowEnd ? 9 : 19)), seg = lowEnd ? 5 : 8, cap = lowEnd ? 170 : 520;
         let node = r * P.gap; const tot = ns * hAll / node; if (tot > cap) node *= tot / cap;
         for (let si = 0; si < ns; si++) {
           const ux = ((si + rnd()) / ns - 0.5) * 0.85, uz = (rnd() + rnd()) / 2 - 0.5, edge = Math.min(1, Math.hypot(ux * 2.2, uz * 2));
@@ -241,7 +241,7 @@
         }
       } else if (P.form === 'tuft') {
         // grassy tufts: a real clump photographed from the side, each one two crossed sheets, many over the footprint
-        const asp = im.naturalWidth / im.naturalHeight, th = Math.max(3, hCm * 1.08), n = Math.round(clamp(wCm * depth / (th * asp * th * asp * 0.1), 4, lowEnd ? 9 : 24));
+        const asp = im.naturalWidth / im.naturalHeight, th = Math.max(3, hCm * 1.08), n = Math.round(clamp(wCm * depth / (th * asp * th * asp * 0.1), 5, lowEnd ? 14 : 34));
         for (let i = 0; i < n; i++) {
           const ux = ((i + rnd()) / n - 0.5) * 0.9, uz = rnd() - 0.5, edge = Math.min(1, Math.hypot(ux * 2, uz * 2)), h = th * (1 - 0.25 * edge) * (0.78 + 0.3 * rnd()), hw = h * asp / 2;
           const x = cx + ux * wCm, z = uz * depth * 1.2, ya = rnd() * 3.14, fl = rnd() < 0.5;
@@ -261,7 +261,7 @@
         }
       } else {
         // a crown: young leaves upright in the middle, older ones arching out; rhizome plants spread along a short line
-        let n = Math.round(P.n[0] + rnd() * (P.n[1] - P.n[0])); if (lowEnd) n = Math.max(5, Math.round(n * 0.7));
+        let n = Math.round(P.n[0] + rnd() * (P.n[1] - P.n[0])); n = lowEnd ? Math.max(6, Math.round(n * 0.85)) : Math.round(n * 1.25);
         const ry = rnd() * Math.PI, U = newBuf();
         for (let i = 0; i < n; i++) {
           const t = i / Math.max(1, n - 1), yaw = i * 2.39996 + rnd() * 0.4, th0 = P.rise[0] + (P.rise[1] - P.rise[0]) * t + (rnd() - 0.5) * 0.24;

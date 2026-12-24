@@ -4058,7 +4058,29 @@
     if (favs.fish.length || favs.layout.length) payload.favs = favs;
     return payload;
   }
+  // Inside KakaoTalk, Naver, Instagram and other apps the built-in browser drops downloads without a word. A picture is
+  // shown full size to be kept with a long press; other files need a real browser, and that is said instead of "saved".
+  const inApp = () => /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|\bLine\/|BAND\//i.test(navigator.userAgent || '');
+  function noFilesHere() {
+    if (!inApp()) return false;
+    showToast(L('이 앱 안의 브라우저에서는 파일을 저장할 수 없어요. 메뉴에서 "다른 브라우저로 열기"를 눌러 크롬·사파리에서 저장해 주세요', 'This in-app browser cannot save files. Open the page in Chrome or Safari from its menu', 'このアプリ内ブラウザではファイルを保存できません。メニューからChromeやSafariで開いてください'), 'warn');
+    return true;
+  }
+  function showToKeep(blob) {
+    if (!inApp()) return false;
+    const rd = new FileReader(), back = document.activeElement;
+    rd.onload = () => {
+      const ov = document.createElement('div'); ov.className = 'keep-pic'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', L('사진 저장', 'Save the picture', '画像を保存'));
+      const p = document.createElement('p'), im = document.createElement('img'), b = document.createElement('button');
+      p.textContent = L('사진을 길게 눌러 저장하세요', 'Long-press the picture to save it', '画像を長押しして保存してください'); im.src = rd.result; im.alt = L('내 어항 사진', 'Picture of my tank', '私の水槽の画像'); b.type = 'button'; b.textContent = L('닫기', 'Close', '閉じる');
+      const close = () => { ov.remove(); document.removeEventListener('keydown', key, true); back?.focus?.({ preventScroll: true }); }, key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'Tab') { e.preventDefault(); b.focus(); } };
+      b.addEventListener('click', close); ov.addEventListener('click', (e) => { if (e.target === ov) close(); }); document.addEventListener('keydown', key, true);
+      ov.append(p, im, b); document.body.appendChild(ov); b.focus({ preventScroll: true });
+    };
+    rd.readAsDataURL(blob); return true;
+  }
   function exportBackup() {
+    if (noFilesHere()) return;
     const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
     let body = ''; try { body = JSON.stringify(buildBackupPayload()); } catch (e) { console.warn(e); showToast(L('⚠️ 백업 파일을 만들지 못했어요. 새로고침한 뒤 다시 시도해 주세요', '⚠️ The backup file could not be made. Reload the page and try again', '⚠️ バックアップファイルを作れませんでした。再読み込みしてもう一度お試しください'), 'bad'); return; }
     const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
@@ -4204,13 +4226,14 @@
       return v === '1';
     } catch (_) { return false; }
   }
+  let _noSaveTold = false;   // said once a visit
   function autoSaveTick() {
     if (!autoSaveOn()) return;
     if (otherTabSaved()) { takeOtherTab(); return; }
     if (isExampleTank()) return;   // the untouched example of a first visit is not the visitor's tank yet
     let has = false; try { has = !!localStorage.getItem('aquarium_sim_save_v2'); } catch (_) {}
     if (!tankBegun() && !has) return;   // nothing worth keeping yet
-    if (!saveSetupNow()) return;
+    if (!saveSetupNow()) { if (!_noSaveTold && !document.querySelector('#toast.show')) { _noSaveTold = true; showToast(SJ.saveFailText(L('⚠️ 브라우저 저장 공간이 가득 차서 어항이 저장되지 않고 있어요', '⚠️ Browser storage is full, so this tank is not being saved', '⚠️ ブラウザの保存容量がいっぱいで、水槽が保存されていません'), state.lang), 'warn'); } return; }
     try {
       const busy = !!document.querySelector('#toast.show');   // never push away another message (an Undo button, what the last days brought): say it on a later tick
       if (!busy && tankBegun() && (FIRST_LOOK || localStorage.getItem('aq_autosave_auto') === '1') && !localStorage.getItem('aq_autosave_told')) {
@@ -4585,7 +4608,7 @@
   Object.assign(SJ, {
     updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList,
     renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, needFind, recalcAndRenderAll,
-    renderHomeStock, stagePan, renderPowerHTML, setupData, autoSaveOn, saveSetupNow, exportBackup,
+    renderHomeStock, stagePan, renderPowerHTML, setupData, autoSaveOn, saveSetupNow, exportBackup, noFilesHere, showToKeep,
     buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, favLoad, favSave, favToggle, isFav, ic
   });
 
