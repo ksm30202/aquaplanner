@@ -197,6 +197,28 @@
           for (const h of seatRay.intersectObjects(so.ms, false)) { if (so.alpha && h.uv) { const a = so.alpha, ax = clamp(Math.floor(h.uv.x * a.n), 0, a.n - 1), ay = clamp(Math.floor((1 - h.uv.y) * a.n), 0, a.n - 1); if (a.d[(ay * a.n + ax) * 4 + 3] < 110) continue; }
             if (top == null || h.point.y > top) top = h.point.y; break; } }
         return top; };
+      // two stones (or a stone and wood) put on one spot in the flat view would be buried in each other here: the smaller one
+      // comes out to the nearest place, front to back, where most of it can be seen
+      const partSolids = (cards) => {
+        env.root().updateMatrixWorld(true); let moved = 0;
+        const vol = (so) => { const b = boxOf(so); return (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z); };
+        const L = solids.filter(so => { const b = boxOf(so); return b.max.z - b.min.z > 1.5 && b.max.y - b.min.y > 3.5; }).sort((a, b) => vol(b) - vol(a));
+        const top = (so, x, z) => { seatRay.set(new THREE.Vector3(x, H + 10, z), seatDown); const h = seatRay.intersectObjects(so.ms, false)[0]; return h ? h.point.y : null; };
+        L.forEach((so, i) => {
+          const c = cards.find(k => k.grp === so.grp); if (!i || !c || !c.movable || c.top) return;
+          const b = boxOf(so), w = b.max.x - b.min.x, d = b.max.z - b.min.z, pts = [];
+          for (let a = 0; a < 5; a++) for (let e = 0; e < 4; e++) { const x = b.min.x + w * (a + 0.5) / 5, z = b.min.z + d * (e + 0.5) / 4, y = top(so, x, z); if (y !== null) pts.push([x, y, z]); }
+          if (!pts.length) return;
+          const near = L.slice(0, i).filter(o => { const q = boxOf(o); return q.max.x > b.min.x && q.min.x < b.max.x; });
+          const buried = (dz) => pts.filter(([x, y, z]) => near.some(o => { const q = boxOf(o); if (x < q.min.x || x > q.max.x || z + dz < q.min.z || z + dz > q.max.z) return false; const t = top(o, x, z + dz); return t !== null && t > y - 0.5; })).length / pts.length;
+          if (!near.length || buried(0) < 0.6) return;
+          for (let k = 1; k <= 24; k++) for (const sg of [1, -1]) { const dz = sg * k, z0 = c.grp.position.z;
+            if (Math.abs(inGlass(z0 + dz, c.ext.z0, c.ext.z1, D) - z0 - dz) > 0.01 || buried(dz) > 0.25) continue;
+            const x = c.grp.position.x + c.cx; c.grp.position.y += floorAt(x, z0 + dz) - floorAt(x, z0); c.grp.position.z = z0 + dz; c.grp.userData.conform?.(); if (c.blob) c.blob.position.set(x, floorAt(x, z0 + dz) + 0.04, z0 + dz);
+            c.grp.updateMatrixWorld(true); so.bb = null; moved++; return; }
+        });
+        return moved;
+      };
       const dropBoxes = () => { for (const so of solids) so.bb = null; };
       const clearSolids = (cards) => {
         env.root().updateMatrixWorld(true); let moved = 0;
@@ -242,7 +264,7 @@
         return n;
       };
 
-      return { savedZ, reveal, zoneZ, placeZ, inGlass, addStand, byHard, fit, standRooted, seatTied, seatAll, clearSolids, solidAt, topAt, dropBoxes };
+      return { savedZ, reveal, zoneZ, placeZ, inGlass, addStand, byHard, fit, standRooted, seatTied, seatAll, partSolids, clearSolids, solidAt, topAt, dropBoxes };
     }
   };
 })(window.__SJ);

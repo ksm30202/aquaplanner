@@ -3161,13 +3161,25 @@
 
   // ---- front / back order of a placed stone, wood or plant: it.z overrides the usual depth order ----
   // 'fwd' / 'bwd' step past the nearest thing it overlaps; 'front' / 'back' go all the way
+  // the 3D view reads front to back from it.nz: a piece sent in front of (or behind) another in the flat view goes there in 3D as well
+  function depthFollow(it, fwd, past) {
+    const floor = (x) => !!x && !TOP_IDS.has(x.id) && !FLOAT_IDS.has(x.id) && !SIDE_IDS.has(x.id) && PLANTS.find(p => p.id === x.id)?.zone !== 'fl';
+    if (!floor(it) || ATTACHED_PLANTS.has(it.id)) return;   // floating, hung and tied pieces have no place of their own on the floor
+    const zs = (past ? [past] : state.hardscapeItems.concat(state.plantItems)).filter(x => x !== it && floor(x) && typeof x.nz === 'number').map(x => x.nz);
+    if (!zs.length) return;
+    const z = Math.max(0.06, Math.min(0.94, fwd ? Math.max(...zs) + 0.1 : Math.min(...zs) - 0.1));
+    if (typeof it.nz === 'number' && (fwd ? it.nz >= z : it.nz <= z)) return;
+    if (it.nz0 === undefined) it.nz0 = typeof it.nz === 'number' ? it.nz : null;   // for 'back to the usual order'
+    it.nz = z;
+  }
+  function depthReset(it) { if (it.nz0 === undefined) return; if (it.nz0 === null) delete it.nz; else it.nz = it.nz0; delete it.nz0; }
   function reorderPlaced(it, how) {
     const seq = state._drawSeq || [], i = seq.findIndex(e => e.uid === it.uid);
     if (i < 0) return false;
     const B = (uid) => (state._itemBounds || []).find(b => b.uid === uid), me = B(it.uid);
     const hit = (e) => { const b = B(e.uid); return !!(me && b && b.x < me.x + me.w && b.x + b.w > me.x && b.y < me.y + me.h && b.y + b.h > me.y); };
-    if (how === 'front') { if (i === seq.length - 1) return false; it.z = seq[seq.length - 1].key + 1; return true; }
-    if (how === 'back') { if (i === 0) return false; it.z = seq[0].key - 1; return true; }
+    if (how === 'front') { if (i === seq.length - 1) return false; it.z = seq[seq.length - 1].key + 1; depthFollow(it, true); return true; }
+    if (how === 'back') { if (i === 0) return false; it.z = seq[0].key - 1; depthFollow(it, false); return true; }
     const dir = how === 'fwd' ? 1 : -1;
     let j = -1;
     for (let k = i + dir; k >= 0 && k < seq.length; k += dir) if (hit(seq[k])) { j = k; break; }
@@ -3183,6 +3195,7 @@
     }
     const a = seq[j].key, nb = seq[j + dir], b = nb ? nb.key : a + dir * 10;
     it.z = (a + b) / 2;
+    depthFollow(it, dir > 0, state.hardscapeItems.concat(state.plantItems).find(x => x.uid === seq[j].uid));
     return true;
   }
 
@@ -3940,12 +3953,12 @@
     { id: 'iwagumi', icon: '🪨', name: () => L('이와구미', 'Iwagumi', '石組み'),
       desc: () => L('돌만으로 산의 풍경을 만드는 일본식 배치. 가장 큰 돌을 황금선에 두고, 낮은 카펫 수초로 바닥을 덮어요.', 'A Japanese stone-only landscape: the biggest stone on a golden line, the floor covered with a low carpet.', '石だけで山の景色をつくる日本式。最も大きい石を黄金線に置き、低い絨毯水草で床を覆います。'),
       shape: ['left', 4],
-      hard: [['st_seiryu', 'L', 0.382], ['st_seiryu', 'M', 0.55], ['st_seiryu', 'S', 0.25], ['st_seiryu', 'S', 0.7]],
+      hard: [['st_seiryu', 'L', 0.382, 0.47], ['st_seiryu', 'M', 0.55, 0.6], ['st_seiryu', 'S', 0.25, 0.63], ['st_seiryu', 'S', 0.7, 0.56]],
       plants: [['pl_hairgrass', 'M', 0.04, 0.96], ['pl_monte', 'S', 0.08, 0.92]] },
     { id: 'nature', icon: '🌳', name: () => L('네이처 (섬 구도)', 'Nature (island)', 'ネイチャー（アイランド）'),
       desc: () => L('둔덕 위 황금선 자리에 유목과 돌을 묻고, 모스·음성 수초로 자연의 한 장면처럼. 뒤는 줄기 수초로 감싸요.', 'Wood and stones bedded into a mound on the golden line, softened with moss and epiphytes, framed by stem plants behind — a slice of nature.', '盛り土の黄金線の位置に流木と石を埋め、モス・陰性水草で自然の一場面のように。後ろは有茎草で包みます。'),
       shape: ['island', 6],
-      hard: [['dw_root', 'M', 0.4], ['st_ohko', 'M', 0.31], ['st_ohko', 'S', 0.54]],
+      hard: [['dw_root', 'M', 0.4, 0.47], ['st_ohko', 'M', 0.31, 0.6], ['st_ohko', 'S', 0.54, 0.63]],
       plants: [['pl_rotala', 'M', 0.02, 0.2], ['pl_ludwigia_repens', 'M', 0.8, 0.98], ['pl_crypto_green', 'M', 0.66, 0.76], ['pl_christmas_moss', 'S', 0.4, 0.46], ['pl_buce', 'S', 0.5, 0.5], ['pl_staurogyne', 'S', 0.2, 0.3], ['pl_monte', 'S', 0.1, 0.9]] },
     { id: 'dutch', icon: '🌷', name: () => L('더치 (수초 정원)', 'Dutch (plant garden)', 'ダッチ（水草ガーデン）'),
       desc: () => L('돌·유목 없이 색과 잎 모양이 다른 수초 무리를 계단처럼 층층이. 낮은 수초로 비스듬한 \'길\'을 내요.', 'No stone or wood: groups of plants with contrasting colour and leaf shape, stepped in terraces, with a low diagonal "street".', '石・流木なしで、色や葉形の違う水草の群れを段々に。低い水草で斜めの「道」をつくります。'),
@@ -3955,42 +3968,42 @@
     { id: 'triangle', icon: '📐', name: () => L('삼각 구도', 'Triangle', '三角構図'),
       desc: () => L('한쪽을 높이 쌓고 반대쪽으로 비스듬히 낮아지는 구도. 가지유목이 빈 쪽을 향해 뻗고, 낮은 쪽은 비워 헤엄칠 공간을 둬요.', 'High on one side, sloping down to the other. Branch wood reaches toward the open side, which stays clear for swimming.', '片側を高く盛り、反対側へ斜めに低くなる構図。枝流木が空いた側へ伸び、低い側は泳ぐ空間として空けます。'),
       shape: ['left', 7],
-      hard: [['dw_branch', 'L', 0.24], ['st_ohko', 'M', 0.16], ['st_ohko', 'S', 0.38]],
+      hard: [['dw_branch', 'L', 0.24, 0.47], ['st_ohko', 'M', 0.16, 0.6], ['st_ohko', 'S', 0.38, 0.63]],
       plants: [['pl_rotala_rotundifolia', 'M', 0.02, 0.14], ['pl_ludwigia_repens', 'M', 0.16, 0.26], ['pl_javafern', 'M', 0.28, 0.34], ['pl_crypto_green', 'M', 0.38, 0.48], ['pl_staurogyne', 'S', 0.5, 0.62], ['pl_monte', 'S', 0.44, 0.96]] },
     { id: 'concave', icon: '🏞️', name: () => L('요(凹)형 구도', 'Concave (valley)', '凹型構図'),
       desc: () => L('양쪽을 높이고 가운데를 비워 골짜기처럼. 가운데 빈 길이 안쪽으로 이어져 깊이감이 생기고, 물고기 무리가 그 사이를 지나가요.', 'Both sides raised, the middle left open like a valley. The open path draws the eye inward and gives schools a lane to swim through.', '両側を高くし、中央を谷のように空ける構図。中央の道が奥へ続いて奥行きが生まれ、魚の群れがその間を通ります。'),
       shape: ['valley', 6],
-      hard: [['dw_root', 'M', 0.22], ['st_seiryu', 'M', 0.12], ['st_seiryu', 'S', 0.34], ['dw_branch', 'M', 0.8], ['st_seiryu', 'M', 0.9], ['st_seiryu', 'S', 0.7]],
+      hard: [['dw_root', 'M', 0.22, 0.47], ['st_seiryu', 'M', 0.12, 0.6], ['st_seiryu', 'S', 0.34, 0.63], ['dw_branch', 'M', 0.8, 0.42], ['st_seiryu', 'M', 0.9, 0.57], ['st_seiryu', 'S', 0.7, 0.56]],
       plants: [['pl_rotala', 'M', 0.02, 0.12], ['pl_hygrophila', 'M', 0.14, 0.2], ['pl_limnophila', 'M', 0.86, 0.98], ['pl_crypto', 'M', 0.26, 0.32], ['pl_crypto_green', 'M', 0.7, 0.76], ['pl_christmas_moss', 'S', 0.22, 0.24], ['pl_anubias_petite', 'S', 0.8, 0.82], ['pl_hairgrass', 'S', 0.36, 0.66]] },
     { id: 'bonsai', icon: '🌲', name: () => L('본사이 (나무 한 그루)', 'Bonsai (single tree)', '盆栽（一本の木）'),
       desc: () => L('언덕 위에 모스를 올린 본사이 유목 한 그루. 낮은 카펫 수초가 들판처럼 깔려 작은 수조에도 잘 어울려요.', 'One bonsai tree with moss on a low hill, over a meadow of carpet plants. Suits small tanks well.', '低い丘にモスをのせた盆栽流木を一本。丈の低い前景草が草原のように広がり、小型水槽にもよく合います。'),
       shape: ['island', 5],
-      hard: [['dw_bonsai', 'L', 0.6], ['st_mountain', 'S', 0.44], ['st_mountain', 'S', 0.74]],
+      hard: [['dw_bonsai', 'L', 0.6, 0.47], ['st_mountain', 'S', 0.44, 0.63], ['st_mountain', 'S', 0.74, 0.56]],
       plants: [['pl_christmas_moss', 'S', 0.56, 0.64], ['pl_anubias_petite', 'S', 0.46, 0.48], ['pl_cuba', 'S', 0.04, 0.96], ['pl_dwarf_sag', 'S', 0.04, 0.14], ['pl_dwarf_sag', 'S', 0.86, 0.96]] },
     { id: 'forest', icon: '🍃', name: () => L('숲 (가지 유목)', 'Forest (branch wood)', '森（枝流木）'),
       desc: () => L('레드무어·만자니타처럼 가는 가지 유목 몇 그루를 세워 숲처럼. 밑동은 규화목으로 받치고 모스와 음성 수초를 붙이면, 가지 사이로 작은 물고기 무리가 지나가요.', 'A few thin branch woods such as red moor and manzanita stood up like a forest, their feet held by petrified wood and dressed with moss and epiphytes — small schools weave between the branches.', 'レッドモーアやマンザニタのような細い枝流木を数本立てて森のように。根元を珪化木で支え、モスや陰性水草を付けると、枝の間を小型魚の群れが抜けていきます。'),
       shape: ['left', 6],
-      hard: [['dw_redmoor', 'L', 0.3], ['dw_manzanita', 'M', 0.5], ['dw_redmoor', 'M', 0.14], ['st_petrified', 'M', 0.38], ['st_petrified', 'S', 0.58], ['st_petrified', 'S', 0.22]],
+      hard: [['dw_redmoor', 'L', 0.3, 0.47], ['dw_manzanita', 'M', 0.5, 0.42], ['dw_redmoor', 'M', 0.14, 0.6], ['st_petrified', 'M', 0.38, 0.36], ['st_petrified', 'S', 0.58, 0.63], ['st_petrified', 'S', 0.22, 0.56]],
       plants: [['pl_rotala', 'M', 0.02, 0.1], ['pl_ludwigia_repens', 'M', 0.9, 0.98], ['pl_christmas_moss', 'S', 0.3, 0.34], ['pl_buce', 'S', 0.42, 0.42], ['pl_anubias_petite', 'S', 0.56, 0.58], ['pl_crypto_parva', 'S', 0.64, 0.74], ['pl_monte', 'S', 0.6, 0.96]] },
     { id: 'jungle', icon: '🌴', name: () => L('정글', 'Jungle', 'ジャングル'),
       desc: () => L('큰 잎 수초와 긴 발리스네리아가 수면까지 우거진 숲. 손질을 덜 해도 자연스럽고, 숨을 곳이 많아 겁 많은 물고기에게 좋아요.', 'A thicket of broad leaves and long vallisneria up to the surface. Looks natural with little trimming, and its cover suits shy fish.', '大きな葉の水草と長いバリスネリアが水面まで茂る森。手入れが少なくても自然に見え、隠れ場所が多いので臆病な魚に向きます。'),
       shape: ['flat', 6],
-      hard: [['dw_mangrove', 'L', 0.36], ['dw_root', 'M', 0.72]],
+      hard: [['dw_mangrove', 'L', 0.36, 0.47], ['dw_root', 'M', 0.72, 0.42]],
       plants: [['pl_vallisneria', 'M', 0.02, 0.2], ['pl_vallisneria_spiralis', 'M', 0.84, 0.98], ['pl_sword', 'M', 0.54, 0.6], ['pl_water_sprite', 'M', 0.22, 0.26], ['pl_echinodorus_ozelot', 'M', 0.64, 0.66], ['pl_javafern', 'M', 0.36, 0.42], ['pl_anubias_barteri', 'M', 0.72, 0.76], ['pl_bolbitis', 'M', 0.46, 0.5], ['pl_crypto', 'M', 0.28, 0.34], ['pl_crypto_green', 'M', 0.78, 0.82], ['pl_sagittaria', 'S', 0.44, 0.6], ['pl_frogbit', 'S', 0.3, 0.5]] },
     { id: 'stream', icon: '🏔️', name: () => L('계류 (토종 냇가)', 'Stream (native brook)', '渓流（在来の小川）'),
       desc: () => L('둥근 강돌과 통나무, 토종 수초 몇 포기로 꾸민 냇가 바닥. 헤엄칠 공간이 넓어 피라미·버들치 같은 토종 민물고기에 맞아요.', 'A brook bed of rounded river stones, a log and a few native plants. Wide open water for native stream fish such as minnows and chubs.', '丸い川石と丸太、在来の水草を少し植えた小川の底。泳ぐ空間が広く、オイカワやアブラハヤなど在来の川魚に合います。'),
       shape: ['right', 4],
-      hard: [['st_river', 'L', 0.68], ['st_river', 'M', 0.84], ['st_river', 'S', 0.5], ['dw_log', 'M', 0.24], ['st_river', 'S', 0.1], ['bio_cobble', 'M', 0.4], ['bio_gravel_pile', 'M', 0.56]],
+      hard: [['st_river', 'L', 0.68, 0.47], ['st_river', 'M', 0.84, 0.6], ['st_river', 'S', 0.5, 0.63], ['dw_log', 'M', 0.24, 0.42], ['st_river', 'S', 0.1, 0.56], ['bio_cobble', 'M', 0.4, 0.57], ['bio_gravel_pile', 'M', 0.56, 0.72]],
       plants: [['pl_hydrilla', 'M', 0.9, 0.98], ['pl_myriophyllum', 'M', 0.02, 0.08], ['pl_vallisneria_spiralis', 'M', 0.74, 0.78], ['pl_sagittaria', 'S', 0.3, 0.4]] },
     { id: 'pond', icon: '🪷', name: () => L('둠벙 (토종 연못)', 'Pond (native still water)', 'ため池（在来の止水）'),
       desc: () => L('물살 없는 둠벙처럼 토종 수초가 양옆에 우거지고 수면에 개구리밥이 뜬 구성. 송사리·붕어·미꾸리·버들붕어처럼 고인 물에 사는 토종어에 맞아요.', 'Like a still pond: native plants thick on both sides and duckweed on the surface. For native fish of standing water such as ricefish, crucian carp, loaches and paradise fish.', '流れのないため池のように、在来の水草が両側に茂り、水面にウキクサが浮かぶ構成。メダカ、フナ、ドジョウ、チョウセンブナなど止水にすむ在来魚に合います。'),
       shape: ['flat', 4],
-      hard: [['dw_log', 'M', 0.34], ['st_river', 'S', 0.56], ['st_river', 'S', 0.16], ['bio_reed', 'M', 0.9], ['bio_leaf_litter', 'M', 0.66], ['bio_twigs', 'S', 0.46]],
+      hard: [['dw_log', 'M', 0.34, 0.47], ['st_river', 'S', 0.56, 0.63], ['st_river', 'S', 0.16, 0.56], ['bio_reed', 'M', 0.9, 0.3], ['bio_leaf_litter', 'M', 0.66, 0.72], ['bio_twigs', 'S', 0.46, 0.8]],
       plants: [['pl_hydrilla', 'M', 0.03, 0.18], ['pl_myriophyllum', 'M', 0.8, 0.97], ['pl_hornwort', 'M', 0.7, 0.74], ['pl_vallisneria_spiralis', 'M', 0.22, 0.24], ['pl_sagittaria', 'S', 0.44, 0.62], ['pl_duckweed', 'S', 0.2, 0.28], ['pl_trapa', 'S', 0.74, 0.74]] },
     { id: 'riffle', icon: '🌊', name: () => L('모래 여울 (토종 바닥고기)', 'Sand riffle (native bottom fish)', '砂の瀬（在来の底生魚）'),
       desc: () => L('고운 모래 바닥을 넓게 비우고 판석과 강돌 몇 개만 놓은 여울. 모래무지·참종개·돌마자처럼 모래를 뒤지거나 파고드는 토종 바닥고기에 맞아요.', 'A riffle with a wide, open floor of fine sand and only a few slates and river stones. For native bottom fish that sift or dig into sand, such as sand gudgeons and spined loaches.', '細かい砂の底を広く空け、板石と川石を少しだけ置いた瀬。カマツカやシマドジョウの仲間のように、砂をあさったり潜ったりする在来の底生魚に合います。'),
       shape: ['left', 3],
-      hard: [['st_slate', 'M', 0.2], ['st_river', 'M', 0.1], ['st_river', 'S', 0.34], ['st_river', 'S', 0.86], ['bio_pebbles', 'M', 0.56], ['bio_gravel_pile', 'S', 0.74]],
+      hard: [['st_slate', 'M', 0.2, 0.47], ['st_river', 'M', 0.1, 0.6], ['st_river', 'S', 0.34, 0.63], ['st_river', 'S', 0.86, 0.56], ['bio_pebbles', 'M', 0.56, 0.72], ['bio_gravel_pile', 'S', 0.74, 0.8]],
       plants: [['pl_vallisneria_spiralis', 'M', 0.03, 0.07], ['pl_hydrilla', 'M', 0.93, 0.97]] }
   ];
   function applyScapeTemplate(id) {
@@ -4004,7 +4017,7 @@
     // keep floating / lid pieces (turtle docks, toppers); replace what stands on the floor
     const innerH = getTankSpace().innerH;
     state.hardscapeItems = state.hardscapeItems.filter(it => FLOAT_IDS.has(it.id) || TOP_IDS.has(it.id)).concat(
-      t.hard.map(([hid, size, nx], i) => {   // the group keeps its real spacing (cm) around the main piece, whatever the tank width
+      t.hard.map(([hid, size, nx, nz], i) => {   // the group keeps its real spacing (cm) around the main piece, whatever the tank width
         let hidUse = hid;
         let s2 = sz(size, true);
         if (i && size !== t.hard[0][1] && s2 === sz(t.hard[0][1], true)) s2 = size;   // the main piece stays the biggest
@@ -4016,7 +4029,7 @@
           if (shorter) { hidUse = shorter.id; s2 = 'S'; }
         }
         const anchor = t.hard[0][2], k = (60 / W) * sizeFactor(s2) / sizeFactor(size);
-        return { uid: nextUid('hs'), id: hidUse, size: s2, nx: Math.max(0.06, Math.min(0.94, anchor + (nx - anchor) * k)), ny: 0.85 };
+        return { uid: nextUid('hs'), id: hidUse, size: s2, nx: Math.max(0.06, Math.min(0.94, anchor + (nx - anchor) * k)), ny: 0.85, ...(nz == null ? {} : { nz }) };
       }));
     state.plantItems = [];
     t.plants.forEach(([pid, size, a, b]) => {
@@ -4392,6 +4405,6 @@
 
   Object.assign(SJ, {
     isCycling, tankSizeFit, tempLeftText, waveFit, refreshWaveFit, co2NotesHTML, eatsSoftPlants, isSoftPlant,
-    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, COMPACT_HOME, getItemCm, GROW_BASE, growClass, GROW_MAX, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, depthFollow, depthReset, COMPACT_HOME, getItemCm, GROW_BASE, growClass, GROW_MAX, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

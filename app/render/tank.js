@@ -934,16 +934,21 @@
     const toppers = [];
     const hardDraws = [];
     if (sub.id === 'bare') state._floorNy = 0.985;
+    // where a piece stands front to back is set in 3D (item.nz: 0 back glass … 1 front glass); the flat view follows it: what is
+    // nearer is drawn over what is behind, stands a little lower on the substrate and is a touch larger. Pieces without it are drawn as ever.
+    const deep = (it) => (typeof it.nz === 'number' ? Math.max(0, Math.min(1, it.nz)) : null);
+    const onDeck = (it) => !SIDE_IDS.has(it.id) && !TOP_IDS.has(it.id) && !FLOAT_IDS.has(it.id);
+    const footDrop = (it) => { const z = deep(it); return z === null || sub.id === 'bare' ? 0 : Math.max(0, z - 0.4) * 0.6 * Math.max(0, 1 - (state._floorNy ?? 0.9)) * tank.h; };
     state.hardscapeItems.forEach(item => {
       const def = HARDSCAPES.find(h => h.id === item.id);
       if (!def) return;
       const hcm = getItemCm(def.id, item.size);
-      const itemW = (hcm.w / tankDimsCm.w) * tank.w;
-      const itemH = (hcm.h / tankDimsCm.h) * tank.h;
-      const side = SIDE_IDS.has(def.id) ? (item.nx < 0.5 ? 1 : -1) : 0;
+      const side = SIDE_IDS.has(def.id) ? (item.nx < 0.5 ? 1 : -1) : 0, onFloor = !side && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id);
+      const itemW0 = (hcm.w / tankDimsCm.w) * tank.w, itemH0 = (hcm.h / tankDimsCm.h) * tank.h, near = onFloor && deep(item) !== null ? 1 + (deep(item) - 0.5) * 0.16 : 1;
+      const itemW = itemW0 * near, itemH = itemH0 * near, drop = onFloor ? footDrop(item) : 0;
       let px = side ? (side > 0 ? tank.x + itemW * 0.5 : tank.x + tank.w - itemW * 0.5) : Math.max(tank.x + itemW * 0.38, Math.min(tank.x + tank.w - itemW * 0.38, tank.x + item.nx * tank.w));
       const isRealTop = TOP_IDS.has(def.id) && !!(REAL_FX && SJ.REAL_HARD?.[def.id] && realImg(SJ.REAL_HARD[def.id].url));
-      const baseY = TOP_IDS.has(def.id) ? tank.y + itemH * (isRealTop ? 0.62 : 0.57) : FLOAT_IDS.has(def.id) ? tank.y + tank.h * surfNy() + itemH * 0.87 - Math.min(itemH * 0.32, tank.h * 0.055) : (side ? Math.min(tank.y + tank.h * 0.95, tank.y + item.ny * tank.h) : groundY(tank, item.ny, item.nx, null));   // wood and stone always stand on the substrate
+      const baseY = TOP_IDS.has(def.id) ? tank.y + itemH * (isRealTop ? 0.62 : 0.57) : FLOAT_IDS.has(def.id) ? tank.y + tank.h * surfNy() + itemH * 0.87 - Math.min(itemH * 0.32, tank.h * 0.055) : (side ? Math.min(tank.y + tank.h * 0.95, tank.y + item.ny * tank.h) : groundY(tank, item.ny, item.nx, null) + drop);   // wood and stone always stand on the substrate
       const centerY = baseY - itemH * 0.45;
       const noRot = side || TOP_IDS.has(def.id) || def.id === 'tt_cork';
       const rot = noRot ? 0 : (item.rot || 0) * Math.PI / 180;
@@ -990,7 +995,7 @@
         if (hi - lo > cap) { const m = (lo + hi) / 2; lo = m - cap / 2; hi = m + cap / 2; }
         if (hi - lo > 2) heap = { x0: px + lo, x1: px + hi, y: baseY + maxY };
       }
-      if (SJ._cap3d) { const cy = centerY, by = baseY, iw = itemW, ih = itemH; SJ._cap3d.push({ kind: 'hard', id: def.id, uid: item.uid, px, baseY: by, itemW: iw, itemH: ih, rot, fx, top: TOP_IDS.has(def.id), float: FLOAT_IDS.has(def.id), side: !!side, draw: (g) => { g.scale(fx, 1); g.translate(0, cy - by); drawHardscapeCached(g, def.id, iw, ih, item.uid); } }); }
+      if (SJ._cap3d) { const by = baseY - drop, iw = itemW0, ih = itemH0, cy = by - ih * 0.45; SJ._cap3d.push({ kind: 'hard', id: def.id, uid: item.uid, px, baseY: by, itemW: iw, itemH: ih, rot, fx, top: TOP_IDS.has(def.id), float: FLOAT_IDS.has(def.id), side: !!side, draw: (g) => { g.scale(fx, 1); g.translate(0, cy - by); drawHardscapeCached(g, def.id, iw, ih, item.uid); } }); }
       hardDraws.push(() => {   // drawn later, between the background plants and the rest (see the plant loop)
       if (SJ.NATURAL && !TOP_IDS.has(def.id) && !FLOAT_IDS.has(def.id) && !(REAL_FX && def.id === 'dw_arch')) nvContactShadow(ctx, px, baseY - 1, itemW * 0.8, isLit);   // natural view: soft shadow where it meets the floor
       ctx.save();
@@ -1163,6 +1168,13 @@
       // usual order: background plants, stones and wood, then the other plants — an item moved by hand (it.z) goes where it was put
       const seq = [...back.map((it, i) => ({ it, key: 1000 + i })), ...hardDraws.map((f, i) => ({ it: f.item, hd: f, key: 2000 + i })),
         ...plantList.filter(it => !back.includes(it)).map((it, i) => ({ it, key: 3000 + i }))];
+      if (hardDraws.some(f => deep(f.item) !== null)) {   // nearer pieces over the ones behind; a plant with a depth of its own goes behind or before the pieces it crosses
+        const hs = seq.filter(e => e.hd), W = tankDimsCm.w, half = (e) => getItemCm(e.it.id, e.it.size).w / W * 0.45, dz = (e) => deep(e.it) ?? 0.5;
+        hs.map((e, i) => [e, i]).sort((a, b) => dz(a[0]) - dz(b[0]) || a[1] - b[1]).forEach(([e], i) => { e.key = 2000 + i; });
+        seq.forEach((e, i) => { const z = e.hd ? null : deep(e.it); if (z === null) return;
+          const met = hs.filter(h => deep(h.it) !== null && onDeck(h.it) && Math.abs(h.it.nx - e.it.nx) < half(h) + half(e)), ahead = met.filter(h => dz(h) > z + 0.03), behind = met.filter(h => dz(h) < z - 0.03);
+          if (ahead.length && e.key > 2000) e.key = Math.min(...ahead.map(h => h.key)) - 0.9 + i * 0.001; else if (behind.length && !ahead.length && e.key < 2000) e.key = Math.max(...behind.map(h => h.key)) + 0.1 + i * 0.001; });
+      }
       seq.forEach(e => { if (typeof e.it.z === 'number') e.key = e.it.z; });
       seq.sort((a, b) => a.key - b.key);
       if (!state.previewDays) state._drawSeq = seq.map(e => ({ uid: e.it.uid, key: e.key }));
@@ -1185,7 +1197,7 @@
       const itemW = (pcm.w / tankDimsCm.w) * tank.w;
       let itemH = Math.max(def.zone === 'fl' ? 14 : 8, (pcm.h / tankDimsCm.h) * tank.h);
       let px = Math.max(tank.x + itemW * 0.38, Math.min(tank.x + tank.w - itemW * 0.38, tank.x + item.nx * tank.w));
-      let centerY;
+      let centerY, plDrop = 0;
       if (def.zone === 'fl') {
         // the surface current slowly carries a floating plant downstream; the layer gathers toward the far glass, keeping its order (display only: the saved place does not change)
         const now = performance.now() / 1000, fd = FLOAT_DRIFT.get(item.uid) || { d: 0, t: now };
@@ -1202,6 +1214,7 @@
         const subBand = sub.id === 'bare' ? 0 : Math.max(0, tank.y + tank.h - (tank.y + (state._floorNy ?? 0.9) * tank.h));
         let rootY = groundY(tank, item.ny, item.nx, ATTACHED_PLANTS.has(def.id) ? hardNorm.filter(h => !h.bask && !h.noTie) : null, ATTACHED_PLANTS.has(def.id) ? 0 : groundSinkN() * tank.h, !!item.fall);   // rooted plants sit on the same ground line as the bottom animals
         rested = groundY.rest;
+        const drop = rested ? 0 : footDrop(item); plDrop = drop; rootY = Math.min(tank.y + tank.h * 0.985, rootY + drop);
         if (rested) {
           // tied onto a stone: keep the base over the stone (not hanging off its edge)
           const m = Math.min(itemW * 0.18, (rested.hi - rested.lo) / 2);
@@ -1245,7 +1258,7 @@
         SJ.PLANT_FLOW = { s: Math.min(1, fw.s * 2.2 * fx), bias: Math.max(-0.55, Math.min(0.55, fw.vx * 1.6 * fx * gust)) * (item.flip ? -1 : 1), flex: fx };
         if (window.__pfDbg) window.__pfDbg[item.uid] = { id: def.id, vx: fw.vx, s: SJ.PLANT_FLOW.s, bias: SJ.PLANT_FLOW.bias, flip: !!item.flip }; }
       const attachInfo = rested ? (item.flip ? { lo: -rested.hi * 0.92, hi: -rested.lo * 0.92, prof: rested.prof ? rested.prof.map(([x, y]) => [-x, y]).reverse() : null, slope: -(rested.slope || 0) } : { lo: rested.lo * 0.92, hi: rested.hi * 0.92, prof: rested.prof, slope: rested.slope || 0 }) : null;
-      if (SJ._cap3d) { const ai = attachInfo, tied = !!(rested || attachInfo), cy = centerY, pv = pivotY, iw = itemW, ih = itemH, fl = item.flip ? -1 : 1; SJ._cap3d.push({ kind: 'plant', over: tied || def.zone === 'fl' || item.rot ? 0 : Math.max(0, (pcm.h / tankDimsCm.h) * tank.h / itemH - 1), id: def.id, uid: item.uid, zone: def.zone, tied: !!rested, px, baseY: pv, itemW: iw, itemH: ih, rot, fx: fl, draw: (g) => { g.scale(fl, 1); g.translate(0, cy - pv); SJ.PLANT_ATTACH = ai; SJ.PLANT_FLOW = { s: 0, bias: 0 }; drawPlantClump(g, def, item, iw, ih, pcm, tied, 0); SJ.PLANT_ATTACH = null; } }); }
+      if (SJ._cap3d) { const ai = attachInfo, tied = !!(rested || attachInfo), cy = centerY, pv = pivotY, iw = itemW, ih = itemH, fl = item.flip ? -1 : 1; SJ._cap3d.push({ kind: 'plant', over: tied || def.zone === 'fl' || item.rot ? 0 : Math.max(0, (pcm.h / tankDimsCm.h) * tank.h / itemH - 1), id: def.id, uid: item.uid, zone: def.zone, tied: !!rested, px, baseY: pv - plDrop, itemW: iw, itemH: ih, rot, fx: fl, draw: (g) => { g.scale(fl, 1); g.translate(0, cy - pv); SJ.PLANT_ATTACH = ai; SJ.PLANT_FLOW = { s: 0, bias: 0 }; drawPlantClump(g, def, item, iw, ih, pcm, tied, 0); SJ.PLANT_ATTACH = null; } }); }
       SJ.PLANT_ATTACH = attachInfo;
       SJ.PLANT_REUSE = !state._cleanCapture && !SJ._cap3d && !pvDays;   // the live view may lay down a plant painted a moment ago
       drawPlantClump(ctx, def, item, itemW, itemH, pcm, !!(rested || SJ.PLANT_ATTACH), performance.now() / 1000);

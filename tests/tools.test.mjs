@@ -552,3 +552,15 @@ test('r414: a browser without rounded boxes still draws them, and one that has t
   o.roundRect(0, 0, 10, 10, [1, 2, 3, 4]); o.roundRect(0, 0, 10, 10); assert.ok(o.pts.every(Number.isFinite));
   function New() {} const own = New.prototype.roundRect = () => 1; assert.equal(run(New).prototype.roundRect, own);
 });
+
+test('r415: every stone and wood of a setup or template has a front-to-back place, and the flat view and the layer buttons use it', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const f of ['app/data/presets.js', 'app/engine/ecosystem.js']) {
+    const rows = [...rd(f).matchAll(/hard: (\[\[.*?\]\])/g)].flatMap(m => JSON.parse(m[1].replace(/'/g, '"')));
+    assert.ok(rows.length > 20);
+    for (const r of rows) { if (r[0] === 'tt_topper') continue; const nz = r[r.length - 1]; assert.ok(r.length >= 4 && nz >= 0.1 && nz <= 0.9, JSON.stringify(r)); }
+  }
+  assert.match(rd('app/render/tank.js'), /const footDrop = /);
+  assert.match(rd('app/engine/ecosystem.js'), /depthFollow\(it, dir > 0/);
+  assert.match(rd('app/features/view3d.js'), /place\.partSolids\(moveCards\), movedOut = place\.clearSolids/);
+});

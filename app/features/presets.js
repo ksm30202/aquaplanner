@@ -188,7 +188,7 @@
   }
   // what the tank holds, in short: used to tell whether the visitor changed anything since a setup or template was applied
   function tankSig() {
-    const it = (a) => (a || []).map(x => [x.id, x.size || 'M', Math.round((x.nx || 0) * 100), Math.round((x.ny || 0) * 100), Math.round((x.rot || 0) * 10), x.flip ? 1 : 0, x.z ?? ''].join(':')).sort().join(',');
+    const it = (a) => (a || []).map(x => [x.id, x.size || 'M', Math.round((x.nx || 0) * 100), Math.round((x.ny || 0) * 100), Math.round((x.rot || 0) * 10), x.flip ? 1 : 0, x.z ?? '', typeof x.nz === 'number' ? Math.round(x.nz * 100) : ''].join(':')).sort().join(',');
     return [
       state.tankPresetId, state.customW, state.customD, state.customH,
       state.substrateId, state.substrateDepthCm, state.substrateSlopeCm, state.substrateShape, state.substrateShapeCm,
@@ -288,7 +288,7 @@
     Object.assign(state, JSON.parse(JSON.stringify(p.cfg)));
     state.tankGroup = state.tankPresetId === 'custom' ? 'custom' : (TANK_PRESETS.find(x => x.id === state.tankPresetId)?.group || null);
     state.prevSubstrateId = null;
-    state.hardscapeItems = p.hard.map(([hid, size, nx, ny]) => ({ uid: nextUid('hs'), id: hid, size, nx, ny: ny ?? (FLOAT_IDS.has(hid) ? 0.15 : 0.85) }));
+    state.hardscapeItems = p.hard.map(([hid, size, nx, ny, nz]) => ({ uid: nextUid('hs'), id: hid, size, nx, ny: ny ?? (FLOAT_IDS.has(hid) ? 0.15 : 0.85), ...(nz == null ? {} : { nz }) }));   // nz: how far front it stands (0 back … 1 front)
     state.plantItems = presetPlantRows(p).map(([pid, size, nx, nz]) => { const it = { uid: nextUid('pl'), id: pid, size, nx, ny: PLANTS.find(x => x.id === pid)?.zone === 'fl' ? 0.12 : 0.88 }; if (nz != null) it.nz = nz; return it; });
     state.plantCounts = {};
     state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });

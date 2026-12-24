@@ -1614,7 +1614,7 @@
         historyCheckpoint();
         let ord = 0;
         const ordered = mact === 'mback' ? [...all].reverse() : all;
-        ordered.forEach((x) => { if (G.has(x.uid)) { x.z = baseZ + (mact === 'mfront' ? ord * 0.01 : -ord * 0.01); ord++; } });
+        ordered.forEach((x) => { if (G.has(x.uid)) { x.z = baseZ + (mact === 'mfront' ? ord * 0.01 : -ord * 0.01); ord++; SJ.depthFollow(x, mact === 'mfront'); } });
         SJ.recalcAndRenderAll(true); historyCheckpoint();
         showToast(mact === 'mfront' ? L(`⤒ ${G.size}개를 맨 앞으로 보냈어요`, `⤒ Brought ${G.size} to front`, `⤒ ${G.size}個を最前面へ`) : L(`⤓ ${G.size}개를 맨 뒤로 보냈어요`, `⤓ Sent ${G.size} to back`, `⤓ ${G.size}個を最背面へ`), 'ok');
       } else if (mact === 'mdel') {
@@ -1735,7 +1735,7 @@
     if (act === 'layer') { state._selLayer = !state._selLayer; if (state._selLayer) { state._selSwap = null; state._selNudge = false; } renderSelectionBar(); return; }
     if (act === 'nudge') { state._selNudge = !state._selNudge; if (state._selNudge) { state._selSwap = null; state._selLayer = false; } renderSelectionBar(); return; }
     if (act === 'zreset') {
-      historyCheckpoint(); delete it.z; SJ.recalcAndRenderAll(false); historyCheckpoint(); renderSelectionBar();
+      historyCheckpoint(); delete it.z; SJ.depthReset(it); SJ.recalcAndRenderAll(false); historyCheckpoint(); renderSelectionBar();
       showToast(L('↺ 기본 순서로 돌렸어요', '↺ Back to the usual order', '↺ 元の順番に戻しました'));
       return;
     }
