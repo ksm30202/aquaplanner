@@ -3657,7 +3657,8 @@
     (function () {
       let last = 0, shown = false;
       const show = (v) => {
-        if (shown || !v || v === window.APP_VERSION) return; shown = true;
+        const num = (x) => +((/r(\d+)$/.exec(x || '') || [])[1] || 0);
+        if (shown || num(v) <= num(window.APP_VERSION)) return; shown = true;   // only a newer one
         const bar = document.createElement('div'); bar.id = 'updateBar'; bar.setAttribute('role', 'status');
         bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;margin:0 auto;width:fit-content;z-index:9000;display:flex;align-items:center;gap:10px;max-width:min(560px, calc(100vw - 24px));box-sizing:border-box;word-break:keep-all;padding:10px 12px;border-radius:14px;background:#0f172a;color:#f8fafc;font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.35)';
         const t = document.createElement('span'); t.textContent = L('🔄 새 버전이 나왔어요 (수조는 자동 저장돼 있어요)', '🔄 A new version is out (your tank is auto-saved)', '🔄 新しいバージョンが出ました（水槽は自動保存済み）');
@@ -3673,7 +3674,7 @@
         if (shown || !/^https?:$/.test(location.protocol) || Date.now() - last < 120000) return; last = Date.now();
         fetch('/version.json?t=' + last, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && typeof j.v === 'string') show(j.v); }).catch(() => {});
       };
-      window.__updShow = show;
+      window.__updShow = show; window.__updCheck = () => { last = 0; check(); };
       setInterval(check, 600000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
       setTimeout(check, 30000);
@@ -4541,10 +4542,7 @@
           navigator.serviceWorker.addEventListener('controllerchange', () => {
             if (swNotified) return;
             swNotified = true;
-            showToast(L('🆕 새 버전으로 업데이트됐어요', '🆕 A new version is ready', '🆕 新しいバージョンに更新されました'), 'ok', {
-              label: L('새로고침', 'Reload', '再読み込み'),
-              fn: () => location.reload()
-            });
+            window.__updCheck?.();   // the saved files were swapped; the page itself nearly always came fresh already, so only an old one is told
           });
         }
       } catch (_) {}
