@@ -690,3 +690,8 @@ test('r431: the two halves of every animal\'s body are closed along the outline'
   assert.equal(z[6 * n + 6], 2, 'the middle keeps its thickness'); const zi = z[6 * n + 10], zo = z[6 * n + 11]; assert.ok(zi > 0 && zo < 0, `${zi} ${zo}`);
   const cross = 4 + zi / (zi - zo); assert.ok(cross > 3.95 && cross <= 4.3, 'they meet on the outline: ' + cross); assert.equal(Math.abs(z[0]), 0);
 });
+
+test('r432: the installed app opens with a short logo animation, also with a saved tank', () => {
+  for (const f of ['index.html', 'en/index.html', 'ja/index.html']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.match(t, /quick = navigator\.standalone === true \|\| .*display-mode: standalone/, f); assert.match(t, /!force && !quick && sv &&/, f); assert.match(t, /reduce \? 700 : quick \? 1000 : 2000/, f); }
+});
