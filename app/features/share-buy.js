@@ -50,7 +50,106 @@
     const out = new Response(new Blob([bytes]).stream().pipeThrough(new Stream('deflate-raw')));
     return new Uint8Array(await out.arrayBuffer());
   }
+  // The short form of a link (r427). A post on Threads ends at 500 characters, and the setup written out as JSON — even squeezed — was
+  // longer than that on its own, so every link sent there arrived cut off. Here each value is written in as few bits as it needs, through a
+  // coder that learns what is usual (as LZMA does). Names travel as a 16-bit number made from the id itself, so the catalogues may grow and be put
+  // in another order. NEVER change what is below in a way that reads old links differently: start a new letter instead.
+  const SHORT_BASE = { v: 1, tankPresetId: 'tank60', customW: 60, customD: 30, customH: 36, substrateId: 'aqua_soil', substrateDepthCm: 4, substrateSlopeCm: 1, substrateShape: 'left', substrateShapeCm: 4, selectedFilterIds: ['hob_filter'], filterPositions: {},
+    heaterId: 'heater_25', coolerId: 'none', lightId: 'wrgb_plant', lightBrightness: 50, photoStart: 10, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', baskLampId: 'none', waterLevel: 1, roomTemp: 21, liquidFert: true, wavePumpId: 'none',
+    wavePump: { side: 'left', depth: 0.35, aim: 10, power: 70 }, lightSpots: null, airStone: 'round', nightMode: undefined, lightForceOn: undefined, lightChosen: undefined };
+  const SHORT_FP = '{"intake":"left_back","outflow":"left_to_right"}';   // where a canister's pipes go unless they were moved
+  const idNum = (s) => { let v = 2166136261; for (let i = 0; i < s.length; i++) v = Math.imul(v ^ s.charCodeAt(i), 16777619) >>> 0; v = Math.imul(v ^ (v >>> 13), 1540483477) >>> 0; return (v ^ (v >>> 16)) & 0xffff; };
+  const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // one description of the data for both directions: c.bit(ctx, b) writes b when packing and returns what it reads when unpacking
+  function shortCoder(bytes) {
+    const P = {}, out = []; let low = 0, range = 0xffffffff, code = 0, at = 0;
+    const next = () => (at < bytes.length ? bytes[at++] : 0);
+    if (bytes) for (let i = 0; i < 4; i++) code = (code * 256 + next()) >>> 0;
+    const carry = () => { let i = out.length - 1; while (i >= 0 && out[i] === 255) out[i--] = 0; if (i >= 0) out[i]++; };
+    const split = (bound, b) => {
+      if (bytes) { b = code < bound ? 0 : 1; if (b) { code -= bound; range -= bound; } else range = bound; }
+      else if (b) { low += bound; if (low > 0xffffffff) { low -= 0x100000000; carry(); } range -= bound; } else range = bound;
+      while (range < 0x1000000) { range = (range * 256) >>> 0; if (bytes) code = ((code * 256) + next()) >>> 0; else { out.push(Math.floor(low / 0x1000000)); low = (low * 256) % 0x100000000; } }
+      return b;
+    };
+    const c = {
+      reading: !!bytes,
+      bit(ctx, b) { const p = P[ctx] || (P[ctx] = [2048, 0]), r = split(Math.floor(range / 4096) * p[0], b ? 1 : 0), k = Math.min(4, 1 + (p[1]++ >> 1)); p[0] = Math.max(48, Math.min(4048, p[0] + (((r ? 0 : 4096) - p[0]) >> k))); return r; },
+      raw(n, v) { let r = 0; for (let i = n - 1; i >= 0; i--) r = r * 2 + split(Math.floor(range / 2), Math.floor((v || 0) / 2 ** i) % 2); return r; },
+      // a whole number ≥ 0: how many bits it has (learnt), then the bits
+      num(ctx, v) { let n = 0; if (!bytes) while (2 ** n <= v) n++; let k = 0; while (k < 40 && c.bit(`${ctx}n${k}`, k < n)) k++; return k < 2 ? k : 2 ** (k - 1) + c.raw(k - 1, v - 2 ** (k - 1)); },
+      // any number of up to four decimals: decimals, sign, digits
+      dec(ctx, v) { let d = 0; if (!bytes) { while (d < 4 && Math.abs(Math.round(v * 10 ** d) / 10 ** d - v) > 1e-9) d++; } let k = 0; while (k < 4 && c.bit(`${ctx}d${k}`, k < d)) k++; const neg = c.bit(`${ctx}-`, v < 0), n = c.num(ctx, bytes ? 0 : Math.round(Math.abs(v) * 10 ** k)); return (neg ? -n : n) / 10 ** k; },
+      text(v) { const s = bytes ? '' : v, n = c.num('tl', s.length); let r = ''; for (let i = 0; i < n; i++) r += String.fromCharCode(c.raw(7, bytes ? 0 : s.charCodeAt(i))); return r; },
+      end() { // the shortest number inside the last range
+        for (let k = 0; k <= 4; k++) { const u = 2 ** (32 - 8 * k), v = Math.ceil(low / u) * u; if (v < low + range) { let t = v; if (t > 0xffffffff) { t -= 0x100000000; carry(); } for (let i = 0; i < k; i++) { out.push(Math.floor(t / 0x1000000)); t = (t * 256) % 0x100000000; } break; } }
+        while (out.length && !out[out.length - 1]) out.pop(); return Uint8Array.from(out);
+      }
+    };
+    return c;
+  }
+  const shortNames = () => {   // the number of an id → the id, one table a kind
+    const T = (l) => { const m = new Map(); (l || []).forEach(x => { const id = typeof x === 'string' ? x : x.id; if (!m.has(idNum(id))) m.set(idNum(id), id); }); return m; };
+    return { tankPresetId: T([...TANK_PRESETS, 'custom']), substrateId: T(SJ.SUBSTRATES), substrateShape: T(['flat', 'left', 'right', 'island', 'valley', 'terrace_l', 'terrace_r']), filter: T(FILTERS), heaterId: T([...(SJ.HEATERS || []), 'none']), coolerId: T([...(SJ.COOLERS || []), 'none']), lightId: T(LIGHTS), co2Mode: T(['none', 'diy', 'pressurized']),
+      airPumpId: T([...(SJ.AIR_PUMPS || []), 'none']), baskLampId: T([...(SJ.BASK_LAMPS || []), 'none']), wavePumpId: T([...(SJ.WAVE_PUMPS || []), 'none']), airStone: T(['round', 'bar', 'none']), fish: T(SPECIES), h: T(HARDSCAPES), p: T(PLANTS) };
+  };
+  function shortForm(c, o) {   // packs o, or (reading) gives it back
+    const R = c.reading, N = shortNames(), r = {};
+    const name = (kind, v) => { const n = c.raw(16, R ? 0 : idNum(v)); return R ? N[kind].get(n) ?? '?' : v; };   // '?': an id that is gone — left out when the setup is opened
+    for (const [k, base] of Object.entries(SHORT_BASE)) {
+      const v = R ? undefined : o[k];
+      if (!c.bit('same', !sameJson(v, base))) { if (base !== undefined) r[k] = base && typeof base === 'object' ? JSON.parse(JSON.stringify(base)) : base; continue; }
+      if (k === 'selectedFilterIds') { r[k] = []; const n = c.num('nf', R ? 0 : v.length); for (let i = 0; i < n; i++) r[k].push(name('filter', R ? '' : v[i])); }
+      else if (k === 'filterPositions' && c.bit('fp', R ? 0 : (r.selectedFilterIds.length === 1 && sameJson(v, { [r.selectedFilterIds[0]]: JSON.parse(SHORT_FP) })))) r[k] = { [r.selectedFilterIds[0]]: JSON.parse(SHORT_FP) };
+      else if (N[k]) r[k] = name(k, v);
+      else if (typeof base === 'number') r[k] = c.dec('g', v);
+      else if (base === undefined) r[k] = true;
+      else if (typeof base === 'boolean') r[k] = !base;
+      else r[k] = JSON.parse(c.text(R ? '' : JSON.stringify(v)));
+    }
+    // the animals: kind, how many, male/female (one, the other, in turn — or each), age
+    r.stockCounts = {}; const sex = {}, age = {}, E = R ? [] : Object.entries(o.stockCounts), nk = c.num('nk', E.length); let ageWas = 0;
+    for (let i = 0; i < nk; i++) {
+      const id = name('fish', R ? '' : E[i][0]), n = c.num('cnt', R ? 0 : E[i][1]), key = R && id === '?' ? null : id; if (key) r.stockCounts[key] = n;
+      const s = R ? [] : Array.from({ length: n }, (_, j) => o.fishSex?.[`${id}_${j}`] || ''), turn = (j) => (j % 2 ? 'f' : 'm');
+      if (c.bit('sx', !s.every((x, j) => x === turn(j)))) for (let j = 0; j < n; j++) s[j] = c.bit('s?', s[j] === '') ? '' : c.bit('sf', s[j] === 'f') ? 'f' : 'm'; else for (let j = 0; j < n; j++) s[j] = turn(j);
+      if (key) s.forEach((x, j) => { if (x) sex[`${id}_${j}`] = x; });
+      let a = R ? 0 : (o.age?.[id] ?? 0); const many = c.bit('am', Array.isArray(a));
+      if (many) { a = R ? [] : a; let w = ageWas; for (let j = 0; j < n; j++) { a[j] = c.bit('a=', a[j] !== w) ? c.dec('a', a[j]) : w; w = a[j]; } ageWas = w; } else ageWas = a = c.bit('a=', a !== ageWas) ? c.dec('a', a) : ageWas;
+      if (key && a !== 0) age[id] = a;
+    }
+    if (Object.keys(sex).length) r.fishSex = sex;
+    if (Object.keys(age).length) r.age = age;
+    // stones, wood and plants: each is mostly like the one before it
+    for (const kind of ['h', 'p']) {
+      const L = R ? [] : o[kind], n = c.num('ni', L.length), known = [], last = {}; let was = null, y = 850; r[kind] = [];
+      for (let i = 0; i < n; i++) {
+        const it = L[i] || []; let id = it[0];
+        if (c.bit(kind + 'id', id !== was)) { if (c.bit(kind + 'nw', !known.includes(id))) { id = name(kind, id); known.push(id); } else { let b = 0; while (2 ** b < known.length) b++; id = known[c.raw(b, known.indexOf(id))] ?? '?'; } } else id = was;
+        was = id; const w = last[id] || (last[id] = { z: 'M', g: 0 });
+        const a = [id]; if (c.bit(kind + 'sz', !!it[1] && it[1] !== w.z)) w.z = ['S', 'M', 'L'][c.raw(2, ['S', 'M', 'L'].indexOf(it[1]))] || 'M'; a.push(w.z);
+        a.push(c.raw(10, Math.round((it[2] || 0) * 1000)) / 1000); if (c.bit(kind + 'y', Math.round((it[3] || 0) * 1000) !== y)) y = c.raw(10, Math.round(it[3] * 1000)); a.push(y / 1000);
+        const len = it.length, opt = [c.bit(kind + 'r', !!it[4]) ? c.dec('rot', it[4]) : 0, c.bit(kind + 'fl', !!it[5]) ? 1 : 0, c.bit(kind + 'fa', !!it[6]) ? 1 : 0];
+        const z = c.bit(kind + 'z', typeof it[7] === 'number') ? c.dec('z', it[7]) : null, nz = c.bit(kind + 'nz', typeof it[8] === 'number') ? c.raw(10, Math.round(it[8] * 1000)) / 1000 : null;
+        let g = null; if (kind === 'p' && c.bit('g', typeof it[9] === 'number')) { if (c.bit('g=', Math.round(it[9] * 100) !== w.g)) w.g = c.num('gr', Math.round((it[9] || 0) * 100)); g = w.g / 100; }
+        // written out as buildSharePayload does it
+        if (R || len) { if (opt[0] || opt[1] || opt[2]) { a.push(opt[0]); if (opt[1] || opt[2]) a.push(opt[1]); if (opt[2]) a.push(1); } const pad = (m) => { while (a.length < 7) a.push(0); while (a.length < m) a.push(null); }; if (z !== null) { pad(7); a.push(z); } if (nz !== null) { pad(8); a.push(nz); } if (g !== null) { pad(9); a.push(g); } }
+        r[kind].push(a);
+      }
+    }
+    return r;
+  }
+  const plainForm = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+  const sumOf = (b, from) => { let v = 40961; for (let i = from; i < b.length; i++) v = (Math.imul(v ^ b[i], 16777619) >>> 3) & 0xffffff; return v & 0xffff; };
+  function packShort(o) {   // null when this setup holds anything the short form cannot give back exactly
+    try {
+      const c = shortCoder(null); shortForm(c, o); const body = c.end(), all = new Uint8Array(body.length + 2); all.set(body, 2); const s = sumOf(all, 2); all[0] = s >> 8; all[1] = s & 255;
+      return plainForm(unpackShort(all)) === plainForm(o) ? all : null;
+    } catch (_) { return null; }
+  }
+  function unpackShort(b) { if (b.length < 3 || sumOf(b, 2) !== b[0] * 256 + b[1]) throw new Error('link cut short'); return shortForm(shortCoder(b.subarray(2)), null); }
   async function encodeShare(obj) {
+    const short = packShort(obj); if (short) return 'b' + b64u.enc(short);
     const raw = new TextEncoder().encode(JSON.stringify(obj));
     if (typeof CompressionStream === 'function') { try { return 'z' + b64u.enc(await streamBytes(raw, CompressionStream)); } catch (_) {} }
     return 'j' + b64u.enc(raw);
@@ -58,6 +157,7 @@
   async function decodeShare(code) {
     if (!code || typeof code !== 'string' || code.length < 2) return null;
     const kind = code[0], bytes = b64u.dec(code.slice(1));
+    if (kind === 'b') return JSON.parse(JSON.stringify(unpackShort(bytes)));
     const raw = kind === 'z' ? await streamBytes(bytes, DecompressionStream) : bytes;
     const parsed = JSON.parse(new TextDecoder().decode(raw));
     return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : null;
@@ -304,6 +404,7 @@
       ${pic ? `<div class="share-img-opts"><input type="text" id="shareCardTitle" maxlength="24" value="${escA(defaultTitle)}" placeholder="${L('카드 제목 (선택)', 'Card title (optional)', 'カードタイトル')}" aria-label="${L('스펙 카드 제목', 'Spec card title', 'スペックカード名')}"><label class="share-clean-lbl"><input type="checkbox" id="shareCleanOnly"><span>${L('어항 사진만', 'Tank only', '水槽のみ')}</span></label></div>` : ''}
       <div class="share-sum">${shareSummary(payload)}</div>
       <input class="share-url" id="shareUrl" readonly value="${escA(url)}" aria-label="${L('공유 링크 주소', 'Share link URL', '共有リンクURL')}">
+      ${url.length > 460 ? `<p class="share-note">⚠️ ${L('담긴 것이 많아 링크가 길어요. 글자 수 제한이 있는 앱(쓰레드 500자 등)에서는 잘릴 수 있으니 이미지로 공유해 주세요.', 'This tank holds a lot, so its link is long. Apps with a length limit (Threads: 500 characters) may cut it — share the picture there instead.', '内容が多いためリンクが長くなっています。文字数制限のあるアプリ（Threadsは500文字など）では切れることがあるので、画像で共有してください。')}</p>` : ''}
       <p class="share-note">${L('이 링크를 열면 같은 수조·장비·레이아웃·생물 구성이 그대로 열려요. 세팅 정보는 링크 주소 안에만 담기고 서버에 올라가지 않아요. 수질·날짜 같은 진행 상태는 담기지 않아요.', 'Opening this link loads the same tank, equipment, layout and livestock. The setup lives only inside the link and is not uploaded anywhere. Water values and the simulation day are not included.', 'このリンクを開くと、同じ水槽・機材・レイアウト・生体の構成がそのまま開きます。設定はリンクの中だけに入っていて、サーバーには送られません。水質や日付などの進行状況は含まれません。')}</p>`;
     acts.innerHTML = `${navigator.share ? `<button type="button" class="btn btn-sm" data-share-act="native">📤 ${L('앱으로 보내기', 'Send…', '送る')}</button>` : ''}
       <button type="button" class="btn btn-sm" data-share-act="text">📝 ${L('텍스트 스펙 복사', 'Copy spec text', 'スペックコピー')}</button>
@@ -372,7 +473,7 @@
     try { history.replaceState(null, '', location.href.split('#')[0]); } catch (_) {}
     let o = null;
     try { o = await decodeShare(mt[1]); } catch (_) {}
-    if (!o || typeof o !== 'object') { showToast(L('공유 링크를 읽지 못했어요. 링크가 잘리지 않았는지 확인해 주세요', 'Could not read the shared link. Check that it was copied in full', '共有リンクを読み込めませんでした。リンクが途中で切れていないか確認してください'), 'warn'); return; }
+    if (!o || typeof o !== 'object') { showToast(L('공유 링크가 중간에 잘린 것 같아요. 보낸 분께 새 링크를 부탁해 주세요', 'This shared link seems to have been cut short. Ask the sender for a new one', '共有リンクが途中で切れているようです。送ってくれた人に新しいリンクをもらってください'), 'warn'); return; }
     const empty = !state.hardscapeItems.length && !state.plantItems.length && !Object.values(state.stockCounts).some(n => n > 0);
     if (empty) { applySharePayload(o); historyCheckpoint(); showToast(L('🔗 공유받은 세팅을 열었어요', '🔗 Opened the shared setup', '🔗 共有された設定を開きました'), 'ok'); }
     else openImportModal(o);
@@ -812,7 +913,7 @@
           ? L('💾 기존 어항을 슬롯에 백업하고 공유 세팅을 열었어요!', '💾 Backed up your tank to a slot and opened the shared setup!', '💾 元の水槽をスロットに退避して共有設定を開きました！')
           : L('🔗 공유받은 세팅을 열었어요 · ↶로 되돌릴 수 있어요', '🔗 Opened the shared setup · ↶ to undo', '🔗 共有された設定を開きました · ↶で戻せます'), 'ok');
       }
-      else if (act === 'native') { try { await navigator.share({ title: L('수조다 어항 세팅', 'Sujoda aquarium setup', 'スジョダの水槽設定'), text: L('내 어항 세팅을 수조다에서 확인해 보세요', 'Have a look at my aquarium setup on Sujoda', 'スジョダで私の水槽設定を見てみてください'), url: m._url }); } catch (_) {} }
+      else if (act === 'native') { try { await navigator.share({ title: L('수조다 어항 세팅', 'Sujoda aquarium setup', 'スジョダの水槽設定'), text: L('내 어항이에요 🐟', 'This is my tank 🐟', '私の水槽です 🐟'), url: m._url }); } catch (_) {} }
       else if (act === 'image') {
         clearTimeout(_titleTimer);
         refreshSharePreview();
@@ -847,7 +948,7 @@
 
 
   Object.assign(SJ, {
-    buildSharePayload, applySharePayload, encodeShare, decodeShare, buildShareImage,
+    buildSharePayload, applySharePayload, encodeShare, decodeShare, shareNames: shortNames, shareIdNum: idNum, buildShareImage,
     openShareModal, openImportModal, handleGoLinkOnLoad, handleFishLinkOnLoad, handleSharedLinkOnLoad,
     buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure,
     buyOwnedLoad, buyOwnedSave, buyOwnedExportAll, buyOwnedImportAll, buyRowBudgetKrw, buyBudgetRange, estimateSetupBudget, openListModal, bindList, bindShare, AFFILIATE

@@ -301,3 +301,23 @@ test('Catalog quick filters (plant No-CO2/light fit and fish quick tags) narrow 
   const fishHtml = win.document.getElementById('catalogList').innerHTML;
   assert.match(fishHtml, /tr_otocinclus|sh_amano|sh_nerite/);
 });
+
+test('r427: share links are short enough for a post, exact, and stay readable in later releases', async () => {
+  const { SJ } = bootAppInVm();
+  for (const P of SJ.SETUP_PRESETS) {
+    SJ.applySetupPreset(P.id, true);
+    const o = SJ.buildSharePayload(), e = await SJ.encodeShare(o), back = await SJ.decodeShare(e);
+    assert.equal(e[0], 'b', P.id + ' has a short link'); assert.ok(e.length < 300, P.id + ' ' + e.length);
+    assert.deepEqual(JSON.parse(JSON.stringify(back.p)), JSON.parse(JSON.stringify(o.p)), P.id); assert.deepEqual({ ...back.stockCounts }, { ...o.stockCounts });
+  }
+  // a link that has already been sent: must open the same way for ever
+  const sent = 'bWUFFz07-VS7StqjJDBJQl5owTppyJb4SeH9TDniozN_t69Cin7ebH8mAkYzl2GcGDYdliTQjWcyNuRjICMg4CE6b8tbZthwSZTubmTWZOyx8W5VOaxPnbzrcNZnIwvFprsKEVCcdHVzlHKkURpnkuPBM4ku5IBK7wcBbT9lQiK1_0ESfjnFz0_QSn6aGliP6PVizLgyioILRzRQSWtwyQ6gZY51s3zQHvO34ig';
+  const o = await SJ.decodeShare(sent);
+  assert.deepEqual({ ...o.stockCounts }, { tr_neon: 10, tr_cardinal: 6, tr_cory_bronze: 3, tr_cory_albino: 3, sh_nerite: 1 });
+  assert.equal(o.tankPresetId, 'tank60'); assert.equal(o.substrateId, 'black_sand'); assert.equal(o.age.tr_neon, 40); assert.equal(o.fishSex.tr_neon_1, 'f');
+  assert.deepEqual([...o.p[0]], ['pl_crypto', 'M', 0.21, 0.88, 0, 0, 0, null, 0.1, 1.28]); assert.deepEqual([...o.h[1]], ['st_river', 'S', 0.27, 0.85, 0, 0, 0, null, 0.63]);
+  await assert.rejects(() => SJ.decodeShare(sent.slice(0, -9)), /cut short/);
+  // no two names of one kind share a number
+  const N = SJ.shareNames(), uniq = (l) => new Set(l.map(x => x.id)).size;
+  assert.equal(N.fish.size, uniq(SJ.SPECIES)); assert.equal(N.p.size, uniq(SJ.PLANTS)); assert.equal(N.h.size, uniq(SJ.HARDSCAPES)); assert.equal(N.filter.size, uniq(SJ.FILTERS)); assert.equal(N.lightId.size, uniq(SJ.LIGHTS));
+});
