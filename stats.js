@@ -7,7 +7,7 @@
   window.sjTrack = function () {};
   try {
     if (!/^https?:$/.test(location.protocol) || !/(^|\.)sujoda\.kr$/.test(location.hostname)) return;
-    if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
+    if (/bot|yeti|daumoa|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
     var add = function (src, onload) {
       var s = document.createElement('script'); s.async = true; s.src = src; if (onload) s.onload = onload; document.head.appendChild(s);
     };

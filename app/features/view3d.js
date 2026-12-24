@@ -977,16 +977,19 @@
       g.setAttribute('color', new THREE.BufferAttribute(a, 3));
       const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }))); m.position.set(0, surfY * 0.51, 0); m.visible = false; scene.add(m); return m; })();
     if (PHOTO) for (const c of moveCards) c.grp.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) skin(m, c.solid ? 'solid' : 'plant'); });
-    // leaves between the eye and the fish are thinned away, softly, so it is never lost behind them (x, y, z of the fish as the camera sees it, and how wide)
+    // leaves between the eye and the fish are thinned away, softly (coming back little by little behind the fish: a sharp limit there cut leaves straight across), so it is never lost behind them (x, y, z of the fish as the camera sees it, and how wide)
     const see = { value: new THREE.Vector4(0, 0, -1, 0) }, seeV = new THREE.Vector3();
     { const done = new Set(); for (const c of moveCards) if (!c.solid) c.grp.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) {
       if (done.has(m) || !m.isMeshLambertMaterial) continue; done.add(m);
-      const was = m.onBeforeCompile, key = 'see|' + m.customProgramCacheKey();
+      const soft = m.alphaToCoverage && renderer.getContext().getParameter(renderer.getContext().SAMPLES) >= 4;   // where edges are smoothed, a thinned leaf is half there instead of dotted
+      const was = m.onBeforeCompile, key = 'see|' + (soft ? 's|' : '') + m.customProgramCacheKey();
       m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); sh.uniforms.uSee = see;
-        sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform vec4 uSee;\nvoid main() {
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform vec4 uSee;\nvoid main() { float sjSee = 1.0;
           if (uSee.w > 0.0) { vec3 sP = -vViewPosition; float sL = length(uSee.xyz), sA = dot(sP, uSee.xyz) / sL, sR = uSee.w * (0.25 + 0.75 * clamp(sA / sL, 0.0, 1.0));
-            float sK = sA > sL - uSee.w * 0.35 ? 1.0 : smoothstep(sR * 0.75, sR * 1.5, length(sP - uSee.xyz / sL * sA)); sK = min(sK, smoothstep(2.5, 6.0, length(sP)));
-            if (sK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= sK) discard; }`); };
+            float sK = max(smoothstep(sL - uSee.w * 0.35, sL + uSee.w * 0.5, sA), smoothstep(sR * 0.75, sR * 1.5, length(sP - uSee.xyz / sL * sA))); sK = min(sK, smoothstep(2.5, 6.0, length(sP)));
+            if (sK < 0.999) { float sN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); ${soft ? 'sjSee = clamp(sK * 1.25 - 0.25 * sN, 0.0, 1.0); if (sjSee < 0.02) discard;' : 'if (sN >= sK) discard;'} } }`);
+        if (soft) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = sjSee;'); };
+      if (soft) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }   // how much of it is there only thins it: left in the picture's own alpha, it glowed
       m.customProgramCacheKey = () => key; m.needsUpdate = true; } }); }
     const blockers = (x, z, p) => {   // how much stands on the line from (x, z) to the fish: a plant counts one, a stone or trunk more
       const dx = p.x - x, dz = p.z - z, l = dx * dx + dz * dz || 1; let n = 0;

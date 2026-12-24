@@ -18,7 +18,7 @@
       const q = new URLSearchParams(location.search).get('lang'); if (ok(q)) return q;
       let p = null; try { p = localStorage.getItem('aq_lang'); } catch (_) {} if (ok(p)) return p;
       const pg = document.documentElement.getAttribute('data-page-lang'); if (ok(pg)) return pg;   // the /en/ and /ja/ copies of this page (made by the release script)
-      if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return 'ko';
+      if (/bot|yeti|daumoa|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return 'ko';
       for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) { const c = String(l).toLowerCase().slice(0, 2); if (ok(c)) return c; }
       return 'en';
     } catch (_) { return 'ko'; } })(),

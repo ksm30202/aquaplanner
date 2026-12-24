@@ -664,3 +664,17 @@ test('r429: Korean pages meant for search have descriptions of 80 characters or 
     assert.ok(d.length <= 80, `${f} ${d.length}`); assert.equal(o, d, f);
   }
 });
+
+test('r430: Naver\'s robot (Yeti) is known wherever search robots skip the opening, and people in the Naver app are not', () => {
+  for (const f of ['index.html', 'en/index.html', 'ja/index.html', 'app/page.js', 'app/engine/ecosystem.js', 'app/features/ui.js', 'stats.js']) {
+    const all = [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/\/(bot\|[a-z|-]+)\/i\.test\(navigator\.userAgent/g)]; assert.ok(all.length, f);
+    for (const [, src] of all) { const re = new RegExp(src, 'i');
+      assert.ok(re.test('Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)'), f); assert.ok(re.test('Mozilla/5.0 (compatible; Daum/4.1; +http://cs.daum.net/ Daumoa/4.0)'), f);
+      assert.ok(!re.test('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 NAVER(inapp; search; 2000; 12.9.1; 17)'), f); }
+  }
+});
+
+test('r430: leaves around the followed fish fade instead of being cut straight across', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /max\(smoothstep\(sL - uSee\.w \* 0\.35, sL \+ uSee\.w \* 0\.5, sA\)/); assert.doesNotMatch(v, /sA > sL - uSee\.w \* 0\.35 \? 1\.0/);
+});

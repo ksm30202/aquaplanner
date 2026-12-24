@@ -34,7 +34,7 @@
     document.querySelectorAll('.langsw a[hreflang]').forEach(function (a) {
       a.addEventListener('click', function () { set(a.getAttribute('hreflang')); });
     });
-    if (/bot|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
+    if (/bot|yeti|daumoa|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return;
     var pref = get();
     if (!/^(ko|en|ja)$/.test(pref || '')) {
       pref = null;

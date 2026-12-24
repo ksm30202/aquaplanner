@@ -1513,7 +1513,7 @@
     updateExampleBar();
     document.body.classList.toggle('tank-empty', emptyNow);
     const introMore = document.querySelector('#homeIntro .intro-more');
-    if (introMore && !introMore.dataset.userToggled && !/bot|crawl|spider|slurp|adsbot|google-/i.test(navigator.userAgent || '')) {
+    if (introMore && !introMore.dataset.userToggled && !/bot|yeti|daumoa|crawl|spider|slurp|adsbot|google-/i.test(navigator.userAgent || '')) {
       introMore.open = emptyNow;
     }
     renderHomeStock();
