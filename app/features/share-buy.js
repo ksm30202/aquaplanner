@@ -278,6 +278,19 @@
     SJ.renderSelectionBar?.();
   }
   // the tank as one picture: the view as it is now, then size, animals and plants in words, and the site's name
+  // the canvas is as wide as the screen, the tank often is not: only the part with something on it goes on the card (r427)
+  function trimToTank(cv) {
+    try {
+      const k = Math.min(1, 320 / Math.max(cv.width, cv.height)), w = Math.max(1, Math.round(cv.width * k)), h = Math.max(1, Math.round(cv.height * k)), s = document.createElement('canvas'); s.width = w; s.height = h;
+      const g = s.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data;
+      const cols = new Uint16Array(w), rows = new Uint16Array(h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { cols[x]++; rows[y]++; }
+      const x0 = cols.findIndex(n => n > 1), y0 = rows.findIndex(n => n > 1); let x1 = w - 1, y1 = h - 1; while (x1 > x0 && cols[x1] < 2) x1--; while (y1 > y0 && rows[y1] < 2) y1--;
+      if (x0 < 0 || y0 < 0 || x1 - x0 < w * 0.1 || y1 - y0 < h * 0.1) return cv;
+      const pad = Math.max(2, Math.round((x1 - x0) * 0.025)), X = Math.max(0, x0 - pad) / k, Y = Math.max(0, y0 - pad) / k, W = Math.min(cv.width - X, (x1 - x0 + 1 + 2 * pad) / k), H = Math.min(cv.height - Y, (y1 - y0 + 1 + 2 * pad) / k);
+      const wide = Math.min(cv.width, Math.max(W, H / 1.05)), X2 = Math.max(0, Math.min(cv.width - wide, X - (wide - W) / 2));   // a tall tank keeps a little room beside it, or the card would be a tower
+      const c = document.createElement('canvas'); c.width = Math.round(wide); c.height = Math.round(H); c.getContext('2d').drawImage(cv, X2, Y, wide, H, 0, 0, c.width, c.height); return c;
+    } catch (_) { return cv; }
+  }
   function captureCleanTankCanvas(src) {
     if (typeof SJ.drawAquarium2DScene === 'function') {
       const band = document.getElementById('pinnedTankBand');
@@ -304,7 +317,7 @@
         src.style.transition = prevTrans;
       }
       try { SJ.drawAquarium2DScene(); } catch (_) {}
-      return snap;
+      return trimToTank(snap);
     }
     return src;
   }

@@ -645,3 +645,8 @@ test('r425: a closed 3D view is let go of whole', () => {
   const kept = [...w.matchAll(/^  let ([a-zA-Z]+Tex) = null(?:, ([a-zA-Z]+) = null)?;/gm)].flatMap(m => [m[1], m[2]]).filter(Boolean), rel = w.match(/const release = [^\n]*/)[0];
   assert.ok(kept.length >= 4); for (const k of [...kept, 'procTex']) assert.ok(rel.includes(k), k + ' outlives the view and must be released');
 });
+
+test('r427: the picture on the spec card is trimmed to the tank', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/features/share-buy.js'), 'utf8');
+  assert.match(src, /return trimToTank\(snap\);/); assert.match(src, /catch \(_\) \{ return cv; \}/, 'the whole canvas if it cannot be read');
+});
