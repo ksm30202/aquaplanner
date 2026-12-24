@@ -606,3 +606,10 @@ test('r420: weak flow from a clogged filter is answered with rinsing, not with a
   assert.ok(rinse > 0 && buy > rinse, 'rinsing is considered before a stronger filter');
   assert.match(src, /targetTurnover - \(c\.ratedFlowLph \|\| c\.totalFlowLph\)/);
 });
+
+test('r421: the fish view on trial stays out of the way of everyone who did not ask for it', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(src, /TRY_RIDE = \/\[\?&\]fishview=1/);
+  assert.match(src, /\$\{TRY_RIDE \? `<button type="button" class="v3-ride"/);
+  assert.match(src, /if \(TRY_RIDE\) \{ const done = new Set\(\)/, 'plant shaders are left alone otherwise');
+});
