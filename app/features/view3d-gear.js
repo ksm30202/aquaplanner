@@ -63,7 +63,7 @@
       const face = (x, y, z, w, h, t) => { const me = new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), mat(0xffffff, { map: t })); me.position.set(x, y, z); return add(me); };
       const overRim = (x, y, r, m, z) => { const zz = z ?? zBack; pipe([V(x, y, zz), V(x, rim + 1.6, zz), V(x, rim + 1.6, -D / 2 - 1.7), V(x, rim - 7, -D / 2 - 1.7)], r, m, 2.4); if (m === glass) { cup(x, Math.min(surfY - 3, y + (rim - y) * 0.7), zz); pipe([V(x, rim - 5, -D / 2 - 1.7), V(x, rim - 14, -D / 2 - 1.7)], r + 0.28, hose); } };
       const hose = glassy(0x5f7a72, 0.5, 0.9);
-      const out = { bubbles: [], falls: [], jets: [], flow: 0 };   // jets: where water is pushed out, and which way: { x, y, z, dx, dy, dz, reach (cm), wide }
+      const out = { bubbles: [], falls: [], jets: [], spins: [], flow: 0 };   // jets: where water is pushed out, and which way: { x, y, z, dx, dy, dz, reach (cm), wide }
 
       const builders = {
         // intake with a strainer near the floor, and an outlet pipe that turns into the tank under the surface
@@ -160,7 +160,9 @@ turned([[0, 0], [0.4, 0], [0.4, 0.5], [0.22, 0.7], [0.22, 1.1], [0, 1.1]], tx, f
           turn(turned([[1.76, 0], [1.8, 0.12], [1.76, 0.24]], 0, 0, 0, mat(0x2f8fb8), 30), x + d * 2.25);
           const guard = paint(256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#ffffff'; for (let k = 0; k < 20; k++) c.fillRect(k * w / 20, 0, w / 20 * 0.42, h); c.fillRect(0, 0, w, 7); c.fillRect(0, h * 0.48, w, 5); c.fillRect(0, h - 7, w, 7); });
           turn(turned([[1.75, 0], [1.85, 0.7], [1.75, 1.6], [1.35, 2]], 0, 0, 0, mat(0x171c21, { map: null, alphaMap: guard, alphaTest: 0.4, side: THREE.DoubleSide }), 36), x + d * 2.5);
-          for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(keep(new THREE.BoxGeometry(0.12, 1.25, 0.75)), grey), a = k * 2.0944; b.position.set(x + d * 3.5, y + Math.cos(a) * 0.72, z + Math.sin(a) * 0.72); b.rotation.set(a, 0.6, 0); add(b); }
+          const prop = new THREE.Group(); prop.position.set(x + d * 3.5, y, z); cur.add(prop);   // the blades turn while it runs
+          for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(keep(new THREE.BoxGeometry(0.12, 1.25, 0.75)), grey), a = k * 2.0944; b.position.set(0, Math.cos(a) * 0.72, Math.sin(a) * 0.72); b.rotation.set(a, 0.6, 0); b.castShadow = true; prop.add(b); }
+          out.spins.push({ o: prop, d });
           turn(turned([[0, 0], [0.4, 0], [0.4, 1.2], [0.2, 1.5], [0, 1.5]], 0, 0, 0, dark, 16), x + d * 2.8);
           wire([V(x - d * 0.4, y + 1.5, z), V(x - d * 1.2, y + 3, z), V(x - d * 1.2, rim + 1, z), V(x - d * 3, rim + 1, z), V(x - d * 3, rim - 9, z)]);
           out.jets.push({ x: x + d * 3.8, y, z, dx: d, dy: 0.04, dz: 0.12, reach: W * 0.85, wide: 0.24, strong: true }); out.flow = Math.max(out.flow, 1);

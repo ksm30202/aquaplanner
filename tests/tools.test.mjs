@@ -820,3 +820,12 @@ test('r450: picking a place for a top filter or sump is not thrown away', () => 
   assert.match(s, /if \(e\.target\.dataset\.filterPos\.includes\('_pos_'\)\) delete state\.filterPositions\[/);
   assert.doesNotMatch(s, /\n\s+delete state\.filterPositions\[e\.target\.dataset\.filterPos\.replace/);
 });
+
+test('r451: turtles keep one leg per corner, the wave pump turns, plants before a followed fish only thin', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
+  assert.match(m, /if \(drop\[p\] \|\| drop\[q\] \|\| drop\[s\]\) continue;/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d-gear.js'), 'utf8'), /out\.spins\.push\(\{ o: prop, d \}\)/);
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /for \(const s of gearOut\.spins \|\| \[\]\) s\.o\.rotation\.x \+= dt \*/);
+  assert.match(v, /sK = max\(sK, 0\.45\); sK = min\(sK, smoothstep\(2\.5, 6\.0, length\(sP\)\)\);/);
+});

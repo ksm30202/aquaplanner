@@ -72,6 +72,18 @@
           else if (d[v]) { if (inS) { const s = (j - tp) / Math.max(1, bel - tp), e = 1 - Math.min(1, s / 0.62); z = Math.max(own, wide(i) * Math.sqrt(1 - e * e) * (s > 0.62 ? 1 - 0.25 * (s - 0.62) / 0.38 : 1)); }
             if (hw) { const t = (j - cy[i]) / Math.max(0.8, ch[i] * 1.15); if (Math.abs(t) < 1) z = Math.max(z, hw * Math.sqrt(1 - t * t)); } }
           pos.setZ(v, z); } }
+      // a side picture shows the legs of the far side next to the near ones, and both sides are made from it: that would be a turtle
+      // with eight legs. Of the legs at each end of the shell only the near one stays (a thin tail is no leg, and stays)
+      const drop = new Uint8Array(nx * ny); { const lab = new Int32Array(nx * ny), comps = [];
+        for (let v = 0; v < leg.length; v++) if (leg[v] && d[v] && !lab[v]) { const c = { id: comps.length + 1, n: 0, sx: 0, low: 0 }, st = [v]; lab[v] = c.id;
+          while (st.length) { const u = st.pop(), x = u % nx, y = (u - x) / nx; c.n++; c.sx += x; c.low = Math.max(c.low, y);
+            for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + p, Y = y + q, w = Y * nx + X; if (X >= 0 && X < nx && Y >= 0 && Y < ny && leg[w] && d[w] && !lab[w]) { lab[w] = c.id; st.push(w); } } }
+          comps.push(c); }
+        for (const fr of [false, true]) { const g = comps.filter(c => (c.sx / c.n > mid) === fr && c.n >= 6).sort((p, q) => q.low - p.low || q.n - p.n);   // the near leg hangs lowest in the picture
+          for (const c of g.slice(1)) if (c.n >= g[0].n * 0.3) for (let v = 0; v < lab.length; v++) if (lab[v] === c.id) drop[v] = 1; }
+        // scraps of the shell's lower rim are no legs either: flared out like one, they hung under the belly as rags
+        const real = new Set([false, true].map(fr => comps.filter(c => (c.sx / c.n > mid) === fr && c.n >= 6).sort((p, q) => q.low - p.low || q.n - p.n)[0]?.id));
+        for (let v = 0; v < lab.length; v++) if (lab[v] && !real.has(lab[v]) && v % nx >= i0 && v % nx <= i1) drop[v] = 1; }
       this.seal(canvas, pos, nx, ny, cell);
       const al = new Float32Array(leg.length);   // how freely each point swings: not at all on the shell, more and more down a leg
       for (let v = 0; v < leg.length; v++) if (leg[v]) { al[v] = clamp((off[v] - Math.max(wide(v % nx) * 0.72, Wm * 0.5)) / (cell * 0.7 * 7), 0, 1); pos.setZ(v, Math.max(-0.01, pos.getZ(v)) + off[v]); }
@@ -79,12 +91,12 @@
       front.computeVertexNormals();
       const back = front.clone(), bp = back.attributes.position, bn = back.attributes.normal; for (let i = 0; i < bp.count; i++) { bp.setZ(i, -bp.getZ(i)); bn.setZ(i, -bn.getZ(i)); }
       // behind the shell nothing joins the tail to the legs on either side of it
-      const I = [], bi = [], fi = front.index.array; for (let k = 0; k < fi.length; k += 3) { const [p, q, s] = [fi[k], fi[k + 1], fi[k + 2]], n = leg[p] + leg[q] + leg[s]; if (n % 3 && Math.max(p % nx, q % nx, s % nx) < i0) continue; I.push(p, q, s); bi.push(q, p, s); }
+      const I = [], bi = [], fi = front.index.array; for (let k = 0; k < fi.length; k += 3) { const [p, q, s] = [fi[k], fi[k + 1], fi[k + 2]], n = leg[p] + leg[q] + leg[s]; if (n % 3 && Math.max(p % nx, q % nx, s % nx) < i0) continue; if (drop[p] || drop[q] || drop[s]) continue; I.push(p, q, s); bi.push(q, p, s); }
        this.inner(I, v => leg[v]); this.inner(bi, v => leg[v]); back.setIndex(bi);
       // the belly plate closes the shell from below
       const P = [...pos.array], N = [...front.attributes.normal.array], U = [...front.attributes.uv.array], yb = asp / 2 - (cy[im] + ch[im] * 0.98) * cell, uv = [im / (nx - 1), 1 - (cy[im] + ch[im] * 0.7) / (ny - 1)];
       const o = P.length / 3; P.push(mid * cell - 0.5, yb - 0.012, 0); N.push(0, -1, 0); U.push(...uv);
-      for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, c = Math.cos(a), i = mid + c * half; P.push(i * cell - 0.5, asp / 2 - (cy[clamp(Math.round(i), 0, nx - 1)] + ch[clamp(Math.round(i), 0, nx - 1)] * 0.9) * cell, Math.sin(a) * Wm * 0.92); N.push(c * 0.4, -0.9, Math.sin(a) * 0.4); U.push(...uv); if (k) I.push(o, o + k, o + k + 1); }
+      for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, c = Math.cos(a), i = mid + c * half; P.push(i * cell - 0.5, asp / 2 - (cy[clamp(Math.round(i), 0, nx - 1)] + ch[clamp(Math.round(i), 0, nx - 1)] * 0.9) * cell, Math.sign(Math.sin(a)) * Math.min(Math.abs(Math.sin(a)) * Wm * 0.92, wide(i) * 0.8)); N.push(c * 0.4, -0.9, Math.sin(a) * 0.4); U.push(...uv); if (k) I.push(o, o + k, o + k + 1); }
       front.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); { const A = new Float32Array(P.length / 3); A.set(al); out.setAttribute('aLeg', new THREE.BufferAttribute(A, 1)); } out.setIndex(I);
       return { front: out, back };
     },
