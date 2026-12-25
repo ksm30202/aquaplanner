@@ -788,3 +788,11 @@ test('r445: shortcuts go by the key\'s place under a Korean/Japanese keyboard an
   assert.equal(f({ key: 'Delete', code: 'Delete' }), 'delete'); assert.equal(f({ key: 'Process', code: 'Slash', shiftKey: true }), '?'); assert.equal(f({}), '');
   assert.equal(u.split("document.querySelector('#view3d, #replaceConfirm, .modal-backdrop.open").length, 3);
 });
+
+test('r446: a message\'s undo button takes back its own step, not whatever came last', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.match(rd('app/render/tank.js'), /function historyUndoer\(\)/);
+  assert.equal(rd('app/features/photo.js').split('fn: SJ.historyUndoer()').length, 3);
+  assert.match(rd('app/features/tools.js'), /const takeBack = SJ\.historyUndoer\(\);/);
+  for (const f of ['photo', 'tools']) assert.ok(!rd(`app/features/${f}.js`).includes('historyStep?.(-1)'));
+});

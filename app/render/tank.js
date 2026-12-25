@@ -3525,6 +3525,26 @@
     return JSON.stringify(c);
   }
 
+  // for a message's own undo button: takes back the very step the message told of. Something else moved since stays, and the taking back is a step of its own
+  function historyUndoer() {
+    historyCheckpoint();
+    const step = hist.undo[hist.undo.length - 1], tank = hist.tank;
+    return () => {
+      historyCheckpoint();
+      if (!step || hist.tank !== tank || step.tank !== tank || !hist.undo.includes(step)) return;   // taken back already
+      if (hist.undo[hist.undo.length - 1] === step) { historyStep(-1); return; }
+      Object.assign(state, JSON.parse(mergeLayout(step.from, step.to, hist.last.s)));
+      if (state.selectedUid && !findPlacedItem(state.selectedUid)) state.selectedUid = null;
+      if (state.selectedFishId && !(state.stockCounts[state.selectedFishId] > 0)) { state.selectedFishId = null; state.selectedFishKey = null; }
+      if (Array.isArray(state.groupUids)) { state.groupUids = state.groupUids.filter(u => findPlacedItem(u)); if (state._multi && !state.groupUids.length) SJ.endMultiSelect?.(); }
+      if (typeof syncWiringAuto === 'function') syncWiringAuto();
+      SJ.undoStockEvents?.();
+      SJ.recalcAndRenderAll(true);
+      historyCheckpoint();
+      showToast(L('↩ 되돌렸습니다', '↩ Restored', '↩ 元に戻しました'), 'ok');
+    };
+  }
+
   function historyStep(dir) {
     historyCheckpoint();                    // commit anything not yet recorded
     const list = dir < 0 ? hist.undo : hist.redo;
@@ -3605,6 +3625,6 @@
   }
 
   Object.assign(SJ, {
-    historyNewTank, get2DTankBounds, setGearPlace, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyReset, historyCheckpoint, historyThroughTime, historyStep, updateHistoryButtons, findFreeNx
+    historyNewTank, historyUndoer, get2DTankBounds, setGearPlace, FS_PAN, fsPanPhase, nvQualityTick, nvRichCanvas, nvShadeHardscape, drawAquarium2DScene, flowPattern, FLOAT_DRIFT, flowAt, heaterSpec, getPowerDevices, lightLevelFor, plantLightNeed, heaterHintHTML, lightHintHTML, renderFiltrationCheckHTML, renderWiringGuideHTML, applyWiringClass, syncWiringAuto, drawFlowBlueprintDiagram, findPlacedItem, placedKind, selectionKnobPos, toItemLocal, normDeg, historyReset, historyCheckpoint, historyThroughTime, historyStep, updateHistoryButtons, findFreeNx
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

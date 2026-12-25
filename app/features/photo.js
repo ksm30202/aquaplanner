@@ -1043,7 +1043,7 @@
     const fishN = fishPicked.reduce((a, f) => a + f.count, 0);
     showToast(L(`✅ ${picked.length}개 배치${fishN ? ` · 물고기 ${fishN}마리 입수` : ''} · ↶ 로 되돌릴 수 있어요`, `✅ Placed ${picked.length} items${fishN ? ` · added ${fishN} fish` : ''} · ↶ to undo`, `✅ ${picked.length}個配置${fishN ? `・魚${fishN}匹を追加` : ''} · ↶ で元に戻せます`), 'ok', {
       label: L('되돌리기', 'Undo', '元に戻す'),
-      fn: () => { SJ.historyStep?.(-1); }
+      fn: SJ.historyUndoer()
     });
   }
 
@@ -1640,7 +1640,7 @@
         SJ.recalcAndRenderAll(true); historyCheckpoint();
         showToast(L(`🗑 ${n}개를 뺐어요 · ↶로 되돌리기`, `🗑 Removed ${n} · ↶ to undo`, `🗑 ${n}個を外しました · ↶で元に戻す`), '', {
           label: L('되돌리기', 'Undo', '元に戻す'),
-          fn: () => { SJ.historyStep?.(-1); }
+          fn: SJ.historyUndoer()
         });
       }
       return;

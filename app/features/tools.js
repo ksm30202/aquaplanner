@@ -1332,9 +1332,10 @@
         SJ.recalcAndRenderAll?.(true);
         historyCheckpoint?.();
         addLog?.(outSp ? L(`🔁 합사 추천으로 ${loc(outSp.name)} 대신 ${loc(sp.name)} ${n}마리`, `🔁 Swapped ${loc(outSp.name)} for ${n} ${loc(sp.name)}`, `🔁 ${loc(outSp.name)}を${loc(sp.name)}${n}匹に入れ替え`) : L(`🐟 합사 추천으로 ${loc(sp.name)} ${n}마리 추가`, `🐟 Added ${n} ${loc(sp.name)} from recommendations`, `🐟 おすすめから${loc(sp.name)}を${n}匹追加`));
+        const takeBack = SJ.historyUndoer();
         showToast?.(outSp ? L(`🔁 ${loc(outSp.name)} 대신 ${loc(sp.name)} ${n}마리로 바꿨어요`, `🔁 ${loc(outSp.name)} swapped for ${n} ${loc(sp.name)}`, `🔁 ${loc(outSp.name)}を${loc(sp.name)}${n}匹に入れ替えました`) : L(`✅ ${loc(sp.name)} ${n}마리를 추가했어요`, `✅ Added ${n} ${loc(sp.name)}`, `✅ ${loc(sp.name)}を${n}匹追加しました`), 'ok', {
           label: L('되돌리기', 'Undo', '元に戻す'),
-          fn: () => { SJ.historyStep?.(-1); renderToolsModal(); }
+          fn: () => { takeBack(); renderToolsModal(); }
         });
         renderToolsModal();
       }
