@@ -664,7 +664,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     const bend = (sh, u) => {
       if (u.gait !== 'tail') { sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uTall = { value: u.tall || 0.4 };
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uTall;' + (u.legs ? '\nattribute float aLeg;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVES[u.gait === 'row' && !u.legs ? 'rowCard' : u.gait]);
-        if (u.gait === 'rayFlat') { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPale;\nvarying vec4 vPale;').replace('#include <begin_vertex>', 'vPale = aPale;\n#include <begin_vertex>'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPale;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vPale.rgb, vPale.a);'); }   // a ray's underside is one pale tone
+        if (u.gait === 'rayFlat' || u.pale) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPale;\nvarying vec4 vPale;').replace('#include <begin_vertex>', 'vPale = aPale;\n#include <begin_vertex>'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPale;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vPale.rgb, vPale.a);'); }   // a ray's underside, a turtle's belly plate: their own tones, not the picture's
         return; }
       sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uLag = u.lag;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uLag;' + (u.model ? '\nattribute float aFin;' : ''))
@@ -749,13 +749,13 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         seen.add(ent.key);
         if (fish.has(ent.key)) continue;
         const tx = texFor(sp); if (!tx) continue;
-        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model, gait: tx.model ? 'tail' : tx.lie ? 'rayFlat' : gaitOf(sp), long: /^(eel|weatherloach)$/.test(sp.shape), legs: !!tx.front?.attributes.aLeg, tall: tx.lie ? tx.wide : tx.asp }; let pf = null;
+        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model, gait: tx.model ? 'tail' : tx.lie ? 'rayFlat' : gaitOf(sp), long: /^(eel|weatherloach)$/.test(sp.shape), legs: !!tx.front?.attributes.aLeg, pale: !!tx.front?.attributes.aPale, tall: tx.lie ? tx.wide : tx.asp }; let pf = null;
         let m, mat;
         if (tx.front) {
           mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
           mat.onBeforeCompile = (sh) => bend(sh, u);
           m = new THREE.Group(); const a = new THREE.Mesh(tx.front, mat), b2 = new THREE.Mesh(tx.back, mat); a.castShadow = true; m.add(a); m.add(b2);
-          mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR' + u.gait) + (u.long ? 'L' : '') + (u.legs ? 'G' : ''); skin(mat, 'fish');
+          mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR' + u.gait) + (u.long ? 'L' : '') + (u.legs ? 'G' : '') + (u.pale ? 'P' : ''); skin(mat, 'fish');
           if (tx.model) { const q = tx.model.pect; pf = [1, -1].map(sd => { const fm = new THREE.Mesh(q.geo, tx.pectMat); fm.position.set(q.x, q.y, q.z * sd); fm.scale.z = sd; fm.rotation.order = 'YXZ'; m.add(fm); return fm; }); }
         } else {
           mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar((0.6 + bright * 0.4) * night) });

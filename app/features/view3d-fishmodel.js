@@ -60,7 +60,7 @@
     inner(I, leg) { const n = I.length; for (let i = 0; i < n; i += 3) if (leg(I[i]) || leg(I[i + 1]) || leg(I[i + 2])) I.push(I[i], I[i + 2], I[i + 1]); },
     // a turtle: a low dome of a shell, broad at its rim, with a flat belly; a narrow head and neck; legs out at the sides
     shell(THREE, canvas) {
-      const g0 = this.axis(canvas); if (!g0) return null; const { asp, nx, ny, cell, d, cy, ch } = g0;
+      const g0 = this.axis(canvas); if (!g0) return null; const { asp, nx, ny, cell, px, d, cy, ch } = g0;
       const mx = Math.max(...ch); let i0 = ch.indexOf(mx), i1 = i0; const im = i0; while (i0 > 1 && ch[i0 - 1] > mx * 0.5) i0--; while (i1 < nx - 2 && ch[i1 + 1] > mx * 0.5) i1++;
       // the belly is flat. Where a leg hangs in front of the shell the outline runs down the leg, and the shell would follow it as a
       // flap: the belly line is held to the level it has along most of the shell
@@ -124,10 +124,18 @@
         // under the chin it tucks up into the shell: left level, its front edge showed there as a plain board
         let top = ny; for (let j = 0; j < ny && top === ny; j++) if (d[j * nx + im]) top = j; const n = Math.max(3, Math.round((i1 - i0) * 0.2));
         for (let i = i1 - n; i <= i1; i++) { const t = (i - (i1 - n)) / n; T[i] -= t * t * (low - top) * 0.4; } }
-      for (let i = i0, o = P.length / 3; i <= i1; i++) { const y = asp / 2 - T[i] * cell, z = wide(i) * 0.75;
-        for (const sd of [1, -1]) { P.push(i * cell - 0.5, y, sd * z); N.push(0, -1, 0); U.push(...uv); A.push(0); }
-        if (i > i0) { const a = o + (i - i0 - 1) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-      front.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); { const A2 = new Float32Array(P.length / 3); A2.set(A); out.setAttribute('aLeg', new THREE.BufferAttribute(A2, 1)); } out.setIndex(I);
+      // the plate is no flat patch of one tone (that read as a shadow under the animal): it is paler than the shell, a little rounded,
+      // divided into its plates by a seam down the middle and seams across, and lit like the animal's sides, not like a ceiling
+      // its colour: the shell's own tone, drawn towards the cream of a belly plate
+      const tone = (() => { let r = 0, g = 0, bl = 0, n = 0; const j0 = Math.floor(flat); for (let i = i0; i <= i1; i++) for (let j = j0 - 1; j <= j0; j++) { const v = j * nx + i; if (d[v] >= 1) { r += px[v * 4]; g += px[v * 4 + 1]; bl += px[v * 4 + 2]; n++; } }
+        return n ? [r / n, g / n, bl / n].map((c, q) => Math.pow((c * 0.45 + [236, 214, 158][q] * 0.55) / 255, 2.2)) : [0.6, 0.55, 0.4]; })();
+      const pale = new Array(P.length / 3 * 4).fill(0), M = 8, span = Math.max(1, i1 - i0);
+      for (let i = i0, o = P.length / 3; i <= i1; i++) { const f = (i - i0) / span, cross = Math.min(...[0.14, 0.3, 0.47, 0.66, 0.83].map(q => Math.abs(f - q))) * span < 0.6;
+        for (let m = 0; m <= M; m++) { const t = m / M * 2 - 1, k = (m === M / 2 || cross ? 0.62 : 1) * (1 - 0.22 * t * t);
+          P.push(i * cell - 0.5, asp / 2 - (T[i] + 0.5 * (1 - t * t)) * cell, t * wide(i) * 0.75); N.push(0, -0.35, t < 0 ? -1 : 1); U.push(...uv); A.push(0); pale.push(tone[0] * k, tone[1] * k, tone[2] * k, 1); }
+        if (i > i0) for (let m = 0; m < M; m++) { const a = o + (i - i0 - 1) * (M + 1) + m, c = a + M + 1; I.push(a, c, a + 1, a + 1, c, c + 1); } }
+      back.setAttribute('aPale', new THREE.BufferAttribute(new Float32Array(Pb.length / 3 * 4), 4));
+      front.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); { const A2 = new Float32Array(P.length / 3); A2.set(A); out.setAttribute('aLeg', new THREE.BufferAttribute(A2, 1)); } out.setAttribute('aPale', new THREE.Float32BufferAttribute(pale, 4)); out.setIndex(I);
       return { front: out, back };
     },
     // a ray lies flat. Its picture is taken from above at a slant, so it is laid on the floor plane and widened back to the round

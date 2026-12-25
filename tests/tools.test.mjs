@@ -872,3 +872,10 @@ test('r458: turtle shell: pattern spread over the dome, a rounded back, the plat
   const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
   assert.match(m, /across = Math\.pow\(1 - Math\.pow\(e, 1\.7\), 1 \/ 1\.7\)/); assert.match(m, /uvs\.setY\(v, 1 - \(tp \+ st \* \(bel - tp\)\) \/ \(ny - 1\)\)/); assert.match(m, /under the chin it tucks up into the shell/);
 });
+
+test('r459: a turtle has a belly plate with its plates and its own pale tone', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
+  assert.match(m, /pale\.push\(tone\[0\] \* k, tone\[1\] \* k, tone\[2\] \* k, 1\)/); assert.match(m, /back\.setAttribute\('aPale'/); assert.match(m, /out\.setAttribute\('aPale'/);
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /if \(u\.gait === 'rayFlat' \|\| u\.pale\)/); assert.match(v, /\(u\.pale \? 'P' : ''\)/);
+});
