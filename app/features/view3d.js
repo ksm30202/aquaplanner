@@ -1021,9 +1021,9 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       for (const u of [0.3, 0.6]) if ((place.topAt(x + dx * u, z + dz * u) ?? -1e9) > p.y) n += 2;
       return n; };
     const rideOff = () => { if (!ride) return; ride = null; see.value.w = 0; camera.fov = 38; camera.near = 1; scene.background = roomCol; shell.visible = false; scene.fog.color.copy(waterCol); view.idle = 0; view.yaw = view.aYaw = 0; renderer.setPixelRatio(pixNow()); resize(); };
-    const rideOn = (next) => {
+    const rideOn = (next, id) => {   // id: the kind to follow again after the scene was built anew
       const l = rideList(); if (!l.length) return null;
-      const at = ride ? l.findIndex(q => q.f.ent.sp.id === ride.id) : -1, q = next && at >= 0 ? l[(at + 1) % l.length] : l[0];
+      const at = ride ? l.findIndex(q => q.f.ent.sp.id === ride.id) : -1, q = next && at >= 0 ? l[(at + 1) % l.length] : (id && l.find(x => x.f.ent.sp.id === id)) || l[0];
       ride = { k: q.k, id: q.f.ent.sp.id, yaw: headOf(q.f), pos: null, look: null, turn: 0, up: 0, near: 1, side: 0.9, look2: 0, eye: ride?.eye || false, tilt: 0 };
       camera.fov = ride.eye ? EYE_FOV : RIDE_FOV; camera.near = ride.eye ? 0.3 : 1; renderer.setPixelRatio(pixNow()); resize(); view.yaw = view.aYaw = 0; scene.background = deepCol; shell.visible = true; scene.fog?.color.copy(deepCol); return { id: ride.id, name: SJ.loc(q.f.ent.sp.name), kinds: l.length };
     };
@@ -1257,7 +1257,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     raf = requestAnimationFrame(loop);
     return {
       setEdit(on) { if (on) rideOff(); editMode = !!on; },
-      ride: (next) => rideOn(next), rideOff, rideEye, riding: () => ride && { eye: ride.eye, yaw: ride.yaw, up: ride.up, id: ride.id, key: ride.k, pos: ride.pos && ride.pos.toArray(), off: +Math.hypot(...camera.worldToLocal(fish.get(ride.k)?.m.position.clone() || ride.look.clone()).toArray().slice(0, 2)).toFixed(1), turn: ride.turn, near: ride.near, ndc: (() => { const m = fish.get(ride.k)?.m; if (!m) return 0; const v = m.position.clone().project(camera); return Math.max(Math.abs(v.x), Math.abs(v.y)); })(), inSolid: !!(ride.pos && place.solidAt(ride.pos.x, ride.pos.z, 0.2) && ride.pos.y < (place.topAt(ride.pos.x, ride.pos.z) ?? -1e9)), floor: ride.pos ? floorAt(ride.pos.x, ride.pos.z) : 0, W, D, surfY }, undoMove, undoCount: () => undos.length,
+      ride: (next, id) => rideOn(next, id), rideOff, rideEye, riding: () => ride && { eye: ride.eye, yaw: ride.yaw, up: ride.up, id: ride.id, key: ride.k, pos: ride.pos && ride.pos.toArray(), off: +Math.hypot(...camera.worldToLocal(fish.get(ride.k)?.m.position.clone() || ride.look.clone()).toArray().slice(0, 2)).toFixed(1), turn: ride.turn, near: ride.near, ndc: (() => { const m = fish.get(ride.k)?.m; if (!m) return 0; const v = m.position.clone().project(camera); return Math.max(Math.abs(v.x), Math.abs(v.y)); })(), inSolid: !!(ride.pos && place.solidAt(ride.pos.x, ride.pos.z, 0.2) && ride.pos.y < (place.topAt(ride.pos.x, ride.pos.z) ?? -1e9)), floor: ride.pos ? floorAt(ride.pos.x, ride.pos.z) : 0, W, D, surfY }, undoMove, undoCount: () => undos.length,
       // a picture of the tank from where it is being looked at: wide whatever the screen's shape, drawn afresh at a size worth keeping
       shot() {
         const host0 = camera.aspect, asp = Math.max(4 / 3, Math.min(1.9, host0)), w = lowEnd ? 1200 : 1600, h = Math.round(w / asp), pr0 = pixNow();
@@ -1341,11 +1341,11 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       lightB.disabled = true;
       try {
         const on = !SJ.tankShownLit(); state.lightForceOn = on; state.nightMode = !on; state.lightChosen = true; SJ.recalcAndRenderAll(false); lightText();
-        const cap = capture(), [pics, models] = await Promise.all([preloadReal(cap), preloadModels(cap)]); if (!live?.dispose) return;
-        const at = { ...live.view }; live.dispose(); live = null;   // the lamp is part of how everything is shaded: the scene is built again, seen from the same side
+        const was = live, cap = capture(), [pics, models] = await Promise.all([preloadReal(cap), preloadModels(cap)]); if (live !== was) return;   // closed meanwhile (or closed and opened again)
+        const at = { ...live.view }, who = live.riding()?.id; live.dispose(); live = null;   // the lamp is part of how everything is shaded: the scene is built again, seen from the same side
         const v = build(ov.querySelector('.v3-stage'), pics, cap, models, onUndo); Object.assign(v.view, at); undoB.disabled = true; live = v; SJ._view3d = v;
         if (!undoB.hidden) v.setEdit?.(true);
-        if (rideB?.getAttribute('aria-pressed') === 'true') { const r = v.ride(false); if (eyeOn) v.rideEye(true); riding(r); }
+        if (rideB?.getAttribute('aria-pressed') === 'true') { const r = v.ride(false, who); if (eyeOn) v.rideEye(true); riding(r); }
       } catch (e) { console.warn(e); SJ.showToast?.(L('3D 화면을 열지 못했어요', 'Could not open the 3D view', '3D表示を開けませんでした'), 'warn'); close(); }
       finally { lightB.disabled = false; }
     });

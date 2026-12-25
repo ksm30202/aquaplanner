@@ -737,3 +737,9 @@ test('r437: the camera leaves the water with a basking turtle; plants do not glo
   assert.match(v, /ride\.dry = f\.m\.position\.y > surfY \+ \(was \? -0\.6 : 0\.6\)/); assert.match(v, /const dry = dryStep\(f\); if \(ride\.eye\)/); assert.match(v, /if \(ride\.dry\) rideP\.y = Math\.max\(/);
   assert.match(v, /\(lit \? Math\.min\(1, bright\) : 0\.1\)\.toFixed\(3\)/); assert.match(v, /'pal\|' \+ \(lit \? bright : 0\) \+ base/); assert.match(v, /\.rgb : uWater \* \(0\.3/);
 });
+
+test('r438: the lamp switched in the fish view keeps the fish that was followed', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.match(v, /who = live\.riding\(\)\?\.id; live\.dispose\(\)/); assert.match(v, /v\.ride\(false, who\)/); assert.match(v, /if \(live !== was\) return;/);
+  assert.match(css, /@media \(min-width: 350px\) \{ \.lang-compact \{ max-width: 108px; \} \}/);
+});
