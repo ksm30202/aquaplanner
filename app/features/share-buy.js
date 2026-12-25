@@ -480,6 +480,14 @@
     document.querySelector('[data-start="close"]')?.click();
     SJ.openDetailModal('fish', id);
   }
+  // a link pasted into (or tapped for) a tab where the site is open already changes only what follows the #: no reload, so it is taken up here
+  function bindSharedLinks() {
+    window.addEventListener('hashchange', () => {
+      if (!/[#&]s=[A-Za-z0-9_-]+/.test(location.hash || '')) return;
+      for (let i = 0; i < 6 && document.querySelector('#view3d, .modal-backdrop.open, #replaceConfirm'); i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));   // whatever is open would hide it
+      handleSharedLinkOnLoad();
+    });
+  }
   async function handleSharedLinkOnLoad() {
     const mt = (location.hash || '').match(/[#&]s=([A-Za-z0-9_-]+)/);
     if (!mt) return;
@@ -488,7 +496,7 @@
     try { o = await decodeShare(mt[1]); } catch (_) {}
     if (!o || typeof o !== 'object') { showToast(L('공유 링크가 중간에 잘린 것 같아요. 보낸 분께 새 링크를 부탁해 주세요', 'This shared link seems to have been cut short. Ask the sender for a new one', '共有リンクが途中で切れているようです。送ってくれた人に新しいリンクをもらってください'), 'warn'); return; }
     const empty = !state.hardscapeItems.length && !state.plantItems.length && !Object.values(state.stockCounts).some(n => n > 0);
-    if (empty) { applySharePayload(o); historyCheckpoint(); showToast(L('🔗 공유받은 세팅을 열었어요', '🔗 Opened the shared setup', '🔗 共有された設定を開きました'), 'ok'); }
+    if (empty || SJ.isExampleTank?.()) { applySharePayload(o); historyCheckpoint(); showToast(L('🔗 공유받은 세팅을 열었어요', '🔗 Opened the shared setup', '🔗 共有された設定を開きました'), 'ok'); }
     else openImportModal(o);
   }
   // 🛒 what this tank needs, grouped, each with a shopping search for the visitor's language
@@ -962,7 +970,7 @@
 
   Object.assign(SJ, {
     buildSharePayload, applySharePayload, encodeShare, decodeShare, shareNames: shortNames, shareIdNum: idNum, buildShareImage,
-    openShareModal, openImportModal, handleGoLinkOnLoad, handleFishLinkOnLoad, handleSharedLinkOnLoad,
+    openShareModal, openImportModal, handleGoLinkOnLoad, handleFishLinkOnLoad, handleSharedLinkOnLoad, bindSharedLinks,
     buyListGroups, buySearchUrl, buyIsAffiliate, buyLinkLabel, buyDisclosure,
     buyOwnedLoad, buyOwnedSave, buyOwnedExportAll, buyOwnedImportAll, buyRowBudgetKrw, buyBudgetRange, estimateSetupBudget, openListModal, bindList, bindShare, AFFILIATE
   });

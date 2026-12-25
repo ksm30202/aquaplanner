@@ -4593,6 +4593,7 @@
     if (restored) { try { catchUpRealTime(); recalcAndRenderAll(false); } catch (_) {} }
     SJ.historyReset();   // the tank on screen is where undo starts: nothing has been done by hand yet
     const shared = /[#&]s=/.test(location.hash || '');
+    SJ.bindSharedLinks();
     if (shared) SJ.handleSharedLinkOnLoad();
     else setTimeout(() => SJ.handleFishLinkOnLoad(), 0);
     if (restored && !shared) setTimeout(() => showToast(L('📂 저장해 둔 세팅으로 열었어요', '📂 Opened your saved setup', '📂 保存した設定で開きました'), 'ok'), 400);

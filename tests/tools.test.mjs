@@ -775,3 +775,8 @@ test('r443: a long gap with the page open is told like one before opening it; sl
   assert.match(s, /if \(dh >= 0\.5\) \{ catchUpRealTime\(\);/); assert.match(s, /classList\.contains\('has-action'\)\) \{ setTimeout\(say, 500\)/);
   assert.match(l, /esc\(savedDay\(s\.savedAt\)\)/); assert.ok(!/savedAt \|\| ''\)\.slice/.test(l));
 });
+
+test('r444: a shared link pasted into an open tab is taken up', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/share-buy.js'), 'utf8'), u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(s, /addEventListener\('hashchange'/); assert.match(s, /if \(empty \|\| SJ\.isExampleTank\?\.\(\)\)/); assert.match(u, /SJ\.bindSharedLinks\(\);/);
+});
