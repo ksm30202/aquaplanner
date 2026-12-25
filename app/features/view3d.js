@@ -686,9 +686,9 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         if (md) { r.front = keep(md.front); r.back = keep(md.back); r.model = md; keep(md.pect.geo);
           r.pectMat = keep(new THREE.MeshLambertMaterial({ color: md.pect.color.multiplyScalar(fishLight), map: finTex || (finTex = keep(texOf(SJ.View3dFishModel.finPicture()))), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); }
       }
-      if (r && !r.front && REAL && !lowEnd) {   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
+      if (r && !r.front && REAL && (!lowEnd || sp.shape === 'stingray')) {   // (a ray lies flat even on a weak phone: as an upright picture it stood on its edge)   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
         const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * ({ turtle: 1.6, snail: 1.3, stingray: 2.2, shrimp: 0.58, crayfish: 0.85 }[sp.shape] || 1);
-        const g = (sp.shape === 'stingray' && SJ.View3dFishModel?.ray?.(THREE, out)) || (/^(shrimp|crayfish)$/.test(sp.shape) && SJ.View3dFishModel?.crust?.(THREE, out, sp.shape === 'crayfish')) || (sp.shape === 'turtle' && SJ.View3dFishModel?.shell?.(THREE, out)) || reliefGeo(out, 1, asp, thick, 36, true);
+        const g = (sp.shape === 'stingray' && SJ.View3dFishModel?.ray?.(THREE, out)) || (/^(shrimp|crayfish)$/.test(sp.shape) && SJ.View3dFishModel?.crust?.(THREE, out, sp.shape === 'crayfish')) || (sp.shape === 'turtle' && SJ.View3dFishModel?.shell?.(THREE, out, sp.id)) || reliefGeo(out, 1, asp, thick, 36, true);
         r.front = keep(g.front); r.back = keep(g.back); if (g.lie) { r.lie = g.lie; r.wide = g.wide; }
       }
       fishTex.set(sp.id, r); return r;

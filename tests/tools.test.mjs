@@ -714,7 +714,7 @@ test('r433: only fish move by wagging the tail, and every body keeps its own thi
 test('r434: a fish is broadest ahead of its middle, and a turtle has a body of its own', () => {
   const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
   assert.match(m, /const tmpl = .*Math\.min\(0\.78, clamp\(/);   // no flat beak at the snout
-  assert.match(v, /sp\.shape === 'turtle' && SJ\.View3dFishModel\?\.shell\?\.\(THREE, out\)/); assert.match(m, /shell\(THREE, canvas\)/);
+  assert.match(v, /sp\.shape === 'turtle' && SJ\.View3dFishModel\?\.shell\?\.\(THREE, out(, sp\.id)?\)/); assert.match(m, /shell\(THREE, canvas(, id = '')?\)/);
   for (const k of [/const tmpl = .*Math\.PI \* \(1 - Math\.pow\(1 - u, ([\d.]+)\)\)/, /const wide = \(x\) => \{ if \(x < xp\).*Math\.PI \* \(1 - Math\.pow\(1 - u, ([\d.]+)\)\)/]) { const e = +k.exec(m)[1]; let best = 0, at = 0; for (let u = 0; u <= 1; u += 0.01) { const y = Math.sin(Math.PI * (1 - Math.pow(1 - u, e))); if (y > best) { best = y; at = u; } } assert.ok(at > 0.55 && at < 0.8, 'broadest at ' + at); }
 });
 
@@ -878,4 +878,13 @@ test('r459: a turtle has a belly plate with its plates and its own pale tone', (
   assert.match(m, /pale\.push\(tone\[0\] \* k, tone\[1\] \* k, tone\[2\] \* k, 1\)/); assert.match(m, /back\.setAttribute\('aPale'/); assert.match(m, /out\.setAttribute\('aPale'/);
   const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
   assert.match(v, /if \(u\.gait === 'rayFlat' \|\| u\.pale\)/); assert.match(v, /\(u\.pale \? 'P' : ''\)/);
+});
+
+test('r460: undo kept over a reload, narrow header, flat ray on weak phones, turtle seam and belly by kind', () => {
+  const t = fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8');
+  assert.match(t, /function historyStash\(\)/); assert.match(t, /function historyRestore\(\)/); assert.match(t, /o\.tank !== histTankKey\(\)/); assert.match(t, /window\.addEventListener\('pagehide', historyStash\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8'), /@media \(max-width: 349\.98px\) \{ \.brand-meaning \{ display: none; \}/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), /REAL && \(!lowEnd \|\| sp\.shape === 'stingray'\)/);
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
+  assert.match(m, /shell\(THREE, canvas, id = ''\)/); assert.match(m, /soft = \/softshell\/\.test\(id\)/); assert.match(m, /0\.07 \* wide\(i\) \/ Wm/);
 });

@@ -59,7 +59,7 @@
     // what stands apart on both sides (legs, claws) is a sheet seen from outside only: give it an inner face too. leg(v): a point of the grid on such a part
     inner(I, leg) { const n = I.length; for (let i = 0; i < n; i += 3) if (leg(I[i]) || leg(I[i + 1]) || leg(I[i + 2])) I.push(I[i], I[i + 2], I[i + 1]); },
     // a turtle: a low dome of a shell, broad at its rim, with a flat belly; a narrow head and neck; legs out at the sides
-    shell(THREE, canvas) {
+    shell(THREE, canvas, id = '') {
       const g0 = this.axis(canvas); if (!g0) return null; const { asp, nx, ny, cell, px, d, cy, ch } = g0;
       const mx = Math.max(...ch); let i0 = ch.indexOf(mx), i1 = i0; const im = i0; while (i0 > 1 && ch[i0 - 1] > mx * 0.5) i0--; while (i1 < nx - 2 && ch[i1 + 1] > mx * 0.5) i1++;
       // the belly is flat. Where a leg hangs in front of the shell the outline runs down the leg, and the shell would follow it as a
@@ -85,7 +85,8 @@
           else if (d[v]) { if (inS) { const s = (j - tp) / Math.max(1, bel - tp), e = 1 - Math.min(1, s / 0.62), across = Math.pow(1 - Math.pow(e, 1.7), 1 / 1.7); z = Math.max(own, wide(i) * across * (s > 0.62 ? 1 - 0.25 * (s - 0.62) / 0.38 : 1));   // a little peaked along the back, not a flat-topped loaf
               // the picture is taken from the side: the top of the shell is a thin strip of it, and seen from above that strip was pulled out
               // across half the back. The picture is spread more evenly over the dome instead (half way: the side view keeps its look)
-              if (s < 0.62) { const k = 0.5 * wide(i) / Wm, st = s + (0.62 * across - s) * k; uvs.setY(v, 1 - (tp + st * (bel - tp)) / (ny - 1)); } }
+              // (and not from the picture's very edge: its dark rim drew a line down the middle of the back)
+              if (s < 0.62) { const k = 0.5 * wide(i) / Wm, st = Math.max(s + (0.62 * across - s) * k, 0.07 * wide(i) / Wm); uvs.setY(v, 1 - (tp + st * (bel - tp)) / (ny - 1)); } }
             if (hw) { const t = (j - cy[i]) / Math.max(0.8, ch[i] * 1.15); if (Math.abs(t) < 1) z = Math.max(z, hw * Math.sqrt(1 - t * t)); } }
           pos.setZ(v, z); } }
       // a side picture shows the legs of the far side next to the near ones, and both sides are made from it: that would be a turtle
@@ -129,9 +130,12 @@
       // its colour: the shell's own tone, drawn towards the cream of a belly plate
       const tone = (() => { let r = 0, g = 0, bl = 0, n = 0; const j0 = Math.floor(flat); for (let i = i0; i <= i1; i++) for (let j = j0 - 1; j <= j0; j++) { const v = j * nx + i; if (d[v] >= 1) { r += px[v * 4]; g += px[v * 4 + 1]; bl += px[v * 4 + 2]; n++; } }
         return n ? [r / n, g / n, bl / n].map((c, q) => Math.pow((c * 0.45 + [236, 214, 158][q] * 0.55) / 255, 2.2)) : [0.6, 0.55, 0.4]; })();
+      // each kind has its own: where the seams lie and how dark they are go by its id; a softshell has skin there, with no seams at all
+      let hsh = 7; for (const ch1 of id) hsh = (hsh * 31 + ch1.charCodeAt(0)) >>> 0; const rnd = (n) => ((hsh >>> (n * 5)) & 31) / 31, soft = /softshell/.test(id);
+      const seams = [0.14, 0.3, 0.47, 0.66, 0.83].map((q, n) => q + (rnd(n) - 0.5) * 0.07), dark = soft ? 1 : 0.5 + rnd(5) * 0.25, blot = soft ? 0 : rnd(4) * 0.3;
       const pale = new Array(P.length / 3 * 4).fill(0), M = 8, span = Math.max(1, i1 - i0);
-      for (let i = i0, o = P.length / 3; i <= i1; i++) { const f = (i - i0) / span, cross = Math.min(...[0.14, 0.3, 0.47, 0.66, 0.83].map(q => Math.abs(f - q))) * span < 0.6;
-        for (let m = 0; m <= M; m++) { const t = m / M * 2 - 1, k = (m === M / 2 || cross ? 0.62 : 1) * (1 - 0.22 * t * t);
+      for (let i = i0, o = P.length / 3; i <= i1; i++) { const f = (i - i0) / span, near = Math.min(...seams.map(q => Math.abs(f - q))) * span, cross = near < 0.6;
+        for (let m = 0; m <= M; m++) { const t = m / M * 2 - 1, k = (m === M / 2 || cross ? dark : 1) * (1 - 0.22 * t * t) * (1 - blot * Math.max(0, 1 - near / 2.2) * (0.4 + 0.6 * Math.abs(t)));
           P.push(i * cell - 0.5, asp / 2 - (T[i] + 0.5 * (1 - t * t)) * cell, t * wide(i) * 0.75); N.push(0, -0.35, t < 0 ? -1 : 1); U.push(...uv); A.push(0); pale.push(tone[0] * k, tone[1] * k, tone[2] * k, 1); }
         if (i > i0) for (let m = 0; m < M; m++) { const a = o + (i - i0 - 1) * (M + 1) + m, c = a + M + 1; I.push(a, c, a + 1, a + 1, c, c + 1); } }
       back.setAttribute('aPale', new THREE.BufferAttribute(new Float32Array(Pb.length / 3 * 4), 4));

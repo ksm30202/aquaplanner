@@ -574,6 +574,7 @@ html, body {
 .theme-icon-btn { margin-left: 0; font-size: 13px; padding: 4px 8px; min-height: 30px; }
 .lang-compact { padding: 4px 6px; min-height: 30px; font-size: 12px; max-width: 84px; }
 @media (min-width: 350px) { .lang-compact { max-width: 108px; } }   /* large text: "KO" shown whole */
+@media (max-width: 349.98px) { .brand-meaning { display: none; } .lang-compact { max-width: 108px; } }   /* the narrowest phones: the line under the name wrapped (or pushed the name on to two lines); without it the name and "KO" both fit */
 .brand-text { min-width: 0; flex: 1 1 auto; }
 .brand #txtBrandName { font-size: 19px; font-weight: 900; letter-spacing: 0.03em; color: var(--teal); }
 .brand-meaning { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
