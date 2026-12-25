@@ -984,7 +984,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       pts.delete(e.pointerId); pinch0 = 0;
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    el.addEventListener('wheel', (e) => { e.preventDefault(); if (ride) { ride.near = clamp(ride.near * (1 + Math.sign(e.deltaY) * 0.08), 0.6, 2); return; } view.zoom = clamp(view.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.55, 1.5); view.idle = 0; }, { passive: false });
+    el.addEventListener('wheel', (e) => { e.preventDefault(); if (ride) { ride.near = clamp(ride.near * (1 + SJ.wheelTurn(e) * 0.08), 0.6, 2); return; } view.zoom = clamp(view.zoom * (1 + SJ.wheelTurn(e) * 0.08), 0.55, 1.5); view.idle = 0; }, { passive: false });
 
     // 🐟 seen from beside a fish: the camera swims a little behind it and to the side, inside the glass, over the floor and round the stones
     let ride = null; const rideP = new THREE.Vector3(), rideQ = new THREE.Vector3(), RIDE_FOV = 58, EYE_FOV = 76, wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));

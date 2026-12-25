@@ -168,7 +168,15 @@
   // names and notes never hold a < or > (a backup with one is turned away), but "NO3 <10" must not become "NO3 10": the wide signs stand in
   const noTags = (s) => String(s ?? '').replace(/</g, '＜').replace(/>/g, '＞');
 
-  Object.assign(SJ, { noTags, storageBlocked, saveFailText, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank });
+  // how far a wheel event turns a zoom, -1 to 1: one click of a mouse wheel is a whole step, while a trackpad sends many small ones (a pinch comes with ctrlKey).
+  // a sideways swipe is 0
+  const wheelTurn = (e) => {
+    const y = Number(e.deltaY) || 0;
+    if (!y || Math.abs(Number(e.deltaX) || 0) > Math.abs(y)) return 0;
+    return Math.max(-1, Math.min(1, y * (e.deltaMode === 1 ? 34 : e.deltaMode === 2 ? 400 : 1) / (e.ctrlKey ? 12 : 100)));
+  };
+
+  Object.assign(SJ, { noTags, wheelTurn, storageBlocked, saveFailText, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank });
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { SJ, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank };

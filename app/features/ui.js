@@ -3524,10 +3524,12 @@
     canvas.addEventListener('touchend', () => { state._touchTs = Date.now(); });
     canvas.addEventListener('wheel', (e) => {
       if (pinchOff()) return;
+      const turn = SJ.wheelTurn(e);
+      if (!turn) return;   // a sideways swipe is not a zoom
       e.preventDefault();
       // about the pointer: the spot under it stays put
       const W = canvas.offsetWidth, H = canvas.offsetHeight, q = stageLocal(e), z0 = state.zoom || 1, pn = stagePan(W, H), wx = (q.x - W / 2 - pn.x) / z0 + W / 2, wy = (q.y - H / 2 - pn.y) / z0 + H / 2;
-      state.zoom = Math.max(0.75, Math.min(2.5, Number((z0 + (e.deltaY < 0 ? 0.1 : -0.1)).toFixed(2))));
+      state.zoom = Math.max(0.75, Math.min(2.5, Number((z0 - turn * 0.1).toFixed(4))));
       state.panX = q.x - W / 2 - (wx - W / 2) * state.zoom; state.panY = q.y - H / 2 - (wy - H / 2) * state.zoom; stagePan(W, H);
       const zb = document.getElementById('stageZoomBadge'); if (zb) zb.textContent = t('zoomLabel')(state.zoom);
       const zr = document.getElementById('btnZoomReset'); if (zr) zr.textContent = `${Math.round(state.zoom * 100)}%`;

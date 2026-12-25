@@ -801,3 +801,11 @@ test('r447: opening a saved tank over one kept in no slot can be undone', () => 
   const s = fs.readFileSync(path.join(ROOT, 'app/features/slots.js'), 'utf8');
   assert.match(s, /if \(loose\) \{ try \{ SJ\.historyNewTank\?\.\(null\); \}/); assert.match(s, /loose \? historyCheckpoint : \(SJ\.historyReset/); assert.match(s, /앞의 어항은 ↶로/);
 });
+
+test('r448: the zoom follows how far the wheel or trackpad was turned', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/namespace.js'), 'utf8');
+  const f = new Function('return ' + /const wheelTurn = (\(e\) => \{[\s\S]*?\n  \});/.exec(s)[1])();
+  assert.equal(f({ deltaY: 100 }), 1); assert.equal(f({ deltaY: -120 }), -1); assert.equal(f({ deltaY: 4 }), 0.04); assert.equal(f({ deltaY: 3, deltaMode: 1 }), 1);
+  assert.equal(f({ deltaX: 30, deltaY: 0 }), 0); assert.equal(f({ deltaX: 30, deltaY: 5 }), 0); assert.equal(f({ deltaY: -6, ctrlKey: true }), -0.5);
+  for (const n of ['ui', 'view3d']) assert.match(fs.readFileSync(path.join(ROOT, `app/features/${n}.js`), 'utf8'), /SJ\.wheelTurn\(e\)/);
+});
