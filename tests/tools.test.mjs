@@ -848,3 +848,11 @@ test('r454: in 3D the wave pump is tipped the way it is aimed', () => {
   const g = fs.readFileSync(path.join(ROOT, 'app/features/view3d-gear.js'), 'utf8');
   assert.match(g, /head\.rotation\.z = -d \* Math\.asin\(tip\)/); assert.match(g, /dy: g\.dy == null \? 0\.04 : -tip/);
 });
+
+test('r455: 3D sump return, a ray pale underneath with a thin tail, turtle legs with thickness', () => {
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8'), /t: 'sump', x: bx, w: bw, comb, bot, outR, ry \}/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d-gear.js'), 'utf8'), /if \(g\.ry != null\) \{/);
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
+  assert.match(m, /setAttribute\('aPale'/); assert.match(m, /only the disc is widened/); assert.match(m, /const inV = \(v\) =>/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), /mix\(diffuseColor\.rgb, diffuse \* vPale\.rgb, vPale\.a\)/);
+});

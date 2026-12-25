@@ -2018,7 +2018,6 @@
         const bx = inR ? tank.x + tank.w - bw - 2 : tank.x + 2;
         const comb = Math.max(tank.y + 6, waveY + 2);            // comb top just under the surface
         const bot = tank.y + tank.h - 3;
-        if (SJ._capGear) SJ._capGear.push({ t: 'sump', x: bx, w: bw, comb, bot });
         ctx.save();
         if (REAL_FX) {
           const og = ctx.createLinearGradient(bx, comb, bx + bw, comb);
@@ -2046,6 +2045,7 @@
         const outR = state.filterPositions.sump_outflow !== 'left';
         const dir = outR ? -1 : 1;
         const ry = Math.min(Math.max(comb + 8, tank.y + tank.h * (state._floorNy ?? 0.9) - 18), Math.max(comb + 8, waveY + Math.max(8, tank.h * 0.05)) + tank.h * ({ mid: 0.24, low: 0.48 }[state.filterPositions.sump_h] || 0));   // always under the water line
+        if (SJ._capGear) SJ._capGear.push({ t: 'sump', x: bx, w: bw, comb, bot, outR, ry });   // outR, ry: the side and the height its water comes back at
         let nx0, ny0;
         ctx.save();
         if (outR === inR) {

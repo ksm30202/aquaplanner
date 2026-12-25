@@ -68,7 +68,7 @@
       for (let i = 0; i < nx; i++) { const inS = i >= i0 && i <= i1, bel = inS ? cy[i] + ch[i] * 0.95 : i < i0 ? cy[i0] + ch[i0] * 0.35 : cy[i] + ch[i] * 1.15; let tp = 0; while (tp < ny && !d[tp * nx + i]) tp++;
         const hw = i > i1 - 3 ? Math.min(0.068, ch[i] * cell * 1.05) : 0;
         for (let j = 0; j < ny; j++) { const v = j * nx + i, own = Math.min(0.026, d[v] * cell * 0.8); let z = d[v] ? own : 0;
-          if (j > bel) { leg[v] = 1; off[v] = Math.max(wide(i) * 0.72, Wm * 0.5) + (j - bel) * cell * 0.7; }
+          if (j > bel) { leg[v] = 1; off[v] = Math.max(wide(i) * 0.72, Wm * 0.5) + (j - bel) * cell * 0.45; }   // legs slope out a little, not like stilts
           else if (d[v]) { if (inS) { const s = (j - tp) / Math.max(1, bel - tp), e = 1 - Math.min(1, s / 0.62); z = Math.max(own, wide(i) * Math.sqrt(1 - e * e) * (s > 0.62 ? 1 - 0.25 * (s - 0.62) / 0.38 : 1)); }
             if (hw) { const t = (j - cy[i]) / Math.max(0.8, ch[i] * 1.15); if (Math.abs(t) < 1) z = Math.max(z, hw * Math.sqrt(1 - t * t)); } }
           pos.setZ(v, z); } }
@@ -86,18 +86,23 @@
         for (let v = 0; v < lab.length; v++) if (lab[v] && !real.has(lab[v]) && v % nx >= i0 && v % nx <= i1) drop[v] = 1; }
       this.seal(canvas, pos, nx, ny, cell);
       const al = new Float32Array(leg.length);   // how freely each point swings: not at all on the shell, more and more down a leg
-      for (let v = 0; v < leg.length; v++) if (leg[v]) { al[v] = clamp((off[v] - Math.max(wide(v % nx) * 0.72, Wm * 0.5)) / (cell * 0.7 * 7), 0, 1); pos.setZ(v, Math.max(-0.01, pos.getZ(v)) + off[v]); }
+      for (let v = 0; v < leg.length; v++) if (leg[v]) { al[v] = clamp((off[v] - Math.max(wide(v % nx) * 0.72, Wm * 0.5)) / (cell * 0.45 * 7), 0, 1); pos.setZ(v, Math.max(-0.01, pos.getZ(v)) + off[v]); }
       front.setAttribute('aLeg', new THREE.BufferAttribute(al, 1));
       front.computeVertexNormals();
       const back = front.clone(), bp = back.attributes.position, bn = back.attributes.normal; for (let i = 0; i < bp.count; i++) { bp.setZ(i, -bp.getZ(i)); bn.setZ(i, -bn.getZ(i)); }
       // behind the shell nothing joins the tail to the legs on either side of it
       const I = [], bi = [], fi = front.index.array; for (let k = 0; k < fi.length; k += 3) { const [p, q, s] = [fi[k], fi[k + 1], fi[k + 2]], n = leg[p] + leg[q] + leg[s]; if (n % 3 && Math.max(p % nx, q % nx, s % nx) < i0) continue; if (drop[p] || drop[q] || drop[s]) continue; I.push(p, q, s); bi.push(q, p, s); }
-       this.inner(I, v => leg[v]); this.inner(bi, v => leg[v]); back.setIndex(bi);
       // the belly plate closes the shell from below
       const P = [...pos.array], N = [...front.attributes.normal.array], U = [...front.attributes.uv.array], yb = asp / 2 - (cy[im] + ch[im] * 0.98) * cell, uv = [im / (nx - 1), 1 - (cy[im] + ch[im] * 0.7) / (ny - 1)];
+      // a leg is a limb, not a sheet: its inner face lies a little way in from its outer one, the two meeting at its outline
+      const A = [...al], Pb = [...bp.array], Nb = [...bn.array], dup = new Map(), thick = (v) => Math.min(0.05, d[v] * cell * 1.1);
+      const inV = (v) => { if (!leg[v]) return v; if (!dup.has(v)) { dup.set(v, P.length / 3); const t = thick(v); P.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2] - t); N.push(-N[v * 3], -N[v * 3 + 1], -N[v * 3 + 2]); U.push(U[v * 2], U[v * 2 + 1]); A.push(al[v]);
+        Pb.push(Pb[v * 3], Pb[v * 3 + 1], Pb[v * 3 + 2] + t); Nb.push(-Nb[v * 3], -Nb[v * 3 + 1], -Nb[v * 3 + 2]); } return dup.get(v); };
+      for (let k = 0, n = I.length; k < n; k += 3) if (leg[I[k]] || leg[I[k + 1]] || leg[I[k + 2]]) { const [p, q, s] = [inV(I[k]), inV(I[k + 1]), inV(I[k + 2])]; I.push(p, s, q); bi.push(p, q, s); }
+      back.setAttribute('position', new THREE.Float32BufferAttribute(Pb, 3)); back.setAttribute('normal', new THREE.Float32BufferAttribute(Nb, 3)); back.setAttribute('uv', new THREE.Float32BufferAttribute(U.slice(), 2)); back.setAttribute('aLeg', new THREE.BufferAttribute(new Float32Array(A), 1)); back.setIndex(bi);
       const o = P.length / 3; P.push(mid * cell - 0.5, yb - 0.012, 0); N.push(0, -1, 0); U.push(...uv);
       for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, c = Math.cos(a), i = mid + c * half; P.push(i * cell - 0.5, asp / 2 - (cy[clamp(Math.round(i), 0, nx - 1)] + ch[clamp(Math.round(i), 0, nx - 1)] * 0.9) * cell, Math.sign(Math.sin(a)) * Math.min(Math.abs(Math.sin(a)) * Wm * 0.92, wide(i) * 0.8)); N.push(c * 0.4, -0.9, Math.sin(a) * 0.4); U.push(...uv); if (k) I.push(o, o + k, o + k + 1); }
-      front.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); { const A = new Float32Array(P.length / 3); A.set(al); out.setAttribute('aLeg', new THREE.BufferAttribute(A, 1)); } out.setIndex(I);
+      front.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); { const A2 = new Float32Array(P.length / 3); A2.set(A); out.setAttribute('aLeg', new THREE.BufferAttribute(A2, 1)); } out.setIndex(I);
       return { front: out, back };
     },
     // a ray lies flat. Its picture is taken from above at a slant, so it is laid on the floor plane and widened back to the round
@@ -106,9 +111,16 @@
       const g0 = this.axis(canvas); if (!g0) return null; const { asp, nx, ny, d, ch } = g0;
       const mx = Math.max(...ch); let n = 0, dm = 0; for (let i = 0; i < nx; i++) if (ch[i] > mx * 0.35) n++; for (let v = 0; v < d.length; v++) dm = Math.max(dm, d[v]);
       const k = clamp(0.95 * n / Math.max(1, 2 * mx), 1, 2.6), top = new THREE.PlaneGeometry(1, asp * k, nx - 1, ny - 1); top.rotateX(-Math.PI / 2);
-      const pos = top.attributes.position; for (let v = 0; v < pos.count; v++) { const t = Math.min(1, d[v] / (dm * 0.8)); pos.setY(v, 0.05 * (1 - (1 - t) * (1 - t))); }
+      const pos = top.attributes.position, zOf = (j) => -asp * k * (0.5 - j / (ny - 1));
+      for (let v = 0; v < pos.count; v++) { const i = v % nx, t = Math.min(1, d[v] / (dm * 0.8)); pos.setY(v, 0.05 * (1 - (1 - t) * (1 - t)));
+        const disc = clamp((ch[i] / mx - 0.2) / 0.25, 0, 1), zc = zOf(g0.cy[i]); pos.setZ(v, zc + (pos.getZ(v) - zc) * (1 / k + (1 - 1 / k) * disc)); }   // only the disc is widened: the tail stays as thin as it is
       top.computeVertexNormals();
-      const bot = top.clone(), bp = bot.attributes.position, bn = bot.attributes.normal; for (let v = 0; v < bp.count; v++) { bp.setY(v, -0.3 * bp.getY(v)); bn.setY(v, -bn.getY(v)); }
+      // underneath a ray is pale and plain: the lightest tone of its picture, cut to its outline
+      let pale = 0, pl = -1; for (let v = 0; v < d.length; v++) if (d[v] >= 2) { const l = g0.px[v * 4] + g0.px[v * 4 + 1] + g0.px[v * 4 + 2]; if (l > pl) { pl = l; pale = v; } }
+      const lin = (c) => Math.pow(g0.px[pale * 4 + c] / 255, 2.2), tone = [lin(0), lin(1), lin(2), 1];   // aPale: the colour that takes the picture's place (the shader in view3d.js mixes it in)
+      top.setAttribute('aPale', new THREE.BufferAttribute(new Float32Array(pos.count * 4), 4));
+      const bot = top.clone(), bp = bot.attributes.position, bn = bot.attributes.normal, ba = bot.attributes.aPale;
+      for (let v = 0; v < bp.count; v++) { bp.setY(v, -0.3 * bp.getY(v)); bn.setY(v, -bn.getY(v)); ba.setXYZW(v, ...tone); }
       const bi = [...bot.index.array]; for (let i = 0; i < bi.length; i += 3) { const t = bi[i]; bi[i] = bi[i + 1]; bi[i + 1] = t; } bot.setIndex(bi);
       return { front: top, back: bot, lie: 0.065, wide: asp * k / 2 };
     },

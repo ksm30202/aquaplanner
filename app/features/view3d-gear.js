@@ -117,6 +117,12 @@
           const w = Math.max(5, g.w * cmX), x = inX(X(g.x) + w / 2, w / 2 + 0.4), d = Math.min(8, D * 0.25), top = surfY + 0.4;
           block(x, top / 2, -D / 2 + d / 2 + 0.3, w, top, d, mat(0x0d1115), 0.3);
           for (let i = 0, n = Math.max(6, Math.round(w / 0.9)); i < n; i++) box(x - w / 2 + (i + 0.5) * w / n, top + 0.5, -D / 2 + d + 0.25, w / n * 0.5, 1.3, 0.25, dark);
+          if (g.ry != null) {   // the water pumped back up: out of the box's own side, or through a pipe over the rim on the other side, at the height it is set to
+            const dir = g.outR ? -1 : 1, own = g.outR === (x > 0), xo = own ? x + dir * w / 2 : dir > 0 ? -W / 2 + 2.2 : W / 2 - 2.2, zo = own ? -D / 2 + d / 2 + 0.3 : zBack;
+            const yo = Math.max(floorAt(xo, zo) + 3, Math.min(surfY - 1.5, Y(g.ry)));
+            if (own) tube(V(xo - dir * 0.3, yo, zo), V(xo + dir * 2.4, yo, zo), 0.75, dark);
+            else pipe([V(xo + dir * 2.6, yo, zo + 1.2), V(xo, yo, zo), V(xo, rim + 1.6, zo), V(xo, rim + 1.6, -D / 2 - 1.7), V(xo, rim - 7, -D / 2 - 1.7)], 0.75, dark, 1.9);
+            out.jets.push({ x: xo + dir * 3.2, y: yo, z: zo + (own ? 0 : 1.4), dx: dir, dy: 0, dz: own ? 0.15 : 0.35, reach: W * 0.6, wide: 0.18 }); }
           out.flow = Math.max(out.flow, 0.9);
         },
         // a glass tube with a dark core and a cap, its cord going up over the rim
