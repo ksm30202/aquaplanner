@@ -836,3 +836,9 @@ test('r452: a ray lies flat in 3D', () => {
   assert.match(v, /sp\.shape === 'stingray' && SJ\.View3dFishModel\?\.ray\?\.\(THREE, out\)/);
   assert.match(v, /tx\.lie \? 'rayFlat' : gaitOf\(sp\)/); assert.match(v, /rayFlat: `/); assert.match(v, /tx\.lie \|\| tx\.asp/);
 });
+
+test('r453: in 3D a top filter pours where its outflow is set', () => {
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8'), /t: 'overhead', x: px, bot: ohBot, out: \(state\.filterPositions\.overhead_outflow === 'left'/);
+  const g = fs.readFileSync(path.join(ROOT, 'app/features/view3d-gear.js'), 'utf8');
+  assert.match(g, /const fx = g\.out != null \?/); assert.match(g, /out\.falls\.push\(\{ x: fx,/); assert.doesNotMatch(g, /falls\.push\(\{ x: -x \* 0\.6, z: -D \/ 2 \+ td \* 0\.7/);
+});

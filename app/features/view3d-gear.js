@@ -106,10 +106,11 @@
         // a filter tray lying across the top at the back, fed by a pump pipe, raining back along its length
         overhead(g) {
           const x = inX(X(g.x), 3), yb = Math.max(floorAt(x, zBack) + 3, Y(g.bot)), tw = W * 0.72, td = Math.min(D * 0.36, 14);
+          const fx = g.out != null ? Math.max(-tw / 2 + 5.5, Math.min(tw / 2 - 5.5, X(g.out))) : -x * 0.6;   // the water falls where it is set to (left or right), not always opposite the intake
           block(0, rim + 3.4, -D / 2 + td / 2, tw, 4.6, td, smoke, 0.6); block(0, rim + 2.6, -D / 2 + td / 2, tw - 1.6, 2.4, td - 1.4, foamMat(), 0.2); block(0, rim + 5.9, -D / 2 + td / 2, tw + 0.6, 0.5, td + 0.6, dark, 0.2);
           for (let k = 0; k < 9; k++) box((k - 4) * tw / 10, rim + 6.2, -D / 2 + td / 2, tw / 26, 0.12, td * 0.7, grey);
           pipe([V(x, yb, zBack + 1), V(x, rim + 5, zBack + 1)], 0.85, smoke); block(x, yb - 1.6, zBack + 1, 2.9, 4.2, 2.8, dark, 0.7); face(x, yb - 2.4, zBack + 2.44, 2, 1.8, slots(6, 1, '#20262b', '#050708'));
-          out.falls.push({ x: -x * 0.6, z: -D / 2 + td * 0.7, w: Math.min(10, tw * 0.3), top: rim + 1.1 }); out.jets.push({ x: -x * 0.6, y: surfY - 0.4, z: -D / 2 + td * 0.7, dx: 0, dy: -0.8, dz: 0.5, reach: Math.min(H * 0.45, D * 0.7), wide: 0.3, w: Math.min(10, tw * 0.3) * 0.8 }); out.flow = Math.max(out.flow, 1);
+          out.falls.push({ x: fx, z: -D / 2 + td * 0.7, w: Math.min(10, tw * 0.3), top: rim + 1.1 }); out.jets.push({ x: fx, y: surfY - 0.4, z: -D / 2 + td * 0.7, dx: 0, dy: -0.8, dz: 0.5, reach: Math.min(H * 0.45, D * 0.7), wide: 0.3, w: Math.min(10, tw * 0.3) * 0.8 }); out.flow = Math.max(out.flow, 1);
         },
         // the overflow box in a back corner: surface water spills in and drains to the sump under the tank
         sump(g) {

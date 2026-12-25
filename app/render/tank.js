@@ -1995,7 +1995,7 @@
         const px = state.filterPositions.overhead_intake === 'right' ? tank.x + tank.w * 0.82 : tank.x + tank.w * 0.18;
         const floorBot = tank.y + tank.h * (state._floorNy ?? 0.9);
         const ohBot = Math.min(floorBot - 14, Math.max(tank.y + tank.h * 0.62, waveY + 14));
-        if (SJ._capGear) SJ._capGear.push({ t: 'overhead', x: px, bot: ohBot });
+        if (SJ._capGear) SJ._capGear.push({ t: 'overhead', x: px, bot: ohBot, out: (state.filterPositions.overhead_outflow === 'left' ? tank.x + tank.w * 0.2 : tank.x + tank.w * 0.6) + 18 });   // out: where its water falls back
         if (REAL_FX) {
           glassTube(px, tank.y - 4, px, ohBot, 4.6);
           matteBox(px - 4, ohBot - 4, 8, 12, 2);
