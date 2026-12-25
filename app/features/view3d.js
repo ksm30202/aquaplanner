@@ -445,10 +445,11 @@
       if (px.length < 40 && cut > 90) return meanOf(im, y0, y1, 90);   // feathery leaves have hardly a solid point at this size
       if (px.length < 12) return null; const L = (p) => p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11; px.sort((a, b) => L(a) - L(b)); const up = px.slice(Math.floor(px.length * 0.35));   // without the gaps and shadows between the leaves
       return [0, 1, 2].map(k => up.reduce((t, p) => t + p[k], 0) / up.length); };
+    const LIKE = 0.96;   // how bright a leaf stands against its photo (0.84 until r460: in the tank the plants came out about a quarter darker than their photos)
     const likePhoto = (id, photo, leaf) => { if (palOf.has(id)) return palOf.get(id); let out = null;
       try {
         const all = meanOf(photo, 0, 1), rich = (c) => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return c.map(v => Math.max(0.004, l + (v - l) * 0.95)); };
-        if (all) { const hi = rich(meanOf(photo, 0, 0.35) || all), lo = rich(meanOf(photo, 0.5, 0.95) || all), own = leaf ? meanOf(leaf, 0, 1, LEAF3D[id]?.form === 'whorl' ? 50 : 200) : all, g = (c) => c.map((v, k) => clamp(0.84 * v / Math.max(0.004, own[k]), 0.25, 9)), kl = 0.84 / (AMB + SUN * 0.35);
+        if (all) { const hi = rich(meanOf(photo, 0, 0.35) || all), lo = rich(meanOf(photo, 0.5, 0.95) || all), own = leaf ? meanOf(leaf, 0, 1, LEAF3D[id]?.form === 'whorl' ? 50 : 200) : all, g = (c) => c.map((v, k) => clamp(LIKE * v / Math.max(0.004, own[k]), 0.25, 9)), kl = LIKE / (AMB + SUN * 0.35);
           if (/tuft_hairgrass/.test(LEAF3D[id]?.u || '')) for (let k = 0; k < 3; k++) hi[k] = lo[k] * 1.3;   // grass: the pale top of its photo is flowers and glare, the blades are green to the tip
           if (own) { const moss = !!MOSS3D[id], a = rich(all); out = { lo: g(moss ? a : lo), hi: g(moss ? a : hi), stemLo: lo.map(v => v * kl), stemHi: hi.map(v => v * kl) }; if (!leaf) out.lo = out.hi = g(a);
             out.own = own; out.mono = leaf && /wallichii|tuft_hairgrass/.test(LEAF3D[id]?.u || '') ? 0.8 : 0; }

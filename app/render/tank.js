@@ -3470,13 +3470,13 @@
 
   // ↶ survives a reload of the page: the steps of the tank on screen are kept for this tab (sessionStorage) when the page is left,
   // and taken up again if the same page comes back with the same tank (not a shared link, not another saved tank)
-  const HIST_KEY = 'sj_undo_v1', histTankKey = () => [state.tankPresetId, state.customW, state.customD, state.customH].join('|');
+  const HIST_KEY = 'sj_undo_v1', histPage = () => location.pathname.replace(/^\/(en|ja)\//, '/'), histTankKey = () => [state.tankPresetId, state.customW, state.customD, state.customH].join('|');
   function historyStash() {
     try {
       const steps = []; for (let i = hist.undo.length - 1; i >= 0 && hist.undo[i].tank === hist.tank && steps.length < 30; i--) steps.unshift({ to: hist.undo[i].to, from: hist.undo[i].from });
       if (!steps.length || !hist.last) { sessionStorage.removeItem(HIST_KEY); return; }
-      let s = JSON.stringify({ href: location.pathname, tank: histTankKey(), steps });
-      while (s.length > 1500000 && steps.length > 1) { steps.shift(); s = JSON.stringify({ href: location.pathname, tank: histTankKey(), steps }); }
+      let s = JSON.stringify({ href: histPage(), tank: histTankKey(), steps });
+      while (s.length > 1500000 && steps.length > 1) { steps.shift(); s = JSON.stringify({ href: histPage(), tank: histTankKey(), steps }); }
       if (s.length <= 1500000) sessionStorage.setItem(HIST_KEY, s); else sessionStorage.removeItem(HIST_KEY);
     } catch (_) {}
   }
@@ -3484,7 +3484,7 @@
     try {
       const raw = sessionStorage.getItem(HIST_KEY); if (!raw) return; sessionStorage.removeItem(HIST_KEY);
       if (/[#&]s=/.test(location.hash || '')) return;
-      const o = JSON.parse(raw); if (!o || o.href !== location.pathname || o.tank !== histTankKey() || !Array.isArray(o.steps)) return;
+      const o = JSON.parse(raw); if (!o || o.href !== histPage() || o.tank !== histTankKey() || !Array.isArray(o.steps)) return;
       hist.undo = o.steps.filter(e => e && typeof e.to === 'string').map(e => ({ to: e.to, from: e.from, tank: hist.tank }));
     } catch (_) {}
   }

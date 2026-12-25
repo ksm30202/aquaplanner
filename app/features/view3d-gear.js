@@ -120,8 +120,8 @@
           if (g.ry != null) {   // the water pumped back up: out of the box's own side, or through a pipe over the rim on the other side, at the height it is set to
             const dir = g.outR ? -1 : 1, own = g.outR === (x > 0), xo = own ? x + dir * w / 2 : dir > 0 ? -W / 2 + 2.2 : W / 2 - 2.2, zo = own ? -D / 2 + d / 2 + 0.3 : zBack;
             const yo = Math.max(floorAt(xo, zo) + 3, Math.min(surfY - 1.5, Y(g.ry)));
-            if (own) tube(V(xo - dir * 0.3, yo, zo), V(xo + dir * 2.4, yo, zo), 0.75, dark);
-            else pipe([V(xo + dir * 2.6, yo, zo + 1.2), V(xo, yo, zo), V(xo, rim + 1.6, zo), V(xo, rim + 1.6, -D / 2 - 1.7), V(xo, rim - 7, -D / 2 - 1.7)], 0.75, dark, 1.9);
+            if (own) { tube(V(xo - dir * 0.3, yo, zo), V(xo + dir * 2.4, yo, zo), 0.8, grey); tube(V(xo + dir * 2.4, yo, zo), V(xo + dir * 3.0, yo, zo), 1.0, pale); }
+            else { pipe([V(xo + dir * 2.6, yo, zo + 1.2), V(xo, yo, zo), V(xo, rim + 1.6, zo), V(xo, rim + 1.6, -D / 2 - 1.7), V(xo, rim - 7, -D / 2 - 1.7)], 0.8, grey, 1.9); tube(V(xo + dir * 2.6, yo, zo + 1.2), V(xo + dir * 3.2, yo, zo + 1.45), 1.0, pale); }
             out.jets.push({ x: xo + dir * 3.2, y: yo, z: zo + (own ? 0 : 1.4), dx: dir, dy: 0, dz: own ? 0.15 : 0.35, reach: W * 0.6, wide: 0.18 }); }
           out.flow = Math.max(out.flow, 0.9);
         },

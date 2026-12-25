@@ -2849,6 +2849,8 @@
     if (id !== 'previewBar') state.previewDays = 0;
     if (id === 'previewBar') SJ.renderPreviewBar();
     SJ.updateAllDisplays();
+    // fullscreen: the panel opens at the foot of the care sheet, below its edge (only its title showed): bring it up
+    { const el = id && document.getElementById(id), sb = el?.closest?.('.fs-sheet-body'); if (sb) sb.scrollTop = Math.max(0, el.offsetTop - 6); }
     if (id && isSplitLayout() && window.innerWidth < 1100) document.querySelector('.top-pinned-shell').scrollTop = 0;   // phone held sideways: the panel opens beside the tank, so show the tank
     else if (id && toolsLoose()) revealCare(document.getElementById(id));
   }

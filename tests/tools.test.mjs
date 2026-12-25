@@ -888,3 +888,12 @@ test('r460: undo kept over a reload, narrow header, flat ray on weak phones, tur
   const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
   assert.match(m, /shell\(THREE, canvas, id = ''\)/); assert.match(m, /soft = \/softshell\/\.test\(id\)/); assert.match(m, /0\.07 \* wide\(i\) \/ Wm/);
 });
+
+test('r461: fullscreen light panel in view and its chip, brighter 3D plants, sump return, undo over a language switch', () => {
+  const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8'), u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(e, /closest\?\.\('\.fs-sheet-body'\); if \(sb\) sb\.scrollTop = /);
+  assert.match(u, /recalcAndRenderAll\(false\);\s*renderFsHud\(\);/); assert.match(u, /updateAllDisplays\(\); renderFsHud\(\);/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), /const LIKE = 0\.96;/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d-gear.js'), 'utf8'), /0\.8, grey, 1\.9\); tube\(/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8'), /histPage = \(\) => location\.pathname\.replace\(\/\^\\\/\(en\|ja\)\\\/\/, '\/'\)/);
+});

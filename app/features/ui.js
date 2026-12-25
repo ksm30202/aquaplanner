@@ -3105,6 +3105,7 @@
       const m = e.target.closest('[data-light-mode]')?.dataset.lightMode; if (!m) return;
       state.lightForceOn = m === 'on'; state.nightMode = m === 'off'; state.lightChosen = true;
       recalcAndRenderAll(false);
+      renderFsHud();   // fullscreen: the chip at the top went on saying the lights were on
       showToast(m === 'on' ? L('💡 조명을 직접 켰어요 · 점등 시간과 상관없이 켜져 있어요 (오래 켜 두면 이끼가 늘어요)', '💡 Lights on by hand · they stay on outside the timer (long hours grow algae)', '💡 手動で点灯 · 点灯時間に関係なく点いています（長時間はコケが増えます）')
         : m === 'off' ? L('🌙 조명을 직접 껐어요 · 다시 켤 때까지 꺼져 있어요', '🌙 Lights off by hand · they stay off until you change it', '🌙 手動で消灯 · 変えるまで消えています')
         : L(`⏰ 타이머로 돌아갔어요 · ${SJ.PHOTO_ON}:00에 켜지고 ${SJ.PHOTO_OFF}:00에 꺼져요`, `⏰ Back on the timer · on at ${SJ.PHOTO_ON}:00, off at ${SJ.PHOTO_OFF}:00`, `⏰ タイマーに戻しました · ${SJ.PHOTO_ON}:00点灯、${SJ.PHOTO_OFF}:00消灯`), 'ok');
@@ -3112,7 +3113,7 @@
     document.getElementById('rngLightQuick').addEventListener('input', (e) => {
       state.lightBrightness = Number(e.target.value);
       state._pvVer = (state._pvVer || 0) + 1;
-      calculateEcosystem(); updateAllDisplays();
+      calculateEcosystem(); updateAllDisplays(); renderFsHud();
     });
     // remember whether the wiring guide is unfolded (toggle events don't bubble, so listen in the capture phase)
     document.getElementById('tabContent').addEventListener('toggle', (e) => { if (e.target.classList?.contains('wiring-fold')) state.wiringOpen = e.target.open; }, true);
