@@ -897,3 +897,8 @@ test('r461: fullscreen light panel in view and its chip, brighter 3D plants, sum
   assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d-gear.js'), 'utf8'), /0\.8, grey, 1\.9\); tube\(/);
   assert.match(fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8'), /histPage = \(\) => location\.pathname\.replace\(\/\^\\\/\(en\|ja\)\\\/\/, '\/'\)/);
 });
+
+test('r462: fullscreen on small phones keeps the sheet beside the tank', () => {
+  const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  assert.match(e, /const side = W >= 540 && W >= H \* 1\.25;/); assert.match(e, /Math\.max\(Math\.min\(300, W \* 0\.52\), W \* 0\.44\)/);
+});

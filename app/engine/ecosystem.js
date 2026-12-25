@@ -2922,7 +2922,7 @@
     const compact = H < 520 || W < 400;
     hud.classList.toggle('compact', compact);
     hud.classList.toggle('narrow', W < 600);
-    const side = W >= 640 && W >= H * 1.25;
+    const side = W >= 540 && W >= H * 1.25;   // (640 until r461: a 360×640 phone turned sideways is 638 wide inside its border, and its tank shrank to a thumbnail above a sheet across the whole screen)
     hud.classList.toggle('side', side);
     const tab = compact ? 46 : 56;
     // status + tank info in one always-open panel at the right — unless giving it that room would make the tank smaller than the chip line does (long tanks)
@@ -2937,7 +2937,7 @@
     hud._topH = document.getElementById('fsTop').offsetHeight;
     { const d = getTankDims(); hud._dimKey = `${d.w}|${d.h}|${getLight().style}|${state.baskLampId}|${state.hardscapeItems.some(it => it.id === 'tt_topper')}`; }
     hud.style.setProperty('--fs-toph', topH + 'px');
-    const sheetW = Math.round(Math.min(440, Math.max(300, W * 0.44))), sheetH = Math.round(Math.min(560, H * 0.5));
+    const sheetW = Math.round(Math.min(440, Math.max(Math.min(300, W * 0.52), W * 0.44))), sheetH = Math.round(Math.min(560, H * 0.5));
     hud.style.setProperty('--fs-sheet-w', sheetW + 'px');
     hud.style.setProperty('--fs-sheet-h', sheetH + 'px');
     const idle = !document.getElementById('startOverlay').hidden;
