@@ -2571,7 +2571,7 @@
       if (e.target.dataset.canisterOutflow) { ensureCanisterPosKey(e.target.dataset.canisterOutflow).outflow = e.target.value; recalcAndRenderAll(true); drawFlowBlueprintDiagram(); }
       if (e.target.dataset.filterPos) {
         state.filterPositions[e.target.dataset.filterPos] = e.target.value;
-        delete state.filterPositions[e.target.dataset.filterPos.replace('_pos_', '_x_')];   // a place picked here replaces one it was slid to in the 3D view
+        if (e.target.dataset.filterPos.includes('_pos_')) delete state.filterPositions[e.target.dataset.filterPos.replace('_pos_', '_x_')];   // a place picked here replaces one it was slid to in the 3D view
         if (e.target.dataset.filterFirst && e.target.dataset.filterBase) state.filterPositions[e.target.dataset.filterBase] = e.target.value;
         recalcAndRenderAll(true); drawFlowBlueprintDiagram();
       } else {

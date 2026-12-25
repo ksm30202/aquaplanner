@@ -814,3 +814,9 @@ test('r449: a choice from a list box is a step of undo by itself', () => {
   const s = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
   assert.match(s, /addEventListener\('input', \(e\) => \{ if \(e\.target\.tagName === 'SELECT'\) setTimeout\(historyCheckpoint, 0\); \}, true\)/);
 });
+
+test('r450: picking a place for a top filter or sump is not thrown away', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(s, /if \(e\.target\.dataset\.filterPos\.includes\('_pos_'\)\) delete state\.filterPositions\[/);
+  assert.doesNotMatch(s, /\n\s+delete state\.filterPositions\[e\.target\.dataset\.filterPos\.replace/);
+});
