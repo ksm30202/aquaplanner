@@ -8,7 +8,7 @@ const { chromium } = require('playwright'); const attach = require('./serve.js')
   await S(() => window.__SJ.applySetupPreset('beginner')); await wt(2500); await one('home', ['d3', 'info', 'photo', 'slots', 'share', 'preset']);
   await cl('btnMoreTools'); await one('home, tools open', ['d3', 'info', 'photo', 'slots', 'share', 'preset']); await wt(2500); await p.screenshot({ path: `../aud11/n_${w}_tools.png`, fullPage: true });
   if (w <= 640) { await cl('btnHdrMenu'); await one('home, menu', ['slots', 'share']); await p.screenshot({ path: `../aud11/n_${w}_menu.png` }); await cl('btnHdrMenu'); }
-  await cl('btnTimeOpen'); await one('time panel', ['d3', 'info', 'photo']); await cl('btnTimeOpen');
+  await cl('btnTimeOpen'); await one('time panel', ['d3']); { const v = await p.evaluate(() => ['btnTankInfo', 'btnPhoto'].filter(id => document.getElementById(id)?.offsetParent)); ok(!v.length, 'time panel: details/photo do not pop up (r463)', v.join()); } await cl('btnTimeOpen');
   await S(() => window.__SJ.openShop('layout', 'plant')); await wt(700); await one('layout shop', ['d3']); if (w <= 640) { await cl('btnHdrMenu'); await one('shop, menu', ['slots', 'share']); await cl('btnHdrMenu'); } else await one('shop', ['slots', 'share']);
   if (await S(() => !document.body.classList.contains('tools-open'))) await cl('btnMoreTools'); await one('shop, tools', ['d3', 'info', 'photo']); await p.screenshot({ path: `../aud11/n_${w}_shop.png` }); }
  if (who === 'close') { const mods = { presetModal: 'btnHomePreset', listModal: 'btnHomeList', toolsModal: 'btnHomeTools', findModal: 'btnHomeFind', shareModal: 'btnHomeShare', slotsModal: 'btnHomeSlots', photoGuideModal: 'btnHomePhoto', tankInfoModal: 'btnTankInfo' };
