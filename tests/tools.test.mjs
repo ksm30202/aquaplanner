@@ -717,3 +717,11 @@ test('r434: a fish is broadest ahead of its middle, and a turtle has a body of i
   assert.match(v, /sp\.shape === 'turtle' && SJ\.View3dFishModel\?\.shell\?\.\(THREE, out\)/); assert.match(m, /shell\(THREE, canvas\)/);
   for (const k of [/const tmpl = .*Math\.PI \* \(1 - Math\.pow\(1 - u, ([\d.]+)\)\)/, /const wide = \(x\) => \{ if \(x < xp\).*Math\.PI \* \(1 - Math\.pow\(1 - u, ([\d.]+)\)\)/]) { const e = +k.exec(m)[1]; let best = 0, at = 0; for (let u = 0; u <= 1; u += 0.01) { const y = Math.sin(Math.PI * (1 - Math.pow(1 - u, e))); if (y > best) { best = y; at = u; } } assert.ok(at > 0.55 && at < 0.8, 'broadest at ' + at); }
 });
+
+test('r435: the wave runs from head to tail, resting animals keep still, a turtle shell stays rigid', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8'), css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  const bend = v.slice(v.indexOf('const MOVES = {'), v.indexOf('const texFor = (sp)')); assert.doesNotMatch(bend, /uT( \* [\d.]+)? - position\.x/);
+  assert.match(v, /long: \/\^\(eel\|weatherloach\)\$\//); assert.match(v, /\* f\.afl;/); assert.match(v, /0\.005 \+ Math\.max\(0\.04 \* f\.afl/);
+  assert.match(v, /\(u\.long \? 'L' : ''\) \+ \(u\.legs \? 'G' : ''\)/); assert.match(m, /setAttribute\('aLeg'/);
+  assert.match(css, /body\.v3-open:not\(\.v3-turned\) \.toast\.note \{ top:/);
+});

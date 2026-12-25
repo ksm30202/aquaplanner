@@ -73,7 +73,9 @@
             if (hw) { const t = (j - cy[i]) / Math.max(0.8, ch[i] * 1.15); if (Math.abs(t) < 1) z = Math.max(z, hw * Math.sqrt(1 - t * t)); } }
           pos.setZ(v, z); } }
       this.seal(canvas, pos, nx, ny, cell);
-      for (let v = 0; v < leg.length; v++) if (leg[v]) pos.setZ(v, Math.max(-0.01, pos.getZ(v)) + off[v]);
+      const al = new Float32Array(leg.length);   // how freely each point swings: not at all on the shell, more and more down a leg
+      for (let v = 0; v < leg.length; v++) if (leg[v]) { al[v] = clamp((off[v] - Math.max(wide(v % nx) * 0.72, Wm * 0.5)) / (cell * 0.7 * 7), 0, 1); pos.setZ(v, Math.max(-0.01, pos.getZ(v)) + off[v]); }
+      front.setAttribute('aLeg', new THREE.BufferAttribute(al, 1));
       front.computeVertexNormals();
       const back = front.clone(), bp = back.attributes.position, bn = back.attributes.normal; for (let i = 0; i < bp.count; i++) { bp.setZ(i, -bp.getZ(i)); bn.setZ(i, -bn.getZ(i)); }
       // behind the shell nothing joins the tail to the legs on either side of it
@@ -83,7 +85,7 @@
       const P = [...pos.array], N = [...front.attributes.normal.array], U = [...front.attributes.uv.array], yb = asp / 2 - (cy[im] + ch[im] * 0.98) * cell, uv = [im / (nx - 1), 1 - (cy[im] + ch[im] * 0.7) / (ny - 1)];
       const o = P.length / 3; P.push(mid * cell - 0.5, yb - 0.012, 0); N.push(0, -1, 0); U.push(...uv);
       for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, c = Math.cos(a), i = mid + c * half; P.push(i * cell - 0.5, asp / 2 - (cy[clamp(Math.round(i), 0, nx - 1)] + ch[clamp(Math.round(i), 0, nx - 1)] * 0.9) * cell, Math.sin(a) * Wm * 0.92); N.push(c * 0.4, -0.9, Math.sin(a) * 0.4); U.push(...uv); if (k) I.push(o, o + k, o + k + 1); }
-      front.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); out.setIndex(I);
+      front.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); { const A = new Float32Array(P.length / 3); A.set(al); out.setAttribute('aLeg', new THREE.BufferAttribute(A, 1)); } out.setIndex(I);
       return { front: out, back };
     },
     // a shrimp or crayfish (cray): its shape from above cannot be read off a side picture, so it is given here. Broadest across the

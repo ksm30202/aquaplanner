@@ -3079,6 +3079,7 @@ body.sel-docked:not(.tank-full):has(.sel-dock:not(.top)) .acclim-float-pill { bo
 body.v3-open { overflow: hidden; }
 #view3d.v3-rot { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: top left; transform: translateX(100vw) rotate(90deg); }
 body.v3-turned .toast { left: 70px; top: 50vh; top: 50dvh; bottom: auto; max-width: min(84vh, 520px); transform-origin: 50% 100%; transform: translate(-50%, -100%) rotate(90deg); }
+body.v3-open:not(.v3-turned) .toast.note { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 52px); }   /* below the buttons along the top */
 body.v3-open:not(.v3-turned) .toast:not(.note) { bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 56px); }
 #view3d .v3-bar { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; pointer-events: none; }
 #view3d .v3-bar button { pointer-events: auto; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(230,244,251,0.35); background: rgba(10,20,29,0.6); color: #e6f4fb; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
