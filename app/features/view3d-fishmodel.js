@@ -76,13 +76,16 @@
       for (let i = 0; i < i0; i++) { let a = 0; while (a < ny && !d[a * nx + i]) a++; let e = a; while (e + 1 < ny && d[(e + 1) * nx + i]) e++;
         B[i] = a < ny && e - a < 2 ? e : cy[i0] + ch[i0] * 0.35; }   // a thin tail stays where it is, in the middle
       const half = (i1 - i0) / 2, mid = (i0 + i1) / 2, Wm = Math.min(0.27, half * cell * 0.76), leg = new Uint8Array(nx * ny), off = new Float32Array(nx * ny);
-      const front = new THREE.PlaneGeometry(1, asp, nx - 1, ny - 1), pos = front.attributes.position;
+      const front = new THREE.PlaneGeometry(1, asp, nx - 1, ny - 1), pos = front.attributes.position, uvs = front.attributes.uv;
       const wide = (i) => Wm * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(i - mid) / (half + 0.2), 2.4)));   // down to almost nothing at its two ends: an end left open showed as a hollow arch from behind
       for (let i = 0; i < nx; i++) { const inS = i >= i0 && i <= i1, bel = i <= i1 ? B[i] : cy[i] + ch[i] * 1.15; let tp = 0; while (tp < ny && !d[tp * nx + i]) tp++;
         const hw = i > i1 - 3 ? Math.min(0.068, ch[i] * cell * 1.05) : 0;
         for (let j = 0; j < ny; j++) { const v = j * nx + i, own = Math.min(0.026, d[v] * cell * 0.8); let z = d[v] ? own : 0;
           if (j > bel) { leg[v] = 1; off[v] = Math.max(wide(i) * 0.72, Wm * 0.5) + (j - bel) * cell * 0.45; }   // legs slope out a little, not like stilts
-          else if (d[v]) { if (inS) { const s = (j - tp) / Math.max(1, bel - tp), e = 1 - Math.min(1, s / 0.62); z = Math.max(own, wide(i) * Math.sqrt(1 - e * e) * (s > 0.62 ? 1 - 0.25 * (s - 0.62) / 0.38 : 1)); }
+          else if (d[v]) { if (inS) { const s = (j - tp) / Math.max(1, bel - tp), e = 1 - Math.min(1, s / 0.62), across = Math.pow(1 - Math.pow(e, 1.7), 1 / 1.7); z = Math.max(own, wide(i) * across * (s > 0.62 ? 1 - 0.25 * (s - 0.62) / 0.38 : 1));   // a little peaked along the back, not a flat-topped loaf
+              // the picture is taken from the side: the top of the shell is a thin strip of it, and seen from above that strip was pulled out
+              // across half the back. The picture is spread more evenly over the dome instead (half way: the side view keeps its look)
+              if (s < 0.62) { const k = 0.5 * wide(i) / Wm, st = s + (0.62 * across - s) * k; uvs.setY(v, 1 - (tp + st * (bel - tp)) / (ny - 1)); } }
             if (hw) { const t = (j - cy[i]) / Math.max(0.8, ch[i] * 1.15); if (Math.abs(t) < 1) z = Math.max(z, hw * Math.sqrt(1 - t * t)); } }
           pos.setZ(v, z); } }
       // a side picture shows the legs of the far side next to the near ones, and both sides are made from it: that would be a turtle
@@ -117,7 +120,10 @@
       // it lies just under the lowest of the rim, where the two halves of the shell are joined, and rises with the shell towards its ends
       const T = new Float32Array(nx); { let low = flat; for (let i = i0; i <= i1; i++) low = Math.max(low, B[i]);
         for (let i = i0; i <= i1; i++) T[i] = (B[i] < flat ? B[i] : low) + 1.4;
-        for (let i = i0 + 1; i <= i1; i++) T[i] = Math.min(T[i], T[i - 1] + 1.2); for (let i = i1 - 1; i >= i0; i--) T[i] = Math.min(T[i], T[i + 1] + 1.2); }
+        for (let i = i0 + 1; i <= i1; i++) T[i] = Math.min(T[i], T[i - 1] + 1.2); for (let i = i1 - 1; i >= i0; i--) T[i] = Math.min(T[i], T[i + 1] + 1.2);
+        // under the chin it tucks up into the shell: left level, its front edge showed there as a plain board
+        let top = ny; for (let j = 0; j < ny && top === ny; j++) if (d[j * nx + im]) top = j; const n = Math.max(3, Math.round((i1 - i0) * 0.2));
+        for (let i = i1 - n; i <= i1; i++) { const t = (i - (i1 - n)) / n; T[i] -= t * t * (low - top) * 0.4; } }
       for (let i = i0, o = P.length / 3; i <= i1; i++) { const y = asp / 2 - T[i] * cell, z = wide(i) * 0.75;
         for (const sd of [1, -1]) { P.push(i * cell - 0.5, y, sd * z); N.push(0, -1, 0); U.push(...uv); A.push(0); }
         if (i > i0) { const a = o + (i - i0 - 1) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }

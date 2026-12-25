@@ -867,3 +867,8 @@ test('r457: turtles give way to each other in 3D', () => {
   assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), /f\.turt = \/\^tt_\/\.test\(sp\.id\) \|\| sp\.cat === 'turtle';/);
   assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d-fish.js'), 'utf8'), /a\.floor \|\| a\.turt \? 1 : 0, rb = b\.sw \? 2 : b\.floor \|\| b\.turt \? 1 : 0/);
 });
+
+test('r458: turtle shell: pattern spread over the dome, a rounded back, the plate tucked up in front', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
+  assert.match(m, /across = Math\.pow\(1 - Math\.pow\(e, 1\.7\), 1 \/ 1\.7\)/); assert.match(m, /uvs\.setY\(v, 1 - \(tp \+ st \* \(bel - tp\)\) \/ \(ny - 1\)\)/); assert.match(m, /under the chin it tucks up into the shell/);
+});
