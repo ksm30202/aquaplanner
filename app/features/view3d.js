@@ -642,7 +642,19 @@
 
     // fish: one texture per species, a bending card per animal
     let finTex = null; const fishTex = new Map(), fish = new Map(), fishLight = 1.05 / (AMB + SUN * 0.45);
+    // only fish (and the axolotl) drive themselves with their tail. A shrimp or crayfish keeps its body straight and works the legs under it,
+    // a turtle rows with its limbs under a rigid shell, a ray ripples the edge of its disc, a snail or mussel just glides.
+    const gaitOf = (sp) => ({ shrimp: 'legs', crayfish: 'legs', turtle: 'row', snail: 'still', stingray: 'ray' })[sp.shape] || 'tail';
+    const MOVES = {
+      still: '',
+      legs: `float low = smoothstep(-0.12, -0.42, position.y / uTall) * smoothstep(-0.34, -0.22, position.x); transformed.x += uAmp * low * sin(uT + position.x * 34.0); transformed.y += uAmp * 0.35 * low * cos(uT + position.x * 34.0);
+transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT * 0.23);`,
+      row: `float low = smoothstep(-0.06, -0.45, position.y / uTall); transformed.x += uAmp * low * sin(uT + position.x * 6.0); transformed.y += uAmp * 0.4 * low * cos(uT + position.x * 6.0);`,
+      ray: `float rim = smoothstep(0.2, 0.5, abs(position.y) / uTall) * smoothstep(-0.12, 0.05, position.x), tl = smoothstep(-0.1, -0.5, position.x); transformed.y += uAmp * 0.22 * rim * sin(uT - position.x * 11.0); transformed.z += uAmp * 0.6 * tl * sin(uT * 0.4 - position.x * 4.0) + uCurve * tl * tl;`
+    };
     const bend = (sh, u) => {
+      if (u.gait !== 'tail') { sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uTall = { value: u.tall || 0.4 };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uTall;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVES[u.gait]); return; }
       sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uLag = u.lag;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uLag;' + (u.model ? '\nattribute float aFin;' : ''))
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * tail * sin(uT - position.x * 5.0) + uCurve * tail * tail;' + (u.model ? '\ntransformed.z += aFin * (uLag * 0.9 + (0.006 + uAmp * 0.1) * sin(uT * 0.8 - position.x * 9.0 + position.y * 8.0));' : '') + '\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 - position.x * 3.0);');
@@ -664,7 +676,8 @@
           r.pectMat = keep(new THREE.MeshLambertMaterial({ color: md.pect.color.multiplyScalar(fishLight), map: finTex || (finTex = keep(texOf(SJ.View3dFishModel.finPicture()))), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); }
       }
       if (r && !r.front && REAL && !lowEnd) {   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
-        const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * (sp.category === 'turtle' ? 1.6 : 1), g = reliefGeo(out, 1, asp, thick, 36, true);
+        const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * ({ turtle: 1.6, snail: 1.3, stingray: 2.2, shrimp: 0.58, crayfish: 0.85 }[sp.shape] || 1);
+        const g = (/^(shrimp|crayfish)$/.test(sp.shape) && SJ.View3dFishModel?.crust?.(THREE, out, sp.shape === 'crayfish')) || reliefGeo(out, 1, asp, thick, 36, true);
         r.front = keep(g.front); r.back = keep(g.back);
       }
       fishTex.set(sp.id, r); return r;
@@ -725,18 +738,18 @@
         seen.add(ent.key);
         if (fish.has(ent.key)) continue;
         const tx = texFor(sp); if (!tx) continue;
-        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model }; let pf = null;
+        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model, gait: tx.model ? 'tail' : gaitOf(sp), tall: tx.asp }; let pf = null;
         let m, mat;
         if (tx.front) {
           mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
           mat.onBeforeCompile = (sh) => bend(sh, u);
           m = new THREE.Group(); const a = new THREE.Mesh(tx.front, mat), b2 = new THREE.Mesh(tx.back, mat); a.castShadow = true; m.add(a); m.add(b2);
-          mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR'); skin(mat, 'fish');
+          mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR' + u.gait); skin(mat, 'fish');
           if (tx.model) { const q = tx.model.pect; pf = [1, -1].map(sd => { const fm = new THREE.Mesh(q.geo, tx.pectMat); fm.position.set(q.x, q.y, q.z * sd); fm.scale.z = sd; fm.rotation.order = 'YXZ'; m.add(fm); return fm; }); }
         } else {
           mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar((0.6 + bright * 0.4) * night) });
-          mat.onBeforeCompile = (sh) => bend(sh, u);
-          m = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, tx.asp, 16, 1)), mat);
+          mat.onBeforeCompile = (sh) => bend(sh, u); mat.customProgramCacheKey = () => 'fishC' + u.gait;
+          m = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, tx.asp, u.gait === 'tail' ? 16 : 32, u.gait === 'tail' ? 1 : 8)), mat);
         }
         root.add(m);
         const bm = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -1174,8 +1187,10 @@
         f.m.position.set(xx, yb, f.z);
         f.m.scale.set(len, len, len);
         if (crawl) f.m.rotation.set(0, yaw, -(e.tilt || 0) * 0.6 * Math.cos(yaw)); else f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, -(e.tilt || 0) * 0.6 * f.face);
-        f.u.t.value += Math.min(0.25, raw) * (5 + moving * 9 + turning * 6);
-        f.u.amp.value = 0.045 + moving * 0.085 + turning * 0.06;
+        const g3 = f.u.gait, go = Math.min(1, moving * 2 + turning * 0.7 + (e.surface === 'swim' ? 0.6 : 0));   // legs work harder while it walks or swims, and only pick about while it stays
+        f.u.t.value += Math.min(0.25, raw) * (g3 === 'legs' ? 3 + go * 13 : g3 === 'row' ? 1.2 + go * 4.5 : 5 + moving * 9 + turning * 6);
+        const amp3 = g3 === 'legs' ? 0.005 + go * 0.011 : g3 === 'row' ? 0.006 + go * 0.05 : 0.045 + moving * 0.085 + turning * 0.06;
+        f.u.amp.value += (amp3 - f.u.amp.value) * (g3 === 'tail' ? 1 : Math.min(1, dt * 4));
         f.bow = (f.bow || 0) + (bow - (f.bow || 0)) * Math.min(1, dt * 6); f.u.curve.value = f.bow; fins(f, moving, f.bow, dt);
         const fy = crawl ? Math.max(f3, f.sup ?? f3) : f3, hgt = Math.max(0, y3 - fy);
         f.blob.position.set(xx, fy + 0.06, f.z); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));

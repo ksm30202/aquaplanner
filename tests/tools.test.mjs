@@ -691,7 +691,22 @@ test('r431: the two halves of every animal\'s body are closed along the outline'
   const cross = 4 + zi / (zi - zo); assert.ok(cross > 3.95 && cross <= 4.3, 'they meet on the outline: ' + cross); assert.equal(Math.abs(z[0]), 0);
 });
 
-test('r432: the installed app opens with a short logo animation, also with a saved tank', () => {
-  for (const f of ['index.html', 'en/index.html', 'ja/index.html']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    assert.match(t, /quick = navigator\.standalone === true \|\| .*display-mode: standalone/, f); assert.match(t, /!force && !quick && sv &&/, f); assert.match(t, /reduce \? 700 : quick \? 1000 : 2000/, f); }
+test('r433: the installed app goes straight in, from the saved copy, and still finds a new release', () => {
+  for (const f of ['index.html', 'en/index.html', 'ja/index.html']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert.match(t, /!force && \(navigator\.standalone === true \|\| .*display-mode: standalone.*return;/, f); assert.match(t, /version\.json\?t=/, f); }
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), h = {}, store = new Map([['/', 'saved']]); let net = 0;
+  const cache = { match: async k => store.get(k), put: async (k, v) => { store.set(k, v); } };
+  new Function('self', 'caches', 'fetch', 'Response', sw)({ location: { origin: 'https://x' }, addEventListener: (n, f) => { h[n] = f; } }, { open: async () => cache, match: async r => store.get(typeof r === 'string' ? r : new URL(r.url).pathname) }, async () => { net++; return { ok: true, redirected: false, type: 'basic', clone: () => 'fresh' }; }, class {});
+  const go = async (url, cacheMode) => { let out; const w = []; h.fetch({ request: { method: 'GET', url, mode: 'navigate', cache: cacheMode }, respondWith: p => { out = p; }, waitUntil: p => w.push(p) }); const r = await out; await Promise.all(w); return r; };
+  return (async () => { assert.equal(await go('https://x/', 'default'), 'saved'); assert.equal(net, 1); assert.equal(store.get('/'), 'fresh', 'the next opening has the new page');
+    assert.equal((await go('https://x/', 'no-cache')).ok, true, 'a reload goes to the network'); store.set('/articles.html', 'old'); assert.equal((await go('https://x/articles.html', 'default')).ok, true, 'other pages: network first'); })();
+});
+
+test('r433: only fish move by wagging the tail, and every body keeps its own thickness', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
+  assert.match(v, /shrimp: 'legs', crayfish: 'legs', turtle: 'row', snail: 'still', stingray: 'ray'/); assert.ok(!/sp\.category/.test(v), 'animals have cat, not category');
+  assert.match(v, /shrimp\|crayfish.*View3dFishModel\?\.crust\?\.\(THREE, out/, 'shrimp and crayfish have a body of their own'); assert.match(m, /crust\(THREE, canvas, cray\)/);
+  assert.match(v, /legs: `[^`]*`/); assert.ok(!/transformed\.z/.test(/legs: `([^`]*)`/.exec(v)[1]) && !/transformed\.z/.test(/row: `([^`]*)`/.exec(v)[1]), 'no sideways bend');
+  const n = 25, M = 8, w = (n - 1) * M, ctx = { drawImage() {}, getImageData: () => { const d = new Uint8Array(w * w * 4); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (Math.hypot(x - w / 2, y - w / 2) < 10.3 * M) d[(y * w + x) * 4 + 3] = 255; return { data: d }; } };
+  const SJ = {}; new Function('window', 'document', m)({ __SJ: SJ }, { createElement: () => ({ getContext: () => ctx }) });
+  const z = new Float32Array(n * n).fill(8); SJ.View3dFishModel.seal({}, { getZ: i => z[i], setZ: (i, q) => { z[i] = q; } }, n, n, 1); assert.equal(z[12 * n + 12], 8, 'a thick body is not pressed flat'); assert.equal(z[12 * n + 18], 8);
 });

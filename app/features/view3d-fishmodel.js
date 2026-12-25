@@ -34,10 +34,63 @@
         const x = Math.min(w - 1, i * M), y = Math.min(h - 1, j * M), me = on(x, y); let best = R * R;
         for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const d = a * a + b * b; if (d < best && on(x + a, y + b) !== me) best = d; }
         sd[j * nx + i] = Math.max(0.5, Math.sqrt(best) - 0.5) / M * (me ? 1 : -1) - 0.22; }   // they meet a hair inside it, so that no slit is left where the outline bends within a cell
-      const z = new Float32Array(nx * ny); for (let v = 0; v < z.length; v++) z[v] = sd[v] > 0 ? Math.min(pos.getZ(v), sd[v] * 2.2 * cell) : 0;
+      const z = new Float32Array(nx * ny); for (let v = 0; v < z.length; v++) z[v] = sd[v] > 0 ? Math.min(pos.getZ(v), sd[v] * 2.2 * cell / Math.max(0.02, 1 - (sd[v] / 1.4) ** 2)) : 0;   // held in only close to the outline: further in, the body keeps its own thickness
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = j * nx + i; if (sd[v] > 0) { pos.setZ(v, z[v]); continue; }
         let out = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = (j + b) * nx + i + a; if (i + a < 0 || i + a >= nx || j + b < 0 || j + b >= ny || sd[q] <= 0) continue; out = Math.max(out, z[q] * Math.min(3, -sd[v] / sd[q])); }
         pos.setZ(v, -Math.min(out, 2 * cell)); }
+    },
+    // a shrimp or crayfish (cray): its shape from above cannot be read off a side picture, so it is given here. Broadest across the
+    // chest, narrowing down the abdomen to a spread tail fan; the legs (and claws) stand apart on both sides; eyes and long feelers are added.
+    crust(THREE, canvas, cray) {
+      const asp = canvas.height / canvas.width, nx = 60, ny = Math.round(clamp(60 * asp, 14, 60)), cell = 1 / (nx - 1);
+      const sc = document.createElement('canvas'); sc.width = nx; sc.height = ny; const sg = sc.getContext('2d', { willReadFrequently: true }); sg.drawImage(canvas, 0, 0, nx, ny);
+      const px = sg.getImageData(0, 0, nx, ny).data, on = (x, y) => x >= 0 && y >= 0 && x < nx && y < ny && px[(y * nx + x) * 4 + 3] > 100, d = new Float32Array(nx * ny);
+      let v0 = 0; for (let v = 0; v < d.length; v++) { const x = v % nx, y = (v - x) / nx; if (!on(x, y)) continue; let m = 100;
+        for (let q = -9; q <= 9; q++) for (let p = -9; p <= 9; p++) { const e = p * p + q * q; if (e < m && !on(x + p, y + q)) m = e; } d[v] = Math.sqrt(m); if (d[v] > d[v0]) v0 = v; }
+      if (d[v0] < 1.5) return null;
+      // the line through the middle of the body, followed from its thickest point to both ends, and how high the body is there
+      const mid = new Float32Array(nx), hh = new Float32Array(nx), i0 = v0 % nx; mid[i0] = (v0 - i0) / nx; hh[i0] = d[v0];
+      for (const s of [1, -1]) for (let i = i0 + s; i >= 0 && i < nx; i += s) { const y0 = mid[i - s]; let bs = -1e9, by = y0;
+        for (let j = Math.max(0, Math.round(y0) - 2); j <= Math.min(ny - 1, Math.round(y0) + 2); j++) { const k = d[j * nx + i] - Math.abs(j - y0) * 0.3; if (k > bs) { bs = k; by = j; } }
+        mid[i] = y0 + (by - y0) * 0.6; hh[i] = Math.max(0.5, d[Math.round(by) * nx + i]); }
+      const sm = (A) => A.map((_, i) => { let s = 0, n = 0; for (let q = -2; q <= 2; q++) if (i + q >= 0 && i + q < nx) { s += A[i + q]; n++; } return s / n; }), cy = sm(mid), ch = sm(hh);
+      // the eye: the blackest spot on the head (all three colours low, so a dark red snout is not taken for it), looked for in a finer picture
+      const hw = 180, hq = Math.round(180 * asp), hc = document.createElement('canvas'); hc.width = hw; hc.height = hq; const hg = hc.getContext('2d', { willReadFrequently: true }); hg.drawImage(canvas, 0, 0, hw, hq);
+      const hp = hg.getImageData(0, 0, hw, hq).data, top = Math.max(...ch); let eye = null, el = 1e9;
+      for (let x = Math.round(hw * 0.58); x < hw * 0.88; x++) { const i = Math.min(nx - 1, Math.round(x / hw * nx - 0.5)); if (ch[i] < top * 0.3) continue;
+        for (let y = Math.max(2, Math.round((cy[i] - ch[i] * 1.2) / ny * hq)); y < Math.min(hq - 2, (cy[i] + ch[i] * 0.35) / ny * hq); y++) { let l = 0;
+          for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) { const k = ((y + q) * hw + x + p) * 4; l += hp[k + 3] < 200 ? 255 : Math.max(hp[k], hp[k + 1], hp[k + 2]); }
+          if (l < el) { el = l; eye = [x, y]; } } }
+      const ex = eye ? (eye[0] + 0.5) / hw - 0.5 : 0.29, ey = eye ? asp / 2 - (eye[1] + 0.5) / hw : 0;
+      const PLAN = cray ? [[-0.5, 0.062], [-0.43, 0.075], [-0.37, 0.045], [-0.2, 0.058], [-0.06, 0.068], [0.08, 0.09], [0.2, 0.08], [0.3, 0.042], [0.4, 0.012], [0.5, 0.006]]
+        : [[-0.5, 0.044], [-0.45, 0.052], [-0.38, 0.022], [-0.22, 0.044], [-0.05, 0.06], [0.1, 0.069], [0.22, 0.058], [0.32, 0.028], [0.4, 0.009], [0.5, 0.004]];
+      const wide = (x0) => { const x = x0 > 0 ? x0 * 0.29 / Math.max(0.1, ex) : x0; let k = 1;   // the chest ends just behind the eye, wherever this picture has it
+         while (k < PLAN.length - 1 && PLAN[k][0] < x) k++; const [xa, a] = PLAN[k - 1], [xb, c] = PLAN[k], t = clamp((x - xa) / (xb - xa), 0, 1); return a + (c - a) * t * t * (3 - 2 * t); };
+      const front = new THREE.PlaneGeometry(1, asp, nx - 1, ny - 1), pos = front.attributes.position, below = (i, j) => (j - cy[i]) / Math.max(0.8, ch[i] * 1.1);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = j * nx + i, t = below(i, j), x = pos.getX(v), fan = clamp((-0.38 - x) / 0.06, 0, 1), own = Math.min(d[v] * cell * 0.7, 0.03);
+        pos.setZ(v, d[v] ? Math.max(own * (1 - fan), Math.abs(t) < 1 ? wide(x) * Math.sqrt(1 - t * t) : 0) : 0); }
+      this.seal(canvas, pos, nx, ny, cell);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = j * nx + i, t = below(i, j) - 1; if (t <= 0) continue; const x = pos.getX(v);   // legs out to the sides, claws apart
+        const leg = clamp((x + 0.34) / 0.1, 0, 1) * (j - cy[i] - ch[i] * 1.1) * cell * 0.8, claw = cray ? Math.max(0, x - 0.26) * 0.5 * Math.min(1, t) : 0; pos.setZ(v, pos.getZ(v) + Math.max(0, leg) + claw); }
+      front.computeVertexNormals();
+      const back = front.clone(), bp = back.attributes.position, bn = back.attributes.normal;
+      for (let i = 0; i < bp.count; i++) { bp.setZ(i, -bp.getZ(i)); bn.setZ(i, -bn.getZ(i)); }
+      const bi = back.index.array; for (let i = 0; i < bi.length; i += 3) { const t = bi[i]; bi[i] = bi[i + 1]; bi[i + 1] = t; }
+      if (!eye) return { front, back };
+      const P = [...pos.array], N = [...front.attributes.normal.array], U = [...front.attributes.uv.array], I = [...front.index.array];
+      const uvAt = (i, j) => [(i + 0.5) / nx, 1 - (j + 0.5) / ny], add = (p, n, uv) => { P.push(...p); N.push(...n); U.push(...uv); return P.length / 3 - 1; };
+      const eu = [(eye[0] + 0.5) / hw, 1 - (eye[1] + 0.5) / hq], bk = Math.round(nx * 0.6), au = uvAt(bk, Math.round(cy[bk])), er = cray ? 0.014 : 0.0155, ez = Math.max(wide(ex) * 0.8, 0.024);
+      const ball = new THREE.SphereGeometry(er, 8, 6), bq = ball.attributes.position, bm = ball.attributes.normal;
+      for (const s of [1, -1]) {
+        const o = P.length / 3; for (let k = 0; k < bq.count; k++) add([ex + bq.getX(k), ey + bq.getY(k), s * ez + bq.getZ(k)], [bm.getX(k), bm.getY(k), bm.getZ(k)], eu); for (const k of ball.index.array) I.push(o + k);
+        for (const [len, out, up] of cray ? [[0.42, 0.75, 0.25]] : [[0.4, 0.8, 0.2], [0.2, 0.35, 0.55]]) {   // forward, then sweeping out to the side: a fine three-sided thread
+          let last = null; for (let q = 0; q <= 9; q++) { const t = q / 9, r = 0.0034 * (1 - t * 0.75), c = [ex + 0.05 + len * (0.75 * t - 0.4 * t * t), ey - 0.012 + len * up * (t - 0.6 * t * t), s * (0.01 + len * out * Math.pow(t, 1.25))];
+            const ring = [0, 1, 2].map(k => { const a = k * 2.094, ny1 = Math.cos(a), nz1 = Math.sin(a) * 0.7, nx1 = Math.sin(a) * -0.7 * s; return add([c[0] + nx1 * r, c[1] + ny1 * r, c[2] + nz1 * r], [nx1, ny1, nz1], au); });
+            if (last) for (let k = 0; k < 3; k++) { const a = last[k], b = last[(k + 1) % 3], e = ring[k], g = ring[(k + 1) % 3]; I.push(a, b, e, b, g, e, a, e, b, b, e, g); }
+            last = ring; } } }
+      ball.dispose(); front.dispose();
+      const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); out.setIndex(I);
+      return { front: out, back };
     },
     fits: (sp) => !!sp && !NOT_FISH[sp.shape],
     // canvas: the picture cropped to the animal, head to the right. Returns geometry in body lengths (1 wide, asp tall).

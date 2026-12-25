@@ -1,5 +1,5 @@
 // sw.js — Lightweight offline-ready Service Worker for Sujoda (sujoda.kr)
-const CACHE = 'sujoda-2026.12.02-r432';
+const CACHE = 'sujoda-2026.12.02-r433';
 const IMG_CACHE = 'sujoda-img-v1';
 const V = CACHE.slice(7);
 const SHELL = [
@@ -59,19 +59,23 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;   // never intercept AdSense, analytics, or external affiliate links
 
-  // HTML navigations: network-first so fresh deploys appear immediately, offline falls back to localized shell
+  // HTML: network-first (the simulator's own page apart, see below), offline falls back to localized shell
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     const locFallback = url.pathname.startsWith('/en/') || url.pathname === '/en'
       ? '/en/'
       : (url.pathname.startsWith('/ja/') || url.pathname === '/ja' ? '/ja/' : '/index.html');
-    e.respondWith(
-      fetch(req).then(res => {
-        if (res && res.ok && !res.redirected && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(url.pathname, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() =>
+    const net = fetch(req).then(async res => {
+      if (res && res.ok && !res.redirected && res.type === 'basic') {
+        const copy = res.clone(), put = caches.open(CACHE).then(c => c.put(url.pathname, copy)).catch(() => {});
+        try { e.waitUntil(put); } catch (_) {}
+      }
+      return res;
+    });
+    // the simulator itself opens from the saved copy at once: a phone keeps an installed app's white start screen up until the page is drawn.
+    // The page asks for the newest release under its own cover and reloads if this copy is old; a reload always goes to the network.
+    const quick = req.mode === 'navigate' && (req.cache || 'default') === 'default' && /^\/((en|ja)\/)?$/.test(url.pathname);
+    if (quick) e.waitUntil(net.catch(() => {}));
+    e.respondWith((quick ? caches.open(CACHE).then(c => c.match(url.pathname)).catch(() => null) : Promise.resolve(null)).then(saved => saved || net).catch(() =>
         caches.match(req, { ignoreSearch: true })
           .then(hit => hit || (/^\/((en|ja)\/?)?(index\.html)?$/.test(url.pathname) ? caches.match(locFallback).then(h => h || caches.match('/index.html')) : null))
           .then(hit => hit || offlinePage(url.pathname))
