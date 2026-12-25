@@ -902,3 +902,9 @@ test('r462: fullscreen on small phones keeps the sheet beside the tank', () => {
   const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
   assert.match(e, /const side = W >= 540 && W >= H \* 1\.25;/); assert.match(e, /Math\.max\(Math\.min\(300, W \* 0\.52\), W \* 0\.44\)/);
 });
+
+test('r463: the photo and details buttons do not pop up when a care panel opens', () => {
+  const c = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.match(c, /@media \(max-width: 1099px\) \{ body:not\(\.in-shop\) #btnTankInfo, body:not\(\.in-shop\) #btnPhoto \{ display: none; \} \}/);
+  assert.doesNotMatch(c, /:not\(\.care-panel\) #btnTankInfo/);
+});
