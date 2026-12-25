@@ -769,3 +769,9 @@ test('r442: the photo tool reads the floor inside the marked tank, suggests one 
   assert.equal((s.match(/floorFromCrop\(\);/g) || []).length, 2); assert.match(s, /photo\.analysis\.subGuess = pr\.subGuess/);
   assert.match(s, /state\.substrateId !== a\.subGuess && !photo\.proposal/); assert.match(s, /classList\.add\('at-top'\)/);
 });
+
+test('r443: a long gap with the page open is told like one before opening it; slot dates follow the local clock', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/engine/simulation.js'), 'utf8'), l = fs.readFileSync(path.join(ROOT, 'app/features/slots.js'), 'utf8');
+  assert.match(s, /if \(dh >= 0\.5\) \{ catchUpRealTime\(\);/); assert.match(s, /classList\.contains\('has-action'\)\) \{ setTimeout\(say, 500\)/);
+  assert.match(l, /esc\(savedDay\(s\.savedAt\)\)/); assert.ok(!/savedAt \|\| ''\)\.slice/.test(l));
+});

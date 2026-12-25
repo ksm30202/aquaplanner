@@ -36,6 +36,11 @@
     const nPl = (data.plantItems || []).length;
     return `${dims} · ${L(`생물 ${nFish} · 수초 ${nPl}`, `${nFish} animals · ${nPl} plants`, `生体${nFish}・水草${nPl}`)}`;
   }
+  // the day it was saved, by the clock of whoever is looking (the stored time is UTC: a morning in Korea is still yesterday there)
+  function savedDay(iso) {
+    const d = new Date(iso || NaN), p2 = (n) => String(n).padStart(2, '0');
+    return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  }
   function defaultSlotName() {
     const d = getTankDims();
     return L(`${d.w}cm 어항`, `${d.w}cm (${Math.round(d.w / 2.54)}") Tank`, `${d.w}cm水槽`);
@@ -477,7 +482,7 @@
           ${_slotRenameId === s.id
             ? `<form class="slot-rename-form" data-slot-rename-form="${esc(s.id)}"><input type="text" id="inpSlotRename" maxlength="32" value="${esc(s.name)}" aria-label="${L('새 슬롯 이름', 'New slot name', '新しいスロット名')}"><button type="submit" class="btn btn-teal btn-sm">${L('저장', 'Save', '保存')}</button><button type="button" class="btn btn-sm" data-slot-act="rename-cancel">${L('취소', 'Cancel', 'キャンセル')}</button></form>`
             : `<div class="slot-head"><span class="slot-name">${esc(s.name)}</span>${s.id === store.activeId ? `<span class="slot-badge">${L('사용 중', 'Active', '使用中')}</span>${activeDirty ? `<span class="slot-badge dirty">● ${L('미저장 변경', 'Unsaved edits', '未保存の変更')}</span>` : ''}` : ''}</div>`}
-          <div class="slot-meta">${esc(slotSummary(s.data))} · ${esc((s.savedAt || '').slice(0, 10))}</div>
+          <div class="slot-meta">${esc(slotSummary(s.data))} · ${esc(savedDay(s.savedAt))}</div>
           <div class="slot-acts">
             ${s.id === store.activeId
               ? `<button type="button" class="btn btn-teal btn-sm" data-slot-act="overwrite" data-slot-id="${esc(s.id)}">💾 ${L('갱신', 'Update', '上書き')}</button>${activeDirty ? `<button type="button" class="btn btn-sm" data-slot-act="revert" data-slot-id="${esc(s.id)}">↩ ${L('되돌리기', 'Revert', '元に戻す')}</button>` : ''}`

@@ -49,10 +49,9 @@
     const dh = (now - state.lastRealTs) / 3.6e6;
     if (dh < 0) { state.lastRealTs = now; return; }   // the device's clock was ahead and has been put right: go on from here
     if (dh < 1 / 60) return;
-    const cap = 24 * 14;
+    if (dh >= 0.5) { catchUpRealTime(); SJ.updateAllDisplays(); return; }   // back after a while with the page still open, or an older tank slot opened: caught up and told, as on opening the site
     state.lastRealTs = now;
-    runHours(Math.min(dh, cap));
-    if (dh > cap) reanchorClock();
+    runHours(dh);
     SJ.updateAllDisplays();
     flushBirths(); flushHealth();
   }
@@ -162,7 +161,12 @@
     parts.push(`NO₃ ${Math.round(before.no3)}→${Math.round(state.nitrate)}ppm · ${L('이끼', 'algae', 'コケ')} ${Math.round(before.algae)}→${Math.round(state.algaeLevel)}%`);
     if (state.nitrate >= 40) parts.push(L('💧 환수가 필요해 보여요', '💧 Time for a water change', '💧 換水が必要そうです'));
     { const bt = flushBirths(true); if (bt) parts.push(bt); const ht = flushHealth(true); if (ht) parts.push(ht); }
-    setTimeout(() => showToast(parts.join('\n'), state.nitrate >= 40 ? 'warn' : 'ok'), 600);
+    const say = () => {   // never over a message whose button (undo) can still be pressed
+      const el = document.getElementById('toast');
+      if (el?.classList.contains('show') && el.classList.contains('has-action')) { setTimeout(say, 500); return; }
+      showToast(parts.join('\n'), state.nitrate >= 40 ? 'warn' : 'ok');
+    };
+    setTimeout(say, 600);
   }
 
   function recordChemPoint(force = false) {
