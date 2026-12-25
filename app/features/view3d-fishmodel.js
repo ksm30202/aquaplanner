@@ -100,6 +100,18 @@
       front.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); { const A = new Float32Array(P.length / 3); A.set(al); out.setAttribute('aLeg', new THREE.BufferAttribute(A, 1)); } out.setIndex(I);
       return { front: out, back };
     },
+    // a ray lies flat. Its picture is taken from above at a slant, so it is laid on the floor plane and widened back to the round
+    // disc it is: a low dome above, nearly flat below. lie: how high it is for its length; wide: half its width
+    ray(THREE, canvas) {
+      const g0 = this.axis(canvas); if (!g0) return null; const { asp, nx, ny, d, ch } = g0;
+      const mx = Math.max(...ch); let n = 0, dm = 0; for (let i = 0; i < nx; i++) if (ch[i] > mx * 0.35) n++; for (let v = 0; v < d.length; v++) dm = Math.max(dm, d[v]);
+      const k = clamp(0.95 * n / Math.max(1, 2 * mx), 1, 2.6), top = new THREE.PlaneGeometry(1, asp * k, nx - 1, ny - 1); top.rotateX(-Math.PI / 2);
+      const pos = top.attributes.position; for (let v = 0; v < pos.count; v++) { const t = Math.min(1, d[v] / (dm * 0.8)); pos.setY(v, 0.05 * (1 - (1 - t) * (1 - t))); }
+      top.computeVertexNormals();
+      const bot = top.clone(), bp = bot.attributes.position, bn = bot.attributes.normal; for (let v = 0; v < bp.count; v++) { bp.setY(v, -0.3 * bp.getY(v)); bn.setY(v, -bn.getY(v)); }
+      const bi = [...bot.index.array]; for (let i = 0; i < bi.length; i += 3) { const t = bi[i]; bi[i] = bi[i + 1]; bi[i + 1] = t; } bot.setIndex(bi);
+      return { front: top, back: bot, lie: 0.065, wide: asp * k / 2 };
+    },
     // a shrimp or crayfish (cray): its shape from above cannot be read off a side picture, so it is given here. Broadest across the
     // chest, narrowing down the abdomen to a spread tail fan; the legs (and claws) stand apart on both sides; eyes and long feelers are added.
     crust(THREE, canvas, cray) {

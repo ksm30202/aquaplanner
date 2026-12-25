@@ -829,3 +829,10 @@ test('r451: turtles keep one leg per corner, the wave pump turns, plants before 
   assert.match(v, /for \(const s of gearOut\.spins \|\| \[\]\) s\.o\.rotation\.x \+= dt \*/);
   assert.match(v, /sK = max\(sK, 0\.45\); sK = min\(sK, smoothstep\(2\.5, 6\.0, length\(sP\)\)\);/);
 });
+
+test('r452: a ray lies flat in 3D', () => {
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8'), /ray\(THREE, canvas\) \{[\s\S]*?top\.rotateX\(-Math\.PI \/ 2\)[\s\S]*?lie: 0\.065/);
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /sp\.shape === 'stingray' && SJ\.View3dFishModel\?\.ray\?\.\(THREE, out\)/);
+  assert.match(v, /tx\.lie \? 'rayFlat' : gaitOf\(sp\)/); assert.match(v, /rayFlat: `/); assert.match(v, /tx\.lie \|\| tx\.asp/);
+});

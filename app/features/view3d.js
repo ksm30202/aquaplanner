@@ -657,6 +657,7 @@
 transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT * 0.23);`,
       row: `float ph = uT + position.x * 6.0 + step(0.0, position.z) * 3.1416; transformed.x += uAmp * aLeg * sin(ph); transformed.y += uAmp * 0.4 * aLeg * cos(ph);`,   // legs only, left and right in turn; the shell stays rigid
       rowCard: `float low = smoothstep(-0.06, -0.45, position.y / uTall); transformed.x += uAmp * low * sin(uT + position.x * 6.0); transformed.y += uAmp * 0.4 * low * cos(uT + position.x * 6.0);`,
+      rayFlat: `float rim = smoothstep(0.25, 1.0, abs(position.z) / uTall) * smoothstep(-0.15, 0.05, position.x), tl = smoothstep(-0.1, -0.5, position.x); transformed.y += uAmp * 0.3 * rim * sin(uT + position.x * 9.0); transformed.z += uAmp * 0.5 * tl * sin(uT * 0.4 + position.x * 4.0) + uCurve * tl * tl;`,   // lying flat: the wings' rims ripple up and down, the tail sways
       ray: `float rim = smoothstep(0.2, 0.5, abs(position.y) / uTall) * smoothstep(-0.12, 0.05, position.x), tl = smoothstep(-0.1, -0.5, position.x); transformed.y += uAmp * 0.22 * rim * sin(uT + position.x * 11.0); transformed.z += uAmp * 0.6 * tl * sin(uT * 0.4 + position.x * 4.0) + uCurve * tl * tl;`
     };
     // the head is at +x, so a wave written as sin(uT + x * k) runs from the head to the tail, the way that drives an animal forward
@@ -685,8 +686,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       }
       if (r && !r.front && REAL && !lowEnd) {   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
         const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * ({ turtle: 1.6, snail: 1.3, stingray: 2.2, shrimp: 0.58, crayfish: 0.85 }[sp.shape] || 1);
-        const g = (/^(shrimp|crayfish)$/.test(sp.shape) && SJ.View3dFishModel?.crust?.(THREE, out, sp.shape === 'crayfish')) || (sp.shape === 'turtle' && SJ.View3dFishModel?.shell?.(THREE, out)) || reliefGeo(out, 1, asp, thick, 36, true);
-        r.front = keep(g.front); r.back = keep(g.back);
+        const g = (sp.shape === 'stingray' && SJ.View3dFishModel?.ray?.(THREE, out)) || (/^(shrimp|crayfish)$/.test(sp.shape) && SJ.View3dFishModel?.crust?.(THREE, out, sp.shape === 'crayfish')) || (sp.shape === 'turtle' && SJ.View3dFishModel?.shell?.(THREE, out)) || reliefGeo(out, 1, asp, thick, 36, true);
+        r.front = keep(g.front); r.back = keep(g.back); if (g.lie) { r.lie = g.lie; r.wide = g.wide; }
       }
       fishTex.set(sp.id, r); return r;
     };
@@ -746,7 +747,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         seen.add(ent.key);
         if (fish.has(ent.key)) continue;
         const tx = texFor(sp); if (!tx) continue;
-        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model, gait: tx.model ? 'tail' : gaitOf(sp), long: /^(eel|weatherloach)$/.test(sp.shape), legs: !!tx.front?.attributes.aLeg, tall: tx.asp }; let pf = null;
+        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model, gait: tx.model ? 'tail' : tx.lie ? 'rayFlat' : gaitOf(sp), long: /^(eel|weatherloach)$/.test(sp.shape), legs: !!tx.front?.attributes.aLeg, tall: tx.lie ? tx.wide : tx.asp }; let pf = null;
         let m, mat;
         if (tx.front) {
           mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
@@ -764,7 +765,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         const blob = new THREE.Mesh(blobGeo, bm); root.add(blob);
         const seed = hash(ent.key);
         m.rotation.order = 'YXZ';
-        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, flat: !tx.front, asp: tx.model ? tx.model.half * 2 : tx.asp, pf, lagC: 0, ent });
+        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, flat: !tx.front, asp: tx.model ? tx.model.half * 2 : tx.lie || tx.asp, pf, lagC: 0, ent });
         if (swim && !ent.habit) { const dm = SJ.getTankDims(); swim.add(fish.get(ent.key), ((ent.nx + (ent.jx || 0)) - 0.5) * dm.w, (1 - ent.ny) * dm.h, (seed - 0.5) * D * 0.7); }
       }
       for (const [k, f] of fish) if (!seen.has(k)) { root.remove(f.m); root.remove(f.blob); f.mat.dispose(); f.bm.dispose(); fish.delete(k); }
