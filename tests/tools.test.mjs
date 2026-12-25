@@ -856,3 +856,9 @@ test('r455: 3D sump return, a ray pale underneath with a thin tail, turtle legs 
   assert.match(m, /setAttribute\('aPale'/); assert.match(m, /only the disc is widened/); assert.match(m, /const inV = \(v\) =>/);
   assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), /mix\(diffuseColor\.rgb, diffuse \* vPale\.rgb, vPale\.a\)/);
 });
+
+test('r456: a turtle is closed underneath and behind', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
+  assert.match(m, /const B = new Float32Array\(nx\)/); assert.match(m, /const T = new Float32Array\(nx\)/); assert.match(m, /a thin tail stays where it is/);
+  assert.doesNotMatch(m, /_dbg/);
+});

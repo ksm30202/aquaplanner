@@ -62,10 +62,23 @@
     shell(THREE, canvas) {
       const g0 = this.axis(canvas); if (!g0) return null; const { asp, nx, ny, cell, d, cy, ch } = g0;
       const mx = Math.max(...ch); let i0 = ch.indexOf(mx), i1 = i0; const im = i0; while (i0 > 1 && ch[i0 - 1] > mx * 0.5) i0--; while (i1 < nx - 2 && ch[i1 + 1] > mx * 0.5) i1++;
+      // the belly is flat. Where a leg hangs in front of the shell the outline runs down the leg, and the shell would follow it as a
+      // flap: the belly line is held to the level it has along most of the shell
+      const flat = (() => { const a = []; for (let i = i0; i <= i1; i++) a.push(cy[i] + ch[i] * 0.95); a.sort((p, q) => p - q); return a[Math.floor(a.length * 0.3)] + 0.5; })();
+      // behind, the shell tapers on past the point where the outline (legs and all) is half as tall: it ends where little is left above the belly line
+      { const hs = (i) => { let n = 0; for (let j = 0; j <= flat; j++) if (d[j * nx + i]) n++; return n; }, top = hs(im); while (i0 > 1 && hs(i0 - 1) >= top * 0.2) i0--; }
+      const B = new Float32Array(nx);   // each column's belly line: what lies under it is leg
+      { const E = new Int16Array(nx);   // where each column's outline ends: followed down from the belly line, or the last of it above the line
+        for (let i = 0; i < nx; i++) { let e = Math.floor(flat); if (d[e * nx + i]) while (e + 1 < ny && d[(e + 1) * nx + i]) e++; else while (e >= 0 && !d[e * nx + i]) e--; E[i] = e; }
+        const deep = (i) => i >= 0 && i < nx && E[i] >= flat + 3;
+        // a cell or two under the line, with no leg next to it, is the belly's own rim; a column that stops above the line ends there
+        for (let i = i0; i <= i1; i++) B[i] = E[i] < flat || (E[i] <= flat + 2.5 && !deep(i) && !deep(i - 1) && !deep(i + 1) && !deep(i - 2) && !deep(i + 2)) ? E[i] : flat; }
+      for (let i = 0; i < i0; i++) { let a = 0; while (a < ny && !d[a * nx + i]) a++; let e = a; while (e + 1 < ny && d[(e + 1) * nx + i]) e++;
+        B[i] = a < ny && e - a < 2 ? e : cy[i0] + ch[i0] * 0.35; }   // a thin tail stays where it is, in the middle
       const half = (i1 - i0) / 2, mid = (i0 + i1) / 2, Wm = Math.min(0.27, half * cell * 0.76), leg = new Uint8Array(nx * ny), off = new Float32Array(nx * ny);
       const front = new THREE.PlaneGeometry(1, asp, nx - 1, ny - 1), pos = front.attributes.position;
-      const wide = (i) => Wm * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(i - mid) / (half + 1), 2.4)));
-      for (let i = 0; i < nx; i++) { const inS = i >= i0 && i <= i1, bel = inS ? cy[i] + ch[i] * 0.95 : i < i0 ? cy[i0] + ch[i0] * 0.35 : cy[i] + ch[i] * 1.15; let tp = 0; while (tp < ny && !d[tp * nx + i]) tp++;
+      const wide = (i) => Wm * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(i - mid) / (half + 0.2), 2.4)));   // down to almost nothing at its two ends: an end left open showed as a hollow arch from behind
+      for (let i = 0; i < nx; i++) { const inS = i >= i0 && i <= i1, bel = i <= i1 ? B[i] : cy[i] + ch[i] * 1.15; let tp = 0; while (tp < ny && !d[tp * nx + i]) tp++;
         const hw = i > i1 - 3 ? Math.min(0.068, ch[i] * cell * 1.05) : 0;
         for (let j = 0; j < ny; j++) { const v = j * nx + i, own = Math.min(0.026, d[v] * cell * 0.8); let z = d[v] ? own : 0;
           if (j > bel) { leg[v] = 1; off[v] = Math.max(wide(i) * 0.72, Wm * 0.5) + (j - bel) * cell * 0.45; }   // legs slope out a little, not like stilts
@@ -93,15 +106,21 @@
       // behind the shell nothing joins the tail to the legs on either side of it
       const I = [], bi = [], fi = front.index.array; for (let k = 0; k < fi.length; k += 3) { const [p, q, s] = [fi[k], fi[k + 1], fi[k + 2]], n = leg[p] + leg[q] + leg[s]; if (n % 3 && Math.max(p % nx, q % nx, s % nx) < i0) continue; if (drop[p] || drop[q] || drop[s]) continue; I.push(p, q, s); bi.push(q, p, s); }
       // the belly plate closes the shell from below
-      const P = [...pos.array], N = [...front.attributes.normal.array], U = [...front.attributes.uv.array], yb = asp / 2 - (cy[im] + ch[im] * 0.98) * cell, uv = [im / (nx - 1), 1 - (cy[im] + ch[im] * 0.7) / (ny - 1)];
+      const P = [...pos.array], N = [...front.attributes.normal.array], U = [...front.attributes.uv.array], uv = [im / (nx - 1), 1 - (cy[im] + ch[im] * 0.7) / (ny - 1)];
       // a leg is a limb, not a sheet: its inner face lies a little way in from its outer one, the two meeting at its outline
       const A = [...al], Pb = [...bp.array], Nb = [...bn.array], dup = new Map(), thick = (v) => Math.min(0.05, d[v] * cell * 1.1);
       const inV = (v) => { if (!leg[v]) return v; if (!dup.has(v)) { dup.set(v, P.length / 3); const t = thick(v); P.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2] - t); N.push(-N[v * 3], -N[v * 3 + 1], -N[v * 3 + 2]); U.push(U[v * 2], U[v * 2 + 1]); A.push(al[v]);
         Pb.push(Pb[v * 3], Pb[v * 3 + 1], Pb[v * 3 + 2] + t); Nb.push(-Nb[v * 3], -Nb[v * 3 + 1], -Nb[v * 3 + 2]); } return dup.get(v); };
       for (let k = 0, n = I.length; k < n; k += 3) if (leg[I[k]] || leg[I[k + 1]] || leg[I[k + 2]]) { const [p, q, s] = [inV(I[k]), inV(I[k + 1]), inV(I[k + 2])]; I.push(p, s, q); bi.push(p, q, s); }
       back.setAttribute('position', new THREE.Float32BufferAttribute(Pb, 3)); back.setAttribute('normal', new THREE.Float32BufferAttribute(Nb, 3)); back.setAttribute('uv', new THREE.Float32BufferAttribute(U.slice(), 2)); back.setAttribute('aLeg', new THREE.BufferAttribute(new Float32Array(A), 1)); back.setIndex(bi);
-      const o = P.length / 3; P.push(mid * cell - 0.5, yb - 0.012, 0); N.push(0, -1, 0); U.push(...uv);
-      for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, c = Math.cos(a), i = mid + c * half; P.push(i * cell - 0.5, asp / 2 - (cy[clamp(Math.round(i), 0, nx - 1)] + ch[clamp(Math.round(i), 0, nx - 1)] * 0.9) * cell, Math.sign(Math.sin(a)) * Math.min(Math.abs(Math.sin(a)) * Wm * 0.92, wide(i) * 0.8)); N.push(c * 0.4, -0.9, Math.sin(a) * 0.4); U.push(...uv); if (k) I.push(o, o + k, o + k + 1); }
+      // one strip from end to end, its two edges on the shell's own lower rim, so no gap is left between them
+      // it lies just under the lowest of the rim, where the two halves of the shell are joined, and rises with the shell towards its ends
+      const T = new Float32Array(nx); { let low = flat; for (let i = i0; i <= i1; i++) low = Math.max(low, B[i]);
+        for (let i = i0; i <= i1; i++) T[i] = (B[i] < flat ? B[i] : low) + 1.4;
+        for (let i = i0 + 1; i <= i1; i++) T[i] = Math.min(T[i], T[i - 1] + 1.2); for (let i = i1 - 1; i >= i0; i--) T[i] = Math.min(T[i], T[i + 1] + 1.2); }
+      for (let i = i0, o = P.length / 3; i <= i1; i++) { const y = asp / 2 - T[i] * cell, z = wide(i) * 0.75;
+        for (const sd of [1, -1]) { P.push(i * cell - 0.5, y, sd * z); N.push(0, -1, 0); U.push(...uv); A.push(0); }
+        if (i > i0) { const a = o + (i - i0 - 1) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
       front.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); { const A2 = new Float32Array(P.length / 3); A2.set(A); out.setAttribute('aLeg', new THREE.BufferAttribute(A2, 1)); } out.setIndex(I);
       return { front: out, back };
     },
