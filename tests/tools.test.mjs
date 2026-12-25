@@ -809,3 +809,8 @@ test('r448: the zoom follows how far the wheel or trackpad was turned', () => {
   assert.equal(f({ deltaX: 30, deltaY: 0 }), 0); assert.equal(f({ deltaX: 30, deltaY: 5 }), 0); assert.equal(f({ deltaY: -6, ctrlKey: true }), -0.5);
   for (const n of ['ui', 'view3d']) assert.match(fs.readFileSync(path.join(ROOT, `app/features/${n}.js`), 'utf8'), /SJ\.wheelTurn\(e\)/);
 });
+
+test('r449: a choice from a list box is a step of undo by itself', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(s, /addEventListener\('input', \(e\) => \{ if \(e\.target\.tagName === 'SELECT'\) setTimeout\(historyCheckpoint, 0\); \}, true\)/);
+});

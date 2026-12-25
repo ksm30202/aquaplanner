@@ -1723,6 +1723,8 @@
     // any click / committed input may have changed the layout → record a checkpoint afterwards
     document.addEventListener('click', (e) => { if (e.target.closest?.('[data-sel-nudge]')) return; setTimeout(historyCheckpoint, 0); }, true);   // (a run of ✥ steps is one undo)
     document.addEventListener('change', () => setTimeout(historyCheckpoint, 0), true);
+    // a list box is drawn anew as soon as it is used, so its 'change' may never get here: its 'input' does
+    document.addEventListener('input', (e) => { if (e.target.tagName === 'SELECT') setTimeout(historyCheckpoint, 0); }, true);
     // Esc closes strictly ONE top-most open layer at a time (shortcut pop > top modal > photo sheet > report sheet)
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
