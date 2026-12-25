@@ -1,0 +1,3 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(1200);
+ console.log(await p.evaluate(() => { const by = {}; const all = __SJ.FISH_CATALOG || __SJ.LIVESTOCK || Object.values(__SJ).find(v => Array.isArray(v) && v.some(x => x?.id === 'sh_cherry')) || []; for (const s of all) (by[s.shape] = by[s.shape] || []).push(s.id); return JSON.stringify(['shrimp', 'crayfish', 'snail', 'turtle', 'stingray', 'axolotl', 'eel'].map(k => [k, by[k]])); })); await b.close(); })();
