@@ -677,7 +677,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       }
       if (r && !r.front && REAL && !lowEnd) {   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
         const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * ({ turtle: 1.6, snail: 1.3, stingray: 2.2, shrimp: 0.58, crayfish: 0.85 }[sp.shape] || 1);
-        const g = (/^(shrimp|crayfish)$/.test(sp.shape) && SJ.View3dFishModel?.crust?.(THREE, out, sp.shape === 'crayfish')) || reliefGeo(out, 1, asp, thick, 36, true);
+        const g = (/^(shrimp|crayfish)$/.test(sp.shape) && SJ.View3dFishModel?.crust?.(THREE, out, sp.shape === 'crayfish')) || (sp.shape === 'turtle' && SJ.View3dFishModel?.shell?.(THREE, out)) || reliefGeo(out, 1, asp, thick, 36, true);
         r.front = keep(g.front); r.back = keep(g.back);
       }
       fishTex.set(sp.id, r); return r;
