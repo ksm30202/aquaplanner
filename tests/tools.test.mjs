@@ -731,3 +731,9 @@ test('r436: plants in 3D take the photo colours, lighter towards the top, no two
   assert.match(v, /mix\(0\.84, 1\.12, sjH\) \* \(1\.0 \+ 0\.16 \* sjLv\)/); assert.match(v, /wallichii\|tuft_hairgrass/); assert.match(v, /tuft_hairgrass\/\.test\(LEAF3D\[id\]\?\.u \|\| ''\)\) for \(let k = 0; k < 3; k\+\+\) hi\[k\] = lo\[k\] \* 1\.3/);
   assert.match(v, /PHOTO \? '' : 'outgoingLight \+= diffuseColor\.rgb \* diffuseColor\.rgb/);
 });
+
+test('r437: the camera leaves the water with a basking turtle; plants do not glow with the lamp off', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /ride\.dry = f\.m\.position\.y > surfY \+ \(was \? -0\.6 : 0\.6\)/); assert.match(v, /const dry = dryStep\(f\); if \(ride\.eye\)/); assert.match(v, /if \(ride\.dry\) rideP\.y = Math\.max\(/);
+  assert.match(v, /\(lit \? Math\.min\(1, bright\) : 0\.1\)\.toFixed\(3\)/); assert.match(v, /'pal\|' \+ \(lit \? bright : 0\) \+ base/); assert.match(v, /\.rgb : uWater \* \(0\.3/);
+});

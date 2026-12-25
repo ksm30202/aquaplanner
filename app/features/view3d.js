@@ -391,7 +391,7 @@
           vec4 col;
           if (cameraPosition.y < uSurf) {
             float tir = smoothstep(0.74, 0.5, c);
-            vec3 refl = uHas > 0.5 ? texture2D(tRefl, gl_FragCoord.xy / uRes + wv * 0.011).rgb : uWater;
+            vec3 refl = uHas > 0.5 ? texture2D(tRefl, gl_FragCoord.xy / uRes + wv * 0.011).rgb : uWater * (0.3 + 0.12 * wv.x * wv.y * 0.5);   // without the mirror: the dark tank it would show, a little uneven
             col = vec4(mix(uWater, refl * 0.92 + uWater * 0.1, tir) + glint * 0.35, mix(0.2, 0.9, tir));
           } else {
             float fr = pow(1.0 - c, 3.0);
@@ -602,9 +602,9 @@
               sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float sjLy;\nvarying float sjLv;').replace('#include <begin_vertex>', '#include <begin_vertex>\nsjLy = position.y;\nsjLv = sin(position.x * 1.9 + position.z * 2.7) * 0.6 + sin(position.x * 0.53 - position.z * 0.71 + position.y * 0.37) * 0.4;');
               sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float sjLy;\nvarying float sjLv;\nuniform vec3 sjLo;\nuniform vec3 sjHi;\nuniform vec4 sjOwn;\nuniform vec2 sjSpan;')
                 .replace('#include <map_fragment>', '#include <map_fragment>\nfloat sjH = smoothstep(sjSpan.x, sjSpan.y, sjLy);\nif (sjOwn.w > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, sjOwn.rgb * min(2.0, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / dot(sjOwn.rgb, vec3(0.3, 0.59, 0.11))), sjOwn.w);\ndiffuseColor.rgb *= mix(sjLo, sjHi, sjH)' + (PHOTO ? '' : ' * mix(0.84, 1.12, sjH) * (1.0 + 0.16 * sjLv) * mix(vec3(0.95, 1.0, 1.0), vec3(1.02, 1.0, 0.95), sjLv * 0.5 + 0.5)') + ';')
-                .replace('#include <opaque_fragment>', (PHOTO ? '' : 'outgoingLight += diffuseColor.rgb * diffuseColor.rgb * vec3(0.95, 0.95, 0.7) * (0.08 + 0.22 * sjH);\n') + '#include <opaque_fragment>')
+                .replace('#include <opaque_fragment>', (PHOTO ? '' : 'outgoingLight += diffuseColor.rgb * diffuseColor.rgb * vec3(0.95, 0.95, 0.7) * (0.08 + 0.22 * sjH) * ' + (lit ? Math.min(1, bright) : 0.1).toFixed(3) + ';\n') + '#include <opaque_fragment>')
                 .replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * 0.2);\n#endif'); };   // the water's blue lies on them more lightly. The light comes from above and shines through the upper leaves; no two stems are quite the same green
-            const base = String(was); m.customProgramCacheKey = () => 'pal|' + base; }
+            const base = String(was); m.customProgramCacheKey = () => 'pal|' + (lit ? bright : 0) + base; }
           toned.set(k, m); }
         o.material = m; });
       const subs = place.addStand(grp, it, { built: !!(l3Im || rpIms.length), low: !!MOSS3D[it.id], cx, bottom, wCm });
@@ -1035,6 +1035,11 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       gx -= Math.sign(hx) * kx * 1.5; gz -= Math.sign(hz) * kz * 1.5;
       if (kx > 0.2) { ride.sz = Math.abs(p.z) > D * 0.12 || !ride.sz ? -Math.sign(p.z || 1) : ride.sz; gz += ride.sz * kx * 0.7; } if (kz > 0.2) { ride.sx = Math.abs(p.x) > W * 0.12 || !ride.sx ? -Math.sign(p.x || 1) : ride.sx; gx += ride.sx * kz * 1.1; }
       return Math.atan2(-gz, gx); };
+    // a turtle up on its land (or on its way there): the camera leaves the water with it
+    const dryStep = (f) => {
+      const was = !!ride.dry; ride.dry = f.m.position.y > surfY + (was ? -0.6 : 0.6); const dry = ride.dry;
+      if (dry !== was) { ride.pos = ride.look = null; ride.turn = ride.up = 0; }   // never through the surface, half in and half out
+      shell.visible = !dry; scene.background = dry ? roomCol : deepCol; scene.fog?.color.copy(dry ? roomCol : deepCol); return dry; };
     const eyeStep = (f, dt) => {
       const p = f.m.position, len = f.m.scale.x, d = wrapA(gazeOf(f) - ride.yaw), ease = (r) => 1 - Math.exp(-dt * r);
       ride.yaw = wrapA(ride.yaw + clamp(d * ease(2.2), -1.5 * dt, 1.5 * dt));
@@ -1042,7 +1047,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       if (!pts.size && performance.now() - touchedAt > 2500) { ride.turn *= 1 - ease(0.9); ride.up *= 1 - ease(0.9); }   // left alone, it looks ahead again
       const out = len * 0.5 + 0.9; let k = 1;
       for (; k > 0.2; k -= 0.2) { rideP.set(clamp(p.x + Math.cos(ride.yaw) * out * k, -W / 2 + 1.1, W / 2 - 1.1), p.y + len * 0.05, clamp(p.z - Math.sin(ride.yaw) * out * k, -D / 2 + 1.1, D / 2 - 1.1)); if (!place.solidAt(rideP.x, rideP.z, 1.2) || rideP.y > (place.topAt(rideP.x, rideP.z) ?? -1e9) + 0.8) break; }
-      const low = floorAt(rideP.x, rideP.z) + 1.1; rideP.y = clamp(rideP.y, low, Math.max(low, surfY - 1.2));
+      const low = floorAt(rideP.x, rideP.z) + 1.1; if (ride.dry) rideP.y = Math.max(rideP.y + len * 0.12, surfY + 1.5); else rideP.y = clamp(rideP.y, low, Math.max(low, surfY - 1.2));
       if (!ride.pos) ride.pos = rideP.clone(); else { const far = ride.pos.distanceTo(rideP); ride.pos.lerp(rideP, far > 25 ? 1 : ease(7)); }
       ride.pos.y = Math.max(ride.pos.y, floorAt(ride.pos.x, ride.pos.z) + 1.05);
       const a = ride.yaw + ride.turn, e = clamp(ride.tilt + ride.up, -1.1, 1.1);
@@ -1053,9 +1058,15 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     const rideEye = (on) => { if (!ride) return; ride.eye = !!on; ride.pos = ride.look = null; ride.turn = ride.up = 0; const f = fish.get(ride.k); if (f) ride.yaw = on ? gazeOf(f) : headOf(f); camera.fov = on ? EYE_FOV : RIDE_FOV; camera.near = on ? 0.3 : 1; resize(); };   // it brushes past stones: they must not be cut open
     const rideStep = (dt) => {
       let f = fish.get(ride.k); if (!f) { const l = rideList(); const q = l.find(x => x.f.ent.sp.id === ride.id) || l[0]; if (!q) { rideOff(); renderer.domElement.dispatchEvent(new Event('rideend', { bubbles: true })); return; } ride.k = q.k; ride.id = q.f.ent.sp.id; f = q.f; }
-      if (ride.eye) { eyeStep(f, dt); return; }
+      const dry = dryStep(f); if (ride.eye) { eyeStep(f, dt); return; }
       const p = f.m.position, len = f.m.scale.x, slim = clamp(camera.aspect / 1.5, 0.3, 1), d = clamp(len * 2 * (1.35 - 0.35 * slim), 7.5, Math.min(34, D * 0.8)) * ride.near;   // an upright screen sees less to the sides: a little farther back
       ride.yaw = wrapA(ride.yaw + clamp(wrapA(headOf(f) - ride.yaw), -0.9 * dt, 0.9 * dt));   // it comes round slowly: a fish's quick turn must not swing the whole picture
+      if (dry) {   // seen from the open front of the land, a little above
+        const a = -Math.PI / 2 + 0.45 * (p.x > 0 ? -1 : 1) + ride.turn, e = clamp(0.24 + ride.up, 0, 0.9), q = d * 1.25;
+        rideP.set(p.x + Math.cos(a) * Math.cos(e) * q, Math.max(surfY + 1.5, p.y + Math.sin(e) * q), p.z - Math.sin(a) * Math.cos(e) * q); rideQ.copy(p);
+        if (!ride.pos) { ride.pos = rideP.clone(); ride.look = rideQ.clone(); }
+        ride.pos.lerp(rideP, Math.min(1, dt * 3)); ride.look.lerp(rideQ, Math.min(1, dt * 4)); camera.position.copy(ride.pos); camera.lookAt(ride.look); camera.updateMatrixWorld();
+        see.value.set(0, 0, -0.01, 0.01); scene.fog.near = q * 2; scene.fog.far = q * 2 + Math.max(200, W * 3); return; }
       if (t > ride.look2) { ride.look2 = t + 0.7;   // now and then: is there a clearer side to follow it from?
         let best = 1e9, bs = ride.side; for (const s of [0.9, -0.9, 0.35, -0.35, 1.45, -1.45]) { const a = ride.yaw + Math.PI + s, x = p.x + Math.cos(a) * d, z = p.z - Math.sin(a) * d, cx = clamp(x, -W / 2 + 1.6, W / 2 - 1.6), cz = clamp(z, -D / 2 + 1.6, D / 2 - 1.6);
           const cost = blockers(cx, cz, p) * 2 + Math.hypot(x - cx, z - cz) / d * 3 + (place.solidAt(cx, cz, 1.4) ? 2 : 0) + Math.abs(s - ride.side) * 0.9 + (Math.abs(s) === 0.9 ? 0 : 0.3); if (cost < best) { best = cost; bs = s; } }
