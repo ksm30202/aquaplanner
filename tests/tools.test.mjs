@@ -725,3 +725,9 @@ test('r435: the wave runs from head to tail, resting animals keep still, a turtl
   assert.match(v, /\(u\.long \? 'L' : ''\) \+ \(u\.legs \? 'G' : ''\)/); assert.match(m, /setAttribute\('aLeg'/);
   assert.match(css, /body\.v3-open:not\(\.v3-turned\) \.toast\.note \{ top:/);
 });
+
+test('r436: plants in 3D take the photo colours, lighter towards the top, no two stems alike', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /mix\(0\.84, 1\.12, sjH\) \* \(1\.0 \+ 0\.16 \* sjLv\)/); assert.match(v, /wallichii\|tuft_hairgrass/); assert.match(v, /tuft_hairgrass\/\.test\(LEAF3D\[id\]\?\.u \|\| ''\)\) for \(let k = 0; k < 3; k\+\+\) hi\[k\] = lo\[k\] \* 1\.3/);
+  assert.match(v, /PHOTO \? '' : 'outgoingLight \+= diffuseColor\.rgb \* diffuseColor\.rgb/);
+});

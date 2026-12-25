@@ -440,15 +440,20 @@
     // The leaves come from other pictures than the planner's plant photos, so each kind had a green of its own. Here every plant is
     // given the colours of its photo, measured low down and at the top (red tips over olive stems), as a gain on its own leaf's colour.
     const palOf = new Map(), lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-    const meanOf = (im, y0, y1) => { const n = 72, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data, px = [];
-      for (let y = Math.floor(n * y0); y < n * y1; y++) for (let x = 0; x < n; x++) { const q = (y * n + x) * 4; if (d[q + 3] > 200) px.push([lin(d[q]), lin(d[q + 1]), lin(d[q + 2])]); }
+    const meanOf = (im, y0, y1, cut = 200) => { const n = 72, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data, px = [];
+      for (let y = Math.floor(n * y0); y < n * y1; y++) for (let x = 0; x < n; x++) { const q = (y * n + x) * 4; if (d[q + 3] > cut) px.push([lin(d[q]), lin(d[q + 1]), lin(d[q + 2])]); }
+      if (px.length < 40 && cut > 90) return meanOf(im, y0, y1, 90);   // feathery leaves have hardly a solid point at this size
       if (px.length < 12) return null; const L = (p) => p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11; px.sort((a, b) => L(a) - L(b)); const up = px.slice(Math.floor(px.length * 0.35));   // without the gaps and shadows between the leaves
       return [0, 1, 2].map(k => up.reduce((t, p) => t + p[k], 0) / up.length); };
     const likePhoto = (id, photo, leaf) => { if (palOf.has(id)) return palOf.get(id); let out = null;
       try {
-        const all = meanOf(photo, 0, 1), rich = (c) => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return c.map(v => Math.max(0.004, l + (v - l) * 1.1)); };
-        if (all) { const hi = rich(meanOf(photo, 0, 0.35) || all), lo = rich(meanOf(photo, 0.5, 0.95) || all), own = leaf ? meanOf(leaf, 0, 1) : all, g = (c) => c.map((v, k) => clamp(0.84 * v / Math.max(0.004, own[k]), 0.3, 3.2)), kl = 0.84 / (AMB + SUN * 0.35);
-          if (own) { const moss = !!MOSS3D[id], a = rich(all); out = { lo: g(moss ? a : lo), hi: g(moss ? a : hi), stemLo: lo.map(v => v * kl), stemHi: hi.map(v => v * kl) }; if (!leaf) out.lo = out.hi = g(a); } }
+        const all = meanOf(photo, 0, 1), rich = (c) => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return c.map(v => Math.max(0.004, l + (v - l) * 0.95)); };
+        if (all) { const hi = rich(meanOf(photo, 0, 0.35) || all), lo = rich(meanOf(photo, 0.5, 0.95) || all), own = leaf ? meanOf(leaf, 0, 1, LEAF3D[id]?.form === 'whorl' ? 50 : 200) : all, g = (c) => c.map((v, k) => clamp(0.84 * v / Math.max(0.004, own[k]), 0.25, 9)), kl = 0.84 / (AMB + SUN * 0.35);
+          if (/tuft_hairgrass/.test(LEAF3D[id]?.u || '')) for (let k = 0; k < 3; k++) hi[k] = lo[k] * 1.3;   // grass: the pale top of its photo is flowers and glare, the blades are green to the tip
+          if (own) { const moss = !!MOSS3D[id], a = rich(all); out = { lo: g(moss ? a : lo), hi: g(moss ? a : hi), stemLo: lo.map(v => v * kl), stemHi: hi.map(v => v * kl) }; if (!leaf) out.lo = out.hi = g(a);
+            out.own = own; out.mono = leaf && /wallichii|tuft_hairgrass/.test(LEAF3D[id]?.u || '') ? 0.8 : 0; }
+          // a leaf that is crimson and green within itself, or a blade with white glare on it: keep its light and dark, take the colour from the photo
+        }
       } catch (_) {}
       palOf.set(id, out); return out; };
 
@@ -592,12 +597,13 @@
           if (tone) m.color.setRGB(o.material.color.r * tone[0], o.material.color.g * tone[1], o.material.color.b * tone[2]);
           else {
             if (stem) m.color.setScalar(1);
-            const lo = stem ? pal.stemLo : pal.lo, hi = stem ? pal.stemHi : pal.hi, u = { sjLo: { value: new THREE.Vector3(...lo) }, sjHi: { value: new THREE.Vector3(...hi) }, sjSpan: { value: l3Im && !MOSS3D[it.id] ? new THREE.Vector2(bottom + hCm * 0.15, bottom + hCm * 0.9) : new THREE.Vector2(0, 1) } };
+            const lo = stem ? pal.stemLo : pal.lo, hi = stem ? pal.stemHi : pal.hi, u = { sjLo: { value: new THREE.Vector3(...lo) }, sjHi: { value: new THREE.Vector3(...hi) }, sjOwn: { value: new THREE.Vector4(...pal.own, stem ? 0 : pal.mono) }, sjSpan: { value: l3Im && !MOSS3D[it.id] ? new THREE.Vector2(bottom + hCm * 0.15, bottom + hCm * 0.9) : new THREE.Vector2(0, 1) } };
             m.onBeforeCompile = (sh) => { was.call(m, sh); Object.assign(sh.uniforms, u);
-              sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float sjLy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nsjLy = position.y;');
-              sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float sjLy;\nuniform vec3 sjLo;\nuniform vec3 sjHi;\nuniform vec2 sjSpan;')
-                .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(sjLo, sjHi, smoothstep(sjSpan.x, sjSpan.y, sjLy));')
-                .replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * 0.2);\n#endif'); };   // the water's blue lies on them more lightly
+              sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float sjLy;\nvarying float sjLv;').replace('#include <begin_vertex>', '#include <begin_vertex>\nsjLy = position.y;\nsjLv = sin(position.x * 1.9 + position.z * 2.7) * 0.6 + sin(position.x * 0.53 - position.z * 0.71 + position.y * 0.37) * 0.4;');
+              sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float sjLy;\nvarying float sjLv;\nuniform vec3 sjLo;\nuniform vec3 sjHi;\nuniform vec4 sjOwn;\nuniform vec2 sjSpan;')
+                .replace('#include <map_fragment>', '#include <map_fragment>\nfloat sjH = smoothstep(sjSpan.x, sjSpan.y, sjLy);\nif (sjOwn.w > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, sjOwn.rgb * min(2.0, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / dot(sjOwn.rgb, vec3(0.3, 0.59, 0.11))), sjOwn.w);\ndiffuseColor.rgb *= mix(sjLo, sjHi, sjH)' + (PHOTO ? '' : ' * mix(0.84, 1.12, sjH) * (1.0 + 0.16 * sjLv) * mix(vec3(0.95, 1.0, 1.0), vec3(1.02, 1.0, 0.95), sjLv * 0.5 + 0.5)') + ';')
+                .replace('#include <opaque_fragment>', (PHOTO ? '' : 'outgoingLight += diffuseColor.rgb * diffuseColor.rgb * vec3(0.95, 0.95, 0.7) * (0.08 + 0.22 * sjH);\n') + '#include <opaque_fragment>')
+                .replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * 0.2);\n#endif'); };   // the water's blue lies on them more lightly. The light comes from above and shines through the upper leaves; no two stems are quite the same green
             const base = String(was); m.customProgramCacheKey = () => 'pal|' + base; }
           toned.set(k, m); }
         o.material = m; });
