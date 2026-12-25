@@ -1,0 +1,11 @@
+// a turtle held in mid-water, seen close from set angles: node r458t.js <out> [id]
+const { chromium } = require('playwright'); const attach = require('./serve.js'); const [, , OUT = 'tu', ID = 'tt_terrapin'] = process.argv;
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); setTimeout(() => process.exit(2), 100000).unref(); const c = await b.newContext({ viewport: { width: 640, height: 420 }, serviceWorkers: 'block' }); await c.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 })); await attach(c); const p = await c.newPage(); p.on('pageerror', e => console.log('BAD', e.message)); await p.goto('http://sj.test/'); await p.waitForTimeout(1200);
+ await p.evaluate(async id => { const J = __SJ; J.applySetupPreset(id.startsWith('tt_') ? 't_starter' : 'advanced_monster', true); for (const k of Object.keys(J.state.stockCounts)) J.state.stockCounts[k] = 0; J.state.stockCounts[id] = 1; J.state.lightForceOn = true; J.recalcAndRenderAll(true); await new Promise(r => setTimeout(r, 400)); document.getElementById('btnLook3D').click(); for (let i = 0; i < 250 && !J._view3d?.focus; i++) await new Promise(r => setTimeout(r, 100)); setInterval(() => { for (const e of J.state.entities) if (e.sp.id === id) { e.ny = 0.45; e.ty = 0.45; e.mode = 'swim'; } }, 50); }, ID);
+ await p.waitForTimeout(2500); const V = [['rear', 3.1416, 0.05], ['rq', 2.4, 0.25], ['below', 1.5708, -0.9], ['belowrear', 2.6, -0.6], ['side', 1.5708, 0.05], ['front', 0, 0.1]];
+ for (const [n, rel, el] of V) { await p.evaluate(([id, rel, el]) => __SJ._view3d.focus({ id, d: 1.5, rel, el }), [ID, rel, el]); await p.waitForTimeout(1100); await p.screenshot({ path: `../t451/${OUT}_${n}.png` }); }
+ const { execFileSync } = require('child_process'); execFileSync('python3', ['-c', `from PIL import Image
+n=${JSON.stringify(V.map(v => v[0]))}
+o=Image.new('RGB',(1920,840))
+for i,x in enumerate(n): o.paste(Image.open('../t451/${OUT}_'+x+'.png'),((i%3)*640,(i//3)*420))
+o.save('../t451/${OUT}_six.png')`]); await b.close(); })().catch(e => { console.log('STOP', e.message.slice(0, 300)); process.exit(1); });
