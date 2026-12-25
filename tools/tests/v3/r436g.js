@@ -1,0 +1,7 @@
+// colour gains for all plants
+const { chromium } = require('playwright'); const attach = require('./serve.js'); (async () => { const b = await chromium.launch(); const c = await b.newContext({ serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(800);
+ await p.addScriptTag({ url: '/app/features/view3d-plants.js' }).catch(() => {});
+ const src = require('fs').readFileSync('/home/user/aquaplanner/app/features/view3d.js', 'utf8'); const i = src.indexOf('const palOf = new Map()'), j = src.indexOf("// photo wood is shaped", i);
+ const r = await p.evaluate(async code => { const J = __SJ, { LEAF3D, MOSS3D } = J.View3dPlants, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); const load = u => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = '/' + u; });
+  const f = new Function('LEAF3D', 'MOSS3D', 'clamp', 'AMB', 'SUN', 'return (() => {' + code + '\nreturn likePhoto; })()')(LEAF3D, MOSS3D, clamp, 0.62, 0.5); const o = [];
+  for (const id of Object.keys(J.REAL_PLANTS)) { const l3 = LEAF3D[id] || MOSS3D[id]; if (!l3) continue; const v = f(id, await load(J.REAL_PLANTS[id].urls[0]), await load(l3.u)), F = a => a.map(x => x.toFixed(2)).join(' '); o.push(id.padEnd(26) + (v ? ' own ' + F(v.own) + ' | lo ' + F(v.lo) + ' | hi ' + F(v.hi) : ' none')); } return o.join('\n'); }, src.slice(i, j)); console.log(r); await b.close(); })();
