@@ -750,3 +750,9 @@ test('r439: a page left open for days follows today; an old acclimation timer is
   assert.match(f, /function findNewDay\(was, now\)/); assert.match(f, /d\.date === was && !draftHasText\(d\)/);
   assert.match(t, /at: Date\.now\(\)/); assert.match(t, /Date\.now\(\) - since > 12 \* 3600e3/);
 });
+
+test('r440: another window\'s records move the one being corrected; a clock put right does not stop the tank', () => {
+  const c = fs.readFileSync(path.join(ROOT, 'app/features/care.js'), 'utf8'), f = fs.readFileSync(path.join(ROOT, 'app/features/find.js'), 'utf8'), s = fs.readFileSync(path.join(ROOT, 'app/engine/simulation.js'), 'utf8');
+  assert.match(c, /addEventListener\('storage', careOtherWindow\)/); assert.match(c, /JSON\.parse\(e\.oldValue\)\.log\[_careEditIdx\]/);
+  assert.match(f, /e\.key === TAMEO_KEY && findState\.tab === 'log'/); assert.match(s, /if \(dh < 0\) \{ state\.lastRealTs = now; return; \}/);
+});

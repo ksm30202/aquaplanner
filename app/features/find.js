@@ -1500,6 +1500,7 @@
   }
   function initFind() {
     const m = document.getElementById('findModal'); if (!m) return;
+    window.addEventListener('storage', (e) => { if (e.key === TAMEO_KEY && findState.tab === 'log' && m.classList.contains('open')) renderFind(); });   // trips are deleted by their place in the list: keep it as another window left it
     document.addEventListener('click', (e) => { if (e.target.closest('[data-find-open]')) { window.sjTrack?.('find_open'); renderFind(); m.classList.add('open'); } });
     m.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-find-tab]');

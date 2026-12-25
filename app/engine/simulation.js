@@ -47,6 +47,7 @@
     const now = Date.now();
     if (!state.realTime || state.autoSim || SJ.isTankEmpty() || !state.lastRealTs) { state.lastRealTs = now; return; }
     const dh = (now - state.lastRealTs) / 3.6e6;
+    if (dh < 0) { state.lastRealTs = now; return; }   // the device's clock was ahead and has been put right: go on from here
     if (dh < 1 / 60) return;
     const cap = 24 * 14;
     state.lastRealTs = now;

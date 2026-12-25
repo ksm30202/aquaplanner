@@ -348,10 +348,23 @@
     if (at && /^(INPUT|SELECT)$/.test(at.tagName) && document.getElementById('careCard')?.contains(at)) return;   // being typed in: drawn again a little later
     _careOld = false; renderCare();
   }
+  // the notebook was written to in another window: show it as it is now, since entries are deleted and corrected by their place in the list
+  function careOtherWindow(e) {
+    if (e.key === 'aq_tank_slots') { SJ.updateSlotsButton?.(); renderCare(); return; }
+    if (e.key !== careStorageKey()) return;
+    if (_careEditIdx >= 0) {   // the entry being corrected may have moved, or be gone
+      let was = null; try { was = JSON.stringify(JSON.parse(e.oldValue).log[_careEditIdx]); } catch (_) {}
+      const at = was ? careLoad().log.findIndex(x => JSON.stringify(x) === was) : -1;
+      if (at < 0) { renderCare({ clearForm: true }); showToast?.(L('ℹ️ 고치던 기록이 다른 창에서 바뀌어 수정을 멈췄어요', 'ℹ️ The entry you were editing was changed in another window, so editing stopped', 'ℹ️ 編集中の記録が別のウィンドウで変更されたため、編集を中止しました'), 'note'); return; }
+      _careEditIdx = at;
+    }
+    renderCare();
+  }
   function initCare() {
     const el = document.getElementById('careCard'); if (!el) return;
     document.addEventListener('visibilitychange', () => { if (!document.hidden) careNewDay(); });
     setInterval(careNewDay, 60000);
+    window.addEventListener('storage', careOtherWindow);
     if (typeof SJ.slotsLoad === 'function') {
       const st = SJ.slotsLoad();
       if (st.activeId && st.slots.some(s => s.id === st.activeId)) _careSlotId = st.activeId;
