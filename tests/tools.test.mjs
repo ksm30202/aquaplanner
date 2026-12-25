@@ -796,3 +796,8 @@ test('r446: a message\'s undo button takes back its own step, not whatever came 
   assert.match(rd('app/features/tools.js'), /const takeBack = SJ\.historyUndoer\(\);/);
   for (const f of ['photo', 'tools']) assert.ok(!rd(`app/features/${f}.js`).includes('historyStep?.(-1)'));
 });
+
+test('r447: opening a saved tank over one kept in no slot can be undone', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/slots.js'), 'utf8');
+  assert.match(s, /if \(loose\) \{ try \{ SJ\.historyNewTank\?\.\(null\); \}/); assert.match(s, /loose \? historyCheckpoint : \(SJ\.historyReset/); assert.match(s, /앞의 어항은 ↶로/);
+});

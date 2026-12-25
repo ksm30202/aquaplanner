@@ -150,8 +150,10 @@
       const cur = store.slots.find(s => s.id === store.activeId);
       if (cur) { cur.data = JSON.parse(JSON.stringify(SJ.setupData())); cur.savedAt = new Date().toISOString(); }
     }
+    const loose = !store.activeId && !SJ.isTankEmpty?.() && !SJ.isExampleTank?.();   // the tank on screen is kept in no slot: ↶ must be able to bring it back
     store.activeId = target.id;
     if (!slotsSave(store)) return false;
+    if (loose) { try { SJ.historyNewTank?.(null); } catch (_) {} }
     liveSlot = target.id; state._fed = null;
     const clone = JSON.parse(JSON.stringify(target.data));
     delete clone.lang;
@@ -165,10 +167,10 @@
     evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
     SJ.syncWiringAuto?.();
     SJ.recalcAndRenderAll(true); renderSelectionBar(); SJ.renderLogs();
-    try { (SJ.historyReset || historyCheckpoint)(); } catch (_) {}
+    try { (loose ? historyCheckpoint : (SJ.historyReset || historyCheckpoint))(); } catch (_) {}
     if (SJ.autoSaveOn()) SJ.saveSetupNow();
     SJ.setCareSlot?.(target.id);
-    return true;
+    return loose ? 'loose' : true;
   }
   function duplicateSlot(slotId) {
     const store = slotsLoad();
@@ -570,7 +572,8 @@
         const prevSlot = wasDirty ? stNow.slots.find(s => s.id === stNow.activeId) : null;
         const prevSnap = prevSlot ? { id: prevSlot.id, name: prevSlot.name, savedAt: prevSlot.savedAt, data: JSON.parse(JSON.stringify(prevSlot.data)) } : null;
         const doSwitch = () => {
-          if (switchToSlot(id)) {
+          const went = switchToSlot(id);
+          if (went) {
             m.classList.remove('open');
             if (prevSnap) {
               showToast(L(`🐠 슬롯 전환 · "${prevSnap.name}" 변경사항을 자동 저장했어요`, `🐠 Switched slot · auto-saved changes to "${prevSnap.name}"`, `🐠 スロット切替 · 「${prevSnap.name}」の変更を自動保存しました`), 'ok', {
@@ -584,7 +587,8 @@
                 }
               });
             } else {
-              showToast(L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok');
+              showToast(went === 'loose' ? L('🐠 선택한 어항 슬롯을 열었어요 · 앞의 어항은 ↶로 되돌릴 수 있어요', '🐠 Switched tank slot · ↶ brings the previous tank back', '🐠 水槽スロットを切り替えました · 前の水槽は↶で戻せます')
+                : L('🐠 선택한 어항 슬롯을 열었어요', '🐠 Switched tank slot', '🐠 水槽スロットを切り替えました'), 'ok');
             }
           }
         };
