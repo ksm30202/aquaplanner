@@ -842,3 +842,9 @@ test('r453: in 3D a top filter pours where its outflow is set', () => {
   const g = fs.readFileSync(path.join(ROOT, 'app/features/view3d-gear.js'), 'utf8');
   assert.match(g, /const fx = g\.out != null \?/); assert.match(g, /out\.falls\.push\(\{ x: fx,/); assert.doesNotMatch(g, /falls\.push\(\{ x: -x \* 0\.6, z: -D \/ 2 \+ td \* 0\.7/);
 });
+
+test('r454: in 3D the wave pump is tipped the way it is aimed', () => {
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8'), /t: 'wave', x: wg\.x, y: wg\.y, dir: wg\.dir, dy: wg\.dy \}/);
+  const g = fs.readFileSync(path.join(ROOT, 'app/features/view3d-gear.js'), 'utf8');
+  assert.match(g, /head\.rotation\.z = -d \* Math\.asin\(tip\)/); assert.match(g, /dy: g\.dy == null \? 0\.04 : -tip/);
+});

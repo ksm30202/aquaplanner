@@ -2080,7 +2080,7 @@
     if (getWavePump().id !== 'none') {
       const wg = waveGeom(tank);
       const S = waveStrength();
-      if (SJ._capGear) SJ._capGear.push({ t: 'wave', x: wg.x, y: wg.y, dir: wg.dir });   // 🧊 3D view
+      if (SJ._capGear) SJ._capGear.push({ t: 'wave', x: wg.x, y: wg.y, dir: wg.dir, dy: wg.dy });   // dy: how far its nozzle is tipped down (up, if below 0)   // 🧊 3D view
       const reachPx = tank.w * Math.min(0.95, 0.28 + S * 0.55);
       state._wave = { nx: (wg.x - tank.x) / tank.w, ny: (wg.y - tank.y) / tank.h, dx: wg.dx, dy: wg.dy * tank.h / tank.w, aspect: tank.h / tank.w, reach: reachPx / tank.w, S };
       { const n = Math.hypot(state._wave.dx, state._wave.dy); state._wave.dx /= n; state._wave.dy /= n; }

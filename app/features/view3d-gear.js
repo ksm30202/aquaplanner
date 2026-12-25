@@ -155,18 +155,20 @@ turned([[0, 0], [0.4, 0], [0.4, 0.5], [0.22, 0.7], [0.22, 1.1], [0, 1.1]], tx, f
         wave(g) {
           const left = g.dir >= 0, x = left ? -W / 2 + 1.6 : W / 2 - 1.6, y = Math.max(floorAt(x, -D * 0.15) + 4, Math.min(surfY - 3, Y(g.y))), z = cur.userData.gear.z = -D * 0.15, d = left ? 1 : -1; cur.userData.gear.y = y;
           // the magnet puck on the glass, a swivel, the round motor and its slotted guard with the blades inside
-          const turn = (m, px) => { m.rotation.z = -d * Math.PI / 2; m.position.set(px, y, z); return m; };
-          turn(turned([[0, 0], [1.7, 0], [1.75, 0.25], [1.75, 0.9], [1.5, 1.15], [0.7, 1.2], [0.7, 1.7], [0, 1.7]], 0, 0, 0, dark, 28), x - d * 1.4);
+          // the puck stays flat on the glass; the motor and its nozzle are tipped up or down the way the pump is aimed
+          const tip = Math.max(-0.7, Math.min(0.7, g.dy || 0)), head = new THREE.Group(); head.position.set(x, y, z); head.rotation.z = -d * Math.asin(tip); cur.add(head);
+          const puck = turned([[0, 0], [1.7, 0], [1.75, 0.25], [1.75, 0.9], [1.5, 1.15], [0.7, 1.2], [0.7, 1.7], [0, 1.7]], 0, 0, 0, dark, 28); puck.rotation.z = -d * Math.PI / 2; puck.position.set(x - d * 1.4, y, z);
+          const turn = (m, px) => { m.rotation.z = -d * Math.PI / 2; m.position.set(px - x, 0, 0); head.add(m); return m; };
           turn(turned([[0, 0], [0.9, 0], [1.45, 0.45], [1.65, 1.1], [1.65, 2.2], [1.75, 2.3], [1.75, 2.6], [0, 2.6]], 0, 0, 0, grey, 30), x);
           turn(turned([[1.76, 0], [1.8, 0.12], [1.76, 0.24]], 0, 0, 0, mat(0x2f8fb8), 30), x + d * 2.25);
           const guard = paint(256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#ffffff'; for (let k = 0; k < 20; k++) c.fillRect(k * w / 20, 0, w / 20 * 0.42, h); c.fillRect(0, 0, w, 7); c.fillRect(0, h * 0.48, w, 5); c.fillRect(0, h - 7, w, 7); });
           turn(turned([[1.75, 0], [1.85, 0.7], [1.75, 1.6], [1.35, 2]], 0, 0, 0, mat(0x171c21, { map: null, alphaMap: guard, alphaTest: 0.4, side: THREE.DoubleSide }), 36), x + d * 2.5);
-          const prop = new THREE.Group(); prop.position.set(x + d * 3.5, y, z); cur.add(prop);   // the blades turn while it runs
+          const prop = new THREE.Group(); prop.position.set(d * 3.5, 0, 0); head.add(prop);   // the blades turn while it runs
           for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(keep(new THREE.BoxGeometry(0.12, 1.25, 0.75)), grey), a = k * 2.0944; b.position.set(0, Math.cos(a) * 0.72, Math.sin(a) * 0.72); b.rotation.set(a, 0.6, 0); b.castShadow = true; prop.add(b); }
           out.spins.push({ o: prop, d });
           turn(turned([[0, 0], [0.4, 0], [0.4, 1.2], [0.2, 1.5], [0, 1.5]], 0, 0, 0, dark, 16), x + d * 2.8);
           wire([V(x - d * 0.4, y + 1.5, z), V(x - d * 1.2, y + 3, z), V(x - d * 1.2, rim + 1, z), V(x - d * 3, rim + 1, z), V(x - d * 3, rim - 9, z)]);
-          out.jets.push({ x: x + d * 3.8, y, z, dx: d, dy: 0.04, dz: 0.12, reach: W * 0.85, wide: 0.24, strong: true }); out.flow = Math.max(out.flow, 1);
+          out.jets.push({ x: x + d * 3.8 * Math.cos(Math.asin(tip)), y: y - 3.8 * tip, z, dx: d * Math.cos(Math.asin(tip)), dy: g.dy == null ? 0.04 : -tip, dz: 0.12, reach: W * 0.85, wide: 0.24, strong: true }); out.flow = Math.max(out.flow, 1);
         },
         // the basking lamp for turtles: a dome hanging over the land, with its warm cone of light
         bask(g) {
