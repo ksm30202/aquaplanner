@@ -713,6 +713,7 @@ test('r433: only fish move by wagging the tail, and every body keeps its own thi
 
 test('r434: a fish is broadest ahead of its middle, and a turtle has a body of its own', () => {
   const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
+  assert.match(m, /const tmpl = .*Math\.min\(0\.78, clamp\(/);   // no flat beak at the snout
   assert.match(v, /sp\.shape === 'turtle' && SJ\.View3dFishModel\?\.shell\?\.\(THREE, out\)/); assert.match(m, /shell\(THREE, canvas\)/);
   for (const k of [/const tmpl = .*Math\.PI \* \(1 - Math\.pow\(1 - u, ([\d.]+)\)\)/, /const wide = \(x\) => \{ if \(x < xp\).*Math\.PI \* \(1 - Math\.pow\(1 - u, ([\d.]+)\)\)/]) { const e = +k.exec(m)[1]; let best = 0, at = 0; for (let u = 0; u <= 1; u += 0.01) { const y = Math.sin(Math.PI * (1 - Math.pow(1 - u, e))); if (y > best) { best = y; at = u; } } assert.ok(at > 0.55 && at < 0.8, 'broadest at ' + at); }
 });

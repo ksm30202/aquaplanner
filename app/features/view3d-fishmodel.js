@@ -154,7 +154,7 @@
       if (hp > dRatio * Lb * 0.8) { xp = xa + Math.round(L * 0.36); Lb = xb - xp; hp = dRatio * Lb * 0.4; cP = cH; }
       const dExp = dRatio * Lb, Hmax = Math.max(hp, clamp(hm[0] * 1.02, dExp * 0.7, dExp * 1.25));
       const cAt = (x) => cP + (cH - cP) * clamp((x - xp) / Math.max(1, xh - xp), -0.3, 1.25);
-      const tmpl = (x) => { if (x < xp) return hp * clamp(1 - (xp - x) / (L * 0.06), 0, 1); const u = clamp((x - xp) / Lb, 0, 1); return hp * (1 - u) * (1 - u) + Hmax * Math.pow(Math.sin(Math.PI * (1 - Math.pow(1 - u, 0.72))), 0.62); };   // u: 0 at the tail stalk, 1 at the nose; deepest ahead of the middle
+      const tmpl = (x) => { if (x < xp) return hp * clamp(1 - (xp - x) / (L * 0.06), 0, 1); const u = Math.min(0.78, clamp((x - xp) / Lb, 0, 1)); return hp * (1 - u) * (1 - u) + Hmax * Math.pow(Math.sin(Math.PI * (1 - Math.pow(1 - u, 0.72))), 0.62); };   // u: 0 at the tail stalk, 1 at the nose; deepest ahead of the middle; there are no fins on the head, so there the outline alone sets the depth, or the snout is left a flat beak
       // body half-height above and below the middle line, in rows (never outside the picture)
       const up = new Float32Array(nx), dn = new Float32Array(nx);
       for (let x = 0; x < nx; x++) { if (top[x] < 0) continue; const c = cAt(x), t = tmpl(x); up[x] = Math.max(0, Math.min(t, c - top[x] + 0.5)); dn[x] = Math.max(0, Math.min(t, bot[x] - c + 0.5)); }
