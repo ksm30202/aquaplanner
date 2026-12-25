@@ -908,3 +908,9 @@ test('r463: the photo and details buttons do not pop up when a care panel opens'
   assert.match(c, /@media \(max-width: 1099px\) \{ body:not\(\.in-shop\) #btnTankInfo, body:not\(\.in-shop\) #btnPhoto \{ display: none; \} \}/);
   assert.doesNotMatch(c, /:not\(\.care-panel\) #btnTankInfo/);
 });
+
+test('r464: a picked item and a care panel do not cover each other', () => {
+  const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8'), ph = fs.readFileSync(path.join(ROOT, 'app/features/photo.js'), 'utf8');
+  assert.match(e, /if \(id && !fsOn\(\) && \(state\.selectedUid \|\| state\.selectedFishId \|\| state\._multi\)\)/);
+  assert.match(ph, /classList\.contains\('care-panel'\) && !document\.body\.classList\.contains\('tank-full'\)/); assert.match(ph, /SJ\.openCarePanel\?\.\(null\)/);
+});

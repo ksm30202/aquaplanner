@@ -2848,6 +2848,8 @@
     CARE_PANELS.forEach(k => { const el = document.getElementById(k); if (el) { if (k === id && el.hidden && prevAct) el._prevFocus = prevAct; el.hidden = k !== id; } });
     if (id !== 'previewBar') state.previewDays = 0;
     if (id === 'previewBar') SJ.renderPreviewBar();
+    // a stone or plant still picked: its dock (size, delete) lay over the panel on a phone. Opening a panel lets go of it (fullscreen keeps both: the panel is in the sheet there)
+    if (id && !fsOn() && (state.selectedUid || state.selectedFishId || state._multi)) { state.selectedUid = null; state.selectedFishId = null; state.selectedFishKey = null; if (state._multi) { state._multi = false; state.groupUids = []; } SJ.renderSelectionBar?.(); }
     SJ.updateAllDisplays();
     // fullscreen: the panel opens at the foot of the care sheet, below its edge (only its title showed): bring it up
     { const el = id && document.getElementById(id), sb = el?.closest?.('.fs-sheet-body'); if (sb) sb.scrollTop = Math.max(0, el.offsetTop - 6); }

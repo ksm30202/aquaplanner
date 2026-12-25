@@ -1329,6 +1329,11 @@
     }
     state._selLastUid = state.selectedUid || null;
     renderSelectionBarBody(); placeSelDock();
+    // something picked on the tank while the light, time or preview panel is open: on a phone its dock lay over the panel, so the panel closes
+    if (document.body.classList.contains('care-panel') && !document.body.classList.contains('tank-full')) {
+      const bar = document.getElementById('selBar'), pn = (SJ.CARE_PANELS || []).map(k => document.getElementById(k)).find(e => e && !e.hidden);
+      if (bar && pn && bar.offsetParent && !bar.hidden) { const a = bar.getBoundingClientRect(), z = pn.getBoundingClientRect(); if (Math.min(a.bottom, z.bottom) - Math.max(a.top, z.top) > 4 && Math.min(a.right, z.right) - Math.max(a.left, z.left) > 4) SJ.openCarePanel?.(null); }
+    }
   }
   // the card floats over the page: across the tank's column, at the bottom of the screen — or at the top when the tank
   // reaches down that far and the picked thing would sit under the card
