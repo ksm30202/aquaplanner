@@ -780,3 +780,11 @@ test('r444: a shared link pasted into an open tab is taken up', () => {
   const s = fs.readFileSync(path.join(ROOT, 'app/features/share-buy.js'), 'utf8'), u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
   assert.match(s, /addEventListener\('hashchange'/); assert.match(s, /if \(empty \|\| SJ\.isExampleTank\?\.\(\)\)/); assert.match(u, /SJ\.bindSharedLinks\(\);/);
 });
+
+test('r445: shortcuts go by the key\'s place under a Korean/Japanese keyboard and stay off behind the 3D view', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  const src = /SJ\.shortcutKey = (\(e\) => \{[\s\S]*?\n    \});/.exec(u)[1], f = new Function('return ' + src)();
+  assert.equal(f({ key: 'ㄹ', code: 'KeyF' }), 'f'); assert.equal(f({ key: 'Process', code: 'KeyZ' }), 'z'); assert.equal(f({ key: 'A', code: 'KeyQ' }), 'a');
+  assert.equal(f({ key: 'Delete', code: 'Delete' }), 'delete'); assert.equal(f({ key: 'Process', code: 'Slash', shiftKey: true }), '?'); assert.equal(f({}), '');
+  assert.equal(u.split("document.querySelector('#view3d, #replaceConfirm, .modal-backdrop.open").length, 3);
+});

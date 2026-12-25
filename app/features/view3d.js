@@ -1319,7 +1319,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     const from = document.activeElement;
     const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; SJ._view3d = null; ov.remove(); document.body.classList.remove('v3-open', 'v3-turned'); upright.removeEventListener?.('change', onTurn); document.removeEventListener('keydown', onKey, true); from?.focus?.({ preventScroll: true }); };
     const onKey = (e) => { if (e.key === 'Escape') close();
-      else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && String(e.key).toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); live?.undoMove?.(); } };   // the planner's own Ctrl+Z would change the tank behind this view
+      else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (SJ.shortcutKey ? SJ.shortcutKey(e) : String(e.key).toLowerCase()) === 'z') { e.preventDefault(); e.stopImmediatePropagation(); live?.undoMove?.(); } };   // the planner's own Ctrl+Z would change the tank behind this view
     // an upright phone can lay the view on its side, so a wide tank fills the screen (as the full-screen tank does); remembered
     const upright = matchMedia('(orientation: portrait) and (max-width: 700px)'), turnB = ov.querySelector('.v3-turn');
     const turn = (on, keep) => {

@@ -1775,10 +1775,18 @@
         renderSelectionBar(); renderHomeStock(true);
       }
     });
+    // the letter a shortcut goes by: with the Korean or Japanese keyboard on, F arrives as "ㄹ" or "Process", so the key's place says which it is
+    SJ.shortcutKey = (e) => {
+      const k = String(e.key || '');
+      if (/^[ -~]$/.test(k) || (k.length > 1 && k !== 'Process' && k !== 'Unidentified')) return k.toLowerCase();
+      const m = /^(?:Key([A-Z])|Digit(\d))$/.exec(e.code || '');
+      if (m) return (m[1] || m[2]).toLowerCase();
+      return { BracketLeft: '[', BracketRight: ']', Slash: e.shiftKey ? '?' : '/' }[e.code] || k.toLowerCase();
+    };
     document.addEventListener('keydown', (e) => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable) return;
-      if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden]), #keysHintPop:not([hidden])')) return;
-      const k = (e.key || '').toLowerCase();
+      if (document.querySelector('#view3d, #replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden]), #keysHintPop:not([hidden])')) return;
+      const k = SJ.shortcutKey(e);
       const fsWatch = document.body.classList.contains('tank-full') && !state._fsEdit && !SJ.fsTab;
       if (e.ctrlKey || e.metaKey) {
         if (k === 'z') { e.preventDefault(); historyStep(e.shiftKey ? 1 : -1); return; }
@@ -1791,13 +1799,13 @@
         if (k === 'f') { e.preventDefault(); SJ.flipSelectedItem?.(); }
         else if (k === 'q') { e.preventDefault(); SJ.rotateSelectedItem?.(-15); }
         else if (k === 'e') { e.preventDefault(); SJ.rotateSelectedItem?.(15); }
-        else if (e.key === '[') { e.preventDefault(); SJ.layerSelectedItem?.('zbwd'); }
-        else if (e.key === ']') { e.preventDefault(); SJ.layerSelectedItem?.('zfwd'); }
-        else if (e.key === '1') { e.preventDefault(); SJ.resizeSelectedItem?.('S'); }
-        else if (e.key === '2') { e.preventDefault(); SJ.resizeSelectedItem?.('M'); }
-        else if (e.key === '3') { e.preventDefault(); SJ.resizeSelectedItem?.('L'); }
-        else if (e.key === '?') { e.preventDefault(); toggleKeysHint(); }
-      } else if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+        else if (k === '[') { e.preventDefault(); SJ.layerSelectedItem?.('zbwd'); }
+        else if (k === ']') { e.preventDefault(); SJ.layerSelectedItem?.('zfwd'); }
+        else if (k === '1') { e.preventDefault(); SJ.resizeSelectedItem?.('S'); }
+        else if (k === '2') { e.preventDefault(); SJ.resizeSelectedItem?.('M'); }
+        else if (k === '3') { e.preventDefault(); SJ.resizeSelectedItem?.('L'); }
+        else if (k === '?') { e.preventDefault(); toggleKeysHint(); }
+      } else if (k === '?' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         toggleKeysHint();
       }
@@ -3429,7 +3437,7 @@
         if (!d || e.ctrlKey || e.metaKey || e.altKey || fsWatchArrow || state.tankCollapsed || !state.selectedUid) return;
         const ae = document.activeElement;
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(ae?.tagName || '') || ae?.isContentEditable) return;
-        if (document.querySelector('#replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden]), #keysHintPop:not([hidden])')) return;
+        if (document.querySelector('#view3d, #replaceConfirm, .modal-backdrop.open, .report-sheet:not([hidden]), .pa-sheet:not([hidden]), #keysHintPop:not([hidden])')) return;
         if (nudgeSelected(d[0], d[1], e.shiftKey)) e.preventDefault();
       });
     }
