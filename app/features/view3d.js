@@ -1164,7 +1164,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         // dashes and settle, weave front to back as they go, and point along the way they are actually moving
         const crawl = !!(f.pf && e.habit && Math.abs(e.tilt || 0) < 0.5);
         if (sp.id === 'sh_kr_mussel') { mussel(f, e, x, len, seedZ(f)); continue; }
-        f.floor = !!e.habit && !/^sh_|^tt_/.test(sp.id) && sp.cat !== 'turtle';
+        f.floor = !!e.habit && !/^sh_|^tt_/.test(sp.id) && sp.cat !== 'turtle'; f.turt = /^tt_/.test(sp.id) || sp.cat === 'turtle';
         if (f.offX || f.offZ) { const k = Math.exp(-dt * 0.12); f.offX *= k; f.offZ *= k; }   // room given to a neighbour, taken back slowly
         const gx0 = f.offX ? clamp(x + f.offX, -W / 2 + 1 + len * 0.45, W / 2 - 1 - len * 0.45) : x; if (!crawl && f.offZ) zt += f.offZ;
         if (crawl) {

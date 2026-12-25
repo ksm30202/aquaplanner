@@ -862,3 +862,8 @@ test('r456: a turtle is closed underneath and behind', () => {
   assert.match(m, /const B = new Float32Array\(nx\)/); assert.match(m, /const T = new Float32Array\(nx\)/); assert.match(m, /a thin tail stays where it is/);
   assert.doesNotMatch(m, /_dbg/);
 });
+
+test('r457: turtles give way to each other in 3D', () => {
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), /f\.turt = \/\^tt_\/\.test\(sp\.id\) \|\| sp\.cat === 'turtle';/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d-fish.js'), 'utf8'), /a\.floor \|\| a\.turt \? 1 : 0, rb = b\.sw \? 2 : b\.floor \|\| b\.turt \? 1 : 0/);
+});

@@ -30,7 +30,7 @@
       const yawOf = (f) => (f.sw ? f.sw.yaw : f.yaw3 != null ? f.yaw3 : f.m.rotation.y), T = [-1, -0.5, 0, 0.5, 1];
       const giveWay = (dt) => {
         for (let i = 0; i < all.length; i++) { const a = all[i], A = a.sw || a.m.position, la = a.m.scale.x, ha = la * (a.asp || 0.4);
-          for (let j = i + 1; j < all.length; j++) { const b = all[j], B = b.sw || b.m.position, lb = b.m.scale.x; const ra = a.sw ? 2 : a.floor ? 1 : 0, rb = b.sw ? 2 : b.floor ? 1 : 0; if (!ra && !rb) continue;
+          for (let j = i + 1; j < all.length; j++) { const b = all[j], B = b.sw || b.m.position, lb = b.m.scale.x; const ra = a.sw ? 2 : a.floor || a.turt ? 1 : 0, rb = b.sw ? 2 : b.floor || b.turt ? 1 : 0; if (!ra && !rb) continue;   // turtles too: two of them walked through each other
             const ex = A.x - B.x, ez = A.z - B.z, r = (la + lb) * 0.55; if (ex * ex + ez * ez > r * r) continue;
             if (ra === 1 && rb === 1 && Math.min(la, lb) > 2.5 && !(a.ent.sp.schooling && b.ent.sp.schooling) && Math.abs(A.y - B.y) < ha + lb * (b.asp || 0.4)) {   // perches, gobies, loaches: a spot each. They move over sideways, so seen from the front they are not one on top of the other
               const go = Math.min((r - Math.hypot(ex, ez)) * 1.5, Math.min(la, lb) * 1.2) * dt * 2, sd = Math.abs(ex) > 0.3 ? Math.sign(ex) : i % 2 ? 1 : -1, lim = la + lb, k = lb / (la + lb);
