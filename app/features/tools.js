@@ -884,7 +884,7 @@
     try {
       localStorage.setItem(ACCLIM_KEY, JSON.stringify({
         mode: acclimMode, step: acclimStep, left: acclimLeft, run: acclimRun,
-        endTs: acclimEndTs, wait: acclimWaitingNext, done: acclimDone, sound: acclimSound
+        endTs: acclimEndTs, wait: acclimWaitingNext, done: acclimDone, sound: acclimSound, at: Date.now()
       }));
     } catch (_) {}
   }
@@ -896,6 +896,8 @@
       const steps = ACCLIM_MODES[acclimMode].steps;
       acclimStep = Math.max(0, Math.min(steps.length - 1, Number(o.step) || 0));
       acclimSound = o.sound !== false;
+      const since = o.run ? Number(o.endTs) : Number(o.at) || 0;
+      if (Date.now() - since > 12 * 3600e3) { acclimStep = 0; acclimLeft = steps[0].sec; return; }   // left days ago: those fish are long in the tank
       acclimDone = !!o.done;
       acclimWaitingNext = !!o.wait;
       if (o.run && Number(o.endTs) > 0) {

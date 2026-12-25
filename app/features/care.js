@@ -334,8 +334,24 @@
       });
     }
   }
+  // the page may stay open for days (an installed app is seldom closed): when the day has changed, count and date from today again
+  let _careDay = careToday(), _careOld = false;
+  function careNewDay() {
+    const now = careToday(), was = _careDay;
+    if (now !== was) {
+      _careDay = now; _careOld = true;
+      const d = document.getElementById('careDate'); if (d) { d.max = now; if (_careEditIdx < 0 && d.value === was) d.value = now; }   // a date chosen by hand stays
+      SJ.findNewDay?.(was, now);
+    }
+    if (!_careOld) return;
+    const at = document.activeElement;
+    if (at && /^(INPUT|SELECT)$/.test(at.tagName) && document.getElementById('careCard')?.contains(at)) return;   // being typed in: drawn again a little later
+    _careOld = false; renderCare();
+  }
   function initCare() {
     const el = document.getElementById('careCard'); if (!el) return;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) careNewDay(); });
+    setInterval(careNewDay, 60000);
     if (typeof SJ.slotsLoad === 'function') {
       const st = SJ.slotsLoad();
       if (st.activeId && st.slots.some(s => s.id === st.activeId)) _careSlotId = st.activeId;

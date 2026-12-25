@@ -743,3 +743,10 @@ test('r438: the lamp switched in the fish view keeps the fish that was followed'
   assert.match(v, /who = live\.riding\(\)\?\.id; live\.dispose\(\)/); assert.match(v, /v\.ride\(false, who\)/); assert.match(v, /if \(live !== was\) return;/);
   assert.match(css, /@media \(min-width: 350px\) \{ \.lang-compact \{ max-width: 108px; \} \}/);
 });
+
+test('r439: a page left open for days follows today; an old acclimation timer is let go', () => {
+  const c = fs.readFileSync(path.join(ROOT, 'app/features/care.js'), 'utf8'), f = fs.readFileSync(path.join(ROOT, 'app/features/find.js'), 'utf8'), t = fs.readFileSync(path.join(ROOT, 'app/features/tools.js'), 'utf8');
+  assert.match(c, /visibilitychange', \(\) => \{ if \(!document\.hidden\) careNewDay\(\); \}/); assert.match(c, /_careEditIdx < 0 && d\.value === was\) d\.value = now/); assert.match(c, /SJ\.findNewDay\?\.\(was, now\)/);
+  assert.match(f, /function findNewDay\(was, now\)/); assert.match(f, /d\.date === was && !draftHasText\(d\)/);
+  assert.match(t, /at: Date\.now\(\)/); assert.match(t, /Date\.now\(\) - since > 12 \* 3600e3/);
+});

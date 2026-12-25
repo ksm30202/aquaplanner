@@ -1137,6 +1137,11 @@
     }
     dr.tempUnit = want;
   }
+  // the day changed while the page stayed open: an unwritten trip is dated today, not the day the page was opened
+  function findNewDay(was, now) {
+    for (const d of [findState.draft, findState.stash]) if (d && d.date === was && !draftHasText(d) && (d === findState.stash || (findState.editIdx < 0 && !findState.editId))) d.date = now;
+    const inp = document.getElementById('tmDate'); if (inp) { inp.max = now; inp.value = findState.draft.date; }
+  }
   const findBoxGeo = (b, r) => ({ cx: (b.x0 + b.x1) / 2 * r.width, cy: (b.y0 + b.y1) / 2 * r.height, hw: (b.x1 - b.x0) / 2 * r.width, hh: (b.y1 - b.y0) / 2 * r.height, a: b.a || 0 });
   const rotShouldBeIn = (b, r) => {
     if (!r || !r.width || !r.height) return b.x1 > 0.88;
@@ -1988,5 +1993,5 @@
     document.getElementById('findModal')?.classList.add('open');
   }
 
-  Object.assign(SJ, { renderFind, initFind, openFindTab, findAnalyze, findScore, findRank, findRealSim, FIND_REAL_SIG, tameoLoad, tameoSave, tameoDataOk, tameoObservedSet, buildTameoCafeText, buildTameoCardPng, applyTameoToTank, FIND_PAIRS, PROTECTED_LIST });
+  Object.assign(SJ, { findNewDay, renderFind, initFind, openFindTab, findAnalyze, findScore, findRank, findRealSim, FIND_REAL_SIG, tameoLoad, tameoSave, tameoDataOk, tameoObservedSet, buildTameoCafeText, buildTameoCardPng, applyTameoToTank, FIND_PAIRS, PROTECTED_LIST });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));
