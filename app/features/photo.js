@@ -170,6 +170,15 @@
     document.getElementById('photoModal').classList.remove('open');
   }
 
+  // the floor colour is read inside the marked tank, not along the bottom of the whole photo (a table or a wall)
+  function floorFromCrop() {
+    const c = photo.crop, img = photo.img;
+    if (!photo.analysis || !img || !c || !(c.w > 8) || !(c.h > 8)) return;
+    const cv = document.createElement('canvas'); cv.width = Math.round(c.w); cv.height = Math.round(c.h);
+    cv.getContext('2d').drawImage(img, c.x, c.y, c.w, c.h, 0, 0, cv.width, cv.height);
+    photo.analysis.subGuess = analyzeAquariumPhoto(cv).subGuess;
+  }
+
   function activatePhoto() {
     photo.img = photo.pending;
     photo.pending = null;
@@ -179,6 +188,7 @@
     photo.zoom = 1; photo.ox = 0; photo.oy = 0;
     photo.proposal = null;
     photo.crop = suggestTankRect(photo.img);
+    floorFromCrop();
     closePhotoModal();
     renderPhotoBar();
     renderProposalSheet();
@@ -203,7 +213,7 @@
     if (!photo.active) { bar.hidden = true; bar.innerHTML = ''; return; }
     const a = photo.analysis || {};
     const subDef = a.subGuess ? SUBSTRATES.find(s => s.id === a.subGuess) : null;
-    const showSub = subDef && a.verdict !== 'unlikely' && state.substrateId !== a.subGuess;
+    const showSub = subDef && a.verdict !== 'unlikely' && state.substrateId !== a.subGuess && !photo.proposal;   // (the suggestion sheet has its own)
     bar.hidden = false;
     bar.innerHTML = `
       <div class="photo-bar-head">
@@ -977,6 +987,7 @@
     pr.on = pr.items.map(() => true);
     try { pr.fish = detectFishInPhoto(pr.floor, pr.items.filter(it => it.kind === 'hardscape').map(it => it.box)); } catch (_) { pr.fish = []; }
     pr.fishOn = pr.fish.map(() => true);
+    if (pr.subGuess && photo.analysis) photo.analysis.subGuess = pr.subGuess;   // the closer look counts: never two different floors suggested at once
     pr.useSub = !!pr.subGuess && pr.subGuess !== state.substrateId;
     photo.proposal = pr;
     photo.showProposal = true;
@@ -988,6 +999,7 @@
       showToast(L(`🤖 수초 ${cnt('plant')} · 유목 ${cnt('wood')} · 돌 ${cnt('stone')} · 물고기 약 ${fishN}마리\n아래에서 확인 후 적용하세요`,
                   `🤖 ${cnt('plant')} plants · ${cnt('wood')} wood · ${cnt('stone')} stones · ~${fishN} fish\nReview below, then apply`,
                   `🤖 水草${cnt('plant')}・流木${cnt('wood')}・石${cnt('stone')}・魚 約${fishN}匹\n下で確認して適用してください`), 'ok');
+      document.getElementById('toast')?.classList.add('at-top');   // the buttons of the sheet below stay free
     }
   }
 
@@ -1225,6 +1237,7 @@
     document.getElementById('btnCropOk').addEventListener('click', () => {
       trackOnce('photo_tank', {});
       photo.crop = { ...crop.rect };
+      floorFromCrop();
       photo.zoom = 1; photo.ox = 0; photo.oy = 0;
       photo.proposal = null;
       closeCropModal();

@@ -763,3 +763,9 @@ test('r441: a < in a note is kept as a wide sign, never dropped; the notebook fo
   for (const f of ['care', 'find', 'slots']) assert.ok(!rd(`app/features/${f}.js`).includes("replace(/[<>]/g, '')"), f);
   assert.match(rd('app/features/care.js'), /JSON\.parse\(e\.oldValue\)\.activeId/);
 });
+
+test('r442: the photo tool reads the floor inside the marked tank, suggests one floor, and its message leaves the buttons free', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/photo.js'), 'utf8');
+  assert.equal((s.match(/floorFromCrop\(\);/g) || []).length, 2); assert.match(s, /photo\.analysis\.subGuess = pr\.subGuess/);
+  assert.match(s, /state\.substrateId !== a\.subGuess && !photo\.proposal/); assert.match(s, /classList\.add\('at-top'\)/);
+});
