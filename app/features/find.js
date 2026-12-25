@@ -1698,8 +1698,8 @@
         if (mIn && typeof mIn.value === 'string') dr.memo = mIn.value;
         if (!dr.fish.length) return;
         const date = /^\d{4}-\d{2}-\d{2}$/.test(dr.date) ? dr.date : todayIso();
-        const place = String(dr.place || '').trim().replace(/[<>]/g, '').slice(0, 40);
-        const memo = String(dr.memo || '').trim().replace(/[<>]/g, '').slice(0, 120);
+        const place = SJ.noTags(String(dr.place || '').trim()).slice(0, 40);
+        const memo = SJ.noTags(String(dr.memo || '').trim()).slice(0, 120);
         let tempN = null;
         if (dr.temp !== '' && dr.temp != null) {
           const rawT = Number(dr.temp);

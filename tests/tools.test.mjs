@@ -756,3 +756,10 @@ test('r440: another window\'s records move the one being corrected; a clock put 
   assert.match(c, /addEventListener\('storage', careOtherWindow\)/); assert.match(c, /JSON\.parse\(e\.oldValue\)\.log\[_careEditIdx\]/);
   assert.match(f, /e\.key === TAMEO_KEY && findState\.tab === 'log'/); assert.match(s, /if \(dh < 0\) \{ state\.lastRealTs = now; return; \}/);
 });
+
+test('r441: a < in a note is kept as a wide sign, never dropped; the notebook follows the tank opened in another window', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.match(rd('app/namespace.js'), /replace\(\/<\/g, '＜'\)\.replace\(\/>\/g, '＞'\)/);
+  for (const f of ['care', 'find', 'slots']) assert.ok(!rd(`app/features/${f}.js`).includes("replace(/[<>]/g, '')"), f);
+  assert.match(rd('app/features/care.js'), /JSON\.parse\(e\.oldValue\)\.activeId/);
+});

@@ -350,7 +350,15 @@
   }
   // the notebook was written to in another window: show it as it is now, since entries are deleted and corrected by their place in the list
   function careOtherWindow(e) {
-    if (e.key === 'aq_tank_slots') { SJ.updateSlotsButton?.(); renderCare(); return; }
+    if (e.key === 'aq_tank_slots') {
+      SJ.updateSlotsButton?.();
+      let was = null; try { was = JSON.parse(e.oldValue).activeId; } catch (_) {}
+      const now = SJ.slotsLoad?.().activeId || 'default';
+      if ((was || 'default') === _careSlotId && now !== _careSlotId) {   // another tank was opened there, and this window shows it too: its notebook comes along, unless something is being written in this one
+        if (_careEditIdx < 0 && !document.getElementById('careNote')?.value.trim()) { setCareSlot(now); return; }
+      }
+      renderCare(); return;
+    }
     if (e.key !== careStorageKey()) return;
     if (_careEditIdx >= 0) {   // the entry being corrected may have moved, or be gone
       let was = null; try { was = JSON.stringify(JSON.parse(e.oldValue).log[_careEditIdx]); } catch (_) {}
@@ -386,7 +394,7 @@
       const targetSlot = st.activeId || _careSlotId || 'default';
       _careSlotId = targetSlot;
       const hitSlot = st.slots.find(s => s.id === targetSlot);
-      const cleanNote = note ? String(note).replace(/[<>]/g, '').slice(0, 80) : '';
+      const cleanNote = note ? SJ.noTags(note).slice(0, 80) : '';
       const today = careToday();
       const existing = careLoad(targetSlot);
       if (existing.log.some(x => x.d === today && x.k === k && (x.v || '') === cleanNote)) {
@@ -584,7 +592,7 @@
       if (dStr > careToday()) { showToast(L('⚠️ 아직 오지 않은 날짜예요. 날짜를 확인해 주세요', '⚠️ That date has not come yet. Please check the date', '⚠️ まだ来ていない日付です。日付を確認してください'), 'warn'); return; }
       const rawKind = (document.getElementById('careKind')?.value || 'note').trim();
       const kind = ['note', 'wc', 'filter', 'fert', 'trim'].includes(rawKind) ? rawKind : 'note';
-      const v = (document.getElementById('careNote')?.value || '').trim().replace(/[<>]/g, '').slice(0, 80);
+      const v = SJ.noTags((document.getElementById('careNote')?.value || '').trim()).slice(0, 80);
       if (kind === 'note' && !v && ph === undefined && no3 === undefined && tds === undefined && temp === undefined && nh3 === undefined && no2 === undefined) {
         showToast(L('⚠️ 수질 수치나 메모를 하나 이상 입력해 주세요', '⚠️ Enter at least one water test value or a note', '⚠️ 水質数値かメモを1つ以上入力してください'), 'warn');
         return;

@@ -165,7 +165,10 @@
       || '⚠️ 브라우저가 저장을 막고 있어 보관할 수 없어요. 브라우저 설정에서 이 사이트의 쿠키·사이트 데이터를 허용하거나 시크릿 모드를 꺼 주세요';
   }
 
-  Object.assign(SJ, { storageBlocked, saveFailText, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank });
+  // names and notes never hold a < or > (a backup with one is turned away), but "NO3 <10" must not become "NO3 10": the wide signs stand in
+  const noTags = (s) => String(s ?? '').replace(/</g, '＜').replace(/>/g, '＞');
+
+  Object.assign(SJ, { noTags, storageBlocked, saveFailText, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank });
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { SJ, hexToRgb, mixColor, shade, seededRandom, toChoseong, matchSearch, searchRank };
