@@ -1107,3 +1107,10 @@ test('r490: a damaged journal entry does not stop the journal; the weight tool n
   assert.match(t, /기준 부피 약 \$\{r1\(sc\.volL\)\}L · 여유 10% 포함 \$\{r1\(sc\.needL\)\}L/);
   assert.doesNotMatch(t, /기준 필요 부피/);
 });
+
+test('r491: a backup opened where there is only the unowned example tank is restored without the overwrite question', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(u, /const hasExisting = \(!isTankEmpty\(\) && !isExampleTank\(\)\) \|\| \(SJ\.slotsLoad\?\.\(\)\.slots\?\.length \|\| 0\) > 0;/);
+  const p = fs.readFileSync(path.join(ROOT, 'app/features/presets.js'), 'utf8');
+  assert.match(p, /\? \(\(!SJ\.isTankEmpty\(\) && !SJ\.isExampleTank\?\.\(\)\) \|\| \(SJ\.slotsLoad\?\.\(\)\.slots\?\.length \|\| 0\) > 0\)/);
+});

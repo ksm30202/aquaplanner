@@ -3889,7 +3889,7 @@
           importBackupText(txt);
           return;
         }
-        const hasExisting = !isTankEmpty() || (SJ.slotsLoad?.().slots?.length || 0) > 0;
+        const hasExisting = (!isTankEmpty() && !isExampleTank()) || (SJ.slotsLoad?.().slots?.length || 0) > 0;
         if (hasExisting && typeof confirmReplace === 'function') {
           confirmReplace('backup', () => importBackupText(txt));
           return;

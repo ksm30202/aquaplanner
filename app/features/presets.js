@@ -203,7 +203,7 @@
     const own = kind === 'layout'
       ? (state.plantItems.length || state.hardscapeItems.length)
       : kind === 'backup'
-        ? (!SJ.isTankEmpty() || (SJ.slotsLoad?.().slots?.length || 0) > 0)
+        ? ((!SJ.isTankEmpty() && !SJ.isExampleTank?.()) || (SJ.slotsLoad?.().slots?.length || 0) > 0)   // the example tank a newcomer never made is nothing to lose
         : !SJ.isTankEmpty();
     if (!own || (kind !== 'reset' && kind !== 'backup' && state._presetSig === tankSig())) { go(); return; }
     const old = document.getElementById('replaceConfirm'); if (old) old.remove();
