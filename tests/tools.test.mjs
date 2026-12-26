@@ -992,3 +992,12 @@ test('r474: a tour ends only by Next / Skip / Esc — taps elsewhere are held by
   assert.doesNotMatch(u, /tourOutside/); assert.match(u, /veil\.className = 'tour-veil';/); assert.match(u, /tour\.veil\.remove\(\);/);
   assert.match(c, /\.tour-veil \{ position: fixed; inset: 0; z-index: 3999;/);
 });
+
+test('r475: simple home — the back button walks up its levels; a tour leaves with its screen', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(u, /\+ \(cl\.contains\('sh-view'\) \? 1 : 0\) \+ \(cl\.contains\('sh-view2'\) \? 1 : 0\);/);
+  assert.match(u, /else if \(cl\.contains\('sh-view'\)\) SJ\.shViewBack\(\);/);
+  assert.match(u, /if \(tourContext\(\) !== tour\.ctx\) \{ tour\.key = ''; tourEnd\(\); \} else tourShow\(tour\.i\);/);
+  assert.match(u, /tour\.watch = setInterval\(/); assert.match(u, /clearInterval\(tour\.watch\);/);
+  assert.match(u, /if \(shView !== 'sim' && document\.body\.classList\.contains\('care-panel'\)\) SJ\.openCarePanel\?\.\(null\);/);
+});

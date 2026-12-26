@@ -1431,7 +1431,8 @@
     { id: 'find', ico: '🔍', name: L('탐어·도감', 'Field guide', '採集・図鑑'), sub: L('잡은 물고기 찾기·도감·가이드', 'Identify a catch, species guide, articles', '採集魚の同定・図鑑・ガイド'), items: ['btnHomeFind', 'lnkHdrGuide', 'lnkHdrArticles'] },
     { id: 'save', ico: '💾', name: L('저장·공유', 'Save & share', '保存・共有'), sub: L('어항 슬롯·링크·스펙카드', 'Tank slots, link, spec card', '水槽スロット・リンク・スペックカード'), items: ['btnHomeSlots', 'btnHomeShare'] },
   ];
-  function setShView(v) { shView = v || ''; document.body.classList.toggle('tools-open', shView === 'sim'); updateSimpleHome(); window.__syncCompact?.(); window.dispatchEvent(new Event('resize')); window.scrollTo({ top: 0 }); }
+  SJ.shViewBack = () => { if (!shView) return false; setShView(['prep', 'find', 'save'].includes(shView) ? 'more' : ''); return true; };
+  function setShView(v) { shView = v || ''; if (shView !== 'sim' && document.body.classList.contains('care-panel')) SJ.openCarePanel?.(null);   /* the time / light panel belongs to the simulation */ document.body.classList.toggle('tools-open', shView === 'sim'); updateSimpleHome(); window.__syncCompact?.(); window.dispatchEvent(new Event('resize')); window.scrollTo({ top: 0 }); }
   const simpleOn = () => { const v = homeChoice(); return v === 'simple' || (v !== 'full' && SIMPLE_DEFAULT); };
   function setSimpleHome(on) { try { localStorage.setItem('aq_home', on ? 'simple' : 'full'); } catch (_) {} updateSimpleHome(); updateStartOverlay(); window.__syncCompact?.(); }
   function updateSimpleHome() {
@@ -1441,12 +1442,13 @@
     document.body.classList.toggle('sh-on', on);
     if (back) back.hidden = !SIMPLE_DEFAULT && !homeChoice();   // (preview: visitors who never asked for the new home see no trace of it)
     if (back) { const tx = '🧘 ' + L('간단히 보기 (어항만)', 'Simple view (just the tank)', 'シンプル表示（水槽だけ）'); if (back.textContent !== tx) back.textContent = tx; }
-    if (!on) { shView = ''; document.body.classList.remove('sh-start', 'sh-sim'); if (!el.hidden) el.hidden = true; return; }
+    if (!on) { shView = ''; document.body.classList.remove('sh-start', 'sh-sim', 'sh-view', 'sh-view2'); if (!el.hidden) el.hidden = true; return; }
     const example = isExampleTank(), empty = isTankEmpty(), fish = Object.values(state.stockCounts || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0);
     const mode = example || (empty && !tankBegun()) ? 'start' : (!fish ? 'build' : 'done');
     const wasStart = document.body.classList.contains('sh-start');
     if (mode !== 'done') shView = '';
     document.body.classList.toggle('sh-sim', shView === 'sim');
+    document.body.classList.toggle('sh-view', !!shView); document.body.classList.toggle('sh-view2', ['prep', 'find', 'save'].includes(shView));   // (the back button reads these: one step per level)
     document.body.classList.toggle('sh-start', mode === 'start');   // the start screen is the three choices alone: no tank yet
     if (wasStart && mode !== 'start') setTimeout(() => window.dispatchEvent(new Event('resize')), 0);   // the tank was hidden: let it take its size
     const step = mode === 'build' ? SJ.guideResumeStep() : 0;
@@ -1480,7 +1482,7 @@
         const c = SH_CATS().find(x => x.id === shView);
         const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
         const item = (id) => { const t = document.getElementById(id); if (!t) return ''; const ic = { btnHomeList: '🛒 ', btnHomeTools: '🧮 ', btnHomePhoto: '📷 ', btnHomeFind: '🔍 ', btnHomeSlots: '📦 ', btnHomeShare: '🔗 ' }[id] || ''; const tx = ic + (t.querySelector('b')?.textContent || t.textContent), sm = t.querySelector('small')?.textContent || ''; return t.tagName === 'A' ? `<a class="sh-btn" data-lk="${id}" href="${t.getAttribute('href')}"><b>${escapeHTML(tx.trim())}</b></a>` : `<button type="button" class="sh-btn" data-sh="go" data-go="${id}"><b>${escapeHTML(tx.trim())}</b><small>${escapeHTML(sm)}</small></button>`; };
-        el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="${c.id === 'sim' ? 'home' : 'more'}">‹ ${c.id === 'sim' ? L('내 어항', 'My tank', 'マイ水槽') : L('더 보기', 'More', 'その他')}</button><h2>${c.ico} ${c.name}</h2></div>` + (c.id === 'sim' ? `<p class="sh-note">${L('위 버튼으로 먹이·환수·시간을 조작해 보세요. 아래 관리 수첩에 기록이 남아요.', 'Use the buttons above to feed, change water and move time. The care log below keeps a record.', '上のボタンでエサ・水換え・時間を操作できます。下の管理ノートに記録が残ります。')}</p>` : `<div class="sh-grid">${c.items.map(item).join('')}</div>`);
+        el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="${c.id === 'sim' ? 'home' : 'more'}">‹ ${c.id === 'sim' ? L('내 어항', 'My tank', 'マイ水槽') : L('더 보기', 'More', 'その他')}</button><h2>${c.ico} ${c.name}</h2></div>` + (c.id === 'sim' ? `<p class="sh-note">${L('어항 아래 버튼으로 먹이·환수·시간을 조작해 보세요. 아래 관리 수첩에 기록이 남아요.', 'Use the buttons under the tank to feed, change water and move time. The care log below keeps a record.', '水槽の下のボタンでエサ・水換え・時間を操作できます。下の管理ノートに記録が残ります。')}</p>` : `<div class="sh-grid">${c.items.map(item).join('')}</div>`);
       }
     }
     if (el.hidden) el.hidden = false;
@@ -1527,14 +1529,15 @@
   function tourEnd() {
     if (!tour) return;
     if (tour.key) { try { localStorage.setItem('aq_tour_' + tour.key, '1'); } catch (_) {} }
-    tour.el.remove(); tour.veil.remove(); tour.target?.classList.remove('tour-on');
+    clearInterval(tour.watch); tour.el.remove(); tour.veil.remove(); tour.target?.classList.remove('tour-on');
     window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); document.removeEventListener('keydown', tourKey, true);
     tour = null;
   }
   function tourKey(e) { if (!tour) return; if (e.key === 'Escape') { e.stopPropagation(); tourEnd(); } }
   function tourPlace() {
     if (!tour) return;
-    const t = tour.target; if (!t || !t.isConnected || !t.getClientRects().length) { tourEnd(); return; }
+    const t = tour.target; if (!t || !t.isConnected || !t.getClientRects().length) { if (tourContext() !== tour.ctx) { tour.key = ''; tourEnd(); } else tourShow(tour.i);   /* screen gone: leave, unseen; button redrawn: find it again */
+      return; }
     const r = t.getBoundingClientRect(), el = tour.el, vw = document.documentElement.clientWidth, vh = window.innerHeight;
     const c = document.body.classList, rot = (c.contains('tank-full') && c.contains('tank-rot')) || c.contains('v3-turned');   // the screen is drawn turned on its side: the tip turns with it
     const bw = Math.min(300, (rot ? vh : vw) - 16); el.style.width = bw + 'px';
@@ -1581,7 +1584,8 @@
     const veil = document.createElement('div'); veil.className = 'tour-veil';
     veil.addEventListener('click', () => { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); });
     document.body.appendChild(veil); document.body.appendChild(el);
-    tour = { key, steps, el, veil, i: 0, target: null };
+    tour = { key, ctx: key, steps, el, veil, i: 0, target: null };
+    tour.watch = setInterval(() => { if (!tour) return; if (tourContext() !== tour.ctx) { tour.key = ''; tourEnd(); } else if (!tour.target?.isConnected) tourShow(tour.i); else tourPlace(); }, 400);   // its screen went away under it (back button): leave, to be shown another time
     window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, true); document.addEventListener('keydown', tourKey, true);
     tourShow(0);
     return !!tour;
@@ -4708,7 +4712,8 @@
     const LAYERS = '#replaceConfirm, .modal-backdrop.open, #view3d, #reportSheet:not([hidden]), #paSheet:not([hidden])';
     const cl = document.body.classList;
     const depth = () => new Set(document.querySelectorAll(LAYERS)).size
-      + (cl.contains('tank-full') ? 1 + (SJ.fsTab ? 1 : 0) + (state._preFsView === 'shop' ? 1 : 0) : (cl.contains('in-shop') ? 1 : 0));
+      + (cl.contains('tank-full') ? 1 + (SJ.fsTab ? 1 : 0) + (state._preFsView === 'shop' ? 1 : 0) : (cl.contains('in-shop') ? 1 : 0))
+      + (cl.contains('sh-view') ? 1 : 0) + (cl.contains('sh-view2') ? 1 : 0);   // simple home: a category, and More above it
     let steps = 0, own = false, queued = false, y = 0, goes = 0;
     if (history.state && history.state.sjLayer) { try { history.replaceState(null, ''); } catch (_) {} }   // came back to this page from another one: nothing is open yet
     const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -4733,6 +4738,7 @@
       if (document.querySelector(LAYERS)) esc();
       else if (cl.contains('tank-full')) { if (SJ.fsTab) fsClose(); else document.getElementById('btnFullExit').click(); }
       else if (cl.contains('in-shop')) SJ.goHome();
+      else if (cl.contains('sh-view')) SJ.shViewBack();
       if (!steps) history.scrollRestoration = 'auto';
       later();
     });
