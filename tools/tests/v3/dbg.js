@@ -1,0 +1,4 @@
+process.env.SJ_HOME = 'simple';
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); p.on('pageerror', e => console.log('err', e.message)); p.on('console', m => { if (/error/i.test(m.type())) console.log('console', m.text().slice(0, 200)); });
+ await p.goto('http://sj.test/index.html?preset=starter'); await p.waitForTimeout(1800); console.log(await p.evaluate(() => JSON.stringify({ url: location.href, ex: __SJ.isExampleTank(), own: typeof __SJ.ownTank, cls: document.body.className }))); console.log(await p.evaluate(() => { __SJ.ownTank(); __SJ.updateAllDisplays(); return __SJ.isExampleTank() + ' ' + document.body.className; })); await b.close(); })();
