@@ -507,7 +507,16 @@
       return;
     }
     const head = L(`🐟 ${name} 입수 · 총 ${n}마리`, `🐟 Added ${name} · ${n} total`, `🐟 ${name} を追加 · 計${n}匹`);
-    const cc = checkSpeciesCompat(sp);
+    // the animal is in already: say how the tank stands now, not how it would stand with one more
+    // (asked as "before adding", it warned of the next one: 153% beside a tank at 148%, or "males fight" after the first male)
+    const cc = checkSpeciesCompat(sp, { forAdd: false });
+    {
+      const c = state.computed || {}, cap = c.effectiveCapacity || 1;
+      const now = Math.round(((c.stockLoad ?? c.totalBioLoad ?? 0) / cap) * 100), adult = Math.round(((c.stockAdult ?? c.stockLoad ?? c.totalBioLoad ?? 0) / cap) * 100);
+      if (now > 110) cc.reasons.push({ level: 'bad', text: L(`수용률 ${now}% (과밀)`, `Stocking is now ${now}% (overcrowded)`, `収容率 ${now}%（過密）`) });
+      else if (now > 100) cc.reasons.push({ level: 'warn', text: L(`수용률 ${now}%`, `Stocking is now ${now}%`, `収容率 ${now}%`) });
+      else if (adult > 100) cc.reasons.push({ level: 'warn', text: L(`다 자라면 수용률 ${adult}% (과밀)`, `Stocking reaches ${adult}% once full-grown`, `成長後の収容率 ${adult}%（過密）`) });
+    }
     const bad = cc.reasons.find(r => r.level === 'bad');
     const warn = cc.reasons.find(r => r.level === 'warn');
     const info = cc.reasons.find(r => r.level === 'info');

@@ -1077,3 +1077,11 @@ test('r486: undo all the way back to the untouched example is the start again, n
   assert.match(u, /const ownExample = \(\) => \{ exampleSig = null; if \(exampleSig0 && exampleSig0 === exampleSigNow\(\)\) \{ exampleSig0 = null;/);
   assert.match(u, /applySetupPreset\(pid\); ownExample\(\);/);   // the example itself, chosen by hand, is theirs for good
 });
+
+test('r487: the message after adding an animal tells how the tank stands now, not with one more', () => {
+  const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  const fn = e.slice(e.indexOf('function notifyFishChange'), e.indexOf('function calculateEcosystem'));
+  assert.match(fn, /checkSpeciesCompat\(sp, \{ forAdd: false \}\)/);
+  assert.match(fn, /else if \(adult > 100\) cc\.reasons\.push\(/);
+  assert.doesNotMatch(fn, /stockLoad\(sp\)/);   // nothing is added on top of what is in the tank
+});
