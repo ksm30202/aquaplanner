@@ -1166,6 +1166,10 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         const air = e.mode === 'gulp';   // a bottom fish dashing up for a gulp of air and back: one unbroken path, nose first
         const crawl = !!(f.pf && e.habit && (air || Math.abs(e.tilt || 0) < 0.5));
         if (sp.id === 'sh_kr_mussel') { mussel(f, e, x, len, seedZ(f)); continue; }
+        // a bottom fish is placed one way on the floor and another way up in the water or on the glass: where it changes over,
+        // it carries on from where it is drawn now, and what is left of the difference is eased out (below) instead of jumped
+        const swap = f.wasCrawl != null && f.wasCrawl !== crawl; f.wasCrawl = crawl;
+        if (swap && crawl) { f.gx = f.m.position.x; f.yaw3 = f.m.rotation.y; f.y3 = f.m.position.y; }
         f.floor = !!e.habit && !/^sh_|^tt_/.test(sp.id) && sp.cat !== 'turtle'; f.turt = /^tt_/.test(sp.id) || sp.cat === 'turtle';
         if (f.offX || f.offZ) { const k = Math.exp(-dt * 0.12); f.offX *= k; f.offZ *= k; }   // room given to a neighbour, taken back slowly
         const gx0 = f.offX ? clamp(x + f.offX, -W / 2 + 1 + len * 0.45, W / 2 - 1 - len * 0.45) : x; if (!crawl && f.offZ) zt += f.offZ;
@@ -1218,11 +1222,14 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         f.afl = f.afl == null ? afloat : f.afl + (afloat - f.afl) * Math.min(1, dt * 3);
         let yb = y3 + Math.sin(t * 1.3 + f.seed * 30) * Math.min(len * 0.03, 0.6) * f.afl;
         if (!crawl) yb = Math.max(yb, f3 + halfB - f.dig * Math.min(halfB * 1.3, len * 0.1));
+        const yawOut = crawl ? yaw : yaw + view.aYaw * 0.3 * f.face;
+        if (swap) { let dyw = (f.m.rotation.y - yawOut) % (2 * Math.PI); if (dyw > Math.PI) dyw -= 2 * Math.PI; else if (dyw < -Math.PI) dyw += 2 * Math.PI; f.bl = { x: f.m.position.x - xx, y: f.m.position.y - yb, yaw: dyw, k: 1 }; }
+        let blY = 0; if (f.bl) { const s = f.bl.k * f.bl.k * (3 - 2 * f.bl.k); f.m.position.set(xx + f.bl.x * s, yb + f.bl.y * s, f.z); blY = f.bl.yaw * s; if ((f.bl.k -= dt / 0.8) <= 0) f.bl = null; } else
         f.m.position.set(xx, yb, f.z);
         f.m.scale.set(len, len, len);
         // (the pitch is about the body's own side-to-side axis, so its sign does not depend on which way the fish faces)
         f.pit = (f.pit || 0) + (-(e.tilt || 0) * (air ? 1.25 : 0.6) - (f.pit || 0)) * Math.min(1, dt * 5);
-        if (crawl) f.m.rotation.set(0, yaw, f.pit); else f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, f.pit);
+        if (crawl) f.m.rotation.set(0, yawOut + blY, f.pit); else f.m.rotation.set(f.lean * 0.25 * turning, yawOut + blY, f.pit);
         const g3 = f.u.gait, go = Math.min(1, moving * 2 + turning * 0.7 + (e.surface === 'swim' ? 0.6 : 0));   // legs work harder while it walks or swims, and only pick about while it stays
         f.u.t.value += Math.min(0.25, raw) * (g3 === 'legs' ? 3 + go * 13 : g3 === 'row' ? 1.2 + go * 4.5 : 5 + moving * 9 + turning * 6);
         const amp3 = g3 === 'legs' ? 0.005 + go * 0.011 : g3 === 'row' ? 0.006 + go * 0.05 : 0.005 + Math.max(0.04 * f.afl, Math.min(1, moving * 6) * 0.04) + moving * 0.085 + turning * 0.06;

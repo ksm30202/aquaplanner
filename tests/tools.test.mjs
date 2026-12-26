@@ -1017,7 +1017,7 @@ test('r477: the simple-home card uses the theme surface (readable in the dark th
 test('r478: 3D — a bottom fish going up for air keeps one path; the pitch does not depend on which way it faces', () => {
   const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
   assert.match(v, /const air = e\.mode === 'gulp';/); assert.match(v, /const crawl = !!\(f\.pf && e\.habit && \(air \|\| Math\.abs\(e\.tilt \|\| 0\) < 0\.5\)\);/);
-  assert.match(v, /if \(crawl\) f\.m\.rotation\.set\(0, yaw, f\.pit\); else f\.m\.rotation\.set\(f\.lean \* 0\.25 \* turning, yaw \+ view\.aYaw \* 0\.3 \* f\.face, f\.pit\);/);
+  assert.match(v, /if \(crawl\) f\.m\.rotation\.set\(0, yawOut \+ blY, f\.pit\); else f\.m\.rotation\.set\(f\.lean \* 0\.25 \* turning, yawOut \+ blY, f\.pit\);/);
   assert.doesNotMatch(v, /e\.tilt \|\| 0\) \* 0\.6 \* (f\.face|Math\.cos\(yaw\))/);
 });
 
@@ -1033,4 +1033,11 @@ test('r480: simple home — My tank says when the filter or light is still missi
   assert.match(e, /guideResumeStep, guideMissing, openGearFor,/);
   assert.match(u, /const miss = mode === 'done' \? \(SJ\.guideMissing\?\.\(\) \|\| \[\]\) : \[\];/); assert.match(u, /class="sh-opt sh-miss"/);
   assert.match(u, /if \(act === 'gear'\) \{ SJ\.openGearFor\?\.\(b\.dataset\.step\);/);
+});
+
+test('r481: 3D — a bottom fish changing between floor and water/glass placement carries on from where it is drawn', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /const swap = f\.wasCrawl != null && f\.wasCrawl !== crawl; f\.wasCrawl = crawl;/);
+  assert.match(v, /if \(swap && crawl\) \{ f\.gx = f\.m\.position\.x; f\.yaw3 = f\.m\.rotation\.y; f\.y3 = f\.m\.position\.y; \}/);
+  assert.match(v, /f\.bl = \{ x: f\.m\.position\.x - xx, y: f\.m\.position\.y - yb, yaw: dyw, k: 1 \};/);
 });
