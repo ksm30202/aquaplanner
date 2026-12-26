@@ -974,7 +974,15 @@ test('r471: simple home — two ways to start, then the tank with three buttons 
 test('r472: the simple home is the default; every screen of it has a first-time tour', () => {
   const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
   assert.match(u, /const SIMPLE_DEFAULT = true;/); assert.match(u, /else if \(hm === 'old'\) localStorage\.setItem\('aq_home', 'full'\);/);
-  assert.match(u, /const TOUR_KEYS = \['done', 'sim', 'shop', 'more', 'prep', 'find', 'save'\];/);
   for (const k of ['done', 'sim', 'shop', 'more', 'prep', 'find', 'save']) assert.match(u, new RegExp(`\\n    ${k}: \\(\\) => \\[`));
   assert.match(u, /data-sh="replay"/);
+});
+
+test('r473: tours for pop-ups, full screen and 3D; a tour runs only while its screen is in front', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  for (const k of ['preset', 'list', 'tools', 'findm', 'slots', 'share', 'full', 'v3']) { assert.match(u, new RegExp(`\\n    ${k}: \\(\\) => \\[`)); assert.match(u, new RegExp(`const TOUR_KEYS = \\[[^\\]]*'${k}'`)); }
+  assert.match(u, /const tourBusy = \(key\) => tourContext\(\) !== key;/);
+  assert.match(u, /const tourFind = \(sel\) => \[\.\.\.document\.querySelectorAll\(sel\)\]\.find\(t => t\.getClientRects\(\)\.length/);
+  assert.match(u, /if \(!tour\.shown\) tour\.key = '';/); assert.match(u, /el\.style\.transform = 'rotate\(90deg\)';/);
+  assert.match(u, /document\.addEventListener\('click', tourAuto\);/);
 });

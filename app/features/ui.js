@@ -1416,7 +1416,7 @@
   // ---- simple home: a first visitor saw 23 things to press around the example tank. Now home is the tank and one card:
   // how to begin (a setup, or build it step by step) → the steps → the finished tank with a few buttons. Everything else is one tap away ("all features"), and that choice is kept.
   // The simple home is the default. ?home=old keeps the earlier all-on-one-screen home (remembered); ?home=new comes back and shows the tours again.
-  const TOUR_KEYS = ['done', 'sim', 'shop', 'more', 'prep', 'find', 'save'];
+  const TOUR_KEYS = ['done', 'sim', 'shop', 'more', 'prep', 'find', 'save', 'preset', 'list', 'tools', 'findm', 'slots', 'share', 'full', 'v3'];
   const SIMPLE_DEFAULT = true;   // r472: the simple home is the home; ?home=old (or "everything on one screen") keeps the earlier one
   try {
     const hm = new URLSearchParams(location.search).get('home');
@@ -1510,10 +1510,23 @@
   // ---- first-time tour (r469): a finger on each button in turn, with a line on what it does. Shown once per tour.
   let tour = null;
   const tourSeen = (key) => { try { return !!localStorage.getItem('aq_tour_' + key); } catch (_) { return true; } };
-  const tourBusy = (key) => !!document.querySelector('.modal-backdrop.open, .rc-bd, [id$="Modal"].open') || ['tank-full', 'v3-open'].some(k => document.body.classList.contains(k)) || document.body.classList.contains('in-shop') !== (key === 'shop');
+  const TOUR_MODALS = { presetModal: 'preset', listModal: 'list', toolsModal: 'tools', findModal: 'findm', slotsModal: 'slots', shareModal: 'share' };
+  function tourContext() {   // which screen is in front right now (the tour of a screen runs only while it is)
+    const c = document.body.classList;
+    if (document.querySelector('.rc-bd')) return '';
+    const m = [...document.querySelectorAll('.modal-backdrop.open, [id$="Modal"].open')];
+    if (m.length) return m.length === 1 ? (TOUR_MODALS[m[0].id] || '') : '';
+    if (c.contains('v3-open')) return 'v3';
+    if (c.contains('tank-full')) return 'full';
+    if (c.contains('in-shop')) return 'shop';
+    if (!c.contains('sh-on') || c.contains('sh-start')) return '';
+    return shView || (document.querySelector('#simpleCard [data-view="sim"]') ? 'done' : '');
+  }
+  const tourBusy = (key) => tourContext() !== key;
+  const tourFind = (sel) => [...document.querySelectorAll(sel)].find(t => t.getClientRects().length && getComputedStyle(t).visibility !== 'hidden') || null;   // the first one actually on screen
   function tourEnd() {
     if (!tour) return;
-    try { localStorage.setItem('aq_tour_' + tour.key, '1'); } catch (_) {}
+    if (tour.key) { try { localStorage.setItem('aq_tour_' + tour.key, '1'); } catch (_) {} }
     tour.el.remove(); tour.target?.classList.remove('tour-on');
     window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); document.removeEventListener('pointerdown', tourOutside, true); document.removeEventListener('keydown', tourKey, true);
     tour = null;
@@ -1522,23 +1535,36 @@
   function tourKey(e) { if (!tour) return; if (e.key === 'Escape') { e.stopPropagation(); tourEnd(); } }
   function tourPlace() {
     if (!tour) return;
-    const t = tour.target; if (!t || !t.isConnected || !t.offsetParent) { tourEnd(); return; }
+    const t = tour.target; if (!t || !t.isConnected || !t.getClientRects().length) { tourEnd(); return; }
     const r = t.getBoundingClientRect(), el = tour.el, vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    const bw = Math.min(300, vw - 16); el.style.width = bw + 'px';
-    const bh = el.offsetHeight, below = r.bottom + bh + 44 < vh || r.top < bh + 44;
+    const c = document.body.classList, rot = (c.contains('tank-full') && c.contains('tank-rot')) || c.contains('v3-turned');   // the screen is drawn turned on its side: the tip turns with it
+    const bw = Math.min(300, (rot ? vh : vw) - 16); el.style.width = bw + 'px';
+    const bh = el.offsetHeight, hand = el.querySelector('.tour-hand');
+    if (rot) {
+      const left = r.left > bh + 44;   // "below" on the turned screen is to the left
+      el.classList.toggle('up', !left);
+      const cx = left ? r.left - 34 - bh / 2 : r.right + 34 + bh / 2, cy = Math.max(bw / 2 + 8, Math.min(vh - bw / 2 - 8, r.top + r.height / 2));
+      el.style.left = (cx - bw / 2) + 'px'; el.style.top = (cy - bh / 2) + 'px'; el.style.transform = 'rotate(90deg)';
+      hand.style.left = Math.max(10, Math.min(bw - 34, r.top + r.height / 2 - cy + bw / 2 - 12)) + 'px';
+      return;
+    }
+    el.style.transform = '';
+    const below = r.bottom + bh + 44 < vh || r.top < bh + 44;
     el.classList.toggle('up', !below);
     const left = Math.max(8, Math.min(vw - bw - 8, r.left + r.width / 2 - bw / 2));
     el.style.left = left + 'px'; el.style.top = Math.max(8, below ? r.bottom + 34 : r.top - bh - 34) + 'px';
-    el.querySelector('.tour-hand').style.left = Math.max(10, Math.min(bw - 34, r.left + r.width / 2 - left - 12)) + 'px';
+    hand.style.left = Math.max(10, Math.min(bw - 34, r.left + r.width / 2 - left - 12)) + 'px';
   }
   function tourShow(i) {
     if (!tour) return;
     tour.target?.classList.remove('tour-on');
     let step = null;
-    for (; i < tour.steps.length; i++) { const t = document.querySelector(tour.steps[i][0]); if (t && t.offsetParent) { step = tour.steps[i]; tour.target = t; break; } }
-    if (!step) { tourEnd(); return; }
+    for (; i < tour.steps.length; i++) { const t = tourFind(tour.steps[i][0]); if (t) { step = tour.steps[i]; tour.target = t; break; } }
+    if (!step) { if (!tour.shown) tour.key = '';   /* nothing to point at yet: not counted as seen */
+      tourEnd(); return; }
+    tour.shown = true;
     tour.i = i;
-    const last = !tour.steps.slice(i + 1).some(s => { const t = document.querySelector(s[0]); return t && t.offsetParent; });
+    const last = !tour.steps.slice(i + 1).some(s => tourFind(s[0]));
     tour.target.classList.add('tour-on');
     tour.el.querySelector('.tour-text').textContent = step[1];
     tour.el.querySelector('.tour-n').textContent = `${i + 1} / ${tour.steps.length}`;
@@ -1556,7 +1582,7 @@
     tour = { key, steps, el, i: 0, target: null };
     window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, true); document.addEventListener('pointerdown', tourOutside, true); document.addEventListener('keydown', tourKey, true);
     tourShow(0);
-    return true;
+    return !!tour;
   }
   const TOURS = {
     done: () => [
@@ -1601,8 +1627,63 @@
       ['[data-go="btnHomeSlots"]', L('어항을 6개까지 따로 저장해 두고 바꿔 가며 볼 수 있어요', 'Keep up to 6 tanks and switch between them', '水槽を6つまで保存して切り替えられます')],
       ['[data-go="btnHomeShare"]', L('이 어항을 링크나 카드 이미지로 보내요', 'Send this tank as a link or a card image', 'この水槽をリンクやカード画像で送れます')],
     ],
+    preset: () => [
+      ['#presetModal .ps-combo-btn', L('열대어·토종어·새우·거북이 등 어항 종류를 골라요', 'Choose the kind of tank: tropical, native, shrimp, turtle…', '熱帯魚・日本淡水魚・エビ・カメなど水槽の種類を選びます')],
+      ['#presetModal [data-preset-level="1"]', L('난이도로 좁혀요. 처음이면 입문부터 보세요', 'Narrow by level. If this is your first tank, start with the easiest', 'レベルで絞り込み。初めてなら入門から')],
+      ['#presetModal [data-preset-apply]', L('마음에 드는 세팅의 적용 버튼을 누르면 어항이 완성돼요', 'Press Apply on the setup you like and the tank is done', '気に入ったセットの適用ボタンを押すと水槽が完成')],
+    ],
+    list: () => [
+      ['#listModal .buy-chk', L('산 것은 체크해 두면 남은 것만 보기 쉬워요', 'Tick what you have bought to see what is left', '買ったものにチェックすると残りが分かります')],
+      ['#listModal [data-buy-kind]', L('검색을 누르면 그 제품을 쇼핑몰에서 찾아봐요', 'Search opens that product in a shop', '検索を押すとその商品をショップで探します')],
+    ],
+    tools: () => [
+      ['#toolsModal [data-tools-tab="recommend"]', L('지금 어항에 같이 넣기 좋은 생물을 추천해요', 'Suggests animals that go well with this tank', 'この水槽に合う生体をおすすめします')],
+      ['#toolsModal [data-tools-tab="weight"]', L('물·바닥재·수조를 합친 무게로 받침대가 버티는지 봐요', 'Total weight of water, substrate and tank — will the stand hold?', '水・底床・水槽の総重量で台が耐えられるか確認')],
+      ['#toolsModal [data-tools-tab="calc"]', L('소금욕·약 용량을 물 양에 맞춰 계산해요', 'Salt bath and medicine doses for your water volume', '塩浴・薬の量を水量に合わせて計算')],
+      ['#toolsModal [data-tools-tab="acclimate"]', L('새 물고기 물맞댐 시간을 타이머로 재요', 'A timer for acclimating new fish', '新しい魚の水合わせをタイマーで計ります')],
+      ['#toolsModal [data-tools-tab="symptom"]', L('아픈 증상이나 이끼 종류를 골라 대처법을 봐요', 'Pick a symptom or an algae type to see what to do', '症状やコケの種類を選んで対処法を見ます')],
+    ],
+    findm: () => [
+      ['#findModal [data-find-tab="id"]', L('잡은 곳·모양·무늬를 골라 어떤 물고기인지 좁혀요', 'Narrow down a catch by place, shape and pattern', '採集場所・形・模様から魚を絞り込みます')],
+      ['#findModal [data-find-tab="log"]', L('언제 어디서 무엇을 잡았는지 일지로 남겨요', 'Keep a log of what you caught, where and when', 'いつどこで何を採ったか記録できます')],
+      ['#findModal [data-find-tab="guide"]', L('잡으면 안 되는 보호종과 금지 사항을 확인해요', 'Protected species and what is not allowed', '採ってはいけない保護種と禁止事項を確認')],
+      ['#findModal [data-find-tab="prep"]', L('탐어 갈 때 준비물과 옮기는 요령이에요', 'What to bring and how to carry fish home', '採集の持ち物と運び方のコツ')],
+    ],
+    slots: () => [
+      ['#inpSlotName', L('이름을 적고 저장하면 지금 어항이 슬롯에 남아요', 'Type a name and save to keep this tank in a slot', '名前を入れて保存すると今の水槽がスロットに残ります')],
+      ['#slotsModal [data-slot-act="bk-out"]', L('모든 어항을 파일로 내려받아 다른 기기로 옮길 수 있어요', 'Download all tanks as a file to move to another device', '全水槽をファイルに保存して他の端末へ移せます')],
+      ['#slotsModal [data-slot-act="bk-in"]', L('내려받은 백업 파일을 다시 열어요', 'Open a backup file you saved', '保存したバックアップを開きます')],
+    ],
+    share: () => [
+      ['#shareModal [data-share-act="copy"]', L('링크를 복사해 보내면 받는 사람이 이 어항을 그대로 열어요', 'Copy the link — whoever opens it sees this same tank', 'リンクをコピーして送ると、同じ水槽を開けます')],
+      ['#shareModal [data-share-act="image"]', L('어항 사진과 스펙이 담긴 카드 이미지를 만들어요', 'Makes a card image with the tank and its specs', '水槽とスペック入りのカード画像を作ります')],
+      ['#shareModal [data-share-act="text"]', L('카페·커뮤니티에 붙여 넣을 스펙 글을 만들어요', 'Makes a spec text to paste into a forum post', 'コミュニティに貼れるスペック文を作ります')],
+    ],
+    full: () => [
+      ['.fs-tab[data-fs-tab="fish"]', L('크게 본 채로 생물·수초·장식을 바로 넣을 수 있어요', 'Add animals, plants and decor without leaving full screen', '全画面のまま生体・水草・飾りを追加できます')],
+      ['[data-fs-act="time"]', L('날짜를 누르면 시간을 흘려 볼 수 있어요', 'Tap the day to let time pass', '日付を押すと時間を進められます')],
+      ['[data-fs-act="report"]', L('수질 숫자를 누르면 자세한 상태가 나와요', 'Tap a water value for the detailed state', '水質の数値を押すと詳しい状態が出ます')],
+      ['[data-fs-act="edit"]', L('편집을 켜면 수초·돌을 끌어서 옮겨요', 'Turn on Edit to drag plants and rocks', '編集をオンにすると水草や石をドラッグできます')],
+      ['#btnFullExit', L('✕ 를 누르면 원래 화면으로 돌아가요', '✕ takes you back', '✕ で元の画面に戻ります')],
+    ],
+    v3: () => [
+      ['.v3-move', L('배치를 켜면 3D에서 수초·돌을 옮길 수 있어요. 끄면 화면을 돌려 봐요', 'Turn on Arrange to move plants and rocks in 3D; off, drag to look around', '配置をオンにすると3Dで動かせます。オフなら視点を回せます')],
+      ['.v3-feed', L('먹이를 주면 물고기가 모여들어요', 'Feed and the fish gather', 'エサをあげると魚が集まります')],
+      ['.v3-light', L('조명을 켜고 꺼 봐요', 'Turn the light on and off', '照明をオン・オフできます')],
+      ['.v3-ride', L('물고기 눈으로 어항 안을 헤엄쳐 봐요', 'Swim through the tank as a fish', '魚の目線で水槽の中を泳げます')],
+      ['.v3-shot', L('지금 장면을 사진으로 저장해요', 'Save this scene as a picture', 'この場面を写真で保存します')],
+      ['.v3-close', L('✕ 를 누르면 2D 화면으로 돌아가요', '✕ goes back to the 2D view', '✕ で2D画面に戻ります')],
+    ],
   };
   const tourSoon = (key, ms = 500) => setTimeout(() => startTour(key, TOURS[key]?.()), ms);
+  let tourAutoT = 0;
+  function tourAuto() {   // after any tap: if the screen now in front has a tour not seen yet, run it
+    if (tour || !simpleOn()) return;
+    clearTimeout(tourAutoT);
+    let tries = 0;
+    const go = () => { if (tour) return; const k = tourContext(); if (!k || !TOURS[k] || tourSeen(k)) return; if (!startTour(k, TOURS[k]()) && ++tries < 6) tourAutoT = setTimeout(go, 1000);   /* (3D takes a moment to put its buttons up) */ };
+    tourAutoT = setTimeout(go, 750);
+  }
   let tourWait = 0;
   function tourMaybeDone() {   // the finished tank is on the simple home for the first time
     if (tour || tourWait || tourSeen('done')) return;
@@ -4845,6 +4926,7 @@
     document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
     document.getElementById('exampleBar').addEventListener('click', handleExampleBarClick);
     document.getElementById('simpleCard')?.addEventListener('click', handleSimpleCardClick);
+    document.addEventListener('click', tourAuto);
     document.getElementById('btnSimpleHome')?.addEventListener('click', () => { window.sjTrack?.('simple_home', { act: 'back' }); setSimpleHome(true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     if (FIRST_LOOK && !restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }   // (the simple home keeps it out of sight until a way to start is chosen)
     document.getElementById('shopView').addEventListener('click', handleGuideClick);
