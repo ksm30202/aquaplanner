@@ -413,6 +413,8 @@
     }
 
     listEl.innerHTML = diags.map(d => `<div class="diag-item ${d.level}">${d.text}${d.more || ''}</div>`).join('');
+    // something is wrong: what it is comes right under the numbers, ahead of the trend chart (otherwise it sat a screen further down)
+    { const chart = document.getElementById('chemChartBox'); if (chart && typeof chart.before === 'function' && chart.parentNode && chart.parentNode === listEl.parentNode) { if (badCount > 0 || warnCount > 0) chart.before(listEl); else chart.after(listEl); } }
     const actEl = document.getElementById('reportActions');
     if (actEl) {
       const acts = [];

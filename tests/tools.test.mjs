@@ -1051,3 +1051,8 @@ test('r482: Japanese search reads hiragana as katakana (app and content pages); 
   const kata = s => s.replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
   assert.equal(kata('こりどらす'), 'コリドラス'); assert.equal(kata('ぐっぴー'), 'グッピー'); assert.equal(kata('네온 neon 流木'), '네온 neon 流木');
 });
+
+test('r483: diagnosis report — with an alert or a notice, the list comes ahead of the trend chart', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(u, /if \(badCount > 0 \|\| warnCount > 0\) chart\.before\(listEl\); else chart\.after\(listEl\);/);
+});
