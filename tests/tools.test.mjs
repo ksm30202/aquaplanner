@@ -1114,3 +1114,12 @@ test('r491: a backup opened where there is only the unowned example tank is rest
   const p = fs.readFileSync(path.join(ROOT, 'app/features/presets.js'), 'utf8');
   assert.match(p, /\? \(\(!SJ\.isTankEmpty\(\) && !SJ\.isExampleTank\?\.\(\)\) \|\| \(SJ\.slotsLoad\?\.\(\)\.slots\?\.length \|\| 0\) > 0\)/);
 });
+
+test('r492: the 3D water is the 2D tank\'s green-teal (green not below blue), branch driftwood no brighter than the other woods', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  const m = v.match(/const waterCol = new THREE\.Color\(\)\.setRGB\(([\d.]+) \* bright, ([\d.]+) \* bright, ([\d.]+) \* bright\)/);
+  assert.ok(m, 'water colour line'); assert.ok(+m[2] >= +m[3], 'green at least as strong as blue');
+  const w = fs.readFileSync(path.join(ROOT, 'app/features/view3d-wood.js'), 'utf8');
+  const t = w.match(/dw_branch: \{ sat: 1, tint: \[([\d.]+), ([\d.]+), ([\d.]+)\]/);
+  assert.ok(t && +t[1] <= 0.8, 'branch tint');
+});
