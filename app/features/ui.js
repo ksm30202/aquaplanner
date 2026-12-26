@@ -1415,13 +1415,22 @@
   }
   // ---- simple home: a first visitor saw 23 things to press around the example tank. Now home is the tank and one card:
   // how to begin (a setup, or build it step by step) → the steps → the finished tank with a few buttons. Everything else is one tap away ("all features"), and that choice is kept.
-  const simpleOn = () => { try { return localStorage.getItem('aq_home') !== 'full'; } catch (_) { return true; } };
+  // Preview for now: the home stays as it was unless the visitor opened the site with ?home=new (remembered); ?home=old puts it back.
+  const SIMPLE_DEFAULT = false;
+  try {
+    const hm = new URLSearchParams(location.search).get('home');
+    if (hm === 'new') { localStorage.setItem('aq_home', 'simple'); localStorage.removeItem('aq_tour_done'); localStorage.removeItem('aq_tour_sim'); }
+    else if (hm === 'old') localStorage.removeItem('aq_home');
+  } catch (_) {}
+  const homeChoice = () => { try { return localStorage.getItem('aq_home'); } catch (_) { return null; } };
+  const simpleOn = () => { const v = homeChoice(); return v === 'simple' || (v !== 'full' && SIMPLE_DEFAULT); };
   function setSimpleHome(on) { try { localStorage.setItem('aq_home', on ? 'simple' : 'full'); } catch (_) {} updateSimpleHome(); updateStartOverlay(); window.__syncCompact?.(); }
   function updateSimpleHome() {
     const el = document.getElementById('simpleCard'), back = document.getElementById('btnSimpleHome');
     if (!el) return;
     const on = simpleOn();
     document.body.classList.toggle('sh-on', on);
+    if (back) back.hidden = !SIMPLE_DEFAULT && !homeChoice();   // (preview: visitors who never asked for the new home see no trace of it)
     if (back) { const tx = '🧘 ' + L('간단히 보기 (어항만)', 'Simple view (just the tank)', 'シンプル表示（水槽だけ）'); if (back.textContent !== tx) back.textContent = tx; }
     if (!on) { document.body.classList.remove('sh-start'); if (!el.hidden) el.hidden = true; return; }
     const example = isExampleTank(), empty = isTankEmpty(), fish = Object.values(state.stockCounts || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0);
