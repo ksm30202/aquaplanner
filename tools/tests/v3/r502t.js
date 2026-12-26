@@ -1,0 +1,8 @@
+process.env.SJ_HOME = 'simple'; process.env.SJ_TOUR = '1';
+const [, , LANG = 'ko', W = 390, H = 780] = process.argv; const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: +W, height: +H }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); let bad = 0; p.on('pageerror', e => { bad++; console.log('BAD err', e.message.slice(0, 200)); });
+ const st = () => p.evaluate(() => { const vis = e => e && e.getClientRects().length > 0; return { modal: document.querySelector('.modal-backdrop.open')?.id || '', tour: vis(document.getElementById('tourTip')) ? document.getElementById('tourTip').innerText.replace(/\n+/g, ' | ').slice(0, 60) : '', toast: document.getElementById('toast').classList.contains('show') ? document.getElementById('toast').innerText.slice(0, 50) : '', card: document.getElementById('simpleCard').innerText.replace(/\n+/g, ' | ').slice(0, 40) }; });
+ await p.goto('http://sj.test/' + (LANG === 'ko' ? '' : LANG + '/') + 'index.html?fish=tr_neon'); for (const t of [1500, 1500, 2000]) { await p.waitForTimeout(t); console.log('  ', JSON.stringify(await st())); } await p.screenshot({ path: `../t451/d_${LANG}_tour.png` });
+ let s = await st(); if (s.modal && s.tour) { bad++; console.log('BAD a tour runs on top of / behind the detail'); }
+ await p.keyboard.press('Escape'); await p.waitForTimeout(1800); s = await st(); console.log('   closed:', JSON.stringify(s)); await p.screenshot({ path: `../t451/d_${LANG}_tour2.png` });
+ console.log('r502t', LANG, bad, 'bad'); await b.close(); })().catch(e => { console.log('STOP', e.message.slice(0, 300)); process.exit(1); });
