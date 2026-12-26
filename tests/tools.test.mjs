@@ -914,3 +914,8 @@ test('r464: a picked item and a care panel do not cover each other', () => {
   assert.match(e, /if \(id && !fsOn\(\) && \(state\.selectedUid \|\| state\.selectedFishId \|\| state\._multi\)\)/);
   assert.match(ph, /classList\.contains\('care-panel'\) && !document\.body\.classList\.contains\('tank-full'\)/); assert.match(ph, /SJ\.openCarePanel\?\.\(null\)/);
 });
+
+test('r465: a slot name cut at 32 does not end in half an emoji', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/slots.js'), 'utf8');
+  assert.equal((s.match(/\.slice\(0, 32\)\.replace\(\/\[\\uD800-\\uDBFF\]\$\/, ''\)/g) || []).length, 2);
+});

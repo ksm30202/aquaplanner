@@ -101,7 +101,7 @@
   function saveToSlot(name, slotId = null, opts = {}) {
     const activate = opts && opts.activate === false ? false : true;
     const store = slotsLoad();
-    const cleanName = SJ.noTags(String(name || '').trim()).slice(0, 32) || defaultSlotName();
+    const cleanName = SJ.noTags(String(name || '').trim()).slice(0, 32).replace(/[\uD800-\uDBFF]$/, '') || defaultSlotName();
     const snap = JSON.parse(JSON.stringify(SJ.setupData()));
     const now = new Date().toISOString();
     if (slotId) {
@@ -215,7 +215,7 @@
     return { removed, idx, wasActive, prevCare, prevBuyOwned };
   }
   function renameSlot(slotId, newName) {
-    const clean = SJ.noTags(String(newName || '').trim()).slice(0, 32);
+    const clean = SJ.noTags(String(newName || '').trim()).slice(0, 32).replace(/[\uD800-\uDBFF]$/, '');
     if (!clean) return false;
     const store = slotsLoad();
     const hit = store.slots.find(s => s.id === slotId);
