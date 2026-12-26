@@ -1091,3 +1091,10 @@ test('r488: the card forecast for one more animal counts it at the size it goes 
   assert.match(e, /const f0 = fishSizeFrac\(sp, 0\);\n\s+const after = Math\.round\(\(\(\(c\.stockLoad \?\? c\.totalBioLoad\) \+ stockLoad\(sp\) \* Math\.max\(0\.03, f0 \* f0\)\) \/ cap\) \* 100\);/);
   assert.match(e, /const afterAdult = Math\.round\(\(\(\(c\.stockAdult \?\? c\.stockLoad \?\? c\.totalBioLoad\) \+ stockLoad\(sp\)\) \/ cap\) \* 100\);/);
 });
+
+test('r489: a link that speaks of "this tank" brings the hidden example on screen first (simple home, first visit)', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/share-buy.js'), 'utf8');
+  assert.match(s, /function showHiddenExample\(\) \{\n\s+if \(!document\.body\.classList\.contains\('sh-start'\) \|\| !SJ\.isExampleTank\?\.\(\)\) return false;/);
+  assert.match(s, /const shown = showHiddenExample\(\);\n\s+SJ\.openDetailModal\('fish', id\);/);
+  assert.match(s, /\(tool === 'recommend' \|\| tool === 'weight'\) && showHiddenExample\(\)/);
+});

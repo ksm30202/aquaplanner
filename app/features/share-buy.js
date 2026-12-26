@@ -448,6 +448,12 @@
   }
   // a species page links here with ?fish=<id>: show that animal's details (with this tank's compatibility) and leave the tank as it is
   // ?go=native|world|biotope|turtle|fish|find, ?preset=<setupId>, ?tool=recommend|weight|calc|symptom
+  // the simple home's first visit keeps the example tank out of sight behind the welcome card; what speaks of "this tank" brings it on screen first
+  function showHiddenExample() {
+    if (!document.body.classList.contains('sh-start') || !SJ.isExampleTank?.()) return false;
+    const k = document.querySelector('#simpleCard [data-sh="keep"]'); if (!k) return false;
+    k.click(); return true;
+  }
   function handleGoLinkOnLoad() {
     let sp = null;
     try { sp = new URLSearchParams(location.search); } catch (_) {}
@@ -461,7 +467,9 @@
     } catch (_) {}
     if (tool && ['recommend', 'weight', 'calc', 'acclimate', 'symptom'].includes(tool) && typeof SJ.openToolsModal === 'function') {
       document.querySelector('[data-start="close"]')?.click();
+      const shown = (tool === 'recommend' || tool === 'weight') && showHiddenExample();   // these two read the tank
       SJ.openToolsModal(tool);
+      if (shown) showToast(L('🐠 견본 어항 기준으로 보여 드려요 · 닫으면 어항이 보여요', '🐠 Shown for an example tank · close this to see the tank', '🐠 見本の水槽を基準に表示します · 閉じると水槽が見えます'), 'note');
       return true;
     }
     if (preset && (SJ.SETUP_PRESETS || []).some(p => p.id === preset)) {
@@ -483,7 +491,11 @@
     if (!id || !SPECIES.some(s => s.id === id)) return;
     try { const u = new URL(location.href); u.searchParams.delete('fish'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (_) {}
     document.querySelector('[data-start="close"]')?.click();
+    // a first visit in the simple home: the example tank is out of sight behind the welcome card, yet the details would judge the animal against it
+    // and "+1" would add to it. Shown first, as "look at an example tank" does, so the tank being talked about is the one on screen
+    const shown = showHiddenExample();
     SJ.openDetailModal('fish', id);
+    if (shown) showToast(L('🐠 견본 어항에 넣어 보며 궁합을 확인해요 · 닫으면 어항이 보여요', '🐠 Checked against an example tank · close this to see the tank', '🐠 見本の水槽で相性を確認します · 閉じると水槽が見えます'), 'note');
   }
   // a link pasted into (or tapped for) a tab where the site is open already changes only what follows the #: no reload, so it is taken up here
   function bindSharedLinks() {
