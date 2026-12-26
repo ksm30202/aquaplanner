@@ -1123,3 +1123,15 @@ test('r492: the 3D water is the 2D tank\'s green-teal (green not below blue), br
   const t = w.match(/dw_branch: \{ sat: 1, tint: \[([\d.]+), ([\d.]+), ([\d.]+)\]/);
   assert.ok(t && +t[1] <= 0.8, 'branch tint');
 });
+
+test('r493: English pages give inches for every number of a "front / avg / back" list, and leave the other cm forms as they were', async () => {
+  const vm = await import('node:vm');
+  const win = {}, ctx = vm.createContext({ window: win, document: { documentElement: { lang: 'en' }, addEventListener() {}, readyState: 'loading' }, MutationObserver: function () { this.observe = () => {}; } });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'units.js'), 'utf8'), ctx);
+  const cv = win.sjUnits.convert;
+  assert.equal(cv('Depth 3.5 / 4 / 4.5 cm'), 'Depth 3.5 / 4 / 4.5 cm (1.4 / 1.6 / 1.8 in)');
+  assert.equal(cv('60 × 30 × 36 cm'), '60 × 30 × 36 cm (24 × 12 × 14 in)');
+  assert.equal(cv('5–7 cm long'), '5–7 cm (2–2.8 in) long');
+  assert.equal(cv('about 8 cm'), 'about 8 cm (3.1 in)');
+  assert.equal(cv(cv('Depth 3.5 / 4 / 4.5 cm')), cv('Depth 3.5 / 4 / 4.5 cm'), 'converting twice adds nothing');
+});

@@ -20,6 +20,7 @@
     tSlash: new RegExp(N + '(?:/' + N + ')+\\s*°C' + END, 'g'),
     tRange: new RegExp('(-?\\d+(?:\\.\\d+)?)' + DASH + N + '\\s*°C' + END, 'g'),
     tOne: new RegExp('(-?\\d+(?:\\.\\d+)?)\\s*°C' + END, 'g'),
+    cmSlash: new RegExp(N + '(?:\\s*/\\s*' + N + ')+\\s*cm' + END, 'g'),   // front / middle / back given as one list: every number gets its inches, not only the last
     cmRange: new RegExp(N + DASH + N + '\\s*cm' + END, 'g'),
     cmOne: new RegExp(N + '\\s*cm' + END, 'g'),
     flowRange: new RegExp(NC + DASH + NC + '\\s*L/h(?![A-Za-z0-9]|\\s*\\()', 'g'),
@@ -52,6 +53,7 @@
         var sg = (SIGN_PRE.exec(pre) || ['', ''])[1];
         return m + ' (' + (d ? sg + stepF(a) : degF(a)) + '°F)';
       })
+      .replace(RX.cmSlash, function (m) { return m + ' (' + m.replace(/\s*cm.*$/, '').split(/\s*\/\s*/).map(inch).join(' / ') + ' in)'; })
       .replace(RX.cmRange, function (m, a, b) { return m + ' (' + inch(a) + '–' + inch(b) + ' in)'; })
       .replace(RX.cmOne, function (m, a) { return m + ' (' + inch(a) + ' in)'; })
       .replace(RX.flowRange, function (m, a, b) { return m + ' (' + big(num(a) / 3.785) + '–' + big(num(b) / 3.785) + ' GPH)'; })
