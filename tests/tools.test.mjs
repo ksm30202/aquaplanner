@@ -947,10 +947,10 @@ test('r468: damaged lists inside a saved tank are cleaned; fry ages below zero a
 test('r469: simple home — one card, the rest put away until "all features"', () => {
   const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), c = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8'), h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.match(h, /<div id="simpleCard" class="simple-card" hidden><\/div>/); assert.match(h, /<button id="btnSimpleHome" type="button" class="sh-back"><\/button>/);
-  assert.match(u, /const SIMPLE_DEFAULT = false;/); assert.match(u, /if \(hm === 'new'\) \{ localStorage\.setItem\('aq_home', 'simple'\);/); assert.match(u, /return v === 'simple' \|\| \(v !== 'full' && SIMPLE_DEFAULT\);/);
+  assert.match(u, /if \(hm === 'new'\) \{ localStorage\.setItem\('aq_home', 'simple'\);/); assert.match(u, /return v === 'simple' \|\| \(v !== 'full' && SIMPLE_DEFAULT\);/);
   for (const k of ['lv1', 'lv2', 'presets', 'keep', 'resume', 'layout', 'view', 'go', 'full']) assert.match(u, new RegExp(`data-sh="${k}"`));
   assert.match(u, /isTankEmpty\(\) && !simpleOn\(\)/);
-  assert.match(u, /function startTour\(key, steps\) \{\n    if \(tour \|\| tourSeen\(key\) \|\| tourBusy\(\)\) return false;/); assert.match(u, /startTour\('sim', TOUR_SIM\(\)\)/); assert.match(u, /startTour\('done', TOUR_DONE\(\)\)/); assert.match(c, /\.tour-hand \{/);
+  assert.match(u, /function startTour\(key, steps\) \{\n    if \(tour \|\| !simpleOn\(\) \|\| tourSeen\(key\)/); assert.match(u, /startTour\('done', TOURS\.done\(\)\)/); assert.match(c, /\.tour-hand \{/);
   assert.match(c, /body\.sh-start:not\(\.in-shop\) \.top-pinned-shell \{ display: none; \}/);
   assert.match(c, /body\.sh-on:not\(\.in-shop\):not\(\.tank-full\) :is\(#btnUndo:disabled/);
   assert.doesNotMatch(c.slice(c.indexOf('body.sh-on:not(.in-shop):not(.tank-full) :is('), c.indexOf('@media (min-width: 560px) { .sh-grid')), /#homeIntro/);   // the page's own text stays for readers and search engines
@@ -969,4 +969,12 @@ test('r471: simple home — two ways to start, then the tank with three buttons 
   assert.doesNotMatch(u, /data-sh="lv3"|data-sh="big"|data-sh="fish"/);
   assert.match(u, /data-sh="view" data-view="sim"><b>🧪/); assert.match(u, /data-sh="view" data-view="more"><b>☰/);
   assert.match(u, /SH_CATS\(\)\.filter\(c => c\.id !== 'sim'\)/);
+});
+
+test('r472: the simple home is the default; every screen of it has a first-time tour', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(u, /const SIMPLE_DEFAULT = true;/); assert.match(u, /else if \(hm === 'old'\) localStorage\.setItem\('aq_home', 'full'\);/);
+  assert.match(u, /const TOUR_KEYS = \['done', 'sim', 'shop', 'more', 'prep', 'find', 'save'\];/);
+  for (const k of ['done', 'sim', 'shop', 'more', 'prep', 'find', 'save']) assert.match(u, new RegExp(`\\n    ${k}: \\(\\) => \\[`));
+  assert.match(u, /data-sh="replay"/);
 });
