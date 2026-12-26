@@ -1135,3 +1135,14 @@ test('r493: English pages give inches for every number of a "front / avg / back"
   assert.equal(cv('about 8 cm'), 'about 8 cm (3.1 in)');
   assert.equal(cv(cv('Depth 3.5 / 4 / 4.5 cm')), cv('Depth 3.5 / 4 / 4.5 cm'), 'converting twice adds nothing');
 });
+
+test('r494: the fish finder scores several candidate patches, lays a fish-shaped frame along a stroke and draws the outline it cut out', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'app/features/find.js'), 'utf8'), css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.match(js, /rareMask\(/, 'rare-colour candidates');
+  assert.match(js, /worthOf\(pick\) < 0\.3/, 'a pick that is not fish-like is refused');
+  assert.match(js, /function outlineOf\(fp\)/); assert.match(js, /ol: outlineOf\(fp\)/);
+  assert.match(js, /const FIND_SIL = '<svg class="find-sil"/); assert.match(js, /hd, gd: 1 \}/, 'a stroke gives the head end and a guessed depth');
+  assert.match(js, /if \(guess\) delete findState\.q\.ratio/, 'a guessed depth is not used as the body shape');
+  for (const c of ['.find-ol .edge', '.find-box.fishy .find-sil', '.find-box.has-ol']) assert.ok(css.includes(c), c);
+  assert.doesNotMatch(js, /wide\.x0 \+ 0\.004 \|/);
+});
