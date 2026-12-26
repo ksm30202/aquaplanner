@@ -1377,7 +1377,11 @@
   // First visit (nothing saved): instead of an empty tank and a card to choose from, a finished example tank is shown at once.
   // It stays "the example" — not auto-saved, with a line under the tank for swapping it — until the visitor changes something in it.
   let exampleSig = null;
-  SJ.clearExampleFlag = () => { exampleSig = null; };
+  // what the untouched example looked like: undo that walks all the way back to it is back at the start, not at a "my tank" nobody chose.
+  // Kept for the tab (undo also survives a reload); dropped once the example itself is taken as their own tank
+  let exampleSig0 = null; try { exampleSig0 = sessionStorage.getItem('sj_ex0') || null; } catch (_) {}
+  const ownExample = () => { exampleSig = null; if (exampleSig0 && exampleSig0 === exampleSigNow()) { exampleSig0 = null; try { sessionStorage.removeItem('sj_ex0'); } catch (_) {} } };
+  SJ.clearExampleFlag = () => { ownExample(); };
   SJ.isExampleTank = () => isExampleTank();
   function exampleSigNow() {
     return JSON.stringify([
@@ -1394,13 +1398,15 @@
   }
   function isExampleTank() {
     if (exampleSig && exampleSig !== exampleSigNow()) exampleSig = null;
+    if (!exampleSig && exampleSig0 && exampleSig0 === exampleSigNow()) exampleSig = exampleSig0;
     return !!exampleSig;
   }
   function showExampleTank() {
     applySetupPreset('starter', true);
     markSetup();   // set up "now": its clock follows the wall clock, as when a setup is applied by hand
     recalcAndRenderAll(true);
-    exampleSig = exampleSigNow();
+    exampleSig = exampleSig0 = exampleSigNow();
+    try { sessionStorage.setItem('sj_ex0', exampleSig0); } catch (_) {}
   }
   // a tank begun by hand and left before any animals went in: home offers the way back to the step that comes next
   function updateResume() {
@@ -1502,7 +1508,7 @@
       exampleSig = null; startDismissed = true; recalcAndRenderAll(true); historyCheckpoint();
       state.guided = true; openShop('layout', 'tank'); tourSoon('shop', 700); return;
     }
-    if (act === 'keep') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } exampleSig = null; recalcAndRenderAll(true); return; }
+    if (act === 'keep') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } ownExample(); recalcAndRenderAll(true); return; }
     if (act === 'resume') { const st = SJ.GUIDE_STEPS[+b.dataset.step || 0]; state.guided = true; openShop(st.mode, st.tab); tourSoon('shop', 700); return; }
     if (act === 'layout') { openShop('layout', 'layout'); tourSoon('shop', 700); return; }
     if (act === 'gear') { SJ.openGearFor?.(b.dataset.step); tourSoon('shop', 700); return; }
@@ -2197,7 +2203,7 @@
     const pickPhoto = () => { const inp = document.getElementById('inpPhoto'); inp.value = ''; inp.click(); };
     document.getElementById('presetModal').addEventListener('click', (e) => {
       const a = e.target.closest('[data-preset-apply]');
-      if (a) { const pid = a.dataset.presetApply; confirmReplace('tank', () => { applySetupPreset(pid); exampleSig = null; updateExampleBar(); }); return; }   // chosen by hand: it is their tank now, even if it is the one the example showed
+      if (a) { const pid = a.dataset.presetApply; confirmReplace('tank', () => { applySetupPreset(pid); ownExample(); updateExampleBar(); }); return; }   // chosen by hand: it is their tank now, even if it is the one the example showed
       const det = e.target.closest('[data-detail-kind]');
       if (det) {
         document.getElementById('presetModal').classList.remove('open');
@@ -4308,7 +4314,7 @@
           };
   }
   function saveSetupNow() {
-    exampleSig = null;   // saved by hand: it is theirs now
+    ownExample();   // saved by hand: it is theirs now
     try {
       const json = JSON.stringify(setupData());
       if (json === lastSavedJson) return true;
@@ -5000,7 +5006,7 @@
     updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList,
     renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, needFind, recalcAndRenderAll,
     renderHomeStock, stagePan, renderPowerHTML, setupData, autoSaveOn, saveSetupNow, exportBackup, noFilesHere, showToKeep,
-    buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, ownTank: () => { exampleSig = null; updateExampleBar(); }, favLoad, favSave, favToggle, isFav, ic
+    buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, ownTank: () => { ownExample(); updateExampleBar(); }, favLoad, favSave, favToggle, isFav, ic
   });
 
   if (document.readyState && document.readyState !== 'loading') bootApp();

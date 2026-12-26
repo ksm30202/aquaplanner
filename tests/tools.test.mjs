@@ -1069,3 +1069,11 @@ test('r485: narrowest phones — my-tank buttons are never narrower than their w
   assert.match(c, /\.sh-grid\.three \{ grid-template-columns: repeat\(3, minmax\(min-content, 1fr\)\); \}/);
   assert.match(c, /@media \(max-width: 350px\) \{[^\n]*\n  \.tank-actions \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
 });
+
+test('r486: undo all the way back to the untouched example is the start again, not a "my tank" nobody chose', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(u, /if \(!exampleSig && exampleSig0 && exampleSig0 === exampleSigNow\(\)\) exampleSig = exampleSig0;/);
+  assert.match(u, /exampleSig = exampleSig0 = exampleSigNow\(\);/);
+  assert.match(u, /const ownExample = \(\) => \{ exampleSig = null; if \(exampleSig0 && exampleSig0 === exampleSigNow\(\)\) \{ exampleSig0 = null;/);
+  assert.match(u, /applySetupPreset\(pid\); ownExample\(\);/);   // the example itself, chosen by hand, is theirs for good
+});
