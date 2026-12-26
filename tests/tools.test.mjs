@@ -1063,3 +1063,9 @@ test('r484: a long toast stays in proportion to its length; a short one keeps it
   const dur = (len, base) => len > 36 ? Math.max(base, Math.min(9000, 1400 + len * 50)) : base;
   assert.equal(dur(20, 2200), 2200); assert.ok(dur(60, 2200) >= 4000); assert.equal(dur(400, 2200), 9000); assert.equal(dur(40, 5000), 5000);
 });
+
+test('r485: narrowest phones — my-tank buttons are never narrower than their word, simulation buttons sit three across', () => {
+  const c = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.match(c, /\.sh-grid\.three \{ grid-template-columns: repeat\(3, minmax\(min-content, 1fr\)\); \}/);
+  assert.match(c, /@media \(max-width: 350px\) \{[^\n]*\n  \.tank-actions \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
+});
