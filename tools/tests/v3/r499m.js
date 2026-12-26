@@ -19,8 +19,8 @@ const attach = require('./serve.js');
   const START = process.env.START || '';
   const openStart = async () => { await p.evaluate((START) => { if (__SJ.isExampleTank() || __SJ.isTankEmpty()) { __SJ.applySetupPreset('beginner', true); __SJ.ownTank?.(); } if (document.querySelector('.modal-backdrop.open')) return; if (START === 'find') document.querySelector('[data-find-open]')?.click(); if (START === 'care') (document.querySelector('[data-care-open], #btnCare, #btnCareOpen') || [...document.querySelectorAll('button')].find(e => /관리 수첩|Care notebook|お世話ノート/.test(e.textContent)))?.click(); }, START); await p.waitForTimeout(900); };
   for (let i = 0; i < +STEPS; i++) {
-    if (START && !(await p.evaluate(() => !!document.querySelector('.modal-backdrop.open')).catch(() => true))) await openStart();
     if (!/^http:\/\/sj\.test\/(en\/|ja\/)?(index\.html)?([?#].*)?$/.test(p.url())) { trail.push('(left to ' + p.url().slice(14, 50) + ', back)'); await p.goto('http://sj.test/' + (LANG === 'ko' ? '' : LANG + '/')); await p.waitForTimeout(1200); }
+    if (START && !(await p.evaluate(() => !!document.querySelector('.modal-backdrop.open')).catch(() => true))) await openStart();
     const r1 = rnd(), r2 = rnd();
     const act = await p.evaluate(([r1, r2]) => {
       const vis = e => { const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const cs = getComputedStyle(e); return cs.visibility !== 'hidden' && cs.pointerEvents !== 'none' && !e.disabled; };
