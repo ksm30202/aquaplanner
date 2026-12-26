@@ -33,7 +33,7 @@
     const h = (preset && preset.id !== 'custom') ? preset.h : (data.customH || 36);
     const dims = state.lang === 'en' ? `${w}×${d}×${h}cm (${Math.round(w / 2.54)}×${Math.round(d / 2.54)}×${Math.round(h / 2.54)}")` : `${w}×${d}×${h}cm`;
     const nFish = Object.values(data.stockCounts || {}).reduce((a, n) => a + (Number(n) > 0 ? Number(n) : 0), 0);
-    const nPl = (data.plantItems || []).length;
+    const nPl = Array.isArray(data.plantItems) ? data.plantItems.length : 0;
     return `${dims} · ${L(`생물 ${nFish} · 수초 ${nPl}`, `${nFish} animals · ${nPl} plants`, `生体${nFish}・水草${nPl}`)}`;
   }
   // the day it was saved, by the clock of whoever is looking (the stored time is UTC: a morning in Korea is still yesterday there)

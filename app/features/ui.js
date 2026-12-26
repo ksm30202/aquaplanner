@@ -4326,7 +4326,35 @@
       <div class="pv-note">${L('지금의 조명·CO₂·비료를 그대로 둘 때의 추정이에요. 미리보기는 실제 어항을 바꾸지 않아요.', 'An estimate with the current light, CO₂ and fertiliser. Previewing does not change your tank.', '今の照明・CO₂・肥料のままの場合の推定です。プレビューは実際の水槽を変えません。')}</div>`;
   }
 
+  // a saved tank whose numbers were damaged (a cut-off save, an edited backup) could freeze the page at start: a huge substrate depth, hour or count ran loops for ever.
+  // Numbers outside what the app itself can produce are pulled back in; ones that are no number at all are dropped, so the usual start value stands.
+  const SAVED_RANGE = {
+    customW: [15, 250], customD: [15, 120], customH: [15, 120], substrateDepthCm: [0, 40], substrateSlopeCm: [0, 40], substrateShapeCm: [0, 40],
+    lightBrightness: [0, 100], co2Bps: [0, 10], waterLevel: [0.4, 1], roomTemp: [-10, 45], treatUntil: [0, 1e7], setupClockH: [0, 1e7], filterClog: [0, 1],
+    ammonia: [0, 100], nitrite: [0, 100], nitrate: [0, 1000], algaeLevel: [0, 100], detritus: [0, 1e4], cycleMaturity: [0, 100], simDay: [1, 1e6], simHour: [0, 23.999]
+  };
+  function cleanSavedData(data) {
+    const d = Object.assign({}, data);
+    for (const [k, [lo, hi]] of Object.entries(SAVED_RANGE)) {
+      if (!(k in d)) continue;
+      if (typeof d[k] !== 'number' || !Number.isFinite(d[k])) delete d[k];
+      else d[k] = Math.max(lo, Math.min(hi, d[k]));
+    }
+    if ('lastRealTs' in d && !(typeof d.lastRealTs === 'number' && d.lastRealTs >= 0)) delete d.lastRealTs;
+    const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    for (const k of ['filterPositions', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'wavePump']) if (k in d && !plain(d[k])) delete d[k];
+    if ('lightSpots' in d && d.lightSpots !== null && !plain(d.lightSpots)) delete d.lightSpots;
+    if ('plantCounts' in d && !plain(d.plantCounts)) d.plantCounts = {};
+    if ('stockCounts' in d) {
+      const sc = d.stockCounts, out = {};
+      if (sc && typeof sc === 'object' && !Array.isArray(sc)) for (const [id, n] of Object.entries(sc)) { const v = Math.round(Number(n)); if (v > 0 && SPECIES.some(s => s.id === id)) out[id] = Math.min(500, v); }
+      d.stockCounts = out;
+    }
+    return d;
+  }
   function applySavedData(data) {
+    if (!data || typeof data !== 'object') throw new Error('no saved data');
+    data = cleanSavedData(data);
     Object.assign(state, {
       coolerId: 'none', wavePumpId: 'none', wavePump: { side: 'left', depth: 0.35, aim: 10, power: 70 },
       baskLampId: 'none', filterPositions: {},

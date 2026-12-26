@@ -927,3 +927,11 @@ test('r466: a share link is limited, and its card shows what will be opened', ()
   const sum = s.slice(s.indexOf('function shareSummary'), s.indexOf('function applySharePayload'));
   assert.match(sum, /Math\.min\(200, Math\.max\(1, Math\.round\(Number\(n\)\)\)\)/);
 });
+
+test('r467: damaged saved numbers are pulled back in before a tank is opened', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), s = fs.readFileSync(path.join(ROOT, 'app/features/slots.js'), 'utf8');
+  assert.match(u, /const SAVED_RANGE = \{/); assert.match(u, /data = cleanSavedData\(data\);/);
+  for (const k of ['substrateDepthCm', 'substrateShapeCm', 'algaeLevel', 'simHour', 'simDay', 'waterLevel']) assert.match(u.slice(u.indexOf('const SAVED_RANGE'), u.indexOf('function cleanSavedData')), new RegExp(k + ': \\['));
+  assert.match(u, /out\[id\] = Math\.min\(500, v\)/);
+  assert.match(s, /const nPl = Array\.isArray\(data\.plantItems\) \? data\.plantItems\.length : 0;/);
+});
