@@ -2807,7 +2807,8 @@
       + `<button type="button" class="gs-off" data-guide-off="1">${L('안내 끄기', 'Hide steps', '案内を閉じる')}</button>`;
     const last = idx === GUIDE_STEPS.length - 1;
     nextEl.innerHTML = last
-      ? `<button type="button" data-guide-done="1">✓ ${L('완성! 홈에서 시뮬레이션 보기', 'Done! See the simulation', '完成！ホームでシミュレーションを見る')}<small>${L('시간을 넘기며 수질·이끼 변화를 확인해요', 'Advance time to watch water quality and algae', '時間を進めて水質やコケの変化を確かめましょう')}</small></button>`
+      ? (document.body.classList.contains('sh-on') ? `<button type="button" data-guide-done="1">✓ ${L('완성! 내 어항 보기', 'Done! See my tank', '完成！マイ水槽を見る')}<small>${L('홈에서 완성된 어항을 감상해요', 'Enjoy the finished tank at home', 'ホームで完成した水槽を楽しめます')}</small></button>`
+      : `<button type="button" data-guide-done="1">✓ ${L('완성! 홈에서 시뮬레이션 보기', 'Done! See the simulation', '完成！ホームでシミュレーションを見る')}<small>${L('시간을 넘기며 수질·이끼 변화를 확인해요', 'Advance time to watch water quality and algae', '時間を進めて水質やコケの変化を確かめましょう')}</small></button>`)
       : `<button type="button" data-guide-go="${idx + 1}">${L('다음', 'Next', '次へ')}: ${nums[idx + 1]} ${GUIDE_STEPS[idx + 1].label()} →<small>${GUIDE_STEPS[idx].next()}</small></button>`;
     const miss = last ? guideMissing() : [];
     if (miss.length) nextEl.innerHTML = `<button type="button" data-guide-gear="${miss[0].step}">⚙️ ${L(`${missingText(miss)} 고르러 가기`, `Choose a ${missingText(miss)}`, `${missingText(miss)}を選ぶ`)} →<small>${miss[0].step === 'filter' ? L('여과기가 없으면 생물이 오래 살기 어려워요', 'Without a filter animals do not do well for long', 'ろ過器がないと生体は長く生きにくいです') : L('조명이 없으면 홈에서 수조가 어둡게 보여요', 'Without a light the tank looks dark at home', '照明がないとホームで水槽が暗く見えます')}</small></button><button type="button" class="skip" data-guide-done="1">${L('그대로 홈에서 보기', 'See it at home as it is', 'このままホームで見る')}</button>`;

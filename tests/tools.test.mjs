@@ -1007,3 +1007,9 @@ test('r476: every setup tab (tank, substrate, gear, plants & rocks, livestock) h
   for (const k of ['tab_tank', 'tab_substrate', 'tab_gear', 'tab_layout', 'tab_fish']) { assert.match(u, new RegExp(`\\n    ${k}: \\(\\) => \\[`)); assert.match(u, new RegExp(`const TOUR_KEYS = \\[[^\\]]*'${k}'`)); }
   assert.match(u, /const t = 'tab_' \+ state\.mainTab; return !tourSeen\('shop'\) \|\| !TOURS\[t\] \? 'shop' : t;/);
 });
+
+test('r477: the simple-home card uses the theme surface (readable in the dark theme)', () => {
+  const c = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8'), e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  assert.match(c, /\.simple-card \{[^}]*background: var\(--panel\); color: var\(--text\); \}/); assert.doesNotMatch(c, /var\(--card,/);
+  assert.match(e, /document\.body\.classList\.contains\('sh-on'\) \? `<button type="button" data-guide-done="1">/);
+});
