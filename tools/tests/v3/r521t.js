@@ -1,0 +1,46 @@
+process.env.SJ_HOME = 'simple';
+// (1) restoring over one's own tank still asks, cancel keeps, undo brings it back; (2) two tabs. node r521t.js <backup.json>
+const [, , FILE = '../t451/bk_ko_390.json'] = process.argv;
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => {
+  const b = await chromium.launch();
+  setTimeout(() => { console.log('TIMEOUT'); process.exit(2); }, 115000).unref();
+  let bad = 0; const ok = (nm, v, x = '') => { if (!v) { bad++; console.log('BAD', nm, String(x).slice(0, 600)); } else console.log('  ok', nm, String(x).slice(0, 170)); };
+  const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); await attach(c);
+  const p = await c.newPage(); p.on('pageerror', e => { bad++; console.log('BAD err A', e.message.slice(0, 200)); });
+  const sig = (pg) => pg.evaluate(() => { const s = __SJ.state; return s.tankPresetId + ' ' + Object.entries(s.stockCounts).filter(([, n]) => n > 0).map(([k, n]) => k + '×' + n).sort().join(',') + ' p' + s.plantItems.length; });
+  const toast = (pg) => pg.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('show') ? t.innerText.replace(/\n+/g, ' | ').slice(0, 120) : ''; });
+  await p.goto('http://sj.test/'); await p.waitForTimeout(1500);
+  await p.evaluate(() => { __SJ.applySetupPreset('starter_live', true); __SJ.ownTank?.(); }); await p.waitForTimeout(400);
+  const own = await sig(p);
+  await p.setInputFiles('#backupFile', FILE); await p.waitForTimeout(1200);
+  const ask = await p.evaluate(() => document.getElementById('replaceConfirm')?.innerText.replace(/\n+/g, ' ¦ ').slice(0, 200) || '');
+  ok('restoring over my own tank asks first', !!ask, ask);
+  await p.evaluate(() => { const bs = [...document.querySelectorAll('#replaceConfirm button')]; bs[0].click(); }); await p.waitForTimeout(500);
+  ok('cancel keeps my tank', (await sig(p)) === own && !(await p.evaluate(() => !!document.getElementById('replaceConfirm'))), await sig(p));
+  await p.evaluate(() => { document.getElementById('backupFile').value = ''; }); await p.setInputFiles('#backupFile', FILE); await p.waitForTimeout(1200);
+  await p.evaluate(() => { const bs = [...document.querySelectorAll('#replaceConfirm button')]; bs[bs.length - 1].click(); }); await p.waitForTimeout(1500);
+  const after = await sig(p); ok('confirm restores the backup', after !== own, after.slice(0, 120) + ' | ' + await toast(p));
+  await p.evaluate(() => document.querySelector('#toast button')?.click()); await p.waitForTimeout(1200);
+  ok('undo brings my tank back', (await sig(p)) === own, (await sig(p)).slice(0, 140) + ' | ' + await toast(p));
+  const slotsLeft = await p.evaluate(() => __SJ.slotsLoad().slots.length); ok('undo also takes the restored slots away again', slotsLeft === 0, slotsLeft);
+  // two tabs
+  await p.waitForTimeout(4600);
+  const q = await c.newPage(); q.on('pageerror', e => { bad++; console.log('BAD err B', e.message.slice(0, 200)); });
+  await q.goto('http://sj.test/'); await q.waitForTimeout(1500);
+  ok('second tab opens with the same tank', (await sig(q)) === own, await sig(q));
+  await q.bringToFront();
+  await q.evaluate(() => { const s = __SJ.state; const id = Object.keys(s.stockCounts).find(k => s.stockCounts[k] > 0); __SJ.historyCheckpoint?.(); s.stockCounts[id] += 4; __SJ.recalcAndRenderAll(true); }); await q.waitForTimeout(4800);
+  const inB = await sig(q);
+  await p.bringToFront(); await p.waitForTimeout(1500);
+  const inA = await sig(p), tA = await toast(p);
+  ok('first tab takes the change made in the second, and says so', inA === inB && !!tA, inA.slice(0, 100) + ' | ' + tA);
+  await p.evaluate(() => document.querySelector('#toast button')?.click()); await p.waitForTimeout(600);
+  ok('"keep this one" puts the first tab\'s tank back', (await sig(p)) === own, (await sig(p)).slice(0, 110));
+  await p.waitForTimeout(4700); await q.bringToFront(); await q.waitForTimeout(1500);
+  ok('and the second tab follows, no ping-pong', (await sig(q)) === own, (await sig(q)).slice(0, 110) + ' | ' + await toast(q));
+  await q.waitForTimeout(5000); await p.bringToFront(); await p.waitForTimeout(1500);
+  ok('both settle on one tank', (await sig(p)) === (await sig(q)), (await sig(p)).slice(0, 80) + ' vs ' + (await sig(q)).slice(0, 80));
+  console.log('r521t', bad, 'bad');
+  await b.close();
+})().catch(e => { console.log('STOP', e.message.slice(0, 300)); process.exit(1); });

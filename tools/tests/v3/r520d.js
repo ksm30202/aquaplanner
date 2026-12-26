@@ -1,0 +1,12 @@
+process.env.SJ_HOME = 'simple';
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); await attach(c);
+ const p = await c.newPage(); p.on('pageerror', e => console.log('BAD err', e.message.slice(0, 200)));
+ await p.goto('http://sj.test/'); await p.waitForTimeout(1500);
+ const vis = () => p.evaluate(() => ['lnkBackupIn', 'lnkBackupOut', 'btnBackupIn', 'btnBackupOut', 'btnHomeSlots'].map(id => { const e = document.getElementById(id); const r = e?.getBoundingClientRect(); return id + ':' + (e && e.getClientRects().length ? Math.round(r.top + scrollY) : 'hidden'); }).join(' '));
+ console.log('welcome:', await vis(), 'page height', await p.evaluate(() => document.documentElement.scrollHeight));
+ await p.evaluate(() => document.querySelector('.hdr-menu-btn, #btnHdrMenu, [aria-controls="hdrMenu"], #btnMenu')?.click()); await p.waitForTimeout(400);
+ console.log('menu open:', await vis(), '| menu items:', await p.evaluate(() => [...document.querySelectorAll('header button, header a')].filter(e => e.getClientRects().length).map(e => (e.id || '') + ':' + e.textContent.trim().slice(0, 10)).join(' | ').slice(0, 500)));
+ await p.setInputFiles('#backupFile', '../t451/bk_ko_390.json'); await p.waitForTimeout(1800);
+ console.log(await p.evaluate(() => JSON.stringify({ confirm: !!document.getElementById('replaceConfirm'), start: document.body.classList.contains('sh-start'), toast: document.getElementById('toast').innerText.replace(/\n+/g, ' | ').slice(0, 140), card: document.getElementById('simpleCard').innerText.replace(/\n+/g, ' ¦ ').slice(0, 100), stock: Object.entries(__SJ.state.stockCounts).filter(([, n]) => n > 0).length, day: __SJ.state.simDay })));
+ await p.screenshot({ path: '../t451/bk_new.png' }); await b.close(); })();
