@@ -2834,6 +2834,7 @@
         showToast(L(`⚙️ ${missingText(miss)}${miss[miss.length - 1].step === 'light' ? '이' : '가'} 아직 없어요. 고르면 완성돼요`, `⚙️ Still no ${miss.map(m => m.label).join(' or ')}. Choose one to finish`, `⚙️ ${missingText(miss)}がまだありません。選ぶと完成です`), 'warn', { label: L('고르기', 'Choose', '選ぶ'), fn: () => openGearFor(miss[0].step) });
         return;
       }
+      if (document.body.classList.contains('sh-on')) { showToast(L('🎉 어항이 완성됐어요!', '🎉 Your tank is ready!', '🎉 水槽が完成しました！')); return; }   // simple home: the simulation tools are put away, so nothing to point at
       showToast(L('🎉 완성! 🧪 시뮬레이션 → ⏱️ 시간(+1일)으로 수질 변화를 확인해 보세요', '🎉 Done! Open 🧪 Simulate → ⏱️ Time (+1 day) to watch water changes', '🎉 完成！🧪 シミュ → ⏱️ 時間(+1日)で水質の変化を確かめましょう'), 'ok', {
         label: L('⏱️ 시간 열기', '⏱️ Open Time', '⏱️ 時間を開く'),
         fn: () => { document.body.classList.add('tools-open'); window.__syncCompact?.(); openCarePanel('timeBar'); }

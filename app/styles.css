@@ -593,6 +593,35 @@ html, body {
 .guide-next button.skip, :root[data-theme="light"] .guide-next button.skip { background: transparent; border: 1px dashed var(--border-strong); color: var(--text); font-size: 13px; padding: 10px 12px; }
 .resume-guide { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px; padding: 13px 14px; border-radius: 14px; border: 1px solid #22d3ee; background: linear-gradient(135deg, #0e7490, #0f766e); color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; text-align: left; }
 .resume-guide[hidden] { display: none; }
+/* simple home (r469): the tank and one card. Everything a newcomer does not need yet is put away until "all features" is pressed */
+.simple-card { margin: 0 0 12px; padding: 14px; border-radius: 16px; border: 1px solid var(--border, rgba(100, 116, 139, 0.3)); background: var(--card, rgba(255, 255, 255, 0.9)); }
+.simple-card[hidden], body.in-shop .simple-card, body.tank-full .simple-card { display: none; }
+.simple-card h2 { margin: 0 0 10px; font-size: 17px; line-height: 1.3; }
+.simple-card h2 small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; opacity: 0.7; }
+.sh-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.sh-grid.four { grid-template-columns: 1fr 1fr; }
+.sh-btn { appearance: none; display: flex; flex-direction: column; gap: 3px; min-width: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 13px 14px; border-radius: 13px; border: 1px solid rgba(20, 184, 166, 0.5); background: rgba(20, 184, 166, 0.07); }
+.sh-btn b { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.sh-btn small { font-size: 12px; line-height: 1.4; opacity: 0.78; overflow-wrap: anywhere; }
+.sh-btn.primary { background: linear-gradient(135deg, #0e7490, #0d9488); border-color: #22d3ee; color: #fff; }
+.sh-btn.primary small { opacity: 0.9; }
+.sh-grid.four .sh-btn { padding: 12px 10px; align-items: center; text-align: center; }
+.sh-grid.four .sh-btn b { font-size: 13.5px; }
+.sh-link, .sh-back { appearance: none; display: block; width: 100%; margin: 10px 0 0; padding: 8px 4px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--teal, #0d9488); background: none; border: 0; cursor: pointer; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+.sh-back { margin: 0 0 10px; }
+body.sh-on .sh-back { display: none; }
+body.sh-on:not(.in-shop):not(.tank-full) :is(#btnUndo:disabled, #btnRedo:disabled, #btnPhoto, #btnCollapseTank, .canvas-hint, #btnToggleGrid, #btnZoomOut, #btnZoomReset, #btnZoomIn, #btnNatural, #btnFullTank, #btnView3D, #btnKeysHint, #btnMoreTools, .tank-status, .tank-actions, #exampleBar, .home-actions, #homeStock, #btnResumeGuide, #btnHomePreset, .home-tools-grid, #careCard, #stageZoomBadge) { display: none !important; }
+body.sh-start:not(.in-shop) .top-pinned-shell { display: none; }
+body.sh-start:not(.in-shop) .app-split { display: block; max-width: 920px; }   /* (wide screens: the tank's column is away, so the card sits in the middle) */
+.sh-grid.three { grid-template-columns: repeat(3, 1fr); }
+.sh-grid.three .sh-btn { padding: 12px 4px; align-items: center; justify-content: center; text-align: center; }
+.sh-grid.three .sh-btn b { font-size: 13px; word-break: keep-all; overflow-wrap: normal; line-height: 1.3; }
+.sh-opt { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--line, rgba(13,148,136,.35)); border-radius: 12px; }
+.sh-opt span { flex: 1; min-width: 0; } .sh-opt b { display: block; font-size: .92rem; } .sh-opt small { display: block; opacity: .75; font-size: .78rem; line-height: 1.35; margin-top: 2px; } .sh-opt .btn { flex: none; white-space: nowrap; }
+@media (min-width: 560px) { .sh-grid { grid-template-columns: 1fr 1fr; } .sh-grid.four { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 760px) { .sh-grid.lv { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 560px) and (max-width: 759.98px) { .sh-grid.lv { grid-template-columns: 1fr; } }
+
 .resume-guide b { white-space: nowrap; }
 .guide-next button + button { margin-top: 8px; }
 .guide-next small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: #cffafe; }

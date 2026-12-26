@@ -1351,7 +1351,7 @@
   function updateStartOverlay() {
     const el = document.getElementById('startOverlay');
     if (!el) return;
-    const show = !startDismissed && isTankEmpty();
+    const show = !startDismissed && isTankEmpty() && !simpleOn();   // (the simple home's card asks the same thing below the tank)
     // while the start card waits for a choice, the controls below the tank stay out of the way
     document.body.classList.toggle('start-pending', show);
     if (!show) { if (!el.hidden) el.hidden = true; return; }
@@ -1413,8 +1413,74 @@
     el.dataset.k = key; el.dataset.step = i;
     el.innerHTML = `<span>🌿 ${L('꾸미던 어항 이어 하기', 'Carry on building your tank', '水槽づくりを続ける')}</span><b>${['①', '②', '③', '④', '⑤'][i]} ${SJ.GUIDE_STEPS[i].label()} ›</b>`;
   }
+  // ---- simple home: a first visitor saw 23 things to press around the example tank. Now home is the tank and one card:
+  // how to begin (a setup, or build it step by step) → the steps → the finished tank with a few buttons. Everything else is one tap away ("all features"), and that choice is kept.
+  const simpleOn = () => { try { return localStorage.getItem('aq_home') !== 'full'; } catch (_) { return true; } };
+  function setSimpleHome(on) { try { localStorage.setItem('aq_home', on ? 'simple' : 'full'); } catch (_) {} updateSimpleHome(); updateStartOverlay(); window.__syncCompact?.(); }
+  function updateSimpleHome() {
+    const el = document.getElementById('simpleCard'), back = document.getElementById('btnSimpleHome');
+    if (!el) return;
+    const on = simpleOn();
+    document.body.classList.toggle('sh-on', on);
+    if (back) { const tx = '🧘 ' + L('간단히 보기 (어항만)', 'Simple view (just the tank)', 'シンプル表示（水槽だけ）'); if (back.textContent !== tx) back.textContent = tx; }
+    if (!on) { document.body.classList.remove('sh-start'); if (!el.hidden) el.hidden = true; return; }
+    const example = isExampleTank(), empty = isTankEmpty(), fish = Object.values(state.stockCounts || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0);
+    const mode = example || (empty && !tankBegun()) ? 'start' : (!fish ? 'build' : 'done');
+    const wasStart = document.body.classList.contains('sh-start');
+    document.body.classList.toggle('sh-start', mode === 'start');   // the start screen is the three choices alone: no tank yet
+    if (wasStart && mode !== 'start') setTimeout(() => window.dispatchEvent(new Event('resize')), 0);   // the tank was hidden: let it take its size
+    const step = mode === 'build' ? SJ.guideResumeStep() : 0;
+    const key = [state.lang, mode, step, fish, state.plantItems.length, state.hardscapeItems.length, example].join('|');
+    if (el.dataset.k !== key) {
+      el.dataset.k = key;
+      const nums = ['①', '②', '③', '④', '⑤'];
+      const flow = `<small>${SJ.GUIDE_STEPS.map((s, i) => nums[i] + ' ' + s.label()).join(' → ')}</small>`;
+      if (mode === 'start') el.innerHTML = `<h2>${L('수조다에 오신 걸 환영해요', 'Welcome to Sujoda', 'スジョダへようこそ')} <small>${L('물생활 경험에 맞는 시작 방법을 골라 주세요', 'Pick the way to start that fits your experience', '経験に合った始め方を選んでください')}</small></h2>
+        <div class="sh-grid lv">
+          <button type="button" class="sh-btn primary" data-sh="lv1"><b>🌱 ${L('초급자 · 처음이에요', 'Beginner · this is my first tank', '初心者 · はじめてです')}</b><small>${L('추천 세팅 중에 고르기만 하면 어항이 완성돼요', 'Just pick one of the ready-made setups and the tank is done', 'おすすめセットから選ぶだけで水槽が完成')}</small></button>
+          <button type="button" class="sh-btn" data-sh="lv2"><b>🌿 ${L('중급자 · 직접 골라 볼게요', 'Intermediate · I will choose things myself', '中級者 · 自分で選びます')}</b>${flow}</button>
+          <button type="button" class="sh-btn" data-sh="lv3"><b>🪸 ${L('고급자 · 다 써 볼게요', 'Advanced · show me everything', '上級者 · 全部使います')}</b><small>${L('시뮬레이션·계산기·3D까지 모든 기능 화면으로 시작해요', 'Start on the full screen: simulation, calculators, 3D and all', 'シミュレーション・計算機・3Dまで、全機能の画面で始めます')}</small></button>
+        </div>
+        <button type="button" class="sh-link" data-sh="keep">${L('예시 어항 먼저 구경하기 ›', 'Look at an example tank first ›', 'まず見本の水槽を見る ›')}</button>`;
+      else if (mode === 'build') el.innerHTML = `<h2>${L('어항을 꾸미는 중이에요', 'Your tank is under way', '水槽を作っている途中です')}</h2>
+        <div class="sh-grid">
+          <button type="button" class="sh-btn primary" data-sh="resume" data-step="${step}"><b>🌿 ${L('이어서 꾸미기', 'Carry on', '続きから作る')} · ${nums[step]} ${SJ.GUIDE_STEPS[step].label()}</b>${flow}</button>
+          <button type="button" class="sh-btn" data-sh="presets"><b>🎯 ${L('추천 세팅으로 바꾸기', 'Use a ready-made setup instead', 'おすすめセットに替える')}</b><small>${L('종류·난이도만 고르면 어항이 완성돼요', 'Choose a kind and a level, and the tank is done', '種類とレベルを選ぶだけで完成')}</small></button>
+        </div>`;
+      else el.innerHTML = `<h2>🐠 ${L('내 어항', 'My tank', 'マイ水槽')} <small>${L(`생물 ${fish} · 수초 ${state.plantItems.length} · 구조물 ${state.hardscapeItems.length}`, `${fish} animals · ${state.plantItems.length} plants · ${state.hardscapeItems.length} decor`, `生体${fish}・水草${state.plantItems.length}・素材${state.hardscapeItems.length}`)}</small></h2>
+        <div class="sh-grid three">
+          <button type="button" class="sh-btn" data-sh="layout"><b>🪴 ${L('더 꾸미기', 'Edit layout', 'レイアウト')}</b></button>
+          <button type="button" class="sh-btn" data-sh="fish"><b>🐟 ${L('생물 추가', 'Add fish', '生体を追加')}</b></button>
+          <button type="button" class="sh-btn" data-sh="big"><b>⛶ ${L('크게 보기', 'Full screen', '大きく見る')}</b></button>
+        </div>
+        <div class="sh-opt"><span><b>🧪 ${L('시뮬레이션도 해 볼까요?', 'Try the simulation too?', 'シミュレーションもしてみますか？')}</b><small>${L('먹이·환수·시간 흐름으로 수질과 성장이 어떻게 변하는지 볼 수 있어요 (선택)', 'Feed, change water and let time pass to see how the water and the growth change (optional)', 'エサ・水換え・時間経過で水質や成長の変化が見られます（任意）')}</small></span><button type="button" class="btn btn-teal btn-sm" data-sh="care">${L('해 보기', 'Try it', 'やってみる')}</button></div>
+        <button type="button" class="sh-link" data-sh="full">${L('모든 기능 보기 (준비물·계산기·도감·공유…) ›', 'Show all features (shopping list, calculators, guides, sharing…) ›', 'すべての機能を表示（買い物リスト・計算機・図鑑・共有…）›')}</button>`;
+    }
+    if (el.hidden) el.hidden = false;
+  }
+  function handleSimpleCardClick(e) {
+    const b = e.target.closest('[data-sh]');
+    if (!b) return;
+    const act = b.dataset.sh;
+    window.sjTrack?.('simple_home', { act });
+    if (act === 'presets' || act === 'lv1') { SJ.presetGroup = 'fish'; SJ.presetQuery = ''; SJ.presetLevel = 0; SJ.presetSize = 'all'; openPresetModal(); return; }
+    if (act === 'lv2') {
+      if (!isTankEmpty()) { historyCheckpoint(); setEmptyTank(); state.cycleMaturity = 100; if (typeof syncWiringAuto === 'function') syncWiringAuto(); }
+      exampleSig = null; startDismissed = true; recalcAndRenderAll(true); historyCheckpoint();
+      state.guided = true; openShop('layout', 'tank'); return;
+    }
+    if (act === 'lv3') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } setSimpleHome(false); recalcAndRenderAll(true); window.dispatchEvent(new Event('resize')); return; }
+    if (act === 'keep') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } exampleSig = null; recalcAndRenderAll(true); return; }
+    if (act === 'resume') { const st = SJ.GUIDE_STEPS[+b.dataset.step || 0]; state.guided = true; openShop(st.mode, st.tab); return; }
+    if (act === 'layout') { openShop('layout', 'layout'); return; }
+    if (act === 'fish') { openShop('fish', 'fish'); return; }
+    if (act === 'big') { document.getElementById('btnFullTank').click(); return; }
+    if (act === 'care') { setSimpleHome(false); document.body.classList.add('tools-open'); window.__syncCompact?.(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (act === 'full') { setSimpleHome(false); }
+  }
   function updateExampleBar() {
     updateResume();
+    updateSimpleHome();
     const el = document.getElementById('exampleBar');
     if (!el) return;
     const show = isExampleTank();
@@ -1876,7 +1942,7 @@
     const pickPhoto = () => { const inp = document.getElementById('inpPhoto'); inp.value = ''; inp.click(); };
     document.getElementById('presetModal').addEventListener('click', (e) => {
       const a = e.target.closest('[data-preset-apply]');
-      if (a) { const pid = a.dataset.presetApply; confirmReplace('tank', () => applySetupPreset(pid)); return; }
+      if (a) { const pid = a.dataset.presetApply; confirmReplace('tank', () => { applySetupPreset(pid); exampleSig = null; updateExampleBar(); }); return; }   // chosen by hand: it is their tank now, even if it is the one the example showed
       const det = e.target.closest('[data-detail-kind]');
       if (det) {
         document.getElementById('presetModal').classList.remove('open');
@@ -4648,7 +4714,9 @@
     setupLazyFind();
     document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
     document.getElementById('exampleBar').addEventListener('click', handleExampleBarClick);
-    if (FIRST_LOOK && !restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }
+    document.getElementById('simpleCard')?.addEventListener('click', handleSimpleCardClick);
+    document.getElementById('btnSimpleHome')?.addEventListener('click', () => { window.sjTrack?.('simple_home', { act: 'back' }); setSimpleHome(true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    if (FIRST_LOOK && !restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }   // (the simple home keeps it out of sight until a way to start is chosen)
     document.getElementById('shopView').addEventListener('click', handleGuideClick);
     document.getElementById('btnResumeGuide')?.addEventListener('click', (e) => { const st = SJ.GUIDE_STEPS[+e.currentTarget.dataset.step || 0]; state.guided = true; openShop(st.mode, st.tab); });
     initBackButton();
@@ -4674,7 +4742,7 @@
     updateAllDisplays, renderLogs, openDetailModal, gearVisible, gearMoreBtn, gearShowBask, gearStepList,
     renderControlTab, renderCatalogList, drawAllThumbnails, setEmptyTank, isTankEmpty, needFind, recalcAndRenderAll,
     renderHomeStock, stagePan, renderPowerHTML, setupData, autoSaveOn, saveSetupNow, exportBackup, noFilesHere, showToKeep,
-    buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, favLoad, favSave, favToggle, isFav, ic
+    buildBackupPayload, backupDataOk, importBackupText, renderPreviewBar, applySavedData, ownTank: () => { exampleSig = null; updateExampleBar(); }, favLoad, favSave, favToggle, isFav, ic
   });
 
   if (document.readyState && document.readyState !== 'loading') bootApp();

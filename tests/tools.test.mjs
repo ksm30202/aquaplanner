@@ -943,3 +943,14 @@ test('r468: damaged lists inside a saved tank are cleaned; fry ages below zero a
   assert.match(c, /word\(e\.type\) && \(e\.id == null \|\| word\(e\.id\)\) && \(e\.t == null \|\| word\(e\.t\)\)/);
   assert.match(c, /numMap\('fishAge', -1e4, 1e5\)/);
 });
+
+test('r469: simple home — one card, the rest put away until "all features"', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), c = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8'), h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(h, /<div id="simpleCard" class="simple-card" hidden><\/div>/); assert.match(h, /<button id="btnSimpleHome" type="button" class="sh-back"><\/button>/);
+  assert.match(u, /const simpleOn = \(\) => \{ try \{ return localStorage\.getItem\('aq_home'\) !== 'full'; \}/);
+  for (const k of ['lv1', 'lv2', 'lv3', 'presets', 'keep', 'resume', 'layout', 'fish', 'big', 'care', 'full']) assert.match(u, new RegExp(`data-sh="${k}"`));
+  assert.match(u, /isTankEmpty\(\) && !simpleOn\(\)/);
+  assert.match(c, /body\.sh-start:not\(\.in-shop\) \.top-pinned-shell \{ display: none; \}/);
+  assert.match(c, /body\.sh-on:not\(\.in-shop\):not\(\.tank-full\) :is\(#btnUndo:disabled/);
+  assert.doesNotMatch(c.slice(c.indexOf('body.sh-on:not(.in-shop):not(.tank-full) :is('), c.indexOf('@media (min-width: 560px) { .sh-grid')), /#homeIntro/);   // the page's own text stays for readers and search engines
+});

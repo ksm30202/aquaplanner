@@ -466,8 +466,10 @@
     }
     if (preset && (SJ.SETUP_PRESETS || []).some(p => p.id === preset)) {
       document.querySelector('[data-start="close"]')?.click();
-      if (SJ.isTankEmpty()) applySetupPreset(preset);
-      else confirmReplace('tank', () => applySetupPreset(preset));
+      // asked for by a link: it is their tank now, even when it is the one the example shows
+      const own = () => { applySetupPreset(preset); SJ.ownTank?.(); };
+      if (SJ.isTankEmpty() || SJ.isExampleTank?.()) own();
+      else confirmReplace('tank', own);
       return true;
     }
     if (go === 'find') { document.querySelector('[data-start="close"]')?.click(); window.sjTrack?.('find_open', { from: 'link' }); SJ.needFind().then(() => { SJ.renderFind(); document.getElementById('findModal')?.classList.add('open'); }).catch(() => {}); return true; }
