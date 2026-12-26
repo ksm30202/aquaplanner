@@ -9,7 +9,7 @@ module.exports = async function attach(ctx) {
   // r472: the simple home is the default. The older checks were written for the all-on-one-screen home, so they run with that chosen; SJ_HOME=simple leaves the home as a visitor finds it.
   if (process.env.SJ_HOME !== 'simple') await ctx.addInitScript(() => { try { if (location.hostname === 'sj.test' && !localStorage.getItem('aq_home')) localStorage.setItem('aq_home', 'full'); } catch (_) {} });
   // the first-time tours are away unless a check asks for them (SJ_TOUR=1)
-  if (process.env.SJ_TOUR !== '1') await ctx.addInitScript(() => { try { if (location.hostname === 'sj.test') for (const k of ['done', 'sim', 'shop', 'more', 'prep', 'find', 'save']) localStorage.setItem('aq_tour_' + k, '1'); } catch (_) {} });
+  if (process.env.SJ_TOUR !== '1') await ctx.addInitScript(() => { try { if (location.hostname === 'sj.test') for (const k of ['done', 'sim', 'shop', 'more', 'prep', 'find', 'save', 'preset', 'list', 'tools', 'findm', 'slots', 'share', 'full', 'v3']) localStorage.setItem('aq_tour_' + k, '1'); } catch (_) {} });
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url());
     if (u.hostname !== 'sj.test') return route.fulfill({ status: 204, body: '' });   // ads, analytics, fonts: offline
