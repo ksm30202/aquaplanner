@@ -196,7 +196,7 @@
     const scene = new THREE.Scene();
     const roomCol = new THREE.Color(0x0a141d);
     scene.background = roomCol;
-    const waterCol = new THREE.Color().setRGB(0.05 * bright, 0.36 * bright, 0.5 * bright);
+    const waterCol = new THREE.Color().setRGB(0.07 * bright, 0.31 * bright, 0.29 * bright);   // the same green-teal as the 2D tank's back, not a bluer water of its own
     // leaf litter, cones and pods stain the water tea-brown, as in the 2D view
     const tan = clamp(SJ.tanninLevel ? SJ.tanninLevel() : 0, 0, 1), teaCol = new THREE.Color().setRGB(0.3 * bright, 0.17 * bright, 0.045 * bright);
     waterCol.lerp(teaCol, tan * 0.8);

@@ -25,7 +25,7 @@
     dw_root: { sat: 1, tint: [0.52, 0.22, 0.1], tangle: true, r0: 0.05 },
     dw_mangrove: { sat: 1, tint: [0.53, 0.22, 0.1], stump: true, r0: 0.07 },
     dw_log: { make: 'hollowLog' },
-    dw_branch: { sat: 1, tint: [1, 0.41, 0.14], stems: 2, depth: 3, r0: 0.05, spread: 0.5, wig: 0.14, kids: [2, 3], up: 1 },
+    dw_branch: { sat: 1, tint: [0.76, 0.3, 0.11], stems: 2, depth: 3, r0: 0.05, spread: 0.5, wig: 0.14, kids: [2, 3], up: 1 },
     dw_arch: { sat: 1, tint: [0.72, 0.29, 0.13], arch: true, r0: 0.075, wig: 0.08 },
     dw_bonsai: { sat: 1, tint: [0.5, 0.31, 0.16], bonsai: true, r0: 0.075, wig: 0.1 },
     dw_cholla: { sat: 1, tint: [1, 0.63, 0.3], cholla: true, wood: true },
