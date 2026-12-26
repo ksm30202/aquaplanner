@@ -1001,3 +1001,9 @@ test('r475: simple home — the back button walks up its levels; a tour leaves w
   assert.match(u, /tour\.watch = setInterval\(/); assert.match(u, /clearInterval\(tour\.watch\);/);
   assert.match(u, /if \(shView !== 'sim' && document\.body\.classList\.contains\('care-panel'\)\) SJ\.openCarePanel\?\.\(null\);/);
 });
+
+test('r476: every setup tab (tank, substrate, gear, plants & rocks, livestock) has its own first-time tour', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  for (const k of ['tab_tank', 'tab_substrate', 'tab_gear', 'tab_layout', 'tab_fish']) { assert.match(u, new RegExp(`\\n    ${k}: \\(\\) => \\[`)); assert.match(u, new RegExp(`const TOUR_KEYS = \\[[^\\]]*'${k}'`)); }
+  assert.match(u, /const t = 'tab_' \+ state\.mainTab; return !tourSeen\('shop'\) \|\| !TOURS\[t\] \? 'shop' : t;/);
+});

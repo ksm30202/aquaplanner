@@ -1416,7 +1416,7 @@
   // ---- simple home: a first visitor saw 23 things to press around the example tank. Now home is the tank and one card:
   // how to begin (a setup, or build it step by step) → the steps → the finished tank with a few buttons. Everything else is one tap away ("all features"), and that choice is kept.
   // The simple home is the default. ?home=old keeps the earlier all-on-one-screen home (remembered); ?home=new comes back and shows the tours again.
-  const TOUR_KEYS = ['done', 'sim', 'shop', 'more', 'prep', 'find', 'save', 'preset', 'list', 'tools', 'findm', 'slots', 'share', 'full', 'v3'];
+  const TOUR_KEYS = ['done', 'sim', 'shop', 'more', 'prep', 'find', 'save', 'preset', 'list', 'tools', 'findm', 'slots', 'share', 'full', 'v3', 'tab_tank', 'tab_substrate', 'tab_gear', 'tab_layout', 'tab_fish'];
   const SIMPLE_DEFAULT = true;   // r472: the simple home is the home; ?home=old (or "everything on one screen") keeps the earlier one
   try {
     const hm = new URLSearchParams(location.search).get('home');
@@ -1520,7 +1520,7 @@
     if (m.length) return m.length === 1 ? (TOUR_MODALS[m[0].id] || '') : '';
     if (c.contains('v3-open')) return 'v3';
     if (c.contains('tank-full')) return 'full';
-    if (c.contains('in-shop')) return 'shop';
+    if (c.contains('in-shop')) { const t = 'tab_' + state.mainTab; return !tourSeen('shop') || !TOURS[t] ? 'shop' : t; }   // the shop as a whole first, then each tab the first time it is opened
     if (!c.contains('sh-on') || c.contains('sh-start')) return '';
     return shView || (document.querySelector('#simpleCard [data-view="sim"]') ? 'done' : '');
   }
@@ -1632,6 +1632,37 @@
     save: () => [
       ['[data-go="btnHomeSlots"]', L('어항을 6개까지 따로 저장해 두고 바꿔 가며 볼 수 있어요', 'Keep up to 6 tanks and switch between them', '水槽を6つまで保存して切り替えられます')],
       ['[data-go="btnHomeShare"]', L('이 어항을 링크나 카드 이미지로 보내요', 'Send this tank as a link or a card image', 'この水槽をリンクやカード画像で送れます')],
+    ],
+    tab_tank: () => [
+      ['#selTankGroup', L('① 수조: 큐브·표준·대형 같은 수조 종류를 먼저 골라요', '① Tank: first choose the kind — cube, standard, large…', '① 水槽：まずキューブ・標準・大型など種類を選びます')],
+      ['#tabContent .tank-card', L('크기를 누르면 위 어항이 바로 그 크기로 바뀌어요', 'Tap a size and the tank above changes at once', 'サイズを押すと上の水槽がすぐ変わります')],
+      ['#rngWaterLevel', L('물 높이도 여기서 조절해요', 'Set the water level here', '水位もここで調整します')],
+      ['#guideNext', L('정했으면 여기를 눌러 다음 단계(바닥재)로 넘어가요', 'When it is set, press here for the next step (substrate)', '決まったらここを押して次（底床）へ進みます')],
+    ],
+    tab_substrate: () => [
+      ['#tabContent [data-substrate]:not(.active)', L('② 바닥재: 누르면 어항 바닥에 깔려요. 수초를 심을 거면 소일이나 흑사가 좋아요', '② Substrate: tap one to lay it. For plants, soil or dark sand works well', '② 底床：押すと敷かれます。水草を植えるならソイルや黒砂がおすすめ')],
+      ['#guideNext', L('골랐으면 다음 단계(장비)로 넘어가요', 'Then go on to the next step (gear)', '選んだら次（機器）へ進みます')],
+    ],
+    tab_gear: () => [
+      ['[data-gear-autofix]', L('③ 장비: 잘 모르겠으면 이 버튼 하나로 수조에 맞는 장비를 한 번에 골라 줘요', '③ Gear: not sure? This one button picks gear that fits the tank', '③ 機器：迷ったらこのボタン1つで水槽に合う機器をまとめて選びます')],
+      ['#tabContent .gear-step.on', L('직접 고를 땐 여과 → 수류 → 히터 → 조명 순서로 하나씩 골라요', 'Or choose one by one: filter → flow → heater → light', '自分で選ぶなら、ろ過→水流→ヒーター→照明の順に')],
+      ['#tabContent [data-filter-id]', L('카드를 누르면 그 장비가 어항에 달려요', 'Tap a card and that gear is fitted to the tank', 'カードを押すとその機器が水槽に付きます')],
+      ['#tabContent .gear-next', L('이 버튼으로 다음 장비로 넘어가요', 'This button goes on to the next kind of gear', 'このボタンで次の機器へ進みます')],
+    ],
+    tab_layout: () => [
+      ['#selLayoutCat', L('④ 수초·구조물: 유목·돌·수초 중 종류를 골라요. 유목과 돌을 먼저 놓으면 꾸미기 쉬워요', '④ Plants & rocks: choose wood, stone or plants. Wood and stones first makes it easier', '④ 水草・素材：流木・石・水草から選びます。流木と石を先に置くと作りやすいです')],
+      ['#tabContent [data-layout-delta="1"]', L('＋를 누르면 어항에 놓여요', 'Press ＋ to put it in the tank', '＋を押すと水槽に置かれます')],
+      ['#tabContent .cat-sz-btn', L('놓기 전에 S·M·L로 크기를 정할 수 있어요', 'Pick S, M or L before you place it', '置く前にS・M・Lでサイズを決められます')],
+      ['.canvas-shell', L('놓인 것은 어항에서 끌어서 옮기고, 눌러서 돌리거나 지워요', 'Drag what you placed to move it; tap it to turn or remove it', '置いたものはドラッグで移動、タップで回転・削除できます')],
+      ['#tabContent .comp-tpl', L('구도가 막막하면 스타일 템플릿을 눌러 한 번에 배치해요', 'Stuck on the composition? A style template lays it out in one go', '構図に迷ったらスタイルテンプレートで一気に配置できます')],
+      ['#guideNext', L('다 꾸몄으면 마지막 단계(생물)로 넘어가요', 'When the layout is done, go on to the last step (livestock)', 'できたら最後（生体）へ進みます')],
+    ],
+    tab_fish: () => [
+      ['#shopNotice', L('⑤ 생물: 지금 어항의 수온·pH예요. 여기에 맞는 생물을 고르면 돼요', '⑤ Livestock: this is your tank\'s temperature and pH — choose animals that fit', '⑤ 生体：今の水槽の水温・pHです。これに合う生体を選びます')],
+      ['#tabContent [data-fish-compat-toggle]', L('켜면 지금 어항과 궁합이 맞는 생물만 보여요', 'Turn this on to see only animals that suit this tank', 'オンにすると今の水槽に合う生体だけ表示します')],
+      ['#tabContent [data-fish-tag]', L('처음이면 초보 추천부터 보세요', 'New to this? Start with the beginner picks', '初めてなら初心者おすすめから')],
+      ['#tabContent [data-fish-delta="1"]', L('＋로 마릿수를 넣어요. 안 맞는 조합이면 바로 알려 줘요', 'Press ＋ to add. You are told at once if a mix does not work', '＋で数を入れます。合わない組み合わせはすぐ知らせます')],
+      ['#guideNext', L('다 넣었으면 여기를 눌러 완성해요', 'When they are in, press here to finish', '入れ終わったらここを押して完成')],
     ],
     preset: () => [
       ['#presetModal .ps-combo-btn', L('열대어·토종어·새우·거북이 등 어항 종류를 골라요', 'Choose the kind of tank: tropical, native, shrimp, turtle…', '熱帯魚・日本淡水魚・エビ・カメなど水槽の種類を選びます')],
