@@ -935,3 +935,11 @@ test('r467: damaged saved numbers are pulled back in before a tank is opened', (
   assert.match(u, /out\[id\] = Math\.min\(500, v\)/);
   assert.match(s, /const nPl = Array\.isArray\(data\.plantItems\) \? data\.plantItems\.length : 0;/);
 });
+
+test('r468: damaged lists inside a saved tank are cleaned; fry ages below zero are kept', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'); const c = u.slice(u.indexOf('function cleanSavedData'), u.indexOf('function applySavedData'));
+  assert.match(c, /const ITEM_RANGE = \{ nx: \[0, 1\], ny: \[0, 1\.1\], nz: \[0, 1\], gr: \[0\.2, 3\], rot: \[-180, 180\] \};/);
+  assert.match(c, /d\.plantItems = items\(d\.plantItems, PLANTS, 'pl'\)/); assert.match(c, /d\.hardscapeItems = items\(d\.hardscapeItems, HARDSCAPES, 'hs'\)/);
+  assert.match(c, /word\(e\.type\) && \(e\.id == null \|\| word\(e\.id\)\) && \(e\.t == null \|\| word\(e\.t\)\)/);
+  assert.match(c, /numMap\('fishAge', -1e4, 1e5\)/);
+});

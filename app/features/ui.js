@@ -4345,6 +4345,29 @@
     for (const k of ['filterPositions', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'wavePump']) if (k in d && !plain(d[k])) delete d[k];
     if ('lightSpots' in d && d.lightSpots !== null && !plain(d.lightSpots)) delete d.lightSpots;
     if ('plantCounts' in d && !plain(d.plantCounts)) d.plantCounts = {};
+    // what lies inside the lists: a placed plant or stone with a damaged place, size or growth (a huge growth froze the start), a record line that is not one of ours (its text went on the page as markup)
+    const word = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v), fin = v => typeof v === 'number' && Number.isFinite(v);
+    const ITEM_RANGE = { nx: [0, 1], ny: [0, 1.1], nz: [0, 1], gr: [0.2, 3], rot: [-180, 180] };
+    const items = (list, db, prefix) => (Array.isArray(list) ? list : []).filter(it => plain(it) && db.some(x => x.id === it.id)).slice(0, 1000).map((it, i) => {
+      const o = Object.assign({}, it);
+      if (!word(o.uid)) o.uid = prefix + '_fix' + i;
+      if (!['S', 'M', 'L'].includes(o.size)) o.size = 'M';
+      for (const k of Object.keys(o)) {
+        if (k === 'nx' || k === 'ny') { o[k] = fin(o[k]) ? Math.max(ITEM_RANGE[k][0], Math.min(ITEM_RANGE[k][1], o[k])) : (k === 'nx' ? 0.5 : 0.85); continue; }
+        if (typeof o[k] === 'number' || k in ITEM_RANGE) { const r = ITEM_RANGE[k] || [-1e4, 1e4]; if (!fin(o[k])) delete o[k]; else o[k] = Math.max(r[0], Math.min(r[1], o[k])); }
+      }
+      if (!('nx' in o)) o.nx = 0.5;
+      if (!('ny' in o)) o.ny = 0.85;
+      return o;
+    });
+    if ('plantItems' in d) d.plantItems = items(d.plantItems, PLANTS, 'pl');
+    if ('hardscapeItems' in d) d.hardscapeItems = items(d.hardscapeItems, HARDSCAPES, 'hs');
+    if ('events' in d) d.events = (Array.isArray(d.events) ? d.events : []).filter(e => plain(e) && fin(e.d) && word(e.type) && (e.id == null || word(e.id)) && (e.t == null || word(e.t))).slice(0, 2000)
+      .map(e => Object.assign({}, e, { d: Math.max(1, Math.min(1e6, Math.round(e.d))), h: fin(e.h) ? Math.max(0, Math.min(23, Math.round(e.h))) : 0, n: fin(e.n) ? Math.max(1, Math.min(1e6, Math.round(e.n))) : 1 }));
+    if ('chemHistory' in d) d.chemHistory = (Array.isArray(d.chemHistory) ? d.chemHistory : []).filter(c => plain(c) && Object.values(c).every(v => fin(v) && Math.abs(v) <= 1e6)).slice(-2000);
+    const numMap = (k, lo, hi) => { if (plain(d[k])) d[k] = Object.fromEntries(Object.entries(d[k]).filter(([id, v]) => word(id) && fin(v)).map(([id, v]) => [id, Math.max(lo, Math.min(hi, v))])); };
+    numMap('fishAge', -1e4, 1e5);   /* (below zero is real: fry still to come) */ numMap('plantCounts', 0, 2000);
+    if (plain(d.wavePump)) { const w = d.wavePump = Object.assign({}, d.wavePump), R = { depth: [0, 1], aim: [-90, 90], power: [0, 100] }; for (const k of Object.keys(w)) if (typeof w[k] === 'number' || k in R) { if (!fin(w[k])) delete w[k]; else if (R[k]) w[k] = Math.max(R[k][0], Math.min(R[k][1], w[k])); } if ('side' in w && w.side !== 'left' && w.side !== 'right') delete w.side; }
     if ('stockCounts' in d) {
       const sc = d.stockCounts, out = {};
       if (sc && typeof sc === 'object' && !Array.isArray(sc)) for (const [id, n] of Object.entries(sc)) { const v = Math.round(Number(n)); if (v > 0 && SPECIES.some(s => s.id === id)) out[id] = Math.min(500, v); }
