@@ -1163,7 +1163,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         else zt = (Math.sin(t * (0.11 + f.seed * 0.1) + f.seed * 20) * 0.3 + Math.pow(Math.sin(t * 0.23 + f.seed * 50), 5) * 0.14) * D;
         // bottom-dwelling fish (loaches, plecos, gobies…): the planner slides them along a line; here they scoot in short
         // dashes and settle, weave front to back as they go, and point along the way they are actually moving
-        const crawl = !!(f.pf && e.habit && Math.abs(e.tilt || 0) < 0.5);
+        const air = e.mode === 'gulp';   // a bottom fish dashing up for a gulp of air and back: one unbroken path, nose first
+        const crawl = !!(f.pf && e.habit && (air || Math.abs(e.tilt || 0) < 0.5));
         if (sp.id === 'sh_kr_mussel') { mussel(f, e, x, len, seedZ(f)); continue; }
         f.floor = !!e.habit && !/^sh_|^tt_/.test(sp.id) && sp.cat !== 'turtle'; f.turt = /^tt_/.test(sp.id) || sp.cat === 'turtle';
         if (f.offX || f.offZ) { const k = Math.exp(-dt * 0.12); f.offX *= k; f.offZ *= k; }   // room given to a neighbour, taken back slowly
@@ -1172,9 +1173,9 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           if (f.gx == null) { f.gx = x; f.yaw3 = (e.facing || 1) < 0 ? Math.PI : 0; }
           const gap = gx0 - f.gx, pulse = Math.pow(Math.max(0, Math.sin(t * (1.1 + f.seed) + f.seed * 50)), 2);
           if (f.halt > 0) f.halt -= dt;
-          f.gx += gap * Math.min(1, dt * (0.35 + 4.5 * pulse)) * (f.halt > 0 ? 0.12 : 1);   // no dashing on through someone it has just run into
+          f.gx += gap * Math.min(1, dt * (air ? 5 : 0.35 + 4.5 * pulse)) * (f.halt > 0 && !air ? 0.12 : 1);   // no dashing on through someone it has just run into
           if (Math.abs(gx0 - f.gx) > len * 3 && !(f.halt > 0)) f.gx = gx0 - Math.sign(gx0 - f.gx) * len * 3;   // never far from where the planner has it
-          zt = (f.seed - 0.5) * D * 0.6 + Math.sin(f.gx * 0.16 + f.seed * 40) * D * 0.13 + Math.sin(t * 0.21 + f.seed * 17) * D * 0.05 + (f.offZ || 0);
+          zt = air ? f.z : (f.seed - 0.5) * D * 0.6 + Math.sin(f.gx * 0.16 + f.seed * 40) * D * 0.13 + Math.sin(t * 0.21 + f.seed * 17) * D * 0.05 + (f.offZ || 0);   // straight up and down: no weaving in depth on the way
         }
         const xx = crawl ? f.gx : gx0;
         if (crawl && e.surface === 'rock') {   // the planner has it on a stone: go to a stone that is really there at this spot
@@ -1192,7 +1193,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         const lean = clamp(Math.atan2(f.vz, Math.abs(f.vx) + len * 0.6), -0.6, 0.6);
         f.lean += (lean - f.lean) * Math.min(1, dt * 3);
         const turning = 1 - Math.abs(f.face); let yaw = (1 - f.face) * 0.5 * Math.PI * f.side - f.lean * (f.face < 0 ? -1 : 1), bow = 0;
-        if (crawl) { if (spd > len * 0.2) { let d = Math.atan2(-f.vz, f.vx) - f.yaw3; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const st = clamp(d, -3.2 * dt, 3.2 * dt); f.yaw3 += st; bow = clamp(-st / Math.max(0.001, dt) * 0.12, -0.3, 0.3); }
+        if (crawl) { if (spd > len * 0.2 && !air) { let d = Math.atan2(-f.vz, f.vx) - f.yaw3; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const st = clamp(d, -3.2 * dt, 3.2 * dt); f.yaw3 += st; bow = clamp(-st / Math.max(0.001, dt) * 0.12, -0.3, 0.3); }
           yaw = f.yaw3; }
         // the planner's floor is the front edge of the 3D one, which rises toward the back: an animal near the bottom is
         // carried up with the floor where it stands, and its body never sinks into the substrate
@@ -1212,7 +1213,9 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         if (!crawl) yb = Math.max(yb, f3 + halfB - f.dig * Math.min(halfB * 1.3, len * 0.1));
         f.m.position.set(xx, yb, f.z);
         f.m.scale.set(len, len, len);
-        if (crawl) f.m.rotation.set(0, yaw, -(e.tilt || 0) * 0.6 * Math.cos(yaw)); else f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, -(e.tilt || 0) * 0.6 * f.face);
+        // (the pitch is about the body's own side-to-side axis, so its sign does not depend on which way the fish faces)
+        f.pit = (f.pit || 0) + (-(e.tilt || 0) * (air ? 1.25 : 0.6) - (f.pit || 0)) * Math.min(1, dt * 5);
+        if (crawl) f.m.rotation.set(0, yaw, f.pit); else f.m.rotation.set(f.lean * 0.25 * turning, yaw + view.aYaw * 0.3 * f.face, f.pit);
         const g3 = f.u.gait, go = Math.min(1, moving * 2 + turning * 0.7 + (e.surface === 'swim' ? 0.6 : 0));   // legs work harder while it walks or swims, and only pick about while it stays
         f.u.t.value += Math.min(0.25, raw) * (g3 === 'legs' ? 3 + go * 13 : g3 === 'row' ? 1.2 + go * 4.5 : 5 + moving * 9 + turning * 6);
         const amp3 = g3 === 'legs' ? 0.005 + go * 0.011 : g3 === 'row' ? 0.006 + go * 0.05 : 0.005 + Math.max(0.04 * f.afl, Math.min(1, moving * 6) * 0.04) + moving * 0.085 + turning * 0.06;
@@ -1293,7 +1296,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       moveTest(uid, x, z) { const c = moveCards.find(k => k.uid === uid); if (!c) return false; const was = snapCards(c); placeCard(c, x, z); commitCard(c); noteUndo(was); return true; },
       dbg: () => moveCards.map(c => { const it = cap.items.find(q => q.uid === c.uid), bb = new THREE.Box3().setFromObject(c.grp, true), r = (v) => Math.round(v * 10) / 10; return { uid: c.uid, id: it?.id, tied: c.tied, on: !!c.tp?.on, solid: c.solid, drawn: c.drawn, top: c.top, float: !!it?.float, fl: it?.zone === 'fl', py: r(c.grp.position.y), pos: [r(c.grp.position.x), r(c.grp.position.y), r(c.grp.position.z)], min: [r(bb.min.x), r(bb.min.y), r(bb.min.z)], max: [r(bb.max.x), r(bb.max.y), r(bb.max.z)], floor: r(floorAt(c.grp.position.x + c.cx, c.grp.position.z)) }; }),
       sceneSig: () => { let meshes = 0, tris = 0, verts = 0; root.traverse(o => { if (o.isMesh || o.isPoints) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : 0; } }); return { meshes, tris, verts }; },   // test hook: how much was built
-      focus: (o) => { dbgFocus = o; }, photo: (on) => { skinU.uPhK.value = on ? 1 : 0; renderer.toneMappingExposure = on ? 1.15 : 0; }, parted: () => parted, inSolid: () => moveCards.filter(c => !c.solid && !c.flHome && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', dig: f.dig || 0, belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, lean: f.lean, face: f.face, len: f.m.scale.x, tall: f.m.scale.x * (f.asp || 0.4) })),
+      focus: (o) => { dbgFocus = o; }, photo: (on) => { skinU.uPhK.value = on ? 1 : 0; renderer.toneMappingExposure = on ? 1.15 : 0; }, parted: () => parted, inSolid: () => moveCards.filter(c => !c.solid && !c.flHome && !c.tied && !c.top && c.movable && place.solidAt(c.grp.position.x + c.cx, c.grp.position.z, 0.8)).map(c => c.uid), fishDbg: () => [...fish.values()].map(f => ({ id: f.ent.sp.id, habit: f.ent.habit || '', dig: f.dig || 0, belly: f.m.position.y - f.m.scale.y * (f.asp || 0.4) * 0.5 - Math.max(floorAt(f.m.position.x, f.m.position.z), f.sup ?? -1e9), surf: f.ent.surface || '', own: !!f.sw, speed: f.sw ? Math.hypot(f.sw.vx, f.sw.vy, f.sw.vz) : 0, x: f.m.position.x, y: f.m.position.y, z: f.m.position.z, yaw: f.m.rotation.y, noseY: f.m.matrixWorld.elements[1] / (f.m.scale.x || 1), lean: f.lean, face: f.face, len: f.m.scale.x, tall: f.m.scale.x * (f.asp || 0.4) })),
       stats: () => ({ movedOut, flowPlants: cards.filter(c => c.fm > 0.02).length, flowFish: [...fish.values()].filter(f => f.sw && f.sw.fm > 0.05).length, gear: (cap.gear || []).map(g => g.t), spin: (gearOut.spins || []).map(s => s.o.rotation.x), bubbles: bubbles ? bubbles.userData.speed.length : 0, jets: (gearOut.jets || []).length, surfAmp: surfAmp.value, real: REAL, models: models.size, movable: moveCards.filter(c => c.movable).length, plantMats: plantMats.size, leaf3d: plantKit.leaf3d(), cards: cards.length, fish: fish.size, frames, W, D, H, pixRatio, lowEnd }),
       view, food: () => food.geometry.drawRange.count,
       dispose() {

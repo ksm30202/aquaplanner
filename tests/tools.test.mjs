@@ -1013,3 +1013,10 @@ test('r477: the simple-home card uses the theme surface (readable in the dark th
   assert.match(c, /\.simple-card \{[^}]*background: var\(--panel\); color: var\(--text\); \}/); assert.doesNotMatch(c, /var\(--card,/);
   assert.match(e, /document\.body\.classList\.contains\('sh-on'\) \? `<button type="button" data-guide-done="1">/);
 });
+
+test('r478: 3D — a bottom fish going up for air keeps one path; the pitch does not depend on which way it faces', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /const air = e\.mode === 'gulp';/); assert.match(v, /const crawl = !!\(f\.pf && e\.habit && \(air \|\| Math\.abs\(e\.tilt \|\| 0\) < 0\.5\)\);/);
+  assert.match(v, /if \(crawl\) f\.m\.rotation\.set\(0, yaw, f\.pit\); else f\.m\.rotation\.set\(f\.lean \* 0\.25 \* turning, yaw \+ view\.aYaw \* 0\.3 \* f\.face, f\.pit\);/);
+  assert.doesNotMatch(v, /e\.tilt \|\| 0\) \* 0\.6 \* (f\.face|Math\.cos\(yaw\))/);
+});
