@@ -1085,3 +1085,9 @@ test('r487: the message after adding an animal tells how the tank stands now, no
   assert.match(fn, /else if \(adult > 100\) cc\.reasons\.push\(/);
   assert.doesNotMatch(fn, /stockLoad\(sp\)/);   // nothing is added on top of what is in the tank
 });
+
+test('r488: the card forecast for one more animal counts it at the size it goes in; its grown size goes to the full-grown figure', () => {
+  const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  assert.match(e, /const f0 = fishSizeFrac\(sp, 0\);\n\s+const after = Math\.round\(\(\(\(c\.stockLoad \?\? c\.totalBioLoad\) \+ stockLoad\(sp\) \* Math\.max\(0\.03, f0 \* f0\)\) \/ cap\) \* 100\);/);
+  assert.match(e, /const afterAdult = Math\.round\(\(\(\(c\.stockAdult \?\? c\.stockLoad \?\? c\.totalBioLoad\) \+ stockLoad\(sp\)\) \/ cap\) \* 100\);/);
+});

@@ -1520,7 +1520,10 @@
 
     if (forAdd) {
       const cap = c.effectiveCapacity || 1;
-      const after = Math.round((((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp)) / cap) * 100);
+      // a new animal goes in young: what it adds today is its load at that size; its full-grown load belongs to the full-grown figure below
+      // (adding the grown load to today's figure said "126% (overcrowded)" of a goldfish that leaves the tank at 46% now and 180% grown)
+      const f0 = fishSizeFrac(sp, 0);
+      const after = Math.round((((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp) * Math.max(0.03, f0 * f0)) / cap) * 100);
       const afterAdult = Math.round((((c.stockAdult ?? c.stockLoad ?? c.totalBioLoad) + stockLoad(sp)) / cap) * 100);
       if (after > 110) add('bad', L(`1마리 추가 시 수용률 ${after}% (과밀)`, `Stocking ${after}% after adding one`, `1匹追加で収容率 ${after}%（過密）`));
       else if (after > 100) add('warn', L(`1마리 추가 시 수용률 ${after}%`, `Stocking ${after}% after adding one`, `1匹追加で収容率 ${after}%`));
