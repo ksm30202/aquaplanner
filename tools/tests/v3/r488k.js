@@ -1,0 +1,14 @@
+// Japanese search: hiragana finds katakana names (app fish/layout/preset search, guide page). node r488k.js
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); let bad = 0; const ok = (nm, v, x = '') => { if (!v) { bad++; console.log('BAD', nm, x); } else console.log('  ok', nm, x); }; const c = await b.newContext({ viewport: { width: 900, height: 800 } }); await attach(c); const p = await c.newPage(); p.on('pageerror', e => { bad++; console.log('BAD err', e.message.slice(0, 150)); });
+ await p.goto('http://sj.test/ja/'); await p.waitForTimeout(1500);
+ const count = async (sel, list, q) => { await p.fill(sel, q); await p.waitForTimeout(500); return p.evaluate((list) => document.querySelectorAll(list).length, list); };
+ await p.evaluate(() => __SJ.openShop('fish', 'fish')); await p.waitForTimeout(500);
+ for (const [h, k] of [['こりどらす', 'コリドラス'], ['ねおん', 'ネオン'], ['えび', 'エビ'], ['ぐっぴー', 'グッピー']]) { const a = await count('#inpFishSearch', '#tabContent [data-fish-delta="1"]', k), z = await count('#inpFishSearch', '#tabContent [data-fish-delta="1"]', h); ok(`fish: "${h}" finds what "${k}" finds`, a > 0 && z === a, `${k} ${a} / ${h} ${z}`); }
+ await p.fill('#inpFishSearch', ''); await p.evaluate(() => __SJ.openShop('layout', 'layout')); await p.waitForTimeout(500);
+ for (const [h, k] of [['あぬびあす', 'アヌビアス'], ['もす', 'モス']]) { const a = await count('#inpLayoutSearch', '#tabContent [data-layout-delta="1"]', k), z = await count('#inpLayoutSearch', '#tabContent [data-layout-delta="1"]', h); ok(`layout: "${h}" finds what "${k}" finds`, a > 0 && z === a, `${k} ${a} / ${h} ${z}`); }
+ const kk = await count('#inpLayoutSearch', '#tabContent [data-layout-delta="1"]', '流木'); ok('layout: kanji search still works', kk > 0, kk);
+ await p.goto('http://sj.test/ja/guide.html'); await p.waitForTimeout(1500); const inp = await p.evaluate(() => { const i = document.querySelector('input[type="search"], input[type="text"]'); return i ? (i.id || i.className) : ''; }); console.log('   guide input:', inp);
+ const gcount = async (q) => { await p.evaluate((q) => { const i = document.querySelector('input[type="search"], input[type="text"]'); i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); }, q); await p.waitForTimeout(500); return p.evaluate(() => [...document.querySelectorAll('.guide-card, .g-card, article.card, .card')].filter(e => e.getClientRects().length).length); };
+ const all = await gcount(''); for (const [h, k] of [['こりどらす', 'コリドラス'], ['えび', 'エビ']]) { const a = await gcount(k), z = await gcount(h); ok(`guide: "${h}" finds what "${k}" finds`, a > 0 && a < all && z === a, `all ${all} ${k} ${a} / ${h} ${z}`); }
+ console.log('r488k', bad, 'bad'); await b.close(); })().catch(e => { console.log('STOP', e.message.slice(0, 300)); process.exit(1); });
