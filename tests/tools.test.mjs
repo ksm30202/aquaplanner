@@ -1020,3 +1020,10 @@ test('r478: 3D — a bottom fish going up for air keeps one path; the pitch does
   assert.match(v, /if \(crawl\) f\.m\.rotation\.set\(0, yaw, f\.pit\); else f\.m\.rotation\.set\(f\.lean \* 0\.25 \* turning, yaw \+ view\.aYaw \* 0\.3 \* f\.face, f\.pit\);/);
   assert.doesNotMatch(v, /e\.tilt \|\| 0\) \* 0\.6 \* (f\.face|Math\.cos\(yaw\))/);
 });
+
+test('r479: 3D — a bottom fish goes round a tall thing or swims up it; it never appears on top in one frame', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /if \(top != null && foot != null && e\.surface !== 'rock' && !air && top - foot > stepUp\)/);
+  assert.match(v, /const tall = f\.y3 != null && tgt - f\.y3 > Math\.max\(len \* 0\.8, 2\.5\);/);
+  assert.match(v, /tall \? f\.y3 \+ Math\.min\(tgt - f\.y3, len \* 6 \* dt\)/);
+});
