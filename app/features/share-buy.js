@@ -164,15 +164,18 @@
   }
   function shareLinkBase() { return location.protocol === 'file:' ? location.href.split('#')[0].split('?')[0] : `${location.origin}${location.pathname}`; }
   const clampNum = (v, lo, hi, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fb; };
+  // a hand-made link with thousands of plants froze the page; far above any real layout
+  const SHARE_MAX_PLANTS = 400, SHARE_MAX_DECOR = 200;
   function shareSummary(o) {
     if (!o || typeof o !== 'object') return '';
-    const fish = Object.entries(o.stockCounts || {}).filter(([, n]) => Number(n) > 0);
-    const nFish = fish.reduce((a, [, n]) => a + Math.max(0, Math.round(Number(n) || 0)), 0);
+    // the same limits as applySharePayload, so the card says what will really be opened (a hand-made link said 1,000,000,000,006 fish)
+    const fish = Object.entries(o.stockCounts || {}).filter(([id, n]) => Number(n) > 0 && SPECIES.some(s => s.id === id)).map(([id, n]) => [id, Math.min(200, Math.max(1, Math.round(Number(n))))]);
+    const nFish = fish.reduce((a, [, n]) => a + n, 0);
     const names = fish.slice(0, 4).map(([id, n]) => `${loc(SPECIES.find(s => s.id === id)?.name).split(' (')[0].split('（')[0]} ${Math.max(0, Math.round(Number(n) || 0))}`).join(', ');
     const preset = TANK_PRESETS.find(t => t.id === o.tankPresetId);
     const cw = clampNum(o.customW, 15, 250, 0), cd = clampNum(o.customD, 15, 120, 0), ch = clampNum(o.customH, 15, 120, 0);
     const dims = (preset && preset.id !== 'custom') ? `${preset.w}×${preset.d}×${preset.h}cm` : (cw && cd && ch ? `${Math.round(cw)}×${Math.round(cd)}×${Math.round(ch)}cm` : '');
-    const pLen = Array.isArray(o.p) ? o.p.length : 0, hLen = Array.isArray(o.h) ? o.h.length : 0;
+    const pLen = Array.isArray(o.p) ? Math.min(SHARE_MAX_PLANTS, o.p.filter(a => Array.isArray(a) && PLANTS.some(p => p.id === a[0])).length) : 0, hLen = Array.isArray(o.h) ? Math.min(SHARE_MAX_DECOR, o.h.filter(a => Array.isArray(a) && HARDSCAPES.some(h => h.id === a[0])).length) : 0;
     const coolerObj = o.coolerId && o.coolerId !== 'none' ? (SJ.COOLERS || []).find(x => x.id === o.coolerId) : null;
     const coolerLine = coolerObj ? ` · ❄️ ${loc(coolerObj.name).split(' (')[0].split('（')[0]}` : '';
     return `${dims ? `📏 ${dims}${coolerLine}<br>` : ''}🌿 ${L(`수초 ${pLen}포기`, `${pLen} plants`, `水草 ${pLen}株`)} · 🪨 ${L(`구조물 ${hLen}개`, `${hLen} decor`, `素材 ${hLen}個`)}<br>🐟 ${L(`생물 ${nFish}마리`, `${nFish} animals`, `生体 ${nFish}匹`)}${names ? ` <small>(${names}${fish.length > 4 ? '…' : ''})</small>` : ''}`;
@@ -244,8 +247,8 @@
       state.lightSpots = o.lightSpots === null ? null : Math.round(clampNum(o.lightSpots, 1, 6, 2));
     }
     if (typeof o.airStone === 'string' && ['round', 'bar', 'none'].includes(o.airStone)) state.airStone = o.airStone;
-    state.hardscapeItems = (Array.isArray(o.h) ? o.h : []).filter(a => Array.isArray(a) && HARDSCAPES.some(h => h.id === a[0])).map(unpack('hs'));
-    state.plantItems = (Array.isArray(o.p) ? o.p : []).filter(a => Array.isArray(a) && PLANTS.some(p => p.id === a[0])).map(unpack('pl'));
+    state.hardscapeItems = (Array.isArray(o.h) ? o.h : []).filter(a => Array.isArray(a) && HARDSCAPES.some(h => h.id === a[0])).slice(0, SHARE_MAX_DECOR).map(unpack('hs'));
+    state.plantItems = (Array.isArray(o.p) ? o.p : []).filter(a => Array.isArray(a) && PLANTS.some(p => p.id === a[0])).slice(0, SHARE_MAX_PLANTS).map(unpack('pl'));
     state.plantCounts = {}; state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
     state.stockCounts = Object.fromEntries(Object.entries(o.stockCounts || {}).filter(([id, n]) => Number(n) > 0 && SPECIES.some(s => s.id === id)).map(([id, n]) => [id, Math.min(200, Math.max(1, Math.round(Number(n))))]));
     if (isPlainObj(o.age)) {   // links made before r408 have no ages: their animals open young, as they always did

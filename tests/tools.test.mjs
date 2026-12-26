@@ -919,3 +919,11 @@ test('r465: a slot name cut at 32 does not end in half an emoji', () => {
   const s = fs.readFileSync(path.join(ROOT, 'app/features/slots.js'), 'utf8');
   assert.equal((s.match(/\.slice\(0, 32\)\.replace\(\/\[\\uD800-\\uDBFF\]\$\/, ''\)/g) || []).length, 2);
 });
+
+test('r466: a share link is limited, and its card shows what will be opened', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/share-buy.js'), 'utf8');
+  assert.match(s, /const SHARE_MAX_PLANTS = 400, SHARE_MAX_DECOR = 200;/);
+  assert.match(s, /\.slice\(0, SHARE_MAX_PLANTS\)\.map\(unpack\('pl'\)\)/); assert.match(s, /\.slice\(0, SHARE_MAX_DECOR\)\.map\(unpack\('hs'\)\)/);
+  const sum = s.slice(s.indexOf('function shareSummary'), s.indexOf('function applySharePayload'));
+  assert.match(sum, /Math\.min\(200, Math\.max\(1, Math\.round\(Number\(n\)\)\)\)/);
+});
