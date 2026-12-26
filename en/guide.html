@@ -34,7 +34,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
   </script>
-  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r481" />
+  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r482" />
   <script defer src="../stats.js"></script>
   <script defer src="../units.js"></script>
 </head>
@@ -2163,7 +2163,7 @@
   }
   document.querySelectorAll('.gt').forEach(function(b){ b.addEventListener('click', function(){
     document.querySelectorAll('.gt').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); cat=b.dataset.cat; page=1; render(needsScroll()); }); });
-  document.getElementById('gSearch').addEventListener('input', function(e){ q=e.target.value.trim().toLowerCase(); page=1; render(false); });
+  document.getElementById('gSearch').addEventListener('input', function(e){ q=e.target.value.trim().toLowerCase(); if(window.__kata) q=window.__kata(q); page=1; render(false); });
   pager.addEventListener('click', function(e){ var b=e.target.closest('[data-p]'); if(!b||b.disabled) return; page=+b.dataset.p; render(true); });
   // deep links: #<id> opens the page holding that card; #cat=..&p=..
   var h = location.hash.slice(1);
@@ -2179,7 +2179,7 @@
 </script>
 </main>
 <footer class="site"><b>Sujoda</b> — Aquarium Simulator · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="index.html">Simulator</a><a href="guide.html">Species & Plant Guide</a><a href="articles.html">Aquarium Guides</a><a href="about.html">About & Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></nav></footer>
-<script defer src="../app/data/guide-real-map.js?v=2026.12.02-r481"></script>
-<script defer src="../app/page.js?v=2026.12.02-r481"></script>
+<script defer src="../app/data/guide-real-map.js?v=2026.12.02-r482"></script>
+<script defer src="../app/page.js?v=2026.12.02-r482"></script>
 </body>
 </html>

@@ -3,6 +3,9 @@
 (function () {
   'use strict';
 
+  // searching in Japanese: hiragana is read as katakana, so「こりどらす」finds「コリドラス」
+  window.__kata = function (s) { return String(s || '').replace(/[\u3041-\u3096]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) + 0x60); }); };
+
   var ADSENSE_CONTENT_SLOT = '';   // e.g. '1234567890' — leave empty until ad unit is created
 
   // 1. AdSense slot activation (respects per-page window.ADSENSE_CLIENT === '' on noindex/devlog pages)
@@ -153,8 +156,8 @@
     cards.forEach(function (c) {
       var a = c.querySelector('a[href]');
       c.dataset.acat = catOf(a ? a.getAttribute('href') : '');
-      c.dataset.aq = c.textContent.toLowerCase();
-      c.dataset.at = (a ? a.textContent : '').toLowerCase();
+      c.dataset.aq = window.__kata(c.textContent.toLowerCase());
+      c.dataset.at = window.__kata((a ? a.textContent : '').toLowerCase());
     });
     var T = ({
       ko: { all: '전체', start: '🌱 시작·입문', gear: '🧰 장비·환경', health: '🧪 수질·질병', plants: '🌿 수초·레이아웃', special: '🦐 합사·특수생물', meta: '🛠️ 개발·업데이트', ph: '🔍 가이드 검색 (예: 환수, 이끼, 히터, 거북이)', clr: '검색 지우기', cnt: '{n}편 표시', empty: '조건에 맞는 가이드가 없습니다.' },
@@ -204,7 +207,7 @@
       apply();
     });
     artInp.addEventListener('input', function (e) {
-      q = e.target.value.trim().toLowerCase();
+      q = window.__kata(e.target.value.trim().toLowerCase());
       apply();
     });
     apply();
@@ -235,7 +238,7 @@
 
     // searching: what is named so comes before what only mentions it (whole name, its start, a later word, inside it, not in the name)
     window.__guideRank = function (L, q) {
-      var norm = function (s) { return s.toLowerCase().replace(/[\s·•.,()（）\-_/]+/g, ''); };
+      var norm = function (s) { return window.__kata(s.toLowerCase()).replace(/[\s·•.,()（）\-_/]+/g, ''); };
       var qn = norm(q), jamo = /[ㄱ-ㅎ]/.test(q), conv = function (s) { return jamo ? toCho(norm(s)) : norm(s); };
       var fit = function (name) {
         var s = name.replace(/^(토종|한국산)\s+/, ''), whole = s.replace(/\s*[(（].*$/, '');
@@ -253,8 +256,8 @@
 
     listEl.querySelectorAll('.g').forEach(function (c) {
       // Cache clean card text BEFORE appending .guide-try-lnk so searching "합사"/"simulator" doesn't match every animal
-      if (!c.dataset.stxt) c.dataset.stxt = (c.textContent || '').toLowerCase();
-      var dq = c.dataset.q || '';
+      if (!c.dataset.stxt) c.dataset.stxt = window.__kata((c.textContent || '').toLowerCase());
+      var dq = window.__kata(c.dataset.q || '');
       if (dq) c.dataset.q = dq + ' ' + toCho(dq).replace(/\s+/g, '');
       var cat = c.dataset.cat || '';
       if (c.id && cat !== 'plant' && cat !== 'hardscape' && !c.querySelector('.guide-try-lnk')) {

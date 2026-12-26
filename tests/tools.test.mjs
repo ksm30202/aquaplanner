@@ -1041,3 +1041,13 @@ test('r481: 3D — a bottom fish changing between floor and water/glass placemen
   assert.match(v, /if \(swap && crawl\) \{ f\.gx = f\.m\.position\.x; f\.yaw3 = f\.m\.rotation\.y; f\.y3 = f\.m\.position\.y; \}/);
   assert.match(v, /f\.bl = \{ x: f\.m\.position\.x - xx, y: f\.m\.position\.y - yb, yaw: dyw, k: 1 \};/);
 });
+
+test('r482: Japanese search reads hiragana as katakana (app and content pages); Tab stays inside a tour tip', () => {
+  const n = fs.readFileSync(path.join(ROOT, 'app/namespace.js'), 'utf8'), pg = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8'), u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(n, /toLowerCase\(\)\.replace\(\/\[\\u3041-\\u3096\]\/g, ch => String\.fromCharCode\(ch\.charCodeAt\(0\) \+ 0x60\)\)/);
+  assert.match(pg, /window\.__kata = function \(s\)/); assert.ok((pg.match(/window\.__kata\(/g) || []).length >= 6);
+  for (const f of ['guide.html', 'en/guide.html', 'ja/guide.html']) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /if\(window\.__kata\) q=window\.__kata\(q\);/);
+  assert.match(u, /else if \(e\.key === 'Tab'\) \{/);
+  const kata = s => s.replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+  assert.equal(kata('こりどらす'), 'コリドラス'); assert.equal(kata('ぐっぴー'), 'グッピー'); assert.equal(kata('네온 neon 流木'), '네온 neon 流木');
+});

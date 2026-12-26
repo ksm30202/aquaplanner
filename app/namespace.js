@@ -74,7 +74,8 @@
     '비파': ['플레코', '안시', '오토싱', 'pleco']
   };
   function normSearch(s) {
-    return String(s || '').toLowerCase().replace(/[\s·•.,()\-_/]+/g, '');
+    // (hiragana is read as katakana, so「こりどらす」finds「コリドラス」)
+    return String(s || '').toLowerCase().replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60)).replace(/[\s·•.,()\-_/]+/g, '');
   }
   function toChoseong(s) {
     const str = normSearch(s);

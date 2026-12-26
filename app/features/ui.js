@@ -1535,7 +1535,10 @@
     window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); document.removeEventListener('keydown', tourKey, true);
     tour = null;
   }
-  function tourKey(e) { if (!tour) return; if (e.key === 'Escape') { e.stopPropagation(); tourEnd(); } }
+  function tourKey(e) { if (!tour) return; if (e.key === 'Escape') { e.stopPropagation(); tourEnd(); }
+    else if (e.key === 'Tab') {   // the keyboard stays inside the tip too: what is behind the veil cannot be tapped, so it is not to be tabbed to either
+      const bs = [...tour.el.querySelectorAll('button, a[href]')].filter(x => x.getClientRects().length); if (!bs.length) return;
+      e.preventDefault(); e.stopPropagation(); const i = bs.indexOf(document.activeElement); bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); } }
   function tourPlace() {
     if (!tour) return;
     const t = tour.target; if (!t || !t.isConnected || !t.getClientRects().length) { if (tourContext() !== tour.ctx) { tour.key = ''; tourEnd(); } else tourShow(tour.i);   /* screen gone: leave, unseen; button redrawn: find it again */
