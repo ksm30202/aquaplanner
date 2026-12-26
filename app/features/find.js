@@ -320,15 +320,29 @@
   // anywhere in the picture), or by which colours turn up where (gravel, leaves, nets). The one whose patch stands out more from the rest is kept
   function findAnalyze(src, box, loose) {
     const a = findRead(src, box, loose, false); if (box && box.a) return a;
+    if (!box) {   // no frame from the visitor: several ways of telling fish from background each offer their most fish-like patch, and the best of them is taken
+      let pick = a.ok ? a : null;
+      for (const mode of [true, 1, 2, 3, 4]) { let r = null; try { r = findRead(src, null, loose, mode); } catch (_) {} if (r && r.ok && r.sig && (!pick || worthOf(r) > worthOf(pick))) pick = r; }
+      // a patch that is not much like a fish (an empty tray, a palm, a stone) is not passed off as one
+      if (!pick || !pick.sig || worthOf(pick) < 0.3) return { ok: false, why: pick ? 'unlike' : a.why, ratio: pick && pick.ratio, leak: pick && pick.leak, fish: pick && pick.fish, bb: pick && pick.bb };
+      // the patch found is often only part of the fish (the flank without head or tail): look again inside a frame set a little wider around it,
+      // as if the visitor had drawn it, and take that reading when it holds a whole fish around the same spot
+      if (pick.bb) { const w = pick.bb.x1 - pick.bb.x0, h = pick.bb.y1 - pick.bb.y0, m = 0.22 * Math.max(w, h) + 0.08 * Math.min(w, h), wide = { x0: Math.max(0, pick.bb.x0 - m), y0: Math.max(0, pick.bb.y0 - m), x1: Math.min(1, pick.bb.x1 + m), y1: Math.min(1, pick.bb.y1 + m) };
+        let r = null; try { r = findRead(src, wide, true, false); } catch (_) {}
+        if (r && r.ok && !r.byBox && r.sig && r.fit) { const f = r.fit, cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2, W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height, hw = (f.x1 - f.x0) / 2 * W0, hh = (f.y1 - f.y0) / 2 * H0, c = Math.abs(Math.cos(f.a || 0)), s = Math.abs(Math.sin(f.a || 0)), ex = (hw * c + hh * s) / W0, ey = (hw * s + hh * c) / H0;
+          const bb = { x0: Math.max(0, cx - ex), y0: Math.max(0, cy - ey), x1: Math.min(1, cx + ex), y1: Math.min(1, cy + ey) }, ar = (q) => (q.x1 - q.x0) * (q.y1 - q.y0), ix = Math.max(0, Math.min(bb.x1, pick.bb.x1) - Math.max(bb.x0, pick.bb.x0)) * Math.max(0, Math.min(bb.y1, pick.bb.y1) - Math.max(bb.y0, pick.bb.y0));
+          if (ix > 0.6 * ar(pick.bb) && ar(bb) < 4 * ar(pick.bb)) pick = { ...r, box: false, bb, fish: pick.fish, wider: true }; } }
+      return { ...pick, busy: pick.leak > 0.5 };
+    }
     let t = null; try { t = findRead(src, box, loose, true); } catch (_) {}
     if (!t || !t.ok || !t.tex || !t.sig) return a;
     // a true outline also looks like one of the known fish: that counts as well as standing out
     const worth = (r) => Math.max(...Object.values(FIND_REAL_SIG).map(ref => findRealSim(r.sig, ref) || 0)) / 100 - 0.12 * Math.min(3, r.leak);
     const pick = !a.ok || a.leak == null || !a.sig || worth(t) > worth(a) ? t : a;
-    // without a frame from the visitor, a patch that looks like none of the 64 (an empty tray, a palm, a stone) is not passed off as a fish
-    if (!box && pick.sig && (pick.leak > 0.2 || pick.ratio < 2.4) && Math.max(...Object.values(FIND_REAL_SIG).map(ref => findRealSim(pick.sig, ref) || 0)) < 60) return { ok: false };
     return { ...pick, busy: pick.leak > 0.5 };
   }
+  // how fish-like a patch found without a frame is: its shape score, less for colours that also cover much of the rest of the picture
+  const worthOf = (r) => (r.fish || 0) - 0.08 * Math.min(3, r.leak || 0);
   function findRead(src, box, loose, tex) {
     const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height; if (!W0 || !H0) return { ok: false };
     // a turned frame (fish photographed at a slant): the picture is turned back about the frame's centre, then measured as usual
@@ -564,6 +578,19 @@
       }
       return m;
     };
+    // a fish in a tray, a box or a palm wears colours that are rare in the picture: every pixel is asked how seldom its colour turns up anywhere,
+    // neighbours vote, and the rarest share of the picture (level: 1 = least, 4 = most) is kept as a mask of candidates
+    const rareMask = (level) => {
+      const sL = blur(pL, 1), sA = blur(pA, 1), sB = blur(pB, 1), NL = 12, NC = 20, size = NL * NC * NC, bin = new Int32Array(N), h = new Float32Array(size), cl = (v, n) => Math.max(0, Math.min(n - 1, v | 0));
+      for (let i = 0; i < N; i++) { bin[i] = (cl(sL[i] / 8.4, NL) * NC + cl(sA[i] / 5 + NC / 2, NC)) * NC + cl(sB[i] / 5 + NC / 2, NC); h[bin[i]]++; }
+      const o = new Float32Array(size);
+      for (let l = 0; l < NL; l++) for (let a2 = 0; a2 < NC; a2++) for (let b2 = 0; b2 < NC; b2++) { const v = h[(l * NC + a2) * NC + b2]; if (!v) continue;
+        for (let dl = -1; dl <= 1; dl++) for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) { const l3 = l + dl, a3 = a2 + da, b3 = b2 + db; if (l3 < 0 || l3 >= NL || a3 < 0 || a3 >= NC || b3 < 0 || b3 >= NC) continue; o[(l3 * NC + a3) * NC + b3] += v * (dl ? 0.5 : 1) * (da ? 0.5 : 1) * (db ? 0.5 : 1); } }
+      const s = new Float32Array(N); for (let i = 0; i < N; i++) s[i] = -Math.log(o[bin[i]] / N + 1e-5);
+      const q = blur(s, 2), sorted = Float32Array.from(q).sort(), cut = sorted[Math.min(N - 1, Math.round(N * (1 - [0.05, 0.1, 0.18, 0.3][level - 1])))], m = new Uint8Array(N);
+      for (let i = 0; i < N; i++) m[i] = q[i] >= cut ? 1 : 0;
+      return m;
+    };
     // build initial foreground mask from K<=4 Lab border clusters + Sobel edge support on faint fins/flanks
     const rawMask = new Uint8Array(N);
     for (let i = 0; i < N; i++) {
@@ -574,7 +601,8 @@
     if (bx) for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; if (x < bx.x0 || x >= bx.x1 || y < bx.y0 || y >= bx.y1) rawMask[i] = 0; }
     // light speckle & 1px bridge pruning (<3 of 8 neighbours) so shadow threads snap without thinning slender loaches
     let mask = new Uint8Array(N);
-    if (tex) mask = texMask();
+    if (tex === true) mask = texMask();
+    else if (tex) mask = rareMask(tex);
     else for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const i = y * W + x;
       if (!rawMask[i]) continue;
@@ -584,16 +612,27 @@
     }
     // fill enclosed interior holes caused by wet-scale specular glints matching bright background clusters
     fillHoles(mask, bx ? Math.max(0, Math.floor(bx.x0)) : 0, bx ? Math.min(W, Math.ceil(bx.x1)) : W, bx ? Math.max(0, Math.floor(bx.y0)) : 0, bx ? Math.min(H, Math.ceil(bx.y1)) : H);
-    // the largest connected patch that is not background is taken for the fish
-    const lab = new Int32Array(N), stack = new Int32Array(N); let best = 0, bestN = 0, cur = 0;
-    for (let i0 = 0; i0 < N; i0++) { if (!mask[i0] || lab[i0]) continue; cur++; let sp = 0, n = 0; stack[sp++] = i0; lab[i0] = cur;
-      while (sp) { const i = stack[--sp]; n++; const x = i % W;
+    // which connected patch is the fish. With a frame from the visitor: the largest. Without one: every patch is judged for how fish-like it is
+    // (a compact spindle, clear of the picture's edge, with a crisp outline, not tiny), so a ruler, a rim or a hand that is larger does not win
+    const lab = new Int32Array(N), stack = new Int32Array(N); let best = 0, bestN = 0, cur = 0, bestS = -1, fish = 0;
+    for (let i0 = 0; i0 < N; i0++) { if (!mask[i0] || lab[i0]) continue; cur++; let sp = 0, n = 0, qx = 0, qy = 0, qxx = 0, qyy = 0, qxy = 0, oe = 0, gs = 0, gn = 0; stack[sp++] = i0; lab[i0] = cur;
+      while (sp) { const i = stack[--sp]; n++; const x = i % W, y = (i / W) | 0; qx += x; qy += y; qxx += x * x; qyy += y * y; qxy += x * y;
+        if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) oe++;
+        if ((x > 0 && !mask[i - 1]) || (x < W - 1 && !mask[i + 1]) || (i >= W && !mask[i - W]) || (i < N - W && !mask[i + W])) { gs += grad[i]; gn++; }
         if (x > 0 && mask[i - 1] && !lab[i - 1]) { lab[i - 1] = cur; stack[sp++] = i - 1; }
         if (x < W - 1 && mask[i + 1] && !lab[i + 1]) { lab[i + 1] = cur; stack[sp++] = i + 1; }
         if (i >= W && mask[i - W] && !lab[i - W]) { lab[i - W] = cur; stack[sp++] = i - W; }
         if (i < N - W && mask[i + W] && !lab[i + W]) { lab[i + W] = cur; stack[sp++] = i + W; } }
-      if (n > bestN) { bestN = n; best = cur; } }
-    if (bestN < N * 0.015 || bestN > N * 0.8) return byBox({ ok: false });
+      if (bx) { if (n > bestN) { bestN = n; best = cur; } continue; }
+      if (n < N * 0.004 || n > N * 0.8) continue;
+      const cx0 = qx / n, cy0 = qy / n, vxx = qxx / n - cx0 * cx0, vyy = qyy / n - cy0 * cy0, vxy = qxy / n - cx0 * cy0, tr = vxx + vyy, df = Math.sqrt(Math.max(0, (vxx - vyy) * (vxx - vyy) / 4 + vxy * vxy)), l1 = tr / 2 + df, l2 = Math.max(0.05, tr / 2 - df);
+      const rt = Math.sqrt(l1 / l2), fl = n / (4 * Math.PI * Math.sqrt(l1 * l2));
+      const sR = rt < 1.5 ? 0 : rt < 2 ? (rt - 1.5) * 2 : rt <= 10 ? 1 : rt <= 16 ? 1 - (rt - 10) / 6 : 0, sF = Math.exp(-Math.pow((fl - 0.92) / 0.4, 2)), sE = Math.max(0, 1 - oe / (0.6 * Math.sqrt(n))),
+        sN = 0.35 + 0.65 * Math.min(1, Math.sqrt(n / N) / 0.3), sG = 0.4 + 0.6 * Math.min(1, (gn ? gs / gn : 0) / 14), sC = 1 - 0.45 * Math.min(1, Math.hypot((cx0 + 0.5) / W - 0.5, (cy0 + 0.5) / H - 0.5) / 0.5);
+      const sc0 = sR * sF * sE * sN * sG * sC;
+      if (sc0 > bestS) { bestS = sc0; bestN = n; best = cur; } }
+    if (!bx) fish = Math.max(0, bestS);
+    if (bestN < N * (bx ? 0.015 : 0.004) || bestN > N * 0.8) return byBox({ ok: false, why: 'size', part: +(bestN / N).toFixed(3) });
     // its long axis, and how long it is for its depth
     let mx = 0, my = 0; for (let i = 0; i < N; i++) if (lab[i] === best) { mx += i % W; my += (i / W) | 0; } mx /= bestN; my /= bestN;
     let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < N; i++) if (lab[i] === best) { const x = i % W - mx, y = ((i / W) | 0) - my; sxx += x * x; syy += y * y; sxy += x * y; }
@@ -623,7 +662,7 @@
     for (let i = 0; i < N; i++) if (lab[i] === best) { const u = us[k], v = vs[k]; k++; if (u >= u0 + len * 0.2 && u <= u0 + len * 0.8 && Math.abs(v - vm2) <= dep * 0.28) ci.push(i); }
     const col = findBodyCol(d, ci, wb), fp = []; for (let i = 0; i < N; i++) if (lab[i] === best) fp.push(i);
     const sig = extractPhotoSig(fp, us, vs, pL, pA, pB, u0, len, v0, dep, ratio);
-    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, Crgb, col), sig, box: !!bx, bb, fit, leak: leakOf(fp), ...(tex ? { tex: true } : {}) };
+    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, Crgb, col), sig, box: !!bx, bb, fit, leak: leakOf(fp), fish: +fish.toFixed(3), ...(tex === true ? { tex: true } : {}) };
   }
   // body colour in three plain words. A photo gets one word, and only when the reading is clear (light and white balance differ a lot);
   // a drawing gets every word it could pass for, so an in-between species is never counted as a miss.
