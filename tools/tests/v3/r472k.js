@@ -1,0 +1,3 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); setTimeout(() => process.exit(2), 50000).unref(); const c = await b.newContext({ serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); await p.goto('http://sj.test/'); await p.waitForTimeout(1300); await p.evaluate(() => { __SJ.applySetupPreset('beginner', true); __SJ.recalcAndRenderAll(true); __SJ.saveToSlot('a'); __SJ.saveState?.(); }); await p.waitForTimeout(4500);
+ console.log(await p.evaluate(() => Object.keys(localStorage).map(k => k + ':' + localStorage[k].length + ':' + localStorage[k].slice(0, 60)).join('\n'))); await b.close(); })();
