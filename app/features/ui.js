@@ -1454,11 +1454,10 @@
       el.dataset.k = key;
       const nums = ['①', '②', '③', '④', '⑤'];
       const flow = `<small>${SJ.GUIDE_STEPS.map((s, i) => nums[i] + ' ' + s.label()).join(' → ')}</small>`;
-      if (mode === 'start') el.innerHTML = `<h2>${L('수조다에 오신 걸 환영해요', 'Welcome to Sujoda', 'スジョダへようこそ')} <small>${L('물생활 경험에 맞는 시작 방법을 골라 주세요', 'Pick the way to start that fits your experience', '経験に合った始め方を選んでください')}</small></h2>
-        <div class="sh-grid lv">
-          <button type="button" class="sh-btn primary" data-sh="lv1"><b>🌱 ${L('초급자 · 처음이에요', 'Beginner · this is my first tank', '初心者 · はじめてです')}</b><small>${L('추천 세팅 중에 고르기만 하면 어항이 완성돼요', 'Just pick one of the ready-made setups and the tank is done', 'おすすめセットから選ぶだけで水槽が完成')}</small></button>
-          <button type="button" class="sh-btn" data-sh="lv2"><b>🌿 ${L('중급자 · 직접 골라 볼게요', 'Intermediate · I will choose things myself', '中級者 · 自分で選びます')}</b>${flow}</button>
-          <button type="button" class="sh-btn" data-sh="lv3"><b>🪸 ${L('고급자 · 다 써 볼게요', 'Advanced · show me everything', '上級者 · 全部使います')}</b><small>${L('시뮬레이션·계산기·3D까지 모든 기능 화면으로 시작해요', 'Start on the full screen: simulation, calculators, 3D and all', 'シミュレーション・計算機・3Dまで、全機能の画面で始めます')}</small></button>
+      if (mode === 'start') el.innerHTML = `<h2>${L('수조다에 오신 걸 환영해요', 'Welcome to Sujoda', 'スジョダへようこそ')} <small>${L('어떻게 시작할까요?', 'How would you like to start?', 'どう始めますか？')}</small></h2>
+        <div class="sh-grid">
+          <button type="button" class="sh-btn primary" data-sh="lv1"><b>🎯 ${L('추천 세팅으로 시작', 'Start from a ready-made setup', 'おすすめセットで始める')}</b><small>${L('고르기만 하면 어항이 완성돼요', 'Just pick one and the tank is done', '選ぶだけで水槽が完成')}</small></button>
+          <button type="button" class="sh-btn" data-sh="lv2"><b>🌿 ${L('직접 꾸미기', 'Build it myself', '自分で作る')}</b>${flow}</button>
         </div>
         <button type="button" class="sh-link" data-sh="keep">${L('예시 어항 먼저 구경하기 ›', 'Look at an example tank first ›', 'まず見本の水槽を見る ›')}</button>`;
       else if (mode === 'build') el.innerHTML = `<h2>${L('어항을 꾸미는 중이에요', 'Your tank is under way', '水槽を作っている途中です')}</h2>
@@ -1468,18 +1467,18 @@
         </div>`;
       else if (!shView) el.innerHTML = `<h2>🐠 ${L('내 어항', 'My tank', 'マイ水槽')} <small>${L(`생물 ${fish} · 수초 ${state.plantItems.length} · 구조물 ${state.hardscapeItems.length}`, `${fish} animals · ${state.plantItems.length} plants · ${state.hardscapeItems.length} decor`, `生体${fish}・水草${state.plantItems.length}・素材${state.hardscapeItems.length}`)}</small></h2>
         <div class="sh-grid three">
-          <button type="button" class="sh-btn" data-sh="layout"><b>🪴 ${L('더 꾸미기', 'Edit layout', 'レイアウト')}</b></button>
-          <button type="button" class="sh-btn" data-sh="fish"><b>🐟 ${L('생물 추가', 'Add fish', '生体を追加')}</b></button>
-          <button type="button" class="sh-btn" data-sh="big"><b>⛶ ${L('크게 보기', 'Full screen', '大きく見る')}</b></button>
-        </div>
-        <div class="sh-more">${L('더 해 보기 (선택)', 'More to try (optional)', 'もっと試す（任意）')}</div>
-        <div class="sh-grid cats">${SH_CATS().map(c => `<button type="button" class="sh-btn" data-sh="view" data-view="${c.id}"><b>${c.ico} ${c.name}</b><small>${c.sub}</small></button>`).join('')}</div>
+          <button type="button" class="sh-btn" data-sh="layout"><b>✏️ ${L('꾸미기', 'Edit', '編集')}</b></button>
+          <button type="button" class="sh-btn" data-sh="view" data-view="sim"><b>🧪 ${L('시뮬레이션', 'Simulation', 'シミュレーション')}</b></button>
+          <button type="button" class="sh-btn" data-sh="view" data-view="more"><b>☰ ${L('더 보기', 'More', 'その他')}</b></button>
+        </div>`;
+      else if (shView === 'more') el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="home">‹ ${L('내 어항', 'My tank', 'マイ水槽')}</button><h2>☰ ${L('더 보기', 'More', 'その他')}</h2></div>
+        <div class="sh-grid">${SH_CATS().filter(c => c.id !== 'sim').map(c => `<button type="button" class="sh-btn" data-sh="view" data-view="${c.id}"><b>${c.ico} ${c.name}</b><small>${c.sub}</small></button>`).join('')}</div>
         <button type="button" class="sh-link" data-sh="full">${L('예전처럼 모든 기능을 한 화면에 보기 ›', 'Show everything on one screen, as before ›', '以前のように全機能を1画面に表示 ›')}</button>`;
       else {
         const c = SH_CATS().find(x => x.id === shView);
         const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
         const item = (id) => { const t = document.getElementById(id); if (!t) return ''; const ic = { btnHomeList: '🛒 ', btnHomeTools: '🧮 ', btnHomePhoto: '📷 ', btnHomeFind: '🔍 ', btnHomeSlots: '📦 ', btnHomeShare: '🔗 ' }[id] || ''; const tx = ic + (t.querySelector('b')?.textContent || t.textContent), sm = t.querySelector('small')?.textContent || ''; return t.tagName === 'A' ? `<a class="sh-btn" href="${t.getAttribute('href')}"><b>${escapeHTML(tx.trim())}</b></a>` : `<button type="button" class="sh-btn" data-sh="go" data-go="${id}"><b>${escapeHTML(tx.trim())}</b><small>${escapeHTML(sm)}</small></button>`; };
-        el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="home">‹ ${L('내 어항', 'My tank', 'マイ水槽')}</button><h2>${c.ico} ${c.name}</h2></div>` + (c.id === 'sim' ? `<p class="sh-note">${L('위 버튼으로 먹이·환수·시간을 조작해 보세요. 아래 관리 수첩에 기록이 남아요.', 'Use the buttons above to feed, change water and move time. The care log below keeps a record.', '上のボタンでエサ・水換え・時間を操作できます。下の管理ノートに記録が残ります。')}</p>` : `<div class="sh-grid">${c.items.map(item).join('')}</div>`);
+        el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="${c.id === 'sim' ? 'home' : 'more'}">‹ ${c.id === 'sim' ? L('내 어항', 'My tank', 'マイ水槽') : L('더 보기', 'More', 'その他')}</button><h2>${c.ico} ${c.name}</h2></div>` + (c.id === 'sim' ? `<p class="sh-note">${L('위 버튼으로 먹이·환수·시간을 조작해 보세요. 아래 관리 수첩에 기록이 남아요.', 'Use the buttons above to feed, change water and move time. The care log below keeps a record.', '上のボタンでエサ・水換え・時間を操作できます。下の管理ノートに記録が残ります。')}</p>` : `<div class="sh-grid">${c.items.map(item).join('')}</div>`);
       }
     }
     if (el.hidden) el.hidden = false;
@@ -1496,14 +1495,12 @@
       exampleSig = null; startDismissed = true; recalcAndRenderAll(true); historyCheckpoint();
       state.guided = true; openShop('layout', 'tank'); return;
     }
-    if (act === 'lv3') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } setSimpleHome(false); recalcAndRenderAll(true); window.dispatchEvent(new Event('resize')); return; }
     if (act === 'keep') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } exampleSig = null; recalcAndRenderAll(true); return; }
     if (act === 'resume') { const st = SJ.GUIDE_STEPS[+b.dataset.step || 0]; state.guided = true; openShop(st.mode, st.tab); return; }
     if (act === 'layout') { openShop('layout', 'layout'); return; }
-    if (act === 'fish') { openShop('fish', 'fish'); return; }
-    if (act === 'big') { document.getElementById('btnFullTank').click(); return; }
     if (act === 'view') { const v = e.target.closest('[data-view]').dataset.view; setShView(v); if (v === 'sim') setTimeout(() => startTour('sim', TOUR_SIM()), 500); return; }
     if (act === 'home') { setShView(''); return; }
+    if (act === 'more') { setShView('more'); return; }
     if (act === 'go') { document.getElementById(e.target.closest('[data-go]').dataset.go)?.click(); return; }
     if (act === 'full') { setSimpleHome(false); }
   }
@@ -1559,12 +1556,9 @@
     return true;
   }
   const TOUR_DONE = () => [
-    ['#lookSwitch', L('2D 그림과 3D 화면을 바꿔 볼 수 있어요', 'Switch between the 2D picture and the 3D view', '2Dの絵と3D表示を切り替えられます')],
-    ['[data-sh="layout"]', L('수초·돌·유목을 옮기거나 수조·바닥재·장비를 바꿔요', 'Move plants, rocks and wood, or change the tank, substrate and gear', '水草・石・流木を動かしたり、水槽・底床・機器を変えます')],
-    ['[data-sh="fish"]', L('물고기·새우를 더 넣어요. 같이 살 수 있는지도 알려 줘요', 'Add more fish or shrimp — it tells you whether they can live together', '魚やエビを追加。一緒に飼えるかも教えます')],
-    ['[data-sh="big"]', L('어항을 화면 가득 감상해요', 'Enjoy the tank on the whole screen', '水槽を画面いっぱいに楽しめます')],
-    ['[data-view="sim"]', L('먹이·환수·시간 흐름까지 해 보고 싶을 때 눌러요', 'Press this when you want to feed, change water and let time pass', 'エサ・水換え・時間経過まで試したいときに押します')],
-    ['[data-view="find"]', L('도감·준비물·저장 같은 다른 기능은 종류별로 여기서 골라요', 'Guides, shopping list, saving and the rest are here, by kind', '図鑑・買い物リスト・保存などは種類ごとにここから選びます')],
+    ['[data-sh="layout"]', L('수조·바닥재·장비·수초·생물을 바꾸거나 더 넣어요', 'Change or add the tank, substrate, gear, plants and animals', '水槽・底床・機器・水草・生体を変えたり追加します')],
+    ['[data-view="sim"]', L('먹이·환수·시간 흐름으로 수질 변화를 해 봐요', 'Feed, change water and let time pass to see the water change', 'エサ・水換え・時間経過で水質の変化を試せます')],
+    ['[data-view="more"]', L('준비물·계산기·도감·저장·공유는 여기 있어요', 'Shopping list, calculators, guides, saving and sharing are here', '買い物リスト・計算機・図鑑・保存・共有はここにあります')],
   ];
   const TOUR_SIM = () => [
     ['#btnFeed', L('먹이를 줘요. 너무 많이 주면 수질이 나빠져요', 'Feed the fish. Too much spoils the water', 'エサをあげます。あげすぎると水が汚れます')],
