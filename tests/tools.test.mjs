@@ -986,3 +986,9 @@ test('r473: tours for pop-ups, full screen and 3D; a tour runs only while its sc
   assert.match(u, /if \(!tour\.shown\) tour\.key = '';/); assert.match(u, /el\.style\.transform = 'rotate\(90deg\)';/);
   assert.match(u, /document\.addEventListener\('click', tourAuto\);/);
 });
+
+test('r474: a tour ends only by Next / Skip / Esc — taps elsewhere are held by a see-through sheet', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), c = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.doesNotMatch(u, /tourOutside/); assert.match(u, /veil\.className = 'tour-veil';/); assert.match(u, /tour\.veil\.remove\(\);/);
+  assert.match(c, /\.tour-veil \{ position: fixed; inset: 0; z-index: 3999;/);
+});

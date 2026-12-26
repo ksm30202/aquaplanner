@@ -623,6 +623,9 @@ body.sh-start:not(.in-shop) .app-split { display: block; max-width: 920px; }   /
 /* first-time tour (r469) */
 .tour-tip { position: fixed; z-index: 4000; box-sizing: border-box; padding: 12px 14px 10px; border-radius: 14px; background: #0f766e; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.28); font-size: 14px; line-height: 1.45; }
 .tour-text { word-break: keep-all; overflow-wrap: anywhere; }
+.tour-veil { position: fixed; inset: 0; z-index: 3999; background: transparent; touch-action: none; }
+.tour-tip.nudge { animation: tourNudge .3s ease; }
+@keyframes tourNudge { 0%, 100% { box-shadow: 0 10px 30px rgba(0,0,0,.28); } 50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, .9), 0 10px 30px rgba(0,0,0,.28); } }
 .tour-hand { position: absolute; top: -30px; font-size: 24px; line-height: 1; animation: tourHand 0.9s ease-in-out infinite; pointer-events: none; }
 .tour-tip.up .tour-hand { top: auto; bottom: -30px; transform: rotate(180deg); animation-name: tourHandUp; }
 @keyframes tourHand { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }

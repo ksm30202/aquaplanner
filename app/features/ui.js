@@ -1527,11 +1527,10 @@
   function tourEnd() {
     if (!tour) return;
     if (tour.key) { try { localStorage.setItem('aq_tour_' + tour.key, '1'); } catch (_) {} }
-    tour.el.remove(); tour.target?.classList.remove('tour-on');
-    window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); document.removeEventListener('pointerdown', tourOutside, true); document.removeEventListener('keydown', tourKey, true);
+    tour.el.remove(); tour.veil.remove(); tour.target?.classList.remove('tour-on');
+    window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); document.removeEventListener('keydown', tourKey, true);
     tour = null;
   }
-  function tourOutside(e) { if (tour && !tour.el.contains(e.target)) tourEnd(); }   // doing something else: the tour steps aside
   function tourKey(e) { if (!tour) return; if (e.key === 'Escape') { e.stopPropagation(); tourEnd(); } }
   function tourPlace() {
     if (!tour) return;
@@ -1578,9 +1577,12 @@
     const el = document.createElement('div'); el.className = 'tour-tip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite');
     el.innerHTML = `<span class="tour-hand" aria-hidden="true">👆</span><div class="tour-text"></div><div class="tour-foot"><span class="tour-n"></span><button type="button" class="tour-skip" data-tour="skip">${L('건너뛰기', 'Skip', 'スキップ')}</button><button type="button" class="btn btn-teal btn-sm" data-tour="next"></button></div>`;
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-tour]'); if (!b || !tour) return; if (b.dataset.tour === 'skip') tourEnd(); else tourShow(tour.i + 1); });
-    document.body.appendChild(el);
-    tour = { key, steps, el, i: 0, target: null };
-    window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, true); document.addEventListener('pointerdown', tourOutside, true); document.addEventListener('keydown', tourKey, true);
+    // a see-through sheet under the tip: while the tour is up, taps elsewhere do nothing, so it ends only by Next / Skip / Esc
+    const veil = document.createElement('div'); veil.className = 'tour-veil';
+    veil.addEventListener('click', () => { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); });
+    document.body.appendChild(veil); document.body.appendChild(el);
+    tour = { key, steps, el, veil, i: 0, target: null };
+    window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, true); document.addEventListener('keydown', tourKey, true);
     tourShow(0);
     return !!tour;
   }
