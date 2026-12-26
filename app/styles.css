@@ -1576,6 +1576,13 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
 .find-box.fishy { border-color: rgba(251, 191, 36, 0.45); border-width: 1px; }
 .find-box.fishy .find-sil { display: block; }
 .find-box.fishy.flip .find-sil { transform: scaleX(-1); }
+.find-ol { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.find-ol .dim { fill: rgba(2, 8, 20, 0.58); }
+.find-ol .edge { fill: none; stroke: #fbbf24; stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-dasharray: 7 4; animation: findOlMarch 1.1s linear infinite; }
+@keyframes findOlMarch { to { stroke-dashoffset: -11; } }
+@media (prefers-reduced-motion: reduce) { .find-ol .edge { animation: none; } }
+.find-box.has-ol { box-shadow: none; border-color: rgba(251, 191, 36, 0.35); border-width: 1px; }
+.find-box.has-ol .find-sil { display: none; }
 .find-photo.has { justify-content: center; }
 .find-more { margin: 12px 0; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 9px 10px; }
 .find-more > summary { cursor: pointer; font-weight: 700; font-size: 13.5px; line-height: 1.45; }

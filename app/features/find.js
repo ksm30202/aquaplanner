@@ -358,7 +358,9 @@
         if (nn) { t.fillStyle = `rgb(${Math.round(rr / nn)},${Math.round(gg / nn)},${Math.round(bb / nn)})`; t.fillRect(0, 0, w, h); }
       } catch (_) {}
       const px = (box.x0 + box.x1) / 2 * w, py = (box.y0 + box.y1) / 2 * h; t.translate(px, py); t.rotate(-box.a); t.translate(-px, -py); t.drawImage(src, 0, 0, w, h);
-      return { ...findAnalyze(tc, { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 }, false), bb: null, fit: null }; } catch (_) { return { ok: false, box: true }; } }
+      const ra = findAnalyze(tc, { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 }, false), co = Math.cos(box.a), si = Math.sin(box.a);
+      const ol = ra.ol ? ra.ol.map((v, k, o) => { const dx = (k % 2 ? o[k - 1] : v) * w - px, dy = (k % 2 ? v : o[k + 1]) * h - py; return +(k % 2 ? (py + dx * si + dy * co) / h : (px + dx * co - dy * si) / w).toFixed(4); }) : null;
+      return { ...ra, bb: null, fit: null, ol }; } catch (_) { return { ok: false, box: true }; } }
     // a range marked by the visitor: only that part is looked at, with a little margin kept around it so the background right next to the fish can be sampled
     let X0 = 0, Y0 = 0, CW = W0, CH = H0;
     if (box) { const bw = (box.x1 - box.x0) * W0, bh = (box.y1 - box.y0) * H0, m = 0.08 * Math.max(bw, bh) + 0.1 * Math.min(bw, bh);
@@ -368,6 +370,14 @@
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
     let d; try { cx.drawImage(src, X0, Y0, CW, CH, 0, 0, W, H); d = cx.getImageData(0, 0, W, H).data; } catch (_) { return { ok: false }; }
     const N = W * H;
+    // the edge of the patch taken as the fish, as points on the whole photo (0…1), for drawing it over the picture: the farthest pixel in each of 56 directions from the middle, lightly smoothed
+    function outlineOf(fp) {
+      const n = fp.length; if (n < 12) return null; let mx = 0, my = 0; for (let k = 0; k < n; k++) { mx += fp[k] % W; my += (fp[k] / W) | 0; } mx /= n; my /= n;
+      const K = 56, far = new Float32Array(K); for (let k = 0; k < n; k++) { const x = fp[k] % W - mx, y = ((fp[k] / W) | 0) - my, r = Math.hypot(x, y), a = Math.round((Math.atan2(y, x) / (2 * Math.PI) + 1) * K) % K; if (r > far[a]) far[a] = r; }
+      for (let a = 0; a < K; a++) if (!far[a]) far[a] = Math.max(far[(a + K - 1) % K], far[(a + 1) % K]);
+      const out = []; for (let a = 0; a < K; a++) { const r = 0.25 * far[(a + K - 1) % K] + 0.5 * far[a] + 0.25 * far[(a + 1) % K] + 0.8, t = a / K * 2 * Math.PI;
+        out.push(+Math.max(0, Math.min(1, (X0 + (mx + 0.5 + r * Math.cos(t)) * CW / W) / W0)).toFixed(4), +Math.max(0, Math.min(1, (Y0 + (my + 0.5 + r * Math.sin(t)) * CH / H) / H0)).toFixed(4)); }
+      return out; }
     // precompute perceptual CIE L*a*b* buffers so shadows/glare on wet water & trays do not confound chromatic separation
     const pL = new Float32Array(N), pA = new Float32Array(N), pB = new Float32Array(N);
     for (let i = 0; i < N; i++) {
@@ -523,7 +533,7 @@
       k = 0; const vm2 = (v0 + v1) / 2; px.forEach(i => { if (lab2[i]) { const u = us[k], v = vs[k]; k++; if (u >= u0 + len * 0.2 && u <= u0 + len * 0.8 && Math.abs(v - vm2) <= dep * 0.28) ci.push(i); } });
       const col = findBodyCol(d, ci, wb), fp = []; px.forEach(i => { if (lab2[i]) fp.push(i); });
       const sig = extractPhotoSig(fp, us, vs, pL, pA, pB, u0, len, v0, dep, ratio);
-      return { ok: true, ratio, ...findPattern(us, vs, ls, n, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, [bRgb], col), sig, box: true, bySeg: true, leak: leakOf(fp) };
+      return { ok: true, ratio, ...findPattern(us, vs, ls, n, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, [bRgb], col), sig, box: true, bySeg: true, leak: leakOf(fp), ol: outlineOf(fp) };
     };
     // when the outline cannot be told apart inside a marked range, the range itself is taken for the fish: its long side over its short side, pattern from the oval inside it
     const byBox = (r) => { if (!bx) return r;
@@ -662,7 +672,7 @@
     for (let i = 0; i < N; i++) if (lab[i] === best) { const u = us[k], v = vs[k]; k++; if (u >= u0 + len * 0.2 && u <= u0 + len * 0.8 && Math.abs(v - vm2) <= dep * 0.28) ci.push(i); }
     const col = findBodyCol(d, ci, wb), fp = []; for (let i = 0; i < N; i++) if (lab[i] === best) fp.push(i);
     const sig = extractPhotoSig(fp, us, vs, pL, pA, pB, u0, len, v0, dep, ratio);
-    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, Crgb, col), sig, box: !!bx, bb, fit, leak: leakOf(fp), fish: +fish.toFixed(3), ...(tex === true ? { tex: true } : {}) };
+    return { ok: true, ratio, ...findPattern(us, vs, ls, bestN, u0, len, v0, dep), col, tone: findTone(col), fin: findWarmFin(d, fp, us, vs, u0, len, v0, dep, Crgb, col), sig, box: !!bx, bb, fit, leak: leakOf(fp), ol: outlineOf(fp), fish: +fish.toFixed(3), ...(tex === true ? { tex: true } : {}) };
   }
   // body colour in three plain words. A photo gets one word, and only when the reading is clear (light and white balance differ a lot);
   // a drawing gets every word it could pass for, so an in-between species is never counted as a miss.
@@ -1185,6 +1195,8 @@
   }
   // the outline shown in a frame drawn from snout to tail (head on the left; turned over when the head is on the right)
   const FIND_SIL = '<svg class="find-sil" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 20 C8 9 24 3 44 3 C60 3 72 9 82 16 L98 4 L94 20 L98 36 L82 24 C72 31 60 37 44 37 C24 37 8 31 2 20 Z"/><circle cx="12" cy="17" r="2"/></svg>';
+  // the fish as the analysis cut it out, drawn over the photo: everything else dimmed, a line around the fish
+  const findOlSvg = (ol) => { let p = ''; for (let k = 0; k < ol.length; k += 2) p += (k ? 'L' : 'M') + ol[k] + ' ' + ol[k + 1]; return `<svg id="findOl" class="find-ol" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="dim" fill-rule="evenodd" d="M0 0H1V1H0Z ${p}Z"/><path class="edge" d="${p}Z"/></svg>`; };
   const findBoxGeo = (b, r) => ({ cx: (b.x0 + b.x1) / 2 * r.width, cy: (b.y0 + b.y1) / 2 * r.height, hw: (b.x1 - b.x0) / 2 * r.width, hh: (b.y1 - b.y0) / 2 * r.height, a: b.a || 0 });
   const rotShouldBeIn = (b, r) => {
     if (!r || !r.width || !r.height) return b.x1 > 0.88;
@@ -1423,7 +1435,7 @@
     const g = FIND_GROUPS.find(x => x.k === findState.group);
     const nameOf = (id) => loc((SPECIES.find(x => x.id === id) || {}).name || {});
     const li = state.lang === 'en' ? 1 : state.lang === 'ja' ? 2 : 0;
-    const nAns = Object.keys(findState.q).length, an = findState.an, bxs = findState.box;
+    const nAns = Object.keys(findState.q).length, an = findState.an, bxs = findState.box, olNow = an && an.ok && !an.cleared && an.url === findState.url && an.ol && an.ol.length > 11 ? an.ol : null;
     const idQ = (findState.idQ || '').trim().toLowerCase();
     const qKeys0 = Object.keys(findState.q || {});
     const onlyRH0 = !g && !findState.url && !idQ && qKeys0.length > 0 && qKeys0.every(k => k === 'sys' || k === 'hab');
@@ -1494,7 +1506,7 @@
       <div class="find-note">${L('한국 토종 민물고기 64종 가운데 후보를 좁혀, 내 사진과 그림·구별 포인트를 나란히 비교해요. 사진은 기기 밖으로 보내지 않아요.', 'Narrow down among 64 Korean native freshwater fishes on your device — compare your photo, traits, river system, and look-alikes.', '韓国の在来淡水魚64種から候補をしぼり、写真・特徴・水系・似た種を比較できます。写真は端末外へ送信されません。')}</div>
       <div class="ps-search-row" id="tmIdSearchRow" style="margin:6px 0;"><input id="tmIdSearch" type="search" value="${esc(findState.idQ)}" placeholder="${L('🔍 토종어 이름·특징·초성 검색 (예: 쉬리, ㅅㄹ, 납자루, 수염...)', '🔍 Quick search 64 native fishes by name or trait...', '🔍 在来魚64種を名前・特徴でクイック検索...')}" aria-label="${L('토종어 검색', 'Search native fish', '在来魚検索')}"><button type="button" class="btn btn-sm" data-find-clear-idq="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}" ${idQ ? '' : 'hidden'}>✕</button></div>
       ${idQ ? list : ''}
-      <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box${bxs.x1 > 0.88 ? ' rot-in' : ''}${bxs.hd ? ' fishy' + (bxs.hd < 0 ? ' flip' : '') : ''}" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)">${FIND_SIL}<i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}</div>` : ''}
+      <div class="find-photo ${findState.url ? 'has' : ''}">${findState.url ? `<div class="find-crop" id="findCrop"><img id="findImg" src="${findState.url}" alt="" draggable="false">${bxs ? `<div id="findBox" class="find-box${olNow ? ' has-ol' : ''}${bxs.x1 > 0.88 ? ' rot-in' : ''}${bxs.hd ? ' fishy' + (bxs.hd < 0 ? ' flip' : '') : ''}" style="left:${(bxs.x0 * 100).toFixed(2)}%;top:${(bxs.y0 * 100).toFixed(2)}%;width:${((bxs.x1 - bxs.x0) * 100).toFixed(2)}%;height:${((bxs.y1 - bxs.y0) * 100).toFixed(2)}%;transform:rotate(${(bxs.a || 0).toFixed(4)}rad)">${FIND_SIL}<i></i><i></i><i></i><i></i><i class="rot"></i></div>` : ''}${olNow ? findOlSvg(olNow) : ''}</div>` : ''}
         <label class="btn btn-sm" style="cursor:pointer">${findState.url ? L('📷 다른 사진', '📷 Another photo', '📷 別の写真') : L('📷 사진 올려서 찾기', '📷 Find with a photo', '📷 写真でさがす')}<input id="findFile" type="file" accept="image/*" hidden></label>${findState.url ? `<button type="button" class="btn btn-sm" data-find-remove-photo="1">✕ ${L('사진 지우기', 'Remove photo', '写真を消す')}</button>` : ''}</div>
       ${findState.url ? `<div class="find-note" id="findCropHint">✂️ ${bxs ? L('노란 틀 안만 측정해요. 틀이 물고기와 어긋나면 모서리를 끌어 맞추고, 비스듬히 찍힌 물고기는 오른쪽 둥근 손잡이를 끌어 틀을 돌리세요. 틀 안쪽을 끌면 옮길 수 있어요.', 'Only the inside of the yellow frame is measured. If it is off, drag its corners to fit; for a fish photographed at a slant, drag the round handle on the right to turn the frame. Drag inside it to move it.', '黄色い枠の中だけを測ります。ずれていたら角をドラッグして合わせ、斜めに写った魚は右の丸いつまみをドラッグして枠を回してください。枠の中をドラッグすると動かせます。') : L('사진에서 물고기의 주둥이부터 꼬리 끝까지 손가락으로 그으면 물고기 모양 틀이 그 위에 놓여요. 물고기를 한 번만 터치해도 틀이 맞춰 생겨요. 어긋나면 모서리와 둥근 손잡이로 고칠 수 있어요.', 'Draw a stroke on the photo from the snout of the fish to the tip of its tail and a fish-shaped frame is laid along it. A single touch on the fish also fits a frame. If it is off, adjust it with the corners and the round handle.', '写真の魚の口先から尾の先まで指でなぞると、魚の形の枠がその上に置かれます。魚を一度タッチするだけでも枠が合わせて出ます。ずれていたら角と丸いつまみで直せます。')} ${bxs ? `<button type="button" class="find-chip" data-find-clear-box="1">${L('틀 지우기', 'Remove frame', '枠を消す')}</button>` : ''}</div>` : ''}
       ${an && !an.cleared && an.url === findState.url ? `<div id="findAuto" class="find-auto ${an.ok ? '' : 'fail'}">${an.ok && an.busy && !an.box ? `<div id="findBusy">⚠️ ${L('배경에 물고기와 비슷한 색이 많아 잘못 읽었을 수 있어요. 사진의 물고기를 한 번 눌러 노란 틀이 맞는지 확인해 주세요.', 'The background has many colours like the fish, so this may be misread. Tap the fish in the photo and check that the yellow frame fits it.', '背景に魚と似た色が多く、読み違えているかもしれません。写真の魚を一度タップして、黄色い枠が合っているか確認してください。')}</div>` : ''}${an.ok
@@ -1972,7 +1984,7 @@
       else { const G = geo(b, r), [lx, ly] = loc2(G, x * r.width, y * r.height), cs = { nw: [-G.hw, -G.hh], ne: [G.hw, -G.hh], sw: [-G.hw, G.hh], se: [G.hw, G.hh] }, d = (k) => Math.hypot(lx - cs[k][0], ly - cs[k][1]), near = Object.keys(cs).sort((p, q) => d(p) - d(q))[0];
         const rotX = rotShouldBeIn(b, r) ? (G.hw - 15) : (G.hw + 21);
         const inside = Math.abs(lx) < G.hw && Math.abs(ly) < G.hh; mode = Math.hypot(lx - rotX, ly) < 22 ? 'rot' : d(near) < 26 || !inside ? near : 'move'; }
-      fd = { w, id: e.pointerId, x, y, mode: made ? 'draw' : mode, made, loose, b0: { ...b }, b: { ...b }, moved: false }; showBox(w, b); try { w.setPointerCapture(e.pointerId); } catch (_) {} });
+      fd = { w, id: e.pointerId, x, y, mode: made ? 'draw' : mode, made, loose, b0: { ...b }, b: { ...b }, moved: false }; document.getElementById('findOl')?.remove(); showBox(w, b); document.getElementById('findBox')?.classList.remove('has-ol'); try { w.setPointerCapture(e.pointerId); } catch (_) {} });
     m.addEventListener('pointermove', (e) => { if (!fd || e.pointerId !== fd.id) return; const [x, y] = at(e, fd.w), r = fd.w.getBoundingClientRect(), dx = x - fd.x, dy = y - fd.y, o = fd.b0, mw = Math.max(0.06, 24 / r.width), mh = Math.max(0.04, 14 / r.height);
       let { x0, y0, x1, y1 } = o, a = o.a || 0;
       if (fd.mode === 'draw') {   // no frame yet: a tap fits one to the fish, a drag draws one from corner to corner
