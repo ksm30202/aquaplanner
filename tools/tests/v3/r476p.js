@@ -6,6 +6,6 @@ const { chromium } = require('playwright'); const attach = require('./serve.js')
  await p.goto('http://sj.test/'); await p.waitForTimeout(1800); let s = await st(); ok('plain visit: old home, no trace of the new one', !s.sh && !s.card && !s.back && s.ex && s.tank && s.tools && s.key === null, JSON.stringify(s));
  await p.goto('http://sj.test/?home=new'); await p.waitForTimeout(1800); s = await st(); ok('?home=new: start screen', s.sh && s.start && s.card && !s.tank && s.key === 'simple', JSON.stringify(s));
  await p.goto('http://sj.test/'); await p.waitForTimeout(1800); s = await st(); ok('kept on the next plain visit', s.sh && s.card, JSON.stringify(s));
- await p.click('[data-sh="lv3"]'); await p.waitForTimeout(900); s = await st(); ok('advanced → full home, with the way back shown', !s.sh && s.tools && s.back, JSON.stringify(s));
+ await p.click('[data-sh="keep"]'); await p.waitForTimeout(700); await p.evaluate(() => localStorage.setItem('aq_tour_done', '1')); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-view="more"]'); await p.waitForTimeout(400); await p.click('[data-sh="full"]'); await p.waitForTimeout(900); s = await st(); ok('advanced → full home, with the way back shown', !s.sh && s.tools && s.back, JSON.stringify(s));
  await p.goto('http://sj.test/?home=old'); await p.waitForTimeout(1800); s = await st(); ok('?home=old: as before, button gone', !s.sh && !s.back && s.key === null, JSON.stringify(s));
  console.log('r476p', bad, 'bad'); await b.close(); })();
