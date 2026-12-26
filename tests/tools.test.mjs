@@ -1056,3 +1056,10 @@ test('r483: diagnosis report — with an alert or a notice, the list comes ahead
   const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
   assert.match(u, /if \(badCount > 0 \|\| warnCount > 0\) chart\.before\(listEl\); else chart\.after\(listEl\);/);
 });
+
+test('r484: a long toast stays in proportion to its length; a short one keeps its time', () => {
+  const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  assert.match(e, /const dur = len > 36 \? Math\.max\(base, Math\.min\(9000, 1400 \+ len \* 50\)\) : base;/);
+  const dur = (len, base) => len > 36 ? Math.max(base, Math.min(9000, 1400 + len * 50)) : base;
+  assert.equal(dur(20, 2200), 2200); assert.ok(dur(60, 2200) >= 4000); assert.equal(dur(400, 2200), 9000); assert.equal(dur(40, 5000), 5000);
+});

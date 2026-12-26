@@ -445,7 +445,9 @@
     }
     el.classList.add('show');
     clearTimeout(el._timer);
-    const dur = action ? 5000 : (tone === 'warn' || tone === 'bad' ? 3400 : 2200);
+    // a long message (several lines, or a summary such as "while you were away") stays long enough to be read: about 20 characters a second
+    const len = String(msg || '').length, base = action ? 5000 : (tone === 'warn' || tone === 'bad' ? 3400 : 2200);
+    const dur = len > 36 ? Math.max(base, Math.min(9000, 1400 + len * 50)) : base;
     el._remMs = dur;
     el._startedAt = Date.now();
     const startTimer = (ms) => {
