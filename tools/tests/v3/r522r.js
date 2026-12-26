@@ -1,0 +1,15 @@
+process.env.SJ_HOME = 'simple';
+const [, , LANG = 'en', W = 320, H = 640] = process.argv;
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: +W, height: +H }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); await attach(c);
+ const p = await c.newPage(); p.on('pageerror', e => console.log('BAD err', e.message.slice(0, 200)));
+ await p.goto('http://sj.test/' + (LANG === 'ko' ? '' : LANG + '/')); await p.waitForTimeout(1500);
+ await p.evaluate(() => { __SJ.applySetupPreset('starter', true); __SJ.ownTank?.(); localStorage.setItem('aq_photo_guide_hide', '1'); });
+ await p.setInputFiles('#inpPhoto', '../t451/syn_tank.png'); await p.waitForTimeout(2000);
+ await p.evaluate(() => document.querySelector('#photoModal [data-photo-act="use"]').click()); await p.waitForTimeout(1200);
+ console.log('crop:', await p.evaluate(() => { const m = document.getElementById('cropModal'); const box = m.querySelector('.modal') || m.firstElementChild; const cs = getComputedStyle(box); const scr = [...m.querySelectorAll('*')].filter(e => { const s = getComputedStyle(e); return (s.overflowY === 'auto' || s.overflowY === 'scroll') && e.scrollHeight > e.clientHeight + 2; }).map(e => (e.id || e.className) + ' ' + e.clientHeight + '/' + e.scrollHeight); const bs = ['btnCropOk', 'btnCropAuto', 'btnCropFull', 'btnCropCancel'].map(id => { const q = document.getElementById(id).getBoundingClientRect(); return id + '@' + Math.round(q.top) + '-' + Math.round(q.bottom); }); const cv = m.querySelector('canvas, img, .crop-stage'); const cr = cv?.getBoundingClientRect(); return JSON.stringify({ box: Math.round(box.getBoundingClientRect().top) + '-' + Math.round(box.getBoundingClientRect().bottom), boxOv: cs.overflowY, vh: innerHeight, scr, bs, stage: cr ? Math.round(cr.width) + '×' + Math.round(cr.height) + '@' + Math.round(cr.top) : '' }); }));
+ await p.screenshot({ path: `../t451/crop_${W}.png` });
+ await p.evaluate(() => document.getElementById('btnCropOk').click()); await p.waitForTimeout(900);
+ await p.evaluate(() => document.querySelector('#photoBar [data-photo-act="analyze"]').click()); await p.waitForTimeout(6000);
+ console.log('sheet:', await p.evaluate(() => { const s = document.getElementById('paSheet'); const chain = []; for (let e = s; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); chain.push((e.id || e.tagName) + ':' + cs.touchAction + '/' + cs.overflowY + '/' + cs.pointerEvents); } s.scrollTop = 9999; const e = s.querySelector('[data-photo-act="pa-add"]'); const q = e.getBoundingClientRect(); const top = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return JSON.stringify({ chain: chain.slice(0, 5), scrollTop: s.scrollTop, add: Math.round(q.top) + '-' + Math.round(q.bottom), sheet: Math.round(s.getBoundingClientRect().top) + '-' + Math.round(s.getBoundingClientRect().bottom), vh: innerHeight, hit: top === e || e.contains(top) }); }));
+ await p.screenshot({ path: `../t451/pa_bottom_${W}.png` }); await b.close(); })();

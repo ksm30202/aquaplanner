@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); setTimeout(() => { console.log('TIMEOUT'); process.exit(2); }, 100000).unref();
+ const c = await b.newContext({ viewport: { width: 900, height: 700 }, serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160)));
+ await p.goto('http://sj.test/?real=1'); await p.waitForTimeout(1500);
+ await p.evaluate(() => { __SJ.applySetupPreset('b_amazon', true); __SJ.recalcAndRenderAll(true); document.getElementById('btnView3D').click(); }); await p.waitForTimeout(5000);
+ await p.screenshot({ path: '../t451/v_amazon.png' });
+ const btns = await p.evaluate(() => [...document.querySelectorAll('#view3d button')].filter(e => e.getClientRects().length).map(e => (e.id || Object.keys(e.dataset).join('+')) + ':' + e.textContent.trim().slice(0, 8)).join(' | ')); console.log(btns.slice(0, 300));
+ await p.evaluate(() => [...document.querySelectorAll('#view3d button')].find(e => /물고기 시점|Fish/.test(e.textContent))?.click()); await p.waitForTimeout(3500); await p.screenshot({ path: '../t451/v_ride.png' });
+ await p.evaluate(() => [...document.querySelectorAll('#view3d button')].find(e => /나가기|Exit|밖/.test(e.textContent))?.click()); await p.waitForTimeout(1500);
+ await p.evaluate(() => [...document.querySelectorAll('#view3d button')].find(e => /조명/.test(e.textContent))?.click()); await p.waitForTimeout(3000); await p.screenshot({ path: '../t451/v_off.png' });
+ console.log('errors', errs.join(' | ') || 'none'); await b.close(); })();
