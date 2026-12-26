@@ -1,0 +1,4 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); setTimeout(() => process.exit(2), 50000).unref(); const c = await b.newContext({ serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); let bad = 0; await p.goto('http://sj.test/'); await p.waitForTimeout(1300);
+ const r = await p.evaluate(() => { const J = __SJ; J.applySetupPreset('beginner', true); const s = J.saveToSlot('가' + '🐠'.repeat(20)); const n1 = J.slotsLoad().slots[0].name; const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/; return { n1len: n1.length, broken1: lone.test(n1), plain: (J.saveToSlot('보통 이름'), J.slotsLoad().slots[0].name) }; });
+ if (r.broken1 || r.n1len > 32 || r.plain !== '보통 이름') bad++; console.log(JSON.stringify(r), 'r470e', bad, 'bad'); await b.close(); })();
