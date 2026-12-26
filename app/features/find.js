@@ -910,7 +910,9 @@
     try {
       const o = JSON.parse(localStorage.getItem(TAMEO_KEY) || 'null');
       if (o && typeof o === 'object' && Array.isArray(o.trips)) {
-        return { trips: o.trips.slice(0, KEEP_TRIPS), dex: Array.isArray(o.dex) ? o.dex.filter(id => ALL_FIND_SET.has(id)) : [] };
+        // an entry that is not a trip (damaged storage) would stop the whole journal from drawing: leave it out, and read a trip's catch as a list of {id}
+        const trips = o.trips.filter(tr => tr && typeof tr === 'object' && !Array.isArray(tr)).map(tr => (Array.isArray(tr.fish) && tr.fish.every(x => x && typeof x === 'object')) ? tr : { ...tr, fish: Array.isArray(tr.fish) ? tr.fish.filter(x => x && typeof x === 'object') : [] });
+        return { trips: trips.slice(0, KEEP_TRIPS), dex: Array.isArray(o.dex) ? o.dex.filter(id => ALL_FIND_SET.has(id)) : [] };
       }
     } catch (_) {}
     return { trips: [], dex: [] };

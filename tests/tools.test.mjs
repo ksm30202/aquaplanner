@@ -1098,3 +1098,12 @@ test('r489: a link that speaks of "this tank" brings the hidden example on scree
   assert.match(s, /const shown = showHiddenExample\(\);\n\s+SJ\.openDetailModal\('fish', id\);/);
   assert.match(s, /\(tool === 'recommend' \|\| tool === 'weight'\) && showHiddenExample\(\)/);
 });
+
+test('r490: a damaged journal entry does not stop the journal; the weight tool names both substrate volumes', () => {
+  const f = fs.readFileSync(path.join(ROOT, 'app/features/find.js'), 'utf8');
+  assert.match(f, /const trips = o\.trips\.filter\(tr => tr && typeof tr === 'object' && !Array\.isArray\(tr\)\)/);
+  assert.match(f, /return \{ trips: trips\.slice\(0, KEEP_TRIPS\)/);
+  const t = fs.readFileSync(path.join(ROOT, 'app/features/tools.js'), 'utf8');
+  assert.match(t, /기준 부피 약 \$\{r1\(sc\.volL\)\}L · 여유 10% 포함 \$\{r1\(sc\.needL\)\}L/);
+  assert.doesNotMatch(t, /기준 필요 부피/);
+});

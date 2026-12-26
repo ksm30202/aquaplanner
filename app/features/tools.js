@@ -612,7 +612,7 @@
       </div>
       <div class="tl-sec">
         <h4>🛍️ ${L('바닥재 구매 포대 수', 'Substrate bags needed', '底床の必要袋数')}</h4>
-        <div class="tl-box"><b>${esc(bagTxt)}</b>${sc ? `<p style="margin:6px 0 0;font-size:12px;color:var(--muted);">${L(`평균 두께 ${r1(sc.avg)}cm 기준 필요 부피 약 ${r1(sc.volL)}L`, `About ${r1(sc.volL)} L needed at ${r1(sc.avg)} cm average depth`, `平均厚さ${r1(sc.avg)}cmで約${r1(sc.volL)}L必要`)}</p>` : ''}</div>
+        <div class="tl-box"><b>${esc(bagTxt)}</b>${sc ? `<p style="margin:6px 0 0;font-size:12px;color:var(--muted);">${L(`평균 두께 ${r1(sc.avg)}cm 기준 부피 약 ${r1(sc.volL)}L · 여유 10% 포함 ${r1(sc.needL)}L`, `About ${r1(sc.volL)} L at ${r1(sc.avg)} cm average depth · ${r1(sc.needL)} L with 10% extra`, `平均厚さ${r1(sc.avg)}cmで約${r1(sc.volL)}L · 余裕10%込みで${r1(sc.needL)}L`)}</p>` : ''}</div>
       </div>
       <div class="tl-foot-links">
         <button type="button" class="btn btn-sm btn-teal" data-list-open="1">🛒 ${L('준비물 목록에서 바닥재·장비 구매 ›', 'Open Shopping List for bags & gear ›', '必要なものリストで購入 ›')}</button>
