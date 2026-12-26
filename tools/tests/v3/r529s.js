@@ -1,0 +1,5 @@
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 390, height: 780 }, serviceWorkers: 'block' }); await attach(c); const p = await c.newPage();
+ await p.goto('http://sj.test/en/'); await p.waitForTimeout(1500); await p.evaluate(() => { __SJ.applySetupPreset('beginner', true); __SJ.openShop('edit', 'substrate'); }); await p.waitForTimeout(800);
+ console.log(await p.evaluate(() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let t = w.nextNode(); t; t = w.nextNode()) if (/\d \/ [\d.]+ \/ [\d.]+ cm/.test(t.nodeValue)) { const e = t.parentElement; e.scrollIntoView({ block: 'center' }); out.push((e.id || e.className) + ' | parent ' + (e.parentElement.id || e.parentElement.className) + ' | ' + e.parentElement.innerText.replace(/\s+/g, ' ').slice(0, 200)); } return out.join('\n'); }));
+ await p.screenshot({ path: '../t451/u_sub.png' }); await b.close(); })();
