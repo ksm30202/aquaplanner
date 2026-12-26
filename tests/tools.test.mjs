@@ -960,7 +960,7 @@ test('r470: simple home — the rest is entered by kind; the simulation tools sh
   const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), c = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
   for (const id of ['sim', 'prep', 'find', 'save']) assert.match(u, new RegExp(`\\{ id: '${id}', ico:`));
   assert.match(u, /document\.body\.classList\.toggle\('sh-sim', shView === 'sim'\);/);
-  assert.match(u, /state\.hardscapeItems\.length, example, shView\]\.join/);
+  assert.match(u, /state\.hardscapeItems\.length, example, shView[,\]]/);
   assert.match(c, /body\.sh-on:not\(\.sh-sim\):not\(\.in-shop\):not\(\.tank-full\) :is\(\.tank-status, \.tank-actions, #careCard\) \{ display: none !important; \}/);
 });
 
@@ -1026,4 +1026,11 @@ test('r479: 3D — a bottom fish goes round a tall thing or swims up it; it neve
   assert.match(v, /if \(top != null && foot != null && e\.surface !== 'rock' && !air && top - foot > stepUp\)/);
   assert.match(v, /const tall = f\.y3 != null && tgt - f\.y3 > Math\.max\(len \* 0\.8, 2\.5\);/);
   assert.match(v, /tall \? f\.y3 \+ Math\.min\(tgt - f\.y3, len \* 6 \* dt\)/);
+});
+
+test('r480: simple home — My tank says when the filter or light is still missing, with a button to choose it', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  assert.match(e, /guideResumeStep, guideMissing, openGearFor,/);
+  assert.match(u, /const miss = mode === 'done' \? \(SJ\.guideMissing\?\.\(\) \|\| \[\]\) : \[\];/); assert.match(u, /class="sh-opt sh-miss"/);
+  assert.match(u, /if \(act === 'gear'\) \{ SJ\.openGearFor\?\.\(b\.dataset\.step\);/);
 });

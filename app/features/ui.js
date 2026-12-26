@@ -1452,7 +1452,8 @@
     document.body.classList.toggle('sh-start', mode === 'start');   // the start screen is the three choices alone: no tank yet
     if (wasStart && mode !== 'start') setTimeout(() => window.dispatchEvent(new Event('resize')), 0);   // the tank was hidden: let it take its size
     const step = mode === 'build' ? SJ.guideResumeStep() : 0;
-    const key = [state.lang, mode, step, fish, state.plantItems.length, state.hardscapeItems.length, example, shView].join('|');
+    const miss = mode === 'done' ? (SJ.guideMissing?.() || []) : [];   // a filter or a light still not chosen: said on the card, as the status row is put away here
+    const key = [state.lang, mode, step, fish, state.plantItems.length, state.hardscapeItems.length, example, shView, miss.map(m => m.step).join()].join('|');
     if (el.dataset.k !== key) {
       el.dataset.k = key;
       const nums = ['①', '②', '③', '④', '⑤'];
@@ -1473,7 +1474,7 @@
           <button type="button" class="sh-btn" data-sh="layout"><b>✏️ ${L('꾸미기', 'Edit', '編集')}</b></button>
           <button type="button" class="sh-btn" data-sh="view" data-view="sim"><b>🧪 ${L('시뮬레이션', 'Simulation', 'シミュレーション')}</b></button>
           <button type="button" class="sh-btn" data-sh="view" data-view="more"><b>☰ ${L('더 보기', 'More', 'その他')}</b></button>
-        </div>`;
+        </div>${miss.length ? `<div class="sh-opt sh-miss"><span><b>⚙️ ${(t => L(`${t}${miss[miss.length - 1].step === 'light' ? '이' : '가'} 아직 없어요`, `No ${t} yet`, `${t}がまだありません`))(miss.map(m => m.label).join(L('·', ' or ', '・')))}</b><small>${miss[0].step === 'filter' ? L('여과기가 없으면 생물이 오래 살기 어려워요', 'Without a filter animals do not do well for long', 'ろ過器がないと生体は長く暮らせません') : L('조명이 없으면 어항이 어둡고 수초가 자라지 못해요', 'Without a light the tank is dark and plants cannot grow', '照明がないと水槽が暗く、水草が育ちません')}</small></span><button type="button" class="btn btn-sm btn-teal" data-sh="gear" data-step="${miss[0].step}">${L('고르기', 'Choose', '選ぶ')}</button></div>` : ''}`;
       else if (shView === 'more') el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="home">‹ ${L('내 어항', 'My tank', 'マイ水槽')}</button><h2>☰ ${L('더 보기', 'More', 'その他')}</h2></div>
         <div class="sh-grid">${SH_CATS().filter(c => c.id !== 'sim').map(c => `<button type="button" class="sh-btn" data-sh="view" data-view="${c.id}"><b>${c.ico} ${c.name}</b><small>${c.sub}</small></button>`).join('')}</div>
         <button type="button" class="sh-link" data-sh="replay">❓ ${L('버튼 안내 다시 보기', 'Show the button tour again', 'ボタンの案内をもう一度見る')}</button>
@@ -1502,6 +1503,7 @@
     if (act === 'keep') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } exampleSig = null; recalcAndRenderAll(true); return; }
     if (act === 'resume') { const st = SJ.GUIDE_STEPS[+b.dataset.step || 0]; state.guided = true; openShop(st.mode, st.tab); tourSoon('shop', 700); return; }
     if (act === 'layout') { openShop('layout', 'layout'); tourSoon('shop', 700); return; }
+    if (act === 'gear') { SJ.openGearFor?.(b.dataset.step); tourSoon('shop', 700); return; }
     if (act === 'view') { const v = e.target.closest('[data-view]').dataset.view; setShView(v); tourSoon(v); return; }
     if (act === 'home') { setShView(''); return; }
     if (act === 'more') { setShView('more'); return; }
