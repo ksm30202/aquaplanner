@@ -948,10 +948,18 @@ test('r469: simple home — one card, the rest put away until "all features"', (
   const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), c = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8'), h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.match(h, /<div id="simpleCard" class="simple-card" hidden><\/div>/); assert.match(h, /<button id="btnSimpleHome" type="button" class="sh-back"><\/button>/);
   assert.match(u, /const SIMPLE_DEFAULT = false;/); assert.match(u, /if \(hm === 'new'\) \{ localStorage\.setItem\('aq_home', 'simple'\);/); assert.match(u, /return v === 'simple' \|\| \(v !== 'full' && SIMPLE_DEFAULT\);/);
-  for (const k of ['lv1', 'lv2', 'lv3', 'presets', 'keep', 'resume', 'layout', 'fish', 'big', 'care', 'full']) assert.match(u, new RegExp(`data-sh="${k}"`));
+  for (const k of ['lv1', 'lv2', 'lv3', 'presets', 'keep', 'resume', 'layout', 'fish', 'big', 'view', 'home', 'go', 'full']) assert.match(u, new RegExp(`data-sh="${k}"`));
   assert.match(u, /isTankEmpty\(\) && !simpleOn\(\)/);
   assert.match(u, /function startTour\(key, steps\) \{\n    if \(tour \|\| tourSeen\(key\) \|\| tourBusy\(\)\) return false;/); assert.match(u, /startTour\('sim', TOUR_SIM\(\)\)/); assert.match(u, /startTour\('done', TOUR_DONE\(\)\)/); assert.match(c, /\.tour-hand \{/);
   assert.match(c, /body\.sh-start:not\(\.in-shop\) \.top-pinned-shell \{ display: none; \}/);
   assert.match(c, /body\.sh-on:not\(\.in-shop\):not\(\.tank-full\) :is\(#btnUndo:disabled/);
   assert.doesNotMatch(c.slice(c.indexOf('body.sh-on:not(.in-shop):not(.tank-full) :is('), c.indexOf('@media (min-width: 560px) { .sh-grid')), /#homeIntro/);   // the page's own text stays for readers and search engines
+});
+
+test('r470: simple home — the rest is entered by kind; the simulation tools show only inside their category', () => {
+  const u = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), c = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  for (const id of ['sim', 'prep', 'find', 'save']) assert.match(u, new RegExp(`\\{ id: '${id}', ico:`));
+  assert.match(u, /document\.body\.classList\.toggle\('sh-sim', shView === 'sim'\);/);
+  assert.match(u, /state\.hardscapeItems\.length, example, shView\]\.join/);
+  assert.match(c, /body\.sh-on:not\(\.sh-sim\):not\(\.in-shop\):not\(\.tank-full\) :is\(\.tank-status, \.tank-actions, #careCard\) \{ display: none !important; \}/);
 });
