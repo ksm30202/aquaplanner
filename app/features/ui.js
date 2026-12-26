@@ -1457,6 +1457,7 @@
         <button type="button" class="sh-link" data-sh="full">${L('모든 기능 보기 (준비물·계산기·도감·공유…) ›', 'Show all features (shopping list, calculators, guides, sharing…) ›', 'すべての機能を表示（買い物リスト・計算機・図鑑・共有…）›')}</button>`;
     }
     if (el.hidden) el.hidden = false;
+    if (mode === 'done') tourMaybeDone();
   }
   function handleSimpleCardClick(e) {
     const b = e.target.closest('[data-sh]');
@@ -1475,8 +1476,78 @@
     if (act === 'layout') { openShop('layout', 'layout'); return; }
     if (act === 'fish') { openShop('fish', 'fish'); return; }
     if (act === 'big') { document.getElementById('btnFullTank').click(); return; }
-    if (act === 'care') { setSimpleHome(false); document.body.classList.add('tools-open'); window.__syncCompact?.(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (act === 'care') { setSimpleHome(false); document.body.classList.add('tools-open'); window.__syncCompact?.(); window.scrollTo({ top: 0 }); setTimeout(() => startTour('sim', TOUR_SIM()), 500); return; }
     if (act === 'full') { setSimpleHome(false); }
+  }
+  // ---- first-time tour (r469): a finger on each button in turn, with a line on what it does. Shown once per tour.
+  let tour = null;
+  const tourSeen = (key) => { try { return !!localStorage.getItem('aq_tour_' + key); } catch (_) { return true; } };
+  const tourBusy = () => !!document.querySelector('.modal-backdrop.open, .rc-bd, [id$="Modal"].open') || ['in-shop', 'tank-full', 'v3-open'].some(k => document.body.classList.contains(k));
+  function tourEnd() {
+    if (!tour) return;
+    try { localStorage.setItem('aq_tour_' + tour.key, '1'); } catch (_) {}
+    tour.el.remove(); tour.target?.classList.remove('tour-on');
+    window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); document.removeEventListener('pointerdown', tourOutside, true); document.removeEventListener('keydown', tourKey, true);
+    tour = null;
+  }
+  function tourOutside(e) { if (tour && !tour.el.contains(e.target)) tourEnd(); }   // doing something else: the tour steps aside
+  function tourKey(e) { if (!tour) return; if (e.key === 'Escape') { e.stopPropagation(); tourEnd(); } }
+  function tourPlace() {
+    if (!tour) return;
+    const t = tour.target; if (!t || !t.isConnected || !t.offsetParent) { tourEnd(); return; }
+    const r = t.getBoundingClientRect(), el = tour.el, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    const bw = Math.min(300, vw - 16); el.style.width = bw + 'px';
+    const bh = el.offsetHeight, below = r.bottom + bh + 44 < vh || r.top < bh + 44;
+    el.classList.toggle('up', !below);
+    const left = Math.max(8, Math.min(vw - bw - 8, r.left + r.width / 2 - bw / 2));
+    el.style.left = left + 'px'; el.style.top = Math.max(8, below ? r.bottom + 34 : r.top - bh - 34) + 'px';
+    el.querySelector('.tour-hand').style.left = Math.max(10, Math.min(bw - 34, r.left + r.width / 2 - left - 12)) + 'px';
+  }
+  function tourShow(i) {
+    if (!tour) return;
+    tour.target?.classList.remove('tour-on');
+    let step = null;
+    for (; i < tour.steps.length; i++) { const t = document.querySelector(tour.steps[i][0]); if (t && t.offsetParent) { step = tour.steps[i]; tour.target = t; break; } }
+    if (!step) { tourEnd(); return; }
+    tour.i = i;
+    const last = !tour.steps.slice(i + 1).some(s => { const t = document.querySelector(s[0]); return t && t.offsetParent; });
+    tour.target.classList.add('tour-on');
+    tour.el.querySelector('.tour-text').textContent = step[1];
+    tour.el.querySelector('.tour-n').textContent = `${i + 1} / ${tour.steps.length}`;
+    tour.el.querySelector('[data-tour="next"]').textContent = last ? L('알겠어요', 'Got it', 'わかりました') : L('다음 ›', 'Next ›', '次へ ›');
+    tour.el.querySelector('[data-tour="skip"]').hidden = last;
+    try { tour.target.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) {}
+    tourPlace();
+  }
+  function startTour(key, steps) {
+    if (tour || tourSeen(key) || tourBusy()) return false;
+    const el = document.createElement('div'); el.className = 'tour-tip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite');
+    el.innerHTML = `<span class="tour-hand" aria-hidden="true">👆</span><div class="tour-text"></div><div class="tour-foot"><span class="tour-n"></span><button type="button" class="tour-skip" data-tour="skip">${L('건너뛰기', 'Skip', 'スキップ')}</button><button type="button" class="btn btn-teal btn-sm" data-tour="next"></button></div>`;
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-tour]'); if (!b || !tour) return; if (b.dataset.tour === 'skip') tourEnd(); else tourShow(tour.i + 1); });
+    document.body.appendChild(el);
+    tour = { key, steps, el, i: 0, target: null };
+    window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, true); document.addEventListener('pointerdown', tourOutside, true); document.addEventListener('keydown', tourKey, true);
+    tourShow(0);
+    return true;
+  }
+  const TOUR_DONE = () => [
+    ['#lookSwitch', L('2D 그림과 3D 화면을 바꿔 볼 수 있어요', 'Switch between the 2D picture and the 3D view', '2Dの絵と3D表示を切り替えられます')],
+    ['[data-sh="layout"]', L('수초·돌·유목을 옮기거나 수조·바닥재·장비를 바꿔요', 'Move plants, rocks and wood, or change the tank, substrate and gear', '水草・石・流木を動かしたり、水槽・底床・機器を変えます')],
+    ['[data-sh="fish"]', L('물고기·새우를 더 넣어요. 같이 살 수 있는지도 알려 줘요', 'Add more fish or shrimp — it tells you whether they can live together', '魚やエビを追加。一緒に飼えるかも教えます')],
+    ['[data-sh="big"]', L('어항을 화면 가득 감상해요', 'Enjoy the tank on the whole screen', '水槽を画面いっぱいに楽しめます')],
+    ['[data-sh="care"]', L('먹이·환수·시간 흐름까지 해 보고 싶을 때 눌러요', 'Press this when you want to feed, change water and let time pass', 'エサ・水換え・時間経過まで試したいときに押します')],
+  ];
+  const TOUR_SIM = () => [
+    ['#btnFeed', L('먹이를 줘요. 너무 많이 주면 수질이 나빠져요', 'Feed the fish. Too much spoils the water', 'エサをあげます。あげすぎると水が汚れます')],
+    ['#btnWaterChange', L('물을 갈아 줘요. 옆에서 비율을 고를 수 있어요', 'Change some water. Pick how much next to it', '水換えをします。となりで割合を選べます')],
+    ['#btnTimeOpen', L('시간을 흘려서 며칠 뒤 수질과 성장을 봐요', 'Let time pass to see the water and the growth days later', '時間を進めて、数日後の水質と成長を見ます')],
+    ['#btnTrim', L('자란 수초를 다듬어요', 'Trim plants that have grown', '伸びた水草をトリミングします')],
+    ['#btnSimpleHome', L('언제든 여기서 어항만 보는 화면으로 돌아갈 수 있어요', 'You can go back to the tank-only view here at any time', 'いつでもここから水槽だけの画面に戻れます')],
+  ];
+  let tourWait = 0;
+  function tourMaybeDone() {   // the finished tank is on the simple home for the first time
+    if (tour || tourWait || tourSeen('done')) return;
+    tourWait = setTimeout(() => { tourWait = 0; if (document.body.classList.contains('sh-on') && !document.body.classList.contains('sh-start') && document.querySelector('#simpleCard [data-sh="care"]')?.offsetParent) startTour('done', TOUR_DONE()); }, 900);
   }
   function updateExampleBar() {
     updateResume();

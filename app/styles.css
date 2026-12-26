@@ -613,6 +613,19 @@ body.sh-on .sh-back { display: none; }
 body.sh-on:not(.in-shop):not(.tank-full) :is(#btnUndo:disabled, #btnRedo:disabled, #btnPhoto, #btnCollapseTank, .canvas-hint, #btnToggleGrid, #btnZoomOut, #btnZoomReset, #btnZoomIn, #btnNatural, #btnFullTank, #btnView3D, #btnKeysHint, #btnMoreTools, .tank-status, .tank-actions, #exampleBar, .home-actions, #homeStock, #btnResumeGuide, #btnHomePreset, .home-tools-grid, #careCard, #stageZoomBadge) { display: none !important; }
 body.sh-start:not(.in-shop) .top-pinned-shell { display: none; }
 body.sh-start:not(.in-shop) .app-split { display: block; max-width: 920px; }   /* (wide screens: the tank's column is away, so the card sits in the middle) */
+/* first-time tour (r469) */
+.tour-tip { position: fixed; z-index: 4000; box-sizing: border-box; padding: 12px 14px 10px; border-radius: 14px; background: #0f766e; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.28); font-size: 14px; line-height: 1.45; }
+.tour-text { word-break: keep-all; overflow-wrap: anywhere; }
+.tour-hand { position: absolute; top: -30px; font-size: 24px; line-height: 1; animation: tourHand 0.9s ease-in-out infinite; pointer-events: none; }
+.tour-tip.up .tour-hand { top: auto; bottom: -30px; transform: rotate(180deg); animation-name: tourHandUp; }
+@keyframes tourHand { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes tourHandUp { 0%, 100% { transform: rotate(180deg) translateY(0); } 50% { transform: rotate(180deg) translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .tour-hand { animation: none; } }
+.tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.tour-n { flex: 1; font-size: 12px; opacity: .8; }
+.tour-skip { background: none; border: 0; color: #fff; opacity: .85; font: inherit; font-size: 12.5px; text-decoration: underline; padding: 6px 4px; cursor: pointer; }
+.tour-tip .btn.btn-teal { background: #fff !important; background-image: none !important; color: #0f766e !important; border-color: #fff !important; font-weight: 700; opacity: 1; box-shadow: none; }
+.tour-on { outline: 3px solid #f59e0b !important; outline-offset: 2px; border-radius: 10px; }
 .sh-grid.three { grid-template-columns: repeat(3, 1fr); }
 .sh-grid.three .sh-btn { padding: 12px 4px; align-items: center; justify-content: center; text-align: center; }
 .sh-grid.three .sh-btn b { font-size: 13px; word-break: keep-all; overflow-wrap: normal; line-height: 1.3; }

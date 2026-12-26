@@ -950,6 +950,7 @@ test('r469: simple home — one card, the rest put away until "all features"', (
   assert.match(u, /const simpleOn = \(\) => \{ try \{ return localStorage\.getItem\('aq_home'\) !== 'full'; \}/);
   for (const k of ['lv1', 'lv2', 'lv3', 'presets', 'keep', 'resume', 'layout', 'fish', 'big', 'care', 'full']) assert.match(u, new RegExp(`data-sh="${k}"`));
   assert.match(u, /isTankEmpty\(\) && !simpleOn\(\)/);
+  assert.match(u, /function startTour\(key, steps\) \{\n    if \(tour \|\| tourSeen\(key\) \|\| tourBusy\(\)\) return false;/); assert.match(u, /startTour\('sim', TOUR_SIM\(\)\)/); assert.match(u, /startTour\('done', TOUR_DONE\(\)\)/); assert.match(c, /\.tour-hand \{/);
   assert.match(c, /body\.sh-start:not\(\.in-shop\) \.top-pinned-shell \{ display: none; \}/);
   assert.match(c, /body\.sh-on:not\(\.in-shop\):not\(\.tank-full\) :is\(#btnUndo:disabled/);
   assert.doesNotMatch(c.slice(c.indexOf('body.sh-on:not(.in-shop):not(.tank-full) :is('), c.indexOf('@media (min-width: 560px) { .sh-grid')), /#homeIntro/);   // the page's own text stays for readers and search engines
