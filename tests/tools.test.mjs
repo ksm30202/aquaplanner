@@ -1289,3 +1289,9 @@ test('r513: turning the phone with the keyboard up does not leave the tank unpin
   const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
   assert.match(ui, /h > least \+ 80 && \(h > full - 60 \|\| window\.innerWidth !== wide\)/);
 });
+
+test('r514: the numbers written in the pages are the real ones', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), n = fs.readdirSync(ROOT).filter(f => /^article-.*\.html$/.test(f)).length;
+  const said = [...read('articles.html').matchAll(/가이드 (\d+)편/g)].map(m => +m[1]);
+  assert.ok(said.length >= 2); said.forEach(x => assert.equal(x, n));
+});
