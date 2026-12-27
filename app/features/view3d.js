@@ -675,6 +675,10 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uLag;' + (u.model ? '\nattribute float aFin;' : ''))
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * ' + (u.long ? '(0.3 + 0.6 * tail) * sin(uT + position.x * 9.0)' : 'tail * sin(uT + position.x * 5.0)') + ' + uCurve * tail * tail;' + (u.model ? '\ntransformed.z += aFin * (uLag * 0.9 + (0.006 + uAmp * 0.1) * sin(uT * 0.8 + position.x * 9.0 + position.y * 8.0));' : '') + '\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 + position.x * 3.0);');
     };
+    // on a weak phone animals are flat pictures. Open-water fish are kept from showing their edge, but one that walks the floor faces any way
+    // and would shrink to a line: these get their real body while there is room for it (a turtle is about 8900 triangles, twenty shrimps 180000)
+    let bodyRoom = 40000; const walks = (sp) => (state.entities || []).filter(e => e.sp?.id === sp.id && e.habit).length;
+    const bodied = (sp) => { if (!lowEnd || sp.shape === 'stingray') return true; const n = walks(sp), cost = n * ({ snail: 2100, turtle: 8900, shrimp: 9200, crayfish: 9200 }[sp.shape] || 6000); if (!n || cost > bodyRoom) return false; bodyRoom -= cost; return true; };
     const texFor = (sp) => {
       if (fishTex.has(sp.id)) return fishTex.get(sp.id);
       const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
@@ -686,12 +690,13 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       let out = null;
       if (x1 > x0 && y1 > y0) { out = document.createElement('canvas'); out.width = x1 - x0 + 4; out.height = y1 - y0 + 4; out.getContext('2d').drawImage(c, x0 - 2, y0 - 2, out.width, out.height, 0, 0, out.width, out.height); }
       const r = out ? { tex: keep(texOf(out)), asp: out.height / out.width } : null;
-      if (r && !lowEnd && SJ.View3dFishModel && SJ.View3dFishModel.fits(sp)) {   // a fish: its own 3D body with fins (view3d-fishmodel.js)
+      const solidOne = !!r && bodied(sp);
+      if (r && solidOne && (!lowEnd || sp.shape !== 'stingray') && SJ.View3dFishModel && SJ.View3dFishModel.fits(sp)) {   // a fish: its own 3D body with fins (view3d-fishmodel.js)
         const md = SJ.View3dFishModel.build(THREE, out, sp);
         if (md) { r.front = keep(md.front); r.back = keep(md.back); r.model = md; keep(md.pect.geo);
           r.pectMat = keep(new THREE.MeshLambertMaterial({ color: md.pect.color.multiplyScalar(fishLight), map: finTex || (finTex = keep(texOf(SJ.View3dFishModel.finPicture()))), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); }
       }
-      if (r && !r.front && REAL && (!lowEnd || sp.shape === 'stingray')) {   // (a ray lies flat even on a weak phone: as an upright picture it stood on its edge)   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
+      if (r && !r.front && REAL && solidOne) {   // (a ray lies flat even on a weak phone: as an upright picture it stood on its edge)   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
         const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * ({ turtle: 1.6, snail: 1.3, stingray: 2.2, shrimp: 0.58, crayfish: 0.85 }[sp.shape] || 1);
         const g = (sp.shape === 'stingray' && SJ.View3dFishModel?.ray?.(THREE, out)) || (/^(shrimp|crayfish)$/.test(sp.shape) && SJ.View3dFishModel?.crust?.(THREE, out, sp.shape === 'crayfish')) || (sp.shape === 'turtle' && SJ.View3dFishModel?.shell?.(THREE, out, sp.id)) || reliefGeo(out, 1, asp, thick, 36, true);
         r.front = keep(g.front); r.back = keep(g.back); if (g.lie) { r.lie = g.lie; r.wide = g.wide; }
@@ -1232,7 +1237,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         f.afl = f.afl == null ? afloat : f.afl + (afloat - f.afl) * Math.min(1, dt * 3);
         let yb = y3 + Math.sin(t * 1.3 + f.seed * 30) * Math.min(len * 0.03, 0.6) * f.afl;
         if (!crawl) yb = Math.max(yb, f3 + halfB - f.dig * Math.min(halfB * 1.3, len * 0.1));
-        const yawOut = crawl ? yaw : yaw + view.aYaw * 0.3 * f.face;
+        let yawOut = crawl ? yaw : yaw + view.aYaw * 0.3 * f.face;
+        if (crawl && f.flat) { const c0 = Math.atan2(camera.position.x - xx, camera.position.z - f.z), q = yaw - c0; yawOut = c0 + Math.atan2(Math.sin(q) * 0.4, Math.cos(q)); }   // a flat picture turns its side a little to the viewer, so it is not lost edge-on
         if (swap) { let dyw = (f.m.rotation.y - yawOut) % (2 * Math.PI); if (dyw > Math.PI) dyw -= 2 * Math.PI; else if (dyw < -Math.PI) dyw += 2 * Math.PI; f.bl = { x: f.m.position.x - xx, y: f.m.position.y - yb, yaw: dyw, k: 1 }; }
         let blY = 0; if (f.bl) { const s = f.bl.k * f.bl.k * (3 - 2 * f.bl.k); f.m.position.set(xx + f.bl.x * s, yb + f.bl.y * s, f.z); blY = f.bl.yaw * s; if ((f.bl.k -= dt / 0.8) <= 0) f.bl = null; } else
         f.m.position.set(xx, yb, f.z);

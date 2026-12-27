@@ -884,7 +884,7 @@ test('r460: undo kept over a reload, narrow header, flat ray on weak phones, tur
   const t = fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8');
   assert.match(t, /function historyStash\(\)/); assert.match(t, /function historyRestore\(\)/); assert.match(t, /o\.tank !== histTankKey\(\)/); assert.match(t, /window\.addEventListener\('pagehide', historyStash\)/);
   assert.match(fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8'), /@media \(max-width: 349\.98px\) \{ \.brand-meaning \{ display: none; \}/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), /REAL && \(!lowEnd \|\| sp\.shape === 'stingray'\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), /if \(!lowEnd \|\| sp\.shape === 'stingray'\) return true;/);
   const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
   assert.match(m, /shell\(THREE, canvas, id = ''\)/); assert.match(m, /soft = \/softshell\/\.test\(id\)/); assert.match(m, /0\.07 \* wide\(i\) \/ Wm/);
 });
@@ -1198,4 +1198,16 @@ test('r501: the camera following a fish looks for equipment in its way', () => {
   assert.match(v, /const gearHides = \(p, x, y, z\) => \{ if \(!gearGrp\) return Infinity;/);
   assert.match(v, /\(gearHides\(p, cx, [^;]*< Infinity \? 5 : 0\)/, 'a side behind equipment costs more');
   assert.match(v, /let k = clamp\(ride\.room \/ d, 0\.4, 1\);/, 'and it comes nearer when none is free');
+});
+
+test('r502: on a weak phone, floor animals get a real body within a budget, and flat ones never show their edge', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /let bodyRoom = 40000;/); assert.match(v, /if \(!n \|\| cost > bodyRoom\) return false; bodyRoom -= cost; return true;/);
+  assert.match(v, /if \(r && !r\.front && REAL && solidOne\)/);
+  assert.match(v, /if \(crawl && f\.flat\) \{ const c0 = Math\.atan2\(camera\.position\.x - xx, camera\.position\.z - f\.z\)/);
+});
+
+test('r502: the contact on the about, privacy and terms pages is Threads, with no email left', () => {
+  for (const d of ['', 'en/', 'ja/']) for (const f of ['about', 'privacy', 'terms']) { const h = fs.readFileSync(path.join(ROOT, d + f + '.html'), 'utf8');
+    assert.equal(h.split('href="https://www.threads.com/@enjoy_chodong"').length, 2, d + f); assert.doesNotMatch(h, /mailto:|@naver\.com/, d + f); }
 });
