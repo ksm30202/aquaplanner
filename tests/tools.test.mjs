@@ -1332,9 +1332,12 @@ test('r519: a fish\'s fins are one see-through sheet, its body one closed piece'
   // a strip of four points on two rows: 0 1 body, 2 at the fin's foot, 3 out on the fin
   const half = (s) => { const g = new Geo(), P = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) P.push(i, j, s * (i < 2 ? 0.1 : 0.004)); g.setAttribute('position', new Attr(new Float32Array(P), 3)); g.setAttribute('normal', new Attr(new Float32Array(24), 3)); g.setAttribute('uv', new Attr(new Float32Array(16), 2)); g.setAttribute('aFin', new Attr(new Float32Array([0, 0, 0.15, 0.9, 0, 0, 0.15, 0.9]), 1));
     const I = []; for (let i = 0; i < 3; i++) I.push(i, i + 1, i + 4, i + 1, i + 5, i + 4); g.setIndex(I); return g; };
-  const md = { front: half(1), back: half(-1) }, sheet = SJ.View3dFishModel.partFins({ BufferGeometry: Geo, BufferAttribute: Attr }, md);
-  assert.equal(md.body.attributes.position.count, 16); assert.ok(md.front.gone && md.back.gone);
-  assert.equal(md.body.index.array.length, 24, 'both halves, without what lies wholly out on the fin'); assert.equal(sheet.index.array.length, 12, 'the fin once, not twice');
-  for (let i = 0; i < 16; i++) if (md.body.attributes.aFin.getX(i) > 0.04) assert.equal(Math.abs(md.body.attributes.position.getZ(i)), 0, 'the halves meet where the fin stands');
+  // the edge of the body runs a quarter past point 1 on the lower row and half way on the upper one
+  const md = { front: half(1), back: half(-1), edge: new Float32Array([1, 0.25, -0.75, -2, 1, 0.5, -0.5, -2]) }, sheet = SJ.View3dFishModel.partFins({ BufferGeometry: Geo, BufferAttribute: Attr }, md);
+  assert.ok(md.front.gone && md.back.gone);
+  const xs = (g) => g.index.array.map(q => g.attributes.position.getX(q)), P = md.body.attributes.position, area = (g) => { const p = g.attributes.position.array, I = g.index.array; let a = 0; for (let k = 0; k < I.length; k += 3) { const [q, w, e] = [I[k] * 3, I[k + 1] * 3, I[k + 2] * 3]; a += Math.abs((p[w] - p[q]) * (p[e + 1] - p[q + 1]) - (p[e] - p[q]) * (p[w + 1] - p[q + 1])) / 2; } return a; };
+  assert.ok(Math.max(...xs(md.body)) <= 1.51, 'r520: the body ends at its own edge, not at the next whole cell'); assert.ok(Math.min(...xs(sheet)) >= 1.24, 'and the fin begins there');
+  assert.ok(Math.abs(area(md.body) / 2 + area(sheet) - 3) < 1e-5, 'nothing left out, nothing twice');
+  for (const q of md.body.index.array) if (P.getX(q) > 1.01) assert.equal(Math.abs(P.getZ(q)), 0, 'the halves meet where the fin stands');
   assert.match(v, /f\.finMat\?\.dispose\(\)/); assert.match(v, /forceSinglePass: true/);
 });

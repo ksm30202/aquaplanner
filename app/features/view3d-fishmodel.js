@@ -209,16 +209,25 @@
     fits: (sp) => !!sp && !NOT_FISH[sp.shape],
     // takes the fins out of both halves of a body and gives them back as one sheet, sharing the near half's points
     partFins(THREE, md) {
-      const fin = md.front.attributes.aFin, body = [], fins = [], I = md.front.index.array, at = (A, k, f) => f(fin.getX(A[k]), fin.getX(A[k + 1]), fin.getX(A[k + 2]));
-      for (const g of [md.front, md.back]) { const p = g.attributes.position; for (let v = 0; v < p.count; v++) if (fin.getX(v) > 0.04 && Math.abs(p.getZ(v)) < 0.006) p.setZ(v, 0); }   // both halves close on the middle line, where the fin stands
-      // the two overlap by a cell: the halves of the body meet just beyond its edge, and cut off before that it gaped along the back and belly
-      const solid = (A) => { const o = []; for (let k = 0; k < A.length; k += 3) if (at(A, k, Math.min) <= 0.04) o.push(A[k], A[k + 1], A[k + 2]); return o; };
-      for (let k = 0; k < I.length; k += 3) if (at(I, k, Math.max) > 0.04) fins.push(I[k], I[k + 1], I[k + 2]);
-      body.push(...solid(I)); const back = solid(md.back.index.array);
+      // cut along the body's own edge (md.edge: rows inside it, less than 0 outside), not along the grid: whole cells left a saw's teeth at the foot of a fin
+      const E = md.edge, names = ['position', 'normal', 'uv', 'aFin'], n0 = E.length;
+      const cut = (g, inner) => {
+        const src = names.map(n => g.attributes[n]), out = src.map(a => Array.from(a.array)), I = g.index.array, idx = [], made = new Map(); let count = n0;
+        // where a side crosses the edge: the two halves of the body close there, on the middle line, and the fin stands on it
+        const at = (a, b) => { if (a > b) { const t = a; a = b; b = t; } const key = a * n0 + b; if (made.has(key)) return made.get(key); const t = E[a] / (E[a] - E[b]);
+          src.forEach((q, k) => { const w = q.itemSize; for (let c = 0; c < w; c++) out[k].push(q.array[a * w + c] * (1 - t) + q.array[b * w + c] * t); });
+          const z = count * 3 + 2, sd = inner === 'back' ? -1 : 1; out[0][z] = inner ? sd * Math.min(0, out[0][z] * sd) : 0; made.set(key, count); return count++; };
+        const keep = (v) => (inner ? E[v] > 0 : E[v] <= 0);
+        for (let k = 0; k < I.length; k += 3) { const t = [I[k], I[k + 1], I[k + 2]], poly = [];
+          for (let q = 0; q < 3; q++) { const a = t[q], b = t[(q + 1) % 3]; if (keep(a)) poly.push(a); if (E[a] > 0 !== E[b] > 0) poly.push(at(a, b)); }
+          for (let q = 2; q < poly.length; q++) idx.push(poly[0], poly[q - 1], poly[q]); }
+        if (!inner) for (let v = 0; v < n0; v++) out[0][v * 3 + 2] = 0;
+        return { out, idx, count }; };
+      const made = (parts) => { const g = new THREE.BufferGeometry(), idx = []; let o = 0; for (const p of parts) { for (const v of p.idx) idx.push(v + o); o += p.count; }
+        names.forEach((n, k) => { const m = new Float32Array(o * md.front.attributes[n].itemSize); let w = 0; for (const p of parts) { m.set(p.out[k], w); w += p.out[k].length; } g.setAttribute(n, new THREE.BufferAttribute(m, md.front.attributes[n].itemSize)); });
+        g.setIndex(idx); return g; };
       // the two halves become one piece, so that body and fins take no more drawing than the two halves did
-      const g = new THREE.BufferGeometry(), both = new THREE.BufferGeometry(), n0 = fin.count;
-      for (const n of ['position', 'normal', 'uv', 'aFin']) { const a = md.front.attributes[n], q = md.back.attributes[n], m = new Float32Array(a.array.length + q.array.length); m.set(a.array); m.set(q.array, a.array.length); g.setAttribute(n, a); both.setAttribute(n, new THREE.BufferAttribute(m, a.itemSize)); }
-      both.setIndex(body.concat(back.map(v => v + n0))); g.setIndex(fins); md.front.dispose(); md.back.dispose(); md.body = both; return g;
+      const fins = made([cut(md.front, '')]); md.body = made([cut(md.front, 'front'), cut(md.back, 'back')]); md.front.dispose(); md.back.dispose(); return fins;
     },
     // canvas: the picture cropped to the animal, head to the right. Returns geometry in body lengths (1 wide, asp tall).
     build(THREE, canvas, sp) {
@@ -249,11 +258,11 @@
       for (let k = 0; k < 2; k++) for (const a of [up, dn]) { const b = Float32Array.from(a); for (let x = 1; x < nx - 1; x++) a[x] = (b[x - 1] + b[x] * 2 + b[x + 1]) / 4; }
       // half as wide as this, in rows, seen from above: broadest just behind the gills, a blunt head, narrowing all the way to the tail
       const wide = (x) => { if (x < xp) return wRatio * Math.max(up[x], dn[x]); const u = clamp((x - xp) / Lb, 0, 1); return wRatio * (hp * (1 - u) * (1 - u) + Hmax * Math.pow(Math.max(0, Math.sin(Math.PI * (1 - Math.pow(1 - u, 0.68)))), 0.72)); };
-      const cell = 1 / (nx - 1), front = new THREE.PlaneGeometry(1, asp, nx - 1, ny - 1), pos = front.attributes.position, fin = new Float32Array(pos.count);
+      const cell = 1 / (nx - 1), front = new THREE.PlaneGeometry(1, asp, nx - 1, ny - 1), pos = front.attributes.position, fin = new Float32Array(pos.count), edge = new Float32Array(pos.count);
       const zAt = (gx, gy) => { const x = clamp(Math.round(gx), 0, nx - 1), dy = cAt(x) - gy, hb = dy >= 0 ? up[x] : dn[x], q = hb > 0.3 ? Math.abs(dy) / hb : 2;
         return q < 1 ? Math.max(0.004, wide(x) * Math.sqrt(1 - q * q) * cell) : 0.004; };
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = j * nx + i, dy = cAt(i) - j, hb = dy >= 0 ? up[i] : dn[i], out = Math.abs(dy) - hb;
-        pos.setZ(v, zAt(i, j));
+        pos.setZ(v, zAt(i, j)); edge[v] = -out;
         let f = out > 0 ? clamp(out / (Hmax * 0.7 + 1), 0, 1) : 0; if (i < xp) f = Math.max(f, clamp((xp - i) / Math.max(2, xp - xa), 0, 1) * 0.9 + 0.1);
         fin[v] = f; }
       this.seal(canvas, pos, nx, ny, cell);
@@ -272,7 +281,7 @@
         for (let q = 0; q <= R; q++) { const e = q / R; pv.push(-Math.cos(a) * r * e, Math.sin(a) * r * e, len * 0.1 * Math.sin(Math.PI * s) * e * e); uv.push(s, e); } }
       for (let k = 0; k < N; k++) for (let q = 0; q < R; q++) { const o = k * (R + 1) + q, n = o + R + 1; pi.push(o, n, o + 1, o + 1, n, n + 1); }
       const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pv, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); pg.setIndex(pi); pg.computeVertexNormals();
-      return { front, back, asp, half: (Math.max(...up) + Math.max(...dn)) * cell / 2, width: wRatio * Hmax * cell,
+      return { front, back, edge, asp, half: (Math.max(...up) + Math.max(...dn)) * cell / 2, width: wRatio * Hmax * cell,
         pect: { geo: pg, color: col, x: gx * cell - 0.5, y: asp / 2 - gy * cell, z: zAt(gx, gy) * 0.92 } };
     }
   };
