@@ -230,6 +230,7 @@
   }
   SJ.NATURAL = (() => { try { const v = localStorage.getItem('aq_view'); return v === 'natural' || (FIRST_LOOK && v !== 'classic'); } catch (_) { return FIRST_LOOK; } })();   // on unless switched off
   const NV = { tile: null, sub: new Map(), layer: null, q: 1, ema: 0, n: 0 };
+  SJ.dropLight = () => { NV.sub.clear(); NV.tile = NV.bub = NV.mot = null; };   // painted anew when next needed (see dropPaint)
   // natural view adapts to the device: when frames get slow, the costliest extra (lighting the front plants on their own layer) is dropped;
   // it comes back once there is room again. Fast / GPU-drawn canvases keep everything.
   function nvQualityTick(ms) {

@@ -4850,6 +4850,26 @@
       px -= c.width * c.height; cache.delete(k);
     }
   }
+  // A phone short of memory may empty the pictures kept here while the page is in the background: the pieces and the fish would
+  // then stay invisible. Looked at on the way back (one picture of each kind, shrunk to a few pixels); if empty, all are painted anew.
+  let peek = null;
+  function emptied(c) {
+    if (!c || !c.width) return false;
+    try {
+      if (!peek) { const t = document.createElement('canvas'); t.width = t.height = 12; peek = t.getContext('2d', { willReadFrequently: true }); }
+      peek.clearRect(0, 0, 12, 12); peek.drawImage(c, 0, 0, 12, 12);
+      const d = peek.getImageData(0, 0, 12, 12).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return false;
+      return true;
+    } catch (_) { return false; }
+  }
+  function paintEmptied() { return [HARDSCAPE_CACHE, _swimCache].some(m => { const l = [...m.values()].slice(-3); return l.length > 0 && l.every(emptied); }); }
+  function dropPaint() { HARDSCAPE_CACHE.clear(); _swimCache.clear(); _softArt.clear(); _standIns.clear(); _livePlants.clear(); liveArea = 0; SJ.dropLight?.(); }
+  SJ.dropPaint = dropPaint;
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    const back = () => { if (!document.hidden) setTimeout(() => { if (paintEmptied()) dropPaint(); }, 250); };
+    document.addEventListener('visibilitychange', back); window.addEventListener?.('pageshow', back);
+    document.addEventListener('contextrestored', dropPaint, true);   // the browser says it itself, when it can
+  }
   // outline points (art-local units, origin = art centre) of the opaque pixels of a cached hardscape bitmap
   function hardscapeHull(c) {
     if (c._pts) return c._pts;

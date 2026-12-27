@@ -1316,3 +1316,10 @@ test('r517: painted pictures are kept up to an amount of memory; what is on scre
   trimPaint(m, 1e6); assert.equal(m.size, 10);   // all ten were drawn just now: over the limit, but kept
   assert.equal((art.match(/trimPaint\(HARDSCAPE_CACHE/g) || []).length, 2); assert.match(art, /trimPaint\(_swimCache/);
 });
+
+test('r518: pictures emptied by the phone are painted anew on the way back', () => {
+  const art = fs.readFileSync(path.join(ROOT, 'app/render/artwork.js'), 'utf8'), tank = fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8');
+  assert.match(art, /if \(paintEmptied\(\)\) dropPaint\(\);/); assert.match(art, /addEventListener\('contextrestored', dropPaint, true\)/); assert.match(art, /addEventListener\('visibilitychange', back\)/);
+  for (const c of ['HARDSCAPE_CACHE', '_swimCache', '_softArt', '_standIns', '_livePlants']) assert.ok(art.match(/function dropPaint\(\) \{[^\n]*/)[0].includes(c + '.clear()'), c);
+  assert.match(tank, /SJ\.dropLight = /);
+});
