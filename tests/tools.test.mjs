@@ -1263,3 +1263,7 @@ test('r508: a page file that did not arrive never costs the visitor their tank',
   assert.match(ui, /if \(_booted \|\| window\.__sjMiss\) return;/);
   for (const f of ['index.html', 'en/index.html', 'ja/index.html']) { const h = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert.ok(h.indexOf('__sjMiss = u') > 0 && h.indexOf('__sjMiss = u') < h.indexOf('app/styles.css?'), f + ': listens before the first file is asked for'); }
 });
+
+test('r509: the waiting screen speaks on a slow line and never opens onto dead buttons', () => {
+  for (const f of ['index.html', 'en/index.html', 'ja/index.html']) { const h = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert.match(h, /note\.id = 'bootNote'/, f); assert.match(h, /location\.reload\(\); \}; note\.appendChild\(go\); \}, 15000\)/, f); assert.doesNotMatch(h, /setTimeout\(show, 20000\)/, f); }
+});
