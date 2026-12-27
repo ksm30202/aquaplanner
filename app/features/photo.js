@@ -42,7 +42,7 @@
     const cx = c.getContext('2d', { willReadFrequently: true });
     cx.drawImage(img, 0, 0, c.width, c.height);
     const d = cx.getImageData(0, 0, c.width, c.height).data;
-    let n = 0, water = 0, plant = 0, paper = 0, skinOrWarm = 0, sat = 0, sumV = 0;
+    let n = 0, water = 0, plant = 0, paper = 0, skinOrWarm = 0, sat = 0, sumV = 0, redLeaf = 0;
     const bottom = { r: 0, g: 0, b: 0, n: 0 };
     for (let y = 0; y < c.height; y++) {
       for (let x = 0; x < c.width; x++) {
@@ -53,13 +53,15 @@
         sumV += v;
         if (h >= 165 && h <= 240 && s >= 0.2 && v >= 0.22) water++;
         else if (h >= 65 && h < 165 && s >= 0.22 && v >= 0.18) plant++;
+        else if (h >= 42 && h < 65 && s >= 0.35 && v >= 0.3) plant++;                    // yellow-green leaves under warm light
+        else if ((h >= 330 || h <= 15) && s >= 0.45 && v >= 0.25) redLeaf++;
         if (s < 0.08 && v > 0.86) paper++;
         if (h >= 8 && h <= 45 && s >= 0.2 && s <= 0.7 && v > 0.35) skinOrWarm++;
         if (y >= c.height * 0.82) { bottom.r += d[i]; bottom.g += d[i + 1]; bottom.b += d[i + 2]; bottom.n++; }
       }
     }
     const wr = water / n, pr = plant / n, paperR = paper / n, warmR = skinOrWarm / n;
-    let score = wr + 0.75 * pr;
+    let score = wr + 0.75 * pr + (pr >= 0.05 ? 0.35 * Math.min(0.3, redLeaf / n) : 0);   // red stems count only beside green ones (alone they are a brick wall or a sofa)
     if (paperR > 0.45) score -= 0.25;          // documents, screenshots, white walls
     if (warmR > 0.45 && wr < 0.1) score -= 0.1; // faces, food, wood rooms
     let verdict = score >= 0.26 ? 'likely' : (score >= 0.12 ? 'maybe' : 'unlikely');
@@ -556,15 +558,15 @@
       }
       if (cur) segs.push(cur);
       const agg = (xs) => {
-        let y0 = GH, y1 = 0, area = 0, red = 0, vs = 0, ss2 = 0;
+        let y0 = GH, y1 = 0, area = 0, red = 0, vs = 0, ss2 = 0, hs2 = 0;
         xs.forEach(x => (colCells[x] || []).forEach(j => {
           const y = (j / GW) | 0;
           if (y < y0) y0 = y; if (y > y1) y1 = y;
-          area++; if (cls[j] === 'red') red++; vs += hsvs[j] ? hsvs[j][2] : 0; ss2 += hsvs[j] ? hsvs[j][1] : 0;
+          area++; if (cls[j] === 'red') red++; vs += hsvs[j] ? hsvs[j][2] : 0; ss2 += hsvs[j] ? hsvs[j][1] : 0; hs2 += hsvs[j] ? hsvs[j][0] : 0;
         }));
         const hN = (y1 + 1 - y0) / GH;
         const cat = (y0 / GH) < 0.3 && (y1 / GH) < 0.3 ? 'fl' : (hN >= 0.42 ? 'bg' : (hN < 0.22 && (y1 + 1) / GH >= floor / GH - 0.08 ? 'fg' : 'mg'));
-        return { xs, y0, y1, area, red, vs, ss: ss2, cat };
+        return { xs, y0, y1, area, red, vs, ss: ss2, hs: hs2, cat };
       };
       const parts = segs.filter(sg => sg.xs.length >= 2).map(sg => agg(sg.xs));
       const merged = [];
@@ -578,7 +580,17 @@
           merged[merged.length - 1] = m2;
         } else merged.push(pt);
       });
+      // one wide stand of plants is rarely one species: cut it where the leaves change colour (red / lime / dark green) or the canopy steps up or down,
+      // so the layout gets tall plants where the photo has them, red ones where it is red, and so on
+      const cut = [];
       merged.forEach(pt => {
+        const W8 = Math.max(5, Math.round(GW * 0.07)); if (pt.xs.length < W8 * 2 || pt.cat === 'fl') { cut.push(pt); return; }
+        const chunks = []; for (let k9 = 0; k9 < pt.xs.length; k9 += W8) chunks.push(pt.xs.slice(k9, k9 + W8));
+        if (chunks.length > 1 && chunks[chunks.length - 1].length < W8 / 2) chunks[chunks.length - 2] = chunks[chunks.length - 2].concat(chunks.pop());
+        const sig = (a) => { if (!a.area) return 'x'; const r = a.red / a.area, v = a.vs / a.area, h = a.hs / a.area; return (r > 0.3 ? 'R' : r > 0.1 ? 'r' : (h < 88 && v > 0.5 ? 'L' : v < 0.34 ? 'D' : 'G')) + Math.round((a.y0 / GH) / 0.17) + (a.cat === 'fg' ? 'f' : ''); };
+        let run = null; chunks.forEach(xs => { const a = agg(xs), s9 = sig(a); if (run && run.s === s9) run.xs = run.xs.concat(xs); else { if (run) cut.push(agg(run.xs)); run = { s: s9, xs }; } }); if (run) cut.push(agg(run.xs));
+      });
+      cut.forEach(pt => {
         if (pt.area < GW * GH * 0.0012) return;
         {
           const hN2 = (pt.y1 + 1 - pt.y0) / GH, top2 = pt.y0 / GH, bot2 = (pt.y1 + 1) / GH;
@@ -589,7 +601,7 @@
         }
         const sx0 = pt.xs[0], sx1 = pt.xs[pt.xs.length - 1];
         const seg = { g: 'plant', x0: sx0 / GW, x1: (sx1 + 1) / GW, y0: pt.y0 / GH, y1: (pt.y1 + 1) / GH, area: pt.area / (GW * GH),
-          fill: pt.area / ((sx1 - sx0 + 1) * (pt.y1 - pt.y0 + 1)), red: pt.red / pt.area, v: pt.vs / pt.area, s: pt.ss / pt.area, h: c.h };
+          fill: pt.area / ((sx1 - sx0 + 1) * (pt.y1 - pt.y0 + 1)), red: pt.red / pt.area, v: pt.vs / pt.area, s: pt.ss / pt.area, h: pt.hs / pt.area };
         // a compact, low, wide green lump sitting on the floor is a moss-covered stone, not a plant
         const sh = seg.y1 - seg.y0, sw = seg.x1 - seg.x0;
         if (seg.fill >= 0.5 && sh >= 0.1 && sh <= 0.4 && sw >= sh * 1.1 && seg.y1 >= floor / GH - 0.06 && seg.red < 0.15) { seg.g = 'stone'; seg.moss = true; }
@@ -660,7 +672,7 @@
     const bgV = bg ? Math.max(bg[0], bg[1], bg[2]) / 255 : 0.25;
     const yMax = Math.min(FH, Math.round(FH * Math.min(0.97, floorN - 0.02)));
     const yMaxLow = Math.min(FH, Math.round(FH * Math.min(0.99, floorN + 0.04)));   // loaches lie on the substrate line
-    const cand = new Uint8Array(FW * FH), candB = new Uint8Array(FW * FH), hsv = new Array(FW * FH), brownPx = new Uint8Array(FW * FH);
+    const cand = new Uint8Array(FW * FH), candB = new Uint8Array(FW * FH), hsv = new Array(FW * FH), brownPx = new Uint8Array(FW * FH), leafPx = new Uint8Array(FW * FH);
     // substrate colour (just below the floor line): brown pixels that match it are sand/soil, not a fish
     let subRGB = null;
     { let n = 0, sr = 0, sg = 0, sb = 0;
@@ -692,6 +704,7 @@
       const hv = rgbToHsv(d[p], d[p + 1], d[p + 2]);
       hsv[i] = hv;
       const cl = classifyPx(d[p], d[p + 1], d[p + 2]);
+      if (cl === 'plant') leafPx[i] = 1; else if (cl === 'red') leafPx[i] = 2;
       // leaves are excluded, but pale bright bodies lit by yellow-green light can read as "plant"
       if (cl === 'plant' && !(hv[2] > 0.6 && hv[1] < 0.45)) continue;
       const dist = bg ? Math.hypot(d[p] - bg[0], d[p + 1] - bg[1], d[p + 2] - bg[2]) : 999;
@@ -709,6 +722,7 @@
       if (y < yMax && (bright || vivid) && dist > 40) cand[i] = 1;
       else if (earthy) candB[i] = 1;
     }
+    let redShare = 0; for (let i = 0; i < FW * FH; i++) if (leafPx[i] === 2) redShare++; redShare /= FW * FH;   // a tank full of red leaves or red wood: red specks need clear water around them to count
     const dims = getTankDims();
     const seen = new Uint8Array(FW * FH);
     const blobs = [];
@@ -745,6 +759,16 @@
       if (n < 7 && f(white) > 0.6 && Math.abs(bw - bh) <= 1) continue;
       const pale = f(white) + f(yellow) * 0.6;
       const cyN = (y0 + bh / 2) / FH;
+      // what lies around it: a glint on a leaf sits in the middle of leaves, a fish mostly has water around it
+      { const m = Math.max(3, Math.round(Math.max(bw, bh) * 0.6)); let tot = 0, green = 0, redL = 0, busy = 0;
+        for (let yy = Math.max(0, y0 - m); yy <= Math.min(FH - 1, y1 + m); yy++) for (let xx = Math.max(0, x0 - m); xx <= Math.min(FW - 1, x1 + m); xx++) {
+          if (xx >= x0 && xx <= x1 && yy >= y0 && yy <= y1) continue; tot++; const lf = leafPx[yy * FW + xx]; if (lf === 1) green++; else if (lf === 2) redL++; if (cand[yy * FW + xx]) busy++; }
+        const leafy = tot ? (green + redL) / tot : 0, colourful = f(blue) >= 0.15 || f(red) + f(orange) >= 0.4;
+        if (leafy > (colourful ? 0.62 : 0.3)) continue;                       // pale or yellow speck among leaves: a lit leaf
+        if (redShare > 0.08 && f(red) + f(orange) >= 0.3 && f(blue) < 0.1 && (leafy > 0.15 || busy / tot > 0.06)) continue;
+        if (tot && busy / tot > 0.22 && f(blue) < 0.15) continue;             // more of the same all around it: gravel, bark or a patterned backdrop, not one fish
+        if (tot && redL / tot > 0.1 && f(red) + f(orange) >= 0.3 && f(blue) < 0.1) continue;   // red speck beside red leaves: a leaf tip
+      }
       // the bright band at the water surface / light reflection is not a fish
       if (cyN < 0.15 && tall < 0.45) continue;
       let id = null;
@@ -1122,6 +1146,29 @@
       if (!cr || cr[1] - cr[0] < cw * 0.3) return null;
       return { x: cr[0] / k, y: rr[0] / k, w: (cr[1] - cr[0]) / k, h: Math.min(ch - rr[0], (rr[1] - rr[0]) * 1.1) / k };
     };
+    // the block of the photo that is most "tank" and least "room": every cell votes for (water, leaves) or against (walls, furniture, floor), dark cells hardly at all,
+    // and the rectangle with the best total is taken. Unlike the longest run of coloured rows/columns it is not cut in two by a rock or a dark corner inside the tank.
+    const best = (() => {
+      const sc = new Float32Array(cw * ch); let pos = 0;
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const p = (y * cw + x) * 4, cl = classifyPx(d[p], d[p + 1], d[p + 2]), hv = rgbToHsv(d[p], d[p + 1], d[p + 2]);
+        const leafy = cl === 'water' || cl === 'plant' || cl === 'red' || (hv[0] >= 42 && hv[0] < 60 && hv[1] >= 0.35 && hv[2] >= 0.3);
+        sc[y * cw + x] = leafy ? 1 : (cl === 'dark' ? -0.12 : -0.55); if (leafy) pos++; }
+      if (pos < cw * ch * 0.05) return null;
+      let top = -1e9, rect = null; const col = new Float32Array(cw);
+      for (let y0 = 0; y0 < ch; y0++) { col.fill(0);
+        for (let y1 = y0; y1 < ch; y1++) { for (let x = 0; x < cw; x++) col[x] += sc[y1 * cw + x];
+          let cur = 0, xs = 0; for (let x = 0; x < cw; x++) { if (cur <= 0) { cur = col[x]; xs = x; } else cur += col[x]; if (cur > top) { top = cur; rect = [xs, y0, x + 1, y1 + 1]; } } } }
+      if (!rect || rect[2] - rect[0] < cw * 0.25 || rect[3] - rect[1] < ch * 0.15) return null;
+      let [x0, y0, x1, y1] = rect;
+      // the substrate under the leaves and water is part of the tank: go down while the rows below are still earth-like (not wall-white, not black)
+      const maxDown = Math.round((y1 - y0) * 0.22); let down = 0;
+      for (let y = y1; y < ch && down < maxDown; y++) { let n = 0; for (let x = x0; x < x1; x++) { const p = (y * cw + x) * 4, hv = rgbToHsv(d[p], d[p + 1], d[p + 2]); if (hv[2] >= 0.1 && hv[2] <= 0.8 && !(hv[1] < 0.06 && hv[2] > 0.7)) n++; } if (n / (x1 - x0) < 0.7) break; down++; }
+      y1 += down;
+      // nearly the whole photo: it was framed on the tank, so take the edges as they are
+      const sx = cw * 0.06, sy = ch * 0.06; if (x0 < sx) x0 = 0; if (cw - x1 < sx) x1 = cw; if (y0 < sy) y0 = 0; if (ch - y1 < sy) y1 = ch;
+      return { x: x0 / k, y: y0 / k, w: (x1 - x0) / k, h: (y1 - y0) / k };
+    })();
+    if (best) return { ...best, src: 'colour' };
     const colour = tryMask((r, g, b) => { const cl = classifyPx(r, g, b); return cl === 'water' || cl === 'plant' || cl === 'red'; }, 0.22, 0.22);
     if (colour) return { ...colour, src: 'colour' };
     const bright = tryMask((r, g, b) => Math.max(r, g, b) > 40, 0.5, 0.45);
