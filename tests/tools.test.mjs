@@ -1295,3 +1295,10 @@ test('r514: the number of guides written in the list page is the real one', () =
   const said = [...fs.readFileSync(path.join(ROOT, 'articles.html'), 'utf8').matchAll(/가이드 (\d+)편/g)].map(m => +m[1]);
   assert.ok(said.length >= 2); said.forEach(x => assert.equal(x, n));
 });
+
+test('r515: the native fish article keeps to the temperatures of the catalogue', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), life = read('app/data/life.js');
+  const top = id => +life.match(new RegExp(`id: '${id}'[^\\n]*?temp: \\[\\d+, (\\d+)\\]`))[1];
+  ['kr_koreocobitis', 'kr_niwaella', 'kr_torrent_catfish'].forEach(id => assert.equal(top(id), 22)); assert.equal(top('kr_amur_minnow'), 20);
+  for (const d of ['', 'en/', 'ja/']) assert.equal((read(d + 'article-native.html').match(/20°C/g) || []).length >= 2, true, d);
+});
