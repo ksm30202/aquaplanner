@@ -913,7 +913,7 @@
       const cats = [
         { id: 'all', label: `${L('전체', 'All', 'すべて')} (${HARDSCAPES.length + PLANTS.length})` },
         { id: 'plants', label: `🌿 ${L('수초 전체', 'All plants', '水草すべて')} (${PLANTS.length})` },
-        { id: 'hard', label: `🪨 ${L('유목·돌·장식·비오톱 전체', 'All wood, stone, decor & biotope', '流木・石・装飾・ビオトープすべて')} (${HARDSCAPES.length})` },
+        { id: 'hard', label: `🪨 ${L('구조물 전체', 'All decor', '素材すべて')} (${HARDSCAPES.length})` },
         { id: 'wood', label: `🪵 ${L('유목', 'Wood', '流木')} (${lc('wood')})` },
         { id: 'stone', label: `🪨 ${L('수석', 'Stone', '石')} (${lc('stone')})` },
         { id: 'decor', label: `🏺 ${L('장식', 'Decor', '装飾')} (${lc('decor')})` },

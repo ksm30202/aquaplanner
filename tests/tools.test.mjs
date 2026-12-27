@@ -1377,3 +1377,10 @@ test('r522: the washed-out rim of a cut-out picture takes the colour next to it,
   const snail = run(null); assert.deepEqual(snail(30, 9).slice(0, 3), [200, 40, 0], 'without a body edge the colour is renewed'); assert.ok(snail(30, 7)[3] < 10, 'but the outline stays');
   assert.match(m, /this\.rim\(canvas, edge, nx, ny\); this\.seal\(/); assert.match(v, /rim\(out, null\)/); assert.match(v, /sp\.shape === 'axolotl' \? THREE\.DoubleSide/);
 });
+
+test('r524: labels in narrow boxes are short enough, and a cooler card tells the whole of which tank it suits', () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8'), eco = read('app/engine/ecosystem.js'), css = read('app/styles.css'), ui = read('app/features/ui.js');
+  assert.match(css, /\.choice-card \.item-spec \{ white-space: normal;/); assert.ok(css.indexOf('.choice-card .item-spec {') > 0);
+  const shape = eco.match(/left: \(\) => L\('([^']+)', '([^']+)', '([^']+)'\)/); assert.ok(shape[1].length <= 18 && shape[2].length <= 24, shape.slice(1).join(' | '));
+  const hard = ui.match(/id: 'hard', label: `🪨 \$\{L\('([^']+)', '([^']+)'/); assert.ok(hard[1].length <= 8 && hard[2].length <= 12);
+});

@@ -3888,8 +3888,8 @@
   function subShapeLabel(k) {
     return ({
       flat: () => L('평평하게', 'Flat', 'フラット'),
-      left: () => L('왼쪽 높게 (오른쪽으로 내려가는 경사)', 'High on the left (sloping down to the right)', '左を高く（右へ下る傾斜）'),
-      right: () => L('오른쪽 높게 (왼쪽으로 내려가는 경사)', 'High on the right (sloping down to the left)', '右を高く（左へ下る傾斜）'),
+      left: () => L('왼쪽 높게 (오른쪽이 낮은 경사)', 'High left, low right', '左を高く（右へ下る傾斜）'),
+      right: () => L('오른쪽 높게 (왼쪽이 낮은 경사)', 'High right, low left', '右を高く（左へ下る傾斜）'),
       island: () => L('가운데 둔덕 (섬 구도)', 'Centre mound (island)', '中央を盛る（アイランド）'),
       valley: () => L('양쪽 높게 · 가운데 길 (오목 구도)', 'High on both sides · path in the middle (U shape)', '両側を高く・中央に道（凹型）'),
       terrace_l: () => L('왼쪽 계단 (테라스)', 'Terrace on the left', '左に段（テラス）'),
