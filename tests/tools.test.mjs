@@ -1154,3 +1154,11 @@ test('r495: the photo analysis shrinks a large photo once and reuses its pixels 
   assert.match(js, /findAnalyze0\(src, box, loose\); findReadMemo = \{\}/, 'nothing is kept once the analysis is done');
   assert.doesNotMatch(js, /const labDist = \(i, c\) => Math\.hypot/);
 });
+
+test('r496: photo to layout looks for the best-scoring tank block, cuts a wide stand of plants, and reads no fish', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'app/features/photo.js'), 'utf8');
+  assert.match(js, /sc\[y \* cw \+ x\] = leafy \? 1 : \(cl === 'dark' \? -0\.12 : -0\.55\)/, 'cells vote for or against being tank');
+  assert.match(js, /const cut = \[\];/); assert.match(js, /h: pt\.hs \/ pt\.area/, 'each part of a stand has its own hue');
+  assert.match(js, /pr\.fish = \[\];/); assert.doesNotMatch(js, /function detectFishInPhoto/);
+  assert.match(js, /h >= 42 && h < 65 && s >= 0\.35 && v >= 0\.3\) plant\+\+/, 'yellow-green leaves count as plants');
+});
