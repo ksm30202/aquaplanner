@@ -181,18 +181,31 @@
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = j * nx + i, t = below(i, j), x = pos.getX(v), fan = clamp((-0.38 - x) / 0.06, 0, 1), own = Math.min(d[v] * cell * 0.7, 0.03);
         pos.setZ(v, d[v] ? Math.max(own * (1 - fan), Math.abs(t) < 1 ? wide(x) * Math.sqrt(1 - t * t) : 0) : 0); }
       this.seal(canvas, pos, nx, ny, cell);
-      const side = new Uint8Array(nx * ny);
+      // aLeg: how far out along a leg a point is (0 at the body, 1 at the tip); under the abdomen, where the swimming legs are, 2 is added
+      const side = new Uint8Array(nx * ny), L = new Float32Array(nx * ny * 2), ab = cray ? -0.24 : -0.11; let deep = 0.04;
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (d[j * nx + i] && pos.getX(j * nx + i) > ab && pos.getX(j * nx + i) < 0.26) deep = Math.max(deep, (j - cy[i] - ch[i] * 1.1) * cell);
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = j * nx + i, t = below(i, j) - 1; if (t <= 0) continue; const x = pos.getX(v);   // legs out to the sides, claws apart
-        if (x > -0.34) side[v] = 1;
+        if (x > -0.34) { side[v] = 1; const dn = (j - cy[i] - ch[i] * 1.1) * cell; L[v * 2] = x < ab ? 2 + clamp(dn / 0.05, 0, 1) : clamp(dn / deep, 0, 1) * clamp((0.32 - x) / 0.08, 0, 1); }   // feelers and claws, ahead of that, are not legs
         const leg = clamp((x + 0.34) / 0.1, 0, 1) * (j - cy[i] - ch[i] * 1.1) * cell * 0.8, claw = cray ? Math.max(0, x - 0.26) * 0.5 * Math.min(1, t) : 0; pos.setZ(v, pos.getZ(v) + Math.max(0, leg) + claw); }
-      front.computeVertexNormals();
+      // each leg keeps one beat over its whole length: points that hang together under the belly line share it (second number)
+      const legOf = new Int32Array(nx * ny); let legs = 0; const rootOf = [], beat = [], set = (v, g) => { const x = pos.getX(v), dn = ((v - v % nx) / nx - rootOf[g] + 0.5) * cell; L[v * 2] = beat[g] < ab ? 2 + clamp(dn / 0.05, 0, 1) : clamp(dn / deep, 0, 1) * clamp((0.32 - x) / 0.08, 0, 1); L[v * 2 + 1] = beat[g]; };   // measured from the leg's own root, so it swings straight
+      for (let v0 = 0; v0 < nx * ny; v0++) { if (legOf[v0] || !d[v0] || !(L[v0 * 2] > 0)) continue; const st = [v0], all = []; legOf[v0] = ++legs; let sx = 0, root = ny;
+        while (st.length) { const v = st.pop(), i = v % nx, j = (v - i) / nx; all.push(v); sx += pos.getX(v); root = Math.min(root, j); for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) { const a = i + p, b = j + q, w = b * nx + a; if (a >= 0 && b >= 0 && a < nx && b < ny && !legOf[w] && d[w] && L[w * 2] > 0) { legOf[w] = legs; st.push(w); } } }
+        rootOf[legs] = root; beat[legs] = sx / all.length; for (const v of all) set(v, legs); }
+      for (let v = 0; v < nx * ny; v++) if (!legOf[v] && L[v * 2] > 0) for (const w of [v - 1, v + 1, v - nx, v + nx, v - nx - 1, v - nx + 1, v + nx - 1, v + nx + 1]) if (legOf[w]) { set(v, legOf[w]); break; }   // the clear rim round a leg goes with it
+      front.computeVertexNormals(); front.setAttribute('aLeg', new THREE.BufferAttribute(L, 2));
       const back = front.clone(), bp = back.attributes.position, bn = back.attributes.normal;
-      for (let i = 0; i < bp.count; i++) { bp.setZ(i, -bp.getZ(i)); bn.setZ(i, -bn.getZ(i)); }
+      for (let i = 0; i < bp.count; i++) { bp.setZ(i, -bp.getZ(i)); bn.setZ(i, -bn.getZ(i)); if (L[i * 2] < 1.5) back.attributes.aLeg.setY(i, L[i * 2 + 1] + Math.PI / 31); }   // the far side's walking legs step half a beat later (31: the shader's factor)
       const bi = [...back.index.array]; for (let i = 0; i < bi.length; i += 3) { const t = bi[i]; bi[i] = bi[i + 1]; bi[i + 1] = t; }
       this.inner(bi, v => side[v]); back.setIndex(bi); const I = [...front.index.array]; this.inner(I, v => side[v]); front.setIndex(I);
-      if (!eye) return { front, back };
-      const P = [...pos.array], N = [...front.attributes.normal.array], U = [...front.attributes.uv.array];
-      const uvAt = (i, j) => [(i + 0.5) / nx, 1 - (j + 0.5) / ny], add = (p, n, uv) => { P.push(...p); N.push(...n); U.push(...uv); return P.length / 3 - 1; };
+      const P = [...pos.array], N = [...front.attributes.normal.array], U = [...front.attributes.uv.array], A = [...L];
+      const uvAt = (i, j) => [(i + 0.5) / nx, 1 - (j + 0.5) / ny], add = (p, n, uv, leg = 0) => { P.push(...p); N.push(...n); U.push(...uv); A.push(leg, p[0]); return P.length / 3 - 1; };
+      // the swimming legs, five pairs of small paddles under the abdomen: a side picture hardly shows them
+      const pl = cray ? 0.036 : 0.064, pw = cray ? 0.011 : 0.015;
+      for (let q = 0; q < 5; q++) { const x = (cray ? -0.33 : -0.315) + q * (cray ? 0.045 : 0.05), i = clamp(Math.round((x + 0.5) * nx - 0.5), 0, nx - 1), l = pl * (0.75 + 0.25 * Math.sin((q + 1) / 6 * Math.PI)), y0 = asp / 2 - (cy[i] + 0.5 + ch[i] * 0.86) * cell, uv = uvAt(i, Math.round(cy[i] + ch[i] * 0.45));
+        for (const s of [1, -1]) { let last = null; for (const [t, w] of [[0, 0.5], [0.4, 0.9], [0.75, 1], [1, 0.35]]) { const z = s * (wide(x) * 0.42 + 0.012 * t), a = add([x - l * 0.35 * t - pw * w / 2, y0 - l * t, z], [0, 0.45, s * 0.9], uv, 2 + t * l / 0.058), b = add([x - l * 0.35 * t + pw * w / 2, y0 - l * t, z], [0, 0.45, s * 0.9], uv, 2 + t * l / 0.058);
+          if (last) { const [e, g] = last; I.push(a, b, e, b, g, e, a, e, b, b, e, g); } last = [a, b]; } } }
+      if (eye) {
       const eu = [(eye[0] + 0.5) / hw, 1 - (eye[1] + 0.5) / hq], bk = Math.round(nx * 0.6), au = uvAt(bk, Math.round(cy[bk])), er = cray ? 0.014 : 0.0155, ez = Math.max(wide(ex) * 0.8, 0.024);
       const ball = new THREE.SphereGeometry(er, 8, 6), bq = ball.attributes.position, bm = ball.attributes.normal;
       for (const s of [1, -1]) {
@@ -202,8 +215,9 @@
             const ring = [0, 1, 2].map(k => { const a = k * 2.094, ny1 = Math.cos(a), nz1 = Math.sin(a) * 0.7, nx1 = Math.sin(a) * -0.7 * s; return add([c[0] + nx1 * r, c[1] + ny1 * r, c[2] + nz1 * r], [nx1, ny1, nz1], au); });
             if (last) for (let k = 0; k < 3; k++) { const a = last[k], b = last[(k + 1) % 3], e = ring[k], g = ring[(k + 1) % 3]; I.push(a, b, e, b, g, e, a, e, b, b, e, g); }
             last = ring; } } }
-      ball.dispose(); front.dispose();
-      const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); out.setIndex(I);
+      ball.dispose(); }
+      front.dispose();
+      const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); out.setAttribute('aLeg', new THREE.Float32BufferAttribute(A, 2)); out.setIndex(I);
       return { front: out, back };
     },
     fits: (sp) => !!sp && !NOT_FISH[sp.shape],

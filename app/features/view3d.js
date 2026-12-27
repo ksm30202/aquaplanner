@@ -669,6 +669,12 @@
       still: '',
       legs: `float low = smoothstep(-0.12, -0.42, position.y / uTall) * smoothstep(-0.34, -0.22, position.x); transformed.x += uAmp * low * sin(uT + position.x * 34.0); transformed.y += uAmp * 0.35 * low * cos(uT + position.x * 34.0);
 transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT * 0.23);`,
+      // a shrimp or crayfish with its real body. Walking legs step in turn, the two sides opposite, and fold back under it when it swims;
+      // the paddles under the abdomen then row, the hindmost first (uCurve: 0 on the bottom, 1 swimming)
+      legsBody: `float padl = step(1.5, aLeg.x), wl = aLeg.x - 2.0 * padl, stp = uT * 0.6 + aLeg.y * 31.0;
+transformed.x += (1.0 - padl) * wl * (uAmp * 1.9 * (1.0 + 0.15 * uCurve) * sin(stp) - 0.055 * uCurve); transformed.y += (1.0 - padl) * wl * (uAmp * 1.1 * max(0.0, cos(stp)) + 0.035 * uCurve);
+float row = -0.1 + (uAmp * 9.0 + 0.7 * uCurve) * sin(uT - aLeg.y * 15.0); transformed.x += padl * wl * 0.058 * sin(row); transformed.y += padl * wl * 0.058 * (1.0 - cos(row));
+transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT * 0.23);`,
       row: `float ph = uT + position.x * 6.0 + step(0.0, position.z) * 3.1416; transformed.x += uAmp * aLeg * sin(ph); transformed.y += uAmp * 0.4 * aLeg * cos(ph);`,   // legs only, left and right in turn; the shell stays rigid
       rowCard: `float low = smoothstep(-0.06, -0.45, position.y / uTall); transformed.x += uAmp * low * sin(uT + position.x * 6.0); transformed.y += uAmp * 0.4 * low * cos(uT + position.x * 6.0);`,
       rayFlat: `float rim = smoothstep(0.25, 1.0, abs(position.z) / uTall) * smoothstep(-0.15, 0.05, position.x), tl = smoothstep(-0.1, -0.5, position.x); transformed.y += uAmp * 0.3 * rim * sin(uT + position.x * 9.0); transformed.z += uAmp * 0.5 * tl * sin(uT * 0.4 + position.x * 4.0) + uCurve * tl * tl;`,   // lying flat: the wings' rims ripple up and down, the tail sways
@@ -677,12 +683,12 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     // the head is at +x, so a wave written as sin(uT + x * k) runs from the head to the tail, the way that drives an animal forward
     const bend = (sh, u) => {
       if (u.gait !== 'tail') { sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uTall = { value: u.tall || 0.4 };
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uTall;' + (u.legs ? '\nattribute float aLeg;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVES[u.gait === 'row' && !u.legs ? 'rowCard' : u.gait]);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uTall;' + (u.legs ? '\nattribute ' + (u.gait === 'legs' ? 'vec2' : 'float') + ' aLeg;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVES[u.gait === 'row' && !u.legs ? 'rowCard' : u.gait === 'legs' && u.legs ? 'legsBody' : u.gait]);
         if (u.gait === 'rayFlat' || u.pale) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPale;\nvarying vec4 vPale;').replace('#include <begin_vertex>', 'vPale = aPale;\n#include <begin_vertex>'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPale;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vPale.rgb, vPale.a);'); }   // a ray's underside, a turtle's belly plate: their own tones, not the picture's
         return; }
-      sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uLag = u.lag;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uLag;' + (u.model ? '\nattribute float aFin;' : ''))
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * ' + (u.long ? '(0.3 + 0.6 * tail) * sin(uT + position.x * 9.0)' : 'tail * sin(uT + position.x * 5.0)') + ' + uCurve * tail * tail;' + (u.model ? '\ntransformed.z += aFin * (uLag * 0.9 + (0.006 + uAmp * 0.1) * sin(uT * 0.8 + position.x * 9.0 + position.y * 8.0));' : '') + '\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 + position.x * 3.0);');
+      sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uLag = u.lag; sh.uniforms.uTall = { value: u.tall || 0.4 };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uLag;' + (u.model ? '\nattribute float aFin;' : u.paws ? '\nuniform float uTall;' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * ' + (u.long ? '(0.3 + 0.6 * tail) * sin(uT + position.x * 9.0)' : 'tail * sin(uT + position.x * 5.0)') + ' + uCurve * tail * tail;' + (u.model ? '\ntransformed.z += aFin * (uLag * 0.9 + (0.006 + uAmp * 0.1) * sin(uT * 0.8 + position.x * 9.0 + position.y * 8.0));' : '') + (u.paws ? '\nfloat paw = smoothstep(-0.16, -0.5, position.y / uTall) * smoothstep(-0.3, -0.2, position.x) * smoothstep(0.42, 0.36, position.x), pp = uT * 0.7 + (step(0.27, position.x) + step(0.05, position.x) + step(-0.1, position.x)) * 3.1416;\ntransformed.x += paw * (uAmp * 0.8 * (1.0 - uLag) * sin(pp) - 0.05 * uLag); transformed.y += paw * (uAmp * 0.35 * (1.0 - uLag) * max(0.0, cos(pp)) + 0.03 * uLag);' : '') + '\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 + position.x * 3.0);');
     };
     // on a weak phone animals are flat pictures. Open-water fish are kept from showing their edge, but one that walks the floor faces any way
     // and would shrink to a line: these get their real body while there is room for it (a turtle is about 8900 triangles, twenty shrimps 180000)
@@ -770,7 +776,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         seen.add(ent.key);
         if (fish.has(ent.key)) continue;
         const tx = texFor(sp); if (!tx) continue;
-        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model, gait: tx.model ? 'tail' : tx.lie ? 'rayFlat' : gaitOf(sp), long: /^(eel|weatherloach)$/.test(sp.shape), legs: !!tx.front?.attributes.aLeg, pale: !!tx.front?.attributes.aPale, tall: tx.lie ? tx.wide : tx.asp }; let pf = null;
+        const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model, gait: tx.model ? 'tail' : tx.lie ? 'rayFlat' : gaitOf(sp), long: /^(eel|weatherloach)$/.test(sp.shape), paws: sp.shape === 'axolotl' && !tx.model, legs: !!tx.front?.attributes.aLeg, pale: !!tx.front?.attributes.aPale, tall: tx.lie ? tx.wide : tx.asp }; let pf = null;
         let m, mat, finMat = null;
         if (tx.front) {
           mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
@@ -783,7 +789,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
                 { float hi = max(max(sampledDiffuseColor.r, sampledDiffuseColor.g), sampledDiffuseColor.b), lo = min(min(sampledDiffuseColor.r, sampledDiffuseColor.g), sampledDiffuseColor.b), pale = smoothstep(0.75, 0.3, (hi - lo) / max(hi, 0.02)) * smoothstep(0.02, 0.25, hi);
                   float far = smoothstep(0.04, 0.45, vFin); diffuseColor.a = smoothstep(0.25, 0.95, sampledDiffuseColor.a) * (1.0 - far * mix(0.14, 0.62 - 0.22 * smoothstep(0.35, 0.9, hi), pale)); }`); };
             fm.customProgramCacheKey = () => 'fishS' + (u.long ? 'L' : ''); skin(fm, 'fish'); finMat = fm; m.add(new THREE.Mesh(tx.sheer, fm)); }
-          mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR' + u.gait) + (u.long ? 'L' : '') + (u.legs ? 'G' : '') + (u.pale ? 'P' : ''); skin(mat, 'fish');
+          mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR' + u.gait) + (u.long ? 'L' : '') + (u.paws ? 'W' : '') + (u.legs ? 'G' : '') + (u.pale ? 'P' : ''); skin(mat, 'fish');
           if (tx.model) { const q = tx.model.pect; pf = [1, -1].map(sd => { const fm = new THREE.Mesh(q.geo, tx.pectMat); fm.position.set(q.x, q.y, q.z * sd); fm.scale.z = sd; fm.rotation.order = 'YXZ'; m.add(fm); return fm; }); }
         } else {
           mat = new THREE.MeshBasicMaterial({ map: tx.tex, alphaTest: 0.4, side: THREE.DoubleSide, color: new THREE.Color().setScalar((0.6 + bright * 0.4) * night) });
@@ -1211,7 +1217,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         if (sp.id === 'sh_kr_mussel') { mussel(f, e, x, len, seedZ(f)); continue; }
         // a bottom fish is placed one way on the floor and another way up in the water or on the glass: where it changes over,
         // it carries on from where it is drawn now, and what is left of the difference is eased out (below) instead of jumped
-        const swap = f.wasCrawl != null && f.wasCrawl !== crawl; f.wasCrawl = crawl;
+        // (a shrimp or a snail likewise, between the floor and the glass)
+        const kind = crawl ? 2 : e.habit && !f.turt && Math.abs(e.tilt || 0) < 0.5 ? 1 : 0, swap = f.wasKind != null && f.wasKind !== kind && !!e.habit; f.wasKind = kind;
         if (swap && crawl) { f.gx = f.m.position.x; f.yaw3 = f.m.rotation.y; f.y3 = f.m.position.y; }
         f.floor = !!e.habit && !/^sh_|^tt_/.test(sp.id) && sp.cat !== 'turtle'; f.turt = /^tt_/.test(sp.id) || sp.cat === 'turtle';
         if (f.offX || f.offZ) { const k = Math.exp(-dt * 0.12); f.offX *= k; f.offZ *= k; }   // room given to a neighbour, taken back slowly
@@ -1220,8 +1227,9 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           if (f.gx == null) { f.gx = x; f.yaw3 = (e.facing || 1) < 0 ? Math.PI : 0; }
           const gap = gx0 - f.gx, pulse = Math.pow(Math.max(0, Math.sin(t * (1.1 + f.seed) + f.seed * 50)), 2);
           if (f.halt > 0) f.halt -= dt;
-          f.gx += gap * Math.min(1, dt * (air ? 5 : 0.35 + 4.5 * pulse)) * (f.halt > 0 && !air ? 0.12 : 1);   // no dashing on through someone it has just run into
-          if (Math.abs(gx0 - f.gx) > len * 3 && !(f.halt > 0)) f.gx = gx0 - Math.sign(gx0 - f.gx) * len * 3;   // never far from where the planner has it
+          const about = !air && Math.abs(gap) > len * 0.3 ? Math.max(0, Math.cos(f.yaw3 - (gap < 0 ? Math.PI : 0))) : 1; f.about = about < 0.7 ? (gap < 0 ? Math.PI : 0) : null;   // it comes round first and then sets off, not tail first
+          const dash = Math.max(len * (air ? 14 : 8), 10) * dt; f.gx += clamp(gap * Math.min(1, dt * (air ? 5 : 0.35 + 4.5 * pulse)) * (f.halt > 0 && !air ? 0.12 : 1) * (0.05 + 0.95 * about), -dash, dash);   // no dashing on through someone it has just run into
+          if (Math.abs(gx0 - f.gx) > len * 3 && !(f.halt > 0) && f.about == null) { const over = gx0 - f.gx - Math.sign(gx0 - f.gx) * len * 3; f.gx += clamp(over, -len * 6 * dt, len * 6 * dt); }   // never long far from where the planner has it
           zt = air ? f.z : (f.seed - 0.5) * D * 0.6 + Math.sin(f.gx * 0.16 + f.seed * 40) * D * 0.13 + Math.sin(t * 0.21 + f.seed * 17) * D * 0.05 + (f.offZ || 0);   // straight up and down: no weaving in depth on the way
         }
         if (f.pushX || f.pushZ || f.easX || f.easZ) { const ek = Math.min(1, dt * 3); f.easX = (f.easX || 0) + ((f.pushX || 0) - (f.easX || 0)) * ek; f.easZ = (f.easZ || 0) + ((f.pushZ || 0) - (f.easZ || 0)) * ek; if (Math.abs(f.easX) + Math.abs(f.easZ) < 0.01) f.easX = f.easZ = 0; const px3 = f.easX * dt, pz3 = f.easZ * dt;   // eased in and out, so it does not dither at the edge
@@ -1236,8 +1244,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           if (bz != null) zt = bz; }
         const land = landTops.length && (e.onRamp || y > surfY) ? landTops.find(q => Math.abs(q.x - x) < q.w * 0.6) : null; if (land) zt = land.z + len * 0.12;   // up on the land, or on its way: on it, not beside it
         const zLim = Math.max(0, D / 2 - 1.2 - len * 0.35); zt = clamp(zt, -zLim, zLim);
-        const pz = f.z; f.z += (zt - f.z) * Math.min(1, dt * (crawl ? 0.8 + 2.5 * Math.min(1, Math.abs(x - f.gx) / len) : 1.1));
-        const want = (e.facing || 1) < 0 ? -1 : 1; f.face += (want - f.face) * Math.min(1, dt * 3.2);
+        const pz = f.z, zv = e.habit ? Math.max(len * 5, 6) * dt : 1e9; f.z += (crawl && !air ? 0.25 + 0.75 * Math.max(0, Math.cos(f.yaw3 - Math.atan2(-(zt - f.z), xx - f.m.position.x))) : 1) * clamp((zt - f.z) * Math.min(1, dt * (crawl ? 0.8 + 2.5 * Math.min(1, Math.abs(x - f.gx) / len) : 1.1)), -zv, zv);
+        const want = (e.facing || 1) < 0 ? -1 : 1; f.face += clamp((want - f.face) * Math.min(1, dt * 3.2), -(f.turt ? 1.3 : 3.2) * dt, (f.turt ? 1.3 : 3.2) * dt); if (Math.abs(want - f.face) < 0.01) f.face = want;
         const px = f.m.position.x, idt = 1 / Math.max(0.01, dt), vx = (xx - px) * idt, vz = (f.z - pz) * idt;
         f.vx += (vx - f.vx) * Math.min(1, dt * 4); f.vz += (vz - f.vz) * Math.min(1, dt * 3);
         const spd = Math.hypot(f.vx, f.vz), moving = Math.min(1, spd / (len * 2 + 1));
@@ -1245,8 +1253,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         // in an arc when it turns instead of flipping
         const lean = clamp(Math.atan2(f.vz, Math.abs(f.vx) + len * 0.6), -0.6, 0.6);
         f.lean += (lean - f.lean) * Math.min(1, dt * 3);
-        const turning = 1 - Math.abs(f.face); let yaw = (1 - f.face) * 0.5 * Math.PI * f.side - f.lean * (f.face < 0 ? -1 : 1), bow = 0;
-        if (crawl) { if (spd > len * 0.2 && !air) { let d = Math.atan2(-f.vz, f.vx) - f.yaw3; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const st = clamp(d, -3.2 * dt, 3.2 * dt); f.yaw3 += st; bow = clamp(-st / Math.max(0.001, dt) * 0.12, -0.3, 0.3); }
+        const turning = 1 - Math.abs(f.face); let yaw = (1 - f.face) * 0.5 * Math.PI * f.side - f.lean * f.face, bow = 0;
+        if (crawl) { if ((spd > len * 0.2 || f.about != null) && !air) { let d = (f.about != null ? f.about : Math.atan2(-f.vz, f.vx)) - f.yaw3; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const st = clamp(d, -3.2 * dt, 3.2 * dt); f.yaw3 += st; bow = clamp(-st / Math.max(0.001, dt) * 0.12, -0.3, 0.3); }
           yaw = f.yaw3; }
         // the planner's floor is the front edge of the 3D one, which rises toward the back: an animal near the bottom is
         // carried up with the floor where it stands, and its body never sinks into the substrate
@@ -1265,7 +1273,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           const base = Math.max(f3, f.sup ?? f3) + halfB * 0.9 - f.dig * Math.min(halfB * 1.3, len * 0.1) + 0.1, hop = e.habit === 'sucker' || e.habit === 'burrower' || e.habit === 'hopper' || e.habit === 'lurker' ? len * 0.3 : 1e9,   // these never leave the bottom: crossing open floor they skim it
             tgt = e.surface === 'swim' ? Math.max(base, Math.min(y3, base + (y - f0), base + hop)) : base;
           const tall = f.y3 != null && tgt - f.y3 > Math.max(len * 0.8, 2.5);   // a real climb is swum, not jumped
-          f.y3 = f.y3 == null ? tgt : tall ? f.y3 + Math.min(tgt - f.y3, len * 6 * dt) : f.y3 + (tgt - f.y3) * Math.min(1, dt * (tgt > f.y3 ? 16 : 6)); y3 = tall ? f.y3 : Math.max(f.y3, base - halfB * 0.5); }   // up onto a stone at once, down off it a little slower
+          f.y3 = f.y3 == null ? tgt : tall ? f.y3 + Math.min(tgt - f.y3, len * 6 * dt) : f.y3 + clamp((tgt - f.y3) * Math.min(1, dt * (tgt > f.y3 ? 16 : 6)), -Math.max(len * 4, 8) * dt, Math.max(len * 7, 12) * dt); y3 = f.y3; }   // quickly up onto a stone, down off it a little slower, never in one frame
         if (small) {   // it goes over what lies in its way here, or round it where that is tall, never through it
           const lift = halfB * 0.9 + 0.1;
           if (!(t < f.supT)) { f.supT = t + 0.1 + f.seed * 0.06; f.sup = place.topAt(xx, f.z);
@@ -1273,7 +1281,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
               if (Math.abs(z2) <= zLim && (place.topAt(xx, z2) ?? -1e9) - f3 <= Math.max(len, 1.5)) { f.offZ = clamp((f.offZ || 0) + z2 - zt, -D / 2, D / 2); break search; } }
             if (sp.shape === 'stingray') backOff(f, xx, f.m.rotation.y, len, e.surface === 'rock' || f.y3 == null ? null : Math.max(f.y3 - lift, f.sup ?? f3), 2.5); }
           const base = Math.max(f3, f.sup ?? f3) + lift, tgt = e.surface === 'swim' ? Math.max(base, y3) : base;
-          f.y3 = f.y3 == null ? tgt : f.y3 + clamp(tgt - f.y3, -len * 5 * dt, Math.max(len * 6, 9) * dt); y3 = f.y3; } else if (!crawl) { f.y3 = null; f.sup = null; }
+          f.y3 = f.y3 == null ? tgt : f.y3 + (sp.shape === 'snail' ? clamp((tgt - f.y3) * Math.min(1, dt * 1.5), -1.5 * dt, 2.2 * dt) : clamp(tgt - f.y3, -len * 5 * dt, Math.max(len * 6, 9) * dt)); y3 = f.y3; }   // a snail creeps up a stone and down again, however rough its edge else if (!crawl) { f.y3 = null; f.sup = null; }
         // it bobs a little as it breathes; a big ray resting on the bottom must not be rocked down into the sand
         // up in the water it rises and sinks a little; what rests on the floor, on a stone or on the glass stays put and keeps its tail still
         const under = crawl || small ? Math.max(f3, f.sup ?? f3) : f3, afloat = e.surface && e.surface !== 'swim' ? 0 : clamp((y3 - under - halfB * 1.1) / Math.max(1, halfB), 0, 1);
@@ -1282,8 +1290,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         if (!crawl) yb = Math.max(yb, f3 + halfB - f.dig * Math.min(halfB * 1.3, len * 0.1));
         let yawOut = crawl ? yaw : yaw + view.aYaw * 0.3 * f.face;
         if (e.habit && f.flat) { const c0 = Math.atan2(camera.position.x - xx, camera.position.z - f.z), q = yawOut - c0; yawOut = c0 + Math.atan2(Math.sin(q) * 0.4, Math.cos(q)); }   // a flat picture turns its side a little to the viewer, so it is not lost edge-on
-        if (swap) { let dyw = (f.m.rotation.y - yawOut) % (2 * Math.PI); if (dyw > Math.PI) dyw -= 2 * Math.PI; else if (dyw < -Math.PI) dyw += 2 * Math.PI; f.bl = { x: f.m.position.x - xx, y: f.m.position.y - yb, yaw: dyw, k: 1 }; }
-        let blY = 0; if (f.bl) { const s = f.bl.k * f.bl.k * (3 - 2 * f.bl.k); f.m.position.set(xx + f.bl.x * s, yb + f.bl.y * s, f.z); blY = f.bl.yaw * s; if ((f.bl.k -= dt / 0.8) <= 0) f.bl = null; } else
+        if (swap) { let dyw = (f.m.rotation.y - yawOut) % (2 * Math.PI); if (dyw > Math.PI) dyw -= 2 * Math.PI; else if (dyw < -Math.PI) dyw += 2 * Math.PI; f.bl = { x: f.m.position.x - xx, y: f.m.position.y - yb, yaw: dyw, k: 1, d: 0 }; f.bl.d = clamp(Math.hypot(f.bl.x, f.bl.y) / (len * 5), 0.8, 2.5); }
+        let blY = 0; if (f.bl) { const s = f.bl.k * f.bl.k * (3 - 2 * f.bl.k); f.m.position.set(xx + f.bl.x * s, yb + f.bl.y * s, f.z); blY = f.bl.yaw * s; if ((f.bl.k -= dt / f.bl.d) <= 0) f.bl = null; } else
         f.m.position.set(xx, yb, f.z);
         f.m.scale.set(len, len, len);
         // (the pitch is about the body's own side-to-side axis, so its sign does not depend on which way the fish faces)
@@ -1293,7 +1301,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         f.u.t.value += Math.min(0.25, raw) * (g3 === 'legs' ? 3 + go * 13 : g3 === 'row' ? 1.2 + go * 4.5 : 5 + moving * 9 + turning * 6);
         const amp3 = g3 === 'legs' ? 0.005 + go * 0.011 : g3 === 'row' ? 0.006 + go * 0.05 : 0.005 + Math.max(0.04 * f.afl, Math.min(1, moving * 6) * 0.04) + moving * 0.085 + turning * 0.06;
         f.u.amp.value += (amp3 - f.u.amp.value) * Math.min(1, dt * (g3 === 'tail' ? 6 : 4));
-        f.bow = (f.bow || 0) + (bow - (f.bow || 0)) * Math.min(1, dt * 6); f.u.curve.value = f.bow; fins(f, moving, f.bow, dt);
+        f.bow = (f.bow || 0) + (bow - (f.bow || 0)) * Math.min(1, dt * 6); f.u.curve.value = f.bow; if (g3 === 'legs' || f.u.paws) { f.swm = (f.swm || 0) + ((e.surface === 'swim' && f.afl > 0.3 ? 1 : 0) - (f.swm || 0)) * Math.min(1, dt * 4); if (!f.u.paws) f.u.curve.value = f.swm; } fins(f, moving, f.bow, dt); if (f.u.paws) f.u.lag.value = f.swm;
         const fy = under, hgt = Math.max(0, y3 - fy);
         layShadow(f.blob, xx, fy, f.z, len); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));
         f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hgt / (H * 0.75), 0, 1);
@@ -1307,7 +1315,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           let y = j.y + q.uy * d + (down ? 0 : q.sy * sp2 * 0.6 + wob);
           let z = j.z + q.uz * d + (down ? q.sy * sp2 * 0.6 : q.ux * q.sx * sp2) + Math.cos(t * 0.8 + q.ph * 1.7) * 0.7 * q.a;
           x = clamp(x, -W / 2 + 0.6, W / 2 - 0.6); z = clamp(z, -D / 2 + 0.6, D / 2 - 0.6); y = clamp(y, floorAt(x, z) + 0.5, surfY - 0.2);
-          pa.setXYZ(i, x, y, z); const k = Math.min(1, q.a * 5) * Math.pow(1 - q.a, 1.5) * (lit ? 0.42 : 0.2);   // suspended specks drifting with the water, not rays ca.setXYZ(i, 0.75 * k, 0.92 * k, k);
+          pa.setXYZ(i, x, y, z); const k = Math.min(1, q.a * 5) * Math.pow(1 - q.a, 1.5) * (lit ? 0.42 : 0.2);   ca.setXYZ(i, 0.75 * k, 0.92 * k, k);   // suspended specks drifting with the water, not rays
           const tl = j.reach * Math.pow(1 - q.a, 2) * 0.018; la.setXYZ(i * 2, x, y, z); la.setXYZ(i * 2 + 1, x - q.ux * tl, y - q.uy * tl, z - q.uz * tl); lc.setXYZ(i * 2, 0.4 * k, 0.5 * k, 0.55 * k); lc.setXYZ(i * 2 + 1, 0, 0, 0); }
         pa.needsUpdate = true; ca.needsUpdate = true; la.needsUpdate = true; lc.needsUpdate = true; }
       for (const s of gearOut.spins || []) s.o.rotation.x += dt * s.d * (5 + 9 * (state._wave?.S ?? 0.5));

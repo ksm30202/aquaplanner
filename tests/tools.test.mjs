@@ -722,7 +722,7 @@ test('r435: the wave runs from head to tail, resting animals keep still, a turtl
   const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8'), css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
   const bend = v.slice(v.indexOf('const MOVES = {'), v.indexOf('const texFor = (sp)')); assert.doesNotMatch(bend, /uT( \* [\d.]+)? - position\.x/);
   assert.match(v, /long: \/\^\(eel\|weatherloach\)\$\//); assert.match(v, /\* f\.afl;/); assert.match(v, /0\.005 \+ Math\.max\(0\.04 \* f\.afl/);
-  assert.match(v, /\(u\.long \? 'L' : ''\) \+ \(u\.legs \? 'G' : ''\)/); assert.match(m, /setAttribute\('aLeg'/);
+  assert.match(v, /\(u\.long \? 'L' : ''\) \+ \(u\.paws \? 'W' : ''\) \+ \(u\.legs \? 'G' : ''\)/); assert.match(m, /setAttribute\('aLeg'/);
   assert.match(css, /body\.v3-open:not\(\.v3-turned\) \.toast\.note \{ top:/);
 });
 
@@ -1037,9 +1037,9 @@ test('r480: simple home — My tank says when the filter or light is still missi
 
 test('r481: 3D — a bottom fish changing between floor and water/glass placement carries on from where it is drawn', () => {
   const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
-  assert.match(v, /const swap = f\.wasCrawl != null && f\.wasCrawl !== crawl; f\.wasCrawl = crawl;/);
+  assert.match(v, /kind = crawl \? 2 : [^;]*, swap = f\.wasKind != null && f\.wasKind !== kind && !!e\.habit; f\.wasKind = kind;/);
   assert.match(v, /if \(swap && crawl\) \{ f\.gx = f\.m\.position\.x; f\.yaw3 = f\.m\.rotation\.y; f\.y3 = f\.m\.position\.y; \}/);
-  assert.match(v, /f\.bl = \{ x: f\.m\.position\.x - xx, y: f\.m\.position\.y - yb, yaw: dyw, k: 1 \};/);
+  assert.match(v, /f\.bl = \{ x: f\.m\.position\.x - xx, y: f\.m\.position\.y - yb, yaw: dyw, k: 1, d: 0 \};/);
 });
 
 test('r482: Japanese search reads hiragana as katakana (app and content pages); Tab stays inside a tour tip', () => {
@@ -1340,4 +1340,22 @@ test('r519: a fish\'s fins are one see-through sheet, its body one closed piece'
   assert.ok(Math.abs(area(md.body) / 2 + area(sheet) - 3) < 1e-5, 'nothing left out, nothing twice');
   for (const q of md.body.index.array) if (P.getX(q) > 1.01) assert.equal(Math.abs(P.getZ(q)), 0, 'the halves meet where the fin stands');
   assert.match(v, /f\.finMat\?\.dispose\(\)/); assert.match(v, /forceSinglePass: true/);
+});
+
+test('r521: animals face the way they go, legs move one by one, and nothing jumps in one frame', () => {
+  const eng = fs.readFileSync(path.join(ROOT, 'app/engine/simulation.js'), 'utf8'), v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8');
+  // run the walking step itself
+  const src = eng.slice(eng.indexOf('  function stepToward('), eng.indexOf("  // a snail's pace is centimetres"));
+  const step = new Function('clampN', src + '\nreturn stepToward;')((x, a, b) => Math.max(a, Math.min(b, x)));
+  const snail = { nx: 0.8, ny: 0.9, tx: 0.3, ty: 0.9, facing: 1, habit: 'snail', surface: 'floor', mode: 'crawl' }; step(snail, 0.00008, 1);
+  assert.equal(snail.facing, -1, 'however slow, a snail crawls head first');
+  const turtle = { nx: 0.5, ny: 0.1, tx: 0.501, ty: 0.9, facing: 1, habit: 'turtle', surface: 'swim', mode: 'swim', phase: 0 }; let turns = 0;
+  for (let i = 0; i < 500; i++) { const f = turtle.facing; turtle.phase += 0.1; if (step(turtle, 0.0015, 1)) break; if (turtle.facing !== f) turns++; }
+  assert.ok(turns <= 1, `a turtle going straight down does not spin (${turns} turns)`);
+  const shrimp = { nx: 0.5, ny: 0.9, tx: 0.2, ty: 0.9, facing: 1, habit: 'shrimp', surface: 'floor', mode: 'walk' }; step(shrimp, 0.001, 1);
+  assert.ok(shrimp.facing === -1 && 0.5 - shrimp.nx < 0.0002, 'a shrimp comes round before it walks off'); for (let i = 0; i < 60; i++) step(shrimp, 0.001, 1); assert.ok(shrimp.nx < 0.48, 'and then it does walk');
+  // the current's specks are given their colour (a comment had swallowed it since r360)
+  assert.match(v, /^[^\n]*pa\.setXYZ\(i, x, y, z\);(?:(?!\/\/)[^\n])*ca\.setXYZ\(i, /m);
+  assert.match(v, /legsBody: `/); assert.match(m, /setAttribute\('aLeg', new THREE\.Float32BufferAttribute\(A, 2\)\)/); assert.match(v, /'vec2' : 'float'\) \+ ' aLeg;'/);
+  assert.match(v, /kind = crawl \? 2 : e\.habit && !f\.turt/);
 });

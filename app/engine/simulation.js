@@ -1164,7 +1164,14 @@
     if ((ent.tSurface === 'wallL' || ent.tSurface === 'wallR') && d < 0.07 && ent.mode !== 'crawl') ent.surface = ent.tSurface;
     const freeSwim = ent.surface === 'swim' && !ent.onRamp && ent.habit !== 'snail' && ent.tSurface !== 'wallL' && ent.tSurface !== 'wallR';
     const ease = freeSwim && d < 0.05 ? (0.52 + 0.48 * (d / 0.05)) : 1;
-    const st = speed * ease * dt;
+    // it faces the place it is going to: read off one frame's step, a snail was too slow ever to turn round, and a turtle's curved glide kept turning it
+    if (Math.abs(dx) > 0.004 && Math.abs(dx) > Math.abs(dy) * 0.12) {
+      const to = dx > 0 ? 1 : -1;
+      if (to !== ent.facing && (ent.habit === 'shrimp' || ent.habit === 'crawler') && (ent.surface === 'floor' || ent.surface === 'rock')) ent.turnHold = 36;   // a shrimp comes round on the spot first
+      ent.facing = to;
+    }
+    if (ent.turnHold > 0) ent.turnHold -= dt;
+    const st = speed * ease * dt * (ent.turnHold > 0 ? 0.12 : 1);
     if (d <= st || d < 0.0015) {
       ent.nx = ent.tx; ent.ny = ent.ty;
       if (ent.tilt) ent.tilt *= Math.max(0, 1 - 0.15 * dt);
@@ -1184,7 +1191,6 @@
     }
     ent.nx = clampN(ent.nx + mx, 0.012, 0.988);
     ent.ny = clampN(ent.ny + my, ent.onRamp ? -0.5 : 0.02, 0.985);
-    if (Math.abs(mx) > 0.00025) ent.facing = mx > 0 ? 1 : -1;
     return false;
   }
 
