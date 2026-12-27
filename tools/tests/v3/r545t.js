@@ -1,0 +1,9 @@
+// the animals of a tank from four sides. node r545t.js <preset>  -> tt_<preset>.png
+process.env.SJ_HOME = 'simple'; const { chromium } = require('playwright'); const attach = require('./serve.js'); const id = process.argv[2];
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const c = await b.newContext({ viewport: { width: 700, height: 500 }, locale: 'ko-KR', serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); p.on('pageerror', e => console.log('BAD', e.message)); await p.goto('http://sj.test/'); await p.waitForTimeout(1200);
+ await p.evaluate(id => { const J = window.__SJ; J.applySetupPreset(id, true); J.state.lightForceOn = true; J.recalcAndRenderAll(true); document.getElementById('btnView3D').click(); }, id);
+ await p.waitForFunction(() => window.__SJ._view3dOn, null, { timeout: 60000 }); await p.waitForTimeout(1500);
+ console.log(id, JSON.stringify(await p.evaluate(() => window.__SJ._view3d.fishDbg().map(f => [f.id, f.habit, f.surf, +f.len.toFixed(1), +f.tall.toFixed(1), +f.y.toFixed(1), +f.yaw.toFixed(2)]))));
+ let n = 0; for (const y of [-0.6, 0, 0.6]) { await p.evaluate(y => { clearInterval(window.__k); window.__k = setInterval(() => Object.assign(window.__SJ._view3d.view, { yaw: y, aYaw: y, pitch: 0.15, aPitch: 0.15, zoom: 0.7, aZoom: 0.7, idle: 0 }), 30); }, y); await p.waitForTimeout(1800); await p.locator('.v3-stage canvas').screenshot({ path: `tt_${id}_${n++}.png` }); }
+ await p.evaluate(() => { clearInterval(window.__k); document.querySelector('.v3-ride').click(); }); for (let i = 0; i < 3; i++) { await p.waitForTimeout(2200); await p.locator('.v3-stage canvas').screenshot({ path: `tt_${id}_${n++}.png` }); await p.evaluate(() => document.querySelector('.v3-next').click()); }
+ await b.close(); })().catch(e => { console.log('STOP', e.message.slice(0, 200)); process.exit(1); });
