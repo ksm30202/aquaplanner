@@ -1234,3 +1234,11 @@ test('r504: the whole body of a bottom animal stays out of stones and inside the
   assert.equal(v.split('backOff(f, xx,').length, 3, 'both for bottom fish and for rays');
   assert.match(v, /f\.easX = \(f\.easX \|\| 0\) \+/, 'the push is eased, so nothing dithers');
 });
+
+test('r505: in-app browsers (Threads and unknown ones too) are told from ordinary browsers and the installed app', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), from = src.indexOf('const inApp = () => {') + 21, body = src.slice(from, src.indexOf('standalone !== true); };', from) + 21);
+  const f = new Function('navigator', body), I = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ';
+  for (const ua of [I + 'Mobile/22F76 Barcelona 385.0', I + 'Mobile/22F76 musical_ly_38', I + 'Mobile/15E148 KAKAOTALK 25', 'Mozilla/5.0 (Linux; Android 14; SM-S921N; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36']) assert.equal(!!f({ userAgent: ua }), true, ua);
+  for (const ua of [I + 'Version/18.5 Mobile/15E148 Safari/604.1', I + 'CriOS/131.0 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.5 Safari/605.1.15']) assert.equal(!!f({ userAgent: ua }), false, ua);
+  assert.equal(!!f({ userAgent: I + 'Mobile/15E148', standalone: true }), false, 'the installed web app');
+});

@@ -4400,10 +4400,16 @@
   }
   // Inside KakaoTalk, Naver, Instagram and other apps the built-in browser drops downloads without a word. A picture is
   // shown full size to be kept with a long press; other files need a real browser, and that is said instead of "saved".
-  const inApp = () => /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|\bLine\/|BAND\//i.test(navigator.userAgent || '');
-  function noFilesHere() {
+  // Threads calls itself Barcelona; an app that is not on the list is told by "; wv)" on Android, and on an iPhone by the
+  // missing "Safari/" (the installed web app has none either, but that one says it stands alone).
+  const inApp = () => { const ua = navigator.userAgent || '';
+    return /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|Barcelona|FBAN|FBAV|\bLine\/|BAND\//i.test(ua) || /Android.*; wv\)/.test(ua) || (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua) && navigator.standalone !== true); };
+  // what was made here lives in this app's own storage: another browser would open without it, so that is said too
+  function noFilesHere(what) {
     if (!inApp()) return false;
-    showToast(L('이 앱 안의 브라우저에서는 파일을 저장할 수 없어요. 메뉴에서 "다른 브라우저로 열기"를 눌러 크롬·사파리에서 저장해 주세요', 'This in-app browser cannot save files. Open the page in Chrome or Safari from its menu', 'このアプリ内ブラウザではファイルを保存できません。メニューからChromeやSafariで開いてください'), 'warn');
+    showToast(what === 'care'
+      ? L('이 앱 안에서는 파일을 저장할 수 없어요. 수첩은 크롬·사파리에서 sujoda.kr을 열어 쓰면 캘린더로 내보낼 수 있어요 (여기 적은 기록은 옮겨지지 않아요)', 'Files cannot be saved inside this app. Keep your log at sujoda.kr in Chrome or Safari to export it (entries made here do not carry over)', 'このアプリ内ではファイルを保存できません。ChromeやSafariでsujoda.krを開いて手帳を使うと書き出せます（ここの記録は引き継がれません）')
+      : L('이 앱 안에서는 파일을 저장할 수 없어요. 공유 화면에서 링크를 복사해 크롬·사파리에 붙여 넣으면 이 어항이 그대로 열려요', 'Files cannot be saved inside this app. Copy the link from the Share screen and paste it into Chrome or Safari to open this same tank there', 'このアプリ内ではファイルを保存できません。共有画面のリンクをコピーしてChromeやSafariに貼り付けると、この水槽がそのまま開きます'), 'warn');
     return true;
   }
   function showToKeep(blob) {
