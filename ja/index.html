@@ -44,7 +44,25 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { home: '', shop: '' };
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r507" />
+  <script>
+    /* one of the page's own files did not arrive (a dropped mobile line): load the page once more by itself; if that does not help, say so with a button. Until then nothing is saved (ui.js reads __sjMiss) */
+    window.addEventListener('error', function (e) {
+      var t = e.target, u = t && (t.tagName === 'SCRIPT' && t.defer ? t.src : t.tagName === 'LINK' && t.rel === 'stylesheet' ? t.href : '') || '';
+      if (window.__sjMiss || u.indexOf(location.origin + '/app/') !== 0 || /error-guard|coupang/.test(u)) return;
+      window.__sjMiss = u;
+      var K = 'aq_miss', last = NaN; try { last = +(sessionStorage.getItem(K) || 0); sessionStorage.setItem(K, Date.now()); if (!sessionStorage.getItem(K)) last = NaN; } catch (x) { last = NaN; }
+      if (Date.now() - last > 60000 && navigator.onLine !== false) { setTimeout(function () { location.reload(); }, 700); return; }
+      var say = function () {
+        var l = (document.documentElement.lang || 'ko').slice(0, 2), m = { en: ['The page did not load completely.', 'Please check your connection. A tank you saved is safe.', 'Load again'], ja: ['ページを最後まで読み込めませんでした。', '通信状態をご確認ください。保存した水槽はそのまま残っています。', 'もう一度読み込む'] }[l] || ['화면을 다 불러오지 못했어요.', '인터넷 연결을 확인해 주세요. 저장해 둔 어항은 그대로 있어요.', '다시 불러오기'];
+        var d = document.createElement('div'); d.id = 'missCard'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', m[0]);
+        d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,9,20,.88);visibility:visible;font-family:system-ui,sans-serif;word-break:keep-all';
+        d.innerHTML = '<div style="max-width:320px;padding:22px 20px;border-radius:16px;background:#fff;color:#0f172a;text-align:center;line-height:1.5"><b style="font-size:17px">' + m[0] + '</b><p style="margin:8px 0 16px;font-size:14px">' + m[1] + '</p><button type="button" style="min-height:44px;padding:0 22px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-size:15px;font-weight:700;cursor:pointer">' + m[2] + '</button></div>';
+        var go = d.querySelector('button'); go.onclick = function () { location.reload(); }; document.body.appendChild(d); go.focus();
+      };
+      if (document.body) say(); else document.addEventListener('DOMContentLoaded', say);
+    }, true);
+  </script>
+  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r508" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -453,7 +471,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r507</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r508</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="ja/guide.html">生体・水草図鑑</a>
@@ -667,25 +685,25 @@
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="app/error-guard.js?v=2026.12.02-r507"></script>
-  <script defer src="app/namespace.js?v=2026.12.02-r507"></script>
-  <script defer src="app/data/i18n.js?v=2026.12.02-r507"></script>
-  <script defer src="app/data/equipment.js?v=2026.12.02-r507"></script>
-  <script defer src="app/data/life.js?v=2026.12.02-r507"></script>
-  <script defer src="app/data/presets.js?v=2026.12.02-r507"></script>
-  <script defer src="app/data/coupang.js?v=2026.12.02-r507"></script>
-  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r507"></script>
-  <script defer src="app/engine/simulation.js?v=2026.12.02-r507"></script>
-  <script defer src="app/render/artwork.js?v=2026.12.02-r507"></script>
-  <script defer src="app/render/tank.js?v=2026.12.02-r507"></script>
-  <script defer src="app/features/presets.js?v=2026.12.02-r507"></script>
-  <script defer src="app/features/photo.js?v=2026.12.02-r507"></script>
-  <script defer src="app/features/tools.js?v=2026.12.02-r507"></script>
+  <script defer src="app/error-guard.js?v=2026.12.02-r508"></script>
+  <script defer src="app/namespace.js?v=2026.12.02-r508"></script>
+  <script defer src="app/data/i18n.js?v=2026.12.02-r508"></script>
+  <script defer src="app/data/equipment.js?v=2026.12.02-r508"></script>
+  <script defer src="app/data/life.js?v=2026.12.02-r508"></script>
+  <script defer src="app/data/presets.js?v=2026.12.02-r508"></script>
+  <script defer src="app/data/coupang.js?v=2026.12.02-r508"></script>
+  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r508"></script>
+  <script defer src="app/engine/simulation.js?v=2026.12.02-r508"></script>
+  <script defer src="app/render/artwork.js?v=2026.12.02-r508"></script>
+  <script defer src="app/render/tank.js?v=2026.12.02-r508"></script>
+  <script defer src="app/features/presets.js?v=2026.12.02-r508"></script>
+  <script defer src="app/features/photo.js?v=2026.12.02-r508"></script>
+  <script defer src="app/features/tools.js?v=2026.12.02-r508"></script>
   <!-- the fish finder is not needed to show a tank: ui.js brings it in once the page is up, or at the first press -->
-  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r507"></script>
-  <script defer src="app/features/care.js?v=2026.12.02-r507"></script>
-  <script defer src="app/features/slots.js?v=2026.12.02-r507"></script>
-  <script defer src="app/features/share-buy.js?v=2026.12.02-r507"></script>
-  <script defer src="app/features/ui.js?v=2026.12.02-r507"></script>
+  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r508"></script>
+  <script defer src="app/features/care.js?v=2026.12.02-r508"></script>
+  <script defer src="app/features/slots.js?v=2026.12.02-r508"></script>
+  <script defer src="app/features/share-buy.js?v=2026.12.02-r508"></script>
+  <script defer src="app/features/ui.js?v=2026.12.02-r508"></script>
 </body>
 </html>

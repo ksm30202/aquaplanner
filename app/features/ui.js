@@ -4321,6 +4321,7 @@
           };
   }
   function saveSetupNow() {
+    if (!mayKeep()) return false;
     ownExample();   // saved by hand: it is theirs now
     try {
       const json = JSON.stringify(setupData());
@@ -4580,7 +4581,10 @@
     } catch (_) { return false; }
   }
   let _noSaveTold = false;   // said once a visit
+  let bootDone = false;   // nothing is written over the kept tank until the page has opened whole: with one of its files missing, the tank on screen is empty, not the visitor's
+  const mayKeep = () => bootDone && !window.__sjMiss;
   function autoSaveTick() {
+    if (!mayKeep()) return;
     if (!autoSaveOn()) return;
     if (otherTabSaved()) { takeOtherTab(); return; }
     if (isExampleTank()) return;   // the untouched example of a first visit is not the visitor's tank yet
@@ -4954,7 +4958,7 @@
 
   let _booted = false;
   function bootApp() {
-    if (_booted) return;
+    if (_booted || window.__sjMiss) return;   // a file of the page is missing: it loads again or says so (index.html). Opening half of it would put the example over the visitor's own tank
     _booted = true;
     const restored = restoreSavedSetup();
     if (restored && isTankEmpty() && tankBegun()) startDismissed = true;   // back to a tank half built: straight on with it, no start card
@@ -5001,6 +5005,7 @@
     renderLogs();
     if (restored) { try { catchUpRealTime(); recalcAndRenderAll(false); } catch (_) {} }
     SJ.historyReset();   // the tank on screen is where undo starts: nothing has been done by hand yet
+    bootDone = true;
     const shared = /[#&]s=/.test(location.hash || '');
     SJ.bindSharedLinks();
     if (shared) SJ.handleSharedLinkOnLoad();

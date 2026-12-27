@@ -1255,3 +1255,11 @@ test('r507: with a large system text the simulation buttons wrap instead of bein
   const ta = css.match(/^\.ta-btn \{[^}]*\}/m)[0]; assert.doesNotMatch(ta, /nowrap|ellipsis/); assert.match(ta, /word-break: keep-all/);
   assert.match(css, /\.ta-wc-pct \{ width: auto; min-width: 48px;/); assert.match(css, /#btnMoreTools \{ white-space: nowrap; flex: 0 1 auto; min-width: 0;/);
 });
+
+test('r508: a page file that did not arrive never costs the visitor their tank', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(ui, /const mayKeep = \(\) => bootDone && !window\.__sjMiss;/);
+  assert.match(ui, /function autoSaveTick\(\) \{\s*if \(!mayKeep\(\)\) return;/); assert.match(ui, /function saveSetupNow\(\) \{\s*if \(!mayKeep\(\)\) return false;/);
+  assert.match(ui, /if \(_booted \|\| window\.__sjMiss\) return;/);
+  for (const f of ['index.html', 'en/index.html', 'ja/index.html']) { const h = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert.ok(h.indexOf('__sjMiss = u') > 0 && h.indexOf('__sjMiss = u') < h.indexOf('app/styles.css?'), f + ': listens before the first file is asked for'); }
+});
