@@ -318,7 +318,12 @@
   }
   // Two ways of telling the fish from what is behind it: by the few average colours around the edge (exact on a tray or a hand, and for a small fish
   // anywhere in the picture), or by which colours turn up where (gravel, leaves, nets). The one whose patch stands out more from the rest is kept
-  function findAnalyze(src, box, loose) {
+  function findAnalyze(src0, box, loose) {
+    // a phone photo is thousands of pixels wide and is read several times over: it is shrunk once here, not once per reading (everything below works in 0…1 of the photo, so nothing else changes)
+    let src = src0; try { const w0 = src0.naturalWidth || src0.width, h0 = src0.naturalHeight || src0.height, k = 960 / Math.max(w0, h0);
+      if (k < 0.8) { const sc = document.createElement('canvas'); sc.width = Math.max(8, Math.round(w0 * k)); sc.height = Math.max(8, Math.round(h0 * k)); sc.getContext('2d').drawImage(src0, 0, 0, sc.width, sc.height); src = sc; } } catch (_) { src = src0; }
+    const a0 = findAnalyze0(src, box, loose); findReadMemo = {}; return a0; }
+  function findAnalyze0(src, box, loose) {
     const a = findRead(src, box, loose, false); if (box && box.a) return a;
     if (!box) {   // no frame from the visitor: several ways of telling fish from background each offer their most fish-like patch, and the best of them is taken
       let pick = a.ok ? a : null;
@@ -343,6 +348,7 @@
   }
   // how fish-like a patch found without a frame is: its shape score, less for colours that also cover much of the rest of the picture
   const worthOf = (r) => (r.fish || 0) - 0.08 * Math.min(3, r.leak || 0);
+  let findReadMemo = {};
   function findRead(src, box, loose, tex) {
     const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height; if (!W0 || !H0) return { ok: false };
     // a turned frame (fish photographed at a slant): the picture is turned back about the frame's centre, then measured as usual
@@ -368,7 +374,9 @@
     const sc = 160 / Math.max(CW, CH), W = Math.max(8, Math.round(CW * sc)), H = Math.max(8, Math.round(CH * sc));
     const bx = box ? { x0: (box.x0 * W0 - X0) * W / CW, x1: (box.x1 * W0 - X0) * W / CW, y0: (box.y0 * H0 - Y0) * H / CH, y1: (box.y1 * H0 - Y0) * H / CH } : null;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
-    let d; try { cx.drawImage(src, X0, Y0, CW, CH, 0, 0, W, H); d = cx.getImageData(0, 0, W, H).data; } catch (_) { return { ok: false }; }
+    // the same part of the same picture is read several ways in a row (no frame: six times): its pixels and their Lab values are worked out once
+    const mk = [X0, Y0, CW, CH, W, H].join(), memo = findReadMemo.src === src && findReadMemo.key === mk ? findReadMemo : null;
+    let d; if (memo) d = memo.d; else { try { cx.drawImage(src, X0, Y0, CW, CH, 0, 0, W, H); d = cx.getImageData(0, 0, W, H).data; } catch (_) { return { ok: false }; } }
     const N = W * H;
     // the edge of the patch taken as the fish, as points on the whole photo (0…1), for drawing it over the picture: the farthest pixel in each of 56 directions from the middle, lightly smoothed
     function outlineOf(fp) {
@@ -379,12 +387,12 @@
         out.push(+Math.max(0, Math.min(1, (X0 + (mx + 0.5 + r * Math.cos(t)) * CW / W) / W0)).toFixed(4), +Math.max(0, Math.min(1, (Y0 + (my + 0.5 + r * Math.sin(t)) * CH / H) / H0)).toFixed(4)); }
       return out; }
     // precompute perceptual CIE L*a*b* buffers so shadows/glare on wet water & trays do not confound chromatic separation
-    const pL = new Float32Array(N), pA = new Float32Array(N), pB = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
+    const pL = memo ? memo.pL : new Float32Array(N), pA = memo ? memo.pA : new Float32Array(N), pB = memo ? memo.pB : new Float32Array(N);
+    if (!memo) { for (let i = 0; i < N; i++) {
       const lab = rgbToLab(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
       pL[i] = lab[0]; pA[i] = lab[1]; pB[i] = lab[2];
-    }
-    const labDist = (i, c) => Math.hypot((pL[i] - c[0]) * 0.78, (pA[i] - c[1]) * 1.28, (pB[i] - c[2]) * 1.28);
+    } findReadMemo = { src, key: mk, d, pL, pA, pB }; }
+    const labDist = (i, c) => { const l = (pL[i] - c[0]) * 0.78, a2 = (pA[i] - c[1]) * 1.28, b2 = (pB[i] - c[2]) * 1.28; return Math.sqrt(l * l + a2 * a2 + b2 * b2); };   // not Math.hypot: it is called for every pixel and cluster, and hypot is several times slower
     const labDist2 = (c1, c2) => Math.hypot((c1[0] - c2[0]) * 0.78, (c1[1] - c2[1]) * 1.28, (c1[2] - c2[2]) * 1.28);
     const lum = (i) => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
     // 3x3 Sobel gradient magnitude on perceptual L* to preserve crisp fin & flank boundaries
@@ -591,13 +599,15 @@
     // a fish in a tray, a box or a palm wears colours that are rare in the picture: every pixel is asked how seldom its colour turns up anywhere,
     // neighbours vote, and the rarest share of the picture (level: 1 = least, 4 = most) is kept as a mask of candidates
     const rareMask = (level) => {
+      if (!findReadMemo.rq) {
       const sL = blur(pL, 1), sA = blur(pA, 1), sB = blur(pB, 1), NL = 12, NC = 20, size = NL * NC * NC, bin = new Int32Array(N), h = new Float32Array(size), cl = (v, n) => Math.max(0, Math.min(n - 1, v | 0));
       for (let i = 0; i < N; i++) { bin[i] = (cl(sL[i] / 8.4, NL) * NC + cl(sA[i] / 5 + NC / 2, NC)) * NC + cl(sB[i] / 5 + NC / 2, NC); h[bin[i]]++; }
       const o = new Float32Array(size);
       for (let l = 0; l < NL; l++) for (let a2 = 0; a2 < NC; a2++) for (let b2 = 0; b2 < NC; b2++) { const v = h[(l * NC + a2) * NC + b2]; if (!v) continue;
         for (let dl = -1; dl <= 1; dl++) for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) { const l3 = l + dl, a3 = a2 + da, b3 = b2 + db; if (l3 < 0 || l3 >= NL || a3 < 0 || a3 >= NC || b3 < 0 || b3 >= NC) continue; o[(l3 * NC + a3) * NC + b3] += v * (dl ? 0.5 : 1) * (da ? 0.5 : 1) * (db ? 0.5 : 1); } }
       const s = new Float32Array(N); for (let i = 0; i < N; i++) s[i] = -Math.log(o[bin[i]] / N + 1e-5);
-      const q = blur(s, 2), sorted = Float32Array.from(q).sort(), cut = sorted[Math.min(N - 1, Math.round(N * (1 - [0.05, 0.1, 0.18, 0.3][level - 1])))], m = new Uint8Array(N);
+      const q0 = blur(s, 2); findReadMemo.rq = q0; findReadMemo.rs = Float32Array.from(q0).sort(); }
+      const q = findReadMemo.rq, sorted = findReadMemo.rs, cut = sorted[Math.min(N - 1, Math.round(N * (1 - [0.05, 0.1, 0.18, 0.3][level - 1])))], m = new Uint8Array(N);
       for (let i = 0; i < N; i++) m[i] = q[i] >= cut ? 1 : 0;
       return m;
     };

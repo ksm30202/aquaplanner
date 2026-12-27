@@ -1146,3 +1146,11 @@ test('r494: the fish finder scores several candidate patches, lays a fish-shaped
   for (const c of ['.find-ol .edge', '.find-box.fishy .find-sil', '.find-box.has-ol']) assert.ok(css.includes(c), c);
   assert.doesNotMatch(js, /wide\.x0 \+ 0\.004 \|/);
 });
+
+test('r495: the photo analysis shrinks a large photo once and reuses its pixels between readings', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'app/features/find.js'), 'utf8');
+  assert.match(js, /k = 960 \/ Math\.max\(w0, h0\)/, 'a large photo is shrunk once');
+  assert.match(js, /findReadMemo\.src === src && findReadMemo\.key === mk/, 'pixels and Lab values reused');
+  assert.match(js, /findAnalyze0\(src, box, loose\); findReadMemo = \{\}/, 'nothing is kept once the analysis is done');
+  assert.doesNotMatch(js, /const labDist = \(i, c\) => Math\.hypot/);
+});
