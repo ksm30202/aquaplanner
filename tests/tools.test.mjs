@@ -1307,3 +1307,12 @@ test('r516: the tank size article does not put shrimp in with a betta', () => {
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   assert.doesNotMatch(read('article-tank-size.html'), /베타 1마리 \+ 체리새우/); assert.doesNotMatch(read('en/article-tank-size.html'), /betta \+ \d+ cherry shrimp/); assert.doesNotMatch(read('ja/article-tank-size.html'), /ベタ1匹＋/);
 });
+
+test('r517: painted pictures are kept up to an amount of memory; what is on screen stays', () => {
+  const art = fs.readFileSync(path.join(ROOT, 'app/render/artwork.js'), 'utf8');
+  const src = art.match(/const PAINT_KEEP_PX = [\s\S]*?\n  }\r?\n/)[0], { trimPaint, PAINT_KEEP_PX } = new Function('performance', src + '; return { trimPaint, PAINT_KEEP_PX };')({ now: () => 100000 });
+  const m = new Map(); for (let i = 0; i < 40; i++) m.set('k' + i, { width: 1000, height: 1000, _at: i < 30 ? i : 99000 });
+  trimPaint(m, PAINT_KEEP_PX); assert.equal(m.size, 16); assert.ok(m.has('k39') && m.has('k29') && !m.has('k0'));
+  trimPaint(m, 1e6); assert.equal(m.size, 10);   // all ten were drawn just now: over the limit, but kept
+  assert.equal((art.match(/trimPaint\(HARDSCAPE_CACHE/g) || []).length, 2); assert.match(art, /trimPaint\(_swimCache/);
+});

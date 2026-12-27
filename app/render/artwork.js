@@ -1442,7 +1442,7 @@
     const rim = realSprite(lookSp);
     const key = `${lookSp.id}|${lookSp._sex || ''}|${lookSp._plain ? 'p' : ''}|${lookSp._marks ? JSON.stringify(lookSp._marks) : ''}|${lookSp.color}|${Math.round(len * S / 2)}|${frame}|${sick ? ent.key + sick.t + Math.round(sick.sev * 4) : ''}${SJ.NATURAL ? '|nv' : ''}${rim ? '|real' : ''}${!rim && SWIM.idle > 0.5 ? '|h' : ''}`;
     let c = _swimCache.get(key);
-    if (c) { _swimCache.delete(key); _swimCache.set(key, c); return c; }
+    if (c) { c._at = performance.now(); _swimCache.delete(key); _swimCache.set(key, c); return c; }
     const OW = Math.max(8, Math.ceil(len * 2.2 * S)), OH = Math.max(8, Math.ceil(len * 2.4 * S));
     c = document.createElement('canvas'); c.width = OW; c.height = OH;
     const g = c.getContext('2d');
@@ -1464,8 +1464,9 @@
       g.fillStyle = sp; g.fillRect(0, 0, OW, OH);
       g.restore();
     }
-    _swimCache.set(key, c);
+    c._at = performance.now(); _swimCache.set(key, c);
     while (_swimCache.size > 420) _swimCache.delete(_swimCache.keys().next().value);
+    trimPaint(_swimCache, PAINT_KEEP_PX);
     return c;
   }
   // an animal that does not swim in strips (shrimp, snails, turtles …) and has no photo yet: its drawing, painted once
@@ -4837,6 +4838,18 @@
 
   // ---- Hardscape (stones, driftwood, decor) ----
   const HARDSCAPE_CACHE = new Map();
+  // Painted pictures are kept up to an amount of memory, not a number of them: one large piece can take 15 MB. The ones not
+  // drawn for the longest go first; what is on screen now (drawn within the last seconds) always stays.
+  const PAINT_KEEP_PX = 1.6e7;
+  function trimPaint(cache, keepPx) {
+    let px = 0; cache.forEach(c => { px += c.width * c.height; });
+    if (px <= keepPx) return;
+    const now = performance.now();
+    for (const [k, c] of [...cache].sort((a, d) => (a[1]._at || 0) - (d[1]._at || 0))) {
+      if (px <= keepPx || now - (c._at || 0) < 2500) break;
+      px -= c.width * c.height; cache.delete(k);
+    }
+  }
   // outline points (art-local units, origin = art centre) of the opaque pixels of a cached hardscape bitmap
   function hardscapeHull(c) {
     if (c._pts) return c._pts;
@@ -4917,9 +4930,9 @@
   function getHardscapeCanvas(id, w, h, seed) {
     const scale = Math.min(4, Math.min(3, window.devicePixelRatio || 1) * Math.ceil((state.zoom || 1) * 4) / 4);
     const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}`;
-    let c = HARDSCAPE_CACHE.get(key);
+    let c = HARDSCAPE_CACHE.get(key); if (c) c._at = performance.now();
     if (!c) {
-      if (HARDSCAPE_CACHE.size > 160) HARDSCAPE_CACHE.clear();
+      trimPaint(HARDSCAPE_CACHE, PAINT_KEEP_PX);
       c = document.createElement('canvas');
       const cw = Math.ceil(w * 1.4), ch = Math.ceil(h * 1.4);
       c.width = Math.max(1, Math.ceil(cw * scale));
@@ -4930,16 +4943,16 @@
       drawHardscapeIllustration(cx, id, w, h, seed);
       c._w = cw;
       c._h = ch;
-      HARDSCAPE_CACHE.set(key, c);
+      c._at = performance.now(); HARDSCAPE_CACHE.set(key, c);
     }
     return c;
   }
   function drawHardscapeCached(ctx, id, w, h, seed) {
     const scale = Math.min(4, Math.min(3, window.devicePixelRatio || 1) * Math.ceil((state.zoom || 1) * 4) / 4);
     const key = `${id}|${seed}|${Math.round(w)}|${Math.round(h)}|${scale.toFixed(2)}${SJ.NATURAL ? '|nv' : ''}${REAL_FX && realHardUrl(id) && realImg(realHardUrl(id)) ? '|real' : ''}${WOOD_ART[id] && realImg(WOOD_ART[id].url) ? '|img' : ''}`;
-    let c = HARDSCAPE_CACHE.get(key);
+    let c = HARDSCAPE_CACHE.get(key); if (c) c._at = performance.now();
     if (!c) {
-      if (HARDSCAPE_CACHE.size > 160) HARDSCAPE_CACHE.clear();
+      trimPaint(HARDSCAPE_CACHE, PAINT_KEEP_PX);
       c = document.createElement('canvas');
       const cw = Math.ceil(w * 1.4), ch = Math.ceil(h * 1.4);
       c.width = Math.max(1, Math.ceil(cw * scale));
@@ -4957,7 +4970,7 @@
       if (SJ.NATURAL && !TOP_IDS.has(id)) { SJ.nvShadeHardscape(cx, w, h); SJ.nvRichCanvas(c); }
       c._w = cw;
       c._h = ch;
-      HARDSCAPE_CACHE.set(key, c);
+      c._at = performance.now(); HARDSCAPE_CACHE.set(key, c);
     }
     ctx.drawImage(c, -c._w / 2, -c._h / 2, c._w, c._h);
   }
