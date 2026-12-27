@@ -55,7 +55,7 @@ main ol{padding-left:22px}main ol li{margin:6px 0}
 .card .sci{color:var(--muted);font-size:.72rem;line-height:1.35;margin:-4px 0 6px}.card .sci a{color:inherit}
 @media(max-width:600px){.card.g h2{font-size:.92rem;line-height:1.35}table{font-size:.82rem}th,td{padding:5px 6px}}
 /* Devlog table styling (scoped to body.page-devlog) */
-body.page-devlog .ms{font-size:.85rem;color:var(--muted);font-weight:400}
+body.page-devlog .ms{white-space:nowrap;font-size:.85rem;color:var(--muted);font-weight:400}
 body.page-devlog td:first-child{white-space:nowrap;font-weight:700;color:#7dd3fc}
 body.page-devlog .road li{margin:4px 0}
 body.page-devlog th{white-space:nowrap}

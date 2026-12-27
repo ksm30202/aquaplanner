@@ -1033,10 +1033,10 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         if (Math.abs(cx - dx * u) < (c.ext.x1 - c.ext.x0) * 0.4 && Math.abs(cz - dz * u) < (c.ext.z1 - c.ext.z0) * 0.4) n++; }
       for (const u of [0.3, 0.6]) if ((place.topAt(x + dx * u, z + dz * u) ?? -1e9) > p.y) n += 2;
       return n; };
-    // a filter, heater or skimmer between the eye and the fish: how far from the fish it starts (a thin pipe or cord hides nothing: two of three lines, 1.6 cm apart, must meet something)
+    // a filter, a heater, a stone or a trunk between the eye and the fish: how far from the fish it starts (a thin pipe or cord hides nothing: two of three lines, as far apart as the animal is long but no more than 1.6 cm, must meet something)
     const gearRay = new THREE.Raycaster(), gearA = new THREE.Vector3(), gearD = new THREE.Vector3();
-    const gearHides = (p, x, y, z) => { if (!gearGrp) return Infinity; gearD.set(x - p.x, y - p.y, z - p.z); const l = gearD.length() || 1; gearD.divideScalar(l); const sx = -gearD.z * 1.6, sz = gearD.x * 1.6, at = [];
-      for (const s of [0, 1, -1]) { gearRay.set(gearA.set(p.x + sx * s, p.y, p.z + sz * s), gearD); gearRay.far = l + 1.5; const h = gearRay.intersectObject(gearGrp, true).find(q => q.object.isMesh && q.object.visible && !q.object.material.transparent); if (h) at.push(h.distance); }
+    const gearHides = (p, x, y, z, len) => { const gap = clamp(len * 0.4, 0.4, 1.6); const inWay = moveCards.filter(c => c.solid && !c.top).map(c => c.grp); if (gearGrp) inWay.push(gearGrp); gearD.set(x - p.x, y - p.y, z - p.z); const l = gearD.length() || 1; gearD.divideScalar(l); const sx = -gearD.z * gap, sz = gearD.x * gap, at = [];
+      for (const s of [0, 1, -1]) { if (at.length > 1 || (s < 0 && !at.length)) break; gearRay.set(gearA.set(p.x + sx * s, p.y, p.z + sz * s), gearD); gearRay.far = l + 1.5; const h = gearRay.intersectObjects(inWay, true).find(q => q.object.isMesh && q.object.visible && !q.object.material.transparent); if (h) at.push(h.distance); }
       return at.length > 1 ? Math.min(...at) : Infinity; };
     const rideOff = () => { if (!ride) return; ride = null; see.value.w = 0; camera.fov = 38; camera.near = 1; scene.background = roomCol; shell.visible = false; scene.fog.color.copy(waterCol); view.idle = 0; view.yaw = view.aYaw = 0; renderer.setPixelRatio(pixNow()); resize(); };
     const rideOn = (next, id) => {   // id: the kind to follow again after the scene was built anew
@@ -1086,11 +1086,13 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         ride.pos.lerp(rideP, Math.min(1, dt * 3)); ride.look.lerp(rideQ, Math.min(1, dt * 4)); camera.position.copy(ride.pos); camera.lookAt(ride.look); camera.updateMatrixWorld();
         see.value.set(0, 0, -0.01, 0.01); scene.fog.near = q * 2; scene.fog.far = q * 2 + Math.max(200, W * 3); return; }
       if (t > ride.look2) { ride.look2 = t + 0.7; ride.look3 = 0;   // now and then: is there a clearer side to follow it from?
-        let best = 1e9, bs = ride.side; for (const s of [0.9, -0.9, 0.35, -0.35, 1.45, -1.45]) { const a = ride.yaw + Math.PI + s, x = p.x + Math.cos(a) * d, z = p.z - Math.sin(a) * d, cx = clamp(x, -W / 2 + 1.6, W / 2 - 1.6), cz = clamp(z, -D / 2 + 1.6, D / 2 - 1.6);
-          const cost = blockers(cx, cz, p) * 2 + Math.hypot(x - cx, z - cz) / d * 3 + (place.solidAt(cx, cz, 1.4) ? 2 : 0) + (gearHides(p, cx, p.y + Math.sin(0.2) * d, cz) < Infinity ? 5 : 0) + Math.abs(s - ride.side) * 0.9 + (Math.abs(s) === 0.9 ? 0 : 0.3); if (cost < best) { best = cost; bs = s; } }
-        ride.side = bs; }
-      const az = ride.yaw + Math.PI + ride.side + ride.turn, el = clamp(0.2 + ride.up, -0.35, 0.9);
-      if (t > (ride.look3 || 0)) { ride.look3 = t + 0.25; ride.room = gearHides(p, p.x + Math.cos(az) * Math.cos(el) * d, p.y + Math.sin(el) * d, p.z - Math.sin(az) * Math.cos(el) * d) - 1.5; }
+        let best = 1e9, bs = ride.side, bl = 0; for (const up of [0, 0.55]) { if (up && best < 5) break;   // hidden from every side: looked down on from higher up
+        for (const s of [0.9, -0.9, 0.35, -0.35, 1.45, -1.45]) { const a = ride.yaw + Math.PI + s, x = p.x + Math.cos(a) * d, z = p.z - Math.sin(a) * d, cx = clamp(x, -W / 2 + 1.6, W / 2 - 1.6), cz = clamp(z, -D / 2 + 1.6, D / 2 - 1.6);
+          let cost = blockers(cx, cz, p) * 2 + Math.hypot(x - cx, z - cz) / d * 3 + (place.solidAt(cx, cz, 1.4) ? 2 : 0) + up + Math.abs(s - ride.side) * 0.9 + (Math.abs(s) === 0.9 ? 0 : 0.3); if (cost < best && gearHides(p, cx, p.y + Math.sin(0.2 + up) * d, cz, len) < Infinity) cost += 5;   // looked at only where it could still be the best side
+          if (cost < best) { best = cost; bs = s; bl = up; } } }
+        ride.side = bs; ride.lift = bl; }
+      const az = ride.yaw + Math.PI + ride.side + ride.turn, el = clamp(0.2 + (ride.lift || 0) + ride.up, -0.35, 0.9);
+      if (t > (ride.look3 || 0)) { ride.look3 = t + 0.25; ride.room = gearHides(p, p.x + Math.cos(az) * Math.cos(el) * d, p.y + Math.sin(el) * d, p.z - Math.sin(az) * Math.cos(el) * d, len) - 1.5; }
       let k = clamp(ride.room / d, 0.4, 1); for (; k > 0.4; k -= 0.12) {   // nearer, if a stone or a trunk is in the way there
         rideP.set(p.x + Math.cos(az) * Math.cos(el) * d * k, p.y + Math.sin(el) * d * k, p.z - Math.sin(az) * Math.cos(el) * d * k);
         rideP.x = clamp(rideP.x, -W / 2 + 1.6, W / 2 - 1.6); rideP.z = clamp(rideP.z, -D / 2 + 1.6, D / 2 - 1.6);
@@ -1197,7 +1199,9 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           zt = air ? f.z : (f.seed - 0.5) * D * 0.6 + Math.sin(f.gx * 0.16 + f.seed * 40) * D * 0.13 + Math.sin(t * 0.21 + f.seed * 17) * D * 0.05 + (f.offZ || 0);   // straight up and down: no weaving in depth on the way
         }
         const xx = crawl ? f.gx : gx0;
-        if (crawl && e.surface === 'rock') {   // the planner has it on a stone: go to a stone that is really there at this spot
+        // snails, shrimps and crayfish (and bottom fish drawn flat): on the floor or a stone, not up the glass
+        const small = !crawl && !!e.habit && !f.turt && Math.abs(e.tilt || 0) < 0.5;
+        if ((crawl || small) && e.surface === 'rock') {   // the planner has it on a stone: go to a stone that is really there at this spot
           let bz = null, bd = 1e9; for (const so of rocksNow()) { if (Math.abs(xx - so.x) > so.rx) continue; const d = Math.abs(so.z - f.z); if (d < bd) { bd = d; bz = so.z; } }
           if (bz != null) zt = bz; }
         const land = landTops.length && (e.onRamp || y > surfY) ? landTops.find(q => Math.abs(q.x - x) < q.w * 0.6) : null; if (land) zt = land.z + len * 0.12;   // up on the land, or on its way: on it, not beside it
@@ -1231,14 +1235,21 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
             tgt = e.surface === 'swim' ? Math.max(base, Math.min(y3, base + (y - f0), base + hop)) : base;
           const tall = f.y3 != null && tgt - f.y3 > Math.max(len * 0.8, 2.5);   // a real climb is swum, not jumped
           f.y3 = f.y3 == null ? tgt : tall ? f.y3 + Math.min(tgt - f.y3, len * 6 * dt) : f.y3 + (tgt - f.y3) * Math.min(1, dt * (tgt > f.y3 ? 16 : 6)); y3 = tall ? f.y3 : Math.max(f.y3, base - halfB * 0.5); }   // up onto a stone at once, down off it a little slower
+        if (small) {   // it goes over what lies in its way here, or round it where that is tall, never through it
+          const lift = halfB * 0.9 + 0.1;
+          if (!(t < f.supT)) { f.supT = t + 0.1 + f.seed * 0.06; f.sup = place.topAt(xx, f.z);
+            if (f.sup != null && e.surface !== 'rock' && f.sup - f3 > Math.max(len * 2.5, 3)) search: for (const d of [2, 4, 6, 9, 12]) for (const s of (f.offZ || 0) < 0 ? [-1, 1] : [1, -1]) { const z2 = f.z + s * d;
+              if (Math.abs(z2) <= zLim && (place.topAt(xx, z2) ?? -1e9) - f3 <= Math.max(len, 1.5)) { f.offZ = clamp((f.offZ || 0) + z2 - zt, -D / 2, D / 2); break search; } } }
+          const base = Math.max(f3, f.sup ?? f3) + lift, tgt = e.surface === 'swim' ? Math.max(base, y3) : base;
+          f.y3 = f.y3 == null ? tgt : f.y3 + clamp(tgt - f.y3, -len * 5 * dt, Math.max(len * 6, 9) * dt); y3 = f.y3; } else if (!crawl) { f.y3 = null; f.sup = null; }
         // it bobs a little as it breathes; a big ray resting on the bottom must not be rocked down into the sand
         // up in the water it rises and sinks a little; what rests on the floor, on a stone or on the glass stays put and keeps its tail still
-        const under = crawl ? Math.max(f3, f.sup ?? f3) : f3, afloat = e.surface && e.surface !== 'swim' ? 0 : clamp((y3 - under - halfB * 1.1) / Math.max(1, halfB), 0, 1);
+        const under = crawl || small ? Math.max(f3, f.sup ?? f3) : f3, afloat = e.surface && e.surface !== 'swim' ? 0 : clamp((y3 - under - halfB * 1.1) / Math.max(1, halfB), 0, 1);
         f.afl = f.afl == null ? afloat : f.afl + (afloat - f.afl) * Math.min(1, dt * 3);
         let yb = y3 + Math.sin(t * 1.3 + f.seed * 30) * Math.min(len * 0.03, 0.6) * f.afl;
         if (!crawl) yb = Math.max(yb, f3 + halfB - f.dig * Math.min(halfB * 1.3, len * 0.1));
         let yawOut = crawl ? yaw : yaw + view.aYaw * 0.3 * f.face;
-        if (crawl && f.flat) { const c0 = Math.atan2(camera.position.x - xx, camera.position.z - f.z), q = yaw - c0; yawOut = c0 + Math.atan2(Math.sin(q) * 0.4, Math.cos(q)); }   // a flat picture turns its side a little to the viewer, so it is not lost edge-on
+        if (e.habit && f.flat) { const c0 = Math.atan2(camera.position.x - xx, camera.position.z - f.z), q = yawOut - c0; yawOut = c0 + Math.atan2(Math.sin(q) * 0.4, Math.cos(q)); }   // a flat picture turns its side a little to the viewer, so it is not lost edge-on
         if (swap) { let dyw = (f.m.rotation.y - yawOut) % (2 * Math.PI); if (dyw > Math.PI) dyw -= 2 * Math.PI; else if (dyw < -Math.PI) dyw += 2 * Math.PI; f.bl = { x: f.m.position.x - xx, y: f.m.position.y - yb, yaw: dyw, k: 1 }; }
         let blY = 0; if (f.bl) { const s = f.bl.k * f.bl.k * (3 - 2 * f.bl.k); f.m.position.set(xx + f.bl.x * s, yb + f.bl.y * s, f.z); blY = f.bl.yaw * s; if ((f.bl.k -= dt / 0.8) <= 0) f.bl = null; } else
         f.m.position.set(xx, yb, f.z);

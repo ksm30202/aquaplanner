@@ -1195,8 +1195,8 @@ test('r500: the limbs of 3D wood are drawn from the outside', () => {
 
 test('r501: the camera following a fish looks for equipment in its way', () => {
   const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
-  assert.match(v, /const gearHides = \(p, x, y, z\) => \{ if \(!gearGrp\) return Infinity;/);
-  assert.match(v, /\(gearHides\(p, cx, [^;]*< Infinity \? 5 : 0\)/, 'a side behind equipment costs more');
+  assert.match(v, /const gearHides = \(p, x, y, z, len\) => \{ const gap = clamp\(len \* 0\.4, 0\.4, 1\.6\); const inWay = /);
+  assert.match(v, /gearHides\(p, cx, [^;]*< Infinity\) cost \+= 5;/, 'a side behind equipment costs more');
   assert.match(v, /let k = clamp\(ride\.room \/ d, 0\.4, 1\);/, 'and it comes nearer when none is free');
 });
 
@@ -1204,10 +1204,26 @@ test('r502: on a weak phone, floor animals get a real body within a budget, and 
   const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
   assert.match(v, /let bodyRoom = 40000;/); assert.match(v, /if \(!n \|\| cost > bodyRoom\) return false; bodyRoom -= cost; return true;/);
   assert.match(v, /if \(r && !r\.front && REAL && solidOne\)/);
-  assert.match(v, /if \(crawl && f\.flat\) \{ const c0 = Math\.atan2\(camera\.position\.x - xx, camera\.position\.z - f\.z\)/);
+  assert.match(v, /if \(e\.habit && f\.flat\) \{ const c0 = Math\.atan2\(camera\.position\.x - xx, camera\.position\.z - f\.z\)/);
 });
 
 test('r502: the contact on the about, privacy and terms pages is Threads, with no email left', () => {
   for (const d of ['', 'en/', 'ja/']) for (const f of ['about', 'privacy', 'terms']) { const h = fs.readFileSync(path.join(ROOT, d + f + '.html'), 'utf8');
     assert.equal(h.split('href="https://www.threads.com/@enjoy_chodong"').length, 2, d + f); assert.doesNotMatch(h, /mailto:|@naver\.com/, d + f); }
+});
+
+test('r503: snails and shrimps go over or round stones in 3D, and the follow camera minds stones and wood', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /const small = !crawl && !!e\.habit && !f\.turt/);
+  assert.match(v, /if \(small\) \{[^]{0,900}?f\.sup = place\.topAt\(xx, f\.z\)/, 'the height of what lies under it is looked up');
+  assert.match(v, /inWay = moveCards\.filter\(c => c\.solid && !c\.top\)/);
+  assert.match(v, /ride\.side = bs; ride\.lift = bl;/);
+});
+
+test('patch notes: only the key changes per version, same versions in three languages, the full record in the repository', () => {
+  const build = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')); const r = JSON.stringify(build).match(/r\d+/)[0]; let first;
+  for (const d of ['', 'en/', 'ja/']) { const h = fs.readFileSync(path.join(ROOT, d + 'devlog.html'), 'utf8'); const vs = [...h.matchAll(/<h2 id="v([\d.]+)">/g)].map(m => m[1]);
+    first ??= vs.join(); assert.equal(vs.join(), first, d); assert.ok(vs.length >= 8); assert.ok(h.length < 30000, 'stays short'); assert.match(h, new RegExp('(빌드|build|ビルド) ' + r + '\\b')); assert.doesNotMatch(h, /<tr><td>r\d+/);
+    for (const m of h.matchAll(/href="#(v[\d.]+)"/g)) assert.ok(h.includes(`id="${m[1]}"`), m[1]); }
+  assert.match(fs.readFileSync(path.join(ROOT, 'docs/CHANGELOG.md'), 'utf8'), new RegExp('^- \\*\\*' + r + '\\*\\*', 'm'), 'this build is recorded');
 });
