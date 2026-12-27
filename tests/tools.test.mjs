@@ -624,7 +624,7 @@ test('r423: in 3D two bodies do not share the same water, whatever their kinds',
   const src = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fish.js'), 'utf8'), v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
   assert.match(src, /all = \[\.\.\.list\][^\n]*giveWay\(dt\)/);
   assert.match(src, /for \(const g of all\) \{ if \(g === f \|\| \(sp\.schooling && g\.ent\.sp\.id === sp\.id\)\) continue;/);
-  assert.match(v, /const xx = crawl \? f\.gx : gx0;/, 'the lighter movement of slow phones makes room as well');
+  assert.match(v, /raw3 = crawl \? f\.gx : gx0;/, 'the lighter movement of slow phones makes room as well');
 });
 
 test('r424: seen through the eyes of a fish, the camera is put back as it was afterwards', () => {
@@ -1226,4 +1226,11 @@ test('patch notes: only the key changes per version, same versions in three lang
     first ??= vs.join(); assert.equal(vs.join(), first, d); assert.ok(vs.length >= 8); assert.ok(h.length < 30000, 'stays short'); assert.match(h, new RegExp('(빌드|build|ビルド) ' + r + '\\b')); assert.doesNotMatch(h, /<tr><td>r\d+/);
     for (const m of h.matchAll(/href="#(v[\d.]+)"/g)) assert.ok(h.includes(`id="${m[1]}"`), m[1]); }
   assert.match(fs.readFileSync(path.join(ROOT, 'docs/CHANGELOG.md'), 'utf8'), new RegExp('^- \\*\\*' + r + '\\*\\*', 'm'), 'this build is recorded');
+});
+
+test('r504: the whole body of a bottom animal stays out of stones and inside the glass in 3D', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /const xx = f\.turt \|\| !\(wall > 0\) \? raw3 : clamp\(raw3, -wall, wall\);/);
+  assert.equal(v.split('backOff(f, xx,').length, 3, 'both for bottom fish and for rays');
+  assert.match(v, /f\.easX = \(f\.easX \|\| 0\) \+/, 'the push is eased, so nothing dithers');
 });

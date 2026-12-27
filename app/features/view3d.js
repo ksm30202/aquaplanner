@@ -1035,6 +1035,16 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       return n; };
     // a filter, a heater, a stone or a trunk between the eye and the fish: how far from the fish it starts (a thin pipe or cord hides nothing: two of three lines, as far apart as the animal is long but no more than 1.6 cm, must meet something)
     const gearRay = new THREE.Raycaster(), gearA = new THREE.Vector3(), gearD = new THREE.Vector3();
+    // a bottom animal's middle may be clear while its nose, its tail or a ray's side is inside a stone or a log: it backs away
+    // from that side, and out sideways when it is caught at both ends. sets a push (cm/s) that lasts until the next look
+    const backOff = (f, x, yaw, len, foot, step) => { const wx = f.easX || 0, wz = f.easZ || 0; f.pushX = f.pushZ = 0; if (foot == null) return; const ray = f.ent.sp.shape === 'stingray', c = Math.cos(yaw), s = -Math.sin(yaw); let ox = 0, oz = 0;
+      const ends = (ray ? [[0.45, 0], [-0.3, 0], [0.1, 0.4], [0.1, -0.4]] : [[0.5, 0], [-0.45, 0]]).map(([u, v]) => [(c * u - s * v) * len, (s * u + c * v) * len]);
+      const inIt = (z) => ends.filter(([ex, ez]) => (place.topAt(x + ex, z + ez) ?? -1e9) - foot > step), hits = inIt(f.z); if (!hits.length) return;
+      if (ray) { const zl = D / 2 - 1.2 - len * 0.35, d0 = (f.offZ || 0) < 0 ? -1 : 1;   // too wide to back out of a log's way: it goes round by the nearest side with room for all of it
+        for (const d of [3, 6, 9, 12, 15, 18, 22]) for (const q of [d0, -d0]) if (Math.abs(f.z + q * d) <= zl && !inIt(f.z + q * d).length) { f.pushZ = q * 9; return; } }
+      for (const [ex, ez] of hits) { ox -= ex; oz -= ez; }
+      let n = Math.hypot(ox, oz); if (n < len * 0.2 || ox * wx + oz * wz < 0) { const d = Math.sign(-s * wx + c * wz) || ((f.offZ || 0) < 0 ? -1 : 1); ox = -s * d; oz = c * d; n = 1; }
+      const v = Math.min(len * 0.8, 7) / n; f.pushX = ox * v; f.pushZ = oz * v; };
     const gearHides = (p, x, y, z, len) => { const gap = clamp(len * 0.4, 0.4, 1.6); const inWay = moveCards.filter(c => c.solid && !c.top).map(c => c.grp); if (gearGrp) inWay.push(gearGrp); gearD.set(x - p.x, y - p.y, z - p.z); const l = gearD.length() || 1; gearD.divideScalar(l); const sx = -gearD.z * gap, sz = gearD.x * gap, at = [];
       for (const s of [0, 1, -1]) { if (at.length > 1 || (s < 0 && !at.length)) break; gearRay.set(gearA.set(p.x + sx * s, p.y, p.z + sz * s), gearD); gearRay.far = l + 1.5; const h = gearRay.intersectObjects(inWay, true).find(q => q.object.isMesh && q.object.visible && !q.object.material.transparent); if (h) at.push(h.distance); }
       return at.length > 1 ? Math.min(...at) : Infinity; };
@@ -1198,7 +1208,11 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           if (Math.abs(gx0 - f.gx) > len * 3 && !(f.halt > 0)) f.gx = gx0 - Math.sign(gx0 - f.gx) * len * 3;   // never far from where the planner has it
           zt = air ? f.z : (f.seed - 0.5) * D * 0.6 + Math.sin(f.gx * 0.16 + f.seed * 40) * D * 0.13 + Math.sin(t * 0.21 + f.seed * 17) * D * 0.05 + (f.offZ || 0);   // straight up and down: no weaving in depth on the way
         }
-        const xx = crawl ? f.gx : gx0;
+        if (f.pushX || f.pushZ || f.easX || f.easZ) { const ek = Math.min(1, dt * 3); f.easX = (f.easX || 0) + ((f.pushX || 0) - (f.easX || 0)) * ek; f.easZ = (f.easZ || 0) + ((f.pushZ || 0) - (f.easZ || 0)) * ek; if (Math.abs(f.easX) + Math.abs(f.easZ) < 0.01) f.easX = f.easZ = 0; const px3 = f.easX * dt, pz3 = f.easZ * dt;   // eased in and out, so it does not dither at the edge
+          if (crawl) f.gx += px3; f.offX = clamp((f.offX || 0) + px3, -len * 2.5, len * 2.5); f.offZ = clamp((f.offZ || 0) + pz3, -D / 2, D / 2); f.z += pz3; }
+        // the whole body stays inside the glass: how near its middle may come depends on which way it is pointing
+        const wall = W / 2 - 0.3 - len * 0.5 * Math.abs(Math.cos(f.m.rotation.y) * Math.cos(f.m.rotation.z)), raw3 = crawl ? f.gx : gx0;
+        const xx = f.turt || !(wall > 0) ? raw3 : clamp(raw3, -wall, wall);
         // snails, shrimps and crayfish (and bottom fish drawn flat): on the floor or a stone, not up the glass
         const small = !crawl && !!e.habit && !f.turt && Math.abs(e.tilt || 0) < 0.5;
         if ((crawl || small) && e.surface === 'rock') {   // the planner has it on a stone: go to a stone that is really there at this spot
@@ -1230,7 +1244,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
             const foot = f.y3 == null ? null : f.y3 - halfB * 0.9, stepUp = Math.max(len * 0.8, 2.5);
             if (top != null && foot != null && e.surface !== 'rock' && !air && top - foot > stepUp) { const s0 = (f.offZ || 0) < 0 ? -1 : 1;
               search: for (const d of [2, 4, 6, 9, 12, 16]) for (const s of [s0, -s0]) { const z2 = clamp(f.z + s * d, -zLim, zLim); if ((place.topAt(xx, z2) ?? -1e9) - foot <= stepUp * 0.5) { f.offZ = clamp((f.offZ || 0) + (z2 - f.z), -D / 2, D / 2); top = f.sup; break search; } } }
-            f.sup = top; }
+            f.sup = top;
+            backOff(f, xx, f.yaw3, len, air || foot == null || e.surface === 'rock' ? null : Math.max(foot, top ?? -1e9), Math.min(stepUp, Math.max(0.8, len * 0.25))); }
           const base = Math.max(f3, f.sup ?? f3) + halfB * 0.9 - f.dig * Math.min(halfB * 1.3, len * 0.1) + 0.1, hop = e.habit === 'sucker' || e.habit === 'burrower' || e.habit === 'hopper' || e.habit === 'lurker' ? len * 0.3 : 1e9,   // these never leave the bottom: crossing open floor they skim it
             tgt = e.surface === 'swim' ? Math.max(base, Math.min(y3, base + (y - f0), base + hop)) : base;
           const tall = f.y3 != null && tgt - f.y3 > Math.max(len * 0.8, 2.5);   // a real climb is swum, not jumped
@@ -1239,7 +1254,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           const lift = halfB * 0.9 + 0.1;
           if (!(t < f.supT)) { f.supT = t + 0.1 + f.seed * 0.06; f.sup = place.topAt(xx, f.z);
             if (f.sup != null && e.surface !== 'rock' && f.sup - f3 > Math.max(len * 2.5, 3)) search: for (const d of [2, 4, 6, 9, 12]) for (const s of (f.offZ || 0) < 0 ? [-1, 1] : [1, -1]) { const z2 = f.z + s * d;
-              if (Math.abs(z2) <= zLim && (place.topAt(xx, z2) ?? -1e9) - f3 <= Math.max(len, 1.5)) { f.offZ = clamp((f.offZ || 0) + z2 - zt, -D / 2, D / 2); break search; } } }
+              if (Math.abs(z2) <= zLim && (place.topAt(xx, z2) ?? -1e9) - f3 <= Math.max(len, 1.5)) { f.offZ = clamp((f.offZ || 0) + z2 - zt, -D / 2, D / 2); break search; } }
+            if (sp.shape === 'stingray') backOff(f, xx, f.m.rotation.y, len, e.surface === 'rock' || f.y3 == null ? null : Math.max(f.y3 - lift, f.sup ?? f3), 2.5); }
           const base = Math.max(f3, f.sup ?? f3) + lift, tgt = e.surface === 'swim' ? Math.max(base, y3) : base;
           f.y3 = f.y3 == null ? tgt : f.y3 + clamp(tgt - f.y3, -len * 5 * dt, Math.max(len * 6, 9) * dt); y3 = f.y3; } else if (!crawl) { f.y3 = null; f.sup = null; }
         // it bobs a little as it breathes; a big ray resting on the bottom must not be rocked down into the sand
