@@ -207,6 +207,19 @@
       return { front: out, back };
     },
     fits: (sp) => !!sp && !NOT_FISH[sp.shape],
+    // takes the fins out of both halves of a body and gives them back as one sheet, sharing the near half's points
+    partFins(THREE, md) {
+      const fin = md.front.attributes.aFin, body = [], fins = [], I = md.front.index.array, at = (A, k, f) => f(fin.getX(A[k]), fin.getX(A[k + 1]), fin.getX(A[k + 2]));
+      for (const g of [md.front, md.back]) { const p = g.attributes.position; for (let v = 0; v < p.count; v++) if (fin.getX(v) > 0.04 && Math.abs(p.getZ(v)) < 0.006) p.setZ(v, 0); }   // both halves close on the middle line, where the fin stands
+      // the two overlap by a cell: the halves of the body meet just beyond its edge, and cut off before that it gaped along the back and belly
+      const solid = (A) => { const o = []; for (let k = 0; k < A.length; k += 3) if (at(A, k, Math.min) <= 0.04) o.push(A[k], A[k + 1], A[k + 2]); return o; };
+      for (let k = 0; k < I.length; k += 3) if (at(I, k, Math.max) > 0.04) fins.push(I[k], I[k + 1], I[k + 2]);
+      body.push(...solid(I)); const back = solid(md.back.index.array);
+      // the two halves become one piece, so that body and fins take no more drawing than the two halves did
+      const g = new THREE.BufferGeometry(), both = new THREE.BufferGeometry(), n0 = fin.count;
+      for (const n of ['position', 'normal', 'uv', 'aFin']) { const a = md.front.attributes[n], q = md.back.attributes[n], m = new Float32Array(a.array.length + q.array.length); m.set(a.array); m.set(q.array, a.array.length); g.setAttribute(n, a); both.setAttribute(n, new THREE.BufferAttribute(m, a.itemSize)); }
+      both.setIndex(body.concat(back.map(v => v + n0))); g.setIndex(fins); md.front.dispose(); md.back.dispose(); md.body = both; return g;
+    },
     // canvas: the picture cropped to the animal, head to the right. Returns geometry in body lengths (1 wide, asp tall).
     build(THREE, canvas, sp) {
       const asp = canvas.height / canvas.width, nx = 64, ny = Math.round(clamp(64 * asp, 12, 64));

@@ -16,3 +16,8 @@ Slimmed for phones here: fewer triangles, quantized, base colour texture 512px W
 | ph_dry_branches_medium_01.glb | dry_branches_medium_01 | bio_twigs |
 
 Loaded by `app/features/view3d.js` (`MODELS3D`) with the vendored three.js GLTFLoader (`app/vendor/GLTFLoader.min.js`, MIT).
+
+## Fish on trial (only shown with `?fish3d=kit`)
+
+`fish_*.glb`: fish models from [Nachat's Aquarium](https://cda-social.github.io/aquarium/models-gallery.html), released under **CC0 1.0** (models and textures; [licence](https://cda-social.github.io/aquarium/kit/fish/LICENSE.txt)).
+Repacked for phones here: a fine and a light body in one file, quantized, picture 1024px WebP, snout rounded. The way they swim is our own.

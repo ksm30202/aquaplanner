@@ -141,6 +141,8 @@
   const { MODELS3D, PROC_WOOD, makeWood } = SJ.View3dWood;
   const { LEAF3D, TOP3D, MOSS3D } = SJ.View3dPlants;
   let gltfLoader = null;
+  // fish with a ready-made body and skin (img/models/fish_*.glb, see the README there); all others are built from their picture
+  const FISH_KIT = /[?&]fish3d=kit\b/.test(location.search), FISH3D = !FISH_KIT ? {} : { tr_neon: 1, tr_cardinal: 1, tr_guppy_fancy: 1, tr_angelfish: 1, kr_pale_chub: 1 }, fishModelUrl = (sp) => (REAL && sp && FISH3D[sp.id] ? `img/models/fish_${sp.id}.glb` : null);
   // Three.js itself. A browser keeps one answer per address for a module: one that hangs (or, in Safari, failed) would never be asked for again, so another try goes to a new address
   let threeWait = null, threeTry = 0, threeAt = 0, threeOther = false;
   function getThree() {
@@ -153,7 +155,10 @@
   async function preloadModels(cap) {
     const out = new Map();
     if (!REAL) return out;
-    const want = new Set(cap.items.filter(it => it.kind !== 'plant' && !it.top && MODELS3D[it.id]).map(it => MODELS3D[it.id].m));
+    const want = new Set(cap.items.filter(it => it.kind !== 'plant' && !it.top && MODELS3D[it.id]).map(it => MODELS3D[it.id].m)); for (const e of state.entities || []) { const u = fishModelUrl(e.sp); if (u) want.add(u); }
+    return loadModels(want, out);
+  }
+  async function loadModels(want, out) {
     if (!want.size || threeOther) return out;   // (the loader brings the Three.js of the first address; with another one the drawn bodies stand in)
     try {
       if (!gltfLoader) { const mod = await Promise.race([import(new URL('app/vendor/GLTFLoader.min.js', document.baseURI).href), new Promise((_, no) => setTimeout(() => no(new Error('no answer')), 9000))]); gltfLoader = new mod.GLTFLoader(); }
@@ -210,7 +215,7 @@
     const tan = clamp(SJ.tanninLevel ? SJ.tanninLevel() : 0, 0, 1), teaCol = new THREE.Color().setRGB(0.3 * bright, 0.17 * bright, 0.045 * bright);
     waterCol.lerp(teaCol, tan * 0.8);
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 5000);
-    const disposables = [];
+    const disposables = []; let dead = false;   // dead: the view was closed
     const keep = (o) => { disposables.push(o); return o; };
     const uTime = { value: 0 };
     // light for the pieces with a body: mostly from the lamp above, a little from the room in front
@@ -680,16 +685,30 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uTall;' + (u.legs ? '\nattribute float aLeg;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVES[u.gait === 'row' && !u.legs ? 'rowCard' : u.gait]);
         if (u.gait === 'rayFlat' || u.pale) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPale;\nvarying vec4 vPale;').replace('#include <begin_vertex>', 'vPale = aPale;\n#include <begin_vertex>'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPale;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vPale.rgb, vPale.a);'); }   // a ray's underside, a turtle's belly plate: their own tones, not the picture's
         return; }
-      sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uLag = u.lag;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uLag;' + (u.model ? '\nattribute float aFin;' : ''))
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * ' + (u.long ? '(0.3 + 0.6 * tail) * sin(uT + position.x * 9.0)' : 'tail * sin(uT + position.x * 5.0)') + ' + uCurve * tail * tail;' + (u.model ? '\ntransformed.z += aFin * (uLag * 0.9 + (0.006 + uAmp * 0.1) * sin(uT * 0.8 + position.x * 9.0 + position.y * 8.0));' : '') + '\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 + position.x * 3.0);');
+      sh.uniforms.uT = u.t; sh.uniforms.uAmp = u.amp; sh.uniforms.uCurve = u.curve; sh.uniforms.uLag = u.lag; if (u.pec) sh.uniforms.uPec = u.pec;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;\nuniform float uAmp;\nuniform float uCurve;\nuniform float uLag;' + (u.model ? '\nattribute float aFin;' : '') + (u.pec ? '\nattribute vec4 aPec;\nuniform vec2 uPec;' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (u.pec ? 'if (aPec.w > 0.0) { float sd = sign(aPec.z), a = (sd > 0.0 ? uPec.x : uPec.y) * sd, c = cos(a), s = sin(a); vec3 q = transformed - aPec.xyz; transformed = aPec.xyz + vec3(q.x * c + q.z * s, q.y, q.z * c - q.x * s); }\n' : '') + 'float tail = smoothstep(0.25, -0.5, position.x);\ntransformed.z += uAmp * ' + (u.long ? '(0.3 + 0.6 * tail) * sin(uT + position.x * 9.0)' : 'tail * sin(uT + position.x * 5.0)') + ' + uCurve * tail * tail;' + (u.model ? '\ntransformed.z += aFin * (uLag * 0.9 + (0.006 + uAmp * 0.1) * sin(uT * 0.8 + position.x * 9.0 + position.y * 8.0));' : '') + '\ntransformed.y += uAmp * 0.15 * tail * sin(uT * 0.5 + position.x * 3.0);');
     };
     // on a weak phone animals are flat pictures. Open-water fish are kept from showing their edge, but one that walks the floor faces any way
     // and would shrink to a line: these get their real body while there is room for it (a turtle is about 8900 triangles, twenty shrimps 180000)
     let bodyRoom = 40000; const walks = (sp) => (state.entities || []).filter(e => e.sp?.id === sp.id && e.habit).length;
     const bodied = (sp) => { if (!lowEnd || sp.shape === 'stingray') return true; const n = walks(sp), cost = n * ({ snail: 2100, turtle: 8900, shrimp: 9200, crayfish: 9200 }[sp.shape] || 6000); if (!n || cost > bodyRoom) return false; bodyRoom -= cost; return true; };
+    // a ready-made body: a fine one for close by, a light one for further off, each in two parts (body; fins, which are see-through)
+    const asked = new Set(), ownBody = (sp) => {
+      const url = fishModelUrl(sp); if (!url) return null; const sc = models.get(url);
+      if (!sc) {   // a fish put in while the 3D view is open: its model is fetched now, and it changes into it when it is here
+        if (asked.has(url)) return null; asked.add(url); const got = new Map();
+        loadModels(new Set([url]), got).then(() => { if (dead || !got.has(url)) return; models.set(url, got.get(url)); fishTex.delete(sp.id); for (const f of fish.values()) if (f.ent.sp.id === sp.id) f.stale = true; syncFish(); });
+        return null; }
+      const part = (name) => { const ms = []; sc.getObjectByName(name).traverse(o => { if (o.isMesh) ms.push(o); });
+        return ms.map(o => { const g = keep(o.geometry); if (g.attributes._fin) { g.setAttribute('aFin', g.attributes._fin); g.setAttribute('aPec', g.attributes._pec); g.deleteAttribute('_fin'); g.deleteAttribute('_pec'); } return g; }); };
+      const hi = part('hi'), lo = part('lo'); let map = null, half = 0.12; sc.traverse(o => { if (o.isMesh) map = o.material.map; if (o.userData?.half) half = o.userData.half; });
+      if (hi.length < 2 || lo.length < 2 || !map) return null;
+      return { own: true, hi, lo, tex: keep(map), asp: half * 2, model: { half } };
+    };
     const texFor = (sp) => {
       if (fishTex.has(sp.id)) return fishTex.get(sp.id);
+      const own = ownBody(sp); if (own) { fishTex.set(sp.id, own); return own; }
       const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
       const ph = pics.get(realFishUrl(sp));
       if (ph) { const k = Math.min(500 / ph.naturalWidth, 500 / ph.naturalHeight); g.drawImage(ph, 256 - ph.naturalWidth * k / 2, 256 - ph.naturalHeight * k / 2, ph.naturalWidth * k, ph.naturalHeight * k); }
@@ -702,7 +721,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       const solidOne = !!r && bodied(sp);
       if (r && solidOne && (!lowEnd || sp.shape !== 'stingray') && SJ.View3dFishModel && SJ.View3dFishModel.fits(sp)) {   // a fish: its own 3D body with fins (view3d-fishmodel.js)
         const md = SJ.View3dFishModel.build(THREE, out, sp);
-        if (md) { r.front = keep(md.front); r.back = keep(md.back); r.model = md; keep(md.pect.geo);
+        if (md) { r.sheer = keep(SJ.View3dFishModel.partFins(THREE, md)); r.front = keep(md.body); r.back = null; r.model = md; keep(md.pect.geo);
           r.pectMat = keep(new THREE.MeshLambertMaterial({ color: md.pect.color.multiplyScalar(fishLight), map: finTex || (finTex = keep(texOf(SJ.View3dFishModel.finPicture()))), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); }
       }
       if (r && !r.front && REAL && solidOne) {   // (a ray lies flat even on a weak phone: as an upright picture it stood on its edge)   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
@@ -735,10 +754,10 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     // fish holds its place and lie back along the body when it swims
     const fins = (f, moving, curve, dt) => {
       f.lagC += (curve - f.lagC) * Math.min(1, dt * 2.2); f.u.lag.value = f.lagC - curve;
-      if (!f.pf) return;
+      if (!f.pf && !f.u.pec) return;
       const open = 1 - clamp(moving * 1.6, 0, 1), ph = t * (2.2 + 2 * f.seed) + f.seed * 40;
       for (let k = 0; k < 2; k++) { const sd = k ? -1 : 1, w = Math.sin(ph + k * Math.PI), a = 0.22 + open * (0.55 + 0.4 * w) + (1 - open) * 0.06 * w;
-        f.pf[k].rotation.set(0.25 * open * w, a * sd, 0); }
+        if (f.u.pec) f.u.pec.value[k ? 'y' : 'x'] = Math.max(0, a - 0.15); else f.pf[k].rotation.set(0.25 * open * w, a * sd, 0); }
     };
     let dbgFocus = null;
     const rocksNow = () => { if (!solidBoxes) { const bb = new THREE.Box3(); solidBoxes = moveCards.filter(c => c.solid && !c.top).map(c => { bb.setFromObject(c.grp);
@@ -767,15 +786,29 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       const seen = new Set();
       for (const ent of state.entities || []) {
         const sp = ent.sp; if (!sp) continue;
-        seen.add(ent.key);
-        if (fish.has(ent.key)) continue;
+        seen.add(ent.key); const old = fish.get(ent.key);
+        if (old && !old.stale) continue;
         const tx = texFor(sp); if (!tx) continue;
+        if (old) { root.remove(old.m); root.remove(old.blob); old.mat.dispose(); old.bm.dispose(); fish.delete(ent.key); }   // its model has arrived: same fish, new body
         const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model, gait: tx.model ? 'tail' : tx.lie ? 'rayFlat' : gaitOf(sp), long: /^(eel|weatherloach)$/.test(sp.shape), legs: !!tx.front?.attributes.aLeg, pale: !!tx.front?.attributes.aPale, tall: tx.lie ? tx.wide : tx.asp }; let pf = null;
-        let m, mat;
-        if (tx.front) {
+        let m, mat, own = null;
+        if (tx.own) {
+          u.pec = { value: new THREE.Vector2(0.2, 0.2) }; const col = new THREE.Color().setScalar(fishLight), g = lowEnd ? tx.lo : tx.hi;
+          mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: col, side: THREE.DoubleSide });
+          const fm = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.04, transparent: true, depthWrite: false, color: col, side: THREE.DoubleSide, forceSinglePass: true });
+          for (const q of [mat, fm]) { q.onBeforeCompile = (sh) => bend(sh, u); q.customProgramCacheKey = () => 'fishO'; skin(q, 'fish'); }
+          m = new THREE.Group(); const a = new THREE.Mesh(g[0], mat), b2 = new THREE.Mesh(g[1], fm); a.castShadow = true; m.add(a); m.add(b2); own = { a, b2, fm, tx, near: g === tx.hi };
+        } else if (tx.front) {
           mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
           mat.onBeforeCompile = (sh) => bend(sh, u);
-          m = new THREE.Group(); const a = new THREE.Mesh(tx.front, mat), b2 = new THREE.Mesh(tx.back, mat); a.castShadow = true; m.add(a); m.add(b2);
+          m = new THREE.Group(); const a = new THREE.Mesh(tx.front, mat), b2 = tx.back && new THREE.Mesh(tx.back, mat); a.castShadow = true; m.add(a); if (b2) m.add(b2);
+          if (tx.sheer) {   // the fins: one see-through sheet in place of two solid ones. Pale skin lets the water through, coloured skin only a little
+            const fm = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.05, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: mat.color, forceSinglePass: true });
+            fm.onBeforeCompile = (sh) => { bend(sh, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFin;').replace('#include <begin_vertex>', 'vFin = aFin;\n#include <begin_vertex>');
+              sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFin;').replace('#include <map_fragment>', `#include <map_fragment>
+                { float hi = max(max(sampledDiffuseColor.r, sampledDiffuseColor.g), sampledDiffuseColor.b), lo = min(min(sampledDiffuseColor.r, sampledDiffuseColor.g), sampledDiffuseColor.b), pale = smoothstep(0.75, 0.3, (hi - lo) / max(hi, 0.02)) * smoothstep(0.02, 0.25, hi);
+                  float far = smoothstep(0.04, 0.45, vFin); diffuseColor.a = smoothstep(0.25, 0.95, sampledDiffuseColor.a) * (1.0 - far * mix(0.14, 0.62 - 0.22 * smoothstep(0.35, 0.9, hi), pale)); }`); };
+            fm.customProgramCacheKey = () => 'fishS' + (u.long ? 'L' : ''); skin(fm, 'fish'); own = { fm }; m.add(new THREE.Mesh(tx.sheer, fm)); }
           mat.customProgramCacheKey = () => (tx.model ? 'fishM' : 'fishR' + u.gait) + (u.long ? 'L' : '') + (u.legs ? 'G' : '') + (u.pale ? 'P' : ''); skin(mat, 'fish');
           if (tx.model) { const q = tx.model.pect; pf = [1, -1].map(sd => { const fm = new THREE.Mesh(q.geo, tx.pectMat); fm.position.set(q.x, q.y, q.z * sd); fm.scale.z = sd; fm.rotation.order = 'YXZ'; m.add(fm); return fm; }); }
         } else {
@@ -788,10 +821,10 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         const blob = new THREE.Mesh(blobGeo, bm); root.add(blob);
         const seed = hash(ent.key);
         m.rotation.order = 'YXZ';
-        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, flat: !tx.front, asp: tx.model ? tx.model.half * 2 : tx.lie || tx.asp, pf, lagC: 0, ent });
-        if (swim && !ent.habit) { const dm = SJ.getTankDims(); swim.add(fish.get(ent.key), ((ent.nx + (ent.jx || 0)) - 0.5) * dm.w, (1 - ent.ny) * dm.h, (seed - 0.5) * D * 0.7); }
+        fish.set(ent.key, { m, mat, u, seed, blob, bm, face: (ent.facing || 1) < 0 ? -1 : 1, z: (seed - 0.5) * D * 0.7, vx: 0, vz: 0, lean: 0, side: seed < 0.5 ? -1 : 1, flat: !tx.front, asp: tx.model ? tx.model.half * 2 : tx.lie || tx.asp, pf, own, lagC: 0, ent });
+        if (old?.sw) fish.get(ent.key).sw = old.sw; else if (swim && !ent.habit) { const dm = SJ.getTankDims(); swim.add(fish.get(ent.key), ((ent.nx + (ent.jx || 0)) - 0.5) * dm.w, (1 - ent.ny) * dm.h, (seed - 0.5) * D * 0.7); }
       }
-      for (const [k, f] of fish) if (!seen.has(k)) { root.remove(f.m); root.remove(f.blob); f.mat.dispose(); f.bm.dispose(); fish.delete(k); }
+      for (const [k, f] of fish) if (!seen.has(k)) { root.remove(f.m); root.remove(f.blob); f.mat.dispose(); f.own?.fm.dispose(); f.bm.dispose(); fish.delete(k); }
     };
     syncFish();
 
@@ -1173,6 +1206,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       for (const f of fish.values()) {
         const e = f.ent, sp = e.sp;
         const age = SJ.fishAgeOf ? SJ.fishAgeOf(e.key, 0) : null;
+        if (f.own?.tx) { const k = f.m.scale.x / Math.max(1, f.m.position.distanceTo(camera.position)), near = k > (lowEnd ? 0.4 : 0.1) * (f.own.near ? 0.85 : 1); if (near !== f.own.near) { f.own.near = near; const g = near ? f.own.tx.hi : f.own.tx.lo; f.own.a.geometry = g[0]; f.own.b2.geometry = g[1]; } }   // (a little slack, so it does not flicker between the two)
         if (f.sx == null) { try { f.sx = SJ.sexLook ? (SJ.sexLook(e, age).scale || 1) : 1; } catch (_) { f.sx = 1; } }   // males and females differ in size, as in the 2D view
         const len = Math.max(1.2, (sp.sizeCm || 4) * f.sx * (SJ.fishSizeFrac ? SJ.fishSizeFrac(sp, age) : 1));
         const x = ((e.nx + (e.jx || 0)) - 0.5) * dims2.w, y = (1 - e.ny) * dims2.h;
@@ -1368,7 +1402,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       dispose() {
         cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('webglcontextlost', onLost); el.removeEventListener('webglcontextrestored', onBack); gone?.remove();
         for (const f of fish.values()) { f.mat.dispose(); f.bm.dispose(); }
-        dropGear(); disposables.forEach(o => { try { o.dispose(); } catch (_) {} });
+        dead = true; dropGear(); disposables.forEach(o => { try { o.dispose(); } catch (_) {} });
         // three.js leaves a listener of this renderer on everything it has drawn: the bark, moss … pictures that live on for the next opening would hold the whole closed view (r425)
         scene.traverse(o => { o.geometry?.dispose(); for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose(); } }); SJ.View3dWood.release();
         renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
