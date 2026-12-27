@@ -1,7 +1,7 @@
 // the floor from a fixed camera. node r543f.js <out> <preset> <yaw> <pitch> [x y w h crop share]
 process.env.SJ_HOME = 'simple';
 const { chromium } = require('playwright'); const attach = require('./serve.js'); const [, , out, id, yaw, pitch] = process.argv;
-(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const c = await b.newContext({ viewport: { width: 900, height: 700 }, locale: 'ko-KR', serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); let bad = 0; p.on('pageerror', e => { bad++; console.log('BAD', e.message); });
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const c = await b.newContext({ viewport: { width: +(process.env.VW || 900), height: +(process.env.VH || 700) }, locale: 'ko-KR', serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); let bad = 0; p.on('pageerror', e => { bad++; console.log('BAD', e.message); });
  await p.goto('http://sj.test/'); await p.waitForTimeout(1200);
  await p.evaluate(id => { const J = window.__SJ; J.applySetupPreset(id, true); J.state.lightForceOn = true; J.recalcAndRenderAll(true); document.getElementById('btnView3D').click(); }, id);
  await p.waitForFunction(() => window.__SJ._view3dOn, null, { timeout: 60000 });
