@@ -1249,3 +1249,9 @@ test('r506: a first-time tour points at things in sight', () => {
   assert.match(src, /'#tabContent \.comp-fold > summary'/); assert.doesNotMatch(src, /'#tabContent \.comp-tpl'/);
   assert.match(src, /\.top-pinned-shell, \.canvas-shell, \.view-tools/);
 });
+
+test('r507: with a large system text the simulation buttons wrap instead of being cut', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  const ta = css.match(/^\.ta-btn \{[^}]*\}/m)[0]; assert.doesNotMatch(ta, /nowrap|ellipsis/); assert.match(ta, /word-break: keep-all/);
+  assert.match(css, /\.ta-wc-pct \{ width: auto; min-width: 48px;/); assert.match(css, /#btnMoreTools \{ white-space: nowrap; flex: 0 1 auto; min-width: 0;/);
+});

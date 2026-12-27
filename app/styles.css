@@ -1291,7 +1291,7 @@ html[lang="ja"] .ad-slot::before { content: '広告'; }
 .tank-status .canvas-detail-btn, .view-tools .canvas-detail-btn { position: static; flex: 0 0 auto; }
 body.tank-empty .view-tools > .ts-report, body.tank-empty .view-tools > #btnTankInfo { display: none !important; }
 .tank-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 5px; margin-top: 6px; }
-.ta-btn { min-height: 38px; padding: 4px 3px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: #e2e8f0; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ta-btn { min-height: 38px; padding: 4px 3px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: #e2e8f0; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }   /* with a large system text the name goes on two lines instead of being cut */
 .ta-btn.feed { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
 .ta-btn.active { border-color: #a78bfa; color: #ede9fe; background: rgba(167, 139, 250, 0.2); }
 .rt-toggle { width: 100%; min-height: 36px; border-radius: 10px; border: 1px solid rgba(74, 222, 128, 0.5); background: rgba(74, 222, 128, 0.12); color: #bbf7d0; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: left; padding: 6px 10px; }
@@ -1337,7 +1337,7 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
   body.compact .view-tools > #btnMoreTools { padding: 3px 8px; }
   body.compact .view-tools { gap: 4px; }
   body.compact .view-tools > .canvas-hint { flex: 0 0 auto; margin-right: auto; overflow: visible; padding: 0; border: 0; background: none; }   /* the light badge is never cut; spare room goes between it and the buttons on the right */
-  body.compact .view-tools > #btnMoreTools { white-space: nowrap; }
+  body.compact .view-tools > #btnMoreTools { white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; justify-content: flex-start; }
   @media (max-width: 380px) {
     body.compact .view-tools { gap: 3px; }
     body.compact .view-tools > .vt-keep { min-width: 30px; padding: 3px 4px; }
@@ -2980,7 +2980,7 @@ summary:focus-visible,
 .ps-chip-more { font-size: 11px; color: var(--muted); padding: 2px 4px; }
 .ta-wc-wrap { display: flex; align-items: stretch; min-width: 0; grid-column: span 2; }
 .ta-wc-wrap > #btnWaterChange { flex: 1 1 auto; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: 0; }
-.ta-wc-pct { width: 48px; flex: 0 0 auto; min-height: 38px; padding: 0 2px; border-radius: 0 10px 10px 0; border: 1px solid var(--border); background: var(--panel-2); color: #bae6fd; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }
+.ta-wc-pct { width: auto; min-width: 48px; flex: 0 0 auto; min-height: 38px; padding: 0 2px; border-radius: 0 10px 10px 0; border: 1px solid var(--border); background: var(--panel-2); color: #bae6fd; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }
 .share-img-opts { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
 .share-img-opts input[type="text"] { flex: 1 1 160px; min-width: 0; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2, rgba(15, 23, 42, 0.55)); color: var(--text); font: inherit; font-size: 12.5px; }
 .share-clean-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; white-space: nowrap; }
