@@ -1323,3 +1323,18 @@ test('r518: pictures emptied by the phone are painted anew on the way back', () 
   for (const c of ['HARDSCAPE_CACHE', '_swimCache', '_softArt', '_standIns', '_livePlants']) assert.ok(art.match(/function dropPaint\(\) \{[^\n]*/)[0].includes(c + '.clear()'), c);
   assert.match(tank, /SJ\.dropLight = /);
 });
+
+test('r519: a fish\'s fins are one see-through sheet, its body one closed piece', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8'), v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), SJ = {};
+  new Function('window', m)({ __SJ: SJ });
+  class Attr { constructor(array, itemSize) { this.array = array; this.itemSize = itemSize; this.count = array.length / itemSize; } getX(i) { return this.array[i * this.itemSize]; } getZ(i) { return this.array[i * 3 + 2]; } setZ(i, z) { this.array[i * 3 + 2] = z; } }
+  class Geo { constructor() { this.attributes = {}; } setAttribute(n, a) { this.attributes[n] = a; } setIndex(i) { this.index = { array: i }; } dispose() { this.gone = true; } }
+  // a strip of four points on two rows: 0 1 body, 2 at the fin's foot, 3 out on the fin
+  const half = (s) => { const g = new Geo(), P = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) P.push(i, j, s * (i < 2 ? 0.1 : 0.004)); g.setAttribute('position', new Attr(new Float32Array(P), 3)); g.setAttribute('normal', new Attr(new Float32Array(24), 3)); g.setAttribute('uv', new Attr(new Float32Array(16), 2)); g.setAttribute('aFin', new Attr(new Float32Array([0, 0, 0.15, 0.9, 0, 0, 0.15, 0.9]), 1));
+    const I = []; for (let i = 0; i < 3; i++) I.push(i, i + 1, i + 4, i + 1, i + 5, i + 4); g.setIndex(I); return g; };
+  const md = { front: half(1), back: half(-1) }, sheet = SJ.View3dFishModel.partFins({ BufferGeometry: Geo, BufferAttribute: Attr }, md);
+  assert.equal(md.body.attributes.position.count, 16); assert.ok(md.front.gone && md.back.gone);
+  assert.equal(md.body.index.array.length, 24, 'both halves, without what lies wholly out on the fin'); assert.equal(sheet.index.array.length, 12, 'the fin once, not twice');
+  for (let i = 0; i < 16; i++) if (md.body.attributes.aFin.getX(i) > 0.04) assert.equal(Math.abs(md.body.attributes.position.getZ(i)), 0, 'the halves meet where the fin stands');
+  assert.match(v, /f\.finMat\?\.dispose\(\)/); assert.match(v, /forceSinglePass: true/);
+});
