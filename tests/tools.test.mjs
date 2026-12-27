@@ -1302,3 +1302,8 @@ test('r515: the native fish article keeps to the temperatures of the catalogue',
   ['kr_koreocobitis', 'kr_niwaella', 'kr_torrent_catfish'].forEach(id => assert.equal(top(id), 22)); assert.equal(top('kr_amur_minnow'), 20);
   for (const d of ['', 'en/', 'ja/']) assert.equal((read(d + 'article-native.html').match(/20°C/g) || []).length >= 2, true, d);
 });
+
+test('r516: the tank size article does not put shrimp in with a betta', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.doesNotMatch(read('article-tank-size.html'), /베타 1마리 \+ 체리새우/); assert.doesNotMatch(read('en/article-tank-size.html'), /betta \+ \d+ cherry shrimp/); assert.doesNotMatch(read('ja/article-tank-size.html'), /ベタ1匹＋/);
+});
