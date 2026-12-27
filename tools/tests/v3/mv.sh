@@ -1,0 +1,1 @@
+(node r568m.js beginner tr_yoyo,tr_cory_panda,tr_clown_loach,ax_wild 60 3 > a1 & node r568m.js n_stream kr_goby,kr_mud_minnow,kr_loach,kr_longnose_barbel,kr_sand_loach 60 3 > a2 & node r568m.js beginner sh_cherry,sh_amano 60 3 >a3 & wait); cut -c1-300 a1 a2 a3 | sed 's/ampStill.*jump/jump/' | cut -c1-160
