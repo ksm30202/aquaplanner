@@ -712,6 +712,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           r.pectMat = keep(new THREE.MeshLambertMaterial({ color: md.pect.color.multiplyScalar(fishLight), map: finTex || (finTex = keep(texOf(SJ.View3dFishModel.finPicture()))), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); }
       }
       if (r && !r.front && REAL && solidOne) {   // (a ray lies flat even on a weak phone: as an upright picture it stood on its edge)   // photo look: a real body, as thick as this kind of animal is (a side-on photo gives the outline)
+        if (sp.shape !== 'stingray') SJ.View3dFishModel?.rim(out, null);
         const asp = r.asp, thick = Math.min(asp * 0.34, 0.16) * ({ turtle: 1.6, snail: 1.3, stingray: 2.2, shrimp: 0.58, crayfish: 0.85 }[sp.shape] || 1);
         const g = (sp.shape === 'stingray' && SJ.View3dFishModel?.ray?.(THREE, out)) || (/^(shrimp|crayfish)$/.test(sp.shape) && SJ.View3dFishModel?.crust?.(THREE, out, sp.shape === 'crayfish')) || (sp.shape === 'turtle' && SJ.View3dFishModel?.shell?.(THREE, out, sp.id)) || reliefGeo(out, 1, asp, thick, 36, true);
         r.front = keep(g.front); r.back = keep(g.back); if (g.lie) { r.lie = g.lie; r.wide = g.wide; }
@@ -779,7 +780,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         const u = { t: { value: 0 }, amp: { value: 0 }, curve: { value: 0 }, lag: { value: 0 }, model: !!tx.model, gait: tx.model ? 'tail' : tx.lie ? 'rayFlat' : gaitOf(sp), long: /^(eel|weatherloach)$/.test(sp.shape), paws: sp.shape === 'axolotl' && !tx.model, legs: !!tx.front?.attributes.aLeg, pale: !!tx.front?.attributes.aPale, tall: tx.lie ? tx.wide : tx.asp }; let pf = null;
         let m, mat, finMat = null;
         if (tx.front) {
-          mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, color: new THREE.Color().setScalar(fishLight) });
+          mat = new THREE.MeshLambertMaterial({ map: tx.tex, alphaTest: 0.4, side: sp.shape === 'axolotl' ? THREE.DoubleSide : THREE.FrontSide,   /* between its gills the halves do not quite meet */ color: new THREE.Color().setScalar(fishLight) });
           mat.onBeforeCompile = (sh) => bend(sh, u);
           m = new THREE.Group(); const a = new THREE.Mesh(tx.front, mat), b2 = tx.back && new THREE.Mesh(tx.back, mat); a.castShadow = true; m.add(a); if (b2) m.add(b2);
           if (tx.sheer) {   // the fins: one see-through sheet in place of two solid ones. Pale skin lets the water through, coloured skin only a little

@@ -230,6 +230,7 @@
         // where a side crosses the edge: the two halves of the body close there, on the middle line, and the fin stands on it
         const at = (a, b) => { if (a > b) { const t = a; a = b; b = t; } const key = a * n0 + b; if (made.has(key)) return made.get(key); const t = E[a] / (E[a] - E[b]);
           src.forEach((q, k) => { const w = q.itemSize; for (let c = 0; c < w; c++) out[k].push(q.array[a * w + c] * (1 - t) + q.array[b * w + c] * t); });
+          if (inner) { const u = E[a] > 0 ? a : b, q = src[2].array, l = count * 2; for (let c = 0; c < 2; c++) out[2][l + c] += (q[u * 2 + c] - out[2][l + c]) * Math.min(1, 0.3 / Math.max(0.05, E[u])); }   // read a hair further in: right on the edge the picture ends, and a dotted line showed
           const z = count * 3 + 2, sd = inner === 'back' ? -1 : 1; out[0][z] = inner ? sd * Math.min(0, out[0][z] * sd) : 0; made.set(key, count); return count++; };
         const keep = (v) => (inner ? E[v] > 0 : E[v] <= 0);
         for (let k = 0; k < I.length; k += 3) { const t = [I[k], I[k + 1], I[k + 2]], poly = [];
@@ -242,6 +243,25 @@
         g.setIndex(idx); return g; };
       // the two halves become one piece, so that body and fins take no more drawing than the two halves did
       const fins = made([cut(md.front, '')]); md.body = made([cut(md.front, 'front'), cut(md.back, 'back')]); md.front.dispose(); md.back.dispose(); return fins;
+    },
+    // a cut-out picture fades to a washed-out rim. On the body, whose two halves meet there, that rim drew a grey line down the back and
+    // left a slit beside it: inside the body's edge the rim is painted over, solid, with the colour that lies next to it further in
+    // edge: how far inside the body's edge each point of an nx × ny grid is. Without it (a snail, a shrimp, an axolotl) the outline itself stays
+    // as it is and only its colour is renewed
+    rim(canvas, edge, nx, ny) {
+      const w = canvas.width, h = canvas.height, g = canvas.getContext('2d'), im = g.getImageData(0, 0, w, h), p = im.data, R = edge ? 4 : 3, ok = new Uint8Array(w * h);
+      const al = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : p[(y * w + x) * 4 + 3]);
+      let todo = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x;
+        const inner = al(x, y) > 200 && al(x - R, y) > 200 && al(x + R, y) > 200 && al(x, y - R) > 200 && al(x, y + R) > 200, solid = p[k * 4 + 3] > 24; if (!edge) { if (inner) ok[k] = 1; else todo.push(k); continue; }
+        const u = x / (w - 1) * (nx - 1), v = y / (h - 1) * (ny - 1), i = Math.min(nx - 2, u | 0), j = Math.min(ny - 2, v | 0), a = u - i, b = v - j, o = j * nx + i;
+        const e = (edge[o] * (1 - a) + edge[o + 1] * a) * (1 - b) + (edge[o + nx] * (1 - a) + edge[o + nx + 1] * a) * b;
+        if (inner) ok[k] = e > 0.8 ? 1 : 0; else if (e > -0.07 && (x < w * 0.94 || solid)) todo.push(k); }   // the colour comes from the body, never from the foot of a fin; the mouth keeps its own outline
+      for (let n = 0; n < (edge ? 12 : R + 4) && todo.length; n++) { const left = [], done = []; for (const k of todo) { const x = k % w; let r = 0, gr = 0, b = 0, c = 0;
+          for (const q of [x ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (q >= 0 && q < w * h && ok[q] === 1) { r += p[q * 4]; gr += p[q * 4 + 1]; b += p[q * 4 + 2]; c++; }
+          if (c) { p[k * 4] = r / c; p[k * 4 + 1] = gr / c; p[k * 4 + 2] = b / c; if (edge ? x < w * 0.94 : p[k * 4 + 3] > 102) p[k * 4 + 3] = 255; else if (!edge) p[k * 4 + 3] = Math.max(1, p[k * 4 + 3]);   // (a picture forgets the colour of a wholly clear dot, and black would show at the seam)
+          done.push(k); } else left.push(k); }
+        if (!done.length) break; for (const k of done) ok[k] = 1; todo = left; }
+      g.putImageData(im, 0, 0);
     },
     // canvas: the picture cropped to the animal, head to the right. Returns geometry in body lengths (1 wide, asp tall).
     build(THREE, canvas, sp) {
@@ -279,7 +299,7 @@
         pos.setZ(v, zAt(i, j)); edge[v] = -out;
         let f = out > 0 ? clamp(out / (Hmax * 0.7 + 1), 0, 1) : 0; if (i < xp) f = Math.max(f, clamp((xp - i) / Math.max(2, xp - xa), 0, 1) * 0.9 + 0.1);
         fin[v] = f; }
-      this.seal(canvas, pos, nx, ny, cell);
+      this.rim(canvas, edge, nx, ny); this.seal(canvas, pos, nx, ny, cell);
       front.setAttribute('aFin', new THREE.BufferAttribute(fin, 1)); front.computeVertexNormals();
       const back = front.clone(), bp = back.attributes.position, bn = back.attributes.normal;
       for (let i = 0; i < bp.count; i++) { bp.setZ(i, -bp.getZ(i)); bn.setZ(i, -bn.getZ(i)); }

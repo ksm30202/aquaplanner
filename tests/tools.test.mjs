@@ -1359,3 +1359,18 @@ test('r521: animals face the way they go, legs move one by one, and nothing jump
   assert.match(v, /legsBody: `/); assert.match(m, /setAttribute\('aLeg', new THREE\.Float32BufferAttribute\(A, 2\)\)/); assert.match(v, /'vec2' : 'float'\) \+ ' aLeg;'/);
   assert.match(v, /kind = crawl \? 2 : e\.habit && !f\.turt/);
 });
+
+test('r522: the washed-out rim of a cut-out picture takes the colour next to it, so no grey line runs down the back', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'app/features/view3d-fishmodel.js'), 'utf8'), v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  const a = m.indexOf('    rim(canvas, edge, nx, ny) {'), b = m.indexOf('    // canvas: the picture cropped', a); assert.ok(a > 0 && b > a);
+  const rim = new Function(`return ({${m.slice(a, b)}}).rim;`)();
+  const W = 60, H = 40, pic = () => { const data = new Uint8ClampedArray(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4, inn = y >= 10 && y < 30, edge = y === 9 || y === 30, fin = y >= 2 && y < 9 && x > 10 && x < 20;
+      data.set(inn ? [200, 40, 0, 255] : edge ? [150, 150, 150, 110] : fin ? [250, 250, 250, 90] : [0, 0, 0, 0], k); } return { data }; };
+  const run = (edge, nx, ny) => { const im = pic(); rim({ width: W, height: H, getContext: () => ({ getImageData: () => im, putImageData() {} }) }, edge, nx, ny); return (x, y) => [...im.data.slice((y * W + x) * 4, (y * W + x) * 4 + 4)]; };
+  const nx = 7, ny = 41, edge = Float32Array.from({ length: nx * ny }, (_, i) => { const y = (i / nx | 0) / (ny - 1) * (H - 1); return Math.min(y - 9, 30 - y) / 3; });
+  const fish = run(edge, nx, ny);
+  assert.deepEqual(fish(30, 9), [200, 40, 0, 255], 'inside the body the grey rim is painted over, solid'); assert.deepEqual(fish(15, 5), [250, 250, 250, 90], 'a fin is left alone'); assert.deepEqual(fish(30, 3), [0, 0, 0, 0], 'nothing grows outside');
+  assert.equal(fish(59, 9)[3], 110, 'the mouth keeps its own outline');
+  const snail = run(null); assert.deepEqual(snail(30, 9).slice(0, 3), [200, 40, 0], 'without a body edge the colour is renewed'); assert.ok(snail(30, 7)[3] < 10, 'but the outline stays');
+  assert.match(m, /this\.rim\(canvas, edge, nx, ny\); this\.seal\(/); assert.match(v, /rim\(out, null\)/); assert.match(v, /sp\.shape === 'axolotl' \? THREE\.DoubleSide/);
+});
