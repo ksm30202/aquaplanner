@@ -1,0 +1,8 @@
+// is the painted picture the same as another version's, dot for dot, and how long does all of it take: node r570b.js <other version folder>
+process.env.SJ_HOME='simple';const fs=require('fs');const{chromium}=require('playwright');const attach=require('./serve.js');
+(async()=>{const b=await chromium.launch();const c=await b.newContext({serviceWorkers:'block'});await attach(c);const p=await c.newPage();await p.goto('http://sj.test/');await p.waitForTimeout(800);
+const load=f=>p.addScriptTag({content:fs.readFileSync(f+'/app/features/view3d-fishmodel.js','utf8')});
+await load(process.argv[2]);await p.evaluate(()=>{window.A=__SJ.View3dFishModel;__SJ.View3dFishModel=null;});await load('/home/user/aquaplanner');
+console.log(JSON.stringify(await p.evaluate(async()=>{const T=await import('/app/vendor/three.module.min.js');const B=__SJ.View3dFishModel,L=(__SJ.SPECIES||Object.values(__SJ).find(a=>Array.isArray(a)&&a.some(q=>q&&q.id==='tr_neon')));let n=0,diff=0,ta=0,tb=0,max=0;
+for(const s of L){const im=new Image();im.src='img/sprite/fish/'+s.id+'_real.webp';await im.decode().catch(()=>{});if(!im.width)continue;const run=M=>{const k=document.createElement('canvas');k.width=im.width+4;k.height=im.height+4;const g=k.getContext('2d',{willReadFrequently:true});g.drawImage(im,2,2);const t=performance.now();if(M.fits(s))M.build(T,k,s);else M.rim(k,null);return[performance.now()-t,g.getImageData(0,0,k.width,k.height).data];};const a=run(A),d=run(B);ta+=a[0];tb+=d[0];n++;let m=0;for(let i=0;i<a[1].length;i++)if(a[1][i]!==d[1][i])m++;if(m){diff++;max=Math.max(max,m);}}
+return{n,different:diff,most:max,msOther:+(ta/n).toFixed(1),msNow:+(tb/n).toFixed(1)};})));await b.close();})();
