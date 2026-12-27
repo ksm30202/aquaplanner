@@ -2210,7 +2210,7 @@ test('r321 15-item real-aquarist sweep: plantLightNeed(item), single water-level
   const enTap = fs.readFileSync(path.join(ROOT, 'en/article-tap-water.html'), 'utf8');
   assert.ok(enTap.includes('units.js'), 'en/article-tap-water.html must load units.js for Imperial toggle');
   const koArt = fs.readFileSync(path.join(ROOT, 'articles.html'), 'utf8');
-  assert.ok(koArt.includes('입문 가이드 24편'), 'articles.html meta description must say 24편');
+  assert.ok(koArt.includes('입문 가이드 23편'), 'articles.html meta description must say 23편');
 
   const stylesCss = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
   assert.ok(stylesCss.includes('.fs-hud.side.sheet-open .sel-bar') && stylesCss.includes(':root[data-theme="light"] .tm-draft-pill'), 'styles.css must include r321 fullscreen sel-bar clearance & light-mode contrast fixes');
