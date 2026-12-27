@@ -250,13 +250,15 @@
     // as it is and only its colour is renewed
     rim(canvas, edge, nx, ny) {
       const w = canvas.width, h = canvas.height, g = canvas.getContext('2d'), im = g.getImageData(0, 0, w, h), p = im.data, R = edge ? 4 : 3, ok = new Uint8Array(w * h);
-      const al = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : p[(y * w + x) * 4 + 3]);
-      let todo = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x;
-        const inner = al(x, y) > 200 && al(x - R, y) > 200 && al(x + R, y) > 200 && al(x, y - R) > 200 && al(x, y + R) > 200, solid = p[k * 4 + 3] > 24; if (!edge) { if (inner) ok[k] = 1; else todo.push(k); continue; }
-        const u = x / (w - 1) * (nx - 1), v = y / (h - 1) * (ny - 1), i = Math.min(nx - 2, u | 0), j = Math.min(ny - 2, v | 0), a = u - i, b = v - j, o = j * nx + i;
-        const e = (edge[o] * (1 - a) + edge[o + 1] * a) * (1 - b) + (edge[o + nx] * (1 - a) + edge[o + nx + 1] * a) * b;
-        if (inner) ok[k] = e > 0.8 ? 1 : 0; else if (e > -0.07 && (x < w * 0.94 || solid)) todo.push(k); }   // the colour comes from the body, never from the foot of a fin; the mouth keeps its own outline
-      for (let n = 0; n < (edge ? 12 : R + 4) && todo.length; n++) { const left = [], done = []; for (const k of todo) { const x = k % w; let r = 0, gr = 0, b = 0, c = 0;
+      const inner = (k, x, y) => x >= R && y >= R && x < w - R && y < h - R && p[k * 4 + 3] > 200 && p[(k - R) * 4 + 3] > 200 && p[(k + R) * 4 + 3] > 200 && p[(k - R * w) * 4 + 3] > 200 && p[(k + R * w) * 4 + 3] > 200;
+      let todo = []; if (!edge) for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) { if (inner(k, x, y)) ok[k] = 1; else todo.push(k); }
+      // cell by cell of the grid: most cells lie wholly outside the body and are passed over at once
+      else for (let y = 0; y < h; y++) { const v = y / (h - 1) * (ny - 1), j = Math.min(ny - 2, v | 0), b = v - j; let was = -1, l = 0, r = 0;
+        for (let x = 0; x < w; x++) { const u = x / (w - 1) * (nx - 1), i = Math.min(nx - 2, u | 0); if (i !== was) { was = i; const o = j * nx + i; l = edge[o] * (1 - b) + edge[o + nx] * b; r = edge[o + 1] * (1 - b) + edge[o + nx + 1] * b; }
+          if (l <= 0 && r <= 0) { x = Math.max(x, Math.ceil((i + 1) / (nx - 1) * (w - 1)) - 1); continue; }
+          const k = y * w + x, e = l + (r - l) * (u - i); if (inner(k, x, y)) ok[k] = e > 0.8 ? 1 : 0; else if (e > 0 && (x < w * 0.94 || p[k * 4 + 3] > 24)) todo.push(k); } }   // the colour comes from the body, never from the foot of a fin; the mouth keeps its own outline. Not one dot past the edge: that belongs to the fin sheet and showed as a dotted line under the chin
+      // (no more than a few dots past the outline: filled up to the edge, a tetra's tail stalk grew thick and its little back fin sank in)
+      for (let n = 0; n < R + 4 && todo.length; n++) { const left = [], done = []; for (const k of todo) { const x = k % w; let r = 0, gr = 0, b = 0, c = 0;
           for (const q of [x ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (q >= 0 && q < w * h && ok[q] === 1) { r += p[q * 4]; gr += p[q * 4 + 1]; b += p[q * 4 + 2]; c++; }
           if (c) { p[k * 4] = r / c; p[k * 4 + 1] = gr / c; p[k * 4 + 2] = b / c; if (edge ? x < w * 0.94 : p[k * 4 + 3] > 102) p[k * 4 + 3] = 255; else if (!edge) p[k * 4 + 3] = Math.max(1, p[k * 4 + 3]);   // (a picture forgets the colour of a wholly clear dot, and black would show at the seam)
           done.push(k); } else left.push(k); }
