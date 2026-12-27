@@ -1028,6 +1028,11 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         if (Math.abs(cx - dx * u) < (c.ext.x1 - c.ext.x0) * 0.4 && Math.abs(cz - dz * u) < (c.ext.z1 - c.ext.z0) * 0.4) n++; }
       for (const u of [0.3, 0.6]) if ((place.topAt(x + dx * u, z + dz * u) ?? -1e9) > p.y) n += 2;
       return n; };
+    // a filter, heater or skimmer between the eye and the fish: how far from the fish it starts (a thin pipe or cord hides nothing: two of three lines, 1.6 cm apart, must meet something)
+    const gearRay = new THREE.Raycaster(), gearA = new THREE.Vector3(), gearD = new THREE.Vector3();
+    const gearHides = (p, x, y, z) => { if (!gearGrp) return Infinity; gearD.set(x - p.x, y - p.y, z - p.z); const l = gearD.length() || 1; gearD.divideScalar(l); const sx = -gearD.z * 1.6, sz = gearD.x * 1.6, at = [];
+      for (const s of [0, 1, -1]) { gearRay.set(gearA.set(p.x + sx * s, p.y, p.z + sz * s), gearD); gearRay.far = l + 1.5; const h = gearRay.intersectObject(gearGrp, true).find(q => q.object.isMesh && q.object.visible && !q.object.material.transparent); if (h) at.push(h.distance); }
+      return at.length > 1 ? Math.min(...at) : Infinity; };
     const rideOff = () => { if (!ride) return; ride = null; see.value.w = 0; camera.fov = 38; camera.near = 1; scene.background = roomCol; shell.visible = false; scene.fog.color.copy(waterCol); view.idle = 0; view.yaw = view.aYaw = 0; renderer.setPixelRatio(pixNow()); resize(); };
     const rideOn = (next, id) => {   // id: the kind to follow again after the scene was built anew
       const l = rideList(); if (!l.length) return null;
@@ -1075,12 +1080,13 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         if (!ride.pos) { ride.pos = rideP.clone(); ride.look = rideQ.clone(); }
         ride.pos.lerp(rideP, Math.min(1, dt * 3)); ride.look.lerp(rideQ, Math.min(1, dt * 4)); camera.position.copy(ride.pos); camera.lookAt(ride.look); camera.updateMatrixWorld();
         see.value.set(0, 0, -0.01, 0.01); scene.fog.near = q * 2; scene.fog.far = q * 2 + Math.max(200, W * 3); return; }
-      if (t > ride.look2) { ride.look2 = t + 0.7;   // now and then: is there a clearer side to follow it from?
+      if (t > ride.look2) { ride.look2 = t + 0.7; ride.look3 = 0;   // now and then: is there a clearer side to follow it from?
         let best = 1e9, bs = ride.side; for (const s of [0.9, -0.9, 0.35, -0.35, 1.45, -1.45]) { const a = ride.yaw + Math.PI + s, x = p.x + Math.cos(a) * d, z = p.z - Math.sin(a) * d, cx = clamp(x, -W / 2 + 1.6, W / 2 - 1.6), cz = clamp(z, -D / 2 + 1.6, D / 2 - 1.6);
-          const cost = blockers(cx, cz, p) * 2 + Math.hypot(x - cx, z - cz) / d * 3 + (place.solidAt(cx, cz, 1.4) ? 2 : 0) + Math.abs(s - ride.side) * 0.9 + (Math.abs(s) === 0.9 ? 0 : 0.3); if (cost < best) { best = cost; bs = s; } }
+          const cost = blockers(cx, cz, p) * 2 + Math.hypot(x - cx, z - cz) / d * 3 + (place.solidAt(cx, cz, 1.4) ? 2 : 0) + (gearHides(p, cx, p.y + Math.sin(0.2) * d, cz) < Infinity ? 5 : 0) + Math.abs(s - ride.side) * 0.9 + (Math.abs(s) === 0.9 ? 0 : 0.3); if (cost < best) { best = cost; bs = s; } }
         ride.side = bs; }
       const az = ride.yaw + Math.PI + ride.side + ride.turn, el = clamp(0.2 + ride.up, -0.35, 0.9);
-      let k = 1; for (; k > 0.4; k -= 0.12) {   // nearer, if a stone or a trunk is in the way there
+      if (t > (ride.look3 || 0)) { ride.look3 = t + 0.25; ride.room = gearHides(p, p.x + Math.cos(az) * Math.cos(el) * d, p.y + Math.sin(el) * d, p.z - Math.sin(az) * Math.cos(el) * d) - 1.5; }
+      let k = clamp(ride.room / d, 0.4, 1); for (; k > 0.4; k -= 0.12) {   // nearer, if a stone or a trunk is in the way there
         rideP.set(p.x + Math.cos(az) * Math.cos(el) * d * k, p.y + Math.sin(el) * d * k, p.z - Math.sin(az) * Math.cos(el) * d * k);
         rideP.x = clamp(rideP.x, -W / 2 + 1.6, W / 2 - 1.6); rideP.z = clamp(rideP.z, -D / 2 + 1.6, D / 2 - 1.6);
         if (!place.solidAt(rideP.x, rideP.z, 1.4) || rideP.y > (place.topAt(rideP.x, rideP.z) ?? -1e9) + 1.5) break; }

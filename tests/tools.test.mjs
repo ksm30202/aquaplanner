@@ -1192,3 +1192,10 @@ test('r500: the limbs of 3D wood are drawn from the outside', () => {
   const [p, q, r] = new Function('a', 'b', `return [${m[1]}]`)(0, R + 1).slice(0, 3).map(at), u = q.map((v, i) => v - p[i]), v = r.map((x, i) => x - p[i]);
   assert.ok((u[2] * v[0] - u[0] * v[2]) * p[1] + (u[0] * v[1] - u[1] * v[0]) * p[2] > 0, 'outward');
 });
+
+test('r501: the camera following a fish looks for equipment in its way', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(v, /const gearHides = \(p, x, y, z\) => \{ if \(!gearGrp\) return Infinity;/);
+  assert.match(v, /\(gearHides\(p, cx, [^;]*< Infinity \? 5 : 0\)/, 'a side behind equipment costs more');
+  assert.match(v, /let k = clamp\(ride\.room \/ d, 0\.4, 1\);/, 'and it comes nearer when none is free');
+});
