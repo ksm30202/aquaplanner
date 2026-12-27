@@ -67,6 +67,8 @@ html, body {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
 }
 @media (max-width: 1099px) {
+  body.typing:not(.tank-full) .top-pinned-shell { position: relative; }
+  body.typing.compact.tools-open:not(.tank-full) :is(.canvas-shell, .view-tools) { position: static; }   /* the keyboard is up: see initTyping */
   body:not(.tank-full) .top-pinned-shell { max-height: 100dvh; overflow-y: auto; }   /* a swipe that starts on the tank or its buttons goes on to the page */
 }
 
@@ -1754,6 +1756,7 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
 .toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 10px; text-align: left; }
 .toast:not(.show) { pointer-events: none; }
 .toast.note { top: calc(8px + env(safe-area-inset-top, 0px)); bottom: auto !important; padding: 5px 12px; font-size: 11.5px; font-weight: 600; }   /* by the way: small, at the top, over nothing one is working on */
+body.typing .toast.note { top: auto; bottom: 12px !important; }   /* there the field being typed in is at the top */
 .toast-action { appearance: none; flex-shrink: 0; border: 1px solid #fbbf24; background: rgba(251, 191, 36, 0.16); color: #fde68a; font: inherit; font-weight: 800; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
 .toast.warn { border-color: #f59e0b; background: #1c1405; }
 .toast.bad { border-color: #f87171; background: #1f0a0a; }

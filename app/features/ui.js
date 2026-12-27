@@ -4965,6 +4965,41 @@
   }
 
   let _booted = false;
+  // the phone's keyboard takes the lower half of the screen: the tank pinned at the top then left the field being typed in behind it, and no room for what it finds.
+  // While one types, the tank scrolls with the page and the field goes to the top; in a window, the field comes out from behind its row of buttons
+  function initTyping() {
+    const vv = window.visualViewport, cl = document.body.classList; let field = null, least = 0, full = 0, t = 0;
+    const height = () => (vv ? vv.height : window.innerHeight);
+    const shell = () => { const s = document.querySelector('.top-pinned-shell'); return s && s.getBoundingClientRect().height ? s : document.querySelector('.canvas-shell'); };   // (with the simulation tools open the picture is pinned by itself)
+    const over = (a, c) => a.left < c.right && a.right > c.left;
+    const end = () => {
+      if (!cl.contains('typing')) return;
+      const s = shell(), was = s ? Math.max(0, s.getBoundingClientRect().bottom) : 0;
+      cl.remove('typing');
+      if (s && !document.querySelector('.modal-backdrop.open') && !cl.contains('tank-full')) { const c = s.getBoundingClientRect(); if (c.width > window.innerWidth * 0.7 && c.bottom > was) window.scrollBy({ top: was - c.bottom, behavior: 'instant' }); }   // what was in sight stays in sight, under the tank that comes back
+    };
+    const fit = () => {
+      if (!field || !field.isConnected || document.activeElement !== field) return;
+      const h = height(), a = field.getBoundingClientRect(), top = vv ? vv.offsetTop : 0; least = Math.min(least, h);
+      if (h > least + 80 && h > full - 60) { least = h; end(); return; }   // the keyboard was put away, the field still has the focus
+      if (field.closest('.modal-backdrop')) {
+        const q = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2);
+        if (a.bottom > top + h || q !== field) field.scrollIntoView({ block: 'center', behavior: 'instant' });
+        return;
+      }
+      const s = shell(); if (!s || s.contains(field) || cl.contains('tank-full')) return;
+      if (!cl.contains('typing')) { const c = s.getBoundingClientRect(); if (!over(a, c) || h - c.height > 260) return; cl.add('typing'); }   // room enough for both
+      const d = field.getBoundingClientRect().top - top - 12; if (Math.abs(d) > 4) window.scrollBy({ top: d, behavior: 'instant' });
+    };
+    const soon = () => { clearTimeout(t); t = setTimeout(fit, 80); };
+    document.addEventListener('focusin', (e) => {
+      const f = e.target; if (!f.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color])') || !window.matchMedia?.('(pointer: coarse)').matches) return;
+      if (field !== f) { field = f; least = full = Math.max(full, height()); }
+      soon(); setTimeout(fit, 400);
+    });
+    document.addEventListener('focusout', () => setTimeout(() => { if (document.activeElement !== field) { end(); field = null; } }, 200));   // (a list drawn anew may take the focus away and give it back)
+    (vv || window).addEventListener('resize', soon);
+  }
   function bootApp() {
     if (_booted || window.__sjMiss) return;   // a file of the page is missing: it loads again or says so (index.html). Opening half of it would put the example over the visitor's own tank
     _booted = true;
@@ -4973,7 +5008,7 @@
     if (!restored) { setEmptyTank(); state.cycleMaturity = 100; }
     bindEvents();
     SJ.bindShare(); SJ.bindList(); SJ.bindSlots(); SJ.bindTools?.();
-    initScrollHelpers();
+    initScrollHelpers(); initTyping();
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       try {
         const hadCtrl = !!navigator.serviceWorker.controller;

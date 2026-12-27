@@ -1273,3 +1273,9 @@ test('r510: a file fetched at a press that hangs is given up on, and asked for a
   assert.match(ui, /setTimeout\(lost, 30000\)/); assert.match(ui, /'&again=' \+ n/); assert.match(ui, /lateNote\('findFetch'/); assert.match(ui, /lateNote\('v3Fetch'/);
   assert.match(v3, /if \(!THREE\) THREE = await getThree\(\)/); assert.match(v3, /'\?again=' \+ n/);
 });
+
+test('r511: with the phone keyboard up the tank lets go of the top, so the field typed in is seen', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), css = fs.readFileSync(path.join(ROOT, 'app/styles.css'), 'utf8');
+  assert.match(ui, /initScrollHelpers\(\); initTyping\(\);/); assert.match(ui, /cl\.add\('typing'\)/); assert.match(ui, /cl\.remove\('typing'\)/); assert.match(ui, /\(pointer: coarse\)/);
+  assert.match(css, /body\.typing:not\(\.tank-full\) \.top-pinned-shell \{ position: relative; \}/); assert.match(css, /body\.typing \.toast\.note \{ top: auto;/);
+});
