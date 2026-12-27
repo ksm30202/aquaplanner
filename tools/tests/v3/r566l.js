@@ -1,0 +1,8 @@
+const { chromium } = require('playwright'), fs = require('fs'); const d = f => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1500, height: 900 } }); const cols = [['old', '지금'], ['own', 'A. 우리 몸 + 투명 지느러미'], ['new', 'B. 나챳토 공개 모델']], rows = [['tr_neon', '네온'], ['tr_cardinal', '카디널'], ['tr_guppy_fancy', '구피'], ['tr_angelfish', '엔젤'], ['kr_pale_chub', '피라미']];
+ const cell = (f, crop) => `<div style="height:${crop}px;overflow:hidden;border-radius:8px"><img src="${d(f)}" style="width:100%;height:100%;object-fit:cover"></div>`;
+ const head = '<div></div>' + cols.map(c => `<b>${c[1]}</b>`).join('');
+ const page = async (out, body, tpl) => { await p.setContent(`<style>*{box-sizing:border-box;margin:0}body{background:#fff;font-family:'Noto Sans CJK KR','Noto Sans KR',sans-serif;padding:16px}.g{display:grid;grid-template-columns:${tpl};gap:10px;align-items:center}b{font-size:22px;text-align:center}</style><div class=g>${head}${body}</div>`); await p.waitForTimeout(400); await p.screenshot({ path: out, fullPage: true }); };
+ await page('../compare-side.png', rows.map(r => `<b>${r[1]}</b>` + cols.map(c => cell(`${c[0]}_${r[0]}_side.jpg`, 290)).join('')).join(''), '80px 1fr 1fr 1fr');
+ await page('../compare-top.png', [['tr_neon', 'topc', '네온<br>위'], ['tr_guppy_fancy', 'topc', '구피<br>위'], ['tr_guppy_fancy', 'quarter', '구피<br>앞쪽'], ['tr_neon', 'quarter', '네온<br>앞쪽']].map(r => `<b>${r[2]}</b>` + cols.map(c => cell(`${c[0]}_${r[0]}_${r[1]}.jpg`, 290)).join('')).join(''), '80px 1fr 1fr 1fr');
+ await b.close(); })();
