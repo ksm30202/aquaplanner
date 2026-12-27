@@ -1279,3 +1279,8 @@ test('r511: with the phone keyboard up the tank lets go of the top, so the field
   assert.match(ui, /initScrollHelpers\(\); initTyping\(\);/); assert.match(ui, /cl\.add\('typing'\)/); assert.match(ui, /cl\.remove\('typing'\)/); assert.match(ui, /\(pointer: coarse\)/);
   assert.match(css, /body\.typing:not\(\.tank-full\) \.top-pinned-shell \{ position: relative; \}/); assert.match(css, /body\.typing \.toast\.note \{ top: auto;/);
 });
+
+test('r512: while typing, a small change of height does not pull the page back to the field', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(ui, /smaller = h < least - 40/); assert.match(ui, /if \(cl\.contains\('typing'\) && !smaller\) return;/); assert.match(ui, /if \(!smaller && Date\.now\(\) - since > 1000\) return;/);
+});

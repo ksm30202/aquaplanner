@@ -4968,7 +4968,7 @@
   // the phone's keyboard takes the lower half of the screen: the tank pinned at the top then left the field being typed in behind it, and no room for what it finds.
   // While one types, the tank scrolls with the page and the field goes to the top; in a window, the field comes out from behind its row of buttons
   function initTyping() {
-    const vv = window.visualViewport, cl = document.body.classList; let field = null, least = 0, full = 0, t = 0;
+    const vv = window.visualViewport, cl = document.body.classList; let field = null, least = 0, full = 0, t = 0, since = 0;
     const height = () => (vv ? vv.height : window.innerHeight);
     const shell = () => { const s = document.querySelector('.top-pinned-shell'); return s && s.getBoundingClientRect().height ? s : document.querySelector('.canvas-shell'); };   // (with the simulation tools open the picture is pinned by itself)
     const over = (a, c) => a.left < c.right && a.right > c.left;
@@ -4980,14 +4980,16 @@
     };
     const fit = () => {
       if (!field || !field.isConnected || document.activeElement !== field) return;
-      const h = height(), a = field.getBoundingClientRect(), top = vv ? vv.offsetTop : 0; least = Math.min(least, h);
+      const h = height(), a = field.getBoundingClientRect(), top = vv ? vv.offsetTop : 0, smaller = h < least - 40; least = Math.min(least, h);
       if (h > least + 80 && h > full - 60) { least = h; end(); return; }   // the keyboard was put away, the field still has the focus
       if (field.closest('.modal-backdrop')) {
+        if (!smaller && Date.now() - since > 1000) return;
         const q = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2);
         if (a.bottom > top + h || q !== field) field.scrollIntoView({ block: 'center', behavior: 'instant' });
         return;
       }
       const s = shell(); if (!s || s.contains(field) || cl.contains('tank-full')) return;
+      if (cl.contains('typing') && !smaller) return;   // placed already: the page is the reader's to scroll (the address bar folding away changes the height too)
       if (!cl.contains('typing')) { const c = s.getBoundingClientRect(); if (!over(a, c) || h - c.height > 260) return; cl.add('typing'); }   // room enough for both
       const d = field.getBoundingClientRect().top - top - 12; if (Math.abs(d) > 4) window.scrollBy({ top: d, behavior: 'instant' });
     };
@@ -4995,6 +4997,7 @@
     document.addEventListener('focusin', (e) => {
       const f = e.target; if (!f.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color])') || !window.matchMedia?.('(pointer: coarse)').matches) return;
       if (field !== f) { field = f; least = full = Math.max(full, height()); }
+      since = Date.now();
       soon(); setTimeout(fit, 400);
     });
     document.addEventListener('focusout', () => setTimeout(() => { if (document.activeElement !== field) { end(); field = null; } }, 200));   // (a list drawn anew may take the focus away and give it back)
