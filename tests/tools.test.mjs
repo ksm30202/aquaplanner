@@ -1183,3 +1183,12 @@ test('r499: shadows on the 3D floor follow its slope, and the small stones are r
   assert.doesNotMatch(v, /f\.blob\.position\.set\([^;]*0\.06/);
   assert.match(v, /View3dWood\.stoneBall\(lowEnd \? 1 : 3/); assert.match(w, /MAKERS\._smooth\(g\); return g; \}/);
 });
+
+test('r500: the limbs of 3D wood are drawn from the outside', () => {
+  const w = fs.readFileSync(path.join(ROOT, 'app/features/view3d-wood.js'), 'utf8');
+  const m = w.match(/const a = i \* \(radial \+ 1\) \+ j, b = a \+ radial \+ 1; idx\.push\(([^)]*)\)/); assert.ok(m);
+  // a straight tube along x, as taperTube builds it (rim = cos·N + sin·B, B = T × N): the first face must look away from the axis
+  const R = 7, at = (k) => { const i = Math.floor(k / (R + 1)), j = k % (R + 1), t = j / R * Math.PI * 2; return [i, Math.cos(t), Math.sin(t)]; };
+  const [p, q, r] = new Function('a', 'b', `return [${m[1]}]`)(0, R + 1).slice(0, 3).map(at), u = q.map((v, i) => v - p[i]), v = r.map((x, i) => x - p[i]);
+  assert.ok((u[2] * v[0] - u[0] * v[2]) * p[1] + (u[0] * v[1] - u[1] * v[0]) * p[2] > 0, 'outward');
+});
