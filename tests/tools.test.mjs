@@ -1151,7 +1151,7 @@ test('r495: the photo analysis shrinks a large photo once and reuses its pixels 
   const js = fs.readFileSync(path.join(ROOT, 'app/features/find.js'), 'utf8');
   assert.match(js, /k = 960 \/ Math\.max\(w0, h0\)/, 'a large photo is shrunk once');
   assert.match(js, /findReadMemo\.src === src && findReadMemo\.key === mk/, 'pixels and Lab values reused');
-  assert.match(js, /findAnalyze0\(src, box, loose\); findReadMemo = \{\}/, 'nothing is kept once the analysis is done');
+  assert.match(js, /findAnalyze0\(src, box, loose\); \} finally \{ findReadMemo = \{\}/, 'nothing is kept once the analysis is done');
   assert.doesNotMatch(js, /const labDist = \(i, c\) => Math\.hypot/);
 });
 
@@ -1167,4 +1167,11 @@ test('r497: the tank area suggested for a photo is cut to the photo', () => {
   const js = fs.readFileSync(path.join(ROOT, 'app/features/photo.js'), 'utf8');
   assert.match(js, /function suggestTankRect\(img\) \{\n    const q = suggestTankRect0\(img\)/);
   assert.match(js, /w: Math\.max\(8, Math\.min\(img\.width - x, q\.w\)\), h: Math\.max\(8, Math\.min\(img\.height - y, q\.h\)\)/);
+});
+
+test('r498: the fish finder turns away a picture of a few pixels and always drops its reading cache', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'app/features/find.js'), 'utf8');
+  assert.match(js, /if \(im\.naturalWidth < 48 \|\| im\.naturalHeight < 48\) \{ onErr\(L\(/);
+  assert.match(js, /showToast\(typeof why === 'string' \? why : L\(/);
+  assert.match(js, /try \{ return findAnalyze0\(src, box, loose\); \} finally \{ findReadMemo = \{\}; \}/);
 });

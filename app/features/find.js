@@ -322,7 +322,7 @@
     // a phone photo is thousands of pixels wide and is read several times over: it is shrunk once here, not once per reading (everything below works in 0…1 of the photo, so nothing else changes)
     let src = src0; try { const w0 = src0.naturalWidth || src0.width, h0 = src0.naturalHeight || src0.height, k = 960 / Math.max(w0, h0);
       if (k < 0.8) { const sc = document.createElement('canvas'); sc.width = Math.max(8, Math.round(w0 * k)); sc.height = Math.max(8, Math.round(h0 * k)); sc.getContext('2d').drawImage(src0, 0, 0, sc.width, sc.height); src = sc; } } catch (_) { src = src0; }
-    const a0 = findAnalyze0(src, box, loose); findReadMemo = {}; return a0; }
+    try { return findAnalyze0(src, box, loose); } finally { findReadMemo = {}; } }
   function findAnalyze0(src, box, loose) {
     const a = findRead(src, box, loose, false); if (box && box.a) return a;
     if (!box) {   // no frame from the visitor: several ways of telling fish from background each offer their most fish-like patch, and the best of them is taken
@@ -1542,6 +1542,7 @@
     const im = document.getElementById('findImg');
     if (im && (!findState.an || findState.an.url !== findState.url)) {
       const url = findState.url, run = () => { if (findState.url !== url || (findState.an && findState.an.url === url)) return;
+        if (im.naturalWidth < 48 || im.naturalHeight < 48) { onErr(L('사진이 너무 작아요. 더 큰 사진을 올려 주세요', 'This image is too small. Please choose a larger photo', '画像が小さすぎます。もっと大きい写真を選んでください')); return; }   // nothing to look at or to mark in a picture of a few pixels
         let a = { ok: false }; try { a = findAnalyze(im, findState.box, !!findState.loose); } catch (_) {}
         if (findState.loose && a.ok && !a.byBox && a.fit) findState.box = { ...a.fit, ...(findState.box && findState.box.hd ? { hd: findState.box.hd } : {}) }; findState.loose = false;
         findState.an = { ...a, url };
@@ -1552,12 +1553,12 @@
         const guess = !!(a.ok && a.byBox && findState.box && findState.box.gd); if (guess) findState.an.guess = true;   // a frame laid along a stroke has no measured depth: its own proportion says nothing about the fish
         if (a.ok) { if (a.fin) findState.q.fin = 'w'; if (guess) delete findState.q.ratio; else findState.q.ratio = a.ratio; if (a.sig) findState.q.sig = a.sig; if (a.pat && !findState.q.pat) { findState.q.pat = a.pat; findState.autoPat = true; } if (a.tone && !findState.q.col) { findState.q.col = a.tone; findState.autoCol = true; } } else delete findState.q.ratio;
         window.sjTrack?.('find_photo', { ok: a.ok ? 1 : 0, box: findState.box ? 1 : 0 }); renderFind(); };
-      const onErr = () => {
+      const onErr = (why) => {
         if (findState.url !== url) return;
         try { URL.revokeObjectURL(url); } catch (_) {}
         findState.url = null; findState.an = null; findState.box = null;
         delete findState.q.fin; delete findState.q.ratio; delete findState.q.sig;
-        showToast(L('사진을 열지 못했어요. iPhone HEIC 파일이라면 JPG/PNG로 저장하거나 스크린샷을 올려 주세요', 'Could not open this image. If it is an HEIC file, convert to JPG/PNG or upload a screenshot', '画像を読み込めませんでした。HEIC形式の場合はJPG/PNGに変換してお試しください'), 'warn');
+        showToast(typeof why === 'string' ? why : L('사진을 열지 못했어요. iPhone HEIC 파일이라면 JPG/PNG로 저장하거나 스크린샷을 올려 주세요', 'Could not open this image. If it is an HEIC file, convert to JPG/PNG or upload a screenshot', '画像を読み込めませんでした。HEIC形式の場合はJPG/PNGに変換してお試しください'), 'warn');
         renderFind();
       };
       if (im.complete && im.naturalWidth) run();
