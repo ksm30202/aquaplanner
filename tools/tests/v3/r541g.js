@@ -1,0 +1,5 @@
+process.env.SJ_HOME = 'simple'; const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
+  await p.goto('http://sj.test/'); await p.waitForTimeout(900); await p.evaluate(() => document.getElementById('btnHomeFind').click()); await p.waitForFunction(() => window.__SJ.findAnalyze && document.getElementById('findFile'));
+  await p.setInputFiles('#findFile', { name: 'dot.gif', mimeType: 'image/gif', buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64') }); await p.waitForTimeout(1500);
+  console.log((await p.evaluate(() => document.getElementById('findModal').innerText.replace(/\s+/g, ' '))).slice(0, 500)); await p.screenshot({ path: '../t451/find_dot.png' }); await b.close(); })();

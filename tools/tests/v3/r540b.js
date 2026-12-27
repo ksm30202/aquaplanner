@@ -1,0 +1,15 @@
+// the same photo small and blown up to phone size: is the fish found in the same place, with and without a frame? node r540b.js
+const path = require('path'), fs = require('fs'); const { chromium } = require('playwright'); const attach = require('./serve.js'); const DIR = path.join(__dirname, '..', 'evalph', 'img');
+(async () => { const b = await chromium.launch(); setTimeout(() => { console.log('TIMEOUT'); process.exit(2); }, 112000).unref(); const c = await b.newContext({ viewport: { width: 390, height: 780 }, serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 120)));
+  await p.goto('http://sj.test/'); await p.waitForTimeout(1200); await p.evaluate(() => document.getElementById('btnHomeFind').click()); await p.waitForFunction(() => window.__SJ.findAnalyze);
+  const fsx = fs.readdirSync(DIR).filter(f => f.endsWith('.jpg')).filter((f, i) => i % 16 === 3); let same = 0, diff = [], n = 0, both = 0;
+  for (const f of fsx) { const data = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(DIR, f)).toString('base64');
+    const r = await p.evaluate(async (data) => { const im = new Image(); im.src = data; await im.decode(); const cv = document.createElement('canvas'); cv.width = 4032; cv.height = Math.round(4032 * im.naturalHeight / im.naturalWidth); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); const big = new Image(); big.src = cv.toDataURL('image/jpeg', 0.92); await big.decode();
+      const iou = (a, b) => { if (!a || !b) return a === b ? 1 : 0; const ix = Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)), iy = Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)), i = ix * iy, u = (a.x1 - a.x0) * (a.y1 - a.y0) + (b.x1 - b.x0) * (b.y1 - b.y0) - i; return u > 0 ? i / u : 0; };
+      const A = window.__SJ.findAnalyze(im, null, false), B = window.__SJ.findAnalyze(big, null, false); const out = { ok: [A.ok, B.ok], iou: A.ok && B.ok ? +iou(A.bb, B.bb).toFixed(2) : null, ratio: A.ok && B.ok ? [+A.ratio.toFixed(2), +B.ratio.toFixed(2)] : null };
+      if (A.ok && A.bb) { const bx = A.fit && A.fit.a ? A.fit : A.bb; const a2 = window.__SJ.findAnalyze(im, bx, true), b2 = window.__SJ.findAnalyze(big, bx, true); out.box = [a2.ok, b2.ok, a2.ok && b2.ok ? +(a2.ratio / b2.ratio).toFixed(2) : null, !!a2.ol, !!b2.ol];
+        if (a2.ol && b2.ol) { let d = 0; for (let k = 0; k < a2.ol.length; k++) d = Math.max(d, Math.abs(a2.ol[k] - b2.ol[k])); out.olMax = +d.toFixed(3); } }
+      return out; }, data);
+    n++; if (r.ok[0] && r.ok[1]) both++; const good = r.ok[0] === r.ok[1] && (r.iou === null || r.iou >= 0.7) && (!r.box || (r.box[0] === r.box[1] && (r.box[2] === null || Math.abs(r.box[2] - 1) < 0.2) && (r.olMax === undefined || r.olMax < 0.08)));
+    if (good) same++; else diff.push(f.slice(3, -4) + ' ' + JSON.stringify(r)); }
+  console.log('photos', n, 'found in both', both, 'agree', same, '| differ:', diff.join(' | ').slice(0, 1400), '| errors', errs.join(';') || 'none'); await b.close(); })();
