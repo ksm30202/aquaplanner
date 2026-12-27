@@ -117,7 +117,11 @@
     _mat(tex, color, extra) { const m = new THREE.MeshLambertMaterial(Object.assign({ map: tex, color }, extra || {})); m.userData.own = true; if (extra && (extra.alphaTest || extra.side)) m.userData.proc = true; return m; },
     _lump(detail, amp, f) { const g = new THREE.IcosahedronGeometry(1, detail), pa = g.attributes.position, q = new THREE.Vector3();
       for (let i = 0; i < pa.count; i++) { q.fromBufferAttribute(pa, i); const n = 1 + amp * Math.sin(q.x * f + q.z * f * 0.7) * Math.cos(q.y * f * 0.9) + amp * 0.5 * Math.sin(q.x * f * 2.3 - q.y * f * 1.7 + q.z * f * 2.9); pa.setXYZ(i, q.x * n, q.y * n, q.z * n); }
-      g.computeVertexNormals(); return g; },
+      MAKERS._smooth(g); return g; },
+    /* the ball's corners are stored once per face: their normals are averaged, so the light runs over the stone without showing its faces */
+    _smooth(g) { g.computeVertexNormals(); const pa = g.attributes.position, na = g.attributes.normal, at = new Map(), key = i => Math.round(pa.getX(i) * 1e4) + '_' + Math.round(pa.getY(i) * 1e4) + '_' + Math.round(pa.getZ(i) * 1e4);
+      for (let i = 0; i < pa.count; i++) { const k = key(i), s = at.get(k) || [0, 0, 0]; s[0] += na.getX(i); s[1] += na.getY(i); s[2] += na.getZ(i); at.set(k, s); }
+      for (let i = 0; i < pa.count; i++) { const s = at.get(key(i)), l = Math.hypot(s[0], s[1], s[2]) || 1; na.setXYZ(i, s[0] / l, s[1] / l, s[2] / l); } },
     _scatter(grp, rnd, n, geo, mats, size, flat) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mats[Math.floor(rnd() * mats.length)]), r = size * (0.6 + rnd() * 0.8), a = rnd() * 6.3, d = Math.sqrt(rnd()) * 0.46;
       m.scale.set(r * (0.8 + rnd() * 0.5), r * flat * (0.7 + rnd() * 0.5), r * (0.8 + rnd() * 0.5)); m.position.set(Math.cos(a) * d, r * flat * 0.6, Math.sin(a) * d * 0.6); m.rotation.y = rnd() * 6.3; grp.add(m); } },
     mossBall(grp, rnd, low) { const m = new THREE.Mesh(MAKERS._lump(low ? 2 : 3, 0.05, 9), MAKERS._mat(mossOf(), 0xffffff)); m.scale.set(0.5, 0.47, 0.5); m.position.y = 0.45; grp.add(m); },
@@ -155,7 +159,7 @@
       for (let i = 0; i < 8; i++) { const a = rnd() * 6.3, reach = 0.2 + rnd() * 0.3, top = 0.75 + rnd() * 0.3, pts = [];
         for (let j = 0; j <= 5; j++) { const t = j / 5; pts.push(V(Math.cos(a) * reach * t + (rnd() - 0.5) * 0.05, top * (1 - t) + Math.sin(t * 3.1) * 0.05, Math.sin(a) * reach * t * 0.6 + (rnd() - 0.5) * 0.05)); }
         grp.add(taperTube(pts, 0.03 + rnd() * 0.02, 0.008, low ? 4 : 6, mat)); } },
-    gravelPile(grp, rnd, low) { const g = MAKERS._lump(1, 0.12, 3), t = speckTex('grav', '#8f8a82', ['#6f6a63', '#a9a49b', '#5a554f'], 400); MAKERS._scatter(grp, rnd, low ? 24 : 46, g, [MAKERS._mat(t, 0xc9c2b8), MAKERS._mat(t, 0x9d968c), MAKERS._mat(t, 0xb39b80)], 0.07, 0.75);
+    gravelPile(grp, rnd, low) { const g = MAKERS._lump(low ? 1 : 2, 0.12, 3), t = speckTex('grav', '#8f8a82', ['#6f6a63', '#a9a49b', '#5a554f'], 400); MAKERS._scatter(grp, rnd, low ? 24 : 46, g, [MAKERS._mat(t, 0xc9c2b8), MAKERS._mat(t, 0x9d968c), MAKERS._mat(t, 0xb39b80)], 0.07, 0.75);
       grp.children.forEach(m => { const d = Math.hypot(m.position.x, m.position.z * 1.6); m.position.y += Math.max(0, 0.22 * (1 - d / 0.46)); }); },
     // a heap of water-worn boulders, as the planner draws it: big rounded stones on the floor, smaller ones resting on and between them
     _heap(grp, rnd, low, rows, tex, cols) { const g = MAKERS._lump(low ? 2 : 3, 0.07, 1.6), mats = cols.map(c => MAKERS._mat(tex, c));
@@ -168,9 +172,9 @@
         m.position.set(x, top, z); put.push({ x, z, y: top, r: rr, hy }); grp.add(m); } }); },
     boulders(grp, rnd, low) { MAKERS._heap(grp, rnd, low, [[4, 0, 0.17, 0.8], [3, 0.2, 0.14, 0.5], [1, 0.4, 0.13, 0], [5, 0, 0.07, 1]], speckTex('bould', '#a39e95', ['#8a857d', '#b9b4aa', '#77726b'], 500), [0xe2ddd3, 0xb9b2a6, 0xc9b8a2, 0x9f9a93]); },
     cobbles(grp, rnd, low) { MAKERS._heap(grp, rnd, low, [[4, 0, 0.15, 0.78], [2, 0.18, 0.12, 0.36], [4, 0, 0.06, 1]], speckTex('bould', '#a39e95', ['#8a857d', '#b9b4aa', '#77726b'], 500), [0xd6d0c6, 0xa9a39a, 0xbda98f]); },
-    pebbles(grp, rnd, low) { const g = MAKERS._lump(1, 0.08, 2.5), t = speckTex('peb', '#8d8880', ['#77726b', '#a39e96'], 300); MAKERS._scatter(grp, rnd, low ? 9 : 14, g, [MAKERS._mat(t, 0xd2ccc2), MAKERS._mat(t, 0x8f8b86), MAKERS._mat(t, 0xb59f88)], 0.11, 0.55); },
+    pebbles(grp, rnd, low) { const g = MAKERS._lump(low ? 2 : 5, 0.08, 2.5), t = speckTex('peb', '#8d8880', ['#77726b', '#a39e96'], 300); MAKERS._scatter(grp, rnd, low ? 9 : 14, g, [MAKERS._mat(t, 0xd2ccc2), MAKERS._mat(t, 0x8f8b86), MAKERS._mat(t, 0xb59f88)], 0.11, 0.55); },
     cones(grp, rnd, low) { const g = MAKERS._lump(1, 0.22, 7), t = speckTex('cone', '#3d2a1e', ['#2a1c13', '#5a4030'], 400); MAKERS._scatter(grp, rnd, 6, g, [MAKERS._mat(t, 0xffffff)], 0.1, 1.25); },
-    pods(grp, rnd, low) { const g = MAKERS._lump(1, 0.1, 4), t = speckTex('pod', '#6a4a30', ['#523623', '#86603f'], 300); MAKERS._scatter(grp, rnd, 4, g, [MAKERS._mat(t, 0xffffff)], 0.16, 0.6); grp.children.forEach(m => { m.scale.x *= 1.9; }); },
+    pods(grp, rnd, low) { const g = MAKERS._lump(low ? 1 : 3, 0.1, 4), t = speckTex('pod', '#6a4a30', ['#523623', '#86603f'], 300); MAKERS._scatter(grp, rnd, 4, g, [MAKERS._mat(t, 0xffffff)], 0.16, 0.6); grp.children.forEach(m => { m.scale.x *= 1.9; }); },
     _leaves(grp, rnd, n, tex, size) { const geo = new THREE.PlaneGeometry(1, 0.5, 4, 2); { const pa = geo.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, 0.06 * Math.sin(x * 3.1) + 0.1 * (y * y * 4)); } geo.computeVertexNormals(); } geo.rotateX(-Math.PI / 2);
       const mat = MAKERS._mat(tex, 0xffffff, { alphaTest: 0.5, side: THREE.DoubleSide });
       for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat), a = rnd() * 6.3, d = Math.sqrt(rnd()) * 0.42, r = size * (0.7 + rnd() * 0.6); m.scale.set(r, r, r); m.position.set(Math.cos(a) * d, 0.012 + i * 0.006, Math.sin(a) * d * 0.6); m.rotation.set((rnd() - 0.5) * 0.3, rnd() * 6.3, (rnd() - 0.5) * 0.3); grp.add(m); } },
@@ -281,5 +285,5 @@
   }
   // the pictures kept for the next opening are let go by the renderer that is closing (they stay here, ready to be sent to the next one)
   const release = () => { for (const t of [barkTex, barkSmooth, mossTex, chollaTex, ...Object.values(procTex)]) t?.dispose(); };
-  SJ.View3dWood = { init(T) { THREE = T; }, release, MODELS3D, PROC_WOOD, makeWood };
+  SJ.View3dWood = { init(T) { THREE = T; }, release, MODELS3D, PROC_WOOD, makeWood, stoneBall: (d, amp, f) => MAKERS._lump(d, amp, f), speckTex };
 })(window.__SJ);

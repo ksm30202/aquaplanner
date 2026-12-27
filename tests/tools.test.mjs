@@ -1175,3 +1175,11 @@ test('r498: the fish finder turns away a picture of a few pixels and always drop
   assert.match(js, /showToast\(typeof why === 'string' \? why : L\(/);
   assert.match(js, /try \{ return findAnalyze0\(src, box, loose\); \} finally \{ findReadMemo = \{\}; \}/);
 });
+
+test('r499: shadows on the 3D floor follow its slope, and the small stones are round and speckled', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8'), w = fs.readFileSync(path.join(ROOT, 'app/features/view3d-wood.js'), 'utf8');
+  assert.match(v, /drape\(m\); root\.add\(m\); return m; \};/, 'patches under the pieces are laid over the floor');
+  assert.equal((v.match(/layShadow\(f\.blob, /g) || []).length, 3, 'every place that moves a fish shadow lays it along the slope');
+  assert.doesNotMatch(v, /f\.blob\.position\.set\([^;]*0\.06/);
+  assert.match(v, /View3dWood\.stoneBall\(lowEnd \? 1 : 3/); assert.match(w, /MAKERS\._smooth\(g\); return g; \}/);
+});

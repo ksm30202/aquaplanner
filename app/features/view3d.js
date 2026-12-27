@@ -479,8 +479,12 @@
     // a soft dark patch where a piece meets the floor
     const contactTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
       const r = g.createRadialGradient(32, 32, 3, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.85)'); r.addColorStop(0.55, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return keep(texOf(c)); })();
-    const contactGeo = keep(new THREE.PlaneGeometry(1, 1)); contactGeo.rotateX(-Math.PI / 2);
-    const addContact = (w, d, op) => { const m = new THREE.Mesh(contactGeo, keep(new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: op, polygonOffset: true, polygonOffsetFactor: -3 }))); m.scale.set(w, 1, d); m.userData.op = op; root.add(m); return m; };
+    // ...laid over the floor's rise and dips: a flat patch sinks into the sand on one side and ends there in a straight cut
+    const drape = (m) => { const pa = m.geometry.attributes.position, own = m.updateMatrix; let was = '';
+      m.updateMatrix = () => { const p = m.position, s = m.scale, now = p.x + '_' + p.y + '_' + p.z + '_' + s.x + '_' + s.z;
+        if (now !== was) { was = now; const y0 = floorAt(p.x, p.z); for (let i = 0; i < pa.count; i++) pa.setY(i, floorAt(p.x + pa.getX(i) * s.x, p.z + pa.getZ(i) * s.z) - y0); pa.needsUpdate = true; m.geometry.computeBoundingSphere(); }
+        own.call(m); }; };
+    const addContact = (w, d, op) => { const g = keep(new THREE.PlaneGeometry(1, 1, 10, 8)); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: op, polygonOffset: true, polygonOffsetFactor: -3 }))); m.scale.set(w, 1, d); m.userData.op = op; drape(m); root.add(m); return m; };
     const landTops = [];
     for (const it of cap.items) {
       const res = clamp(420 / Math.max(it.itemW, it.itemH, 1), 1, 5);
@@ -698,6 +702,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
       const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.9)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return keep(texOf(c)); })();
     const blobGeo = keep(new THREE.PlaneGeometry(1, 0.42)); blobGeo.rotateX(-Math.PI / 2);
+    // a fish's shadow lies along the floor's slope, for the same reason as the patches under the pieces
+    const riseTilt = Math.atan(Math.min(5, H * 0.09) / D), layShadow = (m, x, fy, z, len) => { const h = Math.max(1, len / 2); m.position.set(x, fy + 0.06, z); m.rotation.set(riseTilt, 0, Math.atan((floorAt(x + h, z) - floorAt(x - h, z)) / (2 * h))); };
     let solidBoxes = null;   // stones and wood as the swimmers see them, measured again after a piece is moved
     // how hard, and which way, the water is being pushed at a point: every outlet's jet, strongest on its axis near the
     // nozzle, spreading and weakening with distance. Plants lean and flutter in it; open-water fish are carried by it.
@@ -741,7 +747,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       f.m.position.set(px, fy + halfB * 0.55, f.z); f.m.scale.set(len, len, len);   // the lower part is in the substrate
       f.m.rotation.set(0, (1 - f.face) * 0.5 * Math.PI * f.side + (f.seed - 0.5) * 0.7, 0.12 * f.face);
       f.u.amp.value = 0; f.u.curve.value = 0;
-      f.blob.position.set(px, fy + 0.06, f.z); f.blob.scale.setScalar(len); f.bm.opacity = lit ? 0.42 : 0.22;
+      layShadow(f.blob, px, fy, f.z, len); f.blob.scale.setScalar(len); f.bm.opacity = lit ? 0.42 : 0.22;
     };
     const syncFish = () => {
       const seen = new Set();
@@ -780,10 +786,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     const subId = (SJ.getSubstrate().id || '');
     if (subId !== 'bare') {
       const rnd = SJ.seededRandom ? SJ.seededRandom(Math.floor(hash(subId + W + 'x' + D) * 1e6) + 3) : Math.random;
-      const soil = /soil|akadama/.test(subId), n = lowEnd ? 12 : soil ? 18 : 34, pg = new THREE.IcosahedronGeometry(1, 1), pa = pg.attributes.position;
-      for (let i = 0; i < pa.count; i++) { const k = 0.82 + 0.36 * hash('pb' + Math.round(pa.getX(i) * 50) + '_' + Math.round(pa.getY(i) * 50) + '_' + Math.round(pa.getZ(i) * 50)); pa.setXYZ(i, pa.getX(i) * k, pa.getY(i) * k, pa.getZ(i) * k); }
-      pg.computeVertexNormals(); keep(pg);
-      const peb = new THREE.InstancedMesh(pg, keep(new THREE.MeshLambertMaterial({ flatShading: false })), n), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      const soil = /soil|akadama/.test(subId), n = lowEnd ? 12 : soil ? 18 : 34, pg = keep(SJ.View3dWood.stoneBall(lowEnd ? 1 : 3, 0.1, 2.7));   /* rounded and speckled: a fish passes a finger's width from them */
+      const peb = new THREE.InstancedMesh(pg, keep(new THREE.MeshLambertMaterial({ map: SJ.View3dWood.speckTex('floorpeb', '#e4e2de', ['#b9b5ae', '#f7f5f1', '#8f8a83', '#cfcac2'], 420) })), n), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
       const base = new THREE.Color(SJ.getSubstrate().color || '#7a6a55'), tones = ['#8a8580', '#6b6660', '#a39a8c', '#57534e', '#b8ad9c'];
       let cxp = 0, czp = 0, k = 0, used = 0;
       for (let tries = 0; used < n && tries < n * 6; tries++) {
@@ -1151,7 +1155,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
           f.u.amp.value += (s.amp - f.u.amp.value) * Math.min(1, dt * 6);
           fins(f, s.moving, s.curve || 0, dt);
           const fy2 = floorAt(s.x, s.z), hg = Math.max(0, s.y - fy2);
-          f.blob.position.set(s.x, fy2 + 0.06, s.z); f.blob.scale.setScalar(len * (1 + hg / H * 0.8));
+          layShadow(f.blob, s.x, fy2, s.z, len); f.blob.scale.setScalar(len * (1 + hg / H * 0.8));
           f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hg / (H * 0.75), 0, 1);
           continue;
         }
@@ -1236,7 +1240,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
         f.u.amp.value += (amp3 - f.u.amp.value) * Math.min(1, dt * (g3 === 'tail' ? 6 : 4));
         f.bow = (f.bow || 0) + (bow - (f.bow || 0)) * Math.min(1, dt * 6); f.u.curve.value = f.bow; fins(f, moving, f.bow, dt);
         const fy = under, hgt = Math.max(0, y3 - fy);
-        f.blob.position.set(xx, fy + 0.06, f.z); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));
+        layShadow(f.blob, xx, fy, f.z, len); f.blob.scale.setScalar(len * (1 + hgt / H * 0.8));
         f.bm.opacity = (lit ? 0.42 : 0.22) * clamp(1 - hgt / (H * 0.75), 0, 1);
       }
       if (motes) motes.position.set(Math.sin(t * 0.045) * 1.6, Math.sin(t * 0.07 + 1) * 0.7, Math.sin(t * 0.038 + 2) * 1.1);
