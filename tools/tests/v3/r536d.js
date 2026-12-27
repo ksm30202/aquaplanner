@@ -1,0 +1,6 @@
+const path = require('path'); const { chromium } = require('playwright'); const attach = require('./serve.js'); const DIR = path.join(__dirname, '..', 'evalph');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block', deviceScaleFactor: 2 }); await attach(c); const p = await c.newPage();
+  await p.goto('http://sj.test/'); await p.waitForTimeout(1200); await p.evaluate(() => document.getElementById('btnHomeFind').click()); await p.waitForFunction(() => window.__SJ.findAnalyze);
+  await p.setInputFiles('#findFile', path.join(DIR, 'img', 'kr_spotline_loach__1.jpg')); await p.waitForTimeout(1600);
+  console.log(await p.evaluate(() => { const d = document.querySelector('#findOl .dim'), e = document.querySelector('#findOl .edge'); return d ? [getComputedStyle(d).fill, getComputedStyle(e).stroke, getComputedStyle(e).strokeWidth, getComputedStyle(document.getElementById('findOl')).position] : 'no outline'; }));
+  await p.evaluate(() => document.getElementById('findCrop').scrollIntoView({ block: 'center' })); await (await p.$('#findCrop')).screenshot({ path: path.join(DIR, 'ol_auto.png') }); await b.close(); })();

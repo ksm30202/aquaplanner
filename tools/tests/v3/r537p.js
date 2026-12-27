@@ -1,0 +1,9 @@
+const path = require('path'), fs = require('fs'); const { chromium } = require('playwright'); const attach = require('./serve.js'); const DIR = path.join(__dirname, '..', 'evalph', 'img');
+(async () => { const b = await chromium.launch(); setTimeout(() => process.exit(2), 110000).unref(); const c = await b.newContext({ viewport: { width: 390, height: 780 }, serviceWorkers: 'block' }); await attach(c); const p = await c.newPage();
+  await p.goto('http://sj.test/'); await p.waitForTimeout(1200); await p.evaluate(() => document.getElementById('btnHomeFind').click()); await p.waitForFunction(() => window.__SJ.findAnalyze);
+  const cdp = await c.newCDPSession(p); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+  const fsx = fs.readdirSync(DIR).filter(f => f.endsWith('.jpg')).filter((f, i) => i % 33 === 0); const datas = fsx.map(f => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(DIR, f)).toString('base64'));
+  await p.evaluate(async (datas) => { window.ims = []; for (const d of datas) { const im = new Image(); im.src = d; await im.decode(); window.ims.push(im); } }, datas);
+  await cdp.send('Profiler.start'); await p.evaluate(() => { for (const im of window.ims) window.__SJ.findAnalyze(im, null, false); }); const { profile } = await cdp.send('Profiler.stop');
+  const self = {}; const dt = profile.timeDeltas, byId = {}; profile.nodes.forEach(n => byId[n.id] = n); profile.samples.forEach((id, i) => { const n = byId[id], k = n.callFrame.functionName + ':' + n.callFrame.lineNumber; self[k] = (self[k] || 0) + dt[i]; });
+  const tot = Object.values(self).reduce((a, b) => a + b, 0); console.log('total ms', Math.round(tot / 1000), 'photos', datas.length); Object.entries(self).sort((a, b) => b[1] - a[1]).slice(0, 14).forEach(([k, v]) => console.log(k.padEnd(28), Math.round(v / 1000), Math.round(100 * v / tot) + '%')); await b.close(); })();

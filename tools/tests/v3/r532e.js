@@ -22,7 +22,7 @@ const DIR = process.env.DIR || path.join(__dirname, '..', 'evalph', 'img');
       const ids = Object.keys(SJ.FIND_REAL_SIG); const sc = ids.map((x, i) => ({ id: x, i, ...SJ.findScore(x, q) }));
       sc.sort((x, y) => (x.out - y.out) || (SJ.findRank(y, auto) - SJ.findRank(x, auto)) || (Math.round(x.rd * 20) - Math.round(y.rd * 20)) || (x.i - y.i));
       const bySim = [...sc].sort((x, y) => (y.sim ?? -1) - (x.sim ?? -1));
-      return { ok: true, ms, rank: sc.findIndex(x => x.id === id) + 1, simRank: bySim.findIndex(x => x.id === id) + 1, top: sc.slice(0, 3).map(x => x.id), sim: sc.find(x => x.id === id)?.sim, topSim: sc[0].sim, ratio: a.ratio, pat: a.pat || '', tone: a.tone || '', sig: a.sig || null, bb: a.bb || null, fish: a.fish, leak: a.leak, w: im.naturalWidth, h: im.naturalHeight };
+      const olc = (() => { const o = a.ol, B = a.bb; if (!o) return 'none'; if (o.some(v => !(v >= 0 && v <= 1))) return 'range'; if (!B) return 'ok'; let out = 0; for (let k = 0; k < o.length; k += 2) if (o[k] < B.x0 - 0.03 || o[k] > B.x1 + 0.03 || o[k + 1] < B.y0 - 0.03 || o[k + 1] > B.y1 + 0.03) out++; return out > 2 ? 'outside' + out : 'ok'; })(); return { olc, ok: true, ms, rank: sc.findIndex(x => x.id === id) + 1, simRank: bySim.findIndex(x => x.id === id) + 1, top: sc.slice(0, 3).map(x => x.id), sim: sc.find(x => x.id === id)?.sim, topSim: sc[0].sim, ratio: a.ratio, pat: a.pat || '', tone: a.tone || '', sig: a.sig || null, bb: a.bb || null, fish: a.fish, leak: a.leak, w: im.naturalWidth, h: im.naturalHeight };
     }, [data, id]);
     rows.push({ f, id, ...r });
   }

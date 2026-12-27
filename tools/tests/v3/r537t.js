@@ -1,0 +1,9 @@
+// how long the photo analysis blocks the page on a slow phone (CPU throttled). node r537t.js <rate>
+const path = require('path'), fs = require('fs'); const { chromium } = require('playwright'); const attach = require('./serve.js'); const DIR = path.join(__dirname, '..', 'evalph', 'img'); const RATE = +process.argv[2] || 6;
+(async () => { const b = await chromium.launch(); setTimeout(() => process.exit(2), 110000).unref(); const c = await b.newContext({ viewport: { width: 390, height: 780 }, serviceWorkers: 'block' }); await attach(c); const p = await c.newPage();
+  await p.goto('http://sj.test/'); await p.waitForTimeout(1200); await p.evaluate(() => document.getElementById('btnHomeFind').click()); await p.waitForFunction(() => window.__SJ.findAnalyze);
+  const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
+  const fsx = fs.readdirSync(DIR).filter(f => f.endsWith('.jpg')).filter((f, i) => i % 27 === 0); const out = [];
+  for (const f of fsx) { const data = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(DIR, f)).toString('base64');
+    out.push(await p.evaluate(async (data) => { const im = new Image(); im.src = data; await im.decode(); const t = performance.now(); const a = window.__SJ.findAnalyze(im, null, false); const t1 = performance.now() - t; const bb = a.bb || { x0: .2, y0: .3, x1: .8, y1: .7 }; const t2s = performance.now(); window.__SJ.findAnalyze(im, bb, true); return [Math.round(t1), Math.round(performance.now() - t2s), im.naturalWidth]; }, data)); }
+  const s = (k) => out.map(o => o[k]).sort((a, b) => a - b); console.log('rate', RATE, 'photos', out.length, 'auto ms median', s(0)[out.length >> 1], 'max', s(0).pop(), '| with frame median', s(1)[out.length >> 1], 'max', s(1).pop(), '| widths', s(2)[0], s(2).pop()); await b.close(); })();
