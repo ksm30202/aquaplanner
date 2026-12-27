@@ -937,7 +937,12 @@
   }
 
   // best guess of the tank rectangle in the photo (image pixels): colour first, then brightness
+  // the grid is a rounded copy of the photo, so a rectangle read from it can stick out by a few pixels: it is cut to the photo here
   function suggestTankRect(img) {
+    const q = suggestTankRect0(img), x = Math.max(0, Math.min(img.width - 8, q.x)), y = Math.max(0, Math.min(img.height - 8, q.y));
+    return { ...q, x, y, w: Math.max(8, Math.min(img.width - x, q.w)), h: Math.max(8, Math.min(img.height - y, q.h)) };
+  }
+  function suggestTankRect0(img) {
     const S = 160;
     const k = S / Math.max(img.width, img.height);
     const cw = Math.max(8, Math.round(img.width * k)), ch = Math.max(8, Math.round(img.height * k));

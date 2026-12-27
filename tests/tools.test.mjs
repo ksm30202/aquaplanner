@@ -1162,3 +1162,9 @@ test('r496: photo to layout looks for the best-scoring tank block, cuts a wide s
   assert.match(js, /pr\.fish = \[\];/); assert.doesNotMatch(js, /function detectFishInPhoto/);
   assert.match(js, /h >= 42 && h < 65 && s >= 0\.35 && v >= 0\.3\) plant\+\+/, 'yellow-green leaves count as plants');
 });
+
+test('r497: the tank area suggested for a photo is cut to the photo', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'app/features/photo.js'), 'utf8');
+  assert.match(js, /function suggestTankRect\(img\) \{\n    const q = suggestTankRect0\(img\)/);
+  assert.match(js, /w: Math\.max\(8, Math\.min\(img\.width - x, q\.w\)\), h: Math\.max\(8, Math\.min\(img\.height - y, q\.h\)\)/);
+});
