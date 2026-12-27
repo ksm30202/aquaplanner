@@ -1267,3 +1267,9 @@ test('r508: a page file that did not arrive never costs the visitor their tank',
 test('r509: the waiting screen speaks on a slow line and never opens onto dead buttons', () => {
   for (const f of ['index.html', 'en/index.html', 'ja/index.html']) { const h = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert.match(h, /note\.id = 'bootNote'/, f); assert.match(h, /location\.reload\(\); \}; note\.appendChild\(go\); \}, 15000\)/, f); assert.doesNotMatch(h, /setTimeout\(show, 20000\)/, f); }
 });
+
+test('r510: a file fetched at a press that hangs is given up on, and asked for anew at another address', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), v3 = fs.readFileSync(path.join(ROOT, 'app/features/view3d.js'), 'utf8');
+  assert.match(ui, /setTimeout\(lost, 30000\)/); assert.match(ui, /'&again=' \+ n/); assert.match(ui, /lateNote\('findFetch'/); assert.match(ui, /lateNote\('v3Fetch'/);
+  assert.match(v3, /if \(!THREE\) THREE = await getThree\(\)/); assert.match(v3, /'\?again=' \+ n/);
+});

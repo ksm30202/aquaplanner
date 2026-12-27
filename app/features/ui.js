@@ -1813,18 +1813,29 @@
   let findWait = null;
   function needFind() {
     if (SJ.initFind) return Promise.resolve();
-    return findWait || (findWait = new Promise((ok, no) => {
-      const tag = document.getElementById('lazyFind'), sc = document.createElement('script');
-      sc.src = new URL(tag.dataset.src, document.baseURI).href;
-      sc.onload = () => { SJ.initFind(); ok(); };
-      sc.onerror = () => { findWait = null; sc.remove(); no(new Error('find.js')); };
+    return findWait || (findWait = lateScript(document.getElementById('lazyFind').dataset.src).then(() => { SJ.initFind(); }).catch((e) => { findWait = null; throw e; }));
+  }
+  // a file fetched only when it is needed. One that hangs gives no error: after half a minute it counts as lost, so that the next press can ask again
+  const lateLost = {};   // the next try goes to a new address: at the same one the browser would only wait in line behind the one that hangs
+  function lateScript(src) {
+    return new Promise((ok, no) => {
+      const sc = document.createElement('script'), n = lateLost[src] || 0, lost = () => { lateLost[src] = n + 1; clearTimeout(t); sc.remove(); no(new Error('not loaded: ' + src.split('?')[0])); }, t = setTimeout(lost, 30000);
+      sc.src = new URL(src, document.baseURI).href + (n ? '&again=' + n : ''); sc.onload = () => { clearTimeout(t); ok(); }; sc.onerror = lost;
       document.head.appendChild(sc);
-    }));
+    });
+  }
+  // the small line in the middle of the screen while such a file is on its way; on a slow line it says so
+  function lateNote(id, text) {
+    const w = document.createElement('div'); w.id = id; w.className = 'late-fetch'; w.setAttribute('role', 'status'); w.textContent = text; document.body.appendChild(w);
+    const t = setTimeout(() => { w.textContent = text + L(' 인터넷이 느려요', ' Your connection is slow', ' 通信が遅いようです'); }, 8000);
+    return () => { clearTimeout(t); w.remove(); };
   }
   function setupLazyFind() {
     if (SJ.initFind) return;
     document.addEventListener('click', (e) => { if (SJ.initFind || !e.target.closest?.('[data-find-open]')) return;
-      needFind().then(() => { window.sjTrack?.('find_open'); SJ.renderFind(); document.getElementById('findModal')?.classList.add('open'); })
+      if (document.getElementById('findFetch')) return;
+      const done = lateNote('findFetch', L('🎣 탐어 도구를 불러오고 있어요…', '🎣 Loading the fish finder…', '🎣 採集ツールを読み込んでいます…'));
+      needFind().finally(done).then(() => { window.sjTrack?.('find_open'); SJ.renderFind(); document.getElementById('findModal')?.classList.add('open'); })
         .catch(() => showToast(L('탐어 도구를 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the fish finder. Check your connection', '採集ツールを読み込めませんでした。接続を確認してください'), 'warn')); });
     const later = () => setTimeout(() => needFind().catch(() => {}), 1500);
     if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
@@ -3347,14 +3358,11 @@
     document.getElementById('btnView3D').addEventListener('click', () => {
       if (SJ.open3D) { SJ.open3D(); return; }
       if (document.getElementById('v3Fetch')) return;   // already on its way: a second press must not open a second view
-      const wait = document.createElement('div'); wait.id = 'v3Fetch'; wait.setAttribute('role', 'status'); wait.textContent = L('🧊 3D 화면을 불러오고 있어요…', '🧊 Loading the 3D view…', '🧊 3D表示を読み込んでいます…'); document.body.appendChild(wait);
+      const done = lateNote('v3Fetch', L('🧊 3D 화면을 불러오고 있어요…', '🧊 Loading the 3D view…', '🧊 3D表示を読み込んでいます…'));
       // the 3D view's files, in order: fish movement, wood and stone bodies, plant builders, where things stand, the equipment, then the view itself
-      const fail = () => { wait.remove(); showToast(L('3D 화면을 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the 3D view. Check your connection', '3D表示を読み込めませんでした。接続を確認してください'), 'warn'); };
-      const load = (name, then) => { const sc = document.createElement('script');
-        sc.src = new URL(`app/features/${name}.js?v=${encodeURIComponent(window.APP_VERSION || '')}`, document.baseURI).href;
-        sc.onload = then; sc.onerror = fail; document.head.appendChild(sc); };
+      const fail = () => { done(); showToast(L('3D 화면을 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the 3D view. Check your connection', '3D表示を読み込めませんでした。接続を確認してください'), 'warn'); };
       const files = ['view3d-fish', 'view3d-fishmodel', 'view3d-wood', 'view3d-plants', 'view3d-place', 'view3d-gear', 'view3d'];
-      const next = (i) => (i < files.length ? load(files[i], () => next(i + 1)) : (wait.remove(), SJ.open3D && SJ.open3D()));
+      const next = (i) => (i < files.length ? lateScript(`app/features/${files[i]}.js?v=${encodeURIComponent(window.APP_VERSION || '')}`).then(() => next(i + 1), fail) : (done(), SJ.open3D && SJ.open3D()));
       next(0);
     });
     // 🌊 natural live view: only how the tank looks changes (remembered on this device)

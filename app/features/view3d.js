@@ -141,13 +141,22 @@
   const { MODELS3D, PROC_WOOD, makeWood } = SJ.View3dWood;
   const { LEAF3D, TOP3D, MOSS3D } = SJ.View3dPlants;
   let gltfLoader = null;
+  // Three.js itself. A browser keeps one answer per address for a module: one that hangs (or, in Safari, failed) would never be asked for again, so another try goes to a new address
+  let threeWait = null, threeTry = 0, threeAt = 0, threeOther = false;
+  function getThree() {
+    if (!threeWait || Date.now() - threeAt > 12000) {
+      const n = threeTry++, w = threeWait = import(new URL('app/vendor/three.module.min.js', document.baseURI).href + (n ? '?again=' + n : '')).then(m => { threeOther = n > 0; return m; }, e => { if (threeWait === w) threeWait = null; throw e; });
+      threeAt = Date.now();
+    }
+    return Promise.race([threeWait, new Promise((_, no) => setTimeout(() => no(new Error('three.js: no answer')), 30000))]);
+  }
   async function preloadModels(cap) {
     const out = new Map();
     if (!REAL) return out;
     const want = new Set(cap.items.filter(it => it.kind !== 'plant' && !it.top && MODELS3D[it.id]).map(it => MODELS3D[it.id].m));
-    if (!want.size) return out;
+    if (!want.size || threeOther) return out;   // (the loader brings the Three.js of the first address; with another one the drawn bodies stand in)
     try {
-      if (!gltfLoader) { const mod = await import(new URL('app/vendor/GLTFLoader.min.js', document.baseURI).href); gltfLoader = new mod.GLTFLoader(); }
+      if (!gltfLoader) { const mod = await Promise.race([import(new URL('app/vendor/GLTFLoader.min.js', document.baseURI).href), new Promise((_, no) => setTimeout(() => no(new Error('no answer')), 9000))]); gltfLoader = new mod.GLTFLoader(); }
       await Promise.all([...want].map(u => Promise.race([
         gltfLoader.loadAsync(new URL(u, document.baseURI).href).then(g => out.set(u, g.scene)).catch(() => {}),
         new Promise(r => setTimeout(r, 9000))])));
@@ -1456,7 +1465,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     const me = live = { dispose: null };   // closed and opened again while loading: only the latest opening may go on
     ov.querySelector('.v3-close').focus?.({ preventScroll: true });
     try {
-      if (!THREE) THREE = await import(new URL('app/vendor/three.module.min.js', document.baseURI).href); SJ.View3dWood.init(THREE);
+      if (!THREE) THREE = await getThree(); SJ.View3dWood.init(THREE);
       if (live !== me) return;   // closed while loading
       await new Promise(r => requestAnimationFrame(r));
       REAL = getLook() === 'real' && !!SJ.REAL_PLANTS;
@@ -1471,7 +1480,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     } catch (e) {
       if (!ov.isConnected) return;
       console.warn(e);
-      SJ.showToast?.(L('3D 화면을 열지 못했어요', 'Could not open the 3D view', '3D表示を開けませんでした'), 'warn');
+      SJ.showToast?.(!THREE ? L('3D 화면을 불러오지 못했어요. 연결을 확인해 주세요', 'Could not load the 3D view. Check your connection', '3D表示を読み込めませんでした。接続を確認してください') : L('3D 화면을 열지 못했어요', 'Could not open the 3D view', '3D表示を開けませんでした'), 'warn');
       close();
     }
   }
