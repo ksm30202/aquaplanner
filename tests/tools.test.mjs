@@ -1242,3 +1242,10 @@ test('r505: in-app browsers (Threads and unknown ones too) are told from ordinar
   for (const ua of [I + 'Version/18.5 Mobile/15E148 Safari/604.1', I + 'CriOS/131.0 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.5 Safari/605.1.15']) assert.equal(!!f({ userAgent: ua }), false, ua);
   assert.equal(!!f({ userAgent: I + 'Mobile/15E148', standalone: true }), false, 'the installed web app');
 });
+
+test('r506: a first-time tour points at things in sight', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(src, /const tourFind = [^\n]*details:not\(\[open\]\)/, 'nothing inside a closed fold');
+  assert.match(src, /'#tabContent \.comp-fold > summary'/); assert.doesNotMatch(src, /'#tabContent \.comp-tpl'/);
+  assert.match(src, /\.top-pinned-shell, \.canvas-shell, \.view-tools/);
+});

@@ -1535,7 +1535,7 @@
     return shView || (document.querySelector('#simpleCard [data-view="sim"]') ? 'done' : '');
   }
   const tourBusy = (key) => tourContext() !== key;
-  const tourFind = (sel) => [...document.querySelectorAll(sel)].find(t => t.getClientRects().length && getComputedStyle(t).visibility !== 'hidden') || null;   // the first one actually on screen
+  const tourFind = (sel) => [...document.querySelectorAll(sel)].find(t => t.getClientRects().length && getComputedStyle(t).visibility !== 'hidden' && !(t.parentElement?.closest('details:not([open])') && !t.closest('summary'))) || null;   // the first one actually on screen
   function tourEnd() {
     if (!tour) return;
     if (tour.key) { try { localStorage.setItem('aq_tour_' + tour.key, '1'); } catch (_) {} }
@@ -1567,7 +1567,7 @@
     const below = r.bottom + bh + 44 < vh || r.top < bh + 44;
     el.classList.toggle('up', !below);
     const left = Math.max(8, Math.min(vw - bw - 8, r.left + r.width / 2 - bw / 2));
-    el.style.left = left + 'px'; el.style.top = Math.max(8, below ? r.bottom + 34 : r.top - bh - 34) + 'px';
+    el.style.left = left + 'px'; el.style.top = Math.max(8, Math.min(vh - bh - 8, below ? r.bottom + 34 : r.top - bh - 34)) + 'px';
     hand.style.left = Math.max(10, Math.min(bw - 34, r.left + r.width / 2 - left - 12)) + 'px';
   }
   function tourShow(i) {
@@ -1585,7 +1585,14 @@
     tour.el.querySelector('.tour-n').textContent = `${i + 1} / ${tour.steps.length}`;
     tour.el.querySelector('[data-tour="next"]').textContent = last ? L('알겠어요', 'Got it', 'わかりました') : L('다음 ›', 'Next ›', '次へ ›');
     tour.el.querySelector('[data-tour="skip"]').hidden = last;
-    try { tour.target.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) {}
+    try { tour.target.scrollIntoView({ block: 'center', behavior: 'auto' });
+      // on a low screen the middle is behind the tank, which stays at the top: the button is brought out from under it
+      // (what stays: the tank as one piece, or, with the simulation tools open, the picture and its row of buttons each by itself)
+      const rt = tour.target.getBoundingClientRect(); let over = 0;
+      for (const x of document.querySelectorAll('.top-pinned-shell, .canvas-shell, .view-tools')) { const rs = x.getBoundingClientRect();
+        if (getComputedStyle(x).position === 'sticky' && rs.height && !x.contains(tour.target) && rt.left < rs.right && rt.right > rs.left) over = Math.max(over, rs.bottom + 14 - rt.top); }   // on a wide screen the tank is beside it, not above
+      if (over > 0) window.scrollBy({ top: -over, behavior: 'instant' });
+    } catch (_) {}
     tourPlace();
   }
   function startTour(key, steps) {
@@ -1667,7 +1674,7 @@
       ['#tabContent [data-layout-delta="1"]', L('＋를 누르면 어항에 놓여요', 'Press ＋ to put it in the tank', '＋を押すと水槽に置かれます')],
       ['#tabContent .cat-sz-btn', L('놓기 전에 S·M·L로 크기를 정할 수 있어요', 'Pick S, M or L before you place it', '置く前にS・M・Lでサイズを決められます')],
       ['.canvas-shell', L('놓인 것은 어항에서 끌어서 옮기고, 눌러서 돌리거나 지워요', 'Drag what you placed to move it; tap it to turn or remove it', '置いたものはドラッグで移動、タップで回転・削除できます')],
-      ['#tabContent .comp-tpl', L('구도가 막막하면 스타일 템플릿을 눌러 한 번에 배치해요', 'Stuck on the composition? A style template lays it out in one go', '構図に迷ったらスタイルテンプレートで一気に配置できます')],
+      ['#tabContent .comp-fold > summary', L('구도가 막막하면 여기를 열어 스타일 템플릿을 골라요. 한 번에 배치돼요', 'Stuck on the composition? Open this and pick a style template: it is laid out in one go', '構図に迷ったらここを開いてスタイルテンプレートを選びます。一気に配置できます')],
       ['#guideNext', L('다 꾸몄으면 마지막 단계(생물)로 넘어가요', 'When the layout is done, go on to the last step (livestock)', 'できたら最後（生体）へ進みます')],
     ],
     tab_fish: () => [
