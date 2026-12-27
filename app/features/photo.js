@@ -159,7 +159,7 @@
         <li><b>${L('🤖 사진 분석', '🤖 Analyse', '🤖 写真を分析')}</b> — ${L('수초·유목·돌·바닥재를 찾아 점선 상자로 보여 줘요', 'plants, wood, stones and substrate are outlined', '水草・流木・石・底床を点線で表示します')}</li>
         <li><b>${L('확인 후 적용', 'Review & apply', '確認して適用')}</b> — ${L('필요 없는 건 체크 해제 → 적용 · ↶ 로 되돌리기 가능', 'untick what you don\'t want → apply · ↶ to undo', '不要なものはチェックを外して適用 · ↶ で戻せます')}</li>
       </ol>
-      <p class="pg-note">${L('※ 사진은 이 기기 안에서만 분석되고 저장·전송되지 않아요. 수초·구조물과 물고기 종류·마릿수는 색과 모양으로 추정한 값이라 실제와 다를 수 있으니, 적용 전에 확인하고 고쳐 주세요.', '※ The photo is analysed on this device only and is never uploaded. Plants, hardscape and fish species and counts are estimated from colour and shape and may differ from your tank, so check and adjust them before applying.', '※ 写真はこの端末内でのみ分析され、保存・送信されません。水草・レイアウト素材と魚の種類・数は色と形から推定した値のため実際と異なることがあります。適用前に確認して修正してください。')}</p>
+      <p class="pg-note">${L('※ 사진은 이 기기 안에서만 분석되고 저장·전송되지 않아요. 수초·구조물은 색과 모양으로 추정한 값이라(물고기는 인식하지 않아요) 실제와 다를 수 있으니, 적용 전에 확인하고 고쳐 주세요.', '※ The photo is analysed on this device only and is never uploaded. Plants and hardscape are estimated from colour and shape (fish are not read from the photo) and may differ from your tank, so check and adjust them before applying.', '※ 写真はこの端末内でのみ分析され、保存・送信されません。水草・レイアウト素材は色と形から推定した値のため（魚は認識しません）実際と異なることがあります。適用前に確認して修正してください。')}</p>
       <label class="pg-hide"><input type="checkbox" id="pgHide" ${(() => { try { return localStorage.getItem('aq_photo_guide_hide') === '1' ? 'checked' : ''; } catch (_) { return ''; } })()}> ${L('다음부터 이 안내 보지 않기', "Don't show this again", '次回から表示しない')}</label>
       <div class="photo-actions">
         <button type="button" class="btn btn-teal" data-pg-act="pick">📷 ${L('사진 선택', 'Choose photo', '写真を選ぶ')}</button>
@@ -654,186 +654,6 @@
     return { items: items.slice(0, 28), floor: floorN, subGuess: tankSub, comps: comps.length };
   }
 
-  // ---- fish estimate: small blobs in open water that stand out from the background ----
-  function detectFishInPhoto(floorN, hardBoxes = []) {
-    const img = photo.img;
-    if (!img) return [];
-    const t = photo._tank || { w: 600, h: 360 };
-    const FW = 220, FH = Math.max(40, Math.round(FW * t.h / t.w));
-    const dr = photoDestRect(t);
-    const c = document.createElement('canvas'); c.width = FW; c.height = FH;
-    const cx = c.getContext('2d', { willReadFrequently: true });
-    cx.imageSmoothingQuality = 'high';
-    cx.drawImage(img, dr.x * FW / t.w, dr.y * FH / t.h, dr.w * FW / t.w, dr.h * FH / t.h);
-    const d = cx.getImageData(0, 0, FW, FH).data;
-    const raw = new Uint8ClampedArray(d);   // white balance turns brown bodies grey-blue, so judge "brown" on the original colours
-    normalizePhotoColors(d);
-    const bg = learnBackground(d, FW, FH);
-    const bgV = bg ? Math.max(bg[0], bg[1], bg[2]) / 255 : 0.25;
-    const yMax = Math.min(FH, Math.round(FH * Math.min(0.97, floorN - 0.02)));
-    const yMaxLow = Math.min(FH, Math.round(FH * Math.min(0.99, floorN + 0.04)));   // loaches lie on the substrate line
-    const cand = new Uint8Array(FW * FH), candB = new Uint8Array(FW * FH), hsv = new Array(FW * FH), brownPx = new Uint8Array(FW * FH), leafPx = new Uint8Array(FW * FH);
-    // substrate colour (just below the floor line): brown pixels that match it are sand/soil, not a fish
-    let subRGB = null;
-    { let n = 0, sr = 0, sg = 0, sb = 0;
-      for (let y = Math.round(FH * Math.min(0.98, floorN + 0.04)); y < Math.min(FH, Math.round(FH * Math.min(1, floorN + 0.1))); y++)
-        for (let x = 0; x < FW; x += 2) { const p = (y * FW + x) * 4; sr += raw[p]; sg += raw[p + 1]; sb += raw[p + 2]; n++; }
-      if (n) subRGB = [sr / n, sg / n, sb / n]; }
-    const isBrown = (q) => q[0] >= 15 && q[0] <= 48 && q[1] >= 0.3 && q[1] <= 0.75 && q[2] >= 0.22 && q[2] <= 0.68;
-    // local surroundings (box mean, radius ~6 cells) so light beams and gradients don't count as fish
-    const IW = FW + 1, ir = new Float64Array(IW * (FH + 1)), ig = new Float64Array(IW * (FH + 1)), ib = new Float64Array(IW * (FH + 1));
-    for (let y = 0; y < FH; y++) {
-      let sr = 0, sg = 0, sb = 0;
-      for (let x = 0; x < FW; x++) {
-        const p = (y * FW + x) * 4;
-        sr += d[p]; sg += d[p + 1]; sb += d[p + 2];
-        const q = (y + 1) * IW + x + 1;
-        ir[q] = ir[q - IW] + sr; ig[q] = ig[q - IW] + sg; ib[q] = ib[q - IW] + sb;
-      }
-    }
-    const R = 9;
-    const localMean = (x, y) => {
-      const xa = Math.max(0, x - R), xb = Math.min(FW, x + R + 1), ya = Math.max(0, y - R), yb = Math.min(FH, y + R + 1);
-      const n = (xb - xa) * (yb - ya);
-      const box = (A) => (A[yb * IW + xb] - A[ya * IW + xb] - A[yb * IW + xa] + A[ya * IW + xa]) / n;
-      return [box(ir), box(ig), box(ib)];
-    };
-    for (let y = Math.round(FH * 0.05); y < yMaxLow; y++) for (let x = 0; x < FW; x++) {
-      const i = y * FW + x, p = i * 4;
-      if (d[p + 3] < 128) continue;
-      const hv = rgbToHsv(d[p], d[p + 1], d[p + 2]);
-      hsv[i] = hv;
-      const cl = classifyPx(d[p], d[p + 1], d[p + 2]);
-      if (cl === 'plant') leafPx[i] = 1; else if (cl === 'red') leafPx[i] = 2;
-      // leaves are excluded, but pale bright bodies lit by yellow-green light can read as "plant"
-      if (cl === 'plant' && !(hv[2] > 0.6 && hv[1] < 0.45)) continue;
-      const dist = bg ? Math.hypot(d[p] - bg[0], d[p + 1] - bg[1], d[p + 2] - bg[2]) : 999;
-      const lm = localMean(x, y);
-      const lmV = Math.max(lm[0], lm[1], lm[2]) / 255;
-      const dLocal = Math.hypot(d[p] - lm[0], d[p + 1] - lm[1], d[p + 2] - lm[2]);
-      const bright = hv[2] > 0.35 && hv[2] - lmV > 0.12;
-      const vivid = hv[1] > 0.45 && hv[2] > 0.3 && (cl === 'red' || (hv[0] >= 170 && hv[0] <= 260) || (hv[0] >= 35 && hv[0] < 65)) && dLocal > 32;
-      // brown bodies (loaches, gobies, crucian carp) are darker than the water, so test them separately,
-      // skipping areas already read as driftwood/stone
-      const rawHv = rgbToHsv(raw[p], raw[p + 1], raw[p + 2]);
-      if (isBrown(hv) || isBrown(rawHv)) brownPx[i] = 1;
-      const earthy = brownPx[i] && dLocal > 26 && !(subRGB && Math.hypot(raw[p] - subRGB[0], raw[p + 1] - subRGB[1], raw[p + 2] - subRGB[2]) < 30)
-        && !hardBoxes.some(bx => bx && x / FW >= bx[0] && x / FW <= bx[2] && y / FH >= bx[1] && y / FH <= bx[3]);
-      if (y < yMax && (bright || vivid) && dist > 40) cand[i] = 1;
-      else if (earthy) candB[i] = 1;
-    }
-    let redShare = 0; for (let i = 0; i < FW * FH; i++) if (leafPx[i] === 2) redShare++; redShare /= FW * FH;   // a tank full of red leaves or red wood: red specks need clear water around them to count
-    const dims = getTankDims();
-    const seen = new Uint8Array(FW * FH);
-    const blobs = [];
-    for (let i = 0; i < FW * FH; i++) {
-      if (!cand[i] || seen[i]) continue;
-      const st = [i]; seen[i] = 1;
-      let x0 = FW, x1 = 0, y0 = FH, y1 = 0, n = 0, white = 0, blue = 0, red = 0, orange = 0, yellow = 0, grey = 0;
-      while (st.length) {
-        const j = st.pop(), x = j % FW, y = (j / FW) | 0;
-        n++;
-        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        const [h, s, v] = hsv[j];
-        if (s < 0.28 && v > 0.55) white++;
-        else if (s < 0.28 && v > 0.3) grey++;
-        else if (h >= 175 && h <= 255 && s > 0.35) blue++;
-        else if ((h <= 20 || h >= 335) && s > 0.45) red++;
-        else if (h > 20 && h <= 40 && s > 0.45) orange++;
-        else if (h > 40 && h < 65 && s > 0.4) yellow++;
-        for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) {   // bridge small gaps (fins, stripe and tail of one fish)
-          const xx = x + dx, yy = y + dy;
-          if (xx < 0 || xx >= FW || yy < 0 || yy >= FH) continue;
-          const q = yy * FW + xx;
-          if (cand[q] && !seen[q]) { seen[q] = 1; st.push(q); }
-        }
-      }
-      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-      if (n < 3 || n > FW * FH * 0.02 || bw > FW * 0.22 || bh > FH * 0.3) continue;
-      const wCm = bw / FW * dims.w, hCm = bh / FH * dims.h, lenCm = Math.max(wCm, hCm);
-      const f = (k) => k / n;
-      const tall = hCm / Math.max(0.5, wCm);
-      // pipes / heaters (long vertical) and very flat streaks (glare, leaf edges) are not fish
-      if (tall > 2.6 || tall < 0.22) continue;
-      // tiny round white dots are bubbles
-      if (n < 7 && f(white) > 0.6 && Math.abs(bw - bh) <= 1) continue;
-      const pale = f(white) + f(yellow) * 0.6;
-      const cyN = (y0 + bh / 2) / FH;
-      // what lies around it: a glint on a leaf sits in the middle of leaves, a fish mostly has water around it
-      { const m = Math.max(3, Math.round(Math.max(bw, bh) * 0.6)); let tot = 0, green = 0, redL = 0, busy = 0;
-        for (let yy = Math.max(0, y0 - m); yy <= Math.min(FH - 1, y1 + m); yy++) for (let xx = Math.max(0, x0 - m); xx <= Math.min(FW - 1, x1 + m); xx++) {
-          if (xx >= x0 && xx <= x1 && yy >= y0 && yy <= y1) continue; tot++; const lf = leafPx[yy * FW + xx]; if (lf === 1) green++; else if (lf === 2) redL++; if (cand[yy * FW + xx]) busy++; }
-        const leafy = tot ? (green + redL) / tot : 0, colourful = f(blue) >= 0.15 || f(red) + f(orange) >= 0.4;
-        if (leafy > (colourful ? 0.62 : 0.3)) continue;                       // pale or yellow speck among leaves: a lit leaf
-        if (redShare > 0.08 && f(red) + f(orange) >= 0.3 && f(blue) < 0.1 && (leafy > 0.15 || busy / tot > 0.06)) continue;
-        if (tot && busy / tot > 0.22 && f(blue) < 0.15) continue;             // more of the same all around it: gravel, bark or a patterned backdrop, not one fish
-        if (tot && redL / tot > 0.1 && f(red) + f(orange) >= 0.3 && f(blue) < 0.1) continue;   // red speck beside red leaves: a leaf tip
-      }
-      // the bright band at the water surface / light reflection is not a fish
-      if (cyN < 0.15 && tall < 0.45) continue;
-      let id = null;
-      if (f(blue) >= 0.15 && f(red) >= 0.12) id = f(red) >= 0.35 ? 'tr_cardinal' : 'tr_neon';
-      else if (f(blue) >= 0.4 && f(red) >= 0.04 && tall < 0.6) id = 'tr_neon';           // slim blue fish with a red tail
-      else if (f(white) >= 0.45 && cyN > floorN - 0.14 && tall < 0.7) id = 'tr_cory_panda'; // pale fish on the bottom
-      else if (pale >= 0.4 && tall >= 0.75 && lenCm >= 3.5) id = 'tr_angelfish';   // tall, flat, pale body with long fins
-      else if (f(white) + f(grey) + f(red) + f(orange) >= 0.55 && tall >= 0.4 && tall < 0.75 && lenCm >= 4 && lenCm < 11)
-        id = lenCm < 7 ? 'kr_rosy_bitterling' : 'kr_lanceolate_bitterling';                 // deep, flat silvery body (bitterlings)
-      else if (f(white) + f(grey) >= 0.55 && tall < 0.45 && lenCm >= 4.5)                      // slim silver Korean minnows
-        id = lenCm < 6 ? 'kr_dwarf_minnow' : (lenCm < 9.5 ? 'kr_slender_gudgeon' : 'kr_pale_chub');
-      else if (f(white) >= 0.45) id = lenCm < 5 ? 'tr_white_cloud' : 'kr_pale_chub';
-      else if (f(red) >= 0.4) id = lenCm < 6 ? 'tr_cherry_barb' : 'tr_swordtail';
-      else if (f(orange) >= 0.35) id = lenCm < 3.5 ? 'tr_ember' : (lenCm < 9 ? 'tr_platy' : 'tr_goldfish');
-      else if (f(yellow) >= 0.35) id = lenCm < 6 ? 'tr_lemon_tetra' : 'tr_honey_gourami';
-      else if (f(blue) >= 0.35 && n >= 8 && tall >= 0.25 && tall < 0.7) id = lenCm < 4 ? 'tr_green_neon' : 'tr_dwarf_gourami';
-      if (!id || !SPECIES.find(sp => sp.id === id)) continue;
-      blobs.push({ id, n, x: (x0 + bw / 2) / FW, y: (y0 + bh / 2) / FH });
-    }
-    // second pass: brown bodies only (kept apart so they don't merge with bright blobs, sand edges or wood)
-    for (let i = 0; i < FW * FH; i++) {
-      if (!candB[i] || seen[i]) continue;
-      const st = [i]; seen[i] = 1;
-      let x0 = FW, x1 = 0, y0 = FH, y1 = 0, n = 0;
-      while (st.length) {
-        const j = st.pop(), x = j % FW, y = (j / FW) | 0;
-        n++;
-        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
-          const xx = x + dx, yy = y + dy;
-          if (xx < 0 || xx >= FW || yy < 0 || yy >= FH) continue;
-          const q = yy * FW + xx;
-          if (candB[q] && !seen[q]) { seen[q] = 1; st.push(q); }
-        }
-      }
-      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-      const wCm = bw / FW * dims.w, hCm = bh / FH * dims.h, cyN = (y0 + bh / 2) / FH;
-      // loaches resting side by side on the bottom merge into one long, thin strip: split it by a typical body length
-      const pieces = cyN > floorN - 0.2 && hCm < 3.2 && wCm > 14 ? Math.min(8, Math.round(wCm / 9)) : 1;
-      if (n < 5 || bw / pieces > FW * 0.2 || bh > FH * 0.25 || n / (bw * bh) < 0.35) continue;   // thin twigs and big wood areas are not fish
-      // the visible edge of a bigger brown object (rock, wood, leaf litter) has more brown right above it; a fish has water there
-      { let above = 0, tot = 0;
-        for (let yy = Math.max(0, y0 - 3); yy < y0; yy++) for (let xx = x0; xx <= x1; xx++) { tot++; if (brownPx[yy * FW + xx]) above++; }
-        if (tot && above / tot > 0.4) continue; }
-      const lenCm = Math.max(wCm / pieces, hCm);
-      const tall = hCm / Math.max(0.5, wCm / pieces);
-      let id = null;
-      if (cyN > floorN - 0.2 && tall >= 0.08 && tall < 0.32 && lenCm >= 4 && lenCm < 20)          // brown, slim, on the bottom
-        id = lenCm < 7 ? 'kr_eight_barbel_loach' : (lenCm < 12 ? 'kr_spined_loach' : 'kr_loach');
-      else if (tall >= 0.35 && tall < 0.75 && lenCm >= 7 && lenCm < 25 && n >= 12) id = 'kr_crucian';
-      if (!id || !SPECIES.find(sp => sp.id === id)) continue;
-      for (let k = 0; k < pieces; k++) blobs.push({ id, n: n / pieces, x: (x0 + bw * (k + 0.5) / pieces) / FW, y: (y0 + bh / 2) / FH });
-    }
-    // fish swimming close together merge into one blob: estimate how many by size vs. a typical single fish
-    const groups = {};
-    blobs.slice(0, 80).forEach(b => { (groups[b.id] = groups[b.id] || { id: b.id, count: 0, pts: [], ns: [] }); groups[b.id].ns.push(b.n); groups[b.id].pts.push([b.x, b.y]); });
-    Object.values(groups).forEach(g => {
-      const sorted = [...g.ns].sort((a, b) => a - b);
-      const typical = sorted[Math.floor(sorted.length * 0.35)] || sorted[0];
-      g.count = g.ns.reduce((a, n) => a + Math.max(1, Math.min(6, Math.round(n / Math.max(3, typical)))), 0);
-      delete g.ns;
-    });
-    return Object.values(groups).map(g => ({ ...g, count: Math.min(30, g.count) })).sort((a, b) => b.count - a.count);
-  }
-
   // pick the closest catalogue plant from colour (hue/brightness/red share), density (fill) and shape
   function choosePlantId(c, hN, wN, wCm, floorN) {
     const hue = c.h || 100, v = c.v || 0.4, fill = c.fill || 0.4, red = c.red || 0;
@@ -996,7 +816,7 @@
         ${fishChips}
         ${sub ? `<label class="pa-chip ${pr.useSub ? 'on' : ''}" style="--pa:${PA_CLR.floor}"><input type="checkbox" data-pa-sub="1" ${pr.useSub ? 'checked' : ''}><canvas class="pa-thumb sub" width="120" height="70" data-swatch-id="${sub.id}"></canvas>${loc(sub.name).split(' (')[0]}</label>` : ''}
       </div>
-      <div class="pa-note">${L('※ 사진 색·모양으로 추정한 결과예요. 수초·물고기 종류는 비슷한 것으로 대신하고, 물고기 수는 겹치거나 가려지면 달라질 수 있어요. 적용 후 드래그·크기·회전으로 다듬으세요.', '※ Estimated from colour and shape. Plant and fish species are approximations; fish counts can be off when fish overlap or hide. Fine-tune after applying.', '※ 色と形から推定した結果です。水草・魚の種類は近いもので代用し、魚の数は重なりや隠れで変わることがあります。適用後に調整してください。')}</div>
+      <div class="pa-note">${L('※ 사진 색·모양으로 추정한 결과예요. 수초·구조물 종류는 비슷한 것으로 대신해요. 물고기는 인식하지 않으니 생물 탭에서 직접 넣어 주세요. 적용 후 드래그·크기·회전으로 다듬으세요.', '※ Estimated from colour and shape. Plant and hardscape kinds are approximations. Fish are not read from the photo, so add them yourself in the livestock tab. Fine-tune after applying.', '※ 色と形から推定した結果です。水草・レイアウト素材の種類は近いもので代用します。魚は認識しないので、生体タブで自分で追加してください。適用後に調整してください。')}</div>
       <div class="pa-actions">
         <button type="button" class="btn btn-teal btn-sm" data-photo-act="pa-replace" ${nOn ? '' : 'disabled'}>${(pr.fish || []).some((_, i) => pr.fishOn && pr.fishOn[i]) ? L('기존 배치·생물 바꾸기', 'Replace layout & fish', '配置・生体を置き換える') : L('기존 배치 바꾸기', 'Replace layout', '置き換える')}</button>
         <button type="button" class="btn btn-sm" data-photo-act="pa-add" ${nOn ? '' : 'disabled'}>${L('기존에 추가', 'Add to layout', '追加する')}</button>
@@ -1009,7 +829,7 @@
     const pr = analyzePhotoLayout();
     if (!pr) return;
     pr.on = pr.items.map(() => true);
-    try { pr.fish = detectFishInPhoto(pr.floor, pr.items.filter(it => it.kind === 'hardscape').map(it => it.box)); } catch (_) { pr.fish = []; }
+    pr.fish = [];   // fish are not read from the photo: glints on leaves and gravel were counted as fish far too often, so only plants and hardscape are suggested and the fish in the tank stay as they are
     pr.fishOn = pr.fish.map(() => true);
     if (pr.subGuess && photo.analysis) photo.analysis.subGuess = pr.subGuess;   // the closer look counts: never two different floors suggested at once
     pr.useSub = !!pr.subGuess && pr.subGuess !== state.substrateId;
@@ -1019,10 +839,9 @@
     renderProposalSheet();
     if (pr.items.length || pr.fish.length) {
       const cnt = (g) => pr.items.filter(i => (g === 'plant' ? i.kind === 'plant' : i.g === g)).length;
-      const fishN = pr.fish.reduce((a, f) => a + f.count, 0);
-      showToast(L(`🤖 수초 ${cnt('plant')} · 유목 ${cnt('wood')} · 돌 ${cnt('stone')} · 물고기 약 ${fishN}마리\n아래에서 확인 후 적용하세요`,
-                  `🤖 ${cnt('plant')} plants · ${cnt('wood')} wood · ${cnt('stone')} stones · ~${fishN} fish\nReview below, then apply`,
-                  `🤖 水草${cnt('plant')}・流木${cnt('wood')}・石${cnt('stone')}・魚 約${fishN}匹\n下で確認して適用してください`), 'ok');
+      showToast(L(`🤖 수초 ${cnt('plant')} · 유목 ${cnt('wood')} · 돌 ${cnt('stone')} \n아래에서 확인 후 적용하세요`,
+                  `🤖 ${cnt('plant')} plants · ${cnt('wood')} wood · ${cnt('stone')} stones \nReview below, then apply`,
+                  `🤖 水草${cnt('plant')}・流木${cnt('wood')}・石${cnt('stone')}\n下で確認して適用してください`), 'ok');
       document.getElementById('toast')?.classList.add('at-top');   // the buttons of the sheet below stay free
     }
   }
