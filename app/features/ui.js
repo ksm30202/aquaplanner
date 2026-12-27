@@ -4968,7 +4968,7 @@
   // the phone's keyboard takes the lower half of the screen: the tank pinned at the top then left the field being typed in behind it, and no room for what it finds.
   // While one types, the tank scrolls with the page and the field goes to the top; in a window, the field comes out from behind its row of buttons
   function initTyping() {
-    const vv = window.visualViewport, cl = document.body.classList; let field = null, least = 0, full = 0, t = 0, since = 0;
+    const vv = window.visualViewport, cl = document.body.classList; let field = null, least = 0, full = 0, wide = 0, t = 0, since = 0;
     const height = () => (vv ? vv.height : window.innerHeight);
     const shell = () => { const s = document.querySelector('.top-pinned-shell'); return s && s.getBoundingClientRect().height ? s : document.querySelector('.canvas-shell'); };   // (with the simulation tools open the picture is pinned by itself)
     const over = (a, c) => a.left < c.right && a.right > c.left;
@@ -4981,7 +4981,7 @@
     const fit = () => {
       if (!field || !field.isConnected || document.activeElement !== field) return;
       const h = height(), a = field.getBoundingClientRect(), top = vv ? vv.offsetTop : 0, smaller = h < least - 40; least = Math.min(least, h);
-      if (h > least + 80 && h > full - 60) { least = h; end(); return; }   // the keyboard was put away, the field still has the focus
+      if (h > least + 80 && (h > full - 60 || window.innerWidth !== wide)) { least = full = h; wide = window.innerWidth; end(); return; }   // the keyboard was put away (maybe with the phone turned meanwhile), the field still has the focus
       if (field.closest('.modal-backdrop')) {
         if (!smaller && Date.now() - since > 1000) return;
         const q = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2);
@@ -4996,7 +4996,7 @@
     const soon = () => { clearTimeout(t); t = setTimeout(fit, 80); };
     document.addEventListener('focusin', (e) => {
       const f = e.target; if (!f.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color])') || !window.matchMedia?.('(pointer: coarse)').matches) return;
-      if (field !== f) { field = f; least = full = Math.max(full, height()); }
+      if (field !== f) { field = f; least = full = window.innerWidth === wide ? Math.max(full, height()) : height(); wide = window.innerWidth; }
       since = Date.now();
       soon(); setTimeout(fit, 400);
     });

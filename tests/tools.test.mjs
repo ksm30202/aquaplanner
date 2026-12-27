@@ -1284,3 +1284,8 @@ test('r512: while typing, a small change of height does not pull the page back t
   const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
   assert.match(ui, /smaller = h < least - 40/); assert.match(ui, /if \(cl\.contains\('typing'\) && !smaller\) return;/); assert.match(ui, /if \(!smaller && Date\.now\(\) - since > 1000\) return;/);
 });
+
+test('r513: turning the phone with the keyboard up does not leave the tank unpinned', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8');
+  assert.match(ui, /h > least \+ 80 && \(h > full - 60 \|\| window\.innerWidth !== wide\)/);
+});
