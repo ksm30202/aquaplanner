@@ -1,0 +1,6 @@
+// treat message by species' heat limit. node r599c.js
+const {chromium}=require('playwright');const attach=require('./serve.js');(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',locale:'ko-KR'});await attach(c);const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://sj.test/');await p.waitForTimeout(1500);let bad=0;
+console.log(await p.evaluate(()=>[24,25,26,27].map(t=>t+': '+__SJ.SPECIES.filter(s=>s.temp[1]===t).map(s=>s.name.ko).join(',')).join('\n')));
+const ids=await p.evaluate(()=>[24,26,27,28,30].map(t=>__SJ.SPECIES.find(s=>s.temp[1]===t&&s.cat!=='shrimp')).filter(Boolean).map(s=>[s.id,s.name.ko,s.temp[1]]));
+for(const [id,n,t] of ids){const m=await p.evaluate(async id=>{const s=__SJ.state;s.selectedFilterIds=s.selectedFilterIds.length?s.selectedFilterIds:['x'];s.stockCounts={[id]:3};s.treatUntil=0;s.fishSick={[id]:{t:'ich',sev:.4,n:1}};document.getElementById('btnTreat').click();await new Promise(r=>setTimeout(r,300));return document.getElementById('toast').innerText},id);const hot=/28–30/.test(m);const ok=hot===(t>=28);if(!ok)bad++;console.log(ok?'ok':'BAD',n,t,m.slice(0,75))}
+console.log('bad',bad);await b.close()})();

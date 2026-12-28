@@ -1,0 +1,3 @@
+// which species get the salt warnings. node r599a.js
+const {chromium}=require('playwright');const attach=require('./serve.js');(async()=>{const b=await chromium.launch();const c=await b.newContext({serviceWorkers:'block'});await attach(c);const p=await c.newPage();await p.goto('http://sj.test/');await p.waitForTimeout(1200);
+console.log(await p.evaluate(async()=>{const J=__SJ;await J.needTools?.();const S=J.SPECIES||window.SPECIES;const by={};for(const s of S){(by[s.cat+'/'+s.shape+(J.isInvert?.(s)?'*':'')]??=[]).push(s.name.ko)}return (typeof J.calcSaltDose)+'\n'+Object.entries(by).map(([k,v])=>k+': '+v.join(',')).join('\n')}));await b.close()})();

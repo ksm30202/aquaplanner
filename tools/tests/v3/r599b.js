@@ -1,0 +1,10 @@
+// symptom card + dose note + treat message. node r599b.js <lang> <w>
+const [,,l='ko',w='390']=process.argv;const {chromium}=require('playwright');const attach=require('./serve.js');(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:+w,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});await attach(c);const p=await c.newPage();let bad=0;p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});await p.goto('http://sj.test/'+(l==='ko'?'':l+'/'));await p.waitForTimeout(1200);
+await p.evaluate(()=>{const b=document.querySelector('[data-go="btnHomeTools"],#btnHomeTools,#btnTools');b.click()});await p.waitForTimeout(1200);
+const tab=async t=>{await p.evaluate(t=>document.querySelector(`#toolsModal [data-tools-tab="${t}"]`).click(),t);await p.waitForTimeout(500)};
+const tabs=await p.evaluate(()=>[...document.querySelectorAll('#toolsModal [data-tools-tab]')].map(e=>e.dataset.toolsTab));
+for(const t of [...new Set(tabs)]){await tab(t);const over=await p.evaluate(()=>{const e=document.getElementById('toolsBody');return e.scrollWidth-e.clientWidth});if(over>1){bad++;console.log('over',t,over)}
+ const chip=await p.$('#toolsBody button:has-text("⚪")');if(chip){await chip.click();await p.waitForTimeout(400);const x=await p.innerText('#toolsBody');if(!/컬럼나리스|Columnaris|カラムナリス/.test(x)){bad++;console.log('no columnaris')}await p.screenshot({path:`../r599_${l}_${w}.png`})}
+ if(t==='calc'){const x=await p.innerText('#tlDoseOut');if(!/라벨|bottle|ボトル/.test(x)){bad++;console.log('no note')}if(l==='en'){await p.click('[data-dose-preset="5:10"]');console.log((await p.innerText('#tlDoseOut')).slice(0,60),await p.inputValue('#tlVol'))}}}
+await p.evaluate(()=>{document.getElementById('toolsModal').classList.remove('open');const s=__SJ.state;s.stockCounts={gf_ranchu:1};const g=__SJ.SPECIES.find(x=>x.shape==='goldfish');s.stockCounts={[g.id]:2};s.fishSick={[g.id]:[{t:'ich',sev:.4}]};__SJ.recalcAndRenderAll(true)});
+console.log(l,w,'bad',bad,tabs.join());await b.close()})();
