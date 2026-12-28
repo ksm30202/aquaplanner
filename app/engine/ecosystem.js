@@ -204,7 +204,7 @@
   const dockGapCm = () => Math.round(getTankDims().h * surfNy() - 3);
   const hasBaskSpot = () => state.hardscapeItems.some(it => BASK_IDS.has(it.id));
   // Japan's Invasive Alien Species Act: keeping these is banned there without a permit. Said only on the Japanese screens
-  const JP_BANNED = new Set(['sh_cpo', 'sh_blue_cray', 'kr_mandarin', 'kr_big_bitterling', 'pl_waterlettuce']);
+  const JP_BANNED = new Set(['sh_cpo', 'sh_blue_cray', 'kr_mandarin', 'kr_ssogari', 'kr_yellowhead_catfish', 'kr_big_bitterling', 'pl_waterlettuce']);
   const JP_BAN_TXT = '日本では特定外来生物のため、許可なく飼育・栽培・購入・譲渡できません';
   const jpBanned = (id) => state.lang === 'ja' && JP_BANNED.has(id);
   const turtleStock = () => Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([id]) => SPECIES.find(s => s.id === id)).filter(isTurtleSp);

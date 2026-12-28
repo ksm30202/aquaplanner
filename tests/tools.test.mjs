@@ -1623,7 +1623,8 @@ test('the about page tells the same first-tank story as the starting guide: a ro
 test('Japanese pages say which animals and plants may not be kept in Japan, and only they do', () => {
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const g = read('ja/guide.html'), card = id => g.slice(g.indexOf(`id="${id}"`), g.indexOf('</article>', g.indexOf(`id="${id}"`)));
-  for (const id of ['sh_cpo', 'sh_blue_cray', 'kr_mandarin', 'kr_big_bitterling', 'pl_waterlettuce']) { assert.ok(card(id).includes('特定外来生物'), id); assert.ok(read('app/engine/ecosystem.js').includes(`'${id}'`), id); }
+  for (const id of ['sh_cpo', 'sh_blue_cray', 'kr_mandarin', 'kr_ssogari', 'kr_yellowhead_catfish', 'kr_big_bitterling', 'pl_waterlettuce']) { assert.ok(card(id).includes('特定外来生物'), id); assert.ok(read('app/engine/ecosystem.js').includes(`'${id}'`), id); }
   assert.ok(!card('sh_cherry').includes('特定外来生物') && read('ja/fish-cpo-crayfish.html').includes('日本では飼育できません'));
   assert.ok(read('app/engine/ecosystem.js').includes("state.lang === 'ja' && JP_BANNED.has(id)") && !read('fish-cpo-crayfish.html').includes('jp-law'));
+  assert.ok(read('ja/article-native.html').includes('この3点は韓国の決まりです') && !read('article-native.html').includes('jp-law'));
 });
