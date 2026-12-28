@@ -1514,3 +1514,15 @@ test('the shiri is described from the owner\'s experience: it jumps, and heat is
   }
   assert.ok(!/(?<!チャム)シュリ(?!ン)/.test(read('ja/guide.html') + read('app/features/find.js')));
 });
+
+test('summer limits in species cards and ready-made tanks match the fish they describe', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const d of ['', 'en/', 'ja/']) {
+    const g = read(d + 'guide.html');
+    for (const id of ['kr_amur_minnow', 'kr_kumgang_minnow', 'wn_eu_stone_loach']) { const i = g.indexOf(`id="${id}"`), c = g.slice(i, g.indexOf('</details>', i)); assert.ok(c.includes('20°C') && !c.includes('22°C'), d + id); }
+  }
+  const p = read('app/data/presets.js');
+  const body = id => { const i = p.indexOf(`id: '${id}'`), m = p.slice(i + 5).search(/\n\s*\{\s*(?:\n\s*)?id: '/); return p.slice(i, m < 0 ? p.length : i + 5 + m); };
+  for (const [id, want] of [['n_pond', 26], ['w_japan', 24], ['w_europe', 20], ['b_rapids', 24]]) assert.equal((body(id).match(new RegExp(want + '°C', 'g')) || []).length, 3, id);
+  assert.match(body('starter'), /20~24°C/);
+});
