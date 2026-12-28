@@ -1391,3 +1391,11 @@ test('the home text is the same for people and search robots; guide pictures exi
   for (const f of ['', 'en/', 'ja/'].flatMap(d => [d + 'index.html', d + 'articles.html'])) { const th = [...read(f).matchAll(/img\/real\/th\/[a-z-]+\.jpg/g)].map(m => m[0]); assert.ok(th.length >= 6, f); for (const t of th) assert.ok(fs.existsSync(path.join(ROOT, t)), t); }
   for (const [d, re] of [['', /시뮬레이터 계산값이며 실측이 아닙니다/], ['en/', /Calculated by the simulator[^<]*not measured/], ['ja/', /シミュレーターの計算値で、実測ではありません/]]) for (const f of ['tank-size', 'cycle', 'electricity']) { const h = read(`${d}article-${f}.html`), i = h.indexOf('class="simfig"'); assert.ok(i > 0, d + f); assert.match(h.slice(i), re, d + f); }
 });
+
+test('guide search reads the title from the heading link (the picture link has no text) and looks inside the guides', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const s = read('app/page.js');
+  assert.match(s, /querySelector\('h3 a\[href\]'\)/);
+  assert.match(s, /addEventListener\('focus', loadBodies\)/);
+  for (const d of ['', 'en/', 'ja/']) for (const m of read(d + 'articles.html').matchAll(/<article class="card">([\s\S]*?)<\/article>/g)) assert.match(m[1], /<h3><a href="[^"]+">[^<]+<\/a><\/h3>/);
+});

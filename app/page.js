@@ -154,16 +154,16 @@
       return out;
     };
     cards.forEach(function (c) {
-      var a = c.querySelector('a[href]');
+      var a = c.querySelector('h3 a[href]') || c.querySelector('a[href]');   // the picture is a link too, without text
       c.dataset.acat = catOf(a ? a.getAttribute('href') : '');
       c.dataset.aq = window.__kata(c.textContent.toLowerCase());
       c.dataset.at = window.__kata((a ? a.textContent : '').toLowerCase());
     });
     var T = ({
-      ko: { all: '전체', start: '🌱 시작·입문', gear: '🧰 장비·환경', health: '🧪 수질·질병', plants: '🌿 수초·레이아웃', special: '🦐 합사·특수생물', meta: '🛠️ 개발·업데이트', ph: '🔍 가이드 검색 (예: 환수, 이끼, 히터, 거북이)', clr: '검색 지우기', cnt: '{n}편 표시', empty: '조건에 맞는 가이드가 없습니다.' },
-      en: { all: 'All', start: '🌱 Getting started', gear: '🧰 Gear & setup', health: '🧪 Water & health', plants: '🌿 Plants & scape', special: '🦐 Stocking & specialty', meta: '🛠️ Changelog', ph: '🔍 Search guides (e.g. cycle, algae, heater, shrimp)', clr: 'Clear search', cnt: 'Showing {n} guides', empty: 'No guides match your filter.' },
-      ja: { all: 'すべて', start: '🌱 入門・始め方', gear: '🧰 機材・環境', health: '🧪 水質・病気', plants: '🌿 水草・レイアウト', special: '🦐 混泳・エビ/カメ', meta: '🛠️ 開発ログ', ph: '🔍 ガイドを検索（例：水換え、コケ、ヒーター、エビ）', clr: '検索をクリア', cnt: '{n}件表示', empty: '条件に一致するガイドがありません。' }
-    })[lg] || { all: 'All', start: 'Start', gear: 'Gear', health: 'Health', plants: 'Plants', special: 'Specialty', meta: 'Updates', ph: 'Search guides...', clr: 'Clear', cnt: '{n} guides', empty: 'No guides found.' };
+      ko: { all: '전체', start: '🌱 시작·입문', gear: '🧰 장비·환경', health: '🧪 수질·질병', plants: '🌿 수초·레이아웃', special: '🦐 합사·특수생물', meta: '🛠️ 개발·업데이트', ph: '🔍 가이드 검색 (예: 환수, 이끼, 히터, 거북이)', clr: '검색 지우기', cnt: '{n}편 표시', empty: '조건에 맞는 가이드가 없습니다.', wait: '본문에서 찾는 중…' },
+      en: { all: 'All', start: '🌱 Getting started', gear: '🧰 Gear & setup', health: '🧪 Water & health', plants: '🌿 Plants & scape', special: '🦐 Stocking & specialty', meta: '🛠️ Changelog', ph: '🔍 Search guides (e.g. cycle, algae, heater, shrimp)', clr: 'Clear search', cnt: 'Showing {n} guides', empty: 'No guides match your filter.', wait: 'Looking inside the guides…' },
+      ja: { all: 'すべて', start: '🌱 入門・始め方', gear: '🧰 機材・環境', health: '🧪 水質・病気', plants: '🌿 水草・レイアウト', special: '🦐 混泳・エビ/カメ', meta: '🛠️ 開発ログ', ph: '🔍 ガイドを検索（例：水換え、コケ、ヒーター、エビ）', clr: '検索をクリア', cnt: '{n}件表示', empty: '条件に一致するガイドがありません。', wait: '本文を検索中…' }
+    })[lg] || { all: 'All', start: 'Start', gear: 'Gear', health: 'Health', plants: 'Plants', special: 'Specialty', meta: 'Updates', ph: 'Search guides...', clr: 'Clear', cnt: '{n} guides', empty: 'No guides found.', wait: '…' };
     var wrap = document.createElement('div');
     wrap.className = 'art-tools';
     var tabs = ['all', 'start', 'gear', 'health', 'plants', 'special', 'meta'].filter(function (k) {
@@ -176,8 +176,29 @@
     grid.parentNode.insertBefore(wrap, grid);
     var cur = 'all', q = '', info = document.getElementById('artInfo');
     var artInp = document.getElementById('artSearch'), artClr = document.getElementById('artSearchClear');
+    // the text of the guides themselves: read once, when the search box is first used
+    var bodies = 0;   // 0 not asked for, 1 on the way, 2 here
+    function loadBodies() {
+      if (bodies || !window.fetch || !window.DOMParser) return;
+      bodies = 1;
+      Promise.all(cards.map(function (c) {
+        var a = c.querySelector('a[href*="article-"]'); if (!a) return null;
+        return fetch(a.getAttribute('href')).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
+          var m = new DOMParser().parseFromString(h, 'text/html').querySelector('main'); if (!m) return;
+          m.querySelectorAll('script, style, svg, nav, li > a[href*="article-"]:first-child').forEach(function (x) { x.remove(); });   // not the links to other guides
+          c._body = window.__kata(m.textContent.toLowerCase());
+        }).catch(function () {});
+      })).then(function () { bodies = 2; if (q) apply(); });
+    }
+    // how often a word stands in the text; Latin words only from their start (eel is not in feel)
+    function inBody(c, tk) {
+      if (!c._body || tk.length < 2 || /^[ㄱ-ㅎ]+$/.test(tk)) return 0;
+      var n = 0, i = -1, latin = /^[a-z0-9]/.test(tk);
+      while ((i = c._body.indexOf(tk, i + 1)) >= 0) if (!latin || !/[a-z0-9]/.test(c._body.charAt(i - 1))) n++;
+      return n;
+    }
     function apply() {
-      var shown = 0;
+      var shown = 0, near = false;
       var toks = q ? q.split(/\s+/).filter(Boolean) : [];
       cards.forEach(function (c) {
         var hay = c.dataset.aq || '';
@@ -187,14 +208,21 @@
         var hit = !toks.length || toks.every(function (tk) {
           return hay.indexOf(tk) >= 0 || inTitle(tk) || (/^[ㄱ-ㅎ]{3,}$/.test(tk) && starts(hay, tk));
         });
+        var here = cur === 'all' || c.dataset.acat === cur;
         c._t = toks.length && toks.every(inTitle) ? 0 : 1;
-        var ok = (cur === 'all' || c.dataset.acat === cur) && hit;
-        c.hidden = !ok;
-        if (ok) shown++;
+        c._n = hit || !here ? 0 : Math.min.apply(null, toks.map(function (tk) { return hay.indexOf(tk) >= 0 ? 99 : inBody(c, tk); }));
+        c._ok = here && hit;
+        if (c._ok) near = true;
+      });
+      cards.forEach(function (c) {
+        // a guide that only mentions the word in passing is left out when others are about it
+        if (!c._ok && c._n >= (near ? 5 : 1)) { c._ok = true; c._t = 1000 - Math.min(99, c._n); }
+        c.hidden = !c._ok;
+        if (c._ok) shown++;
       });
       if (artClr) artClr.hidden = !q;
       cards.slice().sort(function (a, b) { return ((a._t || 0) - (b._t || 0)) || (cards.indexOf(a) - cards.indexOf(b)); }).forEach(function (c) { grid.appendChild(c); });   // titles that fit come first
-      info.textContent = shown ? T.cnt.replace('{n}', shown) : T.empty;
+      info.textContent = shown ? T.cnt.replace('{n}', shown) : toks.length && bodies === 1 ? T.wait : T.empty;
     }
     wrap.addEventListener('click', function (e) {
       if (e.target.closest('#artSearchClear')) {
@@ -206,7 +234,9 @@
       cur = b.dataset.acat;
       apply();
     });
+    artInp.addEventListener('focus', loadBodies);
     artInp.addEventListener('input', function (e) {
+      loadBodies();
       q = window.__kata(e.target.value.trim().toLowerCase());
       apply();
     });
