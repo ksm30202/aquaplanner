@@ -1,0 +1,3 @@
+// which species get the salt warning for scaleless / bottom fish. node r604a.js [list]
+const {chromium}=require('playwright');const attach=require('./serve.js');(async()=>{const b=await chromium.launch();const c=await b.newContext({serviceWorkers:'block',locale:'ko-KR'});await attach(c);const p=await c.newPage();await p.goto('http://sj.test/');await p.waitForTimeout(1300);
+console.log(await p.evaluate(()=>{const J=__SJ,g={};const sh=['cory','loach','weatherloach','pleco','catfish','eel','stingray'];for(const s of J.SPECIES){const w=sh.includes(s.shape);(g[(w?'WARN ':'none ')+s.cat+'/'+s.shape]??=[]).push(s.name.ko.replace(/ \(.*/,''))}return Object.entries(g).sort().map(([k,v])=>k+': '+v.join(', ')).join('\n')}));await b.close()})();
