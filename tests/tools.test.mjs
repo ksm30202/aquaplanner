@@ -1573,3 +1573,12 @@ test('first aid: fuzz is never warmed like white spot, and heat is only told to 
   assert.ok(!s.includes('AquaSafe 5mL/2.6gal'), 'US bottles have another strength');
   assert.ok(read('app/features/ui.js').includes('?.temp?.[1] ?? 30) < 28);'), '28–30°C only when every species in the tank reaches 28');
 });
+
+test('animals the beginner guide warns about are not offered to beginners, and white-spot heat has one limit everywhere', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const tools = read('app/features/tools.js'), ui = read('app/features/ui.js'), eco = read('app/engine/ecosystem.js');
+  const set = (s, n) => s.match(new RegExp(n + ' = new Set\\(\\[(.*?)\\]', 's'))[1];
+  for (const id of ['tr_otocinclus', 'tr_angel', 'tr_discus', 'tr_ramirezi', 'tr_tiger_barb', 'tr_oranda']) for (const s of [set(tools, 'BEGINNER_REC_IDS'), set(ui, 'BEGINNER_SPECIES')]) assert.ok(!s.includes(`'${id}`), id);
+  for (const s of [ui, eco]) assert.ok(s.includes('?.temp?.[1] ?? 30) < 28);'));
+  assert.ok(eco.includes('오토싱은 새 수조에서 굶기 쉬우니'));
+});

@@ -106,7 +106,7 @@
   // 2. REVERSE TANKMATE RECOMMENDER (LIVE COMPATIBILITY & HEADROOM)
   // =========================================================================
   const ALGAE_IDS = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_clown_pleco', 'tr_hillstream', 'tr_sae', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_bloody_mary', 'sh_orange_sunkist', 'sh_pinocchio', 'sh_crs', 'sh_blue_bolt', 'sh_kr_shrimp', 'sh_nerite', 'sh_horn_snail', 'sh_apple_snail', 'sh_kr_snail', 'sh_kr_mud_snail']);
-  const BEGINNER_REC_IDS = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_pygmy_cory', 'tr_otocinclus', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
+  const BEGINNER_REC_IDS = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_pygmy_cory', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
   const BOTTOM_SHAPES = new Set(['cory', 'loach', 'weatherloach', 'gudgeon', 'goby', 'catfish', 'sleeper', 'pleco', 'crayfish', 'eel', 'stingray']);
   const isShrimpSafeSp = (sp) => {
     if (!sp) return false;
@@ -444,9 +444,9 @@
         ja: ['立ち上げ初期（1〜4週）のケイ酸塩と未熟なろ過', '光量不足または長すぎる点灯時間'],
       },
       actions: {
-        ko: ['대부분 세팅 초기 자연 현상입니다. 스크래퍼·스펀지로 닦아내고 30% 환수하세요.', '오토싱·네라이트 달팽이·야마토새우가 갈조류를 매우 잘 먹습니다.', '여과가 안정되는 3~4주가 지나면 자연스럽게 사라집니다.'],
-        en: ['Normal in new tanks: wipe gently off glass/leaves and siphon with a 30% water change.', 'Otocinclus, Nerite snails, and Amano shrimp graze diatoms rapidly.', 'Typically fades naturally once the filter matures around week 4.'],
-        ja: ['立ち上げ初期の自然な現象です。スクレーパーで拭き取り30%換水しましょう。', 'オトシンクルス・石巻貝・ヤマトヌマエビがよく食べます。', 'ろ過が安定する3〜4週間で自然と落ち着きます。'],
+        ko: ['대부분 세팅 초기 자연 현상입니다. 스크래퍼·스펀지로 닦아내고 30% 환수하세요.', '네라이트 달팽이·야마토새우가 갈조류를 잘 먹어요. 물잡이가 끝난 뒤에 넣으세요. 오토싱도 잘 먹지만 새 수조에서는 굶기 쉬워 몇 달 뒤가 좋아요.', '여과가 안정되는 3~4주가 지나면 자연스럽게 사라집니다.'],
+        en: ['Normal in new tanks: wipe gently off glass/leaves and siphon with a 30% water change.', 'Nerite snails and Amano shrimp graze diatoms well; add them once the tank is cycled. Otocinclus do too, but often starve in a new tank, so wait a few months.', 'Typically fades naturally once the filter matures around week 4.'],
+        ja: ['立ち上げ初期の自然な現象です。スクレーパーで拭き取り30%換水しましょう。', '石巻貝・ヤマトヌマエビがよく食べます。立ち上げが終わってから入れてください。オトシンクルスも食べますが、新しい水槽では餓死しやすいので数か月後がおすすめです。', 'ろ過が安定する3〜4週間で自然と落ち着きます。'],
       },
       article: 'article-algae.html',
       articleLabel: { ko: '어항 이끼 5종 완전 정복', en: 'Complete aquarium algae guide', ja: '水槽のコケ対策ガイド' },

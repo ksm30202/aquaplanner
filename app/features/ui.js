@@ -1062,7 +1062,7 @@
     const favs = favLoad();
     const favFishSet = new Set(favs.fish), favLayoutSet = new Set(favs.layout);
     const emptyHTML = `<div class="diag-item" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>${L('조건에 맞는 항목이 없습니다.', 'No matching items.', '該当する項目がありません。')}</span><button type="button" class="btn btn-sm" data-reset-filters="1">${L('필터 초기화', 'Reset filters', '条件をリセット')}</button></div>`;
-    const BEGINNER_SPECIES = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_otocinclus', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
+    const BEGINNER_SPECIES = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
     const ALGAE_SPECIES = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_sae', 'tr_hillstream', 'tr_clown_pleco', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_kr_shrimp', 'sh_nerite', 'sh_horn_snail', 'sh_apple_snail', 'sh_kr_snail', 'sh_kr_mud_snail']);
 
     if (state.mainTab === 'layout') {

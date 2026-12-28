@@ -1166,11 +1166,11 @@
       if (keys.length) {
         const byT = {}; keys.forEach(k => { const x = S[k]; (byT[x.t] = byT[x.t] || []).push(x.sev); });
         const treated = (state.treatUntil || 0) >= state.simDay;
-        const hasColdFish = Object.entries(state.stockCounts || {}).some(([sid, n]) => n > 0 && (SPECIES.find(s => s.id === sid)?.temp?.[1] ?? 30) < 26);
+        const hasColdFish = Object.entries(state.stockCounts || {}).some(([sid, n]) => n > 0 && (SPECIES.find(s => s.id === sid)?.temp?.[1] ?? 30) < 28);
         Object.entries(byT).forEach(([tp, arr]) => {
           const worst = Math.max(...arr);
           const how = { ich: hasColdFish
-            ? L('냉수어는 28~30°C 고온 가온이 위험하니 종의 안전 상한 수온 이하로 유지하며 기포를 늘리고 백점병 약을 규정량 사용하세요(새우·달팽이는 따로 옮기기)', 'avoid 28–30°C heat for cold-water fish — keep within their safe upper limit, boost aeration, and use a white-spot remedy (move shrimp/snails out first)', '冷水魚は28–30°Cの高温加温が危険です。安全な上限水温以下でエアレーションを強め、白点病薬を規定量使用してください（エビ・貝は別容器へ）')
+            ? L('28~30°C를 견디지 못하는 종이 있으니 수온은 그 종의 안전 상한 수온 이하로 유지하며 기포를 늘리고 백점병 약을 규정량 사용하세요(새우·달팽이는 따로 옮기기)', 'some fish here cannot take 28–30°C — keep within their safe upper limit, boost aeration, and use a white-spot remedy (move shrimp/snails out first)', '28–30°Cに耐えられない種がいます。安全な上限水温以下でエアレーションを強め、白点病薬を規定量使用してください（エビ・貝は別容器へ）')
             : L('수온을 하루 1°C씩 28–30°C까지 올리고 백점병 약을 규정량 넣으세요(새우·달팽이는 약에 약하니 따로 옮기기)', 'raise the heat 1°C a day to 28–30°C and dose a white-spot remedy (move shrimp and snails out first)', '水温を1日1°Cずつ28–30°Cに上げ、白点病の薬を規定量（エビ・貝は別の容器へ）'),
             fin: L('환수로 수질을 먼저 잡고, 낫지 않으면 항균제로 약욕하세요', 'fix the water with water changes first; if it doesn\'t heal, use an antibacterial bath', '換水で水質を整え、治らなければ抗菌剤で薬浴'),
             fungus: L('아픈 개체를 격리해 수생균 약으로 약욕하고 바닥을 청소하세요', 'move the sick fish to a hospital tank, treat for fungus, and clean the substrate', '病魚を隔離して水カビ用の薬で薬浴し、底床を掃除') }[tp];
@@ -1260,6 +1260,7 @@
   }
   // the usual algae eaters, less those this tank does not suit (too warm or cold, eaten, bullied …), by the same check as when adding one
   function algaeCrew() {
+    if (isCycling()) return [];   // nothing new goes in before the filter is ready
     return [['tr_otocinclus', L('오토싱', 'Otocinclus', 'オトシンクルス')], ['sh_amano', L('야마토새우', 'Amano shrimp', 'ヤマトヌマエビ')], ['sh_nerite', L('네라이트 달팽이', 'Nerite snails', 'ネリタ貝')]]
       .filter(([id]) => { const sp = SPECIES.find(s => s.id === id); return sp && !checkSpeciesCompat(sp).reasons.some(r => r.level === 'bad' || r.level === 'warn'); }).map(x => x[1]);
   }
@@ -4419,7 +4420,7 @@
       : L('여과기·조명·히터를 켜고 박테리아제를 규정량 투입해 물잡이를 시작하세요.', 'Start filter, light, and heater, and dose nitrifying bacteria to kick off cycling.', 'ろ過・照明・ヒーターを動かし、バクテリア剤を規定量入れて立ち上げ開始。');
     const day14Step = (hasPlanTurtle || hasPlanAxo || hasPlanPred)
       ? { day: 'Day 14~21', title: L('수질 안정 확인 & 1차 점검', 'Verify zero NH₃/NO₂ before stocking', '水質安定の確認'), desc: L('암모니아·아질산 0 확인 후 수온·여과 흐름을 최종 점검하세요 (포식·단독 사육 어항은 청소생물 합사를 생략합니다).', 'Verify NH₃ & NO₂ read 0 and check temp/flow (skip small cleanup crew in predator, turtle, or axolotl tanks).', 'NH₃・NO₂が0を確認し水温・水流を最終点検（肉食・カメ・ウーパー水槽は掃除生体の混泳を省きます）。') }
-      : { day: 'Day 14~21', title: L('청소생물 선발대 입수', 'Add cleanup crew first', 'コケ取り生体を先行導入'), desc: L('암모니아·아질산 0 확인 후 오토싱·야마토새우·생이새우·달팽이 등 이끼 청소팀부터 소량 입수.', 'Once NH₃ & NO₂ read 0, introduce hardy algae eaters (Amano, Nerite, Otocinclus) first.', 'NH₃・NO₂が0を確認後、ヤマトヌマエビ・オトシンクルス等の掃除チームから少量導入。') };
+      : { day: 'Day 14~21', title: L('청소생물 선발대 입수', 'Add cleanup crew first', 'コケ取り生体を先行導入'), desc: L('암모니아·아질산 0 확인 후 야마토새우·생이새우·달팽이 등 이끼 청소팀부터 소량 입수. 오토싱은 새 수조에서 굶기 쉬우니 몇 달 자리 잡은 뒤에.', 'Once NH₃ & NO₂ read 0, introduce a few algae eaters (Amano shrimp, Nerite snails) first. Otocinclus often starve in new tanks, so wait a few months.', 'NH₃・NO₂が0を確認後、ヤマトヌマエビ・石巻貝などの掃除チームから少量導入。オトシンクルスは新しい水槽で餓死しやすいので数か月後に。') };
     const roadmap = [
       { day: 'Day 0', title: L('세팅 & 여과 가동', 'Setup & start filter', 'セット＆ろ過稼働'), desc: soilNote },
       { day: 'Day 3~7', title: L('백탁·갈조 구간 & 첫 환수', 'Cloudy water / diatoms & 1st change', '白濁・茶ゴケ期＆初回換水'), desc: L(`물 ${wcPct}%(약 ${fmtVol(wcL)}) 환수 + 유리벽 갈조 가볍게 닦기. 아직 생물은 넣지 마세요.`, `Change ${wcPct}% (≈ ${fmtVol(wcL)}) and wipe early diatoms. Hold off on fish.`, `${wcPct}%（約${fmtVol(wcL)}）換水し茶ゴケを軽く拭く。生体はまだ我慢。`) },
