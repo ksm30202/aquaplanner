@@ -1603,3 +1603,7 @@ test('every picture falls back to long-press saving when a share is refused insi
   const s = read('app/features/find.js'), i = s.indexOf("await navigator.share({ files: [file], title: fname })"), rest = s.slice(i, i + 600);
   assert.ok(i > 0 && rest.indexOf('SJ.showToKeep?.(blob)') > 0 && rest.indexOf('SJ.showToKeep?.(blob)') < rest.indexOf('dlUrl(URL'), rest);
 });
+
+test('the "most fish" table says how deep the substrate was, since depth changes the numbers', () => {
+  for (const [f, w] of [['article-beginner-fish.html', '바닥재 3cm'], ['en/article-beginner-fish.html', '3 cm of substrate'], ['ja/article-beginner-fish.html', '底床3cm']]) assert.ok(fs.readFileSync(path.join(ROOT, f), 'utf8').includes(w), f);
+});
