@@ -1877,6 +1877,7 @@
                 } catch (err) {
                   if (err && err.name === 'AbortError') return;
                 }
+                if (SJ.showToKeep?.(blob)) return;   // the share was refused inside another app, where a download goes nowhere
                 dlUrl(URL.createObjectURL(blob), true);
               }, 'image/png');
             } else {

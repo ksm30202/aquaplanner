@@ -1597,3 +1597,9 @@ test('the tap-water guide does not send livebearers to soil, which turns the wat
   const s = fs.readFileSync(path.join(ROOT, 'article-tap-water.html'), 'utf8'), row = s.match(/<tr><td>구피 · 플래티 · 몰리[^]*?<\/tr>/)[0];
   assert.ok(!row.includes('흑사·소일') && row.includes('소일은 pH를 낮춰 맞지 않음'), row);
 });
+
+test('every picture falls back to long-press saving when a share is refused inside another app', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const s = read('app/features/find.js'), i = s.indexOf("await navigator.share({ files: [file], title: fname })"), rest = s.slice(i, i + 600);
+  assert.ok(i > 0 && rest.indexOf('SJ.showToKeep?.(blob)') > 0 && rest.indexOf('SJ.showToKeep?.(blob)') < rest.indexOf('dlUrl(URL'), rest);
+});
