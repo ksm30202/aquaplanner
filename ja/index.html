@@ -62,7 +62,7 @@
       if (document.body) say(); else document.addEventListener('DOMContentLoaded', say);
     }, true);
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r524" />
+  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r525" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -411,6 +411,16 @@
       <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
         <h2 id="homeIntroTitle">スジョダはどんなツール？</h2>
         <p>スジョダは、水槽を実際に立ち上げる前に画面の上で設計してみる無料の水槽シミュレーターです。水槽サイズと底床を選び、水草・流木・石を正面から見たとおりに配置して、飼いたい魚・エビ・カメを入れてみると、一緒に暮らせるか、水槽が受け止められる数か、機材が足りているかをすぐに教えてくれます。熱帯魚113種、韓国の在来淡水魚64種、海外の在来魚19種、エビ・ザリガニ・貝20種など生き物226種と水草81種を収録し、会員登録なしでブラウザからすぐに使えます。</p>
+        <h2>水槽ガイド</h2>
+        <ul class="read-cards">
+          <li><a href="ja/article-start.html"><img src="img/real/th/start.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>はじめての水槽</b><span>必要なものと立ち上げの手順、魚を入れる時期</span></a></li>
+          <li><a href="ja/article-tank-size.html"><img src="img/real/th/tank-size.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>水槽サイズ別の魚の匹数</b><span>30cmキューブから90cmまでの収容率の計算表</span></a></li>
+          <li><a href="ja/article-native.html"><img src="img/real/th/native.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>在来淡水魚の採集と飼育</b><span>小川から連れて帰った魚で始まった話</span></a></li>
+          <li><a href="ja/article-shrimp.html"><img src="img/real/th/shrimp.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>エビ水槽の始め方</b><span>チェリーシュリンプを長く飼う基本</span></a></li>
+          <li><a href="ja/article-electricity.html"><img src="img/real/th/electricity.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>水槽の電気代を計算する</b><span>室温・水槽サイズ別のヒーター電力量</span></a></li>
+          <li><a href="ja/article-layout.html"><img src="img/real/th/layout.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>水槽レイアウトの基本</b><span>構図と配置で自然に見せる</span></a></li>
+        </ul>
+        <p class="read-more"><a href="ja/articles.html">ガイド23本をすべて見る ›</a> <a href="ja/guide.html">生き物・水草図鑑 ›</a></p>
         <details class="intro-more" open><summary>使い方・計算の基準・FAQをもっと見る</summary>
         <p>子どもと小川で捕まえてきた魚からアクアリウムを始め、水槽が4本に増えた運営者が、立ち上げのたびに悩んでいたことを水を入れる前に解決しようと作りました。数値と案内は、自分で水槽を運営しながら調べて経験したことを、FishBase・GBIF・韓国国立生物資源館などの公開資料と照らし合わせてまとめています。</p>
 
@@ -432,17 +442,6 @@
           <li><b>電気代</b>：機材ごとの消費電力と1日の使用時間、室温によるヒーターの稼働率から、1か月の電力量と料金を推定します。</li>
         </ul>
         <p>結果はすべて、一般に知られている飼育情報にもとづく参考用の推定値です。実際の水槽は水道水の性質や個体の状態、管理の習慣によって変わるため、水質測定と合わせて判断してください。</p>
-
-        <h2>はじめての方はこの記事から</h2>
-        <ul class="intro-links">
-          <li><a href="ja/article-start.html">はじめての水槽：準備するものと立ち上げの順番</a></li>
-          <li><a href="ja/article-cycle.html">水づくりと窒素サイクル：最初の魚を入れる前に</a></li>
-          <li><a href="ja/article-tank-size.html">水槽サイズ別の魚の数</a></li>
-          <li><a href="ja/article-compat.html">混泳の相性チェック：見るべき5つのポイント</a></li>
-          <li><a href="ja/article-filter.html">ろ過器とエアポンプの選び方：循環回数で計算する</a></li>
-          <li><a href="ja/article-native.html">在来淡水魚の採集と飼育：小川から水槽まで</a></li>
-        </ul>
-        <p>生き物ごとの適温・pH・成魚の大きさと飼育のポイントは<a href="ja/guide.html">生き物・水草図鑑</a>に、水槽の管理方法は<a href="ja/articles.html">水槽ガイド</a>にまとめています。</p>
 
         <h2>よくある質問</h2>
         <details><summary>作った水槽はどこに保存されますか？</summary><p>このブラウザの中だけに保存され、サーバーには送りません。別の端末に移すには、メニューのバックアップ保存でファイルをダウンロードするか、共有リンクを作って開いてください。</p></details>
@@ -477,7 +476,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r524</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r525</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="ja/guide.html">生体・水草図鑑</a>
@@ -691,25 +690,25 @@
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="app/error-guard.js?v=2026.12.02-r524"></script>
-  <script defer src="app/namespace.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/i18n.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/equipment.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/life.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/presets.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/coupang.js?v=2026.12.02-r524"></script>
-  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r524"></script>
-  <script defer src="app/engine/simulation.js?v=2026.12.02-r524"></script>
-  <script defer src="app/render/artwork.js?v=2026.12.02-r524"></script>
-  <script defer src="app/render/tank.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/presets.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/photo.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/tools.js?v=2026.12.02-r524"></script>
+  <script defer src="app/error-guard.js?v=2026.12.02-r525"></script>
+  <script defer src="app/namespace.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/i18n.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/equipment.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/life.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/presets.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/coupang.js?v=2026.12.02-r525"></script>
+  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r525"></script>
+  <script defer src="app/engine/simulation.js?v=2026.12.02-r525"></script>
+  <script defer src="app/render/artwork.js?v=2026.12.02-r525"></script>
+  <script defer src="app/render/tank.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/presets.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/photo.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/tools.js?v=2026.12.02-r525"></script>
   <!-- the fish finder is not needed to show a tank: ui.js brings it in once the page is up, or at the first press -->
-  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/care.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/slots.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/share-buy.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/ui.js?v=2026.12.02-r524"></script>
+  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/care.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/slots.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/share-buy.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/ui.js?v=2026.12.02-r525"></script>
 </body>
 </html>

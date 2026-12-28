@@ -34,7 +34,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
   </script>
-  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r524" />
+  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r525" />
   <script defer src="../stats.js"></script>
   <script defer src="../units.js"></script>
 </head>
@@ -43,7 +43,7 @@
 <main>
 <h1>Estimating Aquarium Electricity Costs by Equipment</h1>
 <p class="lead">Estimate monthly energy use and cost from filter, heater, light and air-pump wattage, plus ways to save.</p>
-<p class="muted">Written by: Seongmin Kim · December 1, 2026</p>
+<p class="muted">Written by: Seongmin Kim · December 1, 2026 · updated December 28, 2026</p>
 
 <p>Aquariums run equipment around the clock, so they use electricity steadily, and a heater in winter can raise consumption considerably. Knowing each device's wattage and running hours lets you estimate the monthly cost and see where to save.</p>
 <figure class="ph"><img src="../img/real/shelf-tanks.jpg" width="736" height="1280" loading="lazy" decoding="async" alt="Indoor shelf tanks running filters, lights and heaters around the clock (author photo)"><figcaption>Indoor shelf tanks running filters, lights and heaters around the clock (author photo)</figcaption></figure>
@@ -98,6 +98,17 @@
 <table><thead><tr><th>Room temperature</th><th>Average heater power</th><th>Per month</th><th>Cost per month</th></tr></thead><tbody><tr><td>22°C</td><td>~24W</td><td>~17kWh</td><td>~$2.90</td></tr><tr><td>18°C</td><td>~56W</td><td>~40kWh</td><td>~$6.80</td></tr><tr><td>15°C</td><td>~80W</td><td>~57kWh</td><td>~$9.80</td></tr></tbody></table>
 <p>These are estimates from glass area and the temperature gap, so a lid, draughts and day/night swings can shift them by about ±30%. Suggested heater sizes by tank size are in the <a href="article-temperature.html">temperature guide</a>.</p>
 
+<h2>Changing the tank size as well</h2>
+<p>With the water held at 25°C, this is what the heater alone uses in a month across tank sizes and room temperatures.</p>
+<figure class="simfig"><b class="t">Heater use per month in an 18°C room</b><svg viewBox="0 0 360 164" role="img" aria-label="30 cm cube 22 kWh, 45 cm 29 kWh, 60 cm 40 kWh, 60 cm wide 59 kWh, 90 cm 80 kWh"><text x="112" y="22" text-anchor="end">30 cm cube</text><path class="b1" d="M118 8h40.3a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-40.3z"/><text class="v" x="169.3" y="22">22 kWh</text><text x="112" y="54" text-anchor="end">45 cm</text><path class="b1" d="M118 40h54.6a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-54.6z"/><text class="v" x="183.6" y="54">29 kWh</text><text x="112" y="86" text-anchor="end">60 cm</text><path class="b1" d="M118 72h78.4a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-78.4z"/><text class="v" x="207.4" y="86">40 kWh</text><text x="112" y="118" text-anchor="end">60 cm wide</text><path class="b1" d="M118 104h117.2a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-117.2z"/><text class="v" x="246.2" y="118">59 kWh</text><text x="112" y="150" text-anchor="end">90 cm</text><path class="b1" d="M118 136h160.6a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-160.6z"/><text class="v" x="289.6" y="150">80 kWh</text></svg>
+<div class="simtab"><table><thead><tr><th>Room</th><th>30 cm<br>cube</th><th>45 cm</th><th>60 cm</th><th>60 cm<br>wide</th><th>90 cm</th></tr></thead><tbody><tr><td>22°C</td><td>9<br><small>$1.56</small></td><td>12<br><small>$2.09</small></td><td>17<br><small>$2.92</small></td><td>25<br><small>$4.30</small></td><td>34<br><small>$5.85</small></td></tr><tr><td>20°C</td><td>15<br><small>$2.62</small></td><td>20<br><small>$3.47</small></td><td>29<br><small>$4.88</small></td><td>42<br><small>$7.17</small></td><td>57<br><small>$9.74</small></td></tr><tr><td>18°C</td><td>22<br><small>$3.67</small></td><td>29<br><small>$4.86</small></td><td>40<br><small>$6.83</small></td><td>59<br><small>$10.05</small></td><td>80<br><small>$13.65</small></td></tr><tr><td>16°C</td><td>28<br><small>$4.73</small></td><td>37<br><small>$6.26</small></td><td>52<br><small>$8.79</small></td><td>76<br><small>$12.94</small></td><td>103<br><small>$17.54</small></td></tr><tr><td>14°C</td><td>34<br><small>$5.76</small></td><td>45<br><small>$7.65</small></td><td>63<br><small>$10.73</small></td><td>93<br><small>$15.81</small></td><td>126<br><small>$21.45</small></td></tr></tbody></table></div>
+<figcaption>Upper figure in kWh, lower figure is the cost, assuming $0.17 per kWh. Calculated by the simulator from glass area, water surface and temperature difference, not measured.</figcaption></figure>
+<ul>
+<li>For a 60 cm tank, every 1°C drop in room temperature adds about 5.8 kWh a month (around $0.98). Setting the water 1°C lower saves the same amount.</li>
+<li>More water does not mean proportionally more power. A 90 cm tank holds about seven times as much as a 30 cm cube, but its heater uses only 3.7 times as much, because heat leaves through the glass and the surface, not through the volume.</li>
+<li>So several small tanks use more power for their water than one large tank. It is worth weighing up before adding another.</li>
+</ul>
+
 <h2>Try it in the simulator</h2>
 <p>After choosing equipment in the simulator, open <b>Details</b> to see each device's wattage and the estimated monthly energy use and cost. Under <b>Gear → Heat</b>, change the <b>room temperature</b> and the heating cost is recalculated to match, so enter your winter room temperature and compare.</p>
 
@@ -107,6 +118,6 @@
 <p><a href="articles.html">← All guides</a></p>
 </main>
 <footer class="site"><b>Sujoda</b> — Aquarium Simulator · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="index.html">Simulator</a><a href="guide.html">Species & Plant Guide</a><a href="articles.html">Aquarium Guides</a><a href="about.html">About & Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></nav></footer>
-<script defer src="../app/page.js?v=2026.12.02-r524"></script>
+<script defer src="../app/page.js?v=2026.12.02-r525"></script>
 </body>
 </html>

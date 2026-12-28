@@ -62,7 +62,7 @@
       if (document.body) say(); else document.addEventListener('DOMContentLoaded', say);
     }, true);
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r524" />
+  <link rel="stylesheet" href="app/styles.css?v=2026.12.02-r525" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -411,6 +411,16 @@
       <section id="homeIntro" class="home-intro" aria-labelledby="homeIntroTitle">
         <h2 id="homeIntroTitle">What is Sujoda?</h2>
         <p>Sujoda is a free aquarium simulator for planning a tank on screen before you set it up for real. Pick a tank size and substrate, place plants, driftwood and stones as seen from the front, then add the fish, shrimp or turtles you want to keep. It tells you right away whether they can live together, whether the tank can hold that many, and whether your equipment is enough. It covers 226 animals — 113 tropical fish, 64 Korean native freshwater fish, 19 native fish from other countries, 20 shrimp, crayfish and snails and more — plus 81 aquarium plants, and it runs in your browser with no sign-up.</p>
+        <h2>Aquarium guides</h2>
+        <ul class="read-cards">
+          <li><a href="en/article-start.html"><img src="img/real/th/start.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>Starting your first aquarium</b><span>What to buy, the order to set it up, and when fish go in</span></a></li>
+          <li><a href="en/article-tank-size.html"><img src="img/real/th/tank-size.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>How many fish per tank size</b><span>Worked-out stocking table from a 30 cm cube to 90 cm</span></a></li>
+          <li><a href="en/article-native.html"><img src="img/real/th/native.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>Catching and keeping native fish</b><span>It all began with fish brought home from a stream</span></a></li>
+          <li><a href="en/article-shrimp.html"><img src="img/real/th/shrimp.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>Starting a shrimp tank</b><span>The basics of keeping cherry shrimp for years</span></a></li>
+          <li><a href="en/article-electricity.html"><img src="img/real/th/electricity.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>What an aquarium costs to run</b><span>Heater power by room temperature and tank size</span></a></li>
+          <li><a href="en/article-layout.html"><img src="img/real/th/layout.jpg" width="480" height="300" loading="lazy" decoding="async" alt=""><b>Aquascaping basics</b><span>Composition and placement that look natural</span></a></li>
+        </ul>
+        <p class="read-more"><a href="en/articles.html">See all 23 guides ›</a> <a href="en/guide.html">Species &amp; plant guide ›</a></p>
         <details class="intro-more" open><summary>How to use it, how it calculates, FAQ</summary>
         <p>It was made by a hobbyist whose fishkeeping began with fish caught in a creek with their child and has since grown to four tanks, to work out the questions that come up with every new setup before any water goes in. The numbers and advice come from that hands-on experience, checked against public sources such as FishBase, GBIF and Korea's National Institute of Biological Resources.</p>
 
@@ -432,17 +442,6 @@
           <li><b>Electricity</b>: each device's wattage and daily hours, with heater duty depending on room temperature, give a monthly estimate.</li>
         </ul>
         <p>All results are estimates based on commonly known care information. Real tanks vary with tap water, the animals' condition and your routine, so use them alongside water tests.</p>
-
-        <h2>New to fishkeeping? Start here</h2>
-        <ul class="intro-links">
-          <li><a href="en/article-start.html">Starting your first aquarium: what to buy and in what order</a></li>
-          <li><a href="en/article-cycle.html">Cycling and the nitrogen cycle: before your first fish</a></li>
-          <li><a href="en/article-tank-size.html">How many fish for each tank size</a></li>
-          <li><a href="en/article-compat.html">Checking compatibility: five things to look at</a></li>
-          <li><a href="en/article-filter.html">Choosing filters and air pumps by turnover</a></li>
-          <li><a href="en/article-native.html">Catching and keeping native freshwater fish</a></li>
-        </ul>
-        <p>Temperature, pH, adult size and care notes for every species are in the <a href="en/guide.html">species &amp; plant guide</a>, and tank care is covered in the <a href="en/articles.html">aquarium guides</a>.</p>
 
         <h2>Frequently asked questions</h2>
         <details><summary>Where is my tank saved?</summary><p>Only in this browser; nothing is sent to a server. To move it to another device, download a backup file from the menu or open a share link.</p></details>
@@ -477,7 +476,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r524</span>
+    <span id="txtFooter">어항 시뮬레이터</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2026.12.02-r525</span>
     <div id="txtFooterNote" class="app-footer-note">생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요</div>
     <nav class="site-links">
       <a id="lnkGuide" href="en/guide.html">Species &amp; Plant Guide</a>
@@ -691,25 +690,25 @@
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="app/error-guard.js?v=2026.12.02-r524"></script>
-  <script defer src="app/namespace.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/i18n.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/equipment.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/life.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/presets.js?v=2026.12.02-r524"></script>
-  <script defer src="app/data/coupang.js?v=2026.12.02-r524"></script>
-  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r524"></script>
-  <script defer src="app/engine/simulation.js?v=2026.12.02-r524"></script>
-  <script defer src="app/render/artwork.js?v=2026.12.02-r524"></script>
-  <script defer src="app/render/tank.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/presets.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/photo.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/tools.js?v=2026.12.02-r524"></script>
+  <script defer src="app/error-guard.js?v=2026.12.02-r525"></script>
+  <script defer src="app/namespace.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/i18n.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/equipment.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/life.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/presets.js?v=2026.12.02-r525"></script>
+  <script defer src="app/data/coupang.js?v=2026.12.02-r525"></script>
+  <script defer src="app/engine/ecosystem.js?v=2026.12.02-r525"></script>
+  <script defer src="app/engine/simulation.js?v=2026.12.02-r525"></script>
+  <script defer src="app/render/artwork.js?v=2026.12.02-r525"></script>
+  <script defer src="app/render/tank.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/presets.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/photo.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/tools.js?v=2026.12.02-r525"></script>
   <!-- the fish finder is not needed to show a tank: ui.js brings it in once the page is up, or at the first press -->
-  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/care.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/slots.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/share-buy.js?v=2026.12.02-r524"></script>
-  <script defer src="app/features/ui.js?v=2026.12.02-r524"></script>
+  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/care.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/slots.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/share-buy.js?v=2026.12.02-r525"></script>
+  <script defer src="app/features/ui.js?v=2026.12.02-r525"></script>
 </body>
 </html>

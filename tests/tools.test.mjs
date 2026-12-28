@@ -1388,6 +1388,6 @@ test('r524: labels in narrow boxes are short enough, and a cooler card tells the
 test('the home text is the same for people and search robots; guide pictures exist; worked-out tables say they are calculated', () => {
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), ui = read('app/features/ui.js');
   const i = ui.indexOf("introMore.open ="); assert.ok(i > 0); assert.doesNotMatch(ui.slice(i - 300, i + 100), /userAgent/);
-  for (const f of ['index.html', 'articles.html']) { const th = [...read(f).matchAll(/img\/real\/th\/[a-z-]+\.jpg/g)].map(m => m[0]); assert.ok(th.length >= 6, f); for (const t of th) assert.ok(fs.existsSync(path.join(ROOT, t)), t); }
-  for (const f of ['tank-size', 'cycle', 'electricity']) assert.match(read(`article-${f}.html`), /class="simfig"[\s\S]*?시뮬레이터 계산값이며 실측이 아닙니다/);
+  for (const f of ['', 'en/', 'ja/'].flatMap(d => [d + 'index.html', d + 'articles.html'])) { const th = [...read(f).matchAll(/img\/real\/th\/[a-z-]+\.jpg/g)].map(m => m[0]); assert.ok(th.length >= 6, f); for (const t of th) assert.ok(fs.existsSync(path.join(ROOT, t)), t); }
+  for (const [d, re] of [['', /시뮬레이터 계산값이며 실측이 아닙니다/], ['en/', /Calculated by the simulator[^<]*not measured/], ['ja/', /シミュレーターの計算値で、実測ではありません/]]) for (const f of ['tank-size', 'cycle', 'electricity']) { const h = read(`${d}article-${f}.html`), i = h.indexOf('class="simfig"'); assert.ok(i > 0, d + f); assert.match(h.slice(i), re, d + f); }
 });

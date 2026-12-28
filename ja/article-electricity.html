@@ -34,7 +34,7 @@
     window.ADSENSE_CLIENT = 'ca-pub-5927461367586003';
     window.ADSENSE_SLOTS = { content: '' };   // 콘텐츠 페이지용 광고 단위 번호
   </script>
-  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r524" />
+  <link rel="stylesheet" href="../app/page.css?v=2026.12.02-r525" />
   <script defer src="../stats.js"></script>
 </head>
 <body>
@@ -42,7 +42,7 @@
 <main>
 <h1>水槽の電気代を計算する：機器ごとの消費電力と節約法</h1>
 <p class="lead">ろ過器・ヒーター・照明・エアポンプの消費電力から月の電気使用量と料金を見積もる方法と節約のコツをまとめました。</p>
-<p class="muted">執筆: Seongmin Kim · 2026年12月1日</p>
+<p class="muted">執筆: Seongmin Kim · 2026年12月1日 · 更新 2026年12月28日</p>
 
 <p>水槽は24時間動く機器が多く、思った以上に電気を使い続けます。特に冬のヒーターは使用量を大きく増やすことがあります。機器ごとの消費電力と使用時間がわかれば、月の電気代を前もって見積もれ、どこで減らせるかも見えてきます。</p>
 <figure class="ph"><img src="../img/real/shelf-tanks.jpg" width="736" height="1280" loading="lazy" decoding="async" alt="照明・フィルター・ヒーターが稼働する室内の小型水槽ラック（運営者撮影）"><figcaption>照明・フィルター・ヒーターが稼働する室内の小型水槽ラック（運営者撮影）</figcaption></figure>
@@ -97,6 +97,17 @@
 <table><thead><tr><th>室温</th><th>ヒーターの平均電力</th><th>1か月の電力量</th><th>1か月の料金</th></tr></thead><tbody><tr><td>22°C</td><td>約24W</td><td>約17kWh</td><td>約530円</td></tr><tr><td>18°C</td><td>約56W</td><td>約40kWh</td><td>約1,250円</td></tr><tr><td>15°C</td><td>約80W</td><td>約57kWh</td><td>約1,780円</td></tr></tbody></table>
 <p>ガラス面積と温度差から計算した目安で、フタの有無・すきま風・昼夜の温度差によって±30%ほど変わります。水槽サイズ別の推奨ヒーター容量は<a href="article-temperature.html">水温管理の記事</a>にまとめました。</p>
 
+<h2>水槽の大きさも変えて計算すると</h2>
+<p>水温は25°Cのまま、水槽の大きさと室温を変えながら、ヒーターが1か月に使う電気だけを計算しました。</p>
+<figure class="simfig"><b class="t">室温18°Cのときのヒーターの1か月の電力量</b><svg viewBox="0 0 360 164" role="img" aria-label="30cmキューブ 22 kWh, 45cm 29 kWh, 60cm 40 kWh, 60cmワイド 59 kWh, 90cm 80 kWh"><text x="112" y="22" text-anchor="end">30cmキューブ</text><path class="b1" d="M118 8h40.3a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-40.3z"/><text class="v" x="169.3" y="22">22 kWh</text><text x="112" y="54" text-anchor="end">45cm</text><path class="b1" d="M118 40h54.6a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-54.6z"/><text class="v" x="183.6" y="54">29 kWh</text><text x="112" y="86" text-anchor="end">60cm</text><path class="b1" d="M118 72h78.4a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-78.4z"/><text class="v" x="207.4" y="86">40 kWh</text><text x="112" y="118" text-anchor="end">60cmワイド</text><path class="b1" d="M118 104h117.2a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-117.2z"/><text class="v" x="246.2" y="118">59 kWh</text><text x="112" y="150" text-anchor="end">90cm</text><path class="b1" d="M118 136h160.6a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-160.6z"/><text class="v" x="289.6" y="150">80 kWh</text></svg>
+<div class="simtab"><table><thead><tr><th>室温</th><th>30cm<br>キューブ</th><th>45cm</th><th>60cm</th><th>60cm<br>ワイド</th><th>90cm</th></tr></thead><tbody><tr><td>22°C</td><td>9<br><small>290円</small></td><td>12<br><small>380円</small></td><td>17<br><small>530円</small></td><td>25<br><small>780円</small></td><td>34<br><small>1,070円</small></td></tr><tr><td>20°C</td><td>15<br><small>480円</small></td><td>20<br><small>630円</small></td><td>29<br><small>890円</small></td><td>42<br><small>1,310円</small></td><td>57<br><small>1,780円</small></td></tr><tr><td>18°C</td><td>22<br><small>670円</small></td><td>29<br><small>890円</small></td><td>40<br><small>1,250円</small></td><td>59<br><small>1,830円</small></td><td>80<br><small>2,490円</small></td></tr><tr><td>16°C</td><td>28<br><small>860円</small></td><td>37<br><small>1,140円</small></td><td>52<br><small>1,600円</small></td><td>76<br><small>2,360円</small></td><td>103<br><small>3,200円</small></td></tr><tr><td>14°C</td><td>34<br><small>1,050円</small></td><td>45<br><small>1,400円</small></td><td>63<br><small>1,960円</small></td><td>93<br><small>2,880円</small></td><td>126<br><small>3,910円</small></td></tr></tbody></table></div>
+<figcaption>表の上の数字はkWh、下は料金です。料金は1kWhあたり31円と仮定しました。ガラスの面積と水面、温度差から求めたシミュレーターの計算値で、実測ではありません。</figcaption></figure>
+<ul>
+<li>60cm水槽は、室温が1°C下がるごとに1か月で約5.8kWh（約180円）多く使います。設定水温を1°C下げても同じだけ減ります。</li>
+<li>水が多いからといって、その分だけ電気を使うわけではありません。90cmは30cmキューブの約7倍の容量ですが、ヒーターの電気は3.7倍です。熱は水の量ではなく、ガラスと水面の広さから逃げるためです。</li>
+<li>そのため、小さな水槽をいくつも置くと、水量のわりに電気を多く使います。水槽を増やすときに一緒に考えたい点です。</li>
+</ul>
+
 <h2>シミュレーターで確かめる</h2>
 <p>シミュレーターで機器を選んでから<b>詳細</b>を開くと、機器ごとの消費電力と月の予想電力量・料金がまとめて表示されます。<b>機器 → 水温</b>ステップで<b>室温</b>を変えるとヒーターの電気代がそれに合わせて再計算されるので、冬の室温を入れて比べてみましょう。</p>
 
@@ -106,6 +117,6 @@
 <p><a href="articles.html">← ガイド一覧</a></p>
 </main>
 <footer class="site"><b>Sujoda（スジョダ）</b> — 水槽シミュレーター · Designed &amp; Developed by <strong>Seongmin Kim</strong><nav><a href="index.html">シミュレーター</a><a href="guide.html">生体・水草図鑑</a><a href="articles.html">水槽ガイド</a><a href="about.html">紹介・お問い合わせ</a><a href="privacy.html">プライバシーポリシー</a><a href="terms.html">利用規約</a></nav></footer>
-<script defer src="../app/page.js?v=2026.12.02-r524"></script>
+<script defer src="../app/page.js?v=2026.12.02-r525"></script>
 </body>
 </html>
