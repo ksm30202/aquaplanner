@@ -1526,3 +1526,8 @@ test('summer limits in species cards and ready-made tanks match the fish they de
   for (const [id, want] of [['n_pond', 26], ['w_japan', 24], ['w_europe', 20], ['b_rapids', 24]]) assert.equal((body(id).match(new RegExp(want + '°C', 'g')) || []).length, 3, id);
   assert.match(body('starter'), /20~24°C/);
 });
+
+test('ready-made tank texts do not claim what the tank does not have', () => {
+  const p = fs.readFileSync(path.join(ROOT, 'app/data/presets.js'), 'utf8');
+  for (const t of ['토종 수초만', 'only native plants', '在来の水草だけ', '탈출 걱정 없음', 'topper prevents escapes', '脱走なし', '강돌과 통나무만', '부부가 지키는', 'ペアで守る', '좋아해 강모래']) assert.ok(!p.includes(t), t);
+});
