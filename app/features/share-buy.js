@@ -401,6 +401,10 @@
     x.fillStyle = '#38bdf8'; x.textAlign = 'right'; x.font = F(28, 800); x.fillText('sujoda.kr', W - P, y - 1); x.textAlign = 'left';
     return c;
   }
+  // a phone that can hand a picture to another app (KakaoTalk keeps only the words when it is given words and a link)
+  function canSendPicture() {
+    try { return !!navigator.share && !!navigator.canShare && matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [new File([new Uint8Array(1)], 'a.png', { type: 'image/png' })] }); } catch (_) { return false; }
+  }
   async function openShareModal() {
     const m = document.getElementById('shareModal');
     const body = document.getElementById('shareBody'), acts = document.getElementById('shareActions');
@@ -422,7 +426,7 @@
       <input class="share-url" id="shareUrl" readonly value="${escA(url)}" aria-label="${L('공유 링크 주소', 'Share link URL', '共有リンクURL')}">
       ${url.length > 460 ? `<p class="share-note">⚠️ ${L('담긴 것이 많아 링크가 길어요. 글자 수 제한이 있는 앱(쓰레드 500자 등)에서는 잘릴 수 있으니 이미지로 공유해 주세요.', 'This tank holds a lot, so its link is long. Apps with a length limit (Threads: 500 characters) may cut it — share the picture there instead.', '内容が多いためリンクが長くなっています。文字数制限のあるアプリ（Threadsは500文字など）では切れることがあるので、画像で共有してください。')}</p>` : ''}
       <p class="share-note">${L('이 링크를 열면 같은 수조·장비·레이아웃·생물 구성이 그대로 열려요. 세팅 정보는 링크 주소 안에만 담기고 서버에 올라가지 않아요. 수질·날짜 같은 진행 상태는 담기지 않아요.', 'Opening this link loads the same tank, equipment, layout and livestock. The setup lives only inside the link and is not uploaded anywhere. Water values and the simulation day are not included.', 'このリンクを開くと、同じ水槽・機材・レイアウト・生体の構成がそのまま開きます。設定はリンクの中だけに入っていて、サーバーには送られません。水質や日付などの進行状況は含まれません。')}</p>`;
-    acts.innerHTML = `${navigator.share ? `<button type="button" class="btn btn-sm" data-share-act="native">📤 ${L('앱으로 보내기', 'Send…', '送る')}</button>` : ''}
+    acts.innerHTML = `${navigator.share ? `<button type="button" class="btn btn-sm" data-share-act="native">📤 ${pic && canSendPicture() ? L('사진 보내기 + 링크 복사', 'Send picture + copy link', '画像を送る＋リンクをコピー') : L('앱으로 보내기', 'Send…', '送る')}</button>` : ''}
       <button type="button" class="btn btn-sm" data-share-act="text">📝 ${L('텍스트 스펙 복사', 'Copy spec text', 'スペックコピー')}</button>
       ${pic ? `<button type="button" class="btn btn-sm" data-share-act="image">🖼️ ${L('이미지 저장', 'Save picture', '画像を保存')}</button>` : ''}
       <button type="button" class="btn btn-teal btn-sm" data-share-act="copy">📋 ${L('링크 복사', 'Copy link', 'リンクをコピー')}</button>`;
@@ -950,6 +954,19 @@
         showToast(backed
           ? L('💾 기존 어항을 슬롯에 백업하고 공유 세팅을 열었어요!', '💾 Backed up your tank to a slot and opened the shared setup!', '💾 元の水槽をスロットに退避して共有設定を開きました！')
           : L('🔗 공유받은 세팅을 열었어요 · ↶로 되돌릴 수 있어요', '🔗 Opened the shared setup · ↶ to undo', '🔗 共有された設定を開きました · ↶で戻せます'), 'ok');
+      }
+      else if (act === 'native' && document.getElementById('shareImg') && canSendPicture()) {
+        // the link goes to the clipboard first, while the tap still counts; then the picture goes to the app
+        const copying = (() => { try { return navigator.clipboard.writeText(m._url).then(() => true, () => false); } catch (_) { return Promise.resolve(false); } })();
+        clearTimeout(_titleTimer);
+        refreshSharePreview();
+        let c = null; try { c = buildShareImage(m._imgOpts || {}); } catch (_) {}
+        const blob = c ? await new Promise(res => { try { c.toBlob(res, 'image/png'); } catch (_) { res(null); } }) : null;
+        let sent = false, left = false;
+        if (blob) { try { await navigator.share({ files: [new File([blob], 'sujoda-aquarium.png', { type: 'image/png' })] }); sent = true; } catch (err) { left = !!err && err.name === 'AbortError'; } }
+        if (!sent && !left) { try { await navigator.share({ text: L('내 어항이에요 🐟', 'This is my tank 🐟', '私の水槽です 🐟'), url: m._url }); } catch (_) {} return; }
+        if (await copying) showToast(L('📋 링크를 복사해 뒀어요. 대화창에 붙여넣으면 같은 어항이 열려요', '📋 The link is copied. Paste it in the chat to open the same tank', '📋 リンクをコピーしました。トークに貼り付けると同じ水槽が開きます'), 'ok');
+        else if (sent) showToast(L('링크도 보내려면 ‘링크 복사’를 눌러 주세요', 'To send the link too, tap “Copy link”', 'リンクも送るには「リンクをコピー」を押してください'), 'info');
       }
       else if (act === 'native') { try { await navigator.share({ title: L('수조다 어항 세팅', 'Sujoda aquarium setup', 'スジョダの水槽設定'), text: L('내 어항이에요 🐟', 'This is my tank 🐟', '私の水槽です 🐟'), url: m._url }); } catch (_) {} }
       else if (act === 'image') {

@@ -1557,3 +1557,11 @@ test('fishing rules on the protected-species screen: grades, closed seasons by r
   assert.ok(s.includes('산천어 20cm 이하') && !s.includes('산천어 18cm'));
   assert.ok(s.includes('id="tmGuideMore"'), 'says that the list is not complete');
 });
+
+test('sending from a phone hands over the picture and copies the link (a chat app kept only a long bare address)', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/share-buy.js'), 'utf8');
+  const i = s.indexOf("act === 'native' && document.getElementById('shareImg') && canSendPicture()"); assert.ok(i > 0);
+  const b = s.slice(i, i + 1600);
+  assert.ok(b.indexOf('clipboard.writeText(m._url)') < b.indexOf('await '), 'the link is copied before any wait, while the tap still counts');
+  assert.ok(b.includes('navigator.share({ files:') && b.includes('url: m._url'), 'picture first, words and link when that is refused');
+});
