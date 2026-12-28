@@ -68,6 +68,15 @@ body.page-devlog .facts td{white-space:normal!important;font-weight:400!importan
 .related-guides a{text-decoration:none;font-weight:600}
 .related-guides a:hover{text-decoration:underline}
 
+/* numbers worked out with the simulator (guide articles) */
+.simfig{--s1:#338ced;--s2:#e76624;margin:16px 0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel)}
+.simfig b.t{display:block;line-height:1.45}.simfig svg{display:block;width:100%;max-width:560px;height:auto;margin:8px auto 0}.simfig svg text{font-size:11px;fill:var(--muted)}.simfig svg text.v{fill:var(--text);font-weight:700}
+.simfig .gl{stroke:var(--border);stroke-width:1}.simfig .rf{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 4}.simfig .l1,.simfig .l2{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;stroke:var(--s1)}.simfig .l2{stroke:var(--s2)}
+.simfig .b1{fill:var(--s1)}.simfig .d1,.simfig .d2{fill:var(--s1);stroke:var(--panel);stroke-width:2}.simfig .d2{fill:var(--s2)}
+.simfig .lg{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:.86rem;color:var(--muted)}.simfig .lg i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--s1)}.simfig .lg i.o{background:var(--s2)}
+.simfig figcaption{font-size:.84rem;color:var(--muted);line-height:1.6;margin-top:8px}
+.simtab{overflow-x:auto}.simtab table{width:100%}.simtab th{white-space:normal!important;line-height:1.3}.simtab small{color:var(--muted)}@media(max-width:600px){.simtab td,.simtab th{padding:5px 3px}}.simtab td,.simtab th{text-align:center;white-space:nowrap}.simtab td:first-child,.simtab th:first-child{text-align:left}.simtab .warn{background:rgba(251,179,21,.2)}.simtab .over{background:rgba(220,60,61,.22)}
+:root[data-theme="light"] .simfig{--s1:#257de0;--s2:#f47230}
 /* ===== LIGHT THEME (generated from the rules above + a few hand-written ones; regenerate when colours change) ===== */
 :root[data-theme="light"]{color-scheme:light;--bg:#f4f7fb;--panel:#ffffff;--border:rgba(14,116,144,.22);--text:#0f172a;--muted:#475569;--accent:#0369a1;--teal:#0f766e}
 :root[data-theme="light"] a { color: #03608c; }
@@ -154,3 +163,5 @@ figure.ph img.fish-real-img{width:100%;max-width:480px;height:300px;object-fit:c
 .sfab-btn:disabled{opacity:.34;cursor:default}
 :root[data-theme="light"] .sfab-btn{background:rgba(255,255,255,.94);color:#0369a1;border-color:rgba(3,105,161,.38);box-shadow:0 4px 14px rgba(15,23,42,.16)}
 @media (max-width: 1099px) and (pointer: coarse) { #gSearch, select.lang-sel { font-size: 16px !important; } }   /* smaller fields make iPhone zoom into the page */
+.card a.th{display:block;margin:-12px -14px 10px}.card a.th img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:13px 13px 0 0}
+@media(max-width:600px){.card:has(a.th):not([hidden]){display:grid;grid-template-columns:112px 1fr;gap:0 12px;align-content:start}.card a.th{margin:0;grid-row:1/3}.card a.th img{border-radius:10px;aspect-ratio:1/.8}.card a.th~h3{font-size:.98rem;line-height:1.4}.card a.th~p.muted{font-size:.84rem;line-height:1.55}}

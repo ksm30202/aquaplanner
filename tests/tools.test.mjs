@@ -666,7 +666,7 @@ test('r429: Korean pages meant for search have descriptions of 80 characters or 
 });
 
 test('r430: Naver\'s robot (Yeti) is known wherever search robots skip the opening, and people in the Naver app are not', () => {
-  for (const f of ['index.html', 'en/index.html', 'ja/index.html', 'app/page.js', 'app/engine/ecosystem.js', 'app/features/ui.js', 'stats.js']) {
+  for (const f of ['index.html', 'en/index.html', 'ja/index.html', 'app/page.js', 'app/engine/ecosystem.js', 'stats.js']) {
     const all = [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/\/(bot\|[a-z|-]+)\/i\.test\(navigator\.userAgent/g)]; assert.ok(all.length, f);
     for (const [, src] of all) { const re = new RegExp(src, 'i');
       assert.ok(re.test('Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)'), f); assert.ok(re.test('Mozilla/5.0 (compatible; Daum/4.1; +http://cs.daum.net/ Daumoa/4.0)'), f);
@@ -1383,4 +1383,11 @@ test('r524: labels in narrow boxes are short enough, and a cooler card tells the
   assert.match(css, /\.choice-card \.item-spec \{ white-space: normal;/); assert.ok(css.indexOf('.choice-card .item-spec {') > 0);
   const shape = eco.match(/left: \(\) => L\('([^']+)', '([^']+)', '([^']+)'\)/); assert.ok(shape[1].length <= 18 && shape[2].length <= 24, shape.slice(1).join(' | '));
   const hard = ui.match(/id: 'hard', label: `🪨 \$\{L\('([^']+)', '([^']+)'/); assert.ok(hard[1].length <= 8 && hard[2].length <= 12);
+});
+
+test('the home text is the same for people and search robots; guide pictures exist; worked-out tables say they are calculated', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), ui = read('app/features/ui.js');
+  const i = ui.indexOf("introMore.open ="); assert.ok(i > 0); assert.doesNotMatch(ui.slice(i - 300, i + 100), /userAgent/);
+  for (const f of ['index.html', 'articles.html']) { const th = [...read(f).matchAll(/img\/real\/th\/[a-z-]+\.jpg/g)].map(m => m[0]); assert.ok(th.length >= 6, f); for (const t of th) assert.ok(fs.existsSync(path.join(ROOT, t)), t); }
+  for (const f of ['tank-size', 'cycle', 'electricity']) assert.match(read(`article-${f}.html`), /class="simfig"[\s\S]*?시뮬레이터 계산값이며 실측이 아닙니다/);
 });

@@ -1640,6 +1640,15 @@ body.compact:not(.tools-open):has(#btnReport.bad) .more-tools-btn { border-color
 .home-intro ol, .home-intro ul { margin: 6px 0 10px; padding-left: 20px; }
 .home-intro li { margin: 4px 0; }
 .home-intro a { color: var(--accent); }
+.home-intro ul.read-cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.read-cards li { margin: 0; opacity: 1; }
+.home-intro .read-cards a { display: block; color: var(--text); text-decoration: none; }
+.read-cards img { display: block; width: 100%; height: auto; aspect-ratio: 16/10; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 6px; }
+.read-cards b { display: block; line-height: 1.4; }
+.read-cards a:hover b { text-decoration: underline; }
+.read-cards span { display: block; font-size: 12.5px; line-height: 1.5; opacity: .8; }
+@media (min-width: 640px) { .home-intro ul.read-cards { grid-template-columns: repeat(3, 1fr); } }
+.home-intro .read-more { display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; }
 .home-intro details { border-top: 1px solid var(--border); padding: 8px 0; }
 .home-intro summary { cursor: pointer; font-weight: 700; }
 .home-intro details p { margin: 6px 0 2px; }

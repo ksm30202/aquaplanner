@@ -1858,8 +1858,8 @@
     updateExampleBar();
     document.body.classList.toggle('tank-empty', emptyNow);
     const introMore = document.querySelector('#homeIntro .intro-more');
-    if (introMore && !introMore.dataset.userToggled && !/bot|yeti|daumoa|crawl|spider|slurp|adsbot|google-/i.test(navigator.userAgent || '')) {
-      introMore.open = emptyNow;
+    if (introMore && !introMore.dataset.userToggled) {   // a first visit reads the whole text, whoever is reading; it folds once there is a tank of one's own
+      introMore.open = emptyNow || isExampleTank();
     }
     renderHomeStock();
     if (document.getElementById('careCard')?.open) SJ.renderCare?.();
