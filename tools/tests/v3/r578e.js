@@ -1,0 +1,8 @@
+// the kind picker in ④: after coming back, does the picker agree with the list?
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+(async () => { const b = await chromium.launch(); for (const w of [390, 1100]) for (const mode of ['simple', 'full']) { process.env.SJ_HOME = mode; const c = await b.newContext({ viewport: { width: w, height: 900 }, locale: 'ko', serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); p.on('pageerror', e => console.log('BAD', e.message));
+  const open = async () => { await p.evaluate(() => (window.__SJ.openShop || (() => {}))('layout', 'layout')); await p.waitForTimeout(400); };
+  const see = () => p.evaluate(() => { const s = document.getElementById('selLayoutCat'), J = window.__SJ; return { shop: J.state.view, vis: !!s?.offsetParent, sel: s?.value, state: J.state.layoutCat, first: [...document.querySelectorAll('[data-layout-id]')].slice(0, 3).map(x => x.dataset.layoutId).join() }; });
+  await p.goto('http://sj.test/'); await p.waitForTimeout(1200); await p.evaluate(() => { const J = window.__SJ; J.applySetupPreset('beginner', true); J.ownTank?.(); J.recalcAndRenderAll(true); }); await open();
+  if (!(await see()).vis) { console.log(w, mode, 'picker not shown', JSON.stringify(await see())); await c.close(); continue; }
+  await p.selectOption('#selLayoutCat', 'bio'); await p.waitForTimeout(400); console.log(w, mode, 'chosen', JSON.stringify(await see())); await p.goto('http://sj.test/guide.html'); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(1500); console.log(w, mode, 'back  ', JSON.stringify(await see())); await open(); console.log(w, mode, 'opened', JSON.stringify(await see())); await c.close(); } await b.close(); })();
