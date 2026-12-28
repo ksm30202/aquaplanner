@@ -1627,6 +1627,7 @@ test('Japanese pages say which animals and plants may not be kept in Japan, and 
   assert.ok(!card('sh_cherry').includes('特定外来生物') && read('ja/fish-cpo-crayfish.html').includes('日本では飼育できません'));
   assert.ok(read('app/engine/ecosystem.js').includes("state.lang === 'ja' && JP_BANNED.has(id)") && !read('fish-cpo-crayfish.html').includes('jp-law'));
   assert.ok(read('ja/article-native.html').includes('この3点は韓国の決まりです') && !read('article-native.html').includes('jp-law'));
+  assert.ok(/SJ\.jpBanned\?\.\(r\.id\)\) \{ r\.banned = true/.test(read('app/features/share-buy.js')) && read('app/features/share-buy.js').includes("${r.banned ? '' : `<a href="), 'no shop link for them in Japan');
   for (const f of ['en/guide.html', 'en/fish-cpo-crayfish.html']) assert.ok(read(f).includes('Check your local rules') && read(f).includes('England and Wales'), f);
   assert.ok(read('en/article-native.html').includes('They describe the rules in Korea'));
 });

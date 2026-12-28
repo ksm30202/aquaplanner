@@ -572,6 +572,8 @@
     G.push({ k: 'supplies', title: L('필수 관리 용품', 'Care essentials', '必須メンテナンス用品'), rows: supplies });
     const stock = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id, n]) => { const d = SPECIES.find(x => x.id === id); return d ? { id, name: short(loc(d.name)), q: short(loc(d.name)), qty: L(`${n}마리`, `×${n}`, `${n}匹`) } : null; }).filter(Boolean);
     if (stock.length) G.push({ k: 'stock', title: L('생물', 'Livestock', '生体'), rows: stock });
+    // what may not be bought in Japan is said so, and gets no shop link and no price there (SJ.jpBanned is false in the other languages)
+    G.forEach(g => g.rows.forEach(r => { if (SJ.jpBanned?.(r.id)) { r.banned = true; r.name += '（日本では購入・飼育できません）'; } }));
     return G;
   }
   // AFFILIATE LINKS for the shopping list. Empty = plain shop searches and no disclosure (as before). Fill one in and that
@@ -681,6 +683,7 @@
   }
   const buyRowKey = (gk, r) => `${gk}:${r.rowKey || r.id || r.name}`;
   function buyRowBudgetKrw(gk, r, dims) {
+    if (r.banned) return [0, 0];
     const qtyNum = () => { const m = String(r.qty || '').match(/×(\d+)/); return m ? Number(m[1]) : 1; };
     if (gk === 'tank') {
       if (dims.w <= 35) return [22000, 42000];
@@ -795,7 +798,7 @@
     const prevScroll = m?.querySelector?.('.buy-list')?.scrollTop || 0;
     const owned = buyOwnedLoad();
     const budget = buyBudgetRange(G, owned);
-    const hasAff = G.some(g => g.rows.some(r => buyIsAffiliate(g.k, r)));
+    const hasAff = G.some(g => g.rows.some(r => !r.banned && buyIsAffiliate(g.k, r)));
     let total = 0, checked = 0;
     G.forEach(g => g.rows.forEach(r => { total++; if (owned.has(buyRowKey(g.k, r))) checked++; }));
     if (!checked) _hideOwned = false;
@@ -818,7 +821,7 @@
       const isOwned = owned.has(key);
       const [pLo, pHi] = buyRowBudgetKrw(g.k, r, dims);
       const pTxt = formatBudgetCompact(pLo, pHi);
-      return `<div class="buy-row${isOwned ? ' owned' : ''}"><label class="buy-chk-lbl"><input type="checkbox" class="buy-chk" data-buy-chk="${esc(key)}" ${isOwned ? 'checked' : ''}><span class="nm">${esc(r.name)}</span></label><span class="qty">${esc(r.qty)}</span>${pTxt ? `<span class="buy-item-price">${esc(pTxt)}</span>` : ''}<a href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a></div>`;
+      return `<div class="buy-row${isOwned ? ' owned' : ''}"><label class="buy-chk-lbl"><input type="checkbox" class="buy-chk" data-buy-chk="${esc(key)}" ${isOwned ? 'checked' : ''}><span class="nm">${esc(r.name)}</span></label><span class="qty">${esc(r.qty)}</span>${pTxt ? `<span class="buy-item-price">${esc(pTxt)}</span>` : ''}${r.banned ? '' : `<a href="${buySearchUrl(r.q, g.k, r)}" target="_blank" rel="noopener nofollow${aff ? ' sponsored' : ''}" data-buy-kind="${g.k}"${r.ck ? ` data-buy-cat="${r.ck}"` : ''}${r.id ? ` data-buy-id="${esc(r.id)}"` : ''}>${buyLinkLabel(g.k, r)}</a>`}</div>`;
     }).join('')}`;
     }).join('') : `<div class="slot-empty">🎉 ${L('모든 준비물을 보유 체크했어요!', 'All items are checked off as owned!', 'すべての準備品が所持済みです！')}</div>`}</div>
       <p class="share-note">${L('"검색"을 누르면 쇼핑 검색 결과가 새 창으로 열려요. 생물은 가까운 수족관에서 상태를 직접 보고 데려오는 것을 권해요.', '"Search" opens shopping results in a new tab. For livestock, we recommend seeing the animals in person at a local fish store.', '「探す」を押すとショッピングの検索結果が新しいタブで開きます。生体はお近くのショップで状態を見て迎えることをおすすめします。')}</p>${hasAff && buyDisclosure() ? `<p class="share-note buy-aff">${esc(buyDisclosure())}</p>` : ''}`;
