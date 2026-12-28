@@ -1493,3 +1493,13 @@ test('in-app hints point at controls that exist: turtle category, light sign, am
   assert.ok(!/암모니아 투입 이용|Dose NH₃/.test(sim) && ui.includes('암모니아 2ppm 넣기'));
   assert.ok(ui.includes("if (FIRST_LOOK || document.body.classList.contains('sh-on')) showToast(L('⟳ 자동 저장돼요"));
 });
+
+test('the native guide gives the summer limits the simulator uses for the fish that need cool water', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const life = read('app/data/life.js');
+  const max = ko => +life.match(new RegExp(`ko: '${ko}'.{0,260}?temp: \\[[\\d.]+, ([\\d.]+)\\]`))[1];
+  assert.equal(max('버들개'), 20); assert.equal(max('쉬리'), 21); assert.equal(max('버들치'), 22); assert.equal(max('갈겨니'), 22);
+  for (const [d, a, b] of [['', '버들개는 20°C, 쉬리는 21°C', '<td>쉬리, 버들개'], ['en/', 'shiri minnow below 21°C', '<td>Shiri minnow, Amur'], ['ja/', 'シリは21°C、アブラハヤ', '<td>シリ、ヤチウグイ']]) {
+    const s = read(d + 'article-native.html'); assert.ok(s.includes(a) && s.includes(b), d);
+  }
+});
