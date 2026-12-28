@@ -203,6 +203,10 @@
   }
   const dockGapCm = () => Math.round(getTankDims().h * surfNy() - 3);
   const hasBaskSpot = () => state.hardscapeItems.some(it => BASK_IDS.has(it.id));
+  // Japan's Invasive Alien Species Act: keeping these is banned there without a permit. Said only on the Japanese screens
+  const JP_BANNED = new Set(['sh_cpo', 'sh_blue_cray', 'kr_mandarin', 'kr_big_bitterling', 'pl_waterlettuce']);
+  const JP_BAN_TXT = '日本では特定外来生物のため、許可なく飼育・栽培・購入・譲渡できません';
+  const jpBanned = (id) => state.lang === 'ja' && JP_BANNED.has(id);
   const turtleStock = () => Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([id]) => SPECIES.find(s => s.id === id)).filter(isTurtleSp);
 
   // =========================================================================
@@ -664,6 +668,8 @@
     const monthlyCostWon = Math.round(monthlyKwh * 155);
 
     const diagnostics = [];
+    const jpHere = [...Object.keys(state.stockCounts).filter(id => state.stockCounts[id] > 0), ...new Set(state.plantItems.map(it => it.id))].filter(jpBanned).map(id => loc((SPECIES.find(x => x.id === id) || PLANTS.find(x => x.id === id)).name));
+    if (jpHere.length) diagnostics.push({ level: 'warn', text: `⚖️ ${jpHere.join('・')}：${JP_BAN_TXT}（外来生物法）。シミュレーションだけでお楽しみください。` });
     state._coverNow = floatingCover();
     if (state.plantItems.length && Object.entries(state.stockCounts).some(([sid, n]) => n > 0 && SPECIES.find(x => x.id === sid)?.cat === 'turtle')) {
       diagnostics.push({ level: 'info', text: `🐢 ${TURTLE_PLANT_TXT.general()}. ${L('넣는다면 아누비아스·자바펀처럼 질긴 활착 수초를 단단히 고정하세요.', 'If you add any, use tough epiphytes such as anubias or java fern, tied down firmly.', '入れるならアヌビアスやミクロソリウムなど丈夫な活着水草をしっかり固定しましょう。')}` });
@@ -1316,6 +1322,7 @@
     const others = getOtherStock(sp.id);
     const reasons = [];
     const add = (level, text, pair) => reasons.push(pair ? { level, text, pair } : { level, text });   // pair: how it concerns the others in the tank (eats / eaten / clash / self)
+    if (forAdd && jpBanned(sp.id)) add('warn', JP_BAN_TXT);
 
     if (!state.selectedFilterIds.length) {
       add('warn', L('여과기를 먼저 골라 주세요', 'Choose a filter first', '先にろ過器を選んでください'));
@@ -3550,6 +3557,7 @@
       if (fp > 75) add('warn', L(`추가 시 바닥 점유 ${fp}% → 헤엄칠 공간 부족`, `Floor ${fp}% covered after adding → little swim space`, `追加で床占有 ${fp}% → 遊泳スペース不足`));
     } else {
       const def = PLANTS.find(p => p.id === id);
+      if (jpBanned(id)) add('warn', JP_BAN_TXT);
       if (def?.zone === 'fl') {
         if (cm.h > waterH * 0.5) add('info', L(`뿌리가 ${cm.h}cm까지 내려옴`, `Roots hang down ${cm.h}cm`, `根が${cm.h}cmまで垂れる`));
       } else {

@@ -1619,3 +1619,11 @@ test('the guides agree with the simulator on small tanks: no betta under 10 L, a
 test('the about page tells the same first-tank story as the starting guide: a round bowl first, then the 90 cm tank', () => {
   for (const [l, w] of [['', '둥근 어항'], ['en/', 'round bowl'], ['ja/', '丸い水槽']]) for (const f of ['about.html', 'article-start.html']) assert.ok(fs.readFileSync(path.join(ROOT, l + f), 'utf8').includes(w), l + f);
 });
+
+test('Japanese pages say which animals and plants may not be kept in Japan, and only they do', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const g = read('ja/guide.html'), card = id => g.slice(g.indexOf(`id="${id}"`), g.indexOf('</article>', g.indexOf(`id="${id}"`)));
+  for (const id of ['sh_cpo', 'sh_blue_cray', 'kr_mandarin', 'kr_big_bitterling', 'pl_waterlettuce']) { assert.ok(card(id).includes('特定外来生物'), id); assert.ok(read('app/engine/ecosystem.js').includes(`'${id}'`), id); }
+  assert.ok(!card('sh_cherry').includes('特定外来生物') && read('ja/fish-cpo-crayfish.html').includes('日本では飼育できません'));
+  assert.ok(read('app/engine/ecosystem.js').includes("state.lang === 'ja' && JP_BANNED.has(id)") && !read('fish-cpo-crayfish.html').includes('jp-law'));
+});
