@@ -1364,7 +1364,7 @@
     if (isTurtleSp(sp)) {
       if (sp.banned) add('bad', L('생태계교란 생물: 새로 사거나 팔 수 없고, 허가(사육유예)받은 개체만 키울 수 있어요', 'Designated invasive species in Korea: no new purchase or sale, permitted individuals only', '韓国では生態系撹乱生物：新規購入・販売不可、許可個体のみ飼育可'));
       const lamp = getBaskLamp();
-      if (sp.bask > 0 && !hasBaskSpot()) add(sp.bask >= 0.3 ? 'bad' : 'warn', L('일광욕 육지(바스킹 자리)가 필요해요 → 레이아웃 🐢 거북 탭', 'Needs a basking spot → Layout 🐢 Turtle tab', 'バスキング用の陸地が必要 → レイアウト🐢タブ'));
+      if (sp.bask > 0 && !hasBaskSpot()) add(sp.bask >= 0.3 ? 'bad' : 'warn', L('일광욕 육지(바스킹 자리)가 필요해요 → 🌿 수초·구조물의 분류에서 🐢 거북 육지', 'Needs a basking spot → 🌿 Plants·Rocks, category 🐢 Turtle', 'バスキング用の陸地が必要 → 🌿 水草·素材の分類で🐢'));
       if (sp.bask > 0 && !lamp.heat) add(sp.bask >= 0.3 ? 'bad' : 'warn', L('일광욕 스팟 램프가 필요해요', 'Needs a basking heat lamp', 'バスキングライトが必要'));
       else if (sp.uvb && !lamp.uvb) add('warn', L('UVB 램프가 필요해요 (등껍질·뼈 건강)', 'Needs UVB (shell and bone health)', 'UVBライトが必要（甲羅・骨の健康）'));
       const prey = others.filter(o => !isTurtleSp(o.sp) && o.sp.shape !== 'snail' && !(sp.sizeCm >= o.sp.sizeCm * 2.5));   // smaller ones count as eaten above; a turtle bites the larger ones too

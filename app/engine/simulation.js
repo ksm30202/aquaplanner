@@ -452,7 +452,7 @@
   function feedFish() {
     const hasAnimals = Object.values(state.stockCounts || {}).some(n => Number(n) > 0);
     if (!hasAnimals) {
-      showToast(L('🐟 생물이 없어 먹이를 주면 수질만 나빠져요 (물고기 없는 물잡이는 ⏱️ 시간 → 암모니아 투입 이용)', '🐟 No livestock to eat food — leftover pellets will spike ammonia (use ⏱️ Time → Dose NH₃ for fishless cycling)', '🐟 生体がいないため餌は水質悪化の原因になります（魚なし立ち上げは⏱️時間→アンモニア添加を利用）'), 'warn');
+      showToast(L('🐟 생물이 없어 먹이를 주면 수질만 나빠져요 (물고기 없는 물잡이는 ⏱️ 시간 → 🧪 암모니아 2ppm 넣기 이용)', '🐟 No livestock to eat food — leftover pellets will spike ammonia (use ⏱️ Time → 🧪 Dose ammonia for fishless cycling)', '🐟 生体がいないため餌は水質悪化の原因になります（魚なし立ち上げは⏱️時間→🧪 アンモニアを2ppm入れる）'), 'warn');
       return;
     }
     if ((state.pellets || []).length >= 30) {

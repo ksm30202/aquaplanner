@@ -843,7 +843,7 @@
           ${getLight().spots ? `
           <div class="gear-slider"><span>💡 ${L('등 개수', 'Number of lamps', '灯数')} <b>${getLight().spots}${L('개', '', '灯')}</b> <span class="gauge-hint">${L(`등 1개 ${Math.round(LIGHTS.find(l => l.id === state.lightId).watts / LIGHTS.find(l => l.id === state.lightId).spots)}W`, `${Math.round(LIGHTS.find(l => l.id === state.lightId).watts / LIGHTS.find(l => l.id === state.lightId).spots)}W each`, `1灯 ${Math.round(LIGHTS.find(l => l.id === state.lightId).watts / LIGHTS.find(l => l.id === state.lightId).spots)}W`)}</span></span>
             <div class="grid-5 spot-count">${Array.from({ length: LIGHT_SPOTS_MAX }, (_, i) => i + 1).map(k => `<button type="button" class="btn btn-sm ${getLight().spots === k ? 'active' : ''}" data-light-spots="${k}">${k}</button>`).join('')}</div></div>` : ''}
-          <div class="gear-note">${L('켜기·끄기와 점등 시간은 수조 아래 💡 버튼에서 바로 바꿀 수 있어요.', 'Turn the lights on/off and set the timer from the 💡 button under the tank.', '点灯・消灯と点灯時間は水槽下の💡ボタンからすぐ変えられます。')}</div>
+          <div class="gear-note">${L('켜기·끄기와 점등 시간은 수조 아래 조명 표시(☀️ 점등 중 · 🌙 소등)를 눌러 바로 바꿀 수 있어요.', 'Turn the lights on/off and set the timer from the light sign (☀️ / 🌙) under the tank.', '点灯・消灯と点灯時間は、水槽の下の照明表示（☀️・🌙）を押すとすぐ変えられます。')}</div>
           <div class="grid-2">
             ${gearVisible('light', LIGHTS, (l) => { if (l.id === 'off') return 3; const lv = lightLevelFor(l), need = plantLightNeed(); return !lv ? 2 : (need ? (lv >= need ? 0 : 1) : (lv <= 2 ? 0 : 1)); }).map(l => `
               <button type="button" class="choice-card ${state.lightId === l.id ? 'active' : ''}" data-light-id="${l.id}">
@@ -4624,7 +4624,7 @@
       const busy = !!document.querySelector('#toast.show');   // never push away another message (an Undo button, what the last days brought): say it on a later tick
       if (!busy && tankBegun() && (FIRST_LOOK || localStorage.getItem('aq_autosave_auto') === '1') && !localStorage.getItem('aq_autosave_told')) {
         localStorage.setItem('aq_autosave_told', '1');
-        if (FIRST_LOOK) showToast(L('⟳ 자동 저장돼요 · 다음에 열면 이어져요', '⟳ Saved by itself · opens as you left it', '⟳ 自動保存 · 次回はこの続きから'), 'note');
+        if (FIRST_LOOK || document.body.classList.contains('sh-on')) showToast(L('⟳ 자동 저장돼요 · 다음에 열면 이어져요', '⟳ Saved by itself · opens as you left it', '⟳ 自動保存 · 次回はこの続きから'), 'note');
         else showToast(L('⟳ 자동 저장 중이에요 · 이 브라우저에만 저장되고, "자동저장" 버튼으로 끌 수 있어요', '⟳ Auto-saving in this browser only · the "Auto" button turns it off', '⟳ 自動保存中 · このブラウザにだけ保存され、「自動」ボタンでオフにできます'));
       }
     } catch (_) {}

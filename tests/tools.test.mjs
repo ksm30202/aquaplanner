@@ -1484,3 +1484,12 @@ test('the guides name buttons that are on the visitor home today', () => {
     assert.ok(!/레이아웃 변경 →|궁합 맞는 생물만|Change Layout →|🧪 Simulate →|レイアウト変更 →|🧪 シミュ →|相性の良い生体のみ/.test(read(d + f)), d + f);
   for (const f of ['app/engine/ecosystem.js', 'app/features/tools.js']) assert.ok(!/레이아웃 변경 →|Change Layout →|レイアウト変更 →|Simulate →|シミュ →/.test(read(f)), f);
 });
+
+test('in-app hints point at controls that exist: turtle category, light sign, ammonia dose, auto-save', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const eco = read('app/engine/ecosystem.js'), ui = read('app/features/ui.js'), sim = read('app/engine/simulation.js');
+  assert.ok(!/레이아웃 🐢 거북 탭|Layout 🐢 Turtle tab|レイアウト🐢タブ/.test(eco));
+  assert.ok(!/수조 아래 💡 버튼|💡 button under the tank/.test(ui));
+  assert.ok(!/암모니아 투입 이용|Dose NH₃/.test(sim) && ui.includes('암모니아 2ppm 넣기'));
+  assert.ok(ui.includes("if (FIRST_LOOK || document.body.classList.contains('sh-on')) showToast(L('⟳ 자동 저장돼요"));
+});
