@@ -1477,3 +1477,10 @@ test('the native guide calls fish by the names the species guide uses', () => {
   assert.ok(!/ボドゥルゲ|ススミクリ|コッチ|タカハヤ|シュリ(?!ン)/.test(ja));
   for (const n of ['ヤチウグイ', 'コウライハナドジョウ', 'コウライアジメドジョウ', 'コウライオヤニラミ', 'アブラハヤ']) assert.ok(ja.includes(n) && read('app/data/life.js').includes(n), n);
 });
+
+test('the guides name buttons that are on the visitor home today', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const d of ['', 'en/', 'ja/']) for (const f of fs.readdirSync(path.join(ROOT, d || '.')).filter(f => /^article-/.test(f)))
+    assert.ok(!/레이아웃 변경 →|궁합 맞는 생물만|Change Layout →|🧪 Simulate →|レイアウト変更 →|🧪 シミュ →|相性の良い生体のみ/.test(read(d + f)), d + f);
+  for (const f of ['app/engine/ecosystem.js', 'app/features/tools.js']) assert.ok(!/레이아웃 변경 →|Change Layout →|レイアウト変更 →|Simulate →|シミュ →/.test(read(f)), f);
+});

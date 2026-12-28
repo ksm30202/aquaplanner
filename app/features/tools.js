@@ -573,7 +573,7 @@
     return `<p class="tl-lead">${L(`현재 어항(${dims.w}×${dims.d}×${dims.h}cm · ${tDisp} · pH ${curPh} · 여유 수용률 ${res.remainPct}%)에서 기존 생물과 문제없이 합사 가능한 종을 골랐어요.`, `Compatible additions for your current tank (${dims.w}×${dims.d}×${dims.h} cm · ${tDisp} · pH ${curPh} · ${res.remainPct}% headroom).`, `現在の水槽（${dims.w}×${dims.d}×${dims.h}cm・${tDisp}・pH ${curPh}・余裕${res.remainPct}%）で既存生体と問題なく混泳できる候補です。`)}</p>
       <div class="tl-sym-chips" style="margin-bottom:8px;">${filters.map(([k, lb]) => `<button type="button" class="tl-chip ${recFilter === k ? 'on' : ''}" data-rec-filter="${k}">${lb}</button>`).join('')}</div>
       ${!anyFound ? `<div class="tl-box">${!(state.selectedFilterIds || []).length
-        ? L('아직 여과기가 설치되지 않았어요. 레이아웃 변경 → 장비에서 여과기를 먼저 고르면 이 어항에 맞는 합사 후보를 추천해 드려요.', 'No filter is installed yet. Pick a filter under Change Layout → Equipment first to see compatible tankmate suggestions.', 'まだろ過器が未選択です。レイアウト変更 → 機材でろ過器を選ぶと混泳候補をおすすめできます。')
+        ? L('아직 여과기가 설치되지 않았어요. ⚙️ 장비에서 여과기를 먼저 고르면 이 어항에 맞는 합사 후보를 추천해 드려요.', 'No filter is installed yet. Pick a filter under ⚙️ Gear first to see compatible tankmate suggestions.', 'まだろ過器が未選択です。⚙️ 機器でろ過器を選ぶと混泳候補をおすすめできます。')
         : L('현재 조건(필터·수조 크기·수온·기존 생물)에 딱 맞는 추가 합사 후보가 없어요. 필터를 전체로 바꾸거나 수조 크기를 키워 보세요.', 'No safe additions match the current filter, size, temperature, or existing species.', '現在の条件に合う追加候補がありません。フィルターを「すべて」に戻すか水槽サイズを大きくしてみてください。')}</div>` : roles.map(([k, title]) => {
         const list = res.groups[k];
         if (!list.length) return '';

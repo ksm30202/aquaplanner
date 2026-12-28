@@ -693,7 +693,7 @@
     if (state.selectedFilterIds.length === 0 && !hasStock) {
       diagnostics.push({
         level: 'info',
-        text: L('아직 여과기가 없어요. 생물을 넣기 전에 레이아웃 변경 → 장비에서 여과기를 골라 주세요.', 'No filter yet. Choose one under Change Layout → Equipment before adding livestock.', 'まだろ過器がありません。生体を入れる前に、レイアウト変更 → 機材でろ過器を選んでください。')
+        text: L('아직 여과기가 없어요. 생물을 넣기 전에 ⚙️ 장비에서 여과기를 골라 주세요.', 'No filter yet. Choose one under ⚙️ Gear before adding livestock.', 'まだろ過器がありません。生体を入れる前に、⚙️ 機器でろ過器を選んでください。')
       });
     } else if (state.selectedFilterIds.length === 0) {
       diagnostics.push({
@@ -2850,7 +2850,7 @@
         return;
       }
       if (document.body.classList.contains('sh-on')) { showToast(L('🎉 어항이 완성됐어요!', '🎉 Your tank is ready!', '🎉 水槽が完成しました！')); return; }   // simple home: the simulation tools are put away, so nothing to point at
-      showToast(L('🎉 완성! 🧪 시뮬레이션 → ⏱️ 시간(+1일)으로 수질 변화를 확인해 보세요', '🎉 Done! Open 🧪 Simulate → ⏱️ Time (+1 day) to watch water changes', '🎉 完成！🧪 シミュ → ⏱️ 時間(+1日)で水質の変化を確かめましょう'), 'ok', {
+      showToast(L('🎉 완성! 🧪 시뮬레이션 → ⏱️ 시간(+1일)으로 수질 변화를 확인해 보세요', '🎉 Done! Open 🧪 Simulation → ⏱️ Time (+1 day) to watch water changes', '🎉 完成！🧪 シミュレーション → ⏱️ 時間(+1日)で水質の変化を確かめましょう'), 'ok', {
         label: L('⏱️ 시간 열기', '⏱️ Open Time', '⏱️ 時間を開く'),
         fn: () => { document.body.classList.add('tools-open'); window.__syncCompact?.(); openCarePanel('timeBar'); }
       });
@@ -4210,7 +4210,7 @@
     } else if (light.id === 'off') {
       status = 'warn'; risk = 'none';
       fixes.push({ act: 'light:wrgb_plant', label: L('💡 조명 켜기', '💡 Turn light ON', '💡 照明オン') });
-      tip = L('수초가 있지만 조명이 꺼져 있어요 → 광합성을 못 해 잎이 녹을 수 있습니다. 장비 → 조명에서 수초에 맞는 조명을 켜 주세요.', 'Plants are placed but lighting is OFF — plants cannot photosynthesize and will melt. Turn on a light under Equipment → Lighting.', '水草がありますが照明がオフです — 光合成できず枯れる恐れがあります。機材→照明でライトを点けてください。');
+      tip = L('수초가 있지만 조명이 꺼져 있어요 → 광합성을 못 해 잎이 녹을 수 있습니다. 장비 → 조명에서 수초에 맞는 조명을 켜 주세요.', 'Plants are placed but lighting is OFF — plants cannot photosynthesize and will melt. Turn on a light under ⚙️ Gear → Light.', '水草がありますが照明がオフです — 光合成できず枯れる恐れがあります。機材→照明でライトを点けてください。');
     } else if (lightScore >= 68 && co2Score < 42) {
       status = 'bad'; risk = 'bba';
       const sugBright = dimTo(0.72);
