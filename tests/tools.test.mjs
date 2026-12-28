@@ -1435,7 +1435,7 @@ test('the screen stays on while the tank is watched in fullscreen or 3D, and onl
 
 test('the first-tank guide tells the owner\'s own first failure, and keeps bent fish (round glass) apart from the green tint (iron)', () => {
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  for (const [d, h, w] of [['', '첫 어항에서 직접 겪은 실패', '올디아망'], ['en/', 'What went wrong with my own first tank', 'low-iron'], ['ja/', '最初の水槽で実際に経験した失敗', '高透過ガラス']]) {
+  for (const [d, h, w] of [['', '어항을 시작하며 직접 겪은 실패', '올디아망'], ['en/', 'What went wrong when I started out', 'low-iron'], ['ja/', '水槽を始めたころに実際に経験した失敗', '高透過ガラス']]) {
     const s = read(d + 'article-start.html'); assert.ok(s.includes('<h2>' + h + '</h2>'), d); assert.ok(s.includes(w), d); assert.match(s, /December 28, 2026|2026년 12월 28일|2026年12月28日/);
   }
   assert.equal((read('sitemap.xml').match(/article-start\.html<\/loc><lastmod>2026-12-28/g) || []).length, 3);
