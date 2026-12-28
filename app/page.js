@@ -128,6 +128,16 @@
     upd();
   })();
 
+  // coming back to a list, the browser puts the word back into the search box but the list starts afresh: search for it again
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) return;
+    ['gSearch', 'artSearch'].forEach(function (id) {
+      var i = document.getElementById(id), h = location.hash.slice(1);
+      if (!i || !i.value.trim() || (h && document.getElementById(h))) return;
+      i.dispatchEvent(new CustomEvent('input', { bubbles: true, detail: +(/(?:^|&)p=(\d+)/.exec(h) || [])[1] || 1 }));
+    });
+  });
+
   // 4. Articles directory (articles.html): instant search + topic category pills across ko/en/ja
   (function () {
     var grid = document.querySelector('main > .grid');
@@ -180,15 +190,15 @@
     var bodies = 0;   // 0 not asked for, 1 on the way, 2 here
     function loadBodies() {
       if (bodies || !window.fetch || !window.DOMParser) return;
-      bodies = 1;
+      bodies = 1; var lost = false;
       Promise.all(cards.map(function (c) {
-        var a = c.querySelector('a[href*="article-"]'); if (!a) return null;
-        return fetch(a.getAttribute('href')).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
+        var a = c._body ? null : c.querySelector('a[href*="article-"]'); if (!a) return null;
+        return fetch(a.getAttribute('href')).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
           var m = new DOMParser().parseFromString(h, 'text/html').querySelector('main'); if (!m) return;
           m.querySelectorAll('script, style, svg, nav, li > a[href*="article-"]:first-child').forEach(function (x) { x.remove(); });   // not the links to other guides
           c._body = window.__kata(m.textContent.toLowerCase());
-        }).catch(function () {});
-      })).then(function () { bodies = 2; if (q) apply(); });
+        }).catch(function () { lost = true; });
+      })).then(function () { bodies = 2; if (lost) setTimeout(function () { bodies = 0; }, 3000); if (q) apply(); });   // no connection: the next letter typed asks again
     }
     // how often a word stands in the text; Latin words only from their start (eel is not in feel)
     function inBody(c, tk) {

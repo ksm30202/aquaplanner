@@ -1399,3 +1399,10 @@ test('guide search reads the title from the heading link (the picture link has n
   assert.match(s, /addEventListener\('focus', loadBodies\)/);
   for (const d of ['', 'en/', 'ja/']) for (const m of read(d + 'articles.html').matchAll(/<article class="card">([\s\S]*?)<\/article>/g)) assert.match(m[1], /<h3><a href="[^"]+">[^<]+<\/a><\/h3>/);
 });
+
+test('coming back to the guide lists searches again for the word the browser kept in the box', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), s = read('app/page.js');
+  assert.match(s, /addEventListener\('pageshow'[\s\S]{0,300}'gSearch', 'artSearch'/);
+  assert.match(s, /if \(lost\) setTimeout\(function \(\) \{ bodies = 0; \}/);
+  for (const d of ['', 'en/', 'ja/']) assert.match(read(d + 'guide.html'), /getElementById\('gSearch'\)\.addEventListener\('input'[^\n]*page=\+e\.detail\|\|1/);
+});
