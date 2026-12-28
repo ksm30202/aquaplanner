@@ -364,9 +364,9 @@
         ja: ['白点病 — 換水時の水温急変や新魚からの持ち込み', '水カビ病 — 傷や水質悪化による二次感染'],
       },
       actions: {
-        ko: ['수온을 하루 1~2°C씩 천천히 28°C 안팎까지 올려 주세요(냉수어·새우 제외).', '위 "💊 소금욕·수온·TDS" 탭에서 실수량에 맞는 0.3% 소금욕 또는 전용 약품 용량을 계산하세요.', '수초·새우·코리도라스가 있으면 본항 대신 격리항에서 약욕하는 것이 안전합니다.'],
-        en: ['Raise temperature gently by 1–2°C per day toward ~28°C if all species tolerate it.', 'Use the Salt · Temp · TDS tab above to calculate a 0.3% salt bath or dedicated ich medication.', 'Quarantine before medicating if the tank has shrimp, snails, plants or scaleless fish.'],
-        ja: ['対応魚種であれば1日1〜2°Cずつ28°C前後までゆっくり加温します。', '上の「塩浴・水温・TDS」タブで実水量に合う0.3%塩浴や専用薬の量を計算してください。', 'エビ・水草・コリドラスがいる場合は隔離容器での治療が安全です。'],
+        ko: ['흰 점(백점병)이면 수온을 하루 1~2°C씩 천천히 28°C 안팎까지 올려 주세요(금붕어·냉수어·새우 제외).', '솜털이거나 입·등에 회백색 얼룩이 있으면 수온을 올리지 마세요. 비슷해 보이는 세균병(컬럼나리스)은 따뜻할수록 빨리 번져요. 격리한 뒤 치료하세요.', '위 "💊 소금욕·수온·TDS" 탭에서 실수량에 맞는 0.3% 소금욕 또는 전용 약품 용량을 계산하세요.', '수초·새우·코리도라스가 있으면 본항 대신 격리항에서 약욕하는 것이 안전합니다.'],
+        en: ['White spots (ich): raise the temperature gently, 1–2°C a day toward about 28°C (not for goldfish, cool-water fish or shrimp).', 'Fuzz, or grey-white patches on the mouth or back: do not raise the heat. Columnaris, a look-alike bacterial disease, spreads faster in warm water. Isolate the fish, then treat.', 'Use the Salt · Temp · TDS tab above to calculate a 0.3% salt bath or dedicated ich medication.', 'Quarantine before medicating if the tank has shrimp, snails, plants or scaleless fish.'],
+        ja: ['白い点（白点病）なら1日1〜2°Cずつ28°C前後までゆっくり加温します（金魚・冷水魚・エビは除く）。', '綿のようなものや、口・背中の灰白色の斑なら加温しないでください。似て見える細菌性のカラムナリスは高水温ほど早く広がります。隔離してから治療します。', '上の「塩浴・水温・TDS」タブで実水量に合う0.3%塩浴や専用薬の量を計算してください。', 'エビ・水草・コリドラスがいる場合は隔離容器での治療が安全です。'],
       },
       article: 'article-disease.html',
       articleLabel: { ko: '물고기 질병 증상·성분별 치료 가이드', en: 'Fish disease & medication guide', ja: '魚の病気と薬ガイド' },
@@ -492,9 +492,9 @@
         ja: ['CO₂濃度の変動・不足と光量のアンバランス', '強い水流箇所＋フィルター詰まりによる有機物増加'],
       },
       actions: {
-        ko: ['이끼가 심한 잎은 과감히 잘라내고, 꺼낼 수 있는 돌·유목은 목초액/구연산 희석액으로 국소 처리하세요.', '여과기 스펀지를 헹궈 유기물을 줄이고, CO₂를 일정하게(타이머 연동) 유지하세요.', '조명 밝기를 20% 낮추고 환수 시 바닥 찌꺼기를 꼼꼼히 사이펀하세요.'],
-        en: ['Trim heavily affected leaves; spot-treat removable rocks/wood outside the tank.', 'Clean clogged filter media to drop organics and stabilize CO₂ timing.', 'Dim light by 20% and siphon detritus thoroughly during weekly changes.'],
-        ja: ['ひどい葉はカットし、取り出せる石・流木は木酢液などで局所処理します。', 'フィルター掃除で有機物を減らし、CO₂添加をタイマーで安定させます。', '照明を20%弱め、底床のゴミを丁寧に吸い出しましょう。'],
+        ko: ['이끼가 심한 잎은 과감히 잘라내고, 꺼낼 수 있는 돌·유목은 목초액/구연산 희석액으로 국소 처리한 뒤 깨끗이 헹궈 넣으세요.', '여과기 스펀지를 헹궈 유기물을 줄이고, CO₂를 일정하게(타이머 연동) 유지하세요.', '조명 밝기를 20% 낮추고 환수 시 바닥 찌꺼기를 꼼꼼히 사이펀하세요.'],
+        en: ['Trim heavily affected leaves; spot-treat removable rocks/wood outside the tank and rinse them well before they go back.', 'Clean clogged filter media to drop organics and stabilize CO₂ timing.', 'Dim light by 20% and siphon detritus thoroughly during weekly changes.'],
+        ja: ['ひどい葉はカットし、取り出せる石・流木は木酢液などで局所処理し、よくすすいでから戻します。', 'フィルター掃除で有機物を減らし、CO₂添加をタイマーで安定させます。', '照明を20%弱め、底床のゴミを丁寧に吸い出しましょう。'],
       },
       article: 'article-algae.html',
       articleLabel: { ko: '붓이끼(BBA) 집중 퇴치법', en: 'How to beat Black Beard Algae', ja: '黒ヒゲゴケ撃退ガイド' },
@@ -679,7 +679,7 @@
     const vDef = isEn ? toGal(netL) : netL;
     const mixDef = isEn ? Math.max(1, Math.round(toGal(Math.min(20, Math.max(5, Math.round(netL * 0.3)))))) : Math.min(20, Math.max(5, Math.round(netL * 0.3)));
     const dosePresets = isEn
-      ? [['1:10', 'Prime 1mL/10gal'], ['5:2.6', 'AquaSafe 5mL/2.6gal'], ['5:5', 'Conditioner 5mL/5gal'], ['1:2.6', 'Plant fert 1mL/2.6gal']]
+      ? [['1:10', 'Prime 1mL/10gal'], ['5:10', 'Conditioner 5mL/10gal'], ['5:5', 'Conditioner 5mL/5gal'], ['1:2.6', 'Plant fert 1mL/2.6gal']]
       : [['1:40', L('프라임 1mL/40L', 'Prime 1mL/40L', 'プライム 1mL/40L')], ['5:10', L('아쿠아세이프 5mL/10L', 'AquaSafe 5mL/10L', 'カルキ抜き 5mL/10L')], ['5:20', L('물갈이제 5mL/20L', 'Conditioner 5mL/20L', '調整剤 5mL/20L')], ['1:10', L('수초 액비 1mL/10L', 'Plant fert 1mL/10L', '水草液肥 1mL/10L')]];
     const saltVal = dr ? dr.saltPct : '0.3';
     const curVolVal = dr ? fmtV(dr.volL, vDef) : vDef;
@@ -787,7 +787,7 @@
         doseOut.innerHTML = `<span class="tl-sub">${L('수량·투여 기준(mL / L당)을 0보다 크게 입력해 주세요.', 'Enter positive volume, dose (mL), and per-gallon values.', '水量・規定量（mL / Lあたり）を0より大きく入力してください。')}</span>`;
       } else {
         const d = calcLiquidDose(vol, ml, perL);
-        doseOut.innerHTML = `<b>💧 ${L('투여량', 'Dose', '添加量')}: ${d.ml} mL</b> <span class="tl-sub">(${L(`약 ${d.drops}방울`, `≈ ${d.drops} drops`, `約${d.drops}滴`)})</span>`;
+        doseOut.innerHTML = `<b>💧 ${L('투여량', 'Dose', '添加量')}: ${d.ml} mL</b> <span class="tl-sub">(${L(`약 ${d.drops}방울`, `≈ ${d.drops} drops`, `約${d.drops}滴`)})</span><div class="tl-sub">${L('같은 제품도 나라·농도에 따라 용량이 달라요. 가지고 계신 병의 라벨 숫자를 넣어 주세요.', 'The same product can differ by country and strength. Use the figures on your own bottle.', '同じ製品でも国や濃度で用量が違います。お手元のボトルの表示に合わせてください。')}</div>`;
       }
     }
     const wcOut = document.getElementById('tlWcOut');

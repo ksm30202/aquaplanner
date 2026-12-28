@@ -1565,3 +1565,11 @@ test('sending from a phone hands over the picture and copies the link (a chat ap
   assert.ok(b.indexOf('clipboard.writeText(m._url)') < b.indexOf('await '), 'the link is copied before any wait, while the tap still counts');
   assert.ok(b.includes('navigator.share({ files:') && b.includes('url: m._url'), 'picture first, words and link when that is refused');
 });
+
+test('first aid: fuzz is never warmed like white spot, and heat is only told to species that stand it', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const s = read('app/features/tools.js'), i = s.indexOf("id: 'ich'"), b = s.slice(i, s.indexOf("article: 'article-disease.html'", i));
+  for (const w of ['수온을 올리지 마세요', 'do not raise the heat', '加温しないでください']) assert.ok(b.includes(w), w);
+  assert.ok(!s.includes('AquaSafe 5mL/2.6gal'), 'US bottles have another strength');
+  assert.ok(read('app/features/ui.js').includes('?.temp?.[1] ?? 30) < 28);'), '28–30°C only when every species in the tank reaches 28');
+});
