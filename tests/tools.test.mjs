@@ -1607,3 +1607,11 @@ test('every picture falls back to long-press saving when a share is refused insi
 test('the "most fish" table says how deep the substrate was, since depth changes the numbers', () => {
   for (const [f, w] of [['article-beginner-fish.html', '바닥재 3cm'], ['en/article-beginner-fish.html', '3 cm of substrate'], ['ja/article-beginner-fish.html', '底床3cm']]) assert.ok(fs.readFileSync(path.join(ROOT, f), 'utf8').includes(w), f);
 });
+
+test('the guides agree with the simulator on small tanks: no betta under 10 L, and the weight of a 90 cm tank', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const l of ['', 'en/', 'ja/']) {
+    assert.ok(read(l + 'article-start.html').includes('30×20×25'), l + 'start');
+    assert.ok(!/250 ?kg/.test(read(l + 'article-tank-size.html')) && /200 ?kg/.test(read(l + 'article-tank-size.html')), l + 'size');
+  }
+});
