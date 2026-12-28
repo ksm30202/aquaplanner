@@ -1,0 +1,4 @@
+const {chromium}=require('playwright');const attach=require('./serve.js');(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:800},serviceWorkers:'block',locale:'ko-KR',acceptDownloads:true});await attach(c);const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+const h='#s=bv1JsAzmQSMW1zk4H3AGfOrP5APqNx4TtKJufGwo-y86maqsU6xcUgJSqaMG1m6sGdFNVqBk9Ngd3x1oNc0kYLV1t3lnKGdGdQcFPBT6G-vQOEtuj3iNRHrzP29l2jz0zn_PqXUhG6cMsHOwk7vd8e3W41uNc3xmRdaui6g';
+await p.goto('http://sj.test/'+h);await p.waitForTimeout(2500);console.log(p.url(),await p.evaluate(()=>JSON.stringify({t:__SJ.state.tankPresetId,f:__SJ.state.stockCounts,pl:(__SJ.state.plantItems||[]).length,toast:document.getElementById('toast')?.innerText,modal:[...document.querySelectorAll('.modal,[role=dialog]')].filter(e=>e.getClientRects().length).map(e=>e.innerText.slice(0,200))})));
+await p.screenshot({path:'../r598a.png'});await b.close()})();
