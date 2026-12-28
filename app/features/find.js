@@ -813,8 +813,8 @@
   const RIVER_INFO = {
     h: { name: () => L('한강·임진강', 'Han · Imjin', '漢江・臨津江'), warn: () => L('어름치(천연기념물)·황쏘가리(천연기념물)·한강납줄개·열목어·꾸구리·돌상어·가는돌고기·묵납자루 주의!', 'Watch for Hemibarbus mylodon, golden mandarin fish, Rhodeus pseudosericeus, lenok & Gobiobotia (protected).', 'オルムチ・黄金コウライケツギョ・ハンガンバラタナゴ等の保護種に注意！') },
     g: { name: () => L('금강·만경강', 'Geum · Mangyeong', '錦江・万頃江'), warn: () => L('감돌고기(I급)·미호종개(I급·천연기념물)·어름치·흰수마자(I급)·부안종개(II급)·꾸구리 주의!', 'Watch for Pseudopungtungia nigra (I), Cobitis choii (I), Gobiobotia naktongensis (I) & Iksookimia pumila.', 'カムドルコギ(I級)・ミホジョンゲ(I級)・フィンスマジャ(I級)に注意！') },
-    n: { name: () => L('낙동강', 'Nakdong', '洛東江'), warn: () => L('꼬치동자개(I급)·얼룩새코미꾸리(I급)·흰수마자(I급)·여울마자(I급)·임실납자루·큰줄납자루 주의!', 'Watch for Pseudobagrus brevicorpus (I), Koreocobitis naktongensis (I) & Microphysogobio rapidus (I).', 'コチドンジャゲ(I級)・オルルクセコミクリ(I級)等の保護種に注意！') },
-    s: { name: () => L('섬진강·영산강', 'Seomjin · Yeongsan', '蟾津江・栄山江'), warn: () => L('임실납자루(II급)·꺽저기(II급)·큰줄납자루(II급)·좀수수치(II급)·남방동사리(I급·거제) 주의!', 'Watch for Acheilognathus somjinensis, Coreoperca kawamebari & Kichulchoia brevifasciata.', 'イムシルナプチャル・コッチョギ・チョムススチ等の保護種に注意！') },
+    n: { name: () => L('낙동강', 'Nakdong', '洛東江'), warn: () => L('꼬치동자개(I급)·얼룩새코미꾸리(I급)·흰수마자(I급)·여울마자(I급)·큰줄납자루(II급) 주의!', 'Watch for Pseudobagrus brevicorpus (I), Koreocobitis naktongensis (I) & Microphysogobio rapidus (I).', 'コチドンジャゲ(I級)・オルルクセコミクリ(I級)等の保護種に注意！') },
+    s: { name: () => L('섬진강·영산강', 'Seomjin · Yeongsan', '蟾津江・栄山江'), warn: () => L('임실납자루(I급)·좀수수치(I급)·꺽저기(II급)·큰줄납자루(II급)·남방동사리(I급·거제) 주의!', 'Watch for Acheilognathus somjinensis, Coreoperca kawamebari & Kichulchoia brevifasciata.', 'イムシルナプチャル・コッチョギ・チョムススチ等の保護種に注意！') },
     e: { name: () => L('동해안 하천', 'East-coast streams', '東海岸の河川'), warn: () => L('가시고기·잔가시고기·열목어(II급)·버들가지(II급)·한둑중개(II급)·기수역 보호종 주의!', 'Watch for sticklebacks, lenok (II), Rhynchocypris semotilus (II) & freshwater sculpins.', 'トゲウオ類・コクチマス(II級)・ボドゥルガジ(II級)に注意！') }
   };
 
@@ -893,7 +893,7 @@
       vis: { id: 'prot_beodeulgaji', shape: 'danio', color: '#a89464', finColor: '#c9bc92', _pat: 'dacespk', _snout: 0.45, tr: { eye: 'gentle', dorsalEdge: '#374151' }, prof: { depth: 0.24 } } },
     { id: 'prot_hangang_nap', grade: 'II', photoQ: '한강납줄개', lookKo: '떡납줄갱이·각시붕어', name: () => L('한강납줄개', 'Han River Bitterling', 'ハンガンバラタナゴ'), sci: 'Rhodeus pseudosericeus', look: () => L('떡납줄갱이·각시붕어', 'Common bitterlings', 'バラタナゴ類'), sys: () => L('한강·임진강 수계', 'Han & Imjin river basins', '漢江・臨津江水系'), key: () => L('납자루류 혼동 극심 — 한강 수계 불확실 시 즉시 방생', 'Very easily confused with common bitterlings — release if unsure', 'タナゴ類は混同しやすい — 漢江水系で迷ったら即放流'),
       vis: { id: 'prot_hangang_nap', shape: 'bitterling', color: '#b8c4c8', finColor: '#e67e68', _pat: 'bitterling', tr: { upperIris: '#ef4444', dorsalEdge: '#1f2937', analEdge: '#1f2937', fins: { dorsal: '#f08a72', anal: '#e06050' } }, prof: { depth: 0.42 } } },
-    { id: 'prot_imsil_nap', grade: 'II', photoQ: '임실납자루', lookKo: '칼납자루·묵납자루', name: () => L('임실납자루', 'Seomjin Bitterling', 'イムシルナプチャル'), sci: 'Acheilognathus somjinensis', look: () => L('칼납자루·묵납자루', 'Sword / Dark bitterling', 'ヤリタナゴ類'), sys: () => L('섬진강 수계', 'Seomjin River basin', '蟾津江水系'), key: () => L('섬진강 고유종, 수컷 등·뒷지느러미 노란/검은 띠', 'Seomjin endemic; yellow & dark bands on male dorsal/anal fins', '蟾津江固有種、オスの背・しりびれに黄黒帯'),
+    { id: 'prot_imsil_nap', grade: 'I', photoQ: '임실납자루', lookKo: '칼납자루·묵납자루', name: () => L('임실납자루', 'Seomjin Bitterling', 'イムシルナプチャル'), sci: 'Acheilognathus somjinensis', look: () => L('칼납자루·묵납자루', 'Sword / Dark bitterling', 'ヤリタナゴ類'), sys: () => L('섬진강 수계', 'Seomjin River basin', '蟾津江水系'), key: () => L('섬진강 고유종, 수컷 등·뒷지느러미 노란/검은 띠', 'Seomjin endemic; yellow & dark bands on male dorsal/anal fins', '蟾津江固有種、オスの背・しりびれに黄黒帯'),
       vis: { id: 'prot_imsil_nap', shape: 'bitterling', color: '#96845c', finColor: '#d99e42', _pat: 'bitterling', tr: { dorsalEdge: '#fde047', analEdge: '#1f2937', fins: { dorsal: '#b48a3e', anal: '#9c722c' } }, prof: { depth: 0.37 } } }
   ];
   const PROT_BY_ID = Object.fromEntries(PROTECTED_LIST.map(p => [p.id, p]));
@@ -930,10 +930,10 @@
   }
 
   const CLOSED_SEASONS = [
-    { sp: () => L('쏘가리', 'Mandarin fish (Ssogari)', 'コウライケツギョ'), rule: () => L('금어기 5월 1일 ~ 6월 10일 (댐·호수 5/20~6/30) · 금지체장 18cm 이하', 'Closed May 1 – Jun 10 (dams May 20 – Jun 30) · Min size 18 cm', '禁漁期 5/1〜6/10（ダム5/20〜6/30）・18cm以下禁止') },
-    { sp: () => L('은어', 'Sweetfish (Ayu)', 'アユ'), rule: () => L('금어기 5월 1일 ~ 5월 31일, 9월 1일 ~ 10월 31일', 'Closed May 1 – May 31 & Sep 1 – Oct 31', '禁漁期 5/1〜5/31、9/1〜10/31') },
+    { sp: () => L('쏘가리', 'Mandarin fish (Ssogari)', 'コウライケツギョ'), rule: () => L('금어기 전라·경상 4월 20일 ~ 5월 30일 (댐·호수 5/10~6/20), 그 밖의 지역 5월 1일 ~ 6월 10일 (댐·호수 5/20~6/30) · 금지체장 18cm 이하', 'Closed Apr 20 – May 30 in Jeolla & Gyeongsang (dams & lakes May 10 – Jun 20), May 1 – Jun 10 elsewhere (dams & lakes May 20 – Jun 30) · 18 cm or smaller must be released', '禁漁期 全羅・慶尚 4/20〜5/30（ダム・湖5/10〜6/20）、その他 5/1〜6/10（ダム・湖5/20〜6/30）・18cm以下禁止') },
+    { sp: () => L('은어', 'Sweetfish (Ayu)', 'アユ'), rule: () => L('금어기 봄(소상기)과 가을(산란기) 두 번 · 강원·경북 4월 20일 ~ 5월 20일, 9월 1일 ~ 10월 31일 · 그 밖의 지역은 날짜가 달라요 (4~5월과 9~11월에는 관할 시·군에 확인)', 'Closed twice a year, in spring and autumn · Gangwon & North Gyeongsang Apr 20 – May 20 and Sep 1 – Oct 31 · Dates differ elsewhere (ask the local office in Apr–May and Sep–Nov)', '禁漁期は春と秋の2回・江原・慶北 4/20〜5/20、9/1〜10/31・その他の地域は日程が異なります（4〜5月と9〜11月は管轄の市・郡に確認）') },
     { sp: () => L('다슬기', 'Marsh snail (Daseulgi)', 'カワニナ'), rule: () => L('금어기 12월 1일 ~ 2월 28일 · 금지체장 각고 1.5cm 이하', 'Closed Dec 1 – Feb 28 · Min shell height 1.5 cm', '禁漁期 12/1〜2/28・殻高1.5cm以下禁止') },
-    { sp: () => L('산천어 · 열목어', 'Masu salmon / Lenok', 'ヤマメ・コクチマス'), rule: () => L('열목어 연중 포획 금지(II급) · 산천어 18cm 이하 금지(지역별 금어기 확인)', 'Lenok protected year-round · Masu salmon min 18 cm (check local rules)', 'コクチマス通年禁止・ヤマメ18cm以下禁止') }
+    { sp: () => L('산천어 · 열목어', 'Masu salmon / Lenok', 'ヤマメ・コクチマス'), rule: () => L('열목어 연중 포획 금지(II급) · 산천어 20cm 이하 금지(가을 금어기는 관할 시·군에 확인)', 'Lenok protected year-round · Masu salmon of 20 cm or smaller must be released (ask locally about the autumn closure)', 'コクチマス通年禁止・ヤマメ20cm以下禁止（秋の禁漁期は管轄の市・郡に確認）') }
   ];
 
   const INVASIVE_LIST = [
@@ -1404,6 +1404,7 @@
         <div class="find-warn">⚖️ ${L('멸종위기 야생생물 I·II급 및 천연기념물 포획·채취·사육은 법으로 금지되며(최대 3~5년 이하 징역 또는 3~5천만 원 이하 벌금), 조금이라도 의심되면 사진만 남기고 즉시 그 자리에 방생하세요.', 'Collecting or keeping designated endangered species or natural monuments is strictly illegal in Korea. If in doubt, take a photo and release on the spot.', '韓国の絶滅危惧種・天然記念物の採集・飼育は法律で禁止されています。少しでも疑わしければその場で放流してください。')}</div>
         <div class="ps-search-row" style="margin:8px 0;"><input id="tmGuideSearch" type="search" value="${esc(findState.guideQ)}" placeholder="${L('🔍 보호종·닮은 종·수계·초성 검색 (예: 감돌고기, ㄱㄷㄱㄱ, 금강...)', '🔍 Search protected species, look-alikes, river...', '🔍 保護種・似た種・水系を検索...')}" aria-label="${L('보호종 검색', 'Search protected species', '保護種検索')}"><button type="button" class="btn btn-sm" data-find-clear-guideq="1" aria-label="${L('검색 초기화', 'Clear search', '検索クリア')}" ${q ? '' : 'hidden'}>✕</button></div>
         <div id="tmGuideResults">${renderGuideList()}</div>
+        <div class="find-note" id="tmGuideMore" style="margin-top:6px;">※ ${L('이 목록이 보호종의 전부는 아니에요. 모래주사·좀수수치(I급), 큰줄납자루·부안종개·다묵장어·칠성장어·연준모치 등도 잡거나 기를 수 없어요.', 'This is not the full list. Microphysogobio koreensis and Kichulchoia brevifasciata (class I), Acheilognathus majusculus, Iksookimia pumila, lampreys (Lethenteron) and Phoxinus phoxinus are protected in Korea too.', 'これがすべてではありません。モレジュサ・チョムススチ（I級）、クンジュルナプチャル・プアンジョンゲ・スナヤツメ・カワヤツメ・ヨンジュンモチなども採集・飼育できません。')}</div>
         <b class="tm-sec-title" style="margin-top:12px;">📅 ${L('주요 내수면 금어기 · 금지체장', 'Key Closed Seasons & Min Sizes', '主な内水面 禁漁期・体長制限')}</b>
         <div class="tm-info-list">${CLOSED_SEASONS.map(c => `<div class="tm-info-row"><b>${c.sp()}</b><span>${c.rule()}</span></div>`).join('')}</div>
         <div class="find-note" style="margin-top:4px;">※ ${L('지자체·수계·국립공원·상수원보호구역마다 채집 금지 구역과 금어기가 다를 수 있으니 출조 전 관할 고시를 꼭 확인하세요.', 'Protected zones & local fishing bans vary by municipality and national park. Always verify local regulations.', '自治体・国立公園・水源保護区域ごとに規制が異なります。出かける前に必ず確認してください。')}</div>

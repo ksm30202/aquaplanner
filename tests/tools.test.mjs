@@ -1547,3 +1547,13 @@ test('every card in the guides carries the name the simulator uses (ko/en/ja)', 
   }
   assert.ok(n > 850, 'cards checked: ' + n);
 });
+
+test('fishing rules on the protected-species screen: grades, closed seasons by region, sizes', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/find.js'), 'utf8');
+  assert.match(s, /id: 'prot_imsil_nap', grade: 'I',/);
+  assert.ok(!/임실납자루\(II급\)|좀수수치\(II급\)/.test(s), 'both are class I');
+  assert.ok(s.includes('전라·경상 4월 20일 ~ 5월 30일') && s.includes('그 밖의 지역 5월 1일 ~ 6월 10일'), 'the mandarin fish closes earlier in the south');
+  assert.ok(s.includes('강원·경북 4월 20일 ~ 5월 20일, 9월 1일 ~ 10월 31일') && !s.includes('5월 1일 ~ 5월 31일'));
+  assert.ok(s.includes('산천어 20cm 이하') && !s.includes('산천어 18cm'));
+  assert.ok(s.includes('id="tmGuideMore"'), 'says that the list is not complete');
+});
