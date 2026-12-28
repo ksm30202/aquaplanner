@@ -1615,3 +1615,7 @@ test('the guides agree with the simulator on small tanks: no betta under 10 L, a
     assert.ok(!/250 ?kg/.test(read(l + 'article-tank-size.html')) && /200 ?kg/.test(read(l + 'article-tank-size.html')), l + 'size');
   }
 });
+
+test('the about page tells the same first-tank story as the starting guide: a round bowl first, then the 90 cm tank', () => {
+  for (const [l, w] of [['', '둥근 어항'], ['en/', 'round bowl'], ['ja/', '丸い水槽']]) for (const f of ['about.html', 'article-start.html']) assert.ok(fs.readFileSync(path.join(ROOT, l + f), 'utf8').includes(w), l + f);
+});
