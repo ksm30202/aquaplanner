@@ -1459,3 +1459,13 @@ test('the owner\'s own tank photos are in the filter and native guides, stripped
     assert.ok(b.length < 260000 && !b.includes('Exif\0'), n);
   }
 });
+
+test('the water change guide shows the owner\'s hose setup with its safety notes', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const [d, v] of [['', '급수 밸브를 잠급니다'], ['en/', 'close the supply valve'], ['ja/', '給水バルブを閉めます']]) {
+    const s = read(d + 'article-water-change.html');
+    assert.ok(s.includes(v), d);
+    for (const n of ['gear-siphon-hose', 'gear-water-filters']) assert.ok(s.includes(`img/real/${n}.jpg`), d + n);
+  }
+  for (const n of ['gear-siphon-hose', 'gear-water-filters']) assert.ok(!fs.readFileSync(path.join(ROOT, 'img/real', n + '.jpg')).includes('Exif\0'), n);
+});
