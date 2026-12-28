@@ -1469,3 +1469,11 @@ test('the water change guide shows the owner\'s hose setup with its safety notes
   }
   for (const n of ['gear-siphon-hose', 'gear-water-filters']) assert.ok(!fs.readFileSync(path.join(ROOT, 'img/real', n + '.jpg')).includes('Exif\0'), n);
 });
+
+test('the native guide calls fish by the names the species guide uses', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const en = read('en/article-native.html'), ja = read('ja/article-native.html');
+  assert.ok(!/Korean stone loach|pond loach/i.test(en) && en.includes('Korean spined loach'));
+  assert.ok(!/ボドゥルゲ|ススミクリ|コッチ|タカハヤ|シュリ(?!ン)/.test(ja));
+  for (const n of ['ヤチウグイ', 'コウライハナドジョウ', 'コウライアジメドジョウ', 'コウライオヤニラミ', 'アブラハヤ']) assert.ok(ja.includes(n) && read('app/data/life.js').includes(n), n);
+});
