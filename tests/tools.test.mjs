@@ -1414,3 +1414,11 @@ test('pressing － at nothing is no undo step: the layout undo compares with lea
   const f = new Function('o', 'return (' + s.match(/const someOnly = \(o\) => (.*);/)[1] + ');');
   assert.deepEqual(f({ a: 2, b: 0, c: 1 }), { a: 2, c: 1 }); assert.deepEqual(f(undefined), {});
 });
+
+test('a time, light or preview panel leaves a way back to the tank in sight', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), ui = read('app/features/ui.js'), css = read('app/styles.css');
+  for (const f of ['index.html', 'en/index.html', 'ja/index.html']) assert.equal(read(f).split('id="btnCareHome"').length, 2, f);
+  assert.match(ui, /getElementById\('btnCareHome'\)\?\.addEventListener\('click', \(\) => \{ setShView\(''\)/);
+  assert.match(css, /\.view-tools > #btnCareHome \{ display: none; \}/);
+  assert.match(css, /@media \(max-width: 1099px\) \{ body\.sh-sim\.care-panel:not\(\.in-shop\):not\(\.tank-full\) \.view-tools > #btnCareHome \{ display: inline-flex/);
+});

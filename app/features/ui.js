@@ -226,6 +226,7 @@
     document.getElementById('btnAutoSim').textContent = state.autoSim ? L('⏸ 멈춤', '⏸ Stop', '⏸ 停止') : L('▶ 빠르게', '▶ Fast', '▶ 早送り');
     document.getElementById('btnAutoSim').title = L('1초에 1시간씩 빠르게 진행', 'Run 1 hour per second', '1秒に1時間ずつ進める');
     document.getElementById('btnWaterChange').textContent = L('💧 환수', '💧 Water', '💧 換水');
+    { const bh = document.getElementById('btnCareHome'); if (bh) bh.textContent = L('‹ 내 어항', '‹ My tank', '‹ マイ水槽'); }
     {
       const selWc = document.getElementById('selWcPct');
       const wcPct = Math.round((Number(selWc?.value) || 0.5) * 100);
@@ -5041,6 +5042,7 @@
     document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
     document.getElementById('exampleBar').addEventListener('click', handleExampleBarClick);
     document.getElementById('simpleCard')?.addEventListener('click', handleSimpleCardClick);
+    document.getElementById('btnCareHome')?.addEventListener('click', () => { setShView(''); document.querySelector('#simpleCard [data-view="sim"]')?.focus({ preventScroll: true }); });
     document.addEventListener('click', tourAuto);
     document.getElementById('btnSimpleHome')?.addEventListener('click', () => { window.sjTrack?.('simple_home', { act: 'back' }); setSimpleHome(true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     if (FIRST_LOOK && !restored && !/[#&]s=/.test(location.hash || '')) { try { showExampleTank(); } catch (_) {} }   // (the simple home keeps it out of sight until a way to start is chosen)
