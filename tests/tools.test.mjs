@@ -1446,3 +1446,16 @@ test('the filter guide tells how a stopped side filter cost the owner 18 fish', 
   for (const [d, h] of [['', '여과기 고장으로 18마리를 잃은 경험'], ['en/', 'How a failed filter cost me 18 fish'], ['ja/', 'ろ過器の故障で18匹を失った経験']]) assert.ok(read(d + 'article-filter.html').includes('<h2>' + h + '</h2>'), d);
   assert.equal((read('sitemap.xml').match(/article-filter\.html<\/loc><lastmod>2026-12-28/g) || []).length, 3);
 });
+
+test('the owner\'s own tank photos are in the filter and native guides, stripped of metadata', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const d of ['', 'en/', 'ja/']) {
+    for (const n of ['tank-gasping', 'tank-native-2025']) assert.ok(read(d + 'article-filter.html').includes(`img/real/${n}.jpg`), d + n);
+    for (const n of ['tank-baegasari', 'tank-spined-loach', 'tank-shiri']) assert.ok(read(d + 'article-native.html').includes(`img/real/${n}.jpg`), d + n);
+    assert.ok(read(d + 'article-start.html').includes('2024'), d);
+  }
+  for (const n of ['tank-gasping', 'tank-native-2025', 'tank-baegasari', 'tank-spined-loach', 'tank-shiri']) {
+    const b = fs.readFileSync(path.join(ROOT, 'img/real', n + '.jpg'));
+    assert.ok(b.length < 260000 && !b.includes('Exif\0'), n);
+  }
+});
