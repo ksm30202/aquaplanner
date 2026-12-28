@@ -1531,3 +1531,19 @@ test('ready-made tank texts do not claim what the tank does not have', () => {
   const p = fs.readFileSync(path.join(ROOT, 'app/data/presets.js'), 'utf8');
   for (const t of ['토종 수초만', 'only native plants', '在来の水草だけ', '탈출 걱정 없음', 'topper prevents escapes', '脱走なし', '강돌과 통나무만', '부부가 지키는', 'ペアで守る', '좋아해 강모래']) assert.ok(!p.includes(t), t);
 });
+
+test('every card in the guides carries the name the simulator uses (ko/en/ja)', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const life = read('app/data/life.js'), un = t => t.replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+  const g = { ko: read('guide.html'), en: read('en/guide.html'), ja: read('ja/guide.html') };
+  let n = 0;
+  for (const m of life.matchAll(/\{\s*id: '([a-z0-9_]+)'[^\n]*?name: \{ ko: ('[^']*'|"[^"]*"), en: ('(?:[^'\\]|\\.)*'|"[^"]*"), ja: ('[^']*'|"[^"]*") \}/g)) {
+    const want = { ko: m[2], en: m[3], ja: m[4] };
+    for (const l in g) {
+      const i = g[l].indexOf(`id="${m[1]}"`); if (i < 0) continue;
+      const h = un(g[l].slice(i).match(/<h2[^>]*>(.*?)<\/h2>/)[1].replace(/<[^>]+>/g, '')).trim();
+      assert.equal(h, want[l].slice(1, -1).replace(/\\'/g, "'"), l + ' ' + m[1]); n++;
+    }
+  }
+  assert.ok(n > 850, 'cards checked: ' + n);
+});
