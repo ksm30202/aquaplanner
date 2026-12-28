@@ -1422,3 +1422,13 @@ test('a time, light or preview panel leaves a way back to the tank in sight', ()
   assert.match(css, /\.view-tools > #btnCareHome \{ display: none; \}/);
   assert.match(css, /@media \(max-width: 1099px\) \{ body\.sh-sim\.care-panel:not\(\.in-shop\):not\(\.tank-full\) \.view-tools > #btnCareHome \{ display: inline-flex/);
 });
+
+test('the screen stays on while the tank is watched in fullscreen or 3D, and only then', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), ui = read('app/features/ui.js');
+  const fn = ui.slice(ui.indexOf('function keepScreenOn()'), ui.indexOf('function handleSimpleCardClick'));
+  assert.match(fn, /if \(!wl\?\.request\) return;/);
+  assert.match(fn, /!document\.hidden && \(document\.body\.classList\.contains\('tank-full'\) \|\| document\.body\.classList\.contains\('v3-open'\)\)/);
+  assert.match(fn, /if \(!wanted\(\)\) \{ const l = lock; lock = null; l\?\.release\(\)/);
+  assert.match(fn, /else l\.release\(\)/);
+  assert.match(ui, /\n    keepScreenOn\(\);/);
+});

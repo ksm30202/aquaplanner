@@ -1498,6 +1498,26 @@
     if (el.hidden) el.hidden = false;
     if (mode === 'done') tourMaybeDone();
   }
+  // watching the tank in fullscreen or 3D: the phone keeps its screen on. It is let go of when the view is left; the browser lets go of it itself
+  // when the page is out of sight (asked for again on return), and may refuse (battery low, no touch yet): then the next touch asks again
+  function keepScreenOn() {
+    const wl = navigator.wakeLock; if (!wl?.request) return;
+    let lock = null, asking = false;
+    const wanted = () => !document.hidden && (document.body.classList.contains('tank-full') || document.body.classList.contains('v3-open'));
+    const sync = async () => {
+      if (!wanted()) { const l = lock; lock = null; l?.release().catch(() => {}); return; }
+      if (lock || asking) return;
+      asking = true;
+      try {
+        const l = await wl.request('screen');
+        if (wanted()) { lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); } else l.release().catch(() => {});   // left meanwhile
+      } catch (_) {}
+      asking = false;
+    };
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', sync);
+    document.addEventListener('pointerup', sync, true);
+  }
   function handleSimpleCardClick(e) {
     const b = e.target.closest('[data-sh]');
     if (!b) return;
@@ -5042,6 +5062,7 @@
     document.getElementById('startOverlay').addEventListener('click', handleStartOverlayClick);
     document.getElementById('exampleBar').addEventListener('click', handleExampleBarClick);
     document.getElementById('simpleCard')?.addEventListener('click', handleSimpleCardClick);
+    keepScreenOn();
     document.getElementById('btnCareHome')?.addEventListener('click', () => { setShView(''); document.querySelector('#simpleCard [data-view="sim"]')?.focus({ preventScroll: true }); });
     document.addEventListener('click', tourAuto);
     document.getElementById('btnSimpleHome')?.addEventListener('click', () => { window.sjTrack?.('simple_home', { act: 'back' }); setSimpleHome(true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
