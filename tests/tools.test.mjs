@@ -1406,3 +1406,11 @@ test('coming back to the guide lists searches again for the word the browser kep
   assert.match(s, /if \(lost\) setTimeout\(function \(\) \{ bodies = 0; \}/);
   for (const d of ['', 'en/', 'ja/']) assert.match(read(d + 'guide.html'), /getElementById\('gSearch'\)\.addEventListener\('input'[^\n]*page=\+e\.detail\|\|1/);
 });
+
+test('pressing － at nothing is no undo step: the layout undo compares with leaves out what there is none of', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), s = read('app/render/tank.js');
+  assert.match(s, /k === 'stockCounts' \|\| k === 'plantCounts' \? someOnly\(state\[k\]\) : state\[k\]/);
+  assert.match(s, /c\.stockCounts = someOnly\(c\.stockCounts\);/);
+  const f = new Function('o', 'return (' + s.match(/const someOnly = \(o\) => (.*);/)[1] + ');');
+  assert.deepEqual(f({ a: 2, b: 0, c: 1 }), { a: 2, c: 1 }); assert.deepEqual(f(undefined), {});
+});

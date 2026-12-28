@@ -3446,10 +3446,12 @@
   const LIVE_KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'filterClog', 'cycleMaturity', 'chemHistory', 'events', 'treatUntil'];
   const snapLive = () => JSON.stringify(Object.fromEntries(LIVE_KEYS.map(k => [k, state[k]])));
   // drawing a canister fills in where its pipes go; filled in here first, or undoing to such a tank would count as a new edit and never get further back
+  // "0 of it" and "never had it" are the same tank: pressing － at nothing is no step
+  const someOnly = (o) => Object.fromEntries(Object.entries(o || {}).filter(q => q[1] > 0));
   function snapLayout() {
     if (!state.filterPositions) state.filterPositions = {};
     (state.selectedFilterIds || []).forEach(fid => { if (FILTERS.find(f => f.id === fid)?.type === 'canister') ensureCanisterPosKey(fid); });
-    return JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, state[k]])));
+    return JSON.stringify(Object.fromEntries(HISTORY_KEYS.map(k => [k, k === 'stockCounts' || k === 'plantCounts' ? someOnly(state[k]) : state[k]])));
   }
   // the whole tank is about to be replaced by another one: what follows belongs to a new tank, so undo can also bring back the old one's slot, day and water
   function historyNewTank(slotId) {
@@ -3546,6 +3548,7 @@
       list.forEach((v, i) => FISH_MAPS.forEach((m, n) => { if (v[n] !== undefined) c[m][`${sid}_${i}`] = v[n]; }));
       c.stockCounts[sid] = list.length;
     });
+    c.stockCounts = someOnly(c.stockCounts);
     return JSON.stringify(c);
   }
 
