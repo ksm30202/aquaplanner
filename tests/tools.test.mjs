@@ -1592,3 +1592,8 @@ test('no big hunter is listed as a good tank mate on a species page', () => {
   }
   assert.ok(seen >= 90, String(seen));
 });
+
+test('the tap-water guide does not send livebearers to soil, which turns the water too acid for them', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'article-tap-water.html'), 'utf8'), row = s.match(/<tr><td>구피 · 플래티 · 몰리[^]*?<\/tr>/)[0];
+  assert.ok(!row.includes('흑사·소일') && row.includes('소일은 pH를 낮춰 맞지 않음'), row);
+});
