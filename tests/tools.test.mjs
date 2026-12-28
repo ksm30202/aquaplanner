@@ -1582,3 +1582,13 @@ test('animals the beginner guide warns about are not offered to beginners, and w
   for (const s of [ui, eco]) assert.ok(s.includes('?.temp?.[1] ?? 30) < 28);'));
   assert.ok(eco.includes('오토싱은 새 수조에서 굶기 쉬우니'));
 });
+
+test('no big hunter is listed as a good tank mate on a species page', () => {
+  const HEAD = /<h2[^>]*>(함께 기르기 좋은 종|Good tank mates|混泳に向く種類)<\/h2>[^]*?<\/ul>/;
+  let seen = 0;
+  for (const dir of ['', 'en/', 'ja/']) for (const f of fs.readdirSync(path.join(ROOT, dir)).filter(x => /^fish-.*\.html$/.test(x))) {
+    const m = fs.readFileSync(path.join(ROOT, dir + f), 'utf8').match(HEAD); if (!m) continue;
+    seen++; assert.ok(!/#(tr_oscar|tr_flowerhorn|tr_silver_arowana|kr_snakehead|kr_catfish|kr_ssogari|kr_mandarin)"/.test(m[0]), dir + f);
+  }
+  assert.ok(seen >= 90, String(seen));
+});
