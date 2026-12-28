@@ -1503,3 +1503,14 @@ test('the native guide gives the summer limits the simulator uses for the fish t
     const s = read(d + 'article-native.html'); assert.ok(s.includes(a) && s.includes(b), d);
   }
 });
+
+test('the shiri is described from the owner\'s experience: it jumps, and heat is hard on it', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const [d, jump, lid] of [['', '점프사', '뚜껑을 빈틈없이'], ['en/', 'jumping out', 'with no gaps'], ['ja/', '飛び出して死ぬ', 'すき間なくふた']]) {
+    const a = read(d + 'article-native.html'); assert.ok(a.includes(jump) && a.includes('29°C'), d);
+    const g = read(d + 'guide.html');
+    for (const id of ['kr_shiri', 'kr_true_shiri', 'kr_pale_chub', 'kr_dark_chub']) { const i = g.indexOf(`id="${id}"`); assert.ok(g.slice(i, g.indexOf('</details>', i)).includes(lid), d + id); }
+    const i = g.indexOf('id="kr_true_shiri"'); assert.ok(g.slice(i, g.indexOf('</details>', i)).includes('21°C'), d);
+  }
+  assert.ok(!/(?<!チャム)シュリ(?!ン)/.test(read('ja/guide.html') + read('app/features/find.js')));
+});
