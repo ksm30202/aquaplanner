@@ -1,0 +1,8 @@
+// can a visitor reach the tank details (power per device) from each home screen? node r589d.js <w>
+process.env.SJ_HOME='simple';const {chromium}=require('playwright');const attach=require('./serve.js');const W=+(process.argv[2]||390);
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:W,height:844},locale:'ko-KR',serviceWorkers:'block'});await attach(c);const p=await c.newPage();
+await p.goto('http://sj.test/');await p.waitForTimeout(1300);await p.evaluate(()=>__SJ.applySetupPreset('beginner',true));
+for(const s of ['none','[data-sh="view"]>>nth=0','[data-sh="view"]>>nth=1','[data-sh="layout"]']){await p.goto('http://sj.test/');await p.waitForTimeout(1300);if(s!=='none'){await p.locator(s).first().click();await p.waitForTimeout(600)}
+console.log(W,s,JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('button,[role=button],[data-report-act],#btnTankInfo')].filter(e=>e.checkVisibility({visibilityProperty:true})&&/상세|내 어항 생물|리포트|진단|양호/.test(e.innerText+e.title)).map(e=>(e.id||e.dataset.sh||e.className)+':'+(e.innerText||e.title).replace(/\s+/g,' ').slice(0,30)))))}
+await p.goto('http://sj.test/');await p.waitForTimeout(1300);await p.locator('[data-sh="view"]').first().click();await p.waitForTimeout(500);const h=p.getByText('🩺 양호').first();await h.click().catch(e=>console.log('no 양호'));await p.waitForTimeout(700);console.log('after 양호',await p.evaluate(()=>[...document.querySelectorAll('[data-report-act],.modal-backdrop.show h2,[role=dialog] h2')].filter(e=>e.checkVisibility()).map(e=>e.innerText.slice(0,40)).join(' | ')));
+await b.close()})();

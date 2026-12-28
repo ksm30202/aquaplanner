@@ -1,0 +1,9 @@
+// names used in the native guide: does the species guide find each one? node r588a.js
+const { chromium } = require('playwright'); const attach = require('./serve.js');
+const Q = { ko: ['송사리','버들치','미꾸리','납자루','몰개','피라미','갈겨니','참종개','왕종개','돌마자','참중고기','버들개','새코미꾸리','수수미꾸리','퉁가리','꺽지','동사리','얼룩동사리','메기','동자개','쉬리','배가사리','낙동납자루','돌고기','모래무지','밀어'],
+ en: ['Medaka','Korean dace','weatherloach','bitterling','Molgae','Pale chub','dark chub','Korean spined loach','long-body loach','stone gudgeon','Sarcocheilichthys','Amur minnow','long-nosed loach','banded loach','torrent catfish','Aucha perch','dark sleeper','catfish','yellowhead catfish','shiri minnow','long-finned gudgeon','Nakdong bitterling','Pungtungia gudgeon','sand gudgeon','river goby'],
+ ja: ['メダカ','アブラハヤ','ドジョウ','タナゴ','モロコ','オイカワ','カワムツ','シマドジョウ','カマツカ','ヒガイ','ヤチウグイ','コウライハナドジョウ','コウライアジメドジョウ','トンガリ','コウライオヤニラミ','ドンコ','ナマズ','ギギ','シリ','シュリ','ペガサリ','ナクトンタナゴ','ムギツク','コウライシマドジョウ','ハゼ'] };
+(async () => { const b = await chromium.launch(); let bad = 0; await Promise.all(Object.keys(Q).map(async l => { const c = await b.newContext({ viewport: { width: 390, height: 780 }, serviceWorkers: 'block' }); await attach(c); const p = await c.newPage(); p.on('pageerror', e => { bad++; console.log('BAD', e.message); });
+  await p.goto('http://sj.test/' + (l === 'ko' ? '' : l + '/') + 'guide.html'); await p.waitForTimeout(600); const q = p.locator('input[type=search]').first();
+  for (const w of Q[l]) { await q.fill(w); await p.waitForTimeout(260); const r = await p.evaluate(() => { const L = [...document.querySelectorAll('#guideList .g')].filter(x => x.offsetParent); return [L.length, L[0] && L[0].querySelector('h2,h3')?.textContent.trim().slice(0, 40)]; }); if (!r[0]) { bad++; console.log('BAD none', l, w); } else console.log(l, w, r[0], r[1]); }
+  await c.close(); })); console.log('bad', bad); await b.close(); })();
