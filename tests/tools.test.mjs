@@ -1440,3 +1440,9 @@ test('the first-tank guide tells the owner\'s own first failure, and keeps bent 
   }
   assert.equal((read('sitemap.xml').match(/article-start\.html<\/loc><lastmod>2026-12-28/g) || []).length, 3);
 });
+
+test('the filter guide tells how a stopped side filter cost the owner 18 fish', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const [d, h] of [['', '여과기 고장으로 18마리를 잃은 경험'], ['en/', 'How a failed filter cost me 18 fish'], ['ja/', 'ろ過器の故障で18匹を失った経験']]) assert.ok(read(d + 'article-filter.html').includes('<h2>' + h + '</h2>'), d);
+  assert.equal((read('sitemap.xml').match(/article-filter\.html<\/loc><lastmod>2026-12-28/g) || []).length, 3);
+});
