@@ -1667,3 +1667,10 @@ test('a heater or cooler button never suits one fish by chilling the others, and
   assert.match(b, /kind === 'cooler' && unheated <= hi/); assert.match(e, /function tempWith\(action, ranges\)/);
   for (const d of ['', 'en/', 'ja/']) { const g = fs.readFileSync(path.join(ROOT, d + 'guide.html'), 'utf8'), k = g.indexOf("getElementById('guideTools').hidden=false"); assert.ok(k > 0 && k < g.indexOf('id="guideList"'), d); }
 });
+
+test('fix all leaves the substrate alone when the swap would hurt another animal, and says so', () => {
+  const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  const i = e.indexOf('function fixableGearGaps('), j = e.indexOf('function autoFixAllGearGaps(');
+  assert.match(e.slice(i, j), /&& !substrateHarm\(g\)/); assert.match(e.slice(j, j + 9000), /바닥재는 그대로 뒀어요/);
+  assert.match(e, /function substrateHarm\(g\) \{\s+if \(g\.action\?\.kind !== 'substrate' \|\| g\.level === 'bad'\) return '';/);
+});

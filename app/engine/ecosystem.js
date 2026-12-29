@@ -2499,9 +2499,18 @@
     if (el) el.innerHTML = renderNeedList(getTankGearGaps());
   }
   const lampMissing = () => state.lightId === 'off' && (!state.baskLampId || state.baskLampId === 'none');
+  // who would be worse off after a change of substrate, apart from the ones it is meant for ('' = nobody)
+  function substrateHarm(g) {
+    if (g.action?.kind !== 'substrate' || g.level === 'bad') return '';
+    const before = residentIssues();
+    return harmText(dryRun(() => setGear('substrate', g.action.id), () => {
+      const after = residentIssues(), helped = new Set([...before].filter(([k]) => !after.has(k)).map(([, v]) => v.id));
+      return newIssues(before, after).filter(v => !helped.has(v.id));
+    }));
+  }
   // what "fix all" can put right; a tank with no lamp at all gets a plain one too (withLamp)
   function fixableGearGaps(withLamp) {
-    const gaps = getTankGearGaps().filter(g => g && g.action && g.action.kind && g.action.id);
+    const gaps = getTankGearGaps().filter(g => g && g.action && g.action.kind && g.action.id && !substrateHarm(g));   // that swap stays a button of its own, with its warning
     if (withLamp && lampMissing() && !gaps.some(g => g.action.kind === 'light')) gaps.push({ level: 'info', text: L('조명 없음 → 일반 LED', 'No light → standard LED', '照明なし → 標準LED'), action: { kind: 'light', id: 'basic_led' } });
     return gaps;
   }
@@ -2615,15 +2624,23 @@
       calculateEcosystem();
     }
     const applied = appliedList.map(x => x.label);
+    // a substrate that would hurt someone else is left as it is, and said so
+    const kept = getTankGearGaps().map(g => {
+      const harm = g && g.action ? substrateHarm(g) : ''; if (!harm) return '';
+      const nm = loc(SUBSTRATES.find(x => x.id === g.action.id).name).split(' (')[0].split('（')[0];
+      return L('바닥재는 그대로 뒀어요 · ', 'Substrate left as it is · ', '底床はそのままにしました · ')
+        + harm.replace('⚠️ 적용하면', `${nm}로 바꾸면`).replace('⚠️ Applying this', nm).replace('⚠️ 適用すると', `${nm}に変えると`);
+    }).find(Boolean) || '';
+    const leftText = () => [tempLeftText(), kept].filter(Boolean).join('\n');
     if (!applied.length) {
-      const left = tempLeftText();
+      const left = leftText();
       if (left) { showToast(left, 'warn'); return 0; }
       showToast(L('✅ 현재 수조에 부족한 장비가 없어요', '✅ No missing equipment detected', '✅ 不足している機材はありません'), 'ok');
       return 0;
     }
     SJ.recalcAndRenderAll(true);
     try { SJ.historyCheckpoint?.(); } catch (_) {}
-    const left = tempLeftText();
+    const left = leftText();
     showToast(L(`✨ 장비 자동 맞춤 ${left ? '적용' : '완료'} (${applied.join(' · ')}) · ↶로 되돌리기`, `✨ Auto-matched gear (${applied.join(' · ')}) · ↶ to undo`, `✨ 機材を自動調整しました（${applied.join('・')}）· ↶で戻す`) + (left ? '\n' + left : ''), left ? 'warn' : 'ok');
     return applied.length;
   }
