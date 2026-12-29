@@ -4453,13 +4453,23 @@
     let netL, stockPct, sub, z, fTypes, stockMap;
     if (slotData && typeof slotData === 'object') {
       const preset = TANK_PRESETS.find(t => t.id === slotData.tankPresetId);
-      const w = (preset && preset.id !== 'custom') ? preset.w : (Number(slotData.customW) || 60);
-      const d = (preset && preset.id !== 'custom') ? preset.d : (Number(slotData.customD) || 30);
-      const h = (preset && preset.id !== 'custom') ? preset.h : (Number(slotData.customH) || 36);
-      const wl = Number(slotData.waterLevel ?? 1);
+      const cm = (v, lo, hi, def) => Math.max(lo, Math.min(hi, Number(v) || def)), own = !preset || preset.id === 'custom';   // same limits as getTankDims()
+      const w = own ? cm(slotData.customW, 20, 200, 60) : preset.w;
+      const d = own ? cm(slotData.customD, 15, 100, 30) : preset.d;
+      const h = own ? cm(slotData.customH, 20, 100, 36) : preset.h;
+      const wl = Math.max(0.4, Math.min(1, Number(slotData.waterLevel ?? 1)));
       const subCm = slotData.substrateId === 'bare' ? 0 : (Number(slotData.substrateDepthCm) || 0);
       const grossL = (w * d * h * wl) / 1000;
-      netL = Math.max(Math.min(5, grossL * 0.5), Math.round((w * d * h * 0.92 * wl - w * d * subCm) / 1000));
+      // the banked-up floor, stones and wood take up water too, as they do for the tank on screen
+      const shCm = Number(slotData.substrateShapeCm) || 0;
+      let moundCm = 0;
+      if (slotData.substrateId !== 'bare' && slotData.substrateShape && slotData.substrateShape !== 'flat' && shCm > 0 && SJ.terrainProfile) {
+        for (let i = 0; i <= 40; i++) moundCm += SJ.terrainProfile(slotData.substrateShape, i / 40) * shCm;
+        moundCm /= 41;
+      }
+      const hardL = (slotData.hardscapeItems || []).reduce((a, it) => a + (HARDSCAPES.find(x => x.id === it.id)?.volL || 0) * Math.pow(sizeFactor(it.size), 3), 0);
+      const exactL = Math.max(Math.min(5, grossL * 0.5), grossL * 0.92 - (w * d * (subCm + moundCm * 0.6)) / 1000 - hardL);
+      netL = Math.max(5, Math.round(exactL));
       sub = SUBSTRATES.find(x => x.id === slotData.substrateId) || SUBSTRATES[0];
       stockMap = slotData.stockCounts || {};
       let load = 0, top = 0, mid = 0, bot = 0;
@@ -4472,7 +4482,7 @@
         if (zn === 'top') top += Number(n); else if (zn === 'mid') mid += Number(n); else bot += Number(n);
       }
       const fBio = (slotData.selectedFilterIds || []).reduce((a, fid) => a + (FILTERS.find(f => f.id === fid)?.bio || 0), 0);
-      const cap = Math.max(1, stockRoomWater(netL) + Math.min(stockRoomFilterMax(netL), fBio * 0.45));
+      const cap = Math.max(3, stockRoomWater(exactL) + Math.min(stockRoomFilterMax(exactL), fBio * 0.45));
       stockPct = Math.round((load / cap) * 100);
       z = { top, mid, bot };
       fTypes = (slotData.selectedFilterIds || []).map(id => FILTERS.find(f => f.id === id)?.type).filter(Boolean);
@@ -4522,7 +4532,7 @@
       day14Step,
       { day: 'Day 28+', title: L('메인 어종 분할 입수', 'Staggered main stocking', 'メイン生体を分割導入'), desc: L('전체 목표 마릿수의 30~40%씩 1주 간격으로 나누어 입수하고, 입수 당일엔 물맞댐 후 절식하세요.', 'Add 30–40% of planned fish per week after drip/temp acclimation; skip feeding on day 1.', '予定数の30〜40%ずつ1週間おきに水合わせして導入。導入当日は絶食が安心です。') }
     ];
-    return { netL, wcPct, wcL, wcDays, filterDays, filterTip, feedItems, roadmap };
+    return { netL, stockPct, wcPct, wcL, wcDays, filterDays, filterTip, feedItems, roadmap };
   }
 
 

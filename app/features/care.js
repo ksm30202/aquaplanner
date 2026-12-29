@@ -80,14 +80,7 @@
       const sc = slotData.stockCounts || {};
       const hasStock = Object.values(sc).some(n => Number(n) > 0);
       if (!hasStock || !plan) return null;
-      const netL = Math.max(5, plan.netL || 30);
-      const load = Object.entries(sc).reduce((a, [id, n]) => {
-        const sp = (SJ.SPECIES || []).find(s => s.id === id);
-        return a + (sp && Number(n) > 0 ? (typeof SJ.stockLoad === 'function' ? SJ.stockLoad(sp) : sp.bioLoad) * Number(n) : 0);
-      }, 0);
-      const fBio = (slotData.selectedFilterIds || []).reduce((a, fid) => a + ((SJ.FILTERS || []).find(f => f.id === fid)?.bio || 0), 0);
-      const cap = Math.max(1, netL * 0.38 * Math.max(0.55, Math.min(1, 0.55 + netL / 90)) + Math.min(netL * 0.3, fBio * 0.45));
-      p = (load / cap) * 100;
+      p = plan.stockPct;
     } else {
       p = SJ.isTankEmpty() ? 0 : Number((state.computed || {}).stockingPctAdult);
     }

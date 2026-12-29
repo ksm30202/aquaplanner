@@ -1681,3 +1681,10 @@ test('a layout template picks a floor that suits the residents and names what no
   assert.match(b, /hurt\('aqua_soil'\) > hurt\('river_sand'\)/); assert.match(b, /harmText\(newIssues\(before, residentIssues\(\)\), true\)/); assert.match(b, /harm \? 'warn' : 'ok'/);
   assert.ok(b.indexOf("hurt('aqua_soil')") > b.indexOf('state.plantItems.push'), 'judged with the stones in place');
 });
+
+test('the care plan of a saved tank counts its slope, stones and wood like the tank on screen', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const e = read('app/engine/ecosystem.js'), i = e.indexOf('function buildTankCarePlan('), b = e.slice(i, e.indexOf('const planSps', i));
+  assert.match(b, /terrainProfile\(slotData\.substrateShape/); assert.match(b, /slotData\.hardscapeItems/); assert.match(b, /stockRoomWater\(exactL\)/);
+  assert.match(read('app/features/care.js'), /p = plan\.stockPct;/);
+});
