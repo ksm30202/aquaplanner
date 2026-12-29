@@ -581,7 +581,7 @@
                 fn: () => {
                   const st2 = slotsLoad();
                   const hit = st2.slots.find(s => s.id === prevSnap.id);
-                  if (hit) { hit.data = prevSnap.data; hit.savedAt = prevSnap.savedAt; slotsSave(st2); }
+                  if (hit) { hit.data = prevSnap.data; hit.savedAt = prevSnap.savedAt; if (!slotsSave(st2)) return; }
                   if (m.classList.contains('open')) renderSlotsModal();
                   showToast(L(`↩ "${prevSnap.name}"은(는) 이전 저장본으로 유지했어요`, `↩ Kept previous saved version of "${prevSnap.name}"`, `↩ 「${prevSnap.name}」は前回の保存版に戻しました`), 'ok');
                 }
@@ -645,7 +645,7 @@
                 st.slots.splice(Math.min(snap.idx, st.slots.length), 0, snap.removed);
                 const restoreActive = snap.wasActive && !st.activeId;
                 if (restoreActive) { st.activeId = snap.removed.id; }
-                slotsSave(st);
+                if (!slotsSave(st)) return;   // not back: the message about full storage stays
                 if (snap.prevCare && (snap.prevCare.log?.length || Object.keys(snap.prevCare.every || {}).length)) {
                   SJ.careSave?.(snap.prevCare, snap.removed.id);
                 }

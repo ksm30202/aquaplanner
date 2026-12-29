@@ -659,8 +659,9 @@
     const arr = [...set].filter(x => typeof x === 'string' && x.length <= 80).slice(0, 300);
     const map = buyOwnedLoadAll();
     map[slotId] = arr;
-    try { localStorage.setItem(BUY_OWNED_V2_KEY, JSON.stringify(map)); } catch (_) {}
+    try { localStorage.setItem(BUY_OWNED_V2_KEY, JSON.stringify(map)); } catch (_) { showToast(SJ.saveFailText(L('⚠️ 브라우저 저장 공간이 가득 차서 저장하지 못했어요', '⚠️ Browser storage is full — could not save', '⚠️ 保存容量がいっぱいで保存できませんでした')), 'warn'); return false; }
     if (slotId === 'default') { try { localStorage.setItem(BUY_OWNED_KEY, JSON.stringify(arr)); } catch (_) {} }
+    return true;
   }
   function buyOwnedExportAll() {
     const map = buyOwnedLoadAll();
@@ -677,7 +678,7 @@
         clean[sid] = arr.filter(x => typeof x === 'string' && x.length <= 80 && !/[<>]/.test(x)).slice(0, 300);
       }
     }
-    try { localStorage.setItem(BUY_OWNED_V2_KEY, JSON.stringify(clean)); } catch (_) {}
+    try { localStorage.setItem(BUY_OWNED_V2_KEY, JSON.stringify(clean)); } catch (_) { return false; }
     try { localStorage.setItem(BUY_OWNED_KEY, JSON.stringify(clean.default || [])); } catch (_) {}
     return true;
   }
@@ -880,14 +881,15 @@
         const prevOwned = buyOwnedLoad(slotId);
         const prevHide = _hideOwned;
         _hideOwned = false;
-        buyOwnedSave(new Set(), slotId);
+        const cleared = buyOwnedSave(new Set(), slotId);
         renderListModalBody();
+        if (!cleared) return;
         m.querySelector('[data-buy-chk], .modal-x')?.focus?.();
         showToast(L('보유 체크를 모두 해제했어요', 'Cleared all checkmarks', 'チェックをすべて解除しました'), '', prevOwned.size ? {
           label: L('되돌리기', 'Undo', '元に戻す'),
           epoch: false,
           fn: () => {
-            buyOwnedSave(prevOwned, slotId);
+            if (!buyOwnedSave(prevOwned, slotId)) return;
             if (currentBuySlotId() === slotId) { _hideOwned = prevHide; renderListModalBody(); }
             showToast(L('↩ 보유 체크를 복구했어요', '↩ Restored checkmarks', '↩ チェックを復元しました'), 'ok');
           }

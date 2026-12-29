@@ -1046,14 +1046,15 @@
     } catch (_) {}
     return { fish: [], layout: [] };
   }
-  function favSave(o) { try { localStorage.setItem(FAV_KEY, JSON.stringify(o)); } catch (_) {} }
+  function favSave(o) {
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(o)); return true; } catch (_) { showToast(SJ.saveFailText(L('⚠️ 브라우저 저장 공간이 가득 차서 저장하지 못했어요', '⚠️ Browser storage is full — could not save', '⚠️ 保存容量がいっぱいで保存できませんでした')), 'warn'); return false; }
+  }
   function isFav(group, id) { return favLoad()[group === 'fish' ? 'fish' : 'layout'].includes(id); }
   function favToggle(group, id) {
     const k = group === 'fish' ? 'fish' : 'layout', o = favLoad();
     const idx = o[k].indexOf(id);
     if (idx >= 0) o[k].splice(idx, 1); else o[k].unshift(id);
-    favSave(o);
-    return idx < 0;
+    return favSave(o) ? idx < 0 : null;   // null: could not be kept
   }
 
   function renderCatalogList() {
@@ -2468,7 +2469,7 @@
         e.stopPropagation();
         const added = favToggle(favBtn.dataset.favGroup, favBtn.dataset.favId);
         renderCatalogList();
-        showToast(added ? L('⭐ 찜 목록에 추가했어요', '⭐ Added to favorites', '⭐ お気に入りに追加しました') : L('☆ 찜에서 해제했어요', '☆ Removed from favorites', '☆ お気に入りから外しました'));
+        if (added !== null) showToast(added ? L('⭐ 찜 목록에 추가했어요', '⭐ Added to favorites', '⭐ お気に入りに追加しました') : L('☆ 찜에서 해제했어요', '☆ Removed from favorites', '☆ お気に入りから外しました'));
         return;
       }
       const compatToggle = e.target.closest('[data-fish-compat-toggle]');
@@ -2742,7 +2743,7 @@
         renderCatalogList();
         if (state.detailOpen) openDetailModal(state.detailOpen.kind, state.detailOpen.id);
         refocusDetail(`[data-modal-fav-group="${grp}"][data-modal-fav-id="${fid}"]`);
-        showToast(added ? L('⭐ 찜 목록에 추가했어요', '⭐ Added to favorites', '⭐ お気に入りに追加しました') : L('☆ 찜에서 해제했어요', '☆ Removed from favorites', '☆ お気に入りから外しました'));
+        if (added !== null) showToast(added ? L('⭐ 찜 목록에 추가했어요', '⭐ Added to favorites', '⭐ お気に入りに追加しました') : L('☆ 찜에서 해제했어요', '☆ Removed from favorites', '☆ お気に入りから外しました'));
         return;
       }
       const mFishZero = e.target.closest('[data-modal-fish-zero]');
@@ -4542,8 +4543,8 @@
     }
     if (hasCare || hasCareBySlot || hasSlots) SJ.renderCare();
     if (hasTameo && SJ.tameoSave) { put(SJ.tameoSave(o.tameo), nmLog); SJ.renderFind?.(); }
-    if (hasBuyOwned) { SJ.buyOwnedImportAll(o.buyOwned); }
-    if (cleanFavs) { favSave(cleanFavs); }
+    if (hasBuyOwned) put(SJ.buyOwnedImportAll(o.buyOwned), L('준비물 체크', 'shopping checks', '準備品チェック'));
+    if (cleanFavs) put(favSave(cleanFavs), L('찜 목록', 'favorites', 'お気に入り'));
     evSnap(); state._wasEmpty = false;   // an existing tank with its own day and record, not a new set-up
     state.pellets = []; state._poops = [];
     recalcAndRenderAll(true); renderSelectionBar(); renderLogs();

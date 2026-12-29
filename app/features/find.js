@@ -1017,7 +1017,9 @@
   function prepLoad() {
     try { const a = JSON.parse(localStorage.getItem(TAMEO_PREP_KEY) || '[]'); return new Set(Array.isArray(a) ? a : []); } catch (_) { return new Set(); }
   }
-  function prepSave(set) { try { localStorage.setItem(TAMEO_PREP_KEY, JSON.stringify([...set])); } catch (_) {} }
+  function prepSave(set) {
+    try { localStorage.setItem(TAMEO_PREP_KEY, JSON.stringify([...set])); return true; } catch (_) { showToast(SJ.saveFailText(L('⚠️ 브라우저 저장 공간이 가득 차서 저장하지 못했어요', '⚠️ Browser storage is full — could not save', '⚠️ 保存容量がいっぱいで保存できませんでした')), 'warn'); return false; }
+  }
 
   function buildTameoCafeText(tr) {
     const sysLbl = RIVER_INFO[tr.sys] ? RIVER_INFO[tr.sys].name() : L('국내 하천', 'Korean stream', '韓国の川');
@@ -1734,11 +1736,11 @@
       if (e.target.closest('[data-tameo-prep-reset]')) {
         const prev = [...prepLoad()];
         if (!prev.length) return;
-        prepSave(new Set());
+        if (!prepSave(new Set())) return;
         renderFind();
         showToast(L('↺ 탐어 준비물 체크를 모두 비웠어요', '↺ Cleared all prep checkboxes', '↺ 持ち物チェックをすべてリセットしました'), '', {
           label: L('되돌리기', 'Undo', '元に戻す'),
-          fn: () => { prepSave(new Set(prev)); renderFind(); showToast(L('↩ 체크리스트를 복구했어요', '↩ Restored checklist', '↩ チェックを復元しました'), 'ok'); }
+          fn: () => { if (!prepSave(new Set(prev))) return; renderFind(); showToast(L('↩ 체크리스트를 복구했어요', '↩ Restored checklist', '↩ チェックを復元しました'), 'ok'); }
         });
         return;
       }
@@ -1839,7 +1841,7 @@
             const cur = tameoLoad();
             cur.trips.splice(Math.min(ti, cur.trips.length), 0, removed);
             cur.trips.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-            tameoSave(cur);
+            if (!tameoSave(cur)) return;
             if (findState.editId) {
               findState.editIdx = cur.trips.findIndex(t => t && t.id === findState.editId);
               saveDraft();

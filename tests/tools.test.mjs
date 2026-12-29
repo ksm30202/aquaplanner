@@ -1695,3 +1695,10 @@ test('the growth record follows every row and an undo takes its own rows back', 
   for (const f of ['app/features/photo.js', 'app/features/ui.js']) assert.doesNotMatch(read(f), /stockCounts\[id\] = before;(?! SJ\.undoStockEvents\(\))/, f);
   assert.match(read('app/features/ui.js'), /SJ\.undoEvent\('treat'\)/);
 });
+
+test('nothing is called saved or restored when the browser could not keep it', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, 'app/features/' + f), 'utf8');
+  assert.match(read('slots.js'), /if \(!slotsSave\(st\)\) return;/); assert.match(read('care.js'), /if \(!kept\) return;/); assert.match(read('care.js'), /if \(!careSave\(c\)\) \{ renderCare\(\); return; \}/);
+  assert.match(read('find.js'), /if \(!tameoSave\(cur\)\) return;/); assert.match(read('share-buy.js'), /if \(!buyOwnedSave\(prevOwned, slotId\)\) return;/);
+  const ui = read('ui.js'); assert.match(ui, /return favSave\(o\) \? idx < 0 : null/); assert.match(ui, /put\(favSave\(cleanFavs\)/); assert.match(ui, /put\(SJ\.buyOwnedImportAll/);
+});

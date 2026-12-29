@@ -498,8 +498,9 @@
             cur.log.sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
             const wasEdit = slotSnap === _careSlotId && _careEditIdx >= 0;
             if (wasEdit) _careEditIdx = -1;
-            careSave(cur, slotSnap);
+            const kept = careSave(cur, slotSnap);
             renderCare(wasEdit ? { clearForm: true } : undefined);
+            if (!kept) return;   // the message about full storage stays
             showToast(L('↩ 관리 기록을 복구했어요', '↩ Care entry restored', '↩ 記録を復元しました'), 'ok');
           }
         });
@@ -524,7 +525,7 @@
         const c = careLoad();
         if (plan.wcDays >= 1) c.every.wc = plan.wcDays;
         if (plan.filterDays >= 1) c.every.filter = plan.filterDays;
-        careSave(c);
+        if (!careSave(c)) { renderCare(); return; }
         renderCare();
         showToast(plan.filterDays >= 1
           ? L(`✅ 환수 ${plan.wcDays}일 / 여과기 ${plan.filterDays}일 주기로 수첩을 맞췄어요`, `✅ Schedule updated: WC every ${plan.wcDays}d, filter every ${plan.filterDays}d`, `✅ 換水${plan.wcDays}日・ろ過${plan.filterDays}日周期に更新しました`)
