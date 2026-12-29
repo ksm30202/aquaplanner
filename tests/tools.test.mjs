@@ -1702,3 +1702,9 @@ test('nothing is called saved or restored when the browser could not keep it', (
   assert.match(read('find.js'), /if \(!tameoSave\(cur\)\) return;/); assert.match(read('share-buy.js'), /if \(!buyOwnedSave\(prevOwned, slotId\)\) return;/);
   const ui = read('ui.js'); assert.match(ui, /return favSave\(o\) \? idx < 0 : null/); assert.match(ui, /put\(favSave\(cleanFavs\)/); assert.match(ui, /put\(SJ\.buyOwnedImportAll/);
 });
+
+test('taking back a restored backup says what the browser had no room to put back', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), i = ui.indexOf('const goBack = () => {'), b = ui.slice(i, ui.indexOf('fn: goBack\n', i));
+  assert.ok(i > 0); for (const k of ['slotsSave(prevSlots)', "careSave(prevCare, 'default')", 'tameoSave(prevTameo)', 'buyOwnedImportAll(prevBuyOwned)']) assert.ok(b.includes('put(SJ.' + k), k);
+  assert.ok(b.includes('put(favSave(prevFavs)')); assert.match(b, /if \(full\.length\) \{[\s\S]*fn: goBack \}\);\s*return;/);
+});

@@ -4535,7 +4535,7 @@
     if (!hasSlots) SJ.detachActiveSlot?.(); else SJ.historyNewTank?.(SJ.slotsLoad?.().activeId);
     applySavedData(data);
     const full = [], put = (ok, what) => { if (ok === false && !full.includes(what)) full.push(what); return ok !== false; };   // what the browser had no room to keep
-    const nmSlots = L('어항 슬롯', 'tank slots', '水槽スロット'), nmCare = L('관리 수첩', 'care notebook', 'お世話ノート'), nmLog = L('탐어 일지', 'field log', '採集日誌');
+    const nmSlots = L('어항 슬롯', 'tank slots', '水槽スロット'), nmCare = L('관리 수첩', 'care notebook', 'お世話ノート'), nmLog = L('탐어 일지', 'field log', '採集日誌'), nmBuy = L('준비물 체크', 'shopping checks', '準備品チェック'), nmFav = L('찜 목록', 'favorites', 'お気に入り');
     if (hasSlots && put(SJ.slotsSave(o.slots), nmSlots)) SJ.setCareSlot?.(o.slots.activeId || 'default');
     if (hasCare) { put(SJ.careSave({ log: o.care.log, every: o.care.every || {} }, 'default'), nmCare); }
     if (hasCareBySlot) {
@@ -4543,37 +4543,43 @@
     }
     if (hasCare || hasCareBySlot || hasSlots) SJ.renderCare();
     if (hasTameo && SJ.tameoSave) { put(SJ.tameoSave(o.tameo), nmLog); SJ.renderFind?.(); }
-    if (hasBuyOwned) put(SJ.buyOwnedImportAll(o.buyOwned), L('준비물 체크', 'shopping checks', '準備品チェック'));
-    if (cleanFavs) put(favSave(cleanFavs), L('찜 목록', 'favorites', 'お気に入り'));
+    if (hasBuyOwned) put(SJ.buyOwnedImportAll(o.buyOwned), nmBuy);
+    if (cleanFavs) put(favSave(cleanFavs), nmFav);
     evSnap(); state._wasEmpty = false;   // an existing tank with its own day and record, not a new set-up
     state.pellets = []; state._poops = [];
     recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
     try { historyCheckpoint(); } catch (_) {}
     if (autoSaveOn()) saveSetupNow();
     const hurt = lost.join(' · ');
+    const goBack = () => {
+      full.length = 0;
+      delete snap.lang; applySavedData(snap);
+      if (prevSlots) { put(SJ.slotsSave(prevSlots), nmSlots); SJ.setCareSlot?.(prevSlots.activeId || 'default'); }
+      else if (prevActiveSlotId && SJ.slotsLoad && SJ.slotsSave) {
+        const st = SJ.slotsLoad();
+        if (st.slots.some(x => x.id === prevActiveSlotId)) { st.activeId = prevActiveSlotId; put(SJ.slotsSave(st), nmSlots); }
+        SJ.setCareSlot?.(prevCareSlotId);
+      }
+      if (prevCare) put(SJ.careSave(prevCare, 'default'), nmCare);
+      if (prevCareBySlot) {
+        for (const [sid, sc] of Object.entries(prevCareBySlot)) put(SJ.careSave(sc, sid), nmCare);
+      }
+      if (prevCare || prevCareBySlot || prevSlots) SJ.renderCare();
+      if (prevTameo && SJ.tameoSave) { put(SJ.tameoSave(prevTameo), nmLog); SJ.renderFind?.(); }
+      if (prevBuyOwned && SJ.buyOwnedImportAll) put(SJ.buyOwnedImportAll(prevBuyOwned), nmBuy);
+      if (prevFavs) put(favSave(prevFavs), nmFav);
+      evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
+      recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
+      if (autoSaveOn()) saveSetupNow();
+      if (full.length) {   // some of what was here did not fit: say which, and keep the way back open
+        showToast(SJ.saveFailText(L(`⚠️ 브라우저 저장 공간이 부족해 ${full.join(' · ')}은(는) 되돌리지 못했어요. 공간을 비운 뒤 다시 눌러 주세요`, `⚠️ Browser storage is full: ${full.join(' · ')} could not be put back. Free some space, then press Undo again`, `⚠️ ブラウザの保存容量が足りず、${full.join('・')}を元に戻せませんでした。容量を空けてからもう一度押してください`)), 'bad', { label: L('되돌리기', 'Undo', '元に戻す'), fn: goBack });
+        return;
+      }
+      showToast(L('↩ 불러오기 전 수조로 되돌렸어요', '↩ Back to the tank you had', '↩ 読み込む前の水槽に戻しました'), 'ok');
+    };
     showToast(full.length ? SJ.saveFailText(L(`⚠️ 브라우저 저장 공간이 부족해 ${full.join(' · ')}은(는) 저장하지 못했어요. 탐어 사진을 정리한 뒤 다시 불러와 주세요`, `⚠️ Browser storage is full: ${full.join(' · ')} could not be saved. Clear some field photos, then load the file again`, `⚠️ ブラウザの保存容量が足りず、${full.join(' · ')}は保存できませんでした。採集写真を整理してからもう一度読み込んでください`), state.lang) : lost.length ? L(`⚠️ 백업 파일 일부가 손상돼 ${hurt}은(는) 불러오지 못했어요. 나머지는 불러왔어요`, `⚠️ Part of the backup file is damaged: ${hurt} could not be loaded. The rest was`, `⚠️ バックアップファイルの一部が破損しており、${hurt}は読み込めませんでした。残りは読み込みました`) : L((hasCare || hasCareBySlot) ? '📥 백업 파일의 수조와 관리 수첩을 불러왔어요' : '📥 백업 파일의 수조를 불러왔어요', (hasCare || hasCareBySlot) ? '📥 Tank and care notebook loaded from the backup file' : '📥 Tank loaded from the backup file', (hasCare || hasCareBySlot) ? '📥 バックアップファイルの水槽とお世話ノートを読み込みました' : '📥 バックアップファイルの水槽を読み込みました'), full.length || lost.length ? 'warn' : 'ok', {
       label: L('되돌리기', 'Undo', '元に戻す'),
-      fn: () => {
-        delete snap.lang; applySavedData(snap);
-        if (prevSlots) { SJ.slotsSave(prevSlots); SJ.setCareSlot?.(prevSlots.activeId || 'default'); }
-        else if (prevActiveSlotId && SJ.slotsLoad && SJ.slotsSave) {
-          const st = SJ.slotsLoad();
-          if (st.slots.some(x => x.id === prevActiveSlotId)) { st.activeId = prevActiveSlotId; SJ.slotsSave(st); }
-          SJ.setCareSlot?.(prevCareSlotId);
-        }
-        if (prevCare) { SJ.careSave(prevCare, 'default'); }
-        if (prevCareBySlot) {
-          for (const [sid, sc] of Object.entries(prevCareBySlot)) SJ.careSave(sc, sid);
-        }
-        if (prevCare || prevCareBySlot || prevSlots) SJ.renderCare();
-        if (prevTameo && SJ.tameoSave) { SJ.tameoSave(prevTameo); SJ.renderFind?.(); }
-        if (prevBuyOwned && SJ.buyOwnedImportAll) { SJ.buyOwnedImportAll(prevBuyOwned); }
-        if (prevFavs) { favSave(prevFavs); }
-        evSnap(); state._wasEmpty = false; state.pellets = []; state._poops = [];
-        recalcAndRenderAll(true); renderSelectionBar(); renderLogs();
-        if (autoSaveOn()) saveSetupNow();
-        showToast(L('↩ 불러오기 전 수조로 되돌렸어요', '↩ Back to the tank you had', '↩ 読み込む前の水槽に戻しました'), 'ok');
-      }
+      fn: goBack
     });
     window.sjTrack?.('tank_restore');
     return true;
