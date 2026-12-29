@@ -700,7 +700,7 @@
   const CARRY_MODES = new Set(['live', 'shrimp', 'berried', 'larvae']);
   const gestDays = (rule) => Math.round(rule.period * 0.8);
   function breedDay() {
-    if (state.breeding === false || state.previewDays) return;
+    if (state.breeding === false) return;   // (the growth preview only draws ahead: real days go on under it)
     if (!state.fishPreg || typeof state.fishPreg !== 'object') state.fishPreg = {};
     // carried broods move on even on a bad day; if the water turns bad, shrimp drop their eggs
     Object.keys(state.fishPreg).forEach(k => {
@@ -817,7 +817,6 @@
   }
   function sickCount() { return Object.keys(state.fishSick || {}).length; }
   function diseaseDay() {
-    if (state.previewDays) return;
     if (!state.fishSick || typeof state.fishSick !== 'object') state.fishSick = {};
     const base = tankStress();
     Object.keys(state.fishSick).forEach(k => { const sp = SPECIES.find(x => k.startsWith(x.id + '_') && /^\d+$/.test(k.slice(x.id.length + 1))); if (!sp || !canSicken(sp) || Number(k.slice(sp.id.length + 1)) >= (state.stockCounts[sp.id] || 0)) delete state.fishSick[k]; });

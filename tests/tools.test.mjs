@@ -1725,3 +1725,8 @@ test('back to Day 1 takes back only the days lived in the tank, not the age anim
   assert.doesNotMatch(fn, /state\.fishAge\[k\] = 0;/);
   assert.match(fn, /if \(a < 99999\) state\.fishAge\[k\] = Math\.max\(0, /);
 });
+
+test('breeding, illness and treatment go on while the growth preview is open', () => {
+  const sim = fs.readFileSync(path.join(ROOT, 'app/engine/simulation.js'), 'utf8');
+  for (const fn of ['function breedDay()', 'function diseaseDay()']) { const i = sim.indexOf(fn); assert.ok(i > 0); assert.doesNotMatch(sim.slice(i, i + 220), /state\.previewDays/); }
+});
