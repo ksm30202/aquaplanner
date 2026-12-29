@@ -1595,7 +1595,61 @@
       || avail.sort((a, b) => (b.lph + b.bio * 10) - (a.lph + a.bio * 10))[0];
   }
 
+  // the water after pressing that button (same steps as setGear)
+  function tempWith(action, ranges) {
+    if (action.kind === 'heater') {
+      const h = HEATERS.find(x => x.id === action.id);
+      return heatCalc(h, h.cooling ? COOLERS[0] : getCooler(), null, ranges).temp;
+    }
+    const minHi = Math.min(...ranges.map(r => r[1])), maxLo = Math.max(...ranges.map(r => r[0]));
+    let h = getHeater();
+    if (h.cooling) h = HEATERS[0];
+    else if (h.watts > 0 && h.target > minHi) h = (maxLo >= 22 && HEATERS.filter(x => !x.cooling && x.watts > 0 && x.target <= minHi).sort((x, y) => y.target - x.target)[0]) || HEATERS[0];
+    return heatCalc(h, COOLERS.find(x => x.id === action.id), null, ranges).temp;
+  }
+
+  // a heater or cooler is offered only if it leaves the fish better off: never one that suits the first fish and chills or heats the others
   function heaterNeed(ranges, heating) {
+    const n = heaterNeedRaw(ranges, heating);
+    if (!n.action) return n;
+    const off = (T, [lo, hi]) => T < lo || T > hi;
+    const miss = (T) => ranges.reduce((a, [lo, hi]) => a + Math.max(0, lo - T, T - hi), 0);
+    const now = state.computed.temp;
+    const lo = Math.max(...ranges.map(r => r[0])), hi = Math.min(...ranges.map(r => r[1])), mid = Math.round((lo + hi) / 2);
+    const unheated = heatCalc(HEATERS[0], getCooler(), null, ranges).temp;
+    const helps = (a) => {
+      const needless = a.kind === 'cooler' && unheated <= hi;   // only the heater is too warm, the room is not
+      const then = tempWith(a, ranges);
+      return !needless && !ranges.some(r => off(then, r) && !off(now, r)) && miss(then) < miss(now) - 0.05 ? miss(then) : Infinity;
+    };
+    const first = helps(n.action);
+    if (first === 0) return n;
+    let best = first < Infinity ? n : null, left = first;
+    for (const d of [...HEATERS.map(x => ({ x, kind: 'heater' })), ...COOLERS.filter(x => x.id !== 'none').map(x => ({ x, kind: 'cooler' }))]) {
+      const action = { kind: d.kind, id: d.x.id }, m = helps(action);
+      if (m >= left - 0.05) continue;
+      left = m;
+      const name = loc(d.x.name), cools = d.kind === 'cooler' || d.x.cooling;
+      best = {
+        level: 'bad', action,
+        text: d.x.id === HEATERS[0].id ? L(`히터 끄기 필요 → ${name}`, `Turn off heater → ${name}`, `ヒーターを切る → ${name}`)
+          : cools ? L(`냉각 장비 필요 → ${name}`, `Cooling needed → ${name}`, `冷却機器が必要 → ${name}`)
+          : heating ? L(`히터 필요 → ${name}`, `Heater needed → ${name}`, `ヒーターが必要 → ${name}`)
+          : L(`히터 설정 변경 필요 → ${name}`, `Adjust heater → ${name}`, `ヒーター設定変更が必要 → ${name}`)
+      };
+    }
+    if (best) return best;
+    const byHeater = heating || unheated < lo;
+    return {
+      level: 'warn',
+      text: byHeater
+        ? L(`온도 조절형 히터로 ${mid}°C 설정 권장`, `Use an adjustable heater set to ${fmtTemp(mid)}`, `温度調節ヒーターで${mid}°C設定を推奨`)
+        : L(`칠러/냉각팬으로 ${mid}°C 이하 유지 권장`, `Use a chiller/fan to hold ${fmtTemp(mid)} or cooler`, `クーラー・冷却ファンで${mid}°C以下を維持推奨`),
+      action: null
+    };
+  }
+
+  function heaterNeedRaw(ranges, heating) {
     if (ranges.length > 1) {
       const maxLo0 = Math.max(...ranges.map(r => r[0]));
       const minHi0 = Math.min(...ranges.map(r => r[1]));

@@ -1659,3 +1659,11 @@ test('guides tell search engines who wrote them and when, each with its own pict
   }
   for (const d of ['en/', 'ja/']) assert.doesNotMatch(read(d + 'index.html').match(/<h1[\s\S]*?<\/h1>/)[0], /[가-힣]/);
 });
+
+test('a heater or cooler button never suits one fish by chilling the others, and no chiller is sold for a cool room', () => {
+  const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  const i = e.indexOf('function heaterNeed('), b = e.slice(i, e.indexOf('function heaterNeedRaw(', i));
+  assert.ok(i > 0 && b.length > 200); assert.match(b, /!needless && !ranges\.some\(r => off\(then, r\) && !off\(now, r\)\) && miss\(then\) < miss\(now\)/);
+  assert.match(b, /kind === 'cooler' && unheated <= hi/); assert.match(e, /function tempWith\(action, ranges\)/);
+  for (const d of ['', 'en/', 'ja/']) { const g = fs.readFileSync(path.join(ROOT, d + 'guide.html'), 'utf8'), k = g.indexOf("getElementById('guideTools').hidden=false"); assert.ok(k > 0 && k < g.indexOf('id="guideList"'), d); }
+});
