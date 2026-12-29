@@ -3443,8 +3443,9 @@
   // each step says how the layout was on either side of it: { to: the layout it leads to, from: the one it leaves, tank: which tank `to` belongs to }.
   // slots: the saved slot (if any) a tank was kept in; live: the day, water and record of a tank when another took its place
   const hist = { undo: [], redo: [], last: null, tank: 0, tanks: 0, slots: {}, live: {} };
-  const LIVE_KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'filterClog', 'cycleMaturity', 'chemHistory', 'events', 'treatUntil'];
-  const snapLive = () => JSON.stringify(Object.fromEntries(LIVE_KEYS.map(k => [k, state[k]])));
+  const LIVE_KEYS = ['simDay', 'simHour', 'setupClockH', 'lastRealTs', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'filterClog', 'cycleMaturity', 'chemHistory', 'events', 'treatUntil',
+    'realTime', 'autoCare', 'realMode', 'breeding'];   // how each tank is run is its own too
+  const snapLive = () => JSON.stringify(Object.fromEntries(LIVE_KEYS.map(k => [k, k === 'realTime' ? !!(state.realTime || state._rtBack) : state[k]])));
   // drawing a canister fills in where its pipes go; filled in here first, or undoing to such a tank would count as a new edit and never get further back
   // "0 of it" and "never had it" are the same tank: pressing － at nothing is no step
   const someOnly = (o) => Object.fromEntries(Object.entries(o || {}).filter(q => q[1] > 0));
@@ -3588,6 +3589,7 @@
       hist.live[hist.tank] = snapLive();
       hist.slots[hist.tank] = SJ.swapActiveSlot?.(hist.slots[step.tank] || null) || null;
       hist.tank = step.tank;
+      state.autoSim = false; state._rtBack = false;   // fast-forward does not carry over to the tank that comes back
       if (hist.live[step.tank]) Object.assign(state, JSON.parse(hist.live[step.tank]));
       SJ.evSnap?.();
       state.pellets = []; state._poops = []; state._fed = null;

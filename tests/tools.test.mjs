@@ -1713,3 +1713,9 @@ test('opening a saved tank forgets the clock of the one that was fast-forwarding
   const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), i = ui.indexOf('function applySavedData(');
   assert.match(ui.slice(i, ui.indexOf('}, data);', i)), /autoSim: false, _rtBack: false/);
 });
+
+test('undo to another tank brings back how that tank was run (clock, auto care, real mode, breeding)', () => {
+  const r = fs.readFileSync(path.join(ROOT, 'app/render/tank.js'), 'utf8'), i = r.indexOf('const LIVE_KEYS = '), keys = r.slice(i, r.indexOf('];', i));
+  for (const k of ['realTime', 'autoCare', 'realMode', 'breeding']) assert.ok(keys.includes(`'${k}'`), k);
+  assert.match(r, /k === 'realTime' \? !!\(state\.realTime \|\| state\._rtBack\)/);
+});
