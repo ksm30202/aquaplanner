@@ -3127,7 +3127,8 @@
       Object.keys(state.stockCounts).forEach(sid => compactSpecies(sid, (i, k) => !(k in (state.fishBorn || {}))));   // young born here weren't there on day 1
       state.fishBorn = {}; state.fishSick = {}; state.fishPreg = {}; state.treatUntil = 0;
       state.events = []; state._evCounts = {};   // back to set-up day: the record starts over (undo brings it back)
-      Object.keys(state.fishAge || {}).forEach(k => { state.fishAge[k] = 0; });
+      const lived = Math.max(0, prev.simDay - 1 + (prev.simHour || 0) / 24);   // only the days lived here are taken back: a tank set up with grown animals gets them back grown
+      Object.keys(state.fishAge || {}).forEach(k => { const a = state.fishAge[k]; if (a < 99999) state.fishAge[k] = Math.max(0, Math.round((a - lived) * 1000) / 1000); });
       state.ammonia = 0; state.nitrite = 0; state.nitrate = 0; state.algaeLevel = 0; state.filterClog = 0; state.detritus = 0; state.chemHistory = [];
       markSetup();
       recalcAndRenderAll(true);

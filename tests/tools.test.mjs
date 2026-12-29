@@ -1719,3 +1719,9 @@ test('undo to another tank brings back how that tank was run (clock, auto care, 
   for (const k of ['realTime', 'autoCare', 'realMode', 'breeding']) assert.ok(keys.includes(`'${k}'`), k);
   assert.match(r, /k === 'realTime' \? !!\(state\.realTime \|\| state\._rtBack\)/);
 });
+
+test('back to Day 1 takes back only the days lived in the tank, not the age animals came with', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), i = ui.indexOf("getElementById('btnResetDay').addEventListener"), fn = ui.slice(i, ui.indexOf('markSetup();', i));
+  assert.doesNotMatch(fn, /state\.fishAge\[k\] = 0;/);
+  assert.match(fn, /if \(a < 99999\) state\.fishAge\[k\] = Math\.max\(0, /);
+});
