@@ -1674,3 +1674,10 @@ test('fix all leaves the substrate alone when the swap would hurt another animal
   assert.match(e.slice(i, j), /&& !substrateHarm\(g\)/); assert.match(e.slice(j, j + 9000), /바닥재는 그대로 뒀어요/);
   assert.match(e, /function substrateHarm\(g\) \{\s+if \(g\.action\?\.kind !== 'substrate' \|\| g\.level === 'bad'\) return '';/);
 });
+
+test('a layout template picks a floor that suits the residents and names what no longer fits', () => {
+  const e = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  const i = e.indexOf('function applyScapeTemplate('), b = e.slice(i, e.indexOf('function renderCompHTML(', i));
+  assert.match(b, /hurt\('aqua_soil'\) > hurt\('river_sand'\)/); assert.match(b, /harmText\(newIssues\(before, residentIssues\(\)\), true\)/); assert.match(b, /harm \? 'warn' : 'ok'/);
+  assert.ok(b.indexOf("hurt('aqua_soil')") > b.indexOf('state.plantItems.push'), 'judged with the stones in place');
+});

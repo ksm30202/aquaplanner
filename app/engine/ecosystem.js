@@ -4131,7 +4131,10 @@
     SJ.historyCheckpoint();
     const W = getTankDims().w;
     const sz = (s, up) => { const o = ['S', 'M', 'L'], i = o.indexOf(s) + (W <= 40 ? -1 : (up && W >= 90 ? 1 : 0)); return o[Math.max(0, Math.min(2, i))]; };
-    if (getSubstrate().id === 'bare') { state.substrateId = 'aqua_soil'; if (!(state.substrateDepthCm > 0)) state.substrateDepthCm = 5; }   // plants need something to root in
+    calculateEcosystem();
+    const before = residentIssues();
+    const wasBare = getSubstrate().id === 'bare', native = ['stream', 'pond', 'riffle'].includes(t.id);
+    if (wasBare) { state.substrateId = native ? 'river_sand' : 'aqua_soil'; if (!(state.substrateDepthCm > 0)) state.substrateDepthCm = 5; }   // plants need something to root in
     state.substrateShape = t.shape[0]; state.substrateShapeCm = Math.max(2, Math.round(t.shape[1] * Math.min(1.6, Math.max(0.6, getTankDims().h / 36))));
     // keep floating / lid pieces (turtle docks, toppers); replace what stands on the floor
     const innerH = getTankSpace().innerH;
@@ -4159,13 +4162,20 @@
     });
     state.plantCounts = {};
     state.plantItems.forEach(it => { state.plantCounts[it.id] = (state.plantCounts[it.id] || 0) + 1; });
+    let laid = '';
+    if (wasBare) {   // soil lowers the pH and some stones raise it: with the stones in place, take sand if soil suits the residents less
+      const hurt = (sid) => dryRun(() => { state.substrateId = sid; }, () => newIssues(before, residentIssues()).length);
+      if (!native && hurt('aqua_soil') > hurt('river_sand')) state.substrateId = 'river_sand';
+      laid = loc(getSubstrate().name).split(' (')[0].split('（')[0];
+    }
     state.selectedUid = null; state.previewDays = 0;
     SJ.recalcAndRenderAll(true);
     SJ.renderSelectionBar();
     SJ.historyCheckpoint();
     state._presetSig = SJ.tankSig();
     addLog(L(`${t.icon} ${t.name()} 템플릿 적용`, `${t.icon} ${t.name()} template applied`, `${t.icon} ${t.name()}テンプレートを適用`));
-    showToast(L(`${t.icon} ${t.name()} 배치로 바꿨어요 · 물고기·장비는 그대로 · ↶ 로 되돌리기`, `${t.icon} Switched to the ${t.name()} layout · fish & gear unchanged · ↶ to undo`, `${t.icon} ${t.name()}の配置に変更 · 魚・機材はそのまま · ↶ で元に戻す`), 'ok');
+    const harm = harmText(newIssues(before, residentIssues()), true);
+    showToast(L(`${t.icon} ${t.name()} 배치로 바꿨어요 · ${laid ? `바닥재 ${laid} 추가 · ` : ''}물고기·장비는 그대로 · ↶ 로 되돌리기`, `${t.icon} Switched to the ${t.name()} layout · ${laid ? `added ${laid} · ` : ''}fish & gear unchanged · ↶ to undo`, `${t.icon} ${t.name()}の配置に変更 · ${laid ? `底床に${laid}を追加 · ` : ''}魚・機材はそのまま · ↶ で元に戻す`) + (harm ? '\n' + harm : ''), harm ? 'warn' : 'ok');
   }
   function renderCompHTML() {
     const adv = compAdvice();
