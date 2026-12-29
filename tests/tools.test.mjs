@@ -1631,3 +1631,8 @@ test('Japanese pages say which animals and plants may not be kept in Japan, and 
   for (const f of ['en/guide.html', 'en/fish-cpo-crayfish.html']) assert.ok(read(f).includes('Check your local rules') && read(f).includes('England and Wales'), f);
   assert.ok(read('en/article-native.html').includes('They describe the rules in Korea'));
 });
+
+test('the biotope group does not claim that everything in it comes from the region', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/features/presets.js'), 'utf8');
+  assert.ok(!s.includes('바닥 재료만 골라') && !s.includes('only fish, plants and floor materials') && s.includes('Some plants and algae eaters come from elsewhere'));
+});
