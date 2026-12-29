@@ -94,6 +94,12 @@
     });
     evSnap();
   }
+  // an action taken back takes its own line out of the record
+  function undoEvent(type) {
+    const i = (state.events || []).findIndex(e => e.type === type);
+    if (i < 0) return;
+    if ((state.events[i].n || 1) > 1) state.events[i].n--; else state.events.splice(i, 1);
+  }
   const evSnap = () => { state._evCounts = Object.fromEntries(Object.entries(state.stockCounts).filter(([, n]) => n > 0)); };
   const jaYoung = (id) => {
     const sh = SPECIES.find(s => s.id === id)?.shape;
@@ -121,7 +127,7 @@
     const box = document.getElementById('eventBox'); if (!box) return;
     const E = state.events || [];
     const show = E.slice(0, state._evShow || 30);
-    const sig = JSON.stringify([state.lang, E.length, E[0], show.length]);
+    const sig = JSON.stringify([state.lang, show.length, E]);   // a row further down can change too (3 more of the same fish on the same day)
     if (box._sig === sig) return; box._sig = sig;
     let lastD = null;
     const tot = (t) => E.filter(e => e.type === t).reduce((a, e) => a + (e.n || 1), 0);
@@ -2068,6 +2074,6 @@
 
 
   Object.assign(SJ, {
-    undoStockEvents, clearFloor, PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, setFast, anchorHour, simStepHours, canSicken, isShrimpOnlyTank, effectiveBreedCap, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
+    undoStockEvents, undoEvent, clearFloor, PHOTO_LEN, tankHours, lightHourAt, tankClock, localTZ, syncPhoto, realTimeTick, setFast, anchorHour, simStepHours, canSicken, isShrimpOnlyTank, effectiveBreedCap, addEvent, trackStockEvents, evSnap, renderEvents, markSetup, reanchorClock, catchUpRealTime, advanceSimulationHours, recordChemPoint, renderChemChartHTML, doWaterChange, doWaterChange50, scrapeAlgae, feedFish, speciesSpeedMult, syncEntitiesWithStock, compactSpecies, removeIndividual, addIndividual, sexCounts, sexOf, breedRule, BREED_MODE_NAME, breedBlockers, gestDays, sickName, tankStress, sickCount, drawSickMarks, sexTraits, sexDiffers, sexHintText, sexLook, drawSexMarks, drawCrustMarks, WOOD_ANCHOR, CAVE_IDS, BELLY_LIFT, SUB_SHAPES, terrainProfile, terrainOn, terrainNy, floorNyAt, groundSinkN, syncHeldPoops, drawPoops, drawDetritus, updateEntities
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));

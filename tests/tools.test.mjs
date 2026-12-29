@@ -1688,3 +1688,10 @@ test('the care plan of a saved tank counts its slope, stones and wood like the t
   assert.match(b, /terrainProfile\(slotData\.substrateShape/); assert.match(b, /slotData\.hardscapeItems/); assert.match(b, /stockRoomWater\(exactL\)/);
   assert.match(read('app/features/care.js'), /p = plan\.stockPct;/);
 });
+
+test('the growth record follows every row and an undo takes its own rows back', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.match(read('app/engine/simulation.js'), /const sig = JSON\.stringify\(\[state\.lang, show\.length, E\]\)/);
+  for (const f of ['app/features/photo.js', 'app/features/ui.js']) assert.doesNotMatch(read(f), /stockCounts\[id\] = before;(?! SJ\.undoStockEvents\(\))/, f);
+  assert.match(read('app/features/ui.js'), /SJ\.undoEvent\('treat'\)/);
+});

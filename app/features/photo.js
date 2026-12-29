@@ -1559,7 +1559,7 @@
               showToast(L('다른 어항으로 전환되어 되돌리기를 취소했어요', 'Switched tanks — undo cancelled', '別の水槽に切り替わったため元に戻すを中止しました'), 'warn');
               return;
             }
-            state.stockCounts[id] = before;
+            state.stockCounts[id] = before; SJ.undoStockEvents();
             metaMaps.forEach(m => { if (!state[m]) state[m] = {}; Object.assign(state[m], snapMeta[m]); });
             state.selectedFishId = id;
             SJ.recalcAndRenderAll(true);

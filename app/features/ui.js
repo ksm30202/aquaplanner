@@ -2775,7 +2775,7 @@
                 showToast(L('다른 어항으로 전환되어 되돌리기를 취소했어요', 'Switched tanks — undo cancelled', '別の水槽に切り替わったため元に戻すを中止しました'), 'warn');
                 return;
               }
-              state.stockCounts[id] = before;
+              state.stockCounts[id] = before; SJ.undoStockEvents();
               Object.entries(prevMeta).forEach(([k, m]) => { state[k] = Object.assign(state[k] || {}, m); });
               recalcAndRenderAll(true);
               if (state.detailOpen?.id === id) openDetailModal('fish', id);
@@ -3235,7 +3235,7 @@
       const steps = types.map(tp => ({ ich: hasColdFish ? L('백점병: 높은 수온에 약한 종 포함 — 고온 가열 대신 서서히 적정 상한까지만 유지하고 백점병 약욕', 'white spot: species that dislike heat are present — keep within safe max temp instead of overheating, plus remedy', '白点病：高水温に弱い種あり — 高温にせず適正上限内で白点病薬浴') : L('백점병: 수온을 천천히 28–30°C로 올리고 약을 넣음', 'white spot: heat raised slowly to 28–30°C plus remedy', '白点病：水温をゆっくり28–30°Cに上げて投薬'), fin: L('지느러미 썩음병: 환수 후 항균제 약욕', 'fin rot: water change, then antibacterial bath', '尾ぐされ病：換水後に抗菌剤で薬浴'), fungus: L('솜털병: 격리 후 수생균 약욕', 'fungus: isolated and treated for fungus', '水カビ病：隔離して薬浴') }[tp]));
       showToast(L(`💊 7일 동안 치료해요 · ${steps.join(' / ')}. 실제로는 약 설명서를 따르고, 새우·달팽이·수초가 있으면 격리 수조에서 하세요. (게임용 단순 모델이며 진단이 아니에요)`,
         `💊 Treating for 7 days · ${steps.join(' / ')}. In a real tank follow the label, and treat in a hospital tank if you keep shrimp, snails or plants. (A simple game model, not a diagnosis)`,
-        `💊 7日間治療します · ${steps.join(' / ')}。実際は薬の説明書に従い、エビ・貝・水草がいる場合は隔離水槽で。（ゲーム用の簡易モデルで診断ではありません）`), 'ok', { label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { Object.assign(state, prev); calculateEcosystem(); updateAllDisplays(); } });
+        `💊 7日間治療します · ${steps.join(' / ')}。実際は薬の説明書に従い、エビ・貝・水草がいる場合は隔離水槽で。（ゲーム用の簡易モデルで診断ではありません）`), 'ok', { label: L('되돌리기', 'Undo', '元に戻す'), fn: () => { Object.assign(state, prev); SJ.undoEvent('treat'); calculateEcosystem(); updateAllDisplays(); } });
     });
     document.getElementById('btnFilterClean').addEventListener('click', () => {
       if (!(state.selectedFilterIds || []).length) {
@@ -4387,7 +4387,7 @@
       showToast(L(`🗑 ${loc(sp?.name)} ${before}마리를 모두 뺐어요`, `🗑 Removed all ${before} ${loc(sp?.name)}`, `🗑 ${loc(sp?.name)} ${before}匹をすべて外しました`), '', {
         label: L('되돌리기', 'Undo', '元に戻す'),
         fn: () => {
-          state.stockCounts[id] = before;
+          state.stockCounts[id] = before; SJ.undoStockEvents();
           Object.entries(prevMeta).forEach(([k, m]) => { state[k] = Object.assign(state[k] || {}, m); });
           recalcAndRenderAll(true);
           showToast(L('↩ 되돌렸습니다', '↩ Restored', '↩ 元に戻しました'), 'ok');
