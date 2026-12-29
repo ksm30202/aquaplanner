@@ -1708,3 +1708,8 @@ test('taking back a restored backup says what the browser had no room to put bac
   assert.ok(i > 0); for (const k of ['slotsSave(prevSlots)', "careSave(prevCare, 'default')", 'tameoSave(prevTameo)', 'buyOwnedImportAll(prevBuyOwned)']) assert.ok(b.includes('put(SJ.' + k), k);
   assert.ok(b.includes('put(favSave(prevFavs)')); assert.match(b, /if \(full\.length\) \{[\s\S]*fn: goBack \}\);\s*return;/);
 });
+
+test('opening a saved tank forgets the clock of the one that was fast-forwarding', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'app/features/ui.js'), 'utf8'), i = ui.indexOf('function applySavedData(');
+  assert.match(ui.slice(i, ui.indexOf('}, data);', i)), /autoSim: false, _rtBack: false/);
+});

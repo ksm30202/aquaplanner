@@ -4765,7 +4765,7 @@
       nightMode: false, lightForceOn: false, photoStart: 10, breeding: true,
       filterClog: 0, treatUntil: 0, fishSex: {}, fishBorn: {}, fishSick: {}, fishPreg: {},
       substrateShape: 'flat', substrateShapeCm: 0, substrateSlopeCm: 0,
-      waterLevel: 1, previewDays: 0, zoom: 1, panX: 0, panY: 0, tankCollapsed: false, autoSim: false,
+      waterLevel: 1, previewDays: 0, zoom: 1, panX: 0, panY: 0, tankCollapsed: false, autoSim: false, _rtBack: false,   // (the clock is the opened tank's own, not the one that was fast-forwarded)
       selectedUid: null, selectedFishId: null, selectedFishKey: null, draggingUid: null, _multi: false, groupUids: []
     }, data);
     if (data && data.wavePump && typeof data.wavePump === 'object') {
