@@ -1275,7 +1275,7 @@ test('User-perspective UX polish (r301): guide.html simulator try links & choseo
 
   // 1. app/page.js injects simulator try links, choseong indexing, algae chip & reset button on guide.html
   const pageJs = fs.readFileSync(path.join(ROOT, 'app/page.js'), 'utf8');
-  assert.ok(pageJs.includes('guide-try-lnk') && pageJs.includes('index.html?fish='), 'app/page.js should attach ?fish=<id> try links to guide cards');
+  assert.ok(pageJs.includes('guide-try-lnk') && pageJs.includes("'./?fish='"), 'app/page.js should attach ?fish=<id> try links to guide cards');
   assert.ok(pageJs.includes('ALGAE_RE') && pageJs.includes('data-greset="1"'), 'app/page.js should add algae chip & filter reset button on guide.html');
 
   // 2. Tank tab exposes water-level slider (rngWaterLevel) & filled weight summary shortcut

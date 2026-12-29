@@ -20,6 +20,13 @@ const INTRO_END = '      </section>';
 
 const NAV_LOCALIZATION = {
   en: [
+    ['<span id="txtBrandName">수조다</span>', '<span id="txtBrandName">Sujoda</span>'],
+    ['<span id="txtBrandTitle" class="sr-only">어항·수조 시뮬레이터 – 레이아웃과 물고기 궁합 미리보기</span>', '<span id="txtBrandTitle" class="sr-only">Aquarium Simulator &amp; Tank Planner – Layout and Fish Compatibility</span>'],
+    ['<span id="txtBrandMeaning">어항 시뮬레이터</span>', '<span id="txtBrandMeaning">aquarium simulator</span>'],
+    ['<span id="txtBrandMeaning2" class="bm-more"> · 수조를 다 담다</span>', '<span id="txtBrandMeaning2" class="bm-more"> · all-in-one tank</span>'],
+    ['<div id="txtBrandSub" class="brand-sub">실사·3D 어항 레이아웃 · 여과기별 입출수구 수류 도식화 · 226종 생물 · 질소 사이클 & 이끼 관리</div>', '<div id="txtBrandSub" class="brand-sub">Photoreal &amp; 3D Layout · Filter Intake/Outflow Flow Blueprint · 226 Species · Nitrogen Cycle &amp; Algae</div>'],
+    ['<span id="txtFooter">어항 시뮬레이터</span>', '<span id="txtFooter">Aquarium simulator</span>'],
+    ['생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요', 'Species, equipment, power-cost and legal notes are for reference only and may differ from reality · Product names are used for comparison only, no affiliation with manufacturers · Saved setups stay in this browser only'],
     ['<a id="lnkHdrGuide" class="btn btn-sm hdr-link" href="guide.html">📖 생물·수초 도감</a>', '<a id="lnkHdrGuide" class="btn btn-sm hdr-link" href="en/guide.html">📖 Species &amp; Plant Guide</a>'],
     ['<a id="lnkHdrArticles" class="btn btn-sm hdr-link" href="articles.html">📚 어항 가이드</a>', '<a id="lnkHdrArticles" class="btn btn-sm hdr-link" href="en/articles.html">📚 Aquarium Guides</a>'],
     ['<a id="lnkHdrAbout" class="btn btn-sm hdr-link" href="about.html">ℹ️ 소개·문의</a>', '<a id="lnkHdrAbout" class="btn btn-sm hdr-link" href="en/about.html">ℹ️ About &amp; Contact</a>'],
@@ -39,6 +46,13 @@ const NAV_LOCALIZATION = {
     ['<span id="txtToolsTitle">🧰 실전 물생활 계산기 · 합사 추천 · 응급 진단</span>', '<span id="txtToolsTitle">🧰 Fishkeeper Toolkit · Tankmates · Acclimation · Guides</span>'],
   ],
   ja: [
+    ['<span id="txtBrandName">수조다</span>', '<span id="txtBrandName">Sujoda</span>'],
+    ['<span id="txtBrandTitle" class="sr-only">어항·수조 시뮬레이터 – 레이아웃과 물고기 궁합 미리보기</span>', '<span id="txtBrandTitle" class="sr-only">水槽シミュレーター – レイアウトと魚の相性チェック</span>'],
+    ['<span id="txtBrandMeaning">어항 시뮬레이터</span>', '<span id="txtBrandMeaning">水槽シミュレーター</span>'],
+    ['<span id="txtBrandMeaning2" class="bm-more"> · 수조를 다 담다</span>', '<span id="txtBrandMeaning2" class="bm-more"> · 水槽をまるごと</span>'],
+    ['<div id="txtBrandSub" class="brand-sub">실사·3D 어항 레이아웃 · 여과기별 입출수구 수류 도식화 · 226종 생물 · 질소 사이클 & 이끼 관리</div>', '<div id="txtBrandSub" class="brand-sub">実写・3D水槽レイアウト・ろ過器入排水水流図・226種生体・窒素サイクル＆コケ管理</div>'],
+    ['<span id="txtFooter">어항 시뮬레이터</span>', '<span id="txtFooter">水槽シミュレーター</span>'],
+    ['생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요', '生体・機材・電気代の数値や法規の案内は参考用で、実際と異なる場合があります・製品名は比較目的のみでメーカーとは無関係です・保存した設定はこのブラウザにのみ保存されます'],
     ['<a id="lnkHdrGuide" class="btn btn-sm hdr-link" href="guide.html">📖 생물·수초 도감</a>', '<a id="lnkHdrGuide" class="btn btn-sm hdr-link" href="ja/guide.html">📖 生体・水草図鑑</a>'],
     ['<a id="lnkHdrArticles" class="btn btn-sm hdr-link" href="articles.html">📚 어항 가이드</a>', '<a id="lnkHdrArticles" class="btn btn-sm hdr-link" href="ja/articles.html">📚 水槽ガイド</a>'],
     ['<a id="lnkHdrAbout" class="btn btn-sm hdr-link" href="about.html">ℹ️ 소개·문의</a>', '<a id="lnkHdrAbout" class="btn btn-sm hdr-link" href="ja/about.html">ℹ️ 紹介・お問い合わせ</a>'],

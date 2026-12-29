@@ -1641,3 +1641,21 @@ test('the suggested filter takes gentle-flow fish into account', () => {
   const s = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
   assert.ok(s.includes('function suggestFilter(minLph, minBio, sp)') && s.includes('(tooStrong(a) - tooStrong(b)) ||') && s.includes('suggestFilter(needLph, 0, sp)') && s.includes('suggestFilter(0, needBio, sp)'));
 });
+
+test('guides tell search engines who wrote them and when, each with its own picture; home links use the address that is meant', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const d of ['', 'en/', 'ja/']) {
+    const lead = [], og = [];
+    for (const f of fs.readdirSync(path.join(ROOT, d)).filter(x => /^article-.*\.html$/.test(x))) {
+      const h = read(d + f), o = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+      assert.equal(o['@type'], 'Article', f); assert.equal(o.mainEntityOfPage, `https://sujoda.kr/${d}${f}`);
+      const by = h.match(/<p class="muted">[^<]{2,14}Seongmin Kim[^<]*/)[0]; assert.ok(o.dateModified >= o.datePublished, f);
+      for (const day of [o.datePublished, o.dateModified]) assert.ok(new RegExp(`(^|\\D)${+day.slice(8)}(\\D|$)`).test(by), f + day);
+      const g = h.match(/og:image" content="https:\/\/sujoda\.kr\/([^"]+)/)[1]; assert.ok(fs.existsSync(path.join(ROOT, g)), g); og.push(g);
+      lead.push(h.match(/<figure class="ph"><img [^>]*src="([^"]+)/)[1]);
+    }
+    assert.equal(new Set(og).size, og.length); assert.equal(og.length, 23); assert.ok(lead.length - new Set(lead).size <= 1, d + ' lead pictures repeated');
+    for (const f of fs.readdirSync(path.join(ROOT, d)).filter(x => x.endsWith('.html') && x !== 'index.html')) assert.doesNotMatch(read(d + f), /href="index\.html/, d + f);
+  }
+  for (const d of ['en/', 'ja/']) assert.doesNotMatch(read(d + 'index.html').match(/<h1[\s\S]*?<\/h1>/)[0], /[가-힣]/);
+});

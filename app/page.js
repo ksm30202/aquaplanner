@@ -303,7 +303,7 @@
       if (c.id && cat !== 'plant' && cat !== 'hardscape' && !c.querySelector('.guide-try-lnk')) {
         var a = document.createElement('a');
         a.className = 'guide-try-lnk';
-        a.href = 'index.html?fish=' + encodeURIComponent(c.id);
+        a.href = './?fish=' + encodeURIComponent(c.id);
         a.textContent = tryLabel;
         c.appendChild(a);
       }
