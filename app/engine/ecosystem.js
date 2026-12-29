@@ -1580,12 +1580,18 @@
     return null;
   }
 
-  function suggestFilter(minLph, minBio) {
+  // sp: an animal about to be added. With fish that like a gentle flow (and none that need a strong one) a filter that would bring on the
+  // "flow too strong" warning is offered only when nothing gentler does the job
+  function suggestFilter(minLph, minBio, sp) {
     const avail = FILTERS.filter(f => !state.selectedFilterIds.includes(f.id));
     if (!avail.length) return null;
+    const c = state.computed, flows = [...getOtherStock(null).map(o => o.sp.flowPref), ...(sp ? [sp.flowPref] : [])];
+    const onlySponge = !(c.waveLph > 0) && state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
+    const tooStrong = !flows.includes('low') || flows.includes('high') ? () => false
+      : (f) => ((c.ratedFlowLph || c.totalFlowLph || 0) + (c.waveLph || 0) + f.lph) / Math.max(1, c.netL) > (onlySponge && f.type === 'sponge' ? 28 : GENTLE_TURNOVER);
     return avail
       .filter(f => f.lph >= minLph && f.bio >= minBio)
-      .sort((a, b) => (a.lph + a.bio * 10) - (b.lph + b.bio * 10))[0]
+      .sort((a, b) => (tooStrong(a) - tooStrong(b)) || (a.lph + a.bio * 10) - (b.lph + b.bio * 10))[0]
       || avail.sort((a, b) => (b.lph + b.bio * 10) - (a.lph + a.bio * 10))[0];
   }
 
@@ -1662,11 +1668,11 @@
     };
   }
 
-  function flowNeed(targetTurnover) {
+  function flowNeed(targetTurnover, sp) {
     const c = state.computed;
     const needLph = Math.max(0, Math.ceil(c.netL * targetTurnover - (c.ratedFlowLph || c.totalFlowLph)));   // counted with clean media
     if (needLph <= 0) return null;
-    const f = suggestFilter(needLph, 0);
+    const f = suggestFilter(needLph, 0, sp);
     return {
       level: 'warn',
       text: L(`여과 유량 +${needLph} L/h 필요 (순환 ${targetTurnover}회/h 기준)`, `+${needLph} L/h flow needed (${targetTurnover}x/h)`, `流量 +${needLph} L/h 必要（${targetTurnover}回/h基準）`) + (f ? ` → ${loc(f.name)}` : ''),
@@ -1679,11 +1685,11 @@
   function stockLoad(sp) { return sp.bioLoad * Math.max(1, Math.min(7.5, Math.pow((sp.sizeCm || 0) / 8, 1.9))) * (sp.shape === 'goldfish' || sp.shape === 'crucian' ? 1.6 : 1); }   // goldfish and crucians are especially messy
   function stockRoomWater(netL) { return netL * 0.38 * Math.max(0.55, Math.min(1, 0.55 + netL / 90)); }
   function stockRoomFilterMax(netL) { return netL * 0.3; }
-  function bioNeed(totalLoad, level) {
+  function bioNeed(totalLoad, level, sp) {
     const c = state.computed;
     if (totalLoad - stockRoomWater(c.netL) > stockRoomFilterMax(c.netL) + 0.01) return { level, text: L('이 수조 크기에는 생물이 너무 많아요 — 여과를 늘려도 해결되지 않으니 마릿수를 줄이거나 더 큰 수조가 필요해요', 'Too many animals for this tank size — more filtration will not fix it; keep fewer or use a bigger tank', 'この水槽サイズには生き物が多すぎます — ろ過を増やしても解決しないので、数を減らすか大きな水槽が必要です'), action: null };
     const needBio = Math.max(1, Math.ceil((totalLoad - stockRoomWater(c.netL)) / 0.45 - c.bioCapacity));
-    const f = suggestFilter(0, needBio);
+    const f = suggestFilter(0, needBio, sp);
     return {
       level,
       text: L(`여과력 +${needBio} 보강 필요 (과밀 방지)`, `+${needBio} bio capacity needed`, `ろ過力 +${needBio} 強化が必要`) + (f ? ` → ${loc(f.name)}` : ''),
@@ -1700,10 +1706,10 @@
       needs.push(heaterNeed([sp.temp, ...getOtherStock(sp.id).map(o => o.sp.temp)], c.temp < sp.temp[0]));
     }
     if (!state.selectedFilterIds.length || (sp.flowPref === 'high' && !c.rinseForStream && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6)) {
-      const n = flowNeed(sp.flowPref === 'high' ? 6 : 5);
+      const n = flowNeed(sp.flowPref === 'high' ? 6 : 5, sp);
       if (n) needs.push(n);
     }
-    if (((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp)) / (c.effectiveCapacity || 1) > 1.0) needs.push(bioNeed((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp), 'warn'));
+    if (((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp)) / (c.effectiveCapacity || 1) > 1.0) needs.push(bioNeed((c.stockLoad ?? c.totalBioLoad) + stockLoad(sp), 'warn', sp));
     if ((sp.cat === 'axolotl' && (sub.id === 'gravel' || sub.softSoil || sub.id === 'coral_sand')) || (isBottomDwellerSp(sp) && (sub.id === 'gravel' || sub.id === 'coral_sand'))) {
       needs.push({ level: sp.cat === 'axolotl' && sub.id === 'gravel' ? 'bad' : 'warn', text: L('바닥재 교체 → 강모래/슈가샌드', 'Switch substrate → River/Sugar Sand', '底床変更 → 川砂・シュガーサンド'), action: { kind: 'substrate', id: 'river_sand' } });
     }

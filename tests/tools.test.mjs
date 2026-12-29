@@ -1636,3 +1636,8 @@ test('the biotope group does not claim that everything in it comes from the regi
   const s = fs.readFileSync(path.join(ROOT, 'app/features/presets.js'), 'utf8');
   assert.ok(!s.includes('바닥 재료만 골라') && !s.includes('only fish, plants and floor materials') && s.includes('Some plants and algae eaters come from elsewhere'));
 });
+
+test('the suggested filter takes gentle-flow fish into account', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  assert.ok(s.includes('function suggestFilter(minLph, minBio, sp)') && s.includes('(tooStrong(a) - tooStrong(b)) ||') && s.includes('suggestFilter(needLph, 0, sp)') && s.includes('suggestFilter(0, needBio, sp)'));
+});
