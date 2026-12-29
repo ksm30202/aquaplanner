@@ -46,7 +46,7 @@ for (const f of files) {
       const s = JSON.stringify(JSON.parse(m[1]));
       const shown = /(?:수정|updated|更新) [^<]*<\/p>/.exec(body);
       const dm = /"dateModified":"([^"]+)"/.exec(s);
-      if (shown && /2026/.test(shown[0]) && s.includes('Article') && (!dm || !dm[1].startsWith('2026-12-28'))) B(f, 'dateModified', dm && dm[1], 'shown', shown[0]);
+      if (shown && /2026/.test(shown[0]) && s.includes('Article') && (!dm || !new RegExp('(^|\\D)' + +dm[1].slice(8, 10) + '(\\D|$)').test(shown[0].replace(/<.*/, '')))) B(f, 'dateModified', dm && dm[1], 'shown', shown[0]);
     } catch (e) { B(f, 'jsonld', e.message); }
   }
 }

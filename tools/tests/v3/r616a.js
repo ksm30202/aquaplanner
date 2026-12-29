@@ -1,0 +1,17 @@
+// common-sense checks on random tanks: one change at a time must not move the figures the wrong way. node r616a.js <seed> [ms]
+const[,,seed='1',ms='45000']=process.argv;const {chromium}=require('playwright');const attach=require('./serve.js');(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:1000,height:700},serviceWorkers:'block'});await attach(c);const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://sj.test/');await p.waitForTimeout(1300);
+console.log(await p.evaluate(async({seed,ms})=>{let a=seed*7919;const R=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},pick=x=>x[Math.floor(R()*x.length)];
+const J=__SJ,s=J.state,out={};let n=0;const keys=['stockCounts','selectedFilterIds','tankPresetId','customW','customD','customH','plantItems','substrateDepthCm','heaterId','coolerId','airPumpId','co2Mode','lightId','lightBrightness','waterLevel','hardscapeItems','substrateId'];
+const snap=()=>JSON.stringify(Object.fromEntries(keys.map(k=>[k,s[k]]))),back=o=>Object.assign(s,JSON.parse(o));
+const calc=()=>{J.calculateEcosystem?J.calculateEcosystem():J.recalcAndRenderAll(true);const c=s.computed;const o={};for(const k in c)if(typeof c[k]==='number')o[k]=c[k];o.bad=c.diagnostics.filter(d=>d.level==='bad').length;return o};
+const say=(k,t)=>{(out[k]=out[k]||[]).push(t)};const t0=performance.now();let first;
+while(performance.now()-t0<ms){const q=pick(J.SETUP_PRESETS);J.applySetupPreset(q.id,true);s.tankPresetId=pick(J.TANK_PRESETS.filter(t=>t.id!=='custom')).id;s.stockCounts={};for(let i=0;i<1+R()*4;i++)s.stockCounts[pick(J.SPECIES).id]=1+Math.floor(R()*10);
+s.selectedFilterIds=[pick(J.FILTERS).id];const A=calc(),o=snap();first=first||A;const id=q.id+'/'+s.tankPresetId+'/'+JSON.stringify(s.stockCounts)+'/'+s.selectedFilterIds;n++;
+const sp=pick(Object.keys(s.stockCounts));s.stockCounts[sp]+=3;let B=calc();for(const k of['stockingPct','stockingPctAdult','bioLoad','no3PerDay','tan','weeklyNo3','totalBioLoad'])if(k in A&&B[k]<A[k]-1e-6)say('morefish '+k,id+' '+A[k]+'>'+B[k]);if(B.bad<A.bad)say('morefish bad',id+' +'+sp);back(o);
+const d=J.getTankDims();s.tankPresetId='custom';s.customW=d.w+30;s.customD=d.d+10;s.customH=d.h;B=calc();for(const k of['stockingPct','stockingPctAdult'])if(B[k]>A[k]+.5)say('bigger '+k,id+' '+A[k]+'>'+B[k]);if(B.netL<=A.netL)say('bigger netL',id);if(B.powerCost<A.powerCost)say('bigger cost',id);back(o);
+const f=pick(J.FILTERS).id;if(!s.selectedFilterIds.includes(f)){s.selectedFilterIds=[...s.selectedFilterIds,f];B=calc();if(B.stockingPct>A.stockingPct+.5||B.stockingPctAdult>A.stockingPctAdult+.5)say('morefilter stocking',id+' +'+f+' '+A.stockingPct+'>'+B.stockingPct);if(B.totalFlowLph<A.totalFlowLph)say('morefilter flow',id+' +'+f);back(o)}
+s.substrateDepthCm=Math.min(12,s.substrateDepthCm+2);B=calc();if(B.netL>A.netL+.05)say('deeper netL',id+' '+A.netL+'>'+B.netL);back(o);
+const wt=J.calcTankWeight?.();if(wt){const v=Object.values(wt).filter(x=>typeof x==='number');if(v.some(x=>!isFinite(x)||x<0))say('weight',id)}
+B=calc();for(const k in A)if(Math.abs((A[k]||0)-(B[k]||0))>1e-6)say('not repeatable '+k,id+' '+A[k]+'>'+B[k]);for(const k in A)if(!isFinite(A[k]))say('nan '+k,id);
+if(n%25===0)await new Promise(r=>setTimeout(r))}
+return 'tanks '+n+' keys '+Object.keys(first).join()+'\n'+Object.entries(out).map(([k,v])=>k+' x'+v.length+'\n   '+v.slice(0,3).join('\n   ')).join('\n')},{seed:+seed,ms:+ms}));await b.close()})();
