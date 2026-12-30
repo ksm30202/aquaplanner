@@ -13,11 +13,14 @@
   const FIRST_LOOK = true;
   const state = {
     lang: (() => { try {
-      // 언어 기본값: ?lang= > 직접 고른 언어(aq_lang) > 언어별 주소(/en/, /ja/ 사본의 data-page-lang) > 브라우저 언어(ko/ja/en, 그 외 en). 검색·광고 로봇은 한국어
+      // 언어 기본값: ?lang= > 언어별 주소(/en/, /ja/ 사본의 data-page-lang) > 직접 고른 언어(aq_lang) > 브라우저 언어(ko/ja/en, 그 외 en). 검색·광고 로봇은 한국어
       const ok = (v) => ['ko', 'en', 'ja'].includes(v);
       const q = new URLSearchParams(location.search).get('lang'); if (ok(q)) return q;
+      // someone who once chose Korean and then opens /ja/ asked for Japanese. An installed app always starts at the address it was installed from, so there the choice comes first
+      const app = navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
+      const pg = document.documentElement.getAttribute('data-page-lang'); if (ok(pg) && !app) return pg;
       let p = null; try { p = localStorage.getItem('aq_lang'); } catch (_) {} if (ok(p)) return p;
-      const pg = document.documentElement.getAttribute('data-page-lang'); if (ok(pg)) return pg;   // the /en/ and /ja/ copies of this page (made by the release script)
+      if (ok(pg)) return pg;
       if (/bot|yeti|daumoa|crawl|spider|slurp|mediapartners|adsbot|google-|lighthouse|headless/i.test(navigator.userAgent || '')) return 'ko';
       for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) { const c = String(l).toLowerCase().slice(0, 2); if (ok(c)) return c; }
       return 'en';

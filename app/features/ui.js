@@ -2051,11 +2051,23 @@
     ].filter(Boolean).join('\n');
   }
 
+  // /en/ and /ja/ open in their own language, so another one chosen there moves the address along with it, or a reload would undo the choice.
+  // "/" follows the choice by itself and stays as it is (its files are found from the address it was opened at)
+  function langToAddress() {
+    try {
+      const u = new URL(location.href), was = u.pathname + u.search;
+      u.searchParams.delete('lang');
+      if (/^\/(en|ja)\/(index\.html)?$/.test(u.pathname)) u.pathname = state.lang === 'ko' ? '/' : `/${state.lang}/`;
+      if (u.pathname + u.search !== was) history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (_) {}
+  }
+
   function bindEvents() {
     document.getElementById('selLang').addEventListener('change', (e) => {
       setTimeout(renderPhotoBar, 0);
       state.lang = e.target.value;
       try { localStorage.setItem('aq_lang', state.lang); } catch (_) {}
+      langToAddress();
       const hi = document.getElementById('homeIntro');
       if (hi) hi.hidden = state.lang !== PAGE_LANG;
       recalcAndRenderAll(true);

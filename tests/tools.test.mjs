@@ -1755,3 +1755,21 @@ test('the English site says "1 animal" and "1 plant", not "1 animals"', () => {
     assert.doesNotMatch(s, /\$\{[^}]{1,40}\} (animals|plants|stones|items)\b(?! are much)/, f);
   }
 });
+
+test('/en/ and /ja/ open in their own language even when another one was chosen before', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const s = read('app/engine/ecosystem.js');
+  const src = s.slice(s.indexOf('    lang: (() => { try {') + '    lang: '.length, s.indexOf('    tankCollapsed: false,')).trim().replace(/,$/, '');
+  const lang = ({ page = null, saved = null, nav = ['ko-KR'], search = '', installed = false }) => new Function('location', 'localStorage', 'document', 'navigator', 'window', `return ${src}`)(
+    { search }, { getItem: () => saved }, { documentElement: { getAttribute: () => page } }, { languages: nav, userAgent: 'Mozilla/5.0 Chrome/130' }, { matchMedia: () => ({ matches: installed }) });
+  assert.equal(lang({ page: 'ja', saved: 'ko' }), 'ja');
+  assert.equal(lang({ page: 'en', saved: 'ko' }), 'en');
+  assert.equal(lang({ page: 'ja', saved: 'ko', installed: true }), 'ko');   // an installed app always starts at one address
+  assert.equal(lang({ saved: 'ja' }), 'ja');
+  assert.equal(lang({ nav: ['ja-JP'] }), 'ja');
+  assert.equal(lang({ nav: ['fr-FR'] }), 'en');
+  assert.equal(lang({ page: 'ja', search: '?lang=en' }), 'en');
+  const i = read('index.html');
+  assert.ok(i.indexOf("lang = document.documentElement.getAttribute('data-page-lang')") < i.indexOf("lang = localStorage.getItem('aq_lang')"));
+  assert.match(read('app/features/ui.js'), /setItem\('aq_lang', state\.lang\); \} catch \(_\) \{\}\n\s+langToAddress\(\);/);
+});
