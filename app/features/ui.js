@@ -1499,12 +1499,12 @@
     if (el.hidden) el.hidden = false;
     if (mode === 'done') tourMaybeDone();
   }
-  // watching the tank in fullscreen or 3D: the phone keeps its screen on. It is let go of when the view is left; the browser lets go of it itself
+  // watching the tank in fullscreen or 3D, or a running acclimation timer: the phone keeps its screen on. It is let go of when the view is left; the browser lets go of it itself
   // when the page is out of sight (asked for again on return), and may refuse (battery low, no touch yet): then the next touch asks again
   function keepScreenOn() {
     const wl = navigator.wakeLock; if (!wl?.request) return;
     let lock = null, asking = false;
-    const wanted = () => !document.hidden && (document.body.classList.contains('tank-full') || document.body.classList.contains('v3-open'));
+    const wanted = () => !document.hidden && (document.body.classList.contains('tank-full') || document.body.classList.contains('v3-open') || document.body.classList.contains('acclim-on'));
     const sync = async () => {
       if (!wanted()) { const l = lock; lock = null; l?.release().catch(() => {}); return; }
       if (lock || asking) return;

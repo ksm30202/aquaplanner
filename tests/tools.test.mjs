@@ -1423,11 +1423,11 @@ test('a time, light or preview panel leaves a way back to the tank in sight', ()
   assert.match(css, /@media \(max-width: 1099px\) \{ body\.sh-sim\.care-panel:not\(\.in-shop\):not\(\.tank-full\) \.view-tools > #btnCareHome \{ display: inline-flex/);
 });
 
-test('the screen stays on while the tank is watched in fullscreen or 3D, and only then', () => {
+test('the screen stays on while the tank is watched in fullscreen or 3D or the acclimation timer counts, and only then', () => {
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), ui = read('app/features/ui.js');
   const fn = ui.slice(ui.indexOf('function keepScreenOn()'), ui.indexOf('function handleSimpleCardClick'));
   assert.match(fn, /if \(!wl\?\.request\) return;/);
-  assert.match(fn, /!document\.hidden && \(document\.body\.classList\.contains\('tank-full'\) \|\| document\.body\.classList\.contains\('v3-open'\)\)/);
+  assert.match(fn, /!document\.hidden && \(document\.body\.classList\.contains\('tank-full'\) \|\| document\.body\.classList\.contains\('v3-open'\) \|\| document\.body\.classList\.contains\('acclim-on'\)\)/);
   assert.match(fn, /if \(!wanted\(\)\) \{ const l = lock; lock = null; l\?\.release\(\)/);
   assert.match(fn, /else l\.release\(\)/);
   assert.match(ui, /\n    keepScreenOn\(\);/);
@@ -1729,4 +1729,11 @@ test('back to Day 1 takes back only the days lived in the tank, not the age anim
 test('breeding, illness and treatment go on while the growth preview is open', () => {
   const sim = fs.readFileSync(path.join(ROOT, 'app/engine/simulation.js'), 'utf8');
   for (const fn of ['function breedDay()', 'function diseaseDay()']) { const i = sim.indexOf(fn); assert.ok(i > 0); assert.doesNotMatch(sim.slice(i, i + 220), /state\.previewDays/); }
+});
+
+test('the screen is kept on while the acclimation timer counts, so its chime can ring', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.match(read('app/features/tools.js'), /classList\.toggle\('acclim-on', acclimRun\)/);
+  const ui = read('app/features/ui.js'), i = ui.indexOf('function keepScreenOn()');
+  assert.match(ui.slice(i, i + 500), /contains\('acclim-on'\)/);
 });

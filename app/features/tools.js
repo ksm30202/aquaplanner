@@ -945,6 +945,7 @@
   let acclimWaitingNext = false;
   function updateAcclimPill() {
     if (typeof document === 'undefined' || !document.body) return;
+    document.body.classList.toggle('acclim-on', acclimRun);   // the screen stays on while it counts: a phone asleep would never ring
     const modalOpen = !!document.getElementById('toolsModal')?.classList.contains('open');
     const showPill = (acclimRun || acclimWaitingNext) && (!modalOpen || activeTab !== 'acclimate');
     let pill = document.getElementById('acclimFloatPill');

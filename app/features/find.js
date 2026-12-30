@@ -1435,7 +1435,7 @@
           <b>🚗 ${L('탐어 생물 운반 · 폐사 방지 4대 수칙', '4 Rules to Transport Live Fish Safely', '採集生体の運搬・死亡防止 4鉄則')}</b>
           <ul class="tl-ul">
             <li><b>${L('산소 확보 (최우선)', 'Oxygen first', '酸素確保が最優先')}:</b> ${L('쉬리·버들치·퉁가리 등 계류어는 산소 요구량이 매우 높아 휴대용 기포기 없이 30분만 지나도 폐사할 수 있어요.', 'Riffle species (Shiri, minnows, torrent catfish) need high O₂ — always run a battery air pump.', '瀬の魚は酸素要求量が高いため、携帯エアポンプなしでは短時間で弱ります。')}</li>
-            <li><b>${L('여름 고수온 차단', 'Block summer heat', '夏の高温対策')}:</b> ${L('주차된 차 안은 40°C를 넘습니다. 채집통을 보냉백에 넣고 수건에 감싼 아이스팩으로 수온을 22~25°C 이하로 지키세요.', 'Parked cars exceed 40°C. Use a cooler bag with a towel-wrapped ice pack to stay below 24°C.', '夏の車内は高温になります。保冷バッグ＋タオル巻き保冷剤で24°C以下に保ちましょう。')}</li>
+            <li><b>${L('여름 고수온 차단', 'Block summer heat', '夏の高温対策')}:</b> ${L('주차된 차 안은 40°C를 넘습니다. 채집통을 보냉백에 넣고 수건에 감싼 아이스팩으로 수온을 22~25°C 이하로 지키세요.', 'Parked cars exceed 40°C. Use a cooler bag with a towel-wrapped ice pack to stay at or below 22–25°C.', '夏の車内は高温になります。保冷バッグ＋タオル巻き保冷剤で22〜25°C以下に保ちましょう。')}</li>
             <li><b>${L('육식어 분리 & 소량 채집', 'Separate predators & keep counts low', '肉食魚は分離・少数採集')}:</b> ${L('꺽지·동사리·쏘가리는 이동 중에도 작은 물고기를 공격해요. 한 통에 과밀하지 않게 소량만 데려오세요.', 'Separate predators (Mandarin fish, sleepers) from small fish and avoid overcrowding buckets.', '肉食魚は別容器にし、過密を避けて必要な少数のみ持ち帰りましょう。')}</li>
             <li><b>${L('귀가 후 반드시 점적 물맞댐', 'Slow drip acclimation at home', '帰宅後は必ず点滴水合わせ')}:</b> ${L('계곡물과 집 수돗물(어항물)은 수온·pH 차이가 큽니다. 바로 입수하지 말고 40~60분 천천히 물맞댐하세요.', 'Stream water differs sharply in temp & pH from home tanks. Drip acclimate for 40–60 min.', '川の水と水槽水は水温・pH差が大きいため、40〜60分かけてゆっくり水合わせしましょう。')}</li>
           </ul>
