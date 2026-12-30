@@ -1,0 +1,14 @@
+// another tank opened (slot / preset / share / reset), then undo: every setting of the first tank comes back
+const {chromium}=require('playwright');const attach=require('./serve.js');(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:1280,height:800},locale:'ko-KR'});await attach(c);const p=await c.newPage();let bad=0;p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});await p.goto('http://sj.test/');await p.waitForTimeout(2500);
+const r=await p.evaluate(async()=>{const J=window.__SJ,s=J.state,out=[];const wait=t=>new Promise(r=>setTimeout(r,t));const SKIP=new Set(['lang','lastRealTs','chemHistory','simHour','fishAge']);
+const base=(o)=>{J.setFast(false);J.detachActiveSlot();J.applySetupPreset('t_beginner',true);J.ownTank?.();Object.assign(s,{realTime:false,autoCare:true,realMode:true,breeding:false,nitrate:22,simDay:9,waterLevel:.8,roomTemp:27,photoStart:12},o);J.recalcAndRenderAll(true);J.historyCheckpoint()};
+const snap=()=>JSON.parse(JSON.stringify(J.setupData()));const undo=()=>document.getElementById('btnUndo').click();
+const cmp=(n,a)=>{const z=snap();const d=Object.keys(a).filter(k=>!SKIP.has(k)&&JSON.stringify(a[k])!==JSON.stringify(z[k])).map(k=>k+' '+JSON.stringify(a[k])?.slice(0,30)+'→'+JSON.stringify(z[k])?.slice(0,30));out.push([n,d])};
+localStorage.removeItem('aq_tank_slots');J.applySetupPreset('advanced',true);J.ownTank?.();Object.assign(s,{realTime:true,autoCare:false,realMode:false,breeding:true});J.saveToSlot('B');const B=J.slotsLoad().activeId;
+base({});let a=snap();J.switchToSlot(B);await wait(50);undo();await wait(50);cmp('slot',a);
+base({realTime:true});s.lastRealTs=Date.now();a=snap();document.getElementById('btnAutoSim').click();await wait(60);J.switchToSlot(B);await wait(50);undo();await wait(50);cmp('slot, left while fast',a);if(s.autoSim||s._rtBack)out.push(['fast still on',['x']]);document.getElementById('btnRedo').click();await wait(50);cmp('redo to B',{...a,...J.slotsLoad().slots.find(x=>x.id===B).data});undo();await wait(50);cmp('undo again',a);
+base({});a=snap();J.applySetupPreset('b_wafrica',true);await wait(50);undo();await wait(50);cmp('preset',a);
+base({});a=snap();const f=JSON.stringify({...J.buildBackupPayload(),slots:undefined,data:J.slotsLoad().slots[0].data});J.importBackupText(f);await wait(50);undo();await wait(50);cmp('backup',a);
+base({realTime:true,autoCare:false,realMode:false,breeding:true});a=snap();document.getElementById('btnResetTank').click();await wait(100);[...document.querySelectorAll('#replaceConfirm button')].find(x=>/초기화|비우/.test(x.textContent))?.click();await wait(100);undo();await wait(50);cmp('reset',a);
+base({});a=snap();s.waterLevel=.6;s.roomTemp=20;J.recalcAndRenderAll(true);J.historyCheckpoint();undo();await wait(50);cmp('water level, room',a);
+return out});for(const [n,d] of r){if(d.length)bad++;console.log(d.length?'BAD':'ok ',n,d.join(' | '))}console.log('bad',bad);await b.close()})();
