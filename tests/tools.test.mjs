@@ -1804,3 +1804,26 @@ test('tanks of 20-30 cm have filters of their own size, and shrimp are offered a
   assert.match(t, /f\.single \? \[-6\] : \[-16, 4\]/);
   assert.match(read('app/features/view3d-gear.js'), /g\.single \? \[0\] : \[-1\.9, 1\.9\]/);
 });
+
+test('gear advice can be followed to its end: the wrong chiller is swapped, and filters are not piled up', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state, follow = () => {
+    const path = [];
+    for (let i = 0; i < 6; i++) {
+      SJ.recalcAndRenderAll(true);
+      const g = SJ.getTankGearGaps().find(x => x.action);
+      if (!g) return path;
+      path.push(g.action.id); SJ.applyGearAction(g.action.kind, g.action.id);
+    }
+    return [...path, 'endless'];
+  };
+  Object.assign(s, { hardscapeItems: [], plantItems: [], plantCounts: {}, fishAge: {}, co2Mode: 'none', airPumpId: 'none', wavePumpId: 'none', filterClog: 0, substrateId: 'black_sand', waterLevel: 1 });
+  Object.assign(s, { tankPresetId: 'tank60', stockCounts: { tr_neon: 6 }, selectedFilterIds: ['eheim_2213'], heaterId: 'chiller_18', coolerId: 'none', roomTemp: 31 });
+  follow();
+  assert.ok(s.computed.temp >= 22 && s.computed.temp <= 27, `neon tetras left at ${s.computed.temp}`);
+  Object.assign(s, { tankPresetId: 'cube20', substrateId: 'bare', stockCounts: { tr_cardinal: 4 }, selectedFilterIds: ['hob_nano', 'sponge_twin'], heaterId: 'heater_25', roomTemp: 21 });
+  assert.deepEqual(follow(), []);                                        // full: another filter would not help
+  Object.assign(s, { stockCounts: { sh_cherry: 5 }, selectedFilterIds: [] });
+  assert.deepEqual(follow().slice(0, 1), ['sponge_mini']);
+  assert.deepEqual(errors, []);
+});

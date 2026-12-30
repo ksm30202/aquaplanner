@@ -1631,7 +1631,7 @@
   // a heater or cooler is offered only if it leaves the fish better off: never one that suits the first fish and chills or heats the others
   function heaterNeed(ranges, heating) {
     const n = heaterNeedRaw(ranges, heating);
-    if (!n.action) return n;
+    if (!n.action && Math.max(...ranges.map(r => r[0])) > Math.min(...ranges.map(r => r[1]))) return n;
     const off = (T, [lo, hi]) => T < lo || T > hi;
     const miss = (T) => ranges.reduce((a, [lo, hi]) => a + Math.max(0, lo - T, T - hi), 0);
     const now = state.computed.temp;
@@ -1642,23 +1642,25 @@
       const then = tempWith(a, ranges);
       return !needless && !ranges.some(r => off(then, r) && !off(now, r)) && miss(then) < miss(now) - 0.05 ? miss(then) : Infinity;
     };
-    const first = helps(n.action);
+    const first = n.action ? helps(n.action) : Infinity;
     if (first === 0) return n;
     let best = first < Infinity ? n : null, left = first;
     for (const d of [...HEATERS.map(x => ({ x, kind: 'heater' })), ...COOLERS.filter(x => x.id !== 'none').map(x => ({ x, kind: 'cooler' }))]) {
       const action = { kind: d.kind, id: d.x.id }, m = helps(action);
-      if (m >= left - 0.05) continue;
+      if (m >= left - 0.05 || (!n.action && m > 0)) continue;   // no button so far: one is added only if it puts everything right
       left = m;
       const name = loc(d.x.name), cools = d.kind === 'cooler' || d.x.cooling;
       best = {
         level: 'bad', action,
         text: d.x.id === HEATERS[0].id ? L(`히터 끄기 필요 → ${name}`, `Turn off heater → ${name}`, `ヒーターを切る → ${name}`)
+          : cools && getHeater().cooling ? L(`냉각 장비 교체 필요 → ${name}`, `Swap the cooling → ${name}`, `冷却機器の交換が必要 → ${name}`)
           : cools ? L(`냉각 장비 필요 → ${name}`, `Cooling needed → ${name}`, `冷却機器が必要 → ${name}`)
           : heating ? L(`히터 필요 → ${name}`, `Heater needed → ${name}`, `ヒーターが必要 → ${name}`)
           : L(`히터 설정 변경 필요 → ${name}`, `Adjust heater → ${name}`, `ヒーター設定変更が必要 → ${name}`)
       };
     }
     if (best) return best;
+    if (!n.action) return n;
     const byHeater = heating || unheated < lo;
     return {
       level: 'warn',
