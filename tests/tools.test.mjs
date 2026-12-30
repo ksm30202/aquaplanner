@@ -1827,3 +1827,24 @@ test('gear advice can be followed to its end: the wrong chiller is swapped, and 
   assert.deepEqual(follow().slice(0, 1), ['sponge_mini']);
   assert.deepEqual(errors, []);
 });
+
+test('a species that suits the cooler in place needs no heater change; lamp advice fits the tank', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state;
+  SJ.applySetupPreset('beginner', true);
+  Object.assign(s, { plantItems: [], plantCounts: {}, stockCounts: {}, tankPresetId: 'tank60w', heaterId: 'none', coolerId: 'chiller_comp', roomTemp: 26 });
+  SJ.calculateEcosystem();
+  const shiri = SJ.SPECIES.find(x => x.id === 'kr_true_shiri');
+  assert.ok(s.computed.temp > shiri.temp[1], 'empty tank is kept warmer than the fish likes');
+  assert.ok(!SJ.renderCompatDetailHTML(shiri).includes('data-apply-kind="heater"'), 'the chiller follows the fish: nothing to change');
+  const plant = (id, tank, light, pct) => {
+    Object.assign(s, { tankPresetId: tank, lightId: light, lightBrightness: pct, stockCounts: {}, plantItems: [{ uid: 'p0', id, size: 'M', nx: 0.5, ny: 0.85 }], plantCounts: { [id]: 1 } });
+    SJ.calculateEcosystem();
+    return SJ.getTankGearGaps().filter(g => /조명/.test(g.text));
+  };
+  assert.equal(plant('pl_christmas_moss', 'tank30', 'off', 80)[0].action.id, 'basic_led');
+  assert.equal(plant('pl_cuba', 'tank90w', 'twinstar_s600', 50)[0].action.kind, 'light', 'full brightness would not be enough');
+  const top = plant('pl_cuba', 'tank150', 'track_spot5', 100)[0];
+  assert.ok(!top.action && /하나 더/.test(top.text), 'the strongest lamp is already on');
+  assert.deepEqual(errors, []);
+});

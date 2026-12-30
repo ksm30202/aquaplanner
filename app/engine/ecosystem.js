@@ -1134,11 +1134,12 @@
       const needHighLightPlants = [...new Set(state.plantItems.map(it => PLANTS.find(p => p.id === it.id)).filter(p => p && p.lightNeed?.ko === '고광').map(p => loc(p.name).split(' (')[0].split('（')[0]))];
       const curLightLv = SJ.lightLevelFor ? SJ.lightLevelFor(light, state.lightBrightness) : (light.id === 'off' ? 0 : 2);
       if (needHighLightPlants.length && light.id !== 'off' && curLightLv < 3) {
+        const maxed = (state.lightBrightness ?? 80) >= 100 && !LIGHTS.some(l => l.watts > light.watts);   // already the strongest lamp at full power
         diagnostics.push({
           level: 'warn',
-          text: L(`💡 고광량 수초(${needHighLightPlants.slice(0, 2).join('·')}) 대비 조명이 약해요(현재 ${['꺼짐', '저광', '중광', '고광'][curLightLv]}) → 조명 밝기를 높이거나 수초용 고광량 조명으로 업그레이드하세요.`,
-            `💡 High-light plants (${needHighLightPlants.slice(0, 2).join(', ')}) need stronger light (currently ${['Off', 'Low', 'Medium', 'High'][curLightLv]}) — raise brightness or upgrade to a high-output planted light.`,
-            `💡 強光が必要な水草（${needHighLightPlants.slice(0, 2).join('・')}）に対し光量が不足しています（現在${['オフ', '弱光', '中光', '強光'][curLightLv]}）。明るさを上げるか強光ライトへ変更してください。`)
+          text: L(`💡 고광량 수초(${needHighLightPlants.slice(0, 2).join('·')}) 대비 조명이 약해요(현재 ${['꺼짐', '저광', '중광', '고광'][curLightLv]}) → ${maxed ? '조명을 하나 더 달거나 저·중광 수초로 바꾸세요.' : '조명 밝기를 높이거나 수초용 고광량 조명으로 업그레이드하세요.'}`,
+            `💡 High-light plants (${needHighLightPlants.slice(0, 2).join(', ')}) need stronger light (currently ${['Off', 'Low', 'Medium', 'High'][curLightLv]}) — ${maxed ? 'add a second lamp or choose low–medium light plants.' : 'raise brightness or upgrade to a high-output planted light.'}`,
+            `💡 強光が必要な水草（${needHighLightPlants.slice(0, 2).join('・')}）に対し光量が不足しています（現在${['オフ', '弱光', '中光', '強光'][curLightLv]}）。${maxed ? '2台目のライトを足すか、弱〜中光の水草に変えてください。' : '明るさを上げるか強光ライトへ変更してください。'}`)
         });
       }
     }
@@ -1616,6 +1617,8 @@
   }
 
   // the water after pressing that button (same steps as setGear)
+  // the water with the gear as it is, once these animals live in it (a cooler follows the coldest of them)
+  const tempKept = (ranges) => heatCalc(getHeater(), getCooler(), state.computed.netL, ranges).temp;
   function tempWith(action, ranges) {
     if (action.kind === 'heater') {
       const h = HEATERS.find(x => x.id === action.id);
@@ -1634,7 +1637,7 @@
     if (!n.action && Math.max(...ranges.map(r => r[0])) > Math.min(...ranges.map(r => r[1]))) return n;
     const off = (T, [lo, hi]) => T < lo || T > hi;
     const miss = (T) => ranges.reduce((a, [lo, hi]) => a + Math.max(0, lo - T, T - hi), 0);
-    const now = state.computed.temp;
+    const now = tempKept(ranges);
     const lo = Math.max(...ranges.map(r => r[0])), hi = Math.min(...ranges.map(r => r[1])), mid = Math.round((lo + hi) / 2);
     const unheated = heatCalc(HEATERS[0], getCooler(), null, ranges).temp;
     const helps = (a) => {
@@ -1721,7 +1724,7 @@
     const missOf = (d) => missBy(heatCalc(d, d.cooling ? { id: 'none', dropC: 0, watts: 0, maxL: 0, evapMult: 1 } : getCooler(), null, ranges).temp);
     let h = suggestHeaterFor(ranges);
     if (!heating && (!h || missOf(h) > 0)) h = [...HEATERS].sort((a, z) => missOf(a) - missOf(z))[0];
-    if (!heating && h && h.id !== state.heaterId && missOf(h) >= missBy(state.computed.temp) - 0.05) h = null;
+    if (!heating && h && h.id !== state.heaterId && missOf(h) >= missBy(tempKept(ranges)) - 0.05) h = null;
     if (!h || h.id === state.heaterId) {
       const maxLo = Math.max(...ranges.map(r => r[0]));
       const minHi = Math.min(...ranges.map(r => r[1]));
@@ -1779,8 +1782,9 @@
     const c = state.computed;
     const sub = getSubstrate();
     const needs = [];
-    if (c.temp < sp.temp[0] || c.temp > sp.temp[1]) {
-      needs.push(heaterNeed([sp.temp, ...getOtherStock(sp.id).map(o => o.sp.temp)], c.temp < sp.temp[0]));
+    const ranges = [sp.temp, ...getOtherStock(sp.id).map(o => o.sp.temp)], T = tempKept(ranges);
+    if (T < sp.temp[0] || T > sp.temp[1]) {
+      needs.push(heaterNeed(ranges, T < sp.temp[0]));
     }
     if (!state.selectedFilterIds.length || (sp.flowPref === 'high' && !c.rinseForStream && (c.effTurnover ?? c.circTurnover ?? c.turnover) < 6)) {
       const n = flowNeed(sp.flowPref === 'high' ? 6 : 5, sp);
@@ -1802,6 +1806,12 @@
   }
 
   // Equipment check for the whole tank as it is now
+  // the smallest lamp that gives the plants the light they need in this tank, else the strongest
+  function lampForPlants() {
+    const lamps = LIGHTS.filter(l => l.watts > 0 && l.style !== 'track' && l.style !== 'hanging').sort((a, b) => a.watts - b.watts);
+    const need = SJ.plantLightNeed ? SJ.plantLightNeed() || 1 : 2, at = need === 3 ? 100 : state.lightBrightness;
+    return lamps.find(l => (SJ.lightLevelFor ? SJ.lightLevelFor(l, at) : 3) >= need) || lamps[lamps.length - 1];
+  }
   function getTankGearGaps() {
     const c = state.computed;
     const sub = getSubstrate();
@@ -1860,7 +1870,7 @@
       }
     }
     if (state.plantItems.length > 0 && getLight().id === 'off') {
-      gaps.push({ level: 'warn', text: L('수초가 있지만 조명이 없음', 'Plants but no light', '水草があるのに照明なし'), action: { kind: 'light', id: 'wrgb_plant' } });
+      gaps.push({ level: 'warn', text: L('수초가 있지만 조명이 없음', 'Plants but no light', '水草があるのに照明なし'), action: { kind: 'light', id: lampForPlants().id } });
     } else if (state.plantItems.length > 0) {
       const hasCo2Req = state.plantItems.some(it => PLANTS.find(p => p.id === it.id)?.co2Need?.ko === '필수');
       if (hasCo2Req && state.co2Mode === 'none') {
@@ -1872,19 +1882,21 @@
       if (hasHiLight && curLvG < 3) {
         const needW = Math.max(28, c.netL * 0.56);
         const curB = state.lightBrightness ?? 80;
-        const targetPct = curLightG.watts > 0 ? Math.min(100, Math.ceil((needW / curLightG.watts) * 100 / 5) * 5) : 101;
-        if (curLightG.watts > 0 && targetPct <= 100 && targetPct > curB) {
+        const stronger = LIGHTS.filter(l => l.watts > (curLightG.watts || 0)).sort((a, b) => a.watts - b.watts);
+        const targetPct = Math.min(100, Math.ceil((needW / curLightG.watts) * 100 / 5) * 5);
+        // brighter only if that is enough, or if there is no stronger lamp to change to
+        if (targetPct > curB && (!stronger.length || !SJ.lightLevelFor || SJ.lightLevelFor(curLightG, 100) >= 3)) {
           gaps.push({
             level: 'warn',
             text: L(`고광량 수초 대비 조명 밝기가 낮음(${curB}%) → 밝기 ${targetPct}%로 올리기`, `High-light plants need more brightness (${curB}%) → raise to ${targetPct}%`, `強光水草に対して明るさ不足(${curB}%) → 明るさ${targetPct}%へ`),
             action: { kind: 'bright', id: String(targetPct) }
           });
         } else {
-          const stronger = LIGHTS.filter(l => l.watts > (curLightG.watts || 0)).sort((a, b) => a.watts - b.watts);
           const hiLight = stronger.find(l => l.watts >= needW) || stronger[stronger.length - 1] || null;
           gaps.push({
             level: 'warn',
-            text: L('고광량 수초 대비 조명 약함 → 수초용 고광량 조명 권장', 'High-light plants need stronger lighting', '強光水草に対して光量不足 → 強光ライト推奨'),
+            text: hiLight ? L('고광량 수초 대비 조명 약함 → 수초용 고광량 조명 권장', 'High-light plants need stronger lighting', '強光水草に対して光量不足 → 強光ライト推奨')
+              : L('수조가 커서 조명 하나로는 고광량 수초에 모자람 → 조명을 하나 더 달거나 저·중광 수초로', 'This tank is too big for one lamp to feed high-light plants → add a second lamp or choose low–medium light plants', '水槽が大きく、ライト1台では強光水草に光量不足 → 2台目を足すか弱〜中光の水草に'),
             action: hiLight ? { kind: 'light', id: hiLight.id } : null
           });
         }
