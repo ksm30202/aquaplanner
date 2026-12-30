@@ -1448,6 +1448,8 @@
     else return false;
     return true;
   }
+  // the highest ground between two points of the front view
+  const groundUnder = (tank, x0, x1) => tank.y + tank.h * Math.min(...[x0, (x0 + x1) / 2, x1].map(x => (typeof SJ.floorNyAt === 'function' ? SJ.floorNyAt((x - tank.x) / Math.max(1, tank.w)) : (state._floorNy ?? 0.9))));
   const hobXOf = (tank, fid) => {
     const own = slidX(tank, 'hob_x_' + fid, 0.08); if (own !== null) return own;
     const p = (fid && state.filterPositions['hob_pos_' + fid]) || state.filterPositions.hob_pos || 'rear_center';
@@ -1876,10 +1878,10 @@
         if (ny < waveY - 4) jet(outX + dir * 9, ny + 2, dir); else streaks(outX, ny, dir);
       } else if (f.type === 'sponge') {
         const sx = spongeXOf(tank, fid);
-        const floorBotSp = tank.y + tank.h * (state._floorNy ?? 0.9);
+        const floorBotSp = groundUnder(tank, sx - (f.single ? 6 : 16), sx + (f.single ? 6 : 16));   // on a slope it stands on the sand, not in it
         const spH = Math.min(25, Math.max(10, floorBotSp - (waveY + 8) - 2));
         const sy = Math.max(waveY + 8, Math.min(floorBotSp - spH - 2, tank.y + tank.h * 0.72));
-        if (SJ._capGear) SJ._capGear.push({ t: 'sponge', fid, x: sx, y: sy, h: spH });
+        if (SJ._capGear) SJ._capGear.push({ t: 'sponge', fid, x: sx, y: sy, h: spH, single: !!f.single });
         const liftTop = Math.min(sy, Math.max(waveY + 3, sy - 24));
         if (REAL_FX) {
           suctionCup(sx, sy + Math.min(6, spH * 0.3), 4.8);
@@ -1891,10 +1893,10 @@
           ctx.restore();
           // Translucent acrylic lift tube + T-bar
           glassTube(sx, liftTop, sx, sy + Math.min(12, spH * 0.5), 4.6);
-          matteBox(sx - 12, sy + Math.min(5, spH * 0.2), 24, 5, 2);
+          if (!f.single) matteBox(sx - 12, sy + Math.min(5, spH * 0.2), 24, 5, 2);
           // Two cylindrical porous charcoal-black foam sponges
           const nRibs = Math.max(2, Math.floor((spH - 3) / 3.8));
-          [-16, 4].forEach(dx => {
+          (f.single ? [-6] : [-16, 4]).forEach(dx => {
             const spX = sx + dx;
             const fg = ctx.createLinearGradient(spX, sy, spX + 12, sy);
             fg.addColorStop(0, '#0a0f17'); fg.addColorStop(0.32, '#27313f'); fg.addColorStop(0.7, '#141c26'); fg.addColorStop(1, '#070a10');
@@ -1910,8 +1912,7 @@
           });
         } else {
           ctx.fillStyle = '#1e293b';
-          ctx.fillRect(sx - 16, sy, 12, Math.min(24, spH));
-          ctx.fillRect(sx + 4, sy, 12, Math.min(24, spH));
+          (f.single ? [-6] : [-16, 4]).forEach(dx => ctx.fillRect(sx + dx, sy, 12, Math.min(24, spH)));
           ctx.fillStyle = '#94a3b8';
           ctx.fillRect(sx - 2.5, liftTop, 5, Math.max(6, sy + 3 - liftTop));
           ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
@@ -1929,10 +1930,11 @@
         }
       } else if (f.type === 'hob') {
         const hx = hobXOf(tank, fid);
-        const floorBot = tank.y + tank.h * (state._floorNy ?? 0.9);
+        const floorBot = groundUnder(tank, hx + 10, hx + 18);
         const hobBot = Math.min(floorBot - 16, Math.max(tank.y + tank.h * 0.55, waveY + 14));
         const hobLen = Math.max(12, hobBot - tank.y);
-        if (SJ._capGear) SJ._capGear.push({ t: 'hob', fid, x: hx, bot: hobBot });
+        if (SJ._capGear) SJ._capGear.push({ t: 'hob', fid, x: hx, bot: hobBot, small: !!f.small });
+        const sm = f.small ? 0.66 : 1;
         if (REAL_FX) {
           const pg = ctx.createLinearGradient(hx + 11, tank.y, hx + 17, tank.y);
           pg.addColorStop(0, '#0f172a'); pg.addColorStop(0.4, '#475569'); pg.addColorStop(1, '#111827');
@@ -1952,7 +1954,7 @@
         const fallTo = Math.max(tank.y + tank.h * 0.09, waveY + 4);
         const nStr = Math.max(2, Math.round(5 * fl));
         for (let k = 0; k < nStr; k++) {
-          const x = hx - 16 + k * (20 / Math.max(1, nStr - 1));
+          const x = hx - 16 * sm + k * (20 * sm / Math.max(1, nStr - 1));
           line(x, tank.y + 2, x + Math.sin(t * 3 + k) * 1.5 - 2 * (1 - fl), fallTo);
         }
         if (waveY > tank.y + tank.h * 0.08) {
@@ -2494,20 +2496,20 @@
       const f = FILTERS.find(x => x.id === fid);
       if (!f) return;
       if (f.type === 'hob') {
-        const hx = hobXOf(tank, fid);
+        const hx = hobXOf(tank, fid), hw = f.small ? 18 : 24;
         if (REAL_FX) {
           const hg = ctx.createLinearGradient(hx - 24, rimY - 16, hx + 24, rimY - 16);
           hg.addColorStop(0, '#0f172a'); hg.addColorStop(0.3, '#334155'); hg.addColorStop(0.75, '#1e293b'); hg.addColorStop(1, '#090e1a');
-          ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(hx - 24, rimY - 16, 48, 20, 4); ctx.fill();
+          ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(hx - hw, rimY - 16, hw * 2, 20, 4); ctx.fill();
           ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)'; ctx.lineWidth = 0.8; ctx.stroke();
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(hx - 22, rimY - 15, 44, 1.5);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(hx - hw + 2, rimY - 15, hw * 2 - 4, 1.5);
         } else {
           ctx.fillStyle = '#334155';
           ctx.beginPath();
-          ctx.roundRect(hx - 24, rimY - 16, 48, 20, 4);
+          ctx.roundRect(hx - hw, rimY - 16, hw * 2, 20, 4);
           ctx.fill();
           ctx.fillStyle = '#1e293b';
-          ctx.fillRect(hx - 24, rimY - 16, 48, 4);
+          ctx.fillRect(hx - hw, rimY - 16, hw * 2, 4);
         }
       } else if (f.type === 'overhead') {
         const ox = tank.x + tank.w * 0.12;
@@ -2726,7 +2728,7 @@
       else if (d.type === 'wave') { const wg = waveGeom(tank); sources[d.key] = { x: wg.x - wg.dir * 4, y: tank.y - 4 }; }
       else if (d.type === 'chiller') sources[d.key] = { x: fanX + 14, y: rimY - 13 };
       else if (d.type === 'bask') { const bSpot = (state._hardNorm || []).find(x => x.bask); const bx = tank.x + (bSpot ? bSpot.cx : 0.78) * tank.w; sources[d.key] = { x: bx < tank.x + tank.w * 0.5 ? tank.x + 8 : tank.x + tank.w - 8, y: rimY - 6 }; }
-      else if (d.ftype === 'hob') sources[d.key] = { x: hobXOf(tank, d.key) + 24, y: rimY - 8 };
+      else if (d.ftype === 'hob') sources[d.key] = { x: hobXOf(tank, d.key) + (FILTERS.find(f => f.id === d.key)?.small ? 18 : 24), y: rimY - 8 };
       else if (d.ftype === 'internal') sources[d.key] = { x: internalXOf(tank, d.key) + 7, y: tank.y + tank.h * 0.16 };
       else if (d.ftype === 'overhead') sources[d.key] = { x: tank.x + tank.w * 0.88, y: rimY - 11 };
       else sources[d.key] = { x: tank.x + tank.w - 10, y: rimY - 4 };

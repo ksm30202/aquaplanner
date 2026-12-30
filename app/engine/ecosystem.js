@@ -1590,6 +1590,12 @@
     return null;
   }
 
+  // the smallest sponge filter not yet in the tank that brings the water round four times an hour (else the biggest)
+  function spongeFor(netL, haveLph = 0) {
+    const left = FILTERS.filter(f => f.type === 'sponge' && !state.selectedFilterIds.includes(f.id)).sort((a, b) => a.lph - b.lph);
+    return left.find(f => haveLph + f.lph >= netL * 4) || left[left.length - 1] || null;
+  }
+
   // sp: an animal about to be added. With fish that like a gentle flow (and none that need a strong one) a filter that would bring on the
   // "flow too strong" warning is offered only when nothing gentler does the job
   function suggestFilter(minLph, minBio, sp) {
@@ -1599,9 +1605,10 @@
     const onlySponge = !(c.waveLph > 0) && state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
     const tooStrong = !flows.includes('low') || flows.includes('high') ? (f) => f.type !== 'sponge' && ((c.ratedFlowLph || c.totalFlowLph || 0) + f.lph) / Math.max(1, c.netL) > FIERCE_TURNOVER
       : (f) => ((c.ratedFlowLph || c.totalFlowLph || 0) + (c.waveLph || 0) + f.lph) / Math.max(1, c.netL) > (onlySponge && f.type === 'sponge' ? 28 : GENTLE_TURNOVER);
+    const all = [...getOtherStock(null).map(o => o.sp), ...(sp ? [sp] : [])], shrimpOnly = all.length > 0 && all.every(s => s.shape === 'shrimp');   // a sponge swallows no shrimplets
     return avail
       .filter(f => f.lph >= minLph && f.bio >= minBio)
-      .sort((a, b) => (tooStrong(a) - tooStrong(b)) || (a.lph + a.bio * 10) - (b.lph + b.bio * 10))[0]
+      .sort((a, b) => (tooStrong(a) - tooStrong(b)) || (shrimpOnly && (a.type !== 'sponge') - (b.type !== 'sponge')) || (a.lph + a.bio * 10) - (b.lph + b.bio * 10))[0]
       || avail.sort((a, b) => (b.lph + b.bio * 10) - (a.lph + a.bio * 10))[0];
   }
 
@@ -1783,7 +1790,7 @@
     if (isTurtleSp(sp)) needs.push(...turtleNeeds([sp]));
     const hasPoweredFilter = state.selectedFilterIds.some(id => FILTERS.find(f => f.id === id)?.type !== 'sponge');
     if (sp.shape === 'shrimp' && !['sh_amano', 'sh_pinocchio'].includes(sp.id) && hasPoweredFilter && !state.selectedFilterIds.some(id => (FILTERS.find(f => f.id === id) || {}).type === 'sponge')) {
-      needs.push({ level: 'info', text: L('치비 흡입 방지: 입수구 스펀지 또는 스펀지 여과기 권장', 'Protect shrimplets: intake sponge or sponge filter', '稚エビ吸い込み防止：ストレーナースポンジ推奨'), action: { kind: 'filter', id: 'sponge_twin' } });
+      needs.push({ level: 'info', text: L('치비 흡입 방지: 입수구 스펀지 또는 스펀지 여과기 권장', 'Protect shrimplets: intake sponge or sponge filter', '稚エビ吸い込み防止：ストレーナースポンジ推奨'), action: { kind: 'filter', id: c.netL < 12 ? 'sponge_mini' : 'sponge_twin' } });
     }
     return needs;
   }
@@ -1798,7 +1805,7 @@
     if (!state.selectedFilterIds.length) {
       const allLowFlowEmpty = stock.length > 0 && stock.every(o => o.sp.flowPref === 'low');
       const spgPick = allLowFlowEmpty
-        ? (FILTERS.filter(f => f.type === 'sponge').sort((a, b) => Math.abs(a.lph - c.netL * 4) - Math.abs(b.lph - c.netL * 4))[0] || null)
+        ? spongeFor(c.netL)
         : null;
       const n = spgPick
         ? { level: 'bad', text: L(`약수류 어종용 스펀지 여과기 → ${loc(spgPick.name)}`, `Gentle sponge filter for low-flow fish → ${loc(spgPick.name)}`, `弱水流魚向けスポンジ → ${loc(spgPick.name)}`), action: { kind: 'filter', id: spgPick.id } }
@@ -1813,7 +1820,7 @@
         gaps.push({ level: 'warn', text: L(`여과기 막힘으로 순환이 ${c.turnover}회/h로 떨어졌어요 → 🧰 여과기 청소로 유량 회복`, `Filter clog cut turnover to ${c.turnover}x/h → rinse filter media to restore flow`, `ろ過器の詰まりで循環が${c.turnover}回/hに低下 → 🧰 ろ過掃除で回復`), action: null });
       } else if (!gentleOk) {
         const n = allLowFlow ? (() => {
-          const spg = FILTERS.find(f => f.type === 'sponge' && !state.selectedFilterIds.includes(f.id));
+          const spg = spongeFor(c.netL, c.ratedFlowLph || c.totalFlowLph);
           return spg ? { level: 'warn', text: L(`약수류 어종용 스펀지 여과 보강 → ${loc(spg.name)}`, `Add gentle sponge filter for low-flow fish → ${loc(spg.name)}`, `弱水流魚向けスポンジ追加 → ${loc(spg.name)}`), action: { kind: 'filter', id: spg.id } } : flowNeed(5);
         })() : flowNeed(5);
         if (n) gaps.push({ ...n, text: L(`순환 ${c.turnover}회/h로 부족 (권장 4~10회) · `, `Turnover ${c.turnover}x/h is low (4–10x) · `, `循環 ${c.turnover}回/hで不足（4〜10回推奨）· `) + n.text });
@@ -2153,7 +2160,7 @@
           const estL = Math.max(10, td.w * td.d * td.h * 0.85 / 1000);
           const targetLph = estL * (sp.flowPref === 'low' ? 4 : 6);
           const candF = sp.flowPref === 'low'
-            ? [FILTERS.filter(f => f.type === 'sponge').sort((a, b) => Math.abs(a.lph - targetLph) - Math.abs(b.lph - targetLph))[0], FILTERS.filter(f => f.lph >= estL * 4 && f.lph <= estL * 9).sort((a, b) => a.lph - b.lph)[0]].filter(Boolean)
+            ? [(l => l.find(f => f.lph >= targetLph) || l[l.length - 1])(FILTERS.filter(f => f.type === 'sponge').sort((a, b) => a.lph - b.lph)), FILTERS.filter(f => f.lph >= estL * 4 && f.lph <= estL * 9).sort((a, b) => a.lph - b.lph)[0]].filter(Boolean)
             : [FILTERS.filter(f => f.lph >= estL * 4.5).sort((a, b) => Math.abs(a.lph - targetLph) - Math.abs(b.lph - targetLph))[0]].filter(Boolean);
           for (const f of candF) {
             cur.tankPresetId = tid; cur.selectedFilterIds = [f.id]; restore(cur);

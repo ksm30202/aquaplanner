@@ -78,21 +78,21 @@
         // two foam cylinders on a lift tube, driven by air: bubbles rise from it
         sponge(g) {
           const x = inX(X(g.x), 3.5), z = zBack + 1.4, h = Math.max(4, g.h * cmY), yb = Math.max(floorAt(x, z) + 0.6, Y(g.y) - h);
-          for (const dx of [-1.9, 1.9]) { turned([[0, 0], [1.6, 0], [1.72, 0.25], [1.72, h - 0.25], [1.6, h], [0.4, h]], x + dx, yb, z, foamMat(), 26); for (let k = 1; k < h / 1.1; k++) ring(x + dx, yb + k * 1.1, z, 1.7, 0.06, foamMat());
+          for (const dx of g.single ? [0] : [-1.9, 1.9]) { turned([[0, 0], [1.6, 0], [1.72, 0.25], [1.72, h - 0.25], [1.6, h], [0.4, h]], x + dx, yb, z, foamMat(), 26); for (let k = 1; k < h / 1.1; k++) ring(x + dx, yb + k * 1.1, z, 1.7, 0.06, foamMat());
             turned([[0, 0], [1.1, 0], [1.1, 0.35], [0.6, 0.5], [0.55, 1.1], [0, 1.1]], x + dx, yb + h, z, dark); turned([[0, 0], [1.5, 0], [1.5, 0.3], [0, 0.3]], x + dx, yb - 0.25, z, dark); }
-          pipe([V(x - 1.9, yb + h + 0.6, z), V(x - 1.9, yb + h + 1.4, z), V(x + 1.9, yb + h + 1.4, z), V(x + 1.9, yb + h + 0.6, z)], 0.5, dark, 0.7);
+          if (!g.single) pipe([V(x - 1.9, yb + h + 0.6, z), V(x - 1.9, yb + h + 1.4, z), V(x + 1.9, yb + h + 1.4, z), V(x + 1.9, yb + h + 0.6, z)], 0.5, dark, 0.7);
           const top = Math.min(surfY - 1, yb + h + 7); pipe([V(x, yb + h + 1.4, z), V(x, top - 0.8, z), V(x, top, z + 1.6)], 0.72, smoke, 1.2);
           pipe([V(x + 0.6, yb + h + 1.7, z), V(x + 1.15, top - 1, z), V(x + 1.15, rim + 1, zBack - 0.6), V(x + 1.15, rim + 1, -D / 2 - 1.6), V(x + 1.15, rim - 9, -D / 2 - 1.6)], 0.2, pale, 1.2); cup(x + 1.15, Math.min(surfY - 2, top + 1), z - 1, 0.8);
           out.bubbles.push({ x, z, y0: yb + h, y1: top }); out.flow = Math.max(out.flow, 0.5);
         },
         // a box hanging on the back rim: intake tube inside, water spilling back over the lip
         hob(g) {
-          const x = inX(X(g.x), 6), yb = Math.max(floorAt(x, zBack) + 3, Y(g.bot));
-          block(x, rim - 3.2, -D / 2 - 3.2, 11, 9, 5, smoke, 0.8); block(x - 1, rim - 3.6, -D / 2 - 3.4, 6.5, 7, 1.2, foamMat(), 0.3); block(x, rim + 1.45, -D / 2 - 2.2, 11.4, 0.7, 5.6, dark, 0.3); block(x + 3.6, rim + 1.7, -D / 2 - 1.2, 2.6, 1.1, 3, dark, 0.4);
-          pipe([V(x + 3.6, yb, zBack), V(x + 3.6, rim + 1.3, zBack), V(x + 3.6, rim + 1.3, -D / 2 - 1.6)], 0.8, smoke, 1.4);
-          { const st = new THREE.Mesh(keep(new THREE.CylinderGeometry(1.05, 1.05, 3, 20)), mat(0xffffff, { map: slots(14, 3, '#22282d', '#050708') })); st.position.set(x + 3.6, yb - 1.2, zBack); add(st); }
-          { const lip = block(x - 1.5, rim + 0.25, -D / 2 + 0.9, 7, 0.35, 2.8, dark, 0.12); lip.rotation.x = 0.28; for (const sx of [-3.4, 3.4]) block(x - 1.5 + sx, rim + 0.6, -D / 2 + 0.7, 0.3, 0.9, 2.6, dark, 0.1); }
-          out.falls.push({ x: x - 1.5, z: -D / 2 + 2.2, w: 6.4, top: rim + 0.3 }); out.jets.push({ x: x - 1.5, y: surfY - 0.4, z: -D / 2 + 2.4, dx: 0, dy: -0.75, dz: 0.65, reach: Math.min(H * 0.45, D * 0.7), wide: 0.3, w: 5 }); out.flow = Math.max(out.flow, 1);
+          const s = g.small ? 0.66 : 1, x = inX(X(g.x), 6 * s), yb = Math.max(floorAt(x, zBack) + 3, Y(g.bot));
+          block(x, rim + 1.3 - 4.5 * s, -D / 2 - 3.2 * s, 11 * s, 9 * s, 5 * s, smoke, 0.8 * s); block(x - s, rim - 0.1 - 3.5 * s, -D / 2 - 3.4 * s, 6.5 * s, 7 * s, 1.2 * s, foamMat(), 0.3 * s); block(x, rim + 1.45, -D / 2 - 2.2 * s, 11.4 * s, 0.7, 5.6 * s, dark, 0.3); block(x + 3.6 * s, rim + 1.7, -D / 2 - 1.2 * s, 2.6 * s, 1.1, 3 * s, dark, 0.4);
+          pipe([V(x + 3.6 * s, yb, zBack), V(x + 3.6 * s, rim + 1.3, zBack), V(x + 3.6 * s, rim + 1.3, -D / 2 - 1.6 * s)], 0.8 * s, smoke, 1.4);
+          { const st = new THREE.Mesh(keep(new THREE.CylinderGeometry(1.05 * s, 1.05 * s, 3 * s, 20)), mat(0xffffff, { map: slots(14, 3, '#22282d', '#050708') })); st.position.set(x + 3.6 * s, yb - 1.2 * s, zBack); add(st); }
+          { const lip = block(x - 1.5 * s, rim + 0.25, -D / 2 + 0.9, 7 * s, 0.35, 2.8, dark, 0.12); lip.rotation.x = 0.28; for (const sx of [-3.4, 3.4]) block(x + (sx - 1.5) * s, rim + 0.6, -D / 2 + 0.7, 0.3, 0.9, 2.6, dark, 0.1); }
+          out.falls.push({ x: x - 1.5 * s, z: -D / 2 + 2.2, w: 6.4 * s, top: rim + 0.3 }); out.jets.push({ x: x - 1.5 * s, y: surfY - 0.4, z: -D / 2 + 2.4, dx: 0, dy: -0.75, dz: 0.65, reach: Math.min(H * 0.45, D * 0.7), wide: 0.3, w: 5 * s }); out.flow = Math.max(out.flow, 1);
         },
         // a motor box under water on the glass
         internal(g) {

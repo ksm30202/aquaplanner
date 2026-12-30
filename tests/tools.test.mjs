@@ -1786,3 +1786,17 @@ test('a filter far too big for a small tank is pointed out, whatever current the
   assert.match(line, /!kept\.every\(s => s\.flowPref === 'high'\)/);
   assert.match(s, /const tooStrong = [^\n]*FIERCE_TURNOVER/);   // and such a filter is not what the app suggests
 });
+
+test('tanks of 20-30 cm have filters of their own size, and shrimp are offered a sponge', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const eq = read('app/data/equipment.js'), lph = id => +eq.match(new RegExp(`id: '${id}'[^\\n]*?lph: (\\d+)`))[1];
+  assert.ok(lph('sponge_mini') <= 60 && lph('hob_nano') <= 60 && lph('hob_small') <= 120);
+  const e = read('app/engine/ecosystem.js');
+  assert.match(e, /function spongeFor\(netL, haveLph = 0\)/);
+  assert.equal((e.match(/spongeFor\(c\.netL/g) || []).length, 2);
+  assert.match(e, /shrimpOnly && \(a\.type !== 'sponge'\) - \(b\.type !== 'sponge'\)/);
+  const t = read('app/render/tank.js');
+  assert.match(t, /floorBotSp = groundUnder\(/);   // a sponge filter is not buried by sloping sand
+  assert.match(t, /f\.single \? \[-6\] : \[-16, 4\]/);
+  assert.match(read('app/features/view3d-gear.js'), /g\.single \? \[0\] : \[-1\.9, 1\.9\]/);
+});
