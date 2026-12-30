@@ -691,7 +691,7 @@
       // floating plants have their own note below; a few tall stems are only worth a mention, a third of the planting calls for the scissors
       const rooted = (it) => plantDef(it.id)?.zone !== 'fl', trimNow = plantsNeedingTrim().filter(rooted);
       if (trimNow.length && trimNow.length < Math.ceil(state.plantItems.filter(rooted).length / 3)) diagnostics.push({ level: 'info', text: L(`✂️ 수초 ${trimNow.length}포기가 수면 가까이 자랐어요. 지금 다듬어도 되고, 더 자랐을 때 한꺼번에 다듬어도 돼요.`, `✂️ ${trimNow.length} ${trimNow.length > 1 ? 'plants have' : 'plant has'} grown close to the surface. Trim now, or wait and trim several at once.`, `✂️ 水草${trimNow.length}株が水面近くまで育ちました。今整えても、もう少し育ってからまとめて整えても大丈夫です。`) });
-      else if (trimNow.length) diagnostics.push({ level: 'warn', text: L(`✂️ 수초 ${trimNow.length}포기가 많이 자랐어요. 수면에 닿거나 빽빽해지면 아래쪽 잎이 녹을 수 있으니 트리밍해 주세요.`, `✂️ ${trimNow.length} plants have grown a lot. Trim them before they hit the surface or get too dense and the lower leaves melt.`, `✂️ 水草${trimNow.length}株が大きく育ちました。水面に届いたり密になりすぎると下葉が溶けるので、トリミングしましょう。`) });
+      else if (trimNow.length) diagnostics.push({ level: 'warn', text: L(`✂️ 수초 ${trimNow.length}포기가 많이 자랐어요. 수면에 닿거나 빽빽해지면 아래쪽 잎이 녹을 수 있으니 트리밍해 주세요.`, `✂️ ${trimNow.length} plant${trimNow.length === 1 ? ' has' : 's have'} grown a lot. Trim ${trimNow.length === 1 ? 'it before it hits' : 'them before they hit'} the surface or get too dense and the lower leaves melt.`, `✂️ 水草${trimNow.length}株が大きく育ちました。水面に届いたり密になりすぎると下葉が溶けるので、トリミングしましょう。`) });
       if (state._coverNow > 0.6) diagnostics.push({ level: 'warn', text: L(`🪷 부상 수초가 수면의 ${Math.round(state._coverNow * 100)}%를 덮어 아래 수초가 빛을 덜 받아요. 일부를 건져 솎아 주세요.`, `🪷 Floating plants cover ${Math.round(state._coverNow * 100)}% of the surface and shade the plants below. Thin them out.`, `🪷 浮き草が水面の${Math.round(state._coverNow * 100)}%を覆い、下の水草に光が届きにくくなっています。間引きましょう。`) });
     }
 
@@ -2736,7 +2736,7 @@
       lines.push([lv, L(`지금 생물 중 공간 요구가 가장 큰 ${loc(big.name).split(' (')[0]}(${big.sizeCm}cm) 기준 가로 ${minW}cm 이상 권장 · 현재 ${dims.w}cm`, `Most space-demanding resident ${loc(big.name).split(' (')[0]} (${big.sizeCm}cm) → ${minW}cm+ wide recommended · now ${dims.w}cm`, `最もスペースが必要な ${loc(big.name).split('（')[0]}（${big.sizeCm}cm）基準で幅${minW}cm以上推奨・現在${dims.w}cm`)]);
     }
     const pct = state.computed.stockingPct;
-    lines.push([pct > 100 ? 'bad' : (pct > 80 ? 'warn' : 'ok'), L(`생물 수용률 ${stockingText()} (${state.computed.totalAnimals}마리)`, `Stocking ${stockingText()} (${state.computed.totalAnimals} animals)`, `収容率 ${stockingText()}（${state.computed.totalAnimals}匹）`)]);
+    lines.push([pct > 100 ? 'bad' : (pct > 80 ? 'warn' : 'ok'), L(`생물 수용률 ${stockingText()} (${state.computed.totalAnimals}마리)`, `Stocking ${stockingText()} (${state.computed.totalAnimals} animal${state.computed.totalAnimals === 1 ? '' : 's'})`, `収容率 ${stockingText()}（${state.computed.totalAnimals}匹）`)]);
     lines.push(['info', L('수조를 바꿔도 수초·구조물 위치는 비율대로 유지되고, 바닥재 필요량은 바닥재 탭에서 다시 계산돼요.', 'Changing the tank keeps plant/hardscape positions proportionally; substrate amounts update in the Substrate tab.', '水槽を変えても配置は比率で維持され、底床量は底床タブで再計算されます。')]);
     return `<div class="section-block tank-advice">${lines.map(([lv, tx]) => `<div class="compat-reason ${lv}">• ${tx}</div>`).join('')}</div>`;
   }

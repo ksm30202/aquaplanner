@@ -1748,3 +1748,10 @@ test('the share card says in one line how the tank stands, from the app\'s own c
   assert.match(s, /verdict: !vChk \|\| vChk\.checked/);
   assert.match(s, /opts\.verdict === false \? null : tankVerdict\(\)/);
 });
+
+test('the English site says "1 animal" and "1 plant", not "1 animals"', () => {
+  for (const f of ['features/presets', 'features/ui', 'features/slots', 'features/photo', 'features/share-buy', 'engine/ecosystem']) {
+    const s = fs.readFileSync(path.join(ROOT, 'app', `${f}.js`), 'utf8');
+    assert.doesNotMatch(s, /\$\{[^}]{1,40}\} (animals|plants|stones|items)\b(?! are much)/, f);
+  }
+});

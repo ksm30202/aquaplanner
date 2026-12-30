@@ -1479,7 +1479,7 @@
           <button type="button" class="sh-btn primary" data-sh="resume" data-step="${step}"><b>🌿 ${L('이어서 꾸미기', 'Carry on', '続きから作る')} · ${nums[step]} ${SJ.GUIDE_STEPS[step].label()}</b>${flow}</button>
           <button type="button" class="sh-btn" data-sh="presets"><b>🎯 ${L('추천 세팅으로 바꾸기', 'Use a ready-made setup instead', 'おすすめセットに替える')}</b><small>${L('종류·난이도만 고르면 어항이 완성돼요', 'Choose a kind and a level, and the tank is done', '種類とレベルを選ぶだけで完成')}</small></button>
         </div>`;
-      else if (!shView) el.innerHTML = `<h2>🐠 ${L('내 어항', 'My tank', 'マイ水槽')} <small>${L(`생물 ${fish} · 수초 ${state.plantItems.length} · 구조물 ${state.hardscapeItems.length}`, `${fish} animals · ${state.plantItems.length} plants · ${state.hardscapeItems.length} decor`, `生体${fish}・水草${state.plantItems.length}・素材${state.hardscapeItems.length}`)}</small></h2>
+      else if (!shView) el.innerHTML = `<h2>🐠 ${L('내 어항', 'My tank', 'マイ水槽')} <small>${L(`생물 ${fish} · 수초 ${state.plantItems.length} · 구조물 ${state.hardscapeItems.length}`, `${fish} animal${fish === 1 ? '' : 's'} · ${state.plantItems.length} plant${state.plantItems.length === 1 ? '' : 's'} · ${state.hardscapeItems.length} decor`, `生体${fish}・水草${state.plantItems.length}・素材${state.hardscapeItems.length}`)}</small></h2>
         <div class="sh-grid three">
           <button type="button" class="sh-btn" data-sh="layout"><b>✏️ ${L('꾸미기', 'Edit', '編集')}</b></button>
           <button type="button" class="sh-btn" data-sh="view" data-view="sim"><b>🧪 ${L('시뮬레이션', 'Simulation', 'シミュレーション')}</b></button>
@@ -3267,7 +3267,7 @@
       }
       const snap = trimPlants(list);
       recalcAndRenderAll(false);
-      showToast(L(`✂️ 수초 ${list.length}포기를 심었을 때 크기로 다듬었어요`, `✂️ Trimmed ${list.length} plants back to planting size`, `✂️ 水草${list.length}株を植えたときの大きさに整えました`), 'ok', {
+      showToast(L(`✂️ 수초 ${list.length}포기를 심었을 때 크기로 다듬었어요`, `✂️ Trimmed ${list.length} plant${list.length === 1 ? '' : 's'} back to planting size`, `✂️ 水草${list.length}株を植えたときの大きさに整えました`), 'ok', {
         label: L('되돌리기', 'Undo', '元に戻す'),
         fn: () => { snap.forEach(([it, g]) => { it.gr = g; }); recalcAndRenderAll(false); }
       });
@@ -4684,9 +4684,9 @@
     const lines = [];
     if (plants) lines.push(`🌿 ${L(`수초 평균 크기 ${avg}% (심었을 때 100%)`, `Average plant size ${avg}% (100% = as planted)`, `水草の平均サイズ ${avg}%（植えたとき100%）`)}`);
     if (newKids > 0) lines.push(`🌱 ${L(`런너로 새로 생긴 포기 ${newKids}개`, `${newKids} new plantlets from runners`, `ランナーで増えた株 ${newKids}株`)}`);
-    if (plants) lines.push(trim ? `✂️ ${L(`트리밍이 필요한 수초 ${trim}포기`, `${trim} plants will need trimming`, `トリミングが必要な水草 ${trim}株`)}` : `✅ ${L('트리밍이 필요한 수초 없음', 'No plants need trimming', 'トリミングが必要な水草なし')}`);
+    if (plants) lines.push(trim ? `✂️ ${L(`트리밍이 필요한 수초 ${trim}포기`, `${trim} plant${trim === 1 ? '' : 's'} will need trimming`, `トリミングが必要な水草 ${trim}株`)}` : `✅ ${L('트리밍이 필요한 수초 없음', 'No plants need trimming', 'トリミングが必要な水草なし')}`);
     if (hasFloat) lines.push(`🪷 ${L(`부상 수초가 수면의 ${cover}%를 덮음`, `Floating plants cover ${cover}% of the surface`, `浮き草が水面の${cover}%を覆う`)}${cover > 60 ? L(' → 아래 수초가 그늘져 덜 자라요', ' → plants below get shaded', ' → 下の水草が日陰になります') : ''}`);
-    if (slow) lines.push(`🐢 ${L(`빛·CO₂가 부족해 거의 자라지 않는 수초 ${slow}포기`, `${slow} plants barely grow (light or CO₂ too low)`, `光やCO₂不足でほとんど育たない水草 ${slow}株`)}`);
+    if (slow) lines.push(`🐢 ${L(`빛·CO₂가 부족해 거의 자라지 않는 수초 ${slow}포기`, `${slow} plant${slow === 1 ? ' barely grows' : 's barely grow'} (light or CO₂ too low)`, `光やCO₂不足でほとんど育たない水草 ${slow}株`)}`);
     if (Object.values(state.stockCounts).some(n => n > 0)) {
       const now = state.computed.stockingPct, then = stockingAt(d), adult = state.computed.stockingPctAdult;
       lines.push(`🐟 ${L(`수용률 지금 ${now}%`, `Stocking now ${now}%`, `収容率 今 ${now}%`)}${d ? ` → ${then}%` : ''} · ${L(`다 자라면 ${adult}%`, `full-grown ${adult}%`, `成長後 ${adult}%`)}${adult > 100 ? ' ⚠️' : ''}`);

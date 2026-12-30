@@ -840,7 +840,7 @@
     if (pr.items.length || pr.fish.length) {
       const cnt = (g) => pr.items.filter(i => (g === 'plant' ? i.kind === 'plant' : i.g === g)).length;
       showToast(L(`🤖 수초 ${cnt('plant')} · 유목 ${cnt('wood')} · 돌 ${cnt('stone')} \n아래에서 확인 후 적용하세요`,
-                  `🤖 ${cnt('plant')} plants · ${cnt('wood')} wood · ${cnt('stone')} stones \nReview below, then apply`,
+                  `🤖 ${cnt('plant')} plant${cnt('plant') === 1 ? '' : 's'} · ${cnt('wood')} wood · ${cnt('stone')} stone${cnt('stone') === 1 ? '' : 's'} \nReview below, then apply`,
                   `🤖 水草${cnt('plant')}・流木${cnt('wood')}・石${cnt('stone')}\n下で確認して適用してください`), 'ok');
       document.getElementById('toast')?.classList.add('at-top');   // the buttons of the sheet below stay free
     }
@@ -884,7 +884,7 @@
     renderPhotoBar();
     renderProposalSheet();
     const fishN = fishPicked.reduce((a, f) => a + f.count, 0);
-    showToast(L(`✅ ${picked.length}개 배치${fishN ? ` · 물고기 ${fishN}마리 입수` : ''} · ↶ 로 되돌릴 수 있어요`, `✅ Placed ${picked.length} items${fishN ? ` · added ${fishN} fish` : ''} · ↶ to undo`, `✅ ${picked.length}個配置${fishN ? `・魚${fishN}匹を追加` : ''} · ↶ で元に戻せます`), 'ok', {
+    showToast(L(`✅ ${picked.length}개 배치${fishN ? ` · 물고기 ${fishN}마리 입수` : ''} · ↶ 로 되돌릴 수 있어요`, `✅ Placed ${picked.length} item${picked.length === 1 ? '' : 's'}${fishN ? ` · added ${fishN} fish` : ''} · ↶ to undo`, `✅ ${picked.length}個配置${fishN ? `・魚${fishN}匹を追加` : ''} · ↶ で元に戻せます`), 'ok', {
       label: L('되돌리기', 'Undo', '元に戻す'),
       fn: SJ.historyUndoer()
     });
@@ -1459,7 +1459,7 @@
         historyCheckpoint();
         [...state.hardscapeItems, ...state.plantItems].forEach(x => { if (G.has(x.uid)) x.size = msz; });
         SJ.recalcAndRenderAll(true); renderSelectionBar(); historyCheckpoint();
-        showToast(L(`📐 ${G.size}개를 ${msz} 크기로 바꿨어요`, `📐 Resized ${G.size} items to ${msz}`, `📐 ${G.size}個を${msz}サイズに変更しました`), 'ok');
+        showToast(L(`📐 ${G.size}개를 ${msz} 크기로 바꿨어요`, `📐 Resized ${G.size} item${G.size === 1 ? '' : 's'} to ${msz}`, `📐 ${G.size}個を${msz}サイズに変更しました`), 'ok');
         return;
       }
       const mact = e.target.closest('[data-sel-act]')?.dataset.selAct;
@@ -1489,7 +1489,7 @@
           state.groupUids = newUids;
           state.selectedUid = newUids[0];
           SJ.recalcAndRenderAll(true); renderSelectionBar(); historyCheckpoint();
-          showToast(L(`➕ ${newUids.length}개를 그대로 복제했어요`, `➕ Duplicated ${newUids.length} items`, `➕ ${newUids.length}個を複製しました`), 'ok');
+          showToast(L(`➕ ${newUids.length}개를 그대로 복제했어요`, `➕ Duplicated ${newUids.length} item${newUids.length === 1 ? '' : 's'}`, `➕ ${newUids.length}個を複製しました`), 'ok');
         }
       } else if (mact === 'mfront' || mact === 'mback') {
         const G = new Set(state.groupUids);

@@ -858,7 +858,7 @@
     document.getElementById('txtListTitle').textContent = L('🛒 이 수조 준비물 목록', '🛒 What this tank needs', '🛒 この水槽に必要なもの');
     const dims = getTankDims();
     document.getElementById('listBody').innerHTML = `<div class="buy-prog">
-        <span>${checked ? L(`✅ 보유 체크 ${checked}/${total} · 남은 준비물 <b>${left}개</b>`, `✅ Owned ${checked}/${total} · <b>${left}</b> left to buy`, `✅ 所持チェック ${checked}/${total} · 残り <b>${left}点</b>`) : L(`총 ${total}개 · 이미 가진 품목을 체크해 보세요`, `${total} items · Check off items you already own`, `全${total}点 · すでにお持ちの品をチェックできます`)}</span>
+        <span>${checked ? L(`✅ 보유 체크 ${checked}/${total} · 남은 준비물 <b>${left}개</b>`, `✅ Owned ${checked}/${total} · <b>${left}</b> left to buy`, `✅ 所持チェック ${checked}/${total} · 残り <b>${left}点</b>`) : L(`총 ${total}개 · 이미 가진 품목을 체크해 보세요`, `${total} item${total === 1 ? '' : 's'} · Check off items you already own`, `全${total}点 · すでにお持ちの品をチェックできます`)}</span>
         ${checked ? `<span style="display:inline-flex;gap:6px;align-items:center;"><button type="button" class="buy-clear${_hideOwned ? ' on' : ''}" data-list-act="toggle-hide-owned" aria-pressed="${_hideOwned ? 'true' : 'false'}">${_hideOwned ? L('👁️ 모두 보기', '👁️ Show all', '👁️ すべて表示') : L('🙈 보유 숨김', '🙈 Hide owned', '🙈 所持を隠す')}</button><button type="button" class="buy-clear" data-list-act="clear-owned">${L('체크 해제', 'Uncheck all', 'チェック解除')}</button></span>` : ''}
       </div>
       <div class="buy-budget"><span>💰 ${checked ? L('남은 예상 예산', 'Est. remaining budget', '残りの推定予算') : L('초기 예상 예산 (참고)', 'Est. setup budget (rough)', '初期予算の目安（参考）')}</span><b>${esc(budget.text)}</b><small>${L('생물 제외 · 브랜드별 차이 큼', 'Excl. livestock · varies by brand', '生体別・ブランドにより変動')}</small></div>
