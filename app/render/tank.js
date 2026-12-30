@@ -2964,6 +2964,7 @@
     const need = plantLightNeed();
     const base = `${L('이 수조에서', 'In this tank', 'この水槽で')} ${LIGHT_LV(lv)}`;
     if (!need) return `<span class="choice-meta" style="color:var(--c-info)">${base}${lv === 3 ? L(' · CO₂ 권장', ' · CO₂ advised', ' · CO₂推奨') : ''}</span>`;
+    if (need === 2 && lv === 1) return `<span class="choice-meta" style="color:var(--c-info)">${base} · ${L('중광 수초도 자라지만 느려요', 'medium-light plants grow, but slowly', '中光の水草も育ちますがゆっくりです')}</span>`;
     return lv >= need
       ? `<span class="choice-meta" style="color:var(--c-ok)">👍 ${base} · ${L('지금 수초에 충분', 'enough for your plants', '今の水草に十分')}</span>`
       : `<span class="choice-meta" style="color:var(--c-warn)">${base} · ${L(`수초에 ${LIGHT_LV(need)} 필요`, `plants need ${LIGHT_LV(need)}`, `水草に${LIGHT_LV(need)}が必要`)}</span>`;

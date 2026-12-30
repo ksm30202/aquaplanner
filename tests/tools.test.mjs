@@ -1848,3 +1848,17 @@ test('a species that suits the cooler in place needs no heater change; lamp advi
   assert.ok(!top.action && /하나 더/.test(top.text), 'the strongest lamp is already on');
   assert.deepEqual(errors, []);
 });
+
+test('light card: medium plants under low light grow slowly, high-light plants still get the warning', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state, L = SJ.LIGHTS.find(l => l.id === 'basic_led');
+  const hint = (id) => {
+    Object.assign(s, { tankPresetId: 'tank60w', lightId: 'basic_led', lightBrightness: 60, plantItems: [{ uid: 'p0', id, size: 'M', nx: 0.5, ny: 0.85 }], plantCounts: { [id]: 1 } });
+    SJ.calculateEcosystem();
+    return SJ.lightHintHTML(L);
+  };
+  assert.match(hint('pl_sagittaria'), /자라지만 느려요/);
+  assert.match(hint('pl_cuba'), /수초에 .*필요/);
+  assert.match(hint('pl_christmas_moss'), /충분/);
+  assert.deepEqual(errors, []);
+});
