@@ -1737,3 +1737,14 @@ test('the screen is kept on while the acclimation timer counts, so its chime can
   const ui = read('app/features/ui.js'), i = ui.indexOf('function keepScreenOn()');
   assert.match(ui.slice(i, i + 500), /contains\('acclim-on'\)/);
 });
+
+test('the share card says in one line how the tank stands, from the app\'s own checks, and it can be switched off', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const s = read('app/features/share-buy.js'), i = s.indexOf('function tankVerdict()'), v = s.slice(i, s.indexOf('function buildShareImage', i));
+  assert.ok(i > 0);
+  assert.match(v, /checkSpeciesCompat\(sp, \{ forAdd: false \}\)/);
+  assert.match(v, /stockingPctAdult/);
+  assert.match(s, /id="shareVerdict" checked/);
+  assert.match(s, /verdict: !vChk \|\| vChk\.checked/);
+  assert.match(s, /opts\.verdict === false \? null : tankVerdict\(\)/);
+});

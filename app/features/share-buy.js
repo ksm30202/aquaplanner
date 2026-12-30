@@ -178,7 +178,7 @@
     const pLen = Array.isArray(o.p) ? Math.min(SHARE_MAX_PLANTS, o.p.filter(a => Array.isArray(a) && PLANTS.some(p => p.id === a[0])).length) : 0, hLen = Array.isArray(o.h) ? Math.min(SHARE_MAX_DECOR, o.h.filter(a => Array.isArray(a) && HARDSCAPES.some(h => h.id === a[0])).length) : 0;
     const coolerObj = o.coolerId && o.coolerId !== 'none' ? (SJ.COOLERS || []).find(x => x.id === o.coolerId) : null;
     const coolerLine = coolerObj ? ` · ❄️ ${loc(coolerObj.name).split(' (')[0].split('（')[0]}` : '';
-    return `${dims ? `📏 ${dims}${coolerLine}<br>` : ''}🌿 ${L(`수초 ${pLen}포기`, `${pLen} plants`, `水草 ${pLen}株`)} · 🪨 ${L(`구조물 ${hLen}개`, `${hLen} decor`, `素材 ${hLen}個`)}<br>🐟 ${L(`생물 ${nFish}마리`, `${nFish} animals`, `生体 ${nFish}匹`)}${names ? ` <small>(${names}${fish.length > 4 ? '…' : ''})</small>` : ''}`;
+    return `${dims ? `📏 ${dims}${coolerLine}<br>` : ''}🌿 ${L(`수초 ${pLen}포기`, `${pLen} plant${pLen === 1 ? '' : 's'}`, `水草 ${pLen}株`)} · 🪨 ${L(`구조물 ${hLen}개`, `${hLen} decor`, `素材 ${hLen}個`)}<br>🐟 ${L(`생물 ${nFish}마리`, `${nFish} animal${nFish === 1 ? '' : 's'}`, `生体 ${nFish}匹`)}${names ? ` <small>(${names}${fish.length > 4 ? '…' : ''})</small>` : ''}`;
   }
   function applySharePayload(o) {
     if (!o || typeof o !== 'object') return;
@@ -324,6 +324,26 @@
     }
     return src;
   }
+  // one line on how the tank stands, from the same checks the app itself warns with (who can live with whom, stocking, gear): the most pressing thing only
+  function tankVerdict() {
+    const c = state.computed || {}, now = Number(c.stockingPct) || 0, ad = Math.max(now, Number(c.stockingPctAdult) || 0);
+    const stock = Object.entries(state.stockCounts || {}).filter(([, n]) => n > 0).map(([id, n]) => [SPECIES.find(s => s.id === id), n]).filter(a => a[0]);
+    const nm = (sp) => loc(sp.name).split(' (')[0].split('（')[0];
+    if (!stock.length) return { lv: 'ok', head: L('물고기를 기다리는 어항', 'Ready for its first fish', '魚を待っている水槽'), sub: L('아직 생물이 없어요', 'Nobody lives here yet', 'まだ生体はいません') };
+    if (!(state.selectedFilterIds || []).length) return { lv: 'bad', head: L('여과기가 필요한 어항', 'This tank needs a filter', 'ろ過器が必要な水槽'), sub: L('생물이 있는데 여과기가 아직 없어요', 'It has animals but no filter yet', '生体がいるのに、ろ過器がまだありません') };
+    const found = [];
+    stock.forEach(([sp]) => SJ.checkSpeciesCompat(sp, { forAdd: false }).reasons.forEach(r => { if (r.level === 'bad' || r.level === 'warn') found.push({ ...r, sp }); }));
+    const say = (r) => `${nm(r.sp)}: ${r.text.replace(/ → 🌿.*$/u, '').replace(/기존 |既存の/g, '').replace(/ your /g, ' ')}`;
+    const mates = found.find(r => r.level === 'bad' && r.pair && r.pair !== 'eaten') || found.find(r => r.level === 'bad' && r.pair);
+    if (mates) return { lv: 'bad', head: L('함께 살기 어려운 조합', 'These animals do not mix', '一緒に飼うのが難しい組み合わせ'), sub: say(mates) };
+    if (now > 100) return { lv: 'bad', head: L('꽉 찬 어항', 'An overcrowded tank', '過密な水槽'), sub: L(`수용률 ${now}% · 마릿수를 줄이거나 여과를 늘려 주세요`, `Stocking ${now}% · fewer animals or more filtration needed`, `収容率 ${now}%・数を減らすか、ろ過を増やしましょう`) };
+    const bad = found.find(r => r.level === 'bad');
+    if (bad) return { lv: 'bad', head: L('손볼 곳이 있는 어항', 'Something needs fixing', '見直したい水槽'), sub: say(bad) };
+    if (ad > 100) return { lv: 'warn', head: L('다 자라면 비좁아질 어항', 'Too small once they grow up', '成長すると狭くなる水槽'), sub: L(`지금 수용률 ${now}% · 다 자라면 ${ad}%`, `Stocking ${now}% now · ${ad}% full-grown`, `収容率 今 ${now}%・成長後 ${ad}%`) };
+    if (found.length) return { lv: 'warn', head: L('조금만 손보면 좋은 어항', 'Nearly there', 'あと少しで良くなる水槽'), sub: say(found[0]) };
+    const fit = stock.length > 1 ? L(`${stock.length}종이 서로 잘 맞고, `, `${stock.length} species that get along · `, `${stock.length}種の相性が良く、`) : '';
+    return { lv: 'ok', head: ad <= 60 ? L('여유 있는 어항', 'Plenty of room', 'ゆとりのある水槽') : L('알맞게 찬 어항', 'Nicely stocked', 'ちょうどよい水槽'), sub: fit + L(`다 자라도 수용률 ${ad}%`, `${ad}% stocked when full-grown`, `成長後も収容率 ${ad}%`) };
+  }
   function buildShareImage(opts = {}) {
     const srcRaw = document.getElementById('aquariumCanvas'); if (!srcRaw) return null;
     const src = (opts && opts.cachedSnap && opts.cachedSnap.width >= 80 && opts.cachedSnap.height >= 80)
@@ -361,9 +381,26 @@
     const comp = state.computed || {};
     const specLine = `🧰 ${subNm} · ${filtNm} · ${lightNm}${htNm}${clrNm}${co2Nm}${wvNm}${blNm}`;
     const chemLine = `💧 ${fmtTemp(comp.temp ?? 25)} · pH ${comp.ph ?? 7.0} · GH ${comp.gh ?? 5.0} · ${L('월 전기세', 'Est. power', '電気代')} ${monthlyCostText()}`;
-    const H = P + 70 + 18 + th + 30 + 78 + 44 + (rows ? 20 + rows * 44 : 0) + (plLine ? 42 : 0) + 34 + 40 + P;
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const F = (px, w = 700) => `${w} ${px}px system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic', sans-serif`;
+    const vd = opts && opts.verdict === false ? null : tankVerdict();
+    // the reason ends in its verb in Korean and Japanese ("… may eat"), so a long one is not cut: first the notes in brackets go, then it takes a second line
+    const vdLines = vd ? (() => {
+      const g = document.createElement('canvas').getContext('2d'); g.font = F(24, 500);
+      const fits = (s) => g.measureText(s).width <= tw - 48;
+      if (fits(vd.sub)) return [vd.sub];
+      const s = vd.sub.replace(/\s*[(（][^()（）]*[)）]/g, '');
+      if (fits(s)) return [s];
+      const parts = s.match(state.lang === 'ja' ? /[^、。, ]?[、。, ]+|[^、。, ]/g : /\S+\s*/g) || [s];
+      let a = ''; while (parts.length && fits((a + parts[0]).trimEnd())) a += parts.shift();
+      if (state.lang === 'ja' && parts.length) {   // no spaces to break at: after a comma or を・と, not inside a word
+        const k = Math.max(...['、', ',', 'を', 'と'].map(ch => a.lastIndexOf(ch))) + 1;
+        if (k > a.length * 0.5) { parts.unshift(a.slice(k)); a = a.slice(0, k); }
+      }
+      return [a.trimEnd(), parts.join('').trimStart()].filter(Boolean);
+    })() : [];
+    const vdH = vd ? 96 + (vdLines.length - 1) * 32 : 0;
+    const H = P + 70 + 18 + th + (vd ? 20 + vdH : 0) + 30 + 78 + 44 + (rows ? 20 + rows * 44 : 0) + (plLine ? 42 : 0) + 34 + 40 + P;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1730'); bg.addColorStop(1, '#0a2238'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
     let y = P; x.textBaseline = 'top';
     const trunc = (txt, maxW) => { let t = txt; while (t.length > 2 && x.measureText(t).width > maxW) t = t.slice(0, -2) + '…'; return t; };
@@ -377,18 +414,29 @@
     x.font = F(state.lang === 'en' ? 24 : 30, 600);
     const dimsW = Math.min(tw * 0.56, x.measureText(dimsTxt).width);
     x.fillStyle = '#93c5fd'; x.textAlign = 'right'; x.fillText(trunc(dimsTxt, tw * 0.56), W - P, y + (state.lang === 'en' ? 16 : 12)); x.textAlign = 'left';
-    x.fillStyle = '#f1f5f9'; x.font = F(44, 800); x.fillText(trunc(cardTitle, Math.max(240, tw - dimsW - 28)), P, y);
+    x.fillStyle = '#f1f5f9'; const titleW = Math.max(240, tw - dimsW - 28); let tpx = 44; x.font = F(tpx, 800);
+    while (tpx > 32 && x.measureText(cardTitle).width > titleW) x.font = F(--tpx, 800);   // a long name gets smaller before it is cut
+    x.fillText(trunc(cardTitle, titleW), P, y + Math.round((44 - tpx) / 2));
     y += 70 + 18;
     x.save(); const r = 22; x.beginPath(); x.moveTo(P + r, y); x.arcTo(P + tw, y, P + tw, y + th, r); x.arcTo(P + tw, y + th, P, y + th, r); x.arcTo(P, y + th, P, y, r); x.arcTo(P, y, P + tw, y, r); x.closePath(); x.clip();
     x.fillStyle = '#123a5c'; x.fillRect(P, y, tw, th); x.imageSmoothingQuality = 'high'; x.drawImage(src, P, y, tw, th); x.restore();
-    y += th + 30;
+    y += th;
+    if (vd) {
+      const [col, back] = { ok: ['#5eead4', 'rgba(20, 184, 166, 0.16)'], warn: ['#fcd34d', 'rgba(245, 158, 11, 0.16)'], bad: ['#fda4af', 'rgba(244, 63, 94, 0.16)'] }[vd.lv];
+      y += 20; x.fillStyle = back; x.beginPath(); if (x.roundRect) x.roundRect(P, y, tw, vdH, 14); else x.rect(P, y, tw, vdH); x.fill();
+      x.fillStyle = col; x.fillRect(P, y + 14, 6, vdH - 28);
+      x.font = F(35, 800); x.fillText(trunc(vd.head, tw - 48), P + 26, y + 13);
+      x.fillStyle = '#e2e8f0'; x.font = F(24, 500); vdLines.forEach((s, i) => x.fillText(trunc(s, tw - 48), P + 26, y + 57 + i * 32));
+      y += vdH;
+    }
+    y += 30;
     x.fillStyle = 'rgba(15, 23, 42, 0.72)'; x.beginPath(); if (x.roundRect) x.roundRect(P, y, tw, 72, 14); else x.rect(P, y, tw, 72); x.fill();
     x.strokeStyle = 'rgba(56, 189, 248, 0.28)'; x.lineWidth = 1.5; x.stroke();
     x.fillStyle = '#bae6fd'; x.font = F(23, 600); x.fillText(trunc(specLine, tw - 36), P + 18, y + 12);
     x.fillStyle = '#94a3b8'; x.font = F(22, 500); x.fillText(trunc(chemLine, tw - 36), P + 18, y + 42);
     y += 84;
     x.fillStyle = '#e2e8f0'; x.font = F(30, 700);
-    x.fillText(`${L(`생물 ${nFish}마리`, `${nFish} animals`, `生体 ${nFish}匹`)}  ·  ${L(`수초 ${state.plantItems.length}포기`, `${state.plantItems.length} plants`, `水草 ${state.plantItems.length}株`)}  ·  ${L(`유목·돌 ${state.hardscapeItems.length}개`, `${state.hardscapeItems.length} wood & stone`, `流木・石 ${state.hardscapeItems.length}個`)}`, P, y);
+    x.fillText(`${L(`생물 ${nFish}마리`, `${nFish} animal${nFish === 1 ? '' : 's'}`, `生体 ${nFish}匹`)}  ·  ${L(`수초 ${state.plantItems.length}포기`, `${state.plantItems.length} plant${state.plantItems.length === 1 ? '' : 's'}`, `水草 ${state.plantItems.length}株`)}  ·  ${L(`유목·돌 ${state.hardscapeItems.length}개`, `${state.hardscapeItems.length} wood & stone`, `流木・石 ${state.hardscapeItems.length}個`)}`, P, y);
     y += 42;
     if (rows) { y += 18; x.font = F(28, 500); const cw = (W - 2 * P) / 2;
       const cell = (i, name, n) => { const cx = P + (i % 2) * cw, cy = y + Math.floor(i / 2) * 44; x.fillStyle = '#2dd4bf'; x.beginPath(); x.arc(cx + 9, cy + 16, 6, 0, Math.PI * 2); x.fill();
@@ -421,7 +469,7 @@
     m._imgOpts = { title: defaultTitle, cleanOnly: false, cachedSnap: m._cachedCleanSnap };
     let pic = ''; try { const ic = buildShareImage(m._imgOpts); if (ic) pic = ic.toDataURL('image/jpeg', 0.82); } catch (_) {}
     body.innerHTML = `${pic ? `<img class="share-img" id="shareImg" alt="${L('내 어항 이미지', 'Picture of my aquarium', '水槽の画像')}" src="${pic}">` : ''}
-      ${pic ? `<div class="share-img-opts"><input type="text" id="shareCardTitle" maxlength="24" value="${escA(defaultTitle)}" placeholder="${L('카드 제목 (선택)', 'Card title (optional)', 'カードタイトル')}" aria-label="${L('스펙 카드 제목', 'Spec card title', 'スペックカード名')}"><label class="share-clean-lbl"><input type="checkbox" id="shareCleanOnly"><span>${L('어항 사진만', 'Tank only', '水槽のみ')}</span></label></div>` : ''}
+      ${pic ? `<div class="share-img-opts"><input type="text" id="shareCardTitle" maxlength="24" value="${escA(defaultTitle)}" placeholder="${L('카드 제목 (선택)', 'Card title (optional)', 'カードタイトル')}" aria-label="${L('스펙 카드 제목', 'Spec card title', 'スペックカード名')}"><label class="share-clean-lbl"><input type="checkbox" id="shareCleanOnly"><span>${L('어항 사진만', 'Tank only', '水槽のみ')}</span></label><label class="share-clean-lbl"><input type="checkbox" id="shareVerdict" checked><span>${L('한 줄 평', 'Verdict', '評価')}</span></label></div>` : ''}
       <div class="share-sum">${shareSummary(payload)}</div>
       <input class="share-url" id="shareUrl" readonly value="${escA(url)}" aria-label="${L('공유 링크 주소', 'Share link URL', '共有リンクURL')}">
       ${url.length > 460 ? `<p class="share-note">⚠️ ${L('담긴 것이 많아 링크가 길어요. 글자 수 제한이 있는 앱(쓰레드 500자 등)에서는 잘릴 수 있으니 이미지로 공유해 주세요.', 'This tank holds a lot, so its link is long. Apps with a length limit (Threads: 500 characters) may cut it — share the picture there instead.', '内容が多いためリンクが長くなっています。文字数制限のあるアプリ（Threadsは500文字など）では切れることがあるので、画像で共有してください。')}</p>` : ''}
@@ -919,13 +967,14 @@
     let _titleTimer = 0;
     const refreshSharePreview = () => {
       const tInp = document.getElementById('shareCardTitle');
-      const cChk = document.getElementById('shareCleanOnly');
+      const cChk = document.getElementById('shareCleanOnly'), vChk = document.getElementById('shareVerdict');
       const srcRaw = document.getElementById('aquariumCanvas');
       if (!m._cachedCleanSnap && srcRaw) {
         try { m._cachedCleanSnap = captureCleanTankCanvas(srcRaw); } catch (_) {}
       }
-      m._imgOpts = { title: tInp ? tInp.value : '', cleanOnly: !!(cChk && cChk.checked), cachedSnap: m._cachedCleanSnap || null };
+      m._imgOpts = { title: tInp ? tInp.value : '', cleanOnly: !!(cChk && cChk.checked), verdict: !vChk || vChk.checked, cachedSnap: m._cachedCleanSnap || null };
       if (tInp) tInp.disabled = m._imgOpts.cleanOnly;
+      if (vChk) vChk.disabled = m._imgOpts.cleanOnly;
       const img = document.getElementById('shareImg');
       if (img) { try { const ic = buildShareImage(m._imgOpts); if (ic) img.src = ic.toDataURL('image/jpeg', 0.82); } catch (_) {} }
     };
@@ -935,7 +984,7 @@
         _titleTimer = setTimeout(refreshSharePreview, 140);
       }
     });
-    m.addEventListener('change', (e) => { if (e.target && e.target.id === 'shareCleanOnly') refreshSharePreview(); });
+    m.addEventListener('change', (e) => { if (e.target && (e.target.id === 'shareCleanOnly' || e.target.id === 'shareVerdict')) refreshSharePreview(); });
     m.addEventListener('click', async (e) => {
       if (e.target === m) { m.classList.remove('open'); return; }
       const act = e.target.closest('[data-share-act]')?.dataset.shareAct;
