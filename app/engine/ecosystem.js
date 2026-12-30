@@ -671,6 +671,13 @@
     const monthlyCostWon = Math.round(monthlyKwh * 155);
 
     const diagnostics = [];
+    // a filter far too big for the tank tosses about even fish that do not mind a current (those that like it gentle have their own warning below)
+    if (kept.length && !spongeOnly && turnover > FIERCE_TURNOVER && !kept.some(s => s.flowPref === 'low') && !kept.every(s => s.flowPref === 'high')) {
+      diagnostics.push({
+        level: 'warn',
+        text: L(`🌀 여과기가 이 수조에 너무 커요 (순환 ${Math.round(turnover)}회/h · 권장 4~10회). 물살에 떠밀려 지치기 쉬우니 더 작은 여과기로 바꾸거나 유량을 줄여 주세요.`, `🌀 The filter is far too big for this tank (${Math.round(turnover)}x/h · 4–10x recommended). The current can wear the animals out: use a smaller filter or turn the flow down.`, `🌀 ろ過器がこの水槽には大きすぎます（循環${Math.round(turnover)}回/h・推奨4〜10回）。水流に流されて疲れやすいので、小さいろ過器に替えるか流量を絞ってください。`)
+      });
+    }
     const jpHere = [...Object.keys(state.stockCounts).filter(id => state.stockCounts[id] > 0), ...new Set(state.plantItems.map(it => it.id))].filter(jpBanned).map(id => loc((SPECIES.find(x => x.id === id) || PLANTS.find(x => x.id === id)).name));
     if (jpHere.length) diagnostics.push({ level: 'warn', text: `⚖️ ${jpHere.join('・')}：${JP_BAN_TXT}（外来生物法）。シミュレーションだけでお楽しみください。` });
     state._coverNow = floatingCover();
@@ -1294,7 +1301,7 @@
   const SOFT_SPECIES = new Set(['sh_crs', 'sh_blue_bolt', 'tr_apisto_cacatuoides', 'tr_apisto_agassizii', 'tr_ramirezi', 'tr_ram_electric_blue', 'tr_discus', 'tr_discus_blue', 'tr_altum_angel', 'tr_cardinal', 'tr_green_neon', 'tr_rummynose', 'tr_chili_rasbora', 'tr_kuhli', 'tr_chocolate_gourami', 'tr_betta_albimarginata', 'wn_us_okefenokee_pygmy']);
   const minWidthOf = (sp) => Math.round(sp.sizeCm * (isTurtleSp(sp) ? 4 : 3.5));
   const widthFit = (sp, w) => { const rec = FISH_MIN_W[sp.id], min = minWidthOf(sp); return rec ? (w < rec * 0.45 ? 'bad' : (w < rec * 0.65 ? 'warn' : '')) : (w < min * 0.7 ? 'bad' : (w < min ? 'warn' : '')); };
-  const HARD_GH = 6.5, GENTLE_TURNOVER = 9.5;
+  const HARD_GH = 6.5, GENTLE_TURNOVER = 9.5, FIERCE_TURNOVER = 30;
   const eatsSoftPlants = (s) => !!s && (PLANT_EATERS.has(s.id) || s.shape === 'crayfish');
   const isSoftPlant = (id) => !ATTACHED_PLANTS.has(id) && PLANTS.find(p => p.id === id)?.zone !== 'fl';
   // animals that take even grown Amano-size shrimp
@@ -1590,7 +1597,7 @@
     if (!avail.length) return null;
     const c = state.computed, flows = [...getOtherStock(null).map(o => o.sp.flowPref), ...(sp ? [sp.flowPref] : [])];
     const onlySponge = !(c.waveLph > 0) && state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
-    const tooStrong = !flows.includes('low') || flows.includes('high') ? () => false
+    const tooStrong = !flows.includes('low') || flows.includes('high') ? (f) => f.type !== 'sponge' && ((c.ratedFlowLph || c.totalFlowLph || 0) + f.lph) / Math.max(1, c.netL) > FIERCE_TURNOVER
       : (f) => ((c.ratedFlowLph || c.totalFlowLph || 0) + (c.waveLph || 0) + f.lph) / Math.max(1, c.netL) > (onlySponge && f.type === 'sponge' ? 28 : GENTLE_TURNOVER);
     return avail
       .filter(f => f.lph >= minLph && f.bio >= minBio)

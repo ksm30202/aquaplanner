@@ -1774,3 +1774,15 @@ test('/en/ and /ja/ open in their own language even when another one was chosen 
   assert.match(read('app/features/ui.js'), /setItem\('aq_lang', state\.lang\); \} catch \(_\) \{\}\n\s+langToAddress\(\);/);
   assert.match(read('app/features/ui.js'), /addEventListener\('popstate', langToAddress\)/);   // closing a window steps back to the old address
 });
+
+test('a filter far too big for a small tank is pointed out, whatever current the fish prefer', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
+  assert.match(s, /FIERCE_TURNOVER = 30/);
+  const at = s.indexOf('turnover > FIERCE_TURNOVER');
+  assert.ok(at > s.indexOf('const diagnostics = [];') && at > 0);
+  const line = s.slice(s.lastIndexOf('\n', at), s.indexOf('\n', at));
+  assert.match(line, /!spongeOnly/);                       // bubbles of a sponge filter are not a jet
+  assert.match(line, /!kept\.some\(s => s\.flowPref === 'low'\)/);   // they have their own warning
+  assert.match(line, /!kept\.every\(s => s\.flowPref === 'high'\)/);
+  assert.match(s, /const tooStrong = [^\n]*FIERCE_TURNOVER/);   // and such a filter is not what the app suggests
+});
