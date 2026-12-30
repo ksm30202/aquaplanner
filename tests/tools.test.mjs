@@ -1772,4 +1772,5 @@ test('/en/ and /ja/ open in their own language even when another one was chosen 
   const i = read('index.html');
   assert.ok(i.indexOf("lang = document.documentElement.getAttribute('data-page-lang')") < i.indexOf("lang = localStorage.getItem('aq_lang')"));
   assert.match(read('app/features/ui.js'), /setItem\('aq_lang', state\.lang\); \} catch \(_\) \{\}\n\s+langToAddress\(\);/);
+  assert.match(read('app/features/ui.js'), /addEventListener\('popstate', langToAddress\)/);   // closing a window steps back to the old address
 });

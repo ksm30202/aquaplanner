@@ -2053,7 +2053,10 @@
 
   // /en/ and /ja/ open in their own language, so another one chosen there moves the address along with it, or a reload would undo the choice.
   // "/" follows the choice by itself and stays as it is (its files are found from the address it was opened at)
+  let langPicked = false;
   function langToAddress() {
+    // a window open meanwhile keeps the address from before in the step it goes back to: that step is put right when it comes up
+    if (!langPicked) { langPicked = true; window.addEventListener('popstate', langToAddress); }
     try {
       const u = new URL(location.href), was = u.pathname + u.search;
       u.searchParams.delete('lang');
