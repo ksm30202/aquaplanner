@@ -672,7 +672,7 @@
 
     const diagnostics = [];
     // a filter far too big for the tank tosses about even fish that do not mind a current (those that like it gentle have their own warning below)
-    if (kept.length && !spongeOnly && turnover > FIERCE_TURNOVER && !kept.some(s => s.flowPref === 'low') && !kept.every(s => s.flowPref === 'high')) {
+    if (!spongeOnly && isFierce(turnover, kept)) {
       diagnostics.push({
         level: 'warn',
         text: L(`🌀 여과기가 이 수조에 너무 커요 (순환 ${Math.round(turnover)}회/h · 권장 4~10회). 물살에 떠밀려 지치기 쉬우니 더 작은 여과기로 바꾸거나 유량을 줄여 주세요.`, `🌀 The filter is far too big for this tank (${Math.round(turnover)}x/h · 4–10x recommended). The current can wear the animals out: use a smaller filter or turn the flow down.`, `🌀 ろ過器がこの水槽には大きすぎます（循環${Math.round(turnover)}回/h・推奨4〜10回）。水流に流されて疲れやすいので、小さいろ過器に替えるか流量を絞ってください。`)
@@ -1590,10 +1590,13 @@
     return null;
   }
 
-  // the smallest sponge filter not yet in the tank that brings the water round four times an hour (else the biggest)
+  // a current that wears out even fish that do not mind one (with fish that like it gentle the stricter limit is used instead)
+  function isFierce(turnover, kept) { return kept.length > 0 && turnover > FIERCE_TURNOVER && !kept.some(s => s.flowPref === 'low') && !kept.every(s => s.flowPref === 'high'); }
+
+  // the smallest sponge filter not yet in the tank that brings the water round four times an hour (none does in a big tank)
   function spongeFor(netL, haveLph = 0) {
     const left = FILTERS.filter(f => f.type === 'sponge' && !state.selectedFilterIds.includes(f.id)).sort((a, b) => a.lph - b.lph);
-    return left.find(f => haveLph + f.lph >= netL * 4) || left[left.length - 1] || null;
+    return left.find(f => haveLph + f.lph >= netL * 4) || null;
   }
 
   // sp: an animal about to be added. With fish that like a gentle flow (and none that need a strong one) a filter that would bring on the
@@ -1605,10 +1608,10 @@
     const onlySponge = !(c.waveLph > 0) && state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
     const tooStrong = !flows.includes('low') || flows.includes('high') ? (f) => f.type !== 'sponge' && ((c.ratedFlowLph || c.totalFlowLph || 0) + f.lph) / Math.max(1, c.netL) > FIERCE_TURNOVER
       : (f) => ((c.ratedFlowLph || c.totalFlowLph || 0) + (c.waveLph || 0) + f.lph) / Math.max(1, c.netL) > (onlySponge && f.type === 'sponge' ? 28 : GENTLE_TURNOVER);
-    const all = [...getOtherStock(null).map(o => o.sp), ...(sp ? [sp] : [])], shrimpOnly = all.length > 0 && all.every(s => s.shape === 'shrimp');   // a sponge swallows no shrimplets
+    const all = [...getOtherStock(null).map(o => o.sp), ...(sp ? [sp] : [])], spongeFirst = (all.length > 0 && all.every(s => s.shape === 'shrimp')) || (c.netL < 30 && flows.includes('low') && !flows.includes('high'));   // a sponge swallows no shrimplets, and in a small tank any other filter is a gale to gentle fish
     return avail
       .filter(f => f.lph >= minLph && f.bio >= minBio)
-      .sort((a, b) => (tooStrong(a) - tooStrong(b)) || (shrimpOnly && (a.type !== 'sponge') - (b.type !== 'sponge')) || (a.lph + a.bio * 10) - (b.lph + b.bio * 10))[0]
+      .sort((a, b) => (tooStrong(a) - tooStrong(b)) || (spongeFirst && (a.type !== 'sponge') - (b.type !== 'sponge')) || (a.lph + a.bio * 10) - (b.lph + b.bio * 10))[0]
       || avail.sort((a, b) => (b.lph + b.bio * 10) - (a.lph + a.bio * 10))[0];
   }
 
@@ -1758,7 +1761,8 @@
   function stockRoomFilterMax(netL) { return netL * 0.3; }
   function bioNeed(totalLoad, level, sp) {
     const c = state.computed;
-    if (totalLoad - stockRoomWater(c.netL) > stockRoomFilterMax(c.netL) + 0.01) return { level, text: L('이 수조 크기에는 생물이 너무 많아요 — 여과를 늘려도 해결되지 않으니 마릿수를 줄이거나 더 큰 수조가 필요해요', 'Too many animals for this tank size — more filtration will not fix it; keep fewer or use a bigger tank', 'この水槽サイズには生き物が多すぎます — ろ過を増やしても解決しないので、数を減らすか大きな水槽が必要です'), action: null };
+    // no more room to win with filters: the load is past what they can add, or those in place already add all they can
+    if (totalLoad - stockRoomWater(c.netL) > stockRoomFilterMax(c.netL) + 0.01 || c.bioCapacity * 0.45 >= stockRoomFilterMax(c.netL)) return { level, text: L('이 수조 크기에는 생물이 너무 많아요 — 여과를 늘려도 해결되지 않으니 마릿수를 줄이거나 더 큰 수조가 필요해요', 'Too many animals for this tank size — more filtration will not fix it; keep fewer or use a bigger tank', 'この水槽サイズには生き物が多すぎます — ろ過を増やしても解決しないので、数を減らすか大きな水槽が必要です'), action: null };
     const needBio = Math.max(1, Math.ceil((totalLoad - stockRoomWater(c.netL)) / 0.45 - c.bioCapacity));
     const f = suggestFilter(0, needBio, sp);
     return {
@@ -2057,6 +2061,7 @@
       const onlySp = state.selectedFilterIds.every(id => FILTERS.find(f => f.id === id)?.type === 'sponge');
       const tv = state.computed.turnover || 0;
       if (tv < 4 && !(sp.flowPref === 'low' && onlySp && tv >= 2.5)) sc += 3;
+      if (!onlySp && isFierce(tv, [sp, ...getOtherStock(sp.id).map(o => o.sp)])) sc += 3;
       const fp = state.computed.flowPat;
       if (fp && (fp.loop === 'clash' || fp.dead >= 0.35)) sc += 3;
     }

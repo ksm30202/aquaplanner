@@ -1775,15 +1775,18 @@ test('/en/ and /ja/ open in their own language even when another one was chosen 
   assert.match(read('app/features/ui.js'), /addEventListener\('popstate', langToAddress\)/);   // closing a window steps back to the old address
 });
 
-test('a filter far too big for a small tank is pointed out, whatever current the fish prefer', () => {
+test('a filter far too big for a small tank is pointed out, and the one-tap plan takes it into account', () => {
   const s = fs.readFileSync(path.join(ROOT, 'app/engine/ecosystem.js'), 'utf8');
-  assert.match(s, /FIERCE_TURNOVER = 30/);
-  const at = s.indexOf('turnover > FIERCE_TURNOVER');
-  assert.ok(at > s.indexOf('const diagnostics = [];') && at > 0);
-  const line = s.slice(s.lastIndexOf('\n', at), s.indexOf('\n', at));
-  assert.match(line, /!spongeOnly/);                       // bubbles of a sponge filter are not a jet
-  assert.match(line, /!kept\.some\(s => s\.flowPref === 'low'\)/);   // they have their own warning
-  assert.match(line, /!kept\.every\(s => s\.flowPref === 'high'\)/);
+  const body = s.match(/function isFierce\(turnover, kept\) \{ (return [^}]*;) \}/)[1];
+  const fierce = (n, ...prefs) => new Function('turnover', 'kept', 'FIERCE_TURNOVER', body)(n, prefs.map(flowPref => ({ flowPref })), 30);
+  assert.equal(+s.match(/FIERCE_TURNOVER = (\d+)/)[1], 30);
+  assert.equal(fierce(188, undefined), true);
+  assert.equal(fierce(12, undefined), false);
+  assert.equal(fierce(188), false);                       // an empty tank bothers nobody
+  assert.equal(fierce(188, 'low', undefined), false);     // they have their own warning
+  assert.equal(fierce(40, 'high'), false);
+  assert.match(s, /if \(!spongeOnly && isFierce\(turnover, kept\)\)/);
+  assert.match(s, /if \(!onlySp && isFierce\(tv, /);
   assert.match(s, /const tooStrong = [^\n]*FIERCE_TURNOVER/);   // and such a filter is not what the app suggests
 });
 
@@ -1794,7 +1797,8 @@ test('tanks of 20-30 cm have filters of their own size, and shrimp are offered a
   const e = read('app/engine/ecosystem.js');
   assert.match(e, /function spongeFor\(netL, haveLph = 0\)/);
   assert.equal((e.match(/spongeFor\(c\.netL/g) || []).length, 2);
-  assert.match(e, /shrimpOnly && \(a\.type !== 'sponge'\) - \(b\.type !== 'sponge'\)/);
+  assert.match(e, /\|\| c\.bioCapacity \* 0\.45 >= stockRoomFilterMax\(c\.netL\)\) return/);   // filters at their limit: fewer animals, not one more filter
+  assert.match(e, /spongeFirst && \(a\.type !== 'sponge'\) - \(b\.type !== 'sponge'\)/);
   const t = read('app/render/tank.js');
   assert.match(t, /floorBotSp = groundUnder\(/);   // a sponge filter is not buried by sloping sand
   assert.match(t, /f\.single \? \[-6\] : \[-16, 4\]/);
