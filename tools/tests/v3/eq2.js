@@ -1,0 +1,8 @@
+// every piece of equipment on every tank size: messages and numbers. 
+const {chromium}=require('playwright');const attach=require('./serve.js');(async()=>{const b=await chromium.launch();const c=await b.newContext({locale:'ko-KR',serviceWorkers:'block'});await attach(c);const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://sj.test/?lang=ko');await p.waitForTimeout(2500);
+console.log(await p.evaluate(()=>{const J=__SJ,s=J.state,o=[];J.applySetupPreset('beginner',true);s.stockCounts={tr_neon:6};s.plantItems=[];s.hardscapeItems=[];s.fishAge={};const base={substrateId:'black_sand',selectedFilterIds:['eheim_2213'],heaterId:'heater_25',coolerId:'none',lightId:'basic_led',airPumpId:'none',wavePumpId:'none',baskLampId:'none',roomTemp:21,waterLevel:1};
+const run=(t,x)=>{Object.assign(s,base,{tankPresetId:t},x);J.calculateEcosystem();return s.computed};
+const c0=run('tank60',{});o.push('keys '+Object.keys(c0).join(','));
+const dg=c=>(c.diagnostics||c.alerts||[]).filter(d=>d.level!=='ok').map(d=>String(d.text).replace(/<[^>]*>/g,'').slice(0,130));
+for(const [k,list] of [['selectedFilterIds',J.FILTERS],['lightId',J.LIGHTS],['coolerId',J.COOLERS],['heaterId',J.HEATERS],['wavePumpId',J.WAVE_PUMPS],['airPumpId',J.AIR_PUMPS.slice(0,16)]])for(const t of['cube20','tank60','tank150']){const b0=new Set(dg(run(t,{})));o.push('== '+k+' '+t);for(const f of list){const c=run(t,{[k]:k==='selectedFilterIds'?[f.id]:f.id,...(k==='coolerId'?{roomTemp:31,heaterId:'none'}:{})});o.push(' '+f.id+' T'+(c.temp)+' turn'+(c.turnover??'')+' W'+c.totalWatts+' '+(c.monthlyKwh??'')+'kWh | '+dg(c).filter(x=>!b0.has(x)).join(' // '))}}
+return o.join('\n')}));await b.close()})()
