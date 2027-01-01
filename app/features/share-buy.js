@@ -731,6 +731,13 @@
     return true;
   }
   const buyRowKey = (gk, r) => `${gk}:${r.rowKey || r.id || r.name}`;
+  // gear that costs far more than others of its kind (KRW, wide on purpose). Shop prices abroad, looked up 2027-01: WRGB II 60, S-Line 600S, Flat Nano, Solar RGB, nanostream 6040, Hiblow; the rest are estimates
+  const GEAR_KRW = {
+    chihiros_wrgb2_60: [200000, 290000], twinstar_s600: [170000, 260000], onf_flat_nano: [220000, 300000], ada_solar_rgb: [680000, 1150000], high_wrgb: [80000, 250000],
+    koralia_nano_240: [35000, 70000], koralia_nano_425: [35000, 70000], sicce_voyager_nano: [40000, 80000], tunze_6015: [80000, 130000], jebao_sow4: [70000, 130000], tunze_6040: [240000, 320000],
+    hiblow_hp20: [180000, 360000], hiblow_hp30: [180000, 360000], hiblow_hp40: [200000, 380000], hiblow_hp60: [300000, 430000], hiblow_hp80: [320000, 480000], secoh_jdk20: [180000, 360000], secoh_jdk40: [200000, 380000],
+    ylp10: [50000, 150000], ylp20: [50000, 150000], ylp40: [70000, 200000], ylp60: [70000, 200000], ylp80: [90000, 250000], ylp100: [90000, 250000]
+  };
   function buyRowBudgetKrw(gk, r, dims) {
     if (r.banned) return [0, 0];
     const qtyNum = () => { const m = String(r.qty || '').match(/×(\d+)/); return m ? Number(m[1]) : 1; };
@@ -747,6 +754,8 @@
     }
     if (gk === 'gear') {
       const ck = r.ck || '';
+      if (GEAR_KRW[r.id]) return GEAR_KRW[r.id].slice();
+      if (ck === 'light' && getLight().id === r.id && getLight().spots) { const n = getLight().spots; return [n * 15000, n * 35000]; }   // ceiling lights: by the lamp
       if (ck.startsWith('filter_canister') || ck.startsWith('filter_sump')) return [70000, 160000];
       if (ck.startsWith('filter_')) return [10000, 32000];
       if (ck === 'light') return [20000, 75000];
@@ -830,7 +839,7 @@
   // the budget of any saved setup, from the very list the shopping checklist shows for it (nothing ticked as owned)
   const BUDGET_NONE = {
     tankPresetId: 'custom', customW: 60, customD: 30, customH: 36, substrateId: 'bare', substrateDepthCm: 4, substrateSlopeCm: 0, substrateShape: 'flat', substrateShapeCm: 0,
-    selectedFilterIds: [], heaterId: 'none', coolerId: 'none', lightId: 'off', co2Mode: 'none', airPumpId: 'none', wavePumpId: 'none', baskLampId: 'none',
+    selectedFilterIds: [], heaterId: 'none', coolerId: 'none', lightId: 'off', lightSpots: null, co2Mode: 'none', airPumpId: 'none', wavePumpId: 'none', baskLampId: 'none',
     hardscapeItems: [], plantItems: [], stockCounts: {}, liquidFert: false
   };
   function estimateSetupBudget(data) {

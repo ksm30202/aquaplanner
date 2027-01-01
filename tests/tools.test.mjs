@@ -1912,3 +1912,21 @@ test('ceiling lights hung with fewer lamps: card tells the real light, a new lam
   assert.ok(!SJ.getTankGearGaps().some(g => /조명/.test(g.text)), 'the advice, once followed, is gone');
   assert.deepEqual(errors, []);
 });
+
+test('shopping budget: a costly lamp, blower or pump is not priced like the cheapest of its kind', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state;
+  SJ.applySetupPreset('beginner', true);
+  const row = (set, id) => { Object.assign(s, set); SJ.calculateEcosystem(); const g = SJ.buyListGroups().find(x => x.k === 'gear'); const r = g.rows.find(x => x.id === id); assert.ok(r, id); return SJ.buyRowBudgetKrw('gear', r, SJ.getTankDims()); };
+  const plain = row({ lightId: 'basic_led' }, 'basic_led');
+  assert.ok(row({ lightId: 'ada_solar_rgb' }, 'ada_solar_rgb')[0] > plain[1] * 5);
+  assert.ok(row({ airPumpId: 'hiblow_hp60' }, 'hiblow_hp60')[0] > row({ airPumpId: 'suisaku_sspp7s' }, 'suisaku_sspp7s')[1]);
+  const spots = n => row({ lightId: 'track_spot3', lightSpots: n }, 'track_spot3');
+  assert.ok(spots(5)[1] > spots(1)[1] * 4);
+  spots(5); const live = SJ.buyBudgetRange(SJ.buyListGroups()).text, saved = SJ.setupData(); spots(1);
+  assert.equal(SJ.estimateSetupBudget(saved), live, 'a saved tank keeps its lamp count');
+  const src = fs.readFileSync(path.join(ROOT, 'app/features/share-buy.js'), 'utf8').match(/const GEAR_KRW = \{([\s\S]*?)\n  \};/)[1];
+  const known = new Set([...SJ.LIGHTS, ...SJ.AIR_PUMPS, ...SJ.WAVE_PUMPS].map(x => x.id));
+  for (const m of src.matchAll(/(\w+): \[(\d+), (\d+)\]/g)) { assert.ok(known.has(m[1]), m[1]); assert.ok(+m[2] < +m[3], m[1]); }
+  assert.deepEqual(errors, []);
+});
