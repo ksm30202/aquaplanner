@@ -2157,7 +2157,7 @@
         restore(cur);
       }
       // Joint heater+cooler step so disabling a warm heater while enabling a summer cooler escapes local minima
-      if (roomTempC() > sp.temp[1] && cur.heaterId !== 'none') {
+      if (roomTempC() > Math.min(sp.temp[1], ...getOtherStock(sp.id).map(o => o.sp.temp[1])) && cur.heaterId !== 'none') {
         let keepH = cur.heaterId, keepC = cur.coolerId;
         for (const cid of opts.coolerId) {
           if (cid === 'none') continue;

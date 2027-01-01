@@ -44,6 +44,7 @@
     }
   }
   const careToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const careMd = (ymd) => { const s = String(ymd || ''); return (s.slice(0, 4) === careToday().slice(0, 4) ? s.slice(5) : s).replace(/-/g, '/'); };   // another year's date keeps its year
   const careDays = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 86400000);
   function careAddDays(ymd, days) {
     const dt = new Date(Date.parse(ymd + 'T12:00:00') + days * 86400000);
@@ -291,7 +292,7 @@
         ${planHTML}
         <div class="care-note">${L('실제 어항에서 한 일과 수질(pH·NO₃·TDS·수온)을 기록하면 다음 할 날과 추이를 보여드려요. 이 기기에만 저장되고 추천 세팅을 바꿔도 지워지지 않아요.', 'Log maintenance and water tests (pH, NO₃, TDS, temp) to see due dates and trends. Saved locally; switching layouts never erases it.', '実際の水槽のお世話や水質（pH・NO₃・TDS・水温）を記録すると予定日と推移を表示します。端末に保存され設定変更でも消えません。')}</div>
         ${st.map(([t, x]) => { const doneToday = x.last === todayStr; const opts = t.opts.includes(x.every) ? t.opts : [...t.opts, x.every].sort((a, b) => a - b); return `<div class="care-row ${x.tone === 'late' ? 'is-late' : (x.tone === 'due' ? 'is-due' : '')}" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn${doneToday ? ' ok' : ''}" data-care-done="${t.k}">${doneToday ? L('✓ 오늘 완료', '✓ Done today', '✓ 今日完了') : L('오늘 했어요', 'Done today', '今日やりました')}</button>
-          <div class="care-last">${x.last ? `<span>${L('마지막', 'Last', '前回')}: ${ago(x.ago)} (${x.last.slice(5).replace('-', '/')})</span><span class="care-chip ${x.tone}">${x.chip}</span>` : `<span>${L('아직 기록이 없어요', 'No record yet', 'まだ記録がありません')}</span>`}
+          <div class="care-last">${x.last ? `<span>${L('마지막', 'Last', '前回')}: ${ago(x.ago)} (${careMd(x.last)})</span><span class="care-chip ${x.tone}">${x.chip}</span>` : `<span>${L('아직 기록이 없어요', 'No record yet', 'まだ記録がありません')}</span>`}
             <label>${L('주기', 'Every', '間隔')} <select data-care-every="${t.k}">${opts.map(n => `<option value="${n}" ${n === x.every ? 'selected' : ''}>${L(`${n}일`, `${n} d`, `${n}日`)}</option>`).join('')}</select></label></div>
           ${(() => { const g = careSuggest(t.k); return g && g.every !== x.every ? `<div class="care-sug" data-care-sug-row="${t.k}">💡 ${L(`이 어항 기준(성어 수용률 ${g.pct}%) ${g.every}일마다를 추천해요`, `Based on this tank (${g.pct}% stocked when grown), every ${g.every} d is suggested`, `この水槽基準（成長時収容率${g.pct}%）${g.every}日ごとがおすすめです`)} <button type="button" class="care-btn" data-care-sug="${t.k}" data-v="${g.every}">${L('적용', 'Use', '適用')}</button></div>` : ''; })()}</div>`; }).join('')}
         ${sparks}
@@ -306,7 +307,7 @@
           </div>
           <div class="care-add" style="margin-top:6px;"><select id="careKind" aria-label="${L('기록 종류', 'Entry type', '記録の種類')}"><option value="note">📝 ${L('수질·메모', 'Test / Note', '水質・メモ')}</option><option value="wc">💧 ${L('환수', 'Water change', '水換え')}</option><option value="filter">🧰 ${L('여과기 청소', 'Filter clean', 'ろ過掃除')}</option><option value="fert">🧪 ${L('액비', 'Fert', '液肥')}</option><option value="trim">✂️ ${L('트리밍', 'Trim', 'トリミング')}</option></select><input id="careDate" type="date" value="${todayStr}" max="${todayStr}" aria-label="${L('기록 날짜', 'Log date', '記録日')}"><input id="careNote" type="text" maxlength="80" placeholder="${L('메모 (선택 · 예: 환수 30%, 모스 트리밍)', 'Note (optional · e.g. 30% WC)', 'メモ（任意・例: 30%換水）')}" aria-label="${L('메모', 'Note', 'メモ')}"><button type="submit" class="care-btn">${_careEditIdx >= 0 ? L('수정 저장', 'Update', '更新') : L('기록', 'Add', '記録')}</button>${_careEditIdx >= 0 ? `<button type="button" class="care-btn" data-care-edit-cancel="1">${L('취소', 'Cancel', 'キャンセル')}</button>` : ''}</div>
         </form>
-        ${c.log.length ? `<div class="care-log">${shown.map((e) => { const idx = c.log.indexOf(e); return `<div${_careEditIdx === idx ? ' class="care-editing"' : ''}><time>${esc(e.d.slice(5).replace('-', '/'))}</time><span>${fmtEntry(e)}</span><button type="button" data-care-edit="${idx}" aria-label="${L('수정', 'Edit', '編集')}" title="${L('수정', 'Edit', '編集')}">✏️</button><button type="button" data-care-del="${idx}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>`; }).join('')}</div>` : ''}
+        ${c.log.length ? `<div class="care-log">${shown.map((e) => { const idx = c.log.indexOf(e); return `<div${_careEditIdx === idx ? ' class="care-editing"' : ''}><time>${esc(careMd(e.d))}</time><span>${fmtEntry(e)}</span><button type="button" data-care-edit="${idx}" aria-label="${L('수정', 'Edit', '編集')}" title="${L('수정', 'Edit', '編集')}">✏️</button><button type="button" data-care-del="${idx}" aria-label="${L('삭제', 'Delete', '削除')}">✕</button></div>`; }).join('')}</div>` : ''}
         ${c.log.length > 6 ? (el.dataset.all !== '1' ? `<button type="button" class="care-btn" data-care-all="1" style="justify-self:start">${L(`기록 ${c.log.length}개 모두 보기`, `Show all ${c.log.length} entries`, `記録${c.log.length}件をすべて表示`)}</button>` : `<button type="button" class="care-btn" data-care-all="0" style="justify-self:start">${L('최근 6개만 보기', 'Show fewer', '最新6件のみ表示')}</button>`) : ''}
         <div class="care-ics-bar"><span>📅 ${L('환수·여과기 청소 반복 알림을 폰 캘린더에 등록', 'Add recurring water-change & filter reminders to your calendar', '水換え・掃除の定期リマインダーをカレンダーに登録')}</span><button type="button" class="care-btn" data-care-ics="1">📅 ${L('캘린더(.ics)', 'Calendar (.ics)', 'カレンダー(.ics)')}</button></div>
       </div>`;
@@ -615,7 +616,7 @@
       }
       if (add(entry, _careSlotId, true)) {
         window.sjTrack?.('care_log', { kind });
-        showToast(kind === 'note' ? L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました') : L(`✅ ${dStr.slice(5).replace('-', '/')} 관리 기록을 저장했어요`, `✅ Logged for ${dStr}`, `✅ ${dStr.slice(5).replace('-', '/')}の記録を保存しました`), 'ok');
+        showToast(kind === 'note' ? L('✅ 수질·메모를 기록했어요', '✅ Measurement / note logged', '✅ 記録しました') : L(`✅ ${careMd(dStr)} 관리 기록을 저장했어요`, `✅ Logged for ${dStr}`, `✅ ${careMd(dStr)}の記録を保存しました`), 'ok');
       }
     });
     renderCare();

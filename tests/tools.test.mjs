@@ -1873,3 +1873,30 @@ test('every page with a footer shows one copyright line', () => {
     }
   }
 });
+
+test('care notebook: an entry from another year shows its year', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const y = new Date().getFullYear();
+  const d = SJ.careLoad();
+  d.log = [{ d: `${y}-01-01`, k: 'wc' }, { d: `${y - 1}-12-28`, k: 'filter' }];
+  SJ.careSave(d); SJ.renderCare();
+  const src = fs.readFileSync(path.join(ROOT, 'app/features/care.js'), 'utf8');
+  const md = new Function('careToday', src.match(/const careMd = [^\n]+/)[0] + '\nreturn careMd;')(() => `${y}-01-02`);
+  assert.equal(md(`${y}-01-01`), '01/01');
+  assert.equal(md(`${y - 1}-12-28`), `${y - 1}/12/28`);
+  assert.ok(!/\.slice\(5\)\.replace\('-', '\/'\)/.test(src), 'no date without its year left');
+  assert.deepEqual(errors, []);
+});
+
+test('one-tap fix swaps heater and cooler together when a tank mate is the one that cannot take the heat', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state;
+  SJ.applySetupPreset('beginner', true);
+  Object.assign(s, { plantItems: [], plantCounts: {}, hardscapeItems: [], stockCounts: { sh_yellow: 2 }, tankPresetId: 'cube30h', heaterId: 'chiller_18', coolerId: 'none', roomTemp: 28 });
+  SJ.calculateEcosystem();
+  const sp = SJ.SPECIES.find(x => x.id === 'sh_nerite');
+  Object.assign(s, JSON.parse(JSON.stringify(SJ.planSpeciesFix(sp).cur)));
+  SJ.calculateEcosystem();
+  assert.ok(s.computed.temp >= sp.temp[0] && s.computed.temp <= 28, `water ${s.computed.temp}`);
+  assert.deepEqual(errors, []);
+});
