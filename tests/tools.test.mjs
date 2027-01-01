@@ -1862,3 +1862,14 @@ test('light card: medium plants under low light grow slowly, high-light plants s
   assert.match(hint('pl_christmas_moss'), /충분/);
   assert.deepEqual(errors, []);
 });
+
+test('every page with a footer shows one copyright line', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const d of ['', 'en/', 'ja/']) {
+    const line = `© 2026–2027 ${d ? 'Sujoda' : '수조다'}`;
+    for (const f of fs.readdirSync(path.join(ROOT, d || '.')).filter(x => x.endsWith('.html'))) {
+      const s = read(d + f);
+      if (s.includes('<footer')) assert.equal(s.split(line).length, 2, d + f);
+    }
+  }
+});

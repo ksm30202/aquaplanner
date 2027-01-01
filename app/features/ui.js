@@ -273,6 +273,7 @@
     document.getElementById('txtFlowLegend').textContent = t('flowLegend');
     document.getElementById('txtDiagTitle').textContent = t('diagTitle');
     document.getElementById('txtFooter').textContent = t('footer');
+    { const el = document.getElementById('txtCopy'); if (el) el.textContent = `© 2026–2027 ${L('수조다', 'Sujoda', 'Sujoda')}`; }
     document.getElementById('txtFooterNote').textContent = L('생물·장비·전기세 수치와 법 규정 안내는 참고용이며 실제와 다를 수 있어요 · 제품명은 비교용으로만 쓰였고 제조사와 무관합니다 · 저장한 세팅은 이 브라우저에만 보관돼요', 'Species, equipment, power-cost and legal notes are for reference only and may differ from reality · Product names are used for comparison only, no affiliation with manufacturers · Saved setups stay in this browser only', '生体・機材・電気代の数値や法規の案内は参考用で、実際と異なる場合があります・製品名は比較目的のみでメーカーとは無関係です・保存した設定はこのブラウザにのみ保存されます');
     document.getElementById('txtSummaryModalTitle').textContent = t('summaryModalTitle');
     document.getElementById('btnCloseSummaryModal').textContent = t('close');

@@ -29,7 +29,7 @@ p,li{color:#d6dee9}.lead{color:var(--muted)}.muted{color:var(--muted);font-size:
 .howto{margin:6px 0 4px;color:#d6dee9}.howto summary{cursor:pointer;color:#7dd3fc}
 .ad-slot{margin:22px 0;padding-top:6px;border-top:1px dashed rgba(148,163,184,.25)}.ad-slot[hidden]{display:none}.ad-slot::before{content:'광고';display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
 .ad-slot ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}
-footer.site{border-top:1px solid var(--border);padding:18px 16px;text-align:center;color:var(--muted);font-size:13px}footer.site nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:6px}
+footer.site{border-top:1px solid var(--border);padding:18px 16px;text-align:center;color:var(--muted);font-size:13px}footer.site nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:6px}footer.site .copy{margin-top:8px}
 table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border:1px solid var(--border);padding:6px 8px;text-align:left}th{background:#0b1324}
 .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0}
 input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
