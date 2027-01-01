@@ -846,7 +846,7 @@
             <div class="grid-5 spot-count">${Array.from({ length: LIGHT_SPOTS_MAX }, (_, i) => i + 1).map(k => `<button type="button" class="btn btn-sm ${getLight().spots === k ? 'active' : ''}" data-light-spots="${k}">${k}</button>`).join('')}</div></div>` : ''}
           <div class="gear-note">${L('켜기·끄기와 점등 시간은 수조 아래 조명 표시(☀️ 점등 중 · 🌙 소등)를 눌러 바로 바꿀 수 있어요.', 'Turn the lights on/off and set the timer from the light sign (☀️ / 🌙) under the tank.', '点灯・消灯と点灯時間は、水槽の下の照明表示（☀️・🌙）を押すとすぐ変えられます。')}</div>
           <div class="grid-2">
-            ${gearVisible('light', LIGHTS, (l) => { if (l.id === 'off') return 3; const lv = lightLevelFor(l), need = plantLightNeed(); return !lv ? 2 : (need ? (lv >= need ? 0 : 1) : (lv <= 2 ? 0 : 1)); }).map(l => `
+            ${gearVisible('light', LIGHTS, (l) => { if (l.id === 'off') return 3; const lv = lightLevelFor(l), need = plantLightNeed(); return !lv ? 2 : (need ? (lv >= need ? 0 : 1) : (lv <= 2 ? 0 : 1)); }).map(l => (state.lightId === l.id ? getLight() : l)).map(l => `
               <button type="button" class="choice-card ${state.lightId === l.id ? 'active' : ''}" data-light-id="${l.id}">
                 <span class="choice-title">${state.lightId === l.id ? '✅ ' : ''}${loc(l.name)}</span>
                 <span class="choice-meta">${l.watts}W</span>

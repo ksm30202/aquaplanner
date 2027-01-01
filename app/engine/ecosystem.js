@@ -2341,7 +2341,7 @@
       name = loc(sb.name);
     } else if (kind === 'light') {
       const l = LIGHTS.find(x => x.id === id); if (!l) return;
-      state.lightId = id;
+      state.lightId = id; state.lightSpots = null;   // the lamp count of the light before does not carry over
       if (l.watts > 0 && state.plantItems.some(it => PLANTS.find(p => p.id === it.id)?.lightNeed?.ko === '고광')) {
         const needPct = Math.min(100, Math.ceil((Math.max(28, (state.computed?.netL || 55) * 0.56) / l.watts) * 100 / 5) * 5);
         state.lightBrightness = Math.max(state.lightBrightness ?? 80, needPct);
@@ -2607,7 +2607,7 @@
         } else if (g.action.kind === 'light') {
           const l = LIGHTS.find(x => x.id === g.action.id);
           if (l) {
-            state.lightId = l.id;
+            state.lightId = l.id; state.lightSpots = null;
             if (l.watts > 0 && state.plantItems.some(it => PLANTS.find(p => p.id === it.id)?.lightNeed?.ko === '고광')) {
               const needPct = Math.min(100, Math.ceil((Math.max(28, (state.computed?.netL || 55) * 0.56) / l.watts) * 100 / 5) * 5);
               state.lightBrightness = Math.max(state.lightBrightness ?? 80, needPct);

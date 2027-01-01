@@ -1900,3 +1900,15 @@ test('one-tap fix swaps heater and cooler together when a tank mate is the one t
   assert.ok(s.computed.temp >= sp.temp[0] && s.computed.temp <= 28, `water ${s.computed.temp}`);
   assert.deepEqual(errors, []);
 });
+
+test('ceiling lights hung with fewer lamps: card tells the real light, a new lamp comes with its own count', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state;
+  SJ.applySetupPreset('beginner', true);
+  Object.assign(s, { tankPresetId: 'cube45h', lightId: 'ceiling_pendant2', lightSpots: 1, lightBrightness: 100, stockCounts: {}, co2Mode: 'pressurized', plantItems: [{ uid: 'p0', id: 'pl_cuba', size: 'M', nx: 0.5, ny: 0.85 }], plantCounts: { pl_cuba: 1 } });
+  SJ.calculateEcosystem();
+  assert.match(SJ.lightHintHTML(SJ.LIGHTS.find(l => l.id === 'ceiling_pendant2')), /필요/);
+  for (let i = 0; i < 4; i++) { const g = SJ.getTankGearGaps().find(x => x.action && /light|bright/.test(x.action.kind)); if (!g) break; SJ.applyGearAction(g.action.kind, g.action.id); SJ.calculateEcosystem(); }
+  assert.ok(!SJ.getTankGearGaps().some(g => /조명/.test(g.text)), 'the advice, once followed, is gone');
+  assert.deepEqual(errors, []);
+});

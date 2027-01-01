@@ -2959,7 +2959,7 @@
       : `<span class="choice-meta" style="color:var(--c-warn)">${L('적정 수온 밖', 'Outside their range', '適温の範囲外')} (${r[0]}~${r[1]}°C)</span>`;
   }
   function lightHintHTML(l) {
-    const lv = lightLevelFor(l, l.id === state.lightId ? state.lightBrightness : undefined);
+    const on = l.id === state.lightId, lv = lightLevelFor(on ? getLight() : l, on ? state.lightBrightness : undefined);   // the one in use: with the lamps that hang there
     if (!lv) return '';
     const need = plantLightNeed();
     const base = `${L('이 수조에서', 'In this tank', 'この水槽で')} ${LIGHT_LV(lv)}`;
