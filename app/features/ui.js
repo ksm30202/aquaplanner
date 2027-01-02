@@ -226,7 +226,7 @@
     document.getElementById('btnAutoSim').textContent = state.autoSim ? L('⏸ 멈춤', '⏸ Stop', '⏸ 停止') : L('▶ 빠르게', '▶ Fast', '▶ 早送り');
     document.getElementById('btnAutoSim').title = L('1초에 1시간씩 빠르게 진행', 'Run 1 hour per second', '1秒に1時間ずつ進める');
     document.getElementById('btnWaterChange').textContent = L('💧 환수', '💧 Water', '💧 換水');
-    { const bh = document.getElementById('btnCareHome'); if (bh) bh.textContent = L('‹ 내 어항', '‹ My tank', '‹ マイ水槽'); }
+    { const bh = document.getElementById('btnCareHome'); if (bh) bh.textContent = keptExample() ? L('‹ 예시 어항', '‹ Example', '‹ 見本の水槽') : L('‹ 내 어항', '‹ My tank', '‹ マイ水槽'); }
     {
       const selWc = document.getElementById('selWcPct');
       const wcPct = Math.round((Number(selWc?.value) || 0.5) * 100);
@@ -294,6 +294,7 @@
       : `${dims.w} × ${dims.d} × ${dims.h} cm`;
     document.getElementById('kpiTempPh').textContent = `${fmtTemp(c.temp)} · pH ${c.ph}`;
     document.getElementById('kpiHardness').textContent = `GH ${c.gh} · KH ${c.kh}`;
+    [['kpiHardness', 'gh'], ['kpiTurnover', 'flow'], ['kpiStock', 'stock'], ['kpiCycleSub', 'cycle'], ['kpiTempPh', 'ph']].forEach(([id, k]) => { const x = document.getElementById(id); if (x) { x.dataset.term = k; x.tabIndex = 0; } });
     document.getElementById('kpiTurnover').textContent = `${c.turnover}x / h`;
     document.getElementById('kpiFlowSub').textContent = isEn
       ? `Flow ${c.totalFlowLph} L/h · Bio ${c.bioCapacity}`
@@ -363,6 +364,7 @@
     document.getElementById('chemNh3').textContent = isEn ? `NH₃: ${state.ammonia.toFixed(2)} ppm` : (isJa ? `NH₃ アンモニア: ${state.ammonia.toFixed(2)} ppm` : `NH₃ 암모니아: ${state.ammonia.toFixed(2)} ppm`);
     document.getElementById('chemNo2').textContent = isEn ? `NO₂: ${state.nitrite.toFixed(2)} ppm` : (isJa ? `NO₂ 亜硝酸: ${state.nitrite.toFixed(2)} ppm` : `NO₂ 아질산: ${state.nitrite.toFixed(2)} ppm`);
     document.getElementById('chemNo3').textContent = isEn ? `NO₃: ${state.nitrate.toFixed(1)} ppm` : (isJa ? `NO₃ 硝酸塩: ${state.nitrate.toFixed(1)} ppm` : `NO₃ 질산염: ${state.nitrate.toFixed(1)} ppm`);
+    [['chemNh3', 'n'], ['chemNo2', 'n'], ['chemNo3', 'no3']].forEach(([id, k]) => { const x = document.getElementById(id); x.dataset.term = k; x.tabIndex = 0; });
     document.getElementById('chemAlgae').textContent = isEn ? `🟢 Algae: ${Math.round(state.algaeLevel)}%` : (isJa ? `🟢 コケ: ${Math.round(state.algaeLevel)}%` : `🟢 이끼: ${Math.round(state.algaeLevel)}%`);
 
     document.getElementById('stageZoomBadge').textContent = t('zoomLabel')(state.zoom);
@@ -1324,7 +1326,7 @@
     state.lightSpots = null; state.airStone = 'round';
     state.waterLevel = 1;
     state.roomTemp = 21;
-    state.liquidFert = false;
+    state.liquidFert = false; state.setupId = '';
     state.nightMode = false; state.lightForceOn = false; state.lightChosen = !FIRST_LOOK;
     state.wiringMode = 'off';
     state.wiringAuto = false;
@@ -1386,6 +1388,10 @@
   const ownExample = () => { exampleSig = null; if (exampleSig0 && exampleSig0 === exampleSigNow()) { exampleSig0 = null; try { sessionStorage.removeItem('sj_ex0'); } catch (_) {} } };
   let exKept = null; try { exKept = localStorage.getItem('aq_ex_kept') || null; } catch (_) {}   // "look at the example first" was chosen: how that tank was
   // the kept example, also after days have passed in it: plants that spread and young that were born are not the visitor's own changes
+  function tankName() {
+    const slot = SJ.activeSlotKept?.(); if (slot) return slot.name;
+    const p = state.setupId && SJ.SETUP_PRESETS.find(x => x.id === state.setupId); return p ? loc(p.title).split(' — ')[0] : '';
+  }
   function keptExample() {
     if (!exKept) return false;
     const now = exampleSigNow();
@@ -1489,7 +1495,8 @@
     const step = mode === 'build' ? SJ.guideResumeStep() : 0;
     const miss = mode === 'done' ? (SJ.guideMissing?.() || []) : [];   // a filter or a light still not chosen: said on the card, as the status row is put away here
     const sample = mode === 'done' && keptExample();   // the example, looked at but not changed yet: called what it is
-    const key = [state.lang, mode, sample, step, fish, state.plantItems.length, state.hardscapeItems.length, example, shView, miss.map(m => m.step).join()].join('|');
+    const name = mode === 'done' && !sample && !shView ? tankName() : '';   // which tank this is: its slot's name, or the setup it was started from
+    const key = [state.lang, mode, sample, step, fish, state.plantItems.length, state.hardscapeItems.length, example, shView, name, miss.map(m => m.step).join()].join('|');
     if (el.dataset.k !== key) {
       el.dataset.k = key;
       const nums = ['①', '②', '③', '④', '⑤'];
@@ -1510,7 +1517,7 @@
           <button type="button" class="sh-btn primary" data-sh="lv1"><b>🎯 ${L('추천 세팅으로 시작', 'Start from a ready-made setup', 'おすすめセットで始める')}</b><small>${L('고르기만 하면 어항이 완성돼요', 'Just pick one and the tank is done', '選ぶだけで水槽が完成')}</small></button>
           <button type="button" class="sh-btn" data-sh="lv2"><b>🌿 ${L('직접 꾸미기', 'Build it myself', '自分で作る')}</b>${flow}</button>
         </div>`;
-      else if (!shView) el.innerHTML = `<h2>${sample ? `👀 ${L('예시 어항', 'Example tank', '見本の水槽')}` : `🐠 ${L('내 어항', 'My tank', 'マイ水槽')}`} <small>${L(`생물 ${fish} · 수초 ${state.plantItems.length} · 구조물 ${state.hardscapeItems.length}`, `${fish} animal${fish === 1 ? '' : 's'} · ${state.plantItems.length} plant${state.plantItems.length === 1 ? '' : 's'} · ${state.hardscapeItems.length} decor`, `生体${fish}・水草${state.plantItems.length}・素材${state.hardscapeItems.length}`)}</small></h2>
+      else if (!shView) el.innerHTML = `<h2>${sample ? `👀 ${L('예시 어항', 'Example tank', '見本の水槽')}` : `🐠 ${L('내 어항', 'My tank', 'マイ水槽')}`} <small>${name ? `<b class="sh-name">${String(name).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]))}</b> · ` : ''}${L(`생물 ${fish} · 수초 ${state.plantItems.length} · 구조물 ${state.hardscapeItems.length}`, `${fish} animal${fish === 1 ? '' : 's'} · ${state.plantItems.length} plant${state.plantItems.length === 1 ? '' : 's'} · ${state.hardscapeItems.length} decor`, `生体${fish}・水草${state.plantItems.length}・素材${state.hardscapeItems.length}`)}</small></h2>
         <div class="sh-grid three">
           <button type="button" class="sh-btn" data-sh="layout"><b>✏️ ${L('꾸미기', 'Edit', '編集')}</b></button>
           <button type="button" class="sh-btn" data-sh="view" data-view="sim"><b>🧪 ${L('시뮬레이션', 'Simulation', 'シミュレーション')}</b></button>
@@ -1518,7 +1525,7 @@
         </div>
         <div class="sh-facts"><button type="button" class="sh-fact" data-sh="power">⚡ <span id="shPower"></span> ›</button><button type="button" class="sh-fact" data-sh="cycle">🧫 <span id="shCycle"></span> ›</button></div>
         <button type="button" class="sh-opt sh-new" data-sh="view" data-view="new"><span><b>➕ ${L('새 어항 만들기', 'Start a new tank', '新しい水槽を作る')}</b><small>${sample ? L('지금 보이는 건 예시예요. 추천 세팅을 고르거나 직접 꾸며 보세요', 'This one is an example. Pick a setup or build your own', '今のは見本です。おすすめを選ぶか自分で作ってみましょう') : L('추천 세팅을 고르거나 처음부터 꾸며요', 'Pick a setup or build one from scratch', 'おすすめを選ぶか、最初から作ります')}</small></span><i aria-hidden="true">›</i></button>${miss.length ? `<div class="sh-opt sh-miss"><span><b>⚙️ ${(t => L(`${t}${miss[miss.length - 1].step === 'light' ? '이' : '가'} 아직 없어요`, `No ${t} yet`, `${t}がまだありません`))(miss.map(m => m.label).join(L('·', ' or ', '・')))}</b><small>${miss[0].step === 'filter' ? L('여과기가 없으면 생물이 오래 살기 어려워요', 'Without a filter animals do not do well for long', 'ろ過器がないと生体は長く暮らせません') : L('조명이 없으면 어항이 어둡고 수초가 자라지 못해요', 'Without a light the tank is dark and plants cannot grow', '照明がないと水槽が暗く、水草が育ちません')}</small></span><button type="button" class="btn btn-sm btn-teal" data-sh="gear" data-step="${miss[0].step}">${L('고르기', 'Choose', '選ぶ')}</button></div>` : ''}`;
-      else if (shView === 'more') el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="home">‹ ${L('내 어항', 'My tank', 'マイ水槽')}</button><h2>☰ ${L('더 보기', 'More', 'その他')}</h2></div>
+      else if (shView === 'more') el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="home">‹ ${sample ? L('예시 어항', 'Example', '見本の水槽') : L('내 어항', 'My tank', 'マイ水槽')}</button><h2>☰ ${L('더 보기', 'More', 'その他')}</h2></div>
         <div class="sh-grid">${SH_CATS().filter(c => c.id !== 'sim').map(c => `<button type="button" class="sh-btn" data-sh="view" data-view="${c.id}"><b>${c.ico} ${c.name}</b><small>${c.sub}</small></button>`).join('')}</div>
         <button type="button" class="sh-link" data-sh="replay">❓ ${L('버튼 안내 다시 보기', 'Show the button tour again', 'ボタンの案内をもう一度見る')}</button>
         <button type="button" class="sh-link" data-sh="full">${L('예전처럼 모든 기능을 한 화면에 보기 ›', 'Show everything on one screen, as before ›', '以前のように全機能を1画面に表示 ›')}</button>`;
@@ -1526,7 +1533,7 @@
         const c = SH_CATS().find(x => x.id === shView);
         const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
         const item = (id) => { const t = document.getElementById(id); if (!t) return ''; const ic = { btnHomeList: '🛒 ', btnHomeTools: '🧮 ', btnHomePhoto: '📷 ', btnHomeFind: '🔍 ', btnHomeSlots: '📦 ', btnHomeShare: '🔗 ' }[id] || ''; const tx = ic + (t.querySelector('b')?.textContent || t.textContent), sm = t.querySelector('small')?.textContent || ''; return t.tagName === 'A' ? `<a class="sh-btn" data-lk="${id}" href="${t.getAttribute('href')}"><b>${escapeHTML(tx.trim())}</b></a>` : `<button type="button" class="sh-btn" data-sh="go" data-go="${id}"><b>${escapeHTML(tx.trim())}</b><small>${escapeHTML(sm)}</small></button>`; };
-        el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="${c.id === 'sim' ? 'home' : 'more'}">‹ ${c.id === 'sim' ? L('내 어항', 'My tank', 'マイ水槽') : L('더 보기', 'More', 'その他')}</button><h2>${c.ico} ${c.name}</h2></div>` + (c.id === 'sim' ? `<p class="sh-note">${L('어항 아래 버튼으로 먹이·환수·시간을 조작해 보세요. 아래 관리 수첩에 기록이 남아요.', 'Use the buttons under the tank to feed, change water and move time. The care log below keeps a record.', '水槽の下のボタンでエサ・水換え・時間を操作できます。下の管理ノートに記録が残ります。')}</p>` : `<div class="sh-grid">${c.items.map(item).join('')}</div>`);
+        el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="${c.id === 'sim' ? 'home' : 'more'}">‹ ${c.id === 'sim' ? (sample ? L('예시 어항', 'Example', '見本の水槽') : L('내 어항', 'My tank', 'マイ水槽')) : L('더 보기', 'More', 'その他')}</button><h2>${c.ico} ${c.name}</h2></div>` + (c.id === 'sim' ? `<p class="sh-note">${L('어항 아래 버튼으로 먹이·환수·시간을 조작해 보세요. 아래 관리 수첩에 기록이 남아요.', 'Use the buttons under the tank to feed, change water and move time. The care log below keeps a record.', '水槽の下のボタンでエサ・水換え・時間を操作できます。下の管理ノートに記録が残ります。')}</p>` : `<div class="sh-grid">${c.items.map(item).join('')}</div>`);
       }
     }
     if (el.hidden) el.hidden = false;
@@ -1587,7 +1594,7 @@
     if (act === 'view') { const v = e.target.closest('[data-view]').dataset.view; setShView(v); tourSoon(v); return; }
     if (act === 'home') { setShView(''); return; }
     if (act === 'more') { setShView('more'); return; }
-    if (act === 'replay') { try { TOUR_KEYS.forEach(k => localStorage.removeItem('aq_tour_' + k)); } catch (_) {} setShView(''); tourMaybeDone(); return; }
+    if (act === 'replay') { tourHush = false; try { TOUR_KEYS.forEach(k => localStorage.removeItem('aq_tour_' + k)); } catch (_) {} setShView(''); tourMaybeDone(); return; }
     if (act === 'go') { document.getElementById(e.target.closest('[data-go]').dataset.go)?.click(); return; }
     if (act === 'full') { setSimpleHome(false); }
   }
@@ -1616,7 +1623,7 @@
     window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); document.removeEventListener('keydown', tourKey, true);
     tour = null;
   }
-  function tourKey(e) { if (!tour) return; if (e.key === 'Escape') { e.stopPropagation(); tourEnd(); }
+  function tourKey(e) { if (!tour) return; if (e.key === 'Escape') { e.stopPropagation(); tourEnd(); tourHush = true; }
     else if (e.key === 'Tab') {   // the keyboard stays inside the tip too: what is behind the veil cannot be tapped, so it is not to be tabbed to either
       const bs = [...tour.el.querySelectorAll('button, a[href]')].filter(x => x.getClientRects().length); if (!bs.length) return;
       e.preventDefault(); e.stopPropagation(); const i = bs.indexOf(document.activeElement); bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); } }
@@ -1668,14 +1675,15 @@
     } catch (_) {}
     tourPlace();
   }
+  let tourHush = false;   // one "skip" is meant for all of them, for as long as this page is open: no next tip right behind it
   function startTour(key, steps) {
-    if (tour || !simpleOn() || tourSeen(key) || tourBusy(key) || !steps) return false;
+    if (tour || !simpleOn() || tourSeen(key) || tourHush || tourBusy(key) || !steps) return false;
     const el = document.createElement('div'); el.className = 'tour-tip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite');
     el.innerHTML = `<span class="tour-hand" aria-hidden="true">👆</span><div class="tour-text"></div><div class="tour-foot"><span class="tour-n"></span><button type="button" class="tour-skip" data-tour="skip">${L('건너뛰기', 'Skip', 'スキップ')}</button><button type="button" class="btn btn-teal btn-sm" data-tour="next"></button></div>`;
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-tour]'); if (!b || !tour) return; if (b.dataset.tour !== 'skip') { tourShow(tour.i + 1); return; }
-      tourEnd();
-      if (TOUR_KEYS.some(k => !tourSeen(k))) showToast(L('이 화면 안내를 건너뛰었어요', 'Skipped the tips for this screen', 'この画面の案内をスキップしました'), '', { label: L('안내 모두 끄기', 'Turn off all tips', '案内をすべてオフ'), epoch: false,
-        fn: () => { try { TOUR_KEYS.forEach(k => localStorage.setItem('aq_tour_' + k, '1')); } catch (_) {} showToast(L('안내를 껐어요 · [더 보기]에서 다시 볼 수 있어요', 'Tips are off · see them again under More', '案内をオフにしました ·「その他」からもう一度見られます'), 'ok'); } });
+      tourEnd(); tourHush = true;
+      if (TOUR_KEYS.some(k => !tourSeen(k))) showToast(L('지금은 안내를 그만 보여 드릴게요', 'No more tips for now', '今は案内を表示しません'), '', { label: L('안내 모두 끄기', 'Turn off all tips', '案内をすべてオフ'), epoch: false,
+        fn: () => { tourEnd(); try { TOUR_KEYS.forEach(k => localStorage.setItem('aq_tour_' + k, '1')); } catch (_) {} showToast(L('안내를 껐어요 · [더 보기]에서 다시 볼 수 있어요', 'Tips are off · see them again under More', '案内をオフにしました ·「その他」からもう一度見られます'), 'ok'); } });
     });
     // a see-through sheet under the tip: while the tour is up, taps elsewhere do nothing, so it ends only by Next / Skip / Esc
     const veil = document.createElement('div'); veil.className = 'tour-veil';
@@ -2019,7 +2027,7 @@
     const short = (n) => n.split(' (')[0].split('（')[0];
     return `<div class="pw-box">
       <div class="pw-head">
-        <div><span>⚡ ${L('예상 월 전기세', 'Est. monthly electricity', '月額電気代の目安')}</span><b>${L('약 ', '≈ ', '約')}${monthlyCostText()}</b></div>
+        <div><span>${L('한 달 예상', 'Per month, estimated', '1か月の目安')}</span><b>${L('약 ', '≈ ', '約')}${monthlyCostText()}</b></div>
         <div class="pw-side"><span>${L('지금', 'Now', '今')} ${c.totalWatts}W</span><span>${c.monthlyKwh ?? '-'}kWh/${L('월', 'mo', '月')}</span></div>
       </div>
       ${devs.length ? devs.sort((a, b) => b.cost - a.cost).map(d => `
@@ -4202,7 +4210,7 @@
 
     document.getElementById('btnResetTank').addEventListener('click', () => {
       const doReset = () => {
-        const RESET_KEYS = ['hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'filterClog', 'chemHistory', 'cycleMaturity', 'simDay', 'simHour',
+        const RESET_KEYS = ['setupId', 'hardscapeItems', 'plantCounts', 'plantItems', 'stockCounts', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'treatUntil', 'events', 'ammonia', 'nitrite', 'nitrate', 'algaeLevel', 'detritus', 'filterClog', 'chemHistory', 'cycleMaturity', 'simDay', 'simHour',
           'tankPresetId', 'tankGroup', 'customW', 'customD', 'customH', 'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm', 'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId',
           'lightBrightness', 'lightSpots', 'airStone', 'co2Mode', 'co2Bps', 'airPumpId', 'baskLampId', 'waterLevel', 'roomTemp', 'liquidFert', 'nightMode', 'lightForceOn', 'lightChosen', 'zoom', 'wavePumpId', 'wavePump'];
         const snap = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map(k => [k, state[k]]))));
@@ -4421,7 +4429,7 @@
   let lastSavedJson = null;
   function setupData() {
     return {
-            lang: state.lang, tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
+            lang: state.lang, setupId: state.setupId || '', tankPresetId: state.tankPresetId, customW: state.customW, customD: state.customD, customH: state.customH,
             substrateId: state.substrateId, substrateDepthCm: state.substrateDepthCm, substrateSlopeCm: state.substrateSlopeCm, substrateShape: state.substrateShape, substrateShapeCm: state.substrateShapeCm, selectedFilterIds: state.selectedFilterIds,
             filterPositions: state.filterPositions, heaterId: state.heaterId, coolerId: state.coolerId, lightId: state.lightId, lightBrightness: state.lightBrightness,
             co2Mode: state.co2Mode, co2Bps: state.co2Bps, airPumpId: state.airPumpId, airStone: state.airStone, lightSpots: state.lightSpots, baskLampId: state.baskLampId, waterLevel: state.waterLevel, roomTemp: state.roomTemp, liquidFert: state.liquidFert, hardscapeItems: state.hardscapeItems,
@@ -4842,7 +4850,7 @@
     Object.assign(state, {
       coolerId: 'none', wavePumpId: 'none', wavePump: { side: 'left', depth: 0.35, aim: 10, power: 70 },
       baskLampId: 'none', filterPositions: {},
-      lightSpots: null, airStone: 'round', roomTemp: 22, liquidFert: false,
+      lightSpots: null, airStone: 'round', roomTemp: 22, liquidFert: false, setupId: '',
       nightMode: false, lightForceOn: false, photoStart: 10, breeding: true,
       filterClog: 0, treatUntil: 0, fishSex: {}, fishBorn: {}, fishSick: {}, fishPreg: {},
       substrateShape: 'flat', substrateShapeCm: 0, substrateSlopeCm: 0,
@@ -4987,7 +4995,10 @@
       card.appendChild(fab.wrap);
       fab.bTop.addEventListener('click', () => smoothTo(card, 0));
       fab.bBot.addEventListener('click', () => smoothTo(card, card.scrollHeight || 99999));
-      card.addEventListener('scroll', () => syncOne(card, fab), { passive: true });
+      let restT = 0;
+      const rest = () => { clearTimeout(restT); fab.wrap.classList.remove('rest'); restT = setTimeout(() => fab.wrap.classList.add('rest'), 1600); };   // they lie over what the window shows: there while it scrolls, then out of the way
+      fab.wrap.classList.add('rest');
+      card.addEventListener('scroll', () => { syncOne(card, fab); rest(); }, { passive: true });
       modalFabs.push([card, fab]);
       if (typeof MutationObserver === 'function') {
         try {

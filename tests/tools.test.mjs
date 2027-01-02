@@ -2098,3 +2098,39 @@ test('r598: a room temperature being tested is said in the report, with the way 
   assert.equal(line(), undefined);
   assert.deepEqual(errors, []);
 });
+
+test('r599: a tank unchanged since it was saved to its slot is not offered a second, identical backup', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('beginner', true);
+  assert.ok(!SJ.activeSlotKept());
+  SJ.saveToSlot('거실');
+  assert.equal(SJ.activeSlotKept().name, '거실');
+  assert.equal(SJ.isActiveSlotDirty(), false);
+  SJ.state.stockCounts = { tr_neon: 3 };
+  assert.equal(SJ.isActiveSlotDirty(), true);   // changed: keeping the slot as it was needs the backup button
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.match(read('app/features/presets.js'), /!\(inSlot && !SJ\.isActiveSlotDirty\(\)\)/);
+  assert.match(read('app/features/share-buy.js'), /\$\{offerBackup \?/);
+  assert.deepEqual(errors, []);
+});
+
+test('r600: the tank is called by the setup it came from, and every way out of it takes the name away', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('v_guppy', true);
+  assert.equal(SJ.state.setupId, '');   // the example of a first visit is not theirs
+  SJ.applySetupPreset('intermediate_guppy');
+  assert.equal(SJ.state.setupId, 'intermediate_guppy');
+  assert.equal(SJ.setupData().setupId, 'intermediate_guppy');
+  const o = SJ.buildSharePayload(); SJ.applySharePayload(o);
+  assert.equal(SJ.state.setupId, '');
+  assert.deepEqual(errors, []);
+});
+
+test('r600: what the pages say about the first visit and about contact is what a visitor finds', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const d of ['', 'en/', 'ja/']) {
+    assert.doesNotMatch(read(d + 'index.html'), /의 이메일로|by email from|のメールで/);
+    assert.doesNotMatch(read(d + 'article-start.html'), /예시 어항이 열리|example tank opens|見本の水槽が表示/);
+  }
+  assert.match(read('app/features/view3d.js'), /const lowEnd = softGL \|\|/);
+});

@@ -26,7 +26,7 @@
       if (def && def.volL) hardVolL += def.volL * Math.pow(sf(sz), 3);
     });
     const grossL = (w * d * h * wl) / 1000;
-    const netL = Math.max(Math.min(5, grossL * 0.5), Math.round(grossL * 0.92 - subVolL - hardVolL));
+    const netL = Math.max(Math.min(5, grossL * 0.5), Math.round((grossL * 0.92 - subVolL - hardVolL) * 10) / 10);
     const flts = (p.cfg.selectedFilterIds || []).map(id => FILTERS.find(x => x.id === id)).filter(Boolean);
     const f = flts[0];
     const lt = LIGHTS.find(x => x.id === p.cfg.lightId);
@@ -244,7 +244,8 @@
     if (inSlot) t.textContent = L(`지금 어항은 고친 그대로 “${inSlot.name}” 슬롯에 저장돼요. 내 어항에서 언제든 다시 열 수 있어요.`, `This tank is kept in its slot “${inSlot.name}” as it is now. Open it again from My tanks at any time.`, `今の水槽は、変更した内容のまま「${inSlot.name}」スロットに保存されます。マイ水槽からいつでも開けます。`);
     const row = document.createElement('div'); row.className = 'rc-row';
     const no = document.createElement('button'); no.type = 'button'; no.dataset.rc = 'no'; no.className = 'rc-btn rc-no'; no.textContent = L('취소', 'Cancel', 'キャンセル');
-    const bk = (kind !== 'backup' && typeof SJ.saveToSlot === 'function') ? document.createElement('button') : null;
+    // a tank already in its slot with nothing changed since: a backup would only make a second, identical slot
+    const bk = (kind !== 'backup' && typeof SJ.saveToSlot === 'function' && !(inSlot && !SJ.isActiveSlotDirty())) ? document.createElement('button') : null;
     if (bk) {
       bk.type = 'button'; bk.dataset.rc = 'backup'; bk.className = 'rc-btn rc-bk';
       bk.textContent = kind === 'reset'
@@ -287,6 +288,7 @@
     SJ.easyOver?.();
     SJ.detachActiveSlot?.();
     if (!opts.skipPreCheckpoint) historyCheckpoint();
+    state.setupId = quiet ? '' : p.id;   // called by its name on the home card
     state.baskLampId = 'none';
     state.coolerId = 'none';
     state.waterLevel = 1;

@@ -148,6 +148,7 @@
     } catch (_) { return null; }
   }
   function unpackShort(b) { if (b.length < 3 || sumOf(b, 2) !== b[0] * 256 + b[1]) throw new Error('link cut short'); return shortForm(shortCoder(b.subarray(2)), null); }
+  const escA = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   async function encodeShare(obj) {
     const short = packShort(obj); if (short) return 'b' + b64u.enc(short);
     const raw = new TextEncoder().encode(JSON.stringify(obj));
@@ -232,7 +233,7 @@
     if (typeof o.baskLampId === 'string' && (SJ.BASK_LAMPS || []).some(x => x.id === o.baskLampId)) state.baskLampId = o.baskLampId;
     state.waterLevel = clampNum(o.waterLevel, 0.4, 1.0, 1.0);
     state.roomTemp = clampNum(o.roomTemp, 5, 38, 22);
-    state.liquidFert = !!o.liquidFert;
+    state.liquidFert = !!o.liquidFert; state.setupId = '';
     if (typeof o.wavePumpId === 'string' && (SJ.WAVE_PUMPS || []).some(x => x.id === o.wavePumpId)) state.wavePumpId = o.wavePumpId;
     if (isPlainObj(o.wavePump)) {
       const wp = cleanObj(o.wavePump);
@@ -463,7 +464,6 @@
     const url = `${shareLinkBase()}#s=${await encodeShare(payload)}`;
     const actSlot = typeof SJ.slotsLoad === 'function' ? (() => { const st = SJ.slotsLoad(); return st.slots.find(s => s.id === st.activeId); })() : null;
     const defaultTitle = actSlot ? actSlot.name : L('나의 어항 스펙 카드', 'My Aquarium Spec Card', 'わたしの水槽スペック');
-    const escA = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const srcRaw = document.getElementById('aquariumCanvas');
     m._cachedCleanSnap = srcRaw ? captureCleanTankCanvas(srcRaw) : null;
     m._imgOpts = { title: defaultTitle, cleanOnly: false, cachedSnap: m._cachedCleanSnap };
@@ -486,14 +486,17 @@
     const hasOwn = typeof SJ.isTankEmpty === 'function' ? !SJ.isTankEmpty() : true;
     const canBackup = hasOwn && typeof SJ.saveToSlot === 'function' && (typeof SJ.slotsLoad !== 'function' || SJ.slotsLoad().slots.length < 6);
     document.getElementById('txtShareTitle').textContent = L('🔗 공유받은 어항 세팅', '🔗 Shared aquarium setup', '🔗 共有された水槽設定');
+    const inSlot = hasOwn && SJ.activeSlotKept?.(), offerBackup = canBackup && !(inSlot && !SJ.isActiveSlotDirty?.());   // already in its slot, unchanged: a backup would be a second, identical slot
     document.getElementById('shareBody').innerHTML = `<div class="share-sum">${shareSummary(o)}</div>
-      <p class="share-note">${hasOwn
+      <p class="share-note">${inSlot
+        ? L(`지금 어항은 고친 그대로 “${escA(inSlot.name)}” 슬롯에 남아요. 내 어항에서 언제든 다시 열 수 있어요.`, `Your current tank stays in its slot “${escA(inSlot.name)}” as it is now. Open it again from My tanks at any time.`, `今の水槽は、変更した内容のまま「${escA(inSlot.name)}」スロットに残ります。マイ水槽からいつでも開けます。`)
+        : hasOwn
         ? (canBackup
           ? L('지금 화면의 어항이 이 세팅으로 바뀌며 자동 저장도 덮어써져요. 내 어항을 안전하게 남겨 두려면 "슬롯 백업 후 열기"를 눌러 주세요.', 'This will replace your current tank on screen and overwrite auto-save. Tap "Backup to slot & open" to keep your current tank safe.', '今の水槽はこの設定に置き換わり、自動保存も上書きされます。今の水槽を残すには「スロットに退避して開く」を押してください。')
           : L('지금 화면의 어항이 이 세팅으로 바뀌며 자동 저장도 덮어써져요. 슬롯(6/6)이 가득 찼지만, 연 직후 ↶ 되돌리기로 이전 어항으로 돌아올 수 있어요.', 'This replaces your current tank and auto-save. Your slots (6/6) are full, but you can still tap ↶ Undo right after opening.', '今の水槽と自動保存が置き換わります。スロット(6/6)が満杯ですが、開いた直後に↶元に戻すで戻せます。'))
         : L('공유받은 세팅으로 어항을 바로 열어요.', 'Open this shared aquarium setup right away.', '共有された設定ですぐに水槽を開きます。')}</p>`;
     document.getElementById('shareActions').innerHTML = `<button type="button" class="btn btn-sm" data-share-act="close">${L('내 세팅 유지', 'Keep mine', '自分の設定のまま')}</button>
-      ${canBackup ? `<button type="button" class="btn btn-sm" data-share-act="import-backup">💾 ${L('슬롯 백업 후 열기', 'Backup to slot & open', 'スロットに退避して開く')}</button>` : ''}
+      ${offerBackup ? `<button type="button" class="btn btn-sm" data-share-act="import-backup">💾 ${L('슬롯 백업 후 열기', 'Backup to slot & open', 'スロットに退避して開く')}</button>` : ''}
       <button type="button" class="btn btn-teal btn-sm" data-share-act="import">${L('이 세팅 열기', 'Open this setup', 'この設定を開く')}</button>`;
     m.dataset.mode = 'in'; m._payload = o;
     m.classList.add('open');

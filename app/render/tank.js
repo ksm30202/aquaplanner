@@ -3439,7 +3439,7 @@
   // =========================================================================
   // 10-D. HISTORY (multi-step undo / redo of layout & equipment)
   // =========================================================================
-  const HISTORY_KEYS = ['hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'fishSex', 'fishAge', 'fishBorn', 'fishSick', 'fishPreg',
+  const HISTORY_KEYS = ['setupId', 'hardscapeItems', 'plantItems', 'plantCounts', 'stockCounts', 'fishSex', 'fishAge', 'fishBorn', 'fishSick', 'fishPreg',
     'substrateId', 'substrateDepthCm', 'substrateSlopeCm', 'substrateShape', 'substrateShapeCm',
     'selectedFilterIds', 'filterPositions', 'heaterId', 'coolerId', 'lightId', 'lightBrightness', 'nightMode', 'lightForceOn', 'lightChosen', 'photoStart', 'co2Mode', 'co2Bps', 'airPumpId', 'wavePumpId', 'wavePump', 'baskLampId', 'waterLevel', 'roomTemp',
     'liquidFert', 'lightSpots', 'airStone', 'tankPresetId', 'tankGroup', 'customW', 'customD', 'customH'];

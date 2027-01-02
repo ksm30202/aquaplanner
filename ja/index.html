@@ -62,7 +62,7 @@
       if (document.body) say(); else document.addEventListener('DOMContentLoaded', say);
     }, true);
   </script>
-  <link rel="stylesheet" href="app/styles.css?v=2027.01.01-r598" />
+  <link rel="stylesheet" href="app/styles.css?v=2027.01.01-r600" />
   <script defer src="stats.js"></script>
   <script defer src="units.js"></script>
 </head>
@@ -447,7 +447,7 @@
         <h2>よくある質問</h2>
         <details><summary>作った水槽はどこに保存されますか？</summary><p>このブラウザの中だけに保存され、サーバーには送りません。別の端末に移すには、メニューのバックアップ保存でファイルをダウンロードするか、共有リンクを作って開いてください。</p></details>
         <details><summary>本当に無料ですか？</summary><p>はい。すべての機能を会員登録なしで無料で使えます。サイト運営のため、一部のページに広告が表示されることがあります。</p></details>
-        <details><summary>計算結果が実際の水槽と違う場合は？</summary><p>シミュレーターの値は出発点として使い、実際の水槽では水質検査の結果を優先してください。誤りを見つけたら<a href="ja/about.html">紹介・お問い合わせ</a>のメールで教えていただければ、確認して直します。</p></details>
+        <details><summary>計算結果が実際の水槽と違う場合は？</summary><p>シミュレーターの値は出発点として使い、実際の水槽では水質検査の結果を優先してください。誤りを見つけたら<a href="ja/about.html">紹介・お問い合わせ</a>のThreadsで教えていただければ、確認して直します。</p></details>
         <details><summary>自分で捕まえた在来魚も入れられますか？</summary><p>はい。韓国の在来淡水魚64種を収録しており、「採集した魚をさがす」で形・模様・水系を選んで種を絞り込めます。絶滅危惧種は許可なく捕獲・飼育できないので、似た保護種の注意を必ず確認してください。</p></details>
         </details>
       </section>
@@ -477,7 +477,7 @@
   </div>
 
   <footer class="app-footer">
-    <span id="txtFooter">水槽シミュレーター</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2027.01.01-r598</span>
+    <span id="txtFooter">水槽シミュレーター</span> · Designed & Developed by <strong>Seongmin Kim</strong> <span class="app-ver">v2027.01.01-r600</span>
     <div id="txtFooterNote" class="app-footer-note">生体・機材・電気代の数値や法規の案内は参考用で、実際と異なる場合があります・製品名は比較目的のみでメーカーとは無関係です・保存した設定はこのブラウザにのみ保存されます</div>
     <nav class="site-links">
       <a id="lnkGuide" href="ja/guide.html">生体・水草図鑑</a>
@@ -693,25 +693,25 @@
   <div id="selDock" class="sel-dock"><div id="selBar" class="sel-bar" hidden></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="app/error-guard.js?v=2027.01.01-r598"></script>
-  <script defer src="app/namespace.js?v=2027.01.01-r598"></script>
-  <script defer src="app/data/i18n.js?v=2027.01.01-r598"></script>
-  <script defer src="app/data/equipment.js?v=2027.01.01-r598"></script>
-  <script defer src="app/data/life.js?v=2027.01.01-r598"></script>
-  <script defer src="app/data/presets.js?v=2027.01.01-r598"></script>
-  <script defer src="app/data/coupang.js?v=2027.01.01-r598"></script>
-  <script defer src="app/engine/ecosystem.js?v=2027.01.01-r598"></script>
-  <script defer src="app/engine/simulation.js?v=2027.01.01-r598"></script>
-  <script defer src="app/render/artwork.js?v=2027.01.01-r598"></script>
-  <script defer src="app/render/tank.js?v=2027.01.01-r598"></script>
-  <script defer src="app/features/presets.js?v=2027.01.01-r598"></script>
-  <script defer src="app/features/photo.js?v=2027.01.01-r598"></script>
-  <script defer src="app/features/tools.js?v=2027.01.01-r598"></script>
+  <script defer src="app/error-guard.js?v=2027.01.01-r600"></script>
+  <script defer src="app/namespace.js?v=2027.01.01-r600"></script>
+  <script defer src="app/data/i18n.js?v=2027.01.01-r600"></script>
+  <script defer src="app/data/equipment.js?v=2027.01.01-r600"></script>
+  <script defer src="app/data/life.js?v=2027.01.01-r600"></script>
+  <script defer src="app/data/presets.js?v=2027.01.01-r600"></script>
+  <script defer src="app/data/coupang.js?v=2027.01.01-r600"></script>
+  <script defer src="app/engine/ecosystem.js?v=2027.01.01-r600"></script>
+  <script defer src="app/engine/simulation.js?v=2027.01.01-r600"></script>
+  <script defer src="app/render/artwork.js?v=2027.01.01-r600"></script>
+  <script defer src="app/render/tank.js?v=2027.01.01-r600"></script>
+  <script defer src="app/features/presets.js?v=2027.01.01-r600"></script>
+  <script defer src="app/features/photo.js?v=2027.01.01-r600"></script>
+  <script defer src="app/features/tools.js?v=2027.01.01-r600"></script>
   <!-- the fish finder is not needed to show a tank: ui.js brings it in once the page is up, or at the first press -->
-  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2027.01.01-r598"></script>
-  <script defer src="app/features/care.js?v=2027.01.01-r598"></script>
-  <script defer src="app/features/slots.js?v=2027.01.01-r598"></script>
-  <script defer src="app/features/share-buy.js?v=2027.01.01-r598"></script>
-  <script defer src="app/features/ui.js?v=2027.01.01-r598"></script>
+  <script type="text/plain" id="lazyFind" data-src="app/features/find.js?v=2027.01.01-r600"></script>
+  <script defer src="app/features/care.js?v=2027.01.01-r600"></script>
+  <script defer src="app/features/slots.js?v=2027.01.01-r600"></script>
+  <script defer src="app/features/share-buy.js?v=2027.01.01-r600"></script>
+  <script defer src="app/features/ui.js?v=2027.01.01-r600"></script>
 </body>
 </html>

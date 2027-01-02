@@ -78,7 +78,7 @@
     waterLevel: 1,
     roomTemp: 21,   // °C of the room the tank stands in
     co2Bps: 1.5,
-    liquidFert: true,
+    liquidFert: true, setupId: '',
 
     simDay: 1,
     simHour: 0,
@@ -2898,7 +2898,7 @@
       const c = state.computed;
       const gaps = getTankGearGaps().filter(g => g.level !== 'ok');
       noticeEl.innerHTML = `
-        <div class="shop-summary tank-line"><span class="tl-lead">${L('현재 수조', 'Current tank', '現在の水槽')}: </span>${L('수온', 'Water', '水温')} ${fmtTemp(c.temp)} · pH ${c.ph} ${c.ph < 6.5 ? L('약산성', '(acidic)', '弱酸性') : c.ph > 7.5 ? L('약알칼리성', '(alkaline)', '弱アルカリ性') : L('중성', '(neutral)', '中性')} · ${L(`여과 시간당 ${c.turnover}회`, `filter ${c.turnover}×/h`, `ろ過 毎時${c.turnover}回`)} · ${L('수용률', 'Stocking', '収容率')} ${stockingText(c)}${c.totalAnimals > 0 ? ` <b class="stk-${stockLevel(c).lv}">${stockLevel(c).label}</b>` : ''}<span class="tl-lead"> (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</span></div>
+        <div class="shop-summary tank-line"><span class="tl-lead">${L('현재 수조', 'Current tank', '現在の水槽')}: </span>${L('수온', 'Water', '水温')} ${fmtTemp(c.temp)} · ${termWord('ph', 'pH')} ${c.ph} ${c.ph < 6.5 ? L('약산성', '(acidic)', '弱酸性') : c.ph > 7.5 ? L('약알칼리성', '(alkaline)', '弱アルカリ性') : L('중성', '(neutral)', '中性')} · ${termWord('flow', L(`여과 시간당 ${c.turnover}회`, `filter ${c.turnover}×/h`, `ろ過 毎時${c.turnover}回`))} · ${termWord('stock', L('수용률', 'Stocking', '収容率'))} ${stockingText(c)}${c.totalAnimals > 0 ? ` <b class="stk-${stockLevel(c).lv}">${stockLevel(c).label}</b>` : ''}<span class="tl-lead"> (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</span></div>
         ${renderTermHelp()}
         ${renderDangerList(stockDangers())}
         ${renderNeedList(gaps)}`;
@@ -2936,8 +2936,7 @@
   const stockScaleText = () => L('80%까지 여유 · 100%까지 거의 참 · 넘으면 과밀', 'to 80% roomy · to 100% about full · above: overcrowded', '80%まで余裕・100%までほぼ満杯・超えると過密');
   // the words on these screens in plain language, folded away right where they appear. It stays as the visitor left it when the line is redrawn
   let termsOpen = false;
-  function renderTermHelp() {
-    const rows = [
+  const termRows = () => [
       [L('수용률', 'Stocking', '収容率'), L('물의 양과 여과기가 감당할 수 있는 물고기 양 중 지금 찬 비율이에요. ', 'How much of what the water and filter can carry is in use. ', '水量とろ過器が支えられる量のうち、今使っている割合です。') + stockScaleText() + L('. 어린 물고기는 자라므로 다 자랐을 때로 판단해요.', '. Judged full-grown, since young fish grow.', '。幼魚は育つので成長後で判断します。')],
       ['pH', L('물이 산성인지 알칼리성인지예요. 7이 중성이고, 대부분의 열대어는 6.5~7.5에서 잘 지내요.', 'Acidic or alkaline. 7 is neutral; most tropical fish do well at 6.5–7.5.', '酸性かアルカリ性か。7が中性で、多くの熱帯魚は6.5〜7.5で元気です。')],
       ['GH · KH', L('GH는 물속 칼슘·마그네슘 양(물의 세기), KH는 pH가 갑자기 변하지 않게 잡아 주는 힘이에요.', 'GH is the calcium and magnesium in the water (hardness); KH keeps the pH from swinging.', 'GHは水中のカルシウム・マグネシウム量（硬さ）、KHはpHの急変を抑える力です。')],
@@ -2946,6 +2945,20 @@
       [L('질산염(NO₃)', 'Nitrate (NO₃)', '硝酸塩(NO₃)'), L('박테리아가 독을 분해하고 남은 것이에요. 환수로 줄이고 40 아래로 지켜 주세요.', 'What is left once bacteria break the poisons down. Water changes lower it; keep it under 40.', 'バクテリアが毒を分解した残りです。換水で減らし、40未満を保ちます。')],
       [L('물잡이', 'Cycling', '立ち上げ'), L('그 박테리아가 여과기에 자리 잡도록 물고기를 넣기 전에 3~5주 기다리는 일이에요.', 'Waiting 3–5 weeks before adding fish while those bacteria settle in the filter.', 'そのバクテリアがろ過器に定着するまで、魚を入れる前に3〜5週間待つことです。')]
     ];
+  const TERM_KEYS = ['stock', 'ph', 'gh', 'flow', 'n', 'no3', 'cycle'];   // in the order of the rows above
+  const termWord = (k, text) => `<button type="button" class="term-w" data-term="${k}">${text}</button>`;
+  // a tap on a word: its meaning opens right under the line it stands in; a second tap, or another word, closes it
+  function toggleTerm(el) {
+    const host = el.closest('.shop-summary, .kpi-card, .report-chem, .chem-row') || el.parentElement, old = document.querySelector('.term-pop'), same = old && old.dataset.for === el.dataset.term && old.previousElementSibling === host;
+    old?.remove(); if (same) return;
+    const row = termRows()[TERM_KEYS.indexOf(el.dataset.term)]; if (!row) return;
+    const p = document.createElement('div'); p.className = 'term-pop'; p.setAttribute('role', 'note'); p.dataset.for = el.dataset.term;
+    const b = document.createElement('b'); b.textContent = row[0]; p.append(b, ' ' + row[1]); host.after(p);
+  }
+  document.addEventListener?.('click', (e) => { const w = e.target?.closest?.('[data-term]'); if (w) toggleTerm(w); });
+  document.addEventListener?.('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target?.matches?.('[data-term]:not(button)')) { e.preventDefault(); toggleTerm(e.target); } });
+  function renderTermHelp() {
+    const rows = termRows();
     return `<details class="term-help"${termsOpen ? ' open' : ''}><summary>❓ ${L('용어·기준 쉽게 보기', 'What do these mean?', '用語と目安をやさしく')}</summary><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></details>`;
   }
   document.addEventListener?.('toggle', (e) => { if (e.target?.classList?.contains('term-help') && e.target.isConnected) termsOpen = e.target.open; }, true);

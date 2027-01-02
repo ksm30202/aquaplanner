@@ -190,9 +190,9 @@
     const lit = SJ.tankShownLit ? SJ.tankShownLit() : !!state.computed?.isLightActuallyOn;
     const bright = lit ? 0.45 + (state.lightBrightness || 70) / 100 * 0.55 : 0.2;
 
-    const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+    const lowEnd = softGL || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
     const renderer = new THREE.WebGLRenderer({ antialias: !lowEnd, alpha: false, powerPreference: 'high-performance' });
-    let pixRatio = lowEnd ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
+    let pixRatio = softGL ? 0.6 : lowEnd ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
     renderer.setPixelRatio(pixRatio);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     if (PHOTO && !lowEnd) {   // like a camera: a little more light, deeper darks, whites that roll off instead of clipping
@@ -1146,7 +1146,8 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     // elsewhere 60 is plenty, however fast the monitor. The first two seconds run free, to find out how strong the device is
     const handheld = matchMedia('(pointer: coarse)').matches; let touchedAt = -1e9, shadowAt = -1;
     for (const n of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) el.addEventListener(n, () => { touchedAt = performance.now(); }, { passive: true });
-    const gapNow = (now) => (frames <= 130 || !handheld || pts.size || drag || now - touchedAt < 900 ? 1000 / 60 : 1000 / 30);
+    const gapNow = (now) => (softGL ? 1000 / 15 : frames <= 130 || !handheld || pts.size || drag || now - touchedAt < 900 ? 1000 / 60 : 1000 / 30);
+    let crawl0 = 0, crawlN = 0, crawlSaid = false;
     const pixNow = () => (ride && handheld ? Math.min(pixRatio, 1.35) : pixRatio);   // among the leaves every point is painted many times over
     const loop = (now) => { raf = requestAnimationFrame(loop); if (now - last < gapNow(now) - 5.6 || renderer.getContext().isContextLost()) return; frame(now); };
     // the phone may take the graphics memory back while the view is open: say so over the dark stage until it returns
@@ -1157,6 +1158,11 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       const raw = Math.max(0, now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += Math.min(0.25, raw); uTime.value = t; frames++;   // water keeps real time even when frames are slow
       // a slow phone gets a lighter picture instead of a stutter
       if (frames > 10 && frames <= 130) { slow += raw > 0.042 ? 1 : 0; if (frames === 130 && slow > 70) { for (const c of moveCards) (c.subs || []).forEach((q, i) => { if (i >= 2) q.sub.visible = false; }); shadowDirty = true; if (pixRatio > 1) { pixRatio = 1; renderer.setPixelRatio(1); resize(); } } }   // too much for this device: fewer young plants, fewer dots
+      // far too slow to wait two seconds of frames for that (a PC without graphics acceleration takes half a second or more for each)
+      if (frames > 3 && !crawlSaid) { crawl0 += raw; crawlN++; if (crawlN >= 6) { const avg = crawl0 / crawlN; crawl0 = crawlN = 0;
+        if (avg > 0.25 && pixRatio > 0.6) { pixRatio = 0.6; renderer.setPixelRatio(pixRatio); resize(); for (const c of moveCards) (c.subs || []).forEach((q, i) => { if (i >= 1) q.sub.visible = false; }); }
+        else if (avg > 0.33) { crawlSaid = true; el.dispatchEvent(new CustomEvent('v3slow', { bubbles: true })); }
+        else if (frames > 60) crawlSaid = true; } }
       view.idle += dt;
       if (ride) { view.idle = 0; view.yaw = 0; }
       if (view.idle > 4 && !editMode) view.yaw = Math.sin(t * 0.12) * 0.4;   // left alone: a slow walk past the glass
@@ -1392,7 +1398,9 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     };
   }
 
-  function webgl2() { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch (_) { return false; } }
+  // the browser draws 3D on the processor itself (remote desktop, acceleration switched off): many cores, yet far slower than a phone
+  let softGL = false;
+  function webgl2() { try { const g = document.createElement('canvas').getContext('webgl2'); const x = g?.getExtension('WEBGL_debug_renderer_info'); softGL = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '')); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch (_) { return false; } }
 
   async function open3D() {
     if (live || document.getElementById('view3d')) return;
@@ -1404,7 +1412,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-undo" hidden disabled title="${L('되돌리기', 'Undo', '元に戻す')}" aria-label="${L('되돌리기', 'Undo', '元に戻す')}">↶</button><button type="button" class="v3-shot" title="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}" aria-label="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}">📷</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
       <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
       <div class="v3-bar"><button type="button" class="v3-feed">🍖 ${L('먹이', 'Feed', '餌やり')}</button><button type="button" class="v3-light" aria-pressed="false"></button><button type="button" class="v3-ride" aria-pressed="false">🐟 ${L('물고기 시점', 'Fish view', '魚の目線')}</button><button type="button" class="v3-eye" aria-pressed="false" hidden></button><button type="button" class="v3-next" hidden>${L('다른 물고기', 'Next fish', '次の魚')} ›</button><button type="button" class="v3-turn" aria-pressed="false">⟳ ${turnText()}</button></div>
-      <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}</div>`;
+      <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}${softGL ? `<br>${L('그래픽 가속이 꺼진 기기라 가볍게 보여 드려요. 몇 초 걸릴 수 있어요', 'No graphics acceleration here, so a lighter view is shown. It can take a few seconds', 'グラフィック加速が使えないため軽い表示にします。数秒かかることがあります')}` : ''}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
     const from = document.activeElement;
     const close = () => { SJ._view3dOn = false; if (live?.dispose) live.dispose(); live = null; SJ._view3d = null; ov.remove(); document.body.classList.remove('v3-open', 'v3-turned'); upright.removeEventListener?.('change', onTurn); document.removeEventListener('keydown', onKey, true); from?.focus?.({ preventScroll: true }); };
@@ -1477,6 +1485,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       const hint = ov.querySelector('.v3-hint');
       if (hint) { hint.textContent = on ? L('수초·유목·돌·장비를 끌어서 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood, stones or equipment · drag empty water to turn', '水草・流木・石・機材をドラッグで移動 · 何もない所で回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); showHint(on ? 5000 : 3500); }
     });
+    ov.addEventListener('v3slow', () => SJ.showToast?.(L('이 기기에서는 3D가 느려요', '3D is slow on this device', 'この端末では3Dが遅いです'), 'warn', { label: L('2D로 보기', 'Back to 2D', '2Dで見る'), fn: () => { if (ov.isConnected) close(); } }));
     document.addEventListener('keydown', onKey, true);
     const me = live = { dispose: null };   // closed and opened again while loading: only the latest opening may go on
     ov.querySelector('.v3-close').focus?.({ preventScroll: true });
