@@ -3128,9 +3128,12 @@
       }
       const dRoom = e.target.closest('[data-diag-room]')?.dataset.diagRoom;
       if (dRoom) {
-        const prevR = state.roomTemp;
-        state.roomTemp = Number(dRoom);
+        const prevR = state.roomTemp, was = SJ.roomTest(), back = dRoom === 'back' && was;
+        state.roomTemp = back ? was.was : Number(dRoom) || prevR;
+        // remembered beside the tank: the message goes in a few seconds, but the tested temperature stays saved
+        try { if (back) localStorage.removeItem('aq_room_test'); else localStorage.setItem('aq_room_test', JSON.stringify({ was: was ? was.was : prevR, test: state.roomTemp })); } catch (_) {}
         recalcAndRenderAll(true);
+        if (back) { showToast(L(`🌡️ 실내 온도를 원래대로 ${state.roomTemp}°C로 돌렸어요`, `🌡️ Room temperature back to ${fmtTemp(state.roomTemp)}`, `🌡️ 室温を元の${state.roomTemp}°Cに戻しました`), 'ok'); return; }
         showToast(L(`🌡️ 실내 온도를 ${state.roomTemp}°C로 시뮬레이션 중이에요`, `🌡️ Testing room temperature at ${fmtTemp(state.roomTemp)}`, `🌡️ 室温${state.roomTemp}°Cでテスト中`), 'ok', {
           label: L('되돌리기', 'Undo', '元に戻す'),
           fn: () => { state.roomTemp = prevR; recalcAndRenderAll(true); }

@@ -2083,3 +2083,18 @@ test('r597: whenever the chip says overcrowded, the report says why', () => {
   assert.ok(seen.over > 5 && seen.little > 0);
   assert.deepEqual(errors, []);
 });
+
+test('r598: a room temperature being tested is said in the report, with the way back', () => {
+  const { SJ, errors, window: win } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('starter', true);
+  const line = () => { SJ.calculateEcosystem(); return SJ.state.computed.diagnostics.find(d => /data-diag-room="back"/.test(d.more || '')); };
+  assert.equal(line(), undefined);
+  win.localStorage.setItem('aq_room_test', JSON.stringify({ was: 22, test: 29 }));
+  SJ.state.roomTemp = 29;
+  assert.match(line().more, /원래 22°C로/);
+  SJ.state.roomTemp = 24;   // changed by hand: no longer a test
+  assert.equal(line(), undefined);
+  win.localStorage.setItem('aq_room_test', '{broken');
+  assert.equal(line(), undefined);
+  assert.deepEqual(errors, []);
+});

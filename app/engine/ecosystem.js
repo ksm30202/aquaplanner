@@ -964,6 +964,10 @@
         });
       }
     }
+    { const rt = roomTest();
+      if (rt) diagnostics.push({ level: 'info', text: L(`🌡️ 실내 온도를 ${state.roomTemp}°C로 바꿔 시험하는 중이에요.`, `🌡️ Testing a room temperature of ${fmtTemp(state.roomTemp)}.`, `🌡️ 室温を${state.roomTemp}°Cにしてテスト中です。`),
+        more: ` <button type="button" class="btn btn-sm btn-teal" data-diag-room="back">↩ ${L(`원래 ${rt.was}°C로`, `Back to ${fmtTemp(rt.was)}`, `元の${rt.was}°Cへ`)}</button>` });
+    }
     // summer: without a chiller the water follows the room; Korean rooms reach ~29°C without air conditioning
     if (!getHeater().cooling && getCooler().id === 'none' && roomTempC() < 27) {
       const cold = Object.entries(state.stockCounts).filter(([, n]) => n > 0).map(([sid]) => SPECIES.find(x => x.id === sid)).filter(sp => sp && sp.temp[1] <= 23 && sp.cat !== 'turtle');   // true cold-water animals (stream minnows, torrent catfish, axolotl)
@@ -1328,6 +1332,10 @@
     return rest > 0 ? head + L(` 외 ${rest}종`, ` +${rest}`, ` ほか${rest}種`) : head;
   }
 
+  // a room temperature tried out from the report ({ was, test }), as long as it is still the one in use
+  function roomTest() {
+    try { const r = JSON.parse(localStorage.getItem('aq_room_test') || 'null'); return r && Number.isFinite(r.was) && r.test === state.roomTemp && r.was !== r.test ? r : null; } catch (_) { return null; }
+  }
   function checkSpeciesCompat(sp, opts = {}) {
     const forAdd = opts.forAdd !== false;
     const c = state.computed;
@@ -4615,6 +4623,6 @@
 
   Object.assign(SJ, {
     jpBanned, isCycling, tankSizeFit, tempLeftText, waveFit, refreshWaveFit, co2NotesHTML, eatsSoftPlants, isSoftPlant,
-    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, stockLevel, renderTermHelp, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, guideMissing, openGearFor, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, depthFollow, depthReset, COMPACT_HOME, getItemCm, GROW_BASE, growClass, GROW_MAX, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, roomTest, stockLevel, renderTermHelp, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, guideMissing, openGearFor, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, depthFollow, depthReset, COMPACT_HOME, getItemCm, GROW_BASE, growClass, GROW_MAX, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));
