@@ -1956,3 +1956,31 @@ test('budget-friendly setups are found by the words people use for cheap', () =>
     for (const w of words) { SJ.presetQuery = w; const h = SJ.renderPresetResultsHTML(); for (const id of ids) assert.ok(h.includes(`data-preset-apply="${id}"`), `${lang} ${w} ${id}`); }
   }
 });
+
+test('the number of ceiling lamps survives a reload and opening a slot; a damaged one falls back to the set\'s own', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state, back = (v) => { const d = JSON.parse(JSON.stringify(SJ.setupData())); d.lightSpots = v; SJ.applySavedData(d); return s.lightSpots; };
+  SJ.applySetupPreset('beginner', true);
+  s.lightId = 'track_spot3';
+  for (const n of [1, 2, 5, null]) assert.equal(back(n), n);
+  for (const bad of ['5', {}, 0, -1, 1e9, 2.5]) assert.equal(back(bad), null, JSON.stringify(bad));
+  s.lightSpots = 5; SJ.recalcAndRenderAll(true);
+  const a = SJ.saveToSlot('A'), watts = SJ.getLight().watts;
+  SJ.applySetupPreset('v_guppy', true); SJ.saveToSlot('B');
+  SJ.switchToSlot(a.id);
+  assert.equal(s.lightSpots, 5); assert.equal(SJ.getLight().watts, watts);
+  assert.deepEqual(errors, []);
+});
+
+test('notes kept for a tank before it was saved can be brought into its own notebook', () => {
+  const { window: win, SJ, errors } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('beginner', true); SJ.saveToSlot('A');
+  SJ.applySetupPreset('v_guppy', true);
+  SJ.careSave({ log: [{ d: '2027-01-02', k: 'wc' }], every: { wc: 10 } }, 'default');
+  SJ.saveToSlot('B');
+  const card = win.document.getElementById('careCard');
+  assert.ok(card.innerHTML.includes('data-care-move') && card.innerHTML.includes('기록 1건'), 'an empty notebook says where the notes are');
+  SJ.setCareSlot('default');
+  assert.ok(!card.innerHTML.includes('data-care-move'));
+  assert.deepEqual(errors, []);
+});

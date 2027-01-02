@@ -265,6 +265,8 @@
       if (head && detail) return `${head} · ${detail}`;
       return head || detail || '📝';
     };
+    // notes written while this tank was in no slot yet stay in the main notebook when other slots exist: say so instead of showing an empty one
+    const looseN = curSlot && !c.log.length && SJ.slotsLoad().activeId === curSlot.id ? careLoad('default').log.length : 0;
     const shown = el.dataset.all === '1' ? c.log : c.log.slice(0, 6);
     const sparks = buildCareSparklines(c.log);
     const slotData = careSlotTankData();
@@ -289,6 +291,7 @@
     el.innerHTML = `<summary><b>${L('📒 실제 어항 관리 수첩', '📒 Care notebook for your real tank', '📒 実際の水槽のお世話ノート')}${curSlot ? ` · ${esc(curSlot.name)}` : ''}</b><span class="care-sum">${sum}</span></summary>
       <div class="care-body">
         ${tabsHTML}
+        ${looseN ? `<div class="care-note care-move">${L(`🏠 기본 어항 수첩에 기록 ${looseN}건이 있어요. 저장하기 전에 이 어항에서 적은 거라면 옮겨 올 수 있어요.`, `🏠 The Main tank notebook holds ${looseN} ${looseN === 1 ? 'entry' : 'entries'}. If you wrote ${looseN === 1 ? 'it' : 'them'} for this tank before saving it, you can move ${looseN === 1 ? 'it' : 'them'} here.`, `🏠 メイン水槽のノートに記録が${looseN}件あります。保存する前にこの水槽で書いたものなら、ここへ移せます。`)} <button type="button" class="care-btn" data-care-move="1">${L('이 어항으로 옮기기', 'Move here', 'この水槽へ移す')}</button></div>` : ''}
         ${planHTML}
         <div class="care-note">${L('실제 어항에서 한 일과 수질(pH·NO₃·TDS·수온)을 기록하면 다음 할 날과 추이를 보여드려요. 이 기기에만 저장되고 추천 세팅을 바꿔도 지워지지 않아요.', 'Log maintenance and water tests (pH, NO₃, TDS, temp) to see due dates and trends. Saved locally; switching layouts never erases it.', '実際の水槽のお世話や水質（pH・NO₃・TDS・水温）を記録すると予定日と推移を表示します。端末に保存され設定変更でも消えません。')}</div>
         ${st.map(([t, x]) => { const doneToday = x.last === todayStr; const opts = t.opts.includes(x.every) ? t.opts : [...t.opts, x.every].sort((a, b) => a - b); return `<div class="care-row ${x.tone === 'late' ? 'is-late' : (x.tone === 'due' ? 'is-due' : '')}" data-care-task="${t.k}"><b>${t.icon} ${t.name()}</b><button type="button" class="care-btn${doneToday ? ' ok' : ''}" data-care-done="${t.k}">${doneToday ? L('✓ 오늘 완료', '✓ Done today', '✓ 今日完了') : L('오늘 했어요', 'Done today', '今日やりました')}</button>
@@ -403,6 +406,26 @@
     el.addEventListener('click', (e) => {
       const sw = e.target.closest('[data-care-slot]');
       if (sw) { _careEditIdx = -1; setCareSlot(sw.dataset.careSlot); return; }
+      if (e.target.closest('[data-care-move]')) {
+        const to = _careSlotId, from = careLoad('default'), cur = careLoad(to);
+        if (to === 'default' || !from.log.length || cur.log.length) { renderCare(); return; }
+        if (!careSave({ log: from.log, every: { ...from.every, ...cur.every } }, to)) return;
+        careSave({ log: [], every: {} }, 'default');
+        renderCare();
+        showToast(L(`📒 기록 ${from.log.length}건을 이 어항으로 옮겼어요`, `📒 Moved ${from.log.length} ${from.log.length === 1 ? 'entry' : 'entries'} to this tank`, `📒 記録${from.log.length}件をこの水槽へ移しました`), 'ok', {
+          label: L('되돌리기', 'Undo', '元に戻す'),
+          epoch: false,
+          fn: () => {
+            const back = new Set(from.log.map(x => JSON.stringify(x))), here = careLoad(to), def = careLoad('default');
+            const log = [...def.log, ...from.log].sort((a, b) => String(b.d).localeCompare(String(a.d)));
+            if (!careSave({ log, every: { ...from.every, ...def.every } }, 'default')) return;
+            careSave({ log: here.log.filter(x => !back.has(JSON.stringify(x))), every: cur.every }, to);   // what was written since stays here
+            _careEditIdx = -1;
+            renderCare();
+          }
+        });
+        return;
+      }
       const editBtn = e.target.closest('[data-care-edit]');
       if (editBtn) {
         const idx = Number(editBtn.dataset.careEdit), c = careLoad();

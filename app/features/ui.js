@@ -4740,7 +4740,7 @@
     if ('lastRealTs' in d && !(typeof d.lastRealTs === 'number' && d.lastRealTs >= 0)) delete d.lastRealTs;
     const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
     for (const k of ['filterPositions', 'fishAge', 'fishSex', 'fishBorn', 'fishSick', 'fishPreg', 'wavePump']) if (k in d && !plain(d[k])) delete d[k];
-    if ('lightSpots' in d && d.lightSpots !== null && !plain(d.lightSpots)) delete d.lightSpots;
+    if ('lightSpots' in d && !(Number.isInteger(d.lightSpots) && d.lightSpots >= 1 && d.lightSpots <= 20)) d.lightSpots = null;   // how many ceiling lamps; null = as many as the set comes with
     if ('plantCounts' in d && !plain(d.plantCounts)) d.plantCounts = {};
     // what lies inside the lists: a placed plant or stone with a damaged place, size or growth (a huge growth froze the start), a record line that is not one of ours (its text went on the page as markup)
     const word = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v), fin = v => typeof v === 'number' && Number.isFinite(v);
