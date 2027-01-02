@@ -1085,7 +1085,7 @@
           const cnt = item.kind === 'hardscape' ? state.hardscapeItems.filter(x => x.id === item.id).length : (state.plantCounts[item.id] || 0);
           if (cnt <= 0) return false;
         }
-        if (state.layoutEasyOnly && !EASY_LAYOUT.has(item.id)) return false;
+        if (state.layoutEasyOnly && !EASY_LAYOUT.has(item.id) && !(item.kind === 'hardscape' ? state.hardscapeItems.some(x => x.id === item.id) : state.plantCounts[item.id] > 0)) return false;
         if (state.layoutSearch) {
           const catTag = { wood: '유목 wood 流木', stone: '수석 돌 stone 石', decor: '장식 은신처 decor 装飾', bio: '비오톱 재료 biotope ビオトープ', turtle: '거북이 육지 turtle カメ', fg: '전경 수초 foreground 前景', mg: '중경 수초 midground 中景', bg: '후경 수초 background 後景', fl: '부상 수초 floating 浮草' }[item.catKey] || '';
           const hay = [item.id, catTag, item.name?.ko, item.name?.en, item.name?.ja, item.desc?.ko, item.desc?.en, item.desc?.ja].filter(Boolean).join(' ');
@@ -1133,7 +1133,7 @@
     } else if (state.mainTab === 'fish') {
       const rows = SPECIES.filter(sp => {
         if (state.fishCat !== 'all' && sp.cat !== state.fishCat) return false;
-        if (state.fishTag === 'beginner' && !BEGINNER_SPECIES.has(sp.id)) return false;
+        if (state.fishTag === 'beginner' && !BEGINNER_SPECIES.has(sp.id) && !(state.stockCounts[sp.id] > 0)) return false;   // what is in the tank stays in the list
         if (state.fishTag === 'algae' && !ALGAE_SPECIES.has(sp.id)) return false;
         if (state.fishTag === 'school' && !sp.schooling) return false;
         if (state.fishTag === 'nano' && sp.sizeCm > 4.0) return false;
@@ -1391,6 +1391,21 @@
   let exampleSig0 = null; try { exampleSig0 = sessionStorage.getItem('sj_ex0') || null; } catch (_) {}
   const ownExample = () => { exampleSig = null; if (exampleSig0 && exampleSig0 === exampleSigNow()) { exampleSig0 = null; try { sessionStorage.removeItem('sj_ex0'); } catch (_) {} } };
   let exKept = null; try { exKept = localStorage.getItem('aq_ex_kept') || null; } catch (_) {}   // "look at the example first" was chosen: how that tank was
+  // the kept example, also after days have passed in it: plants that spread and young that were born are not the visitor's own changes
+  function keptExample() {
+    if (!exKept) return false;
+    const now = exampleSigNow();
+    if (exKept === now) return true;
+    try {
+      const a = JSON.parse(exKept), b = JSON.parse(now), n = a.length, plants = a[n - 2].map(x => JSON.stringify(x)), kinds = new Set(a[n - 2].map(x => x[0]));
+      if (JSON.stringify(a.slice(0, n - 2)) !== JSON.stringify(b.slice(0, n - 2))) return false;
+      for (const x of b[n - 2]) { const i = plants.indexOf(JSON.stringify(x)); if (i >= 0) plants.splice(i, 1); else if (!kinds.has(x[0])) return false; }
+      if (plants.length) return false;
+      if (b[n - 2].length > a[n - 2].length && !(state.simDay > 1)) return false;
+      const born = {}; Object.keys(state.fishBorn || {}).forEach(k => { const id = k.replace(/_\d+$/, ''); born[id] = (born[id] || 0) + 1; });
+      return [...new Set([...Object.keys(a[n - 1]), ...Object.keys(b[n - 1])])].every(id => (a[n - 1][id] || 0) === (b[n - 1][id] || 0) - (born[id] || 0));
+    } catch (_) { return false; }
+  }
   // building from nothing: the long lists open on the beginner picks. Another category, a search or a tap on the chip shows everything
   function easyStart() { state.fishCat = 'all'; state.layoutCat = 'all'; state.fishTag = 'beginner'; state.layoutEasyOnly = true; state._autoEasy = true; }
   function easyOver() {
@@ -1398,6 +1413,7 @@
     state._autoEasy = false; state.fishTag = ''; state.layoutEasyOnly = false;
     document.querySelectorAll('[data-fish-tag="beginner"], [data-layout-easy]').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
   }
+  SJ.easyOver = easyOver;
   SJ.clearExampleFlag = () => { ownExample(); };
   SJ.isExampleTank = () => isExampleTank();
   function exampleSigNow() {
@@ -1478,7 +1494,7 @@
     if (wasStart && mode !== 'start') setTimeout(() => window.dispatchEvent(new Event('resize')), 0);   // the tank was hidden: let it take its size
     const step = mode === 'build' ? SJ.guideResumeStep() : 0;
     const miss = mode === 'done' ? (SJ.guideMissing?.() || []) : [];   // a filter or a light still not chosen: said on the card, as the status row is put away here
-    const sample = mode === 'done' && !!exKept && exKept === exampleSigNow();   // the example, looked at but not changed yet: called what it is
+    const sample = mode === 'done' && keptExample();   // the example, looked at but not changed yet: called what it is
     const key = [state.lang, mode, sample, step, fish, state.plantItems.length, state.hardscapeItems.length, example, shView, miss.map(m => m.step).join()].join('|');
     if (el.dataset.k !== key) {
       el.dataset.k = key;
@@ -1560,7 +1576,7 @@
           startDismissed = true; shView = ''; document.body.classList.remove('tools-open'); easyStart(); renderSelectionBar(); recalcAndRenderAll(true); historyCheckpoint();
           state.guided = true; openShop('layout', 'tank'); tourSoon('shop', 700);
         };
-        if (exKept && exKept === exampleSigNow()) go(); else SJ.confirmReplace('reset', go);
+        if (keptExample()) go(); else SJ.confirmReplace('reset', go);
         return;
       }
       easyStart();
@@ -2537,9 +2553,9 @@
       if (e.target.closest('[data-layout-easy]')) { state.layoutEasyOnly = !state.layoutEasyOnly; state._autoEasy = false; renderControlTab(); return; }
       if (e.target.closest('[data-plant-noco2]')) { state.plantNoCo2Only = !state.plantNoCo2Only; renderControlTab(); return; }
       if (e.target.closest('[data-plant-lightok]')) { state.plantLightOkOnly = !state.plantLightOkOnly; renderControlTab(); return; }
-      if (e.target.closest('[data-layout-fav]')) { state.layoutFavOnly = !state.layoutFavOnly; renderControlTab(); return; }
+      if (e.target.closest('[data-layout-fav]')) { easyOver(); state.layoutFavOnly = !state.layoutFavOnly; renderControlTab(); return; }
       if (e.target.closest('[data-layout-intank]')) { state.layoutInTankOnly = !state.layoutInTankOnly; renderControlTab(); return; }
-      if (e.target.closest('[data-fish-fav]')) { state.fishFavOnly = !state.fishFavOnly; renderControlTab(); return; }
+      if (e.target.closest('[data-fish-fav]')) { easyOver(); state.fishFavOnly = !state.fishFavOnly; renderControlTab(); return; }
       if (e.target.closest('[data-fish-intank]')) { state.fishInTankOnly = !state.fishInTankOnly; renderControlTab(); return; }
       const fTag = e.target.closest('[data-fish-tag]');
       if (fTag) { state._autoEasy = false; state.fishTag = state.fishTag === fTag.dataset.fishTag ? '' : fTag.dataset.fishTag; renderControlTab(); return; }
@@ -3173,7 +3189,12 @@
       if (fk === 'dim') state.lightBrightness = Math.max(20, Math.min(100, Number(fv) || 60));
       else if (fk === 'co2') state.co2Mode = fv || 'pressurized';
       else if (fk === 'fert') state.liquidFert = fv === '1';
-      else if (fk === 'light') state.lightId = fv || 'wrgb_plant';
+      else if (fk === 'light') {
+        state.lightId = fv || 'wrgb_plant'; state.lightSpots = null;
+        // a plant light at full power over a small tank without CO₂ went straight to "algae danger": only as bright as this tank can use
+        SJ.calculateEcosystem();
+        while (state.lightBrightness > 20 && SJ.calcPlantBalance().risk === 'bba') state.lightBrightness = Math.max(20, state.lightBrightness - 5);
+      }
       recalcAndRenderAll(true);
       SJ.historyCheckpoint?.();
       showToast(L('🌿 수초 밸런스 권장 조정을 적용했어요 · ↶ 로 되돌리기', '🌿 Applied Plant Balance fix · ↶ to undo', '🌿 水草バランス調整を適用しました · ↶で戻す'), 'ok');

@@ -2023,3 +2023,38 @@ test('r594: a stocked betta is judged as it is, and the home card offers a new t
   }
   assert.deepEqual(errors, []);
 });
+
+test('r595: beginner picks never hide what is in the tank, and a finished tank shows full lists again', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const ui = read('app/features/ui.js');
+  assert.match(ui, /!BEGINNER_SPECIES\.has\(sp\.id\) && !\(state\.stockCounts\[sp\.id\] > 0\)/);
+  assert.match(ui, /!EASY_LAYOUT\.has\(item\.id\) && !\(/);
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  SJ.state.fishTag = 'beginner'; SJ.state.layoutEasyOnly = true; SJ.state._autoEasy = true;
+  SJ.applySetupPreset('starter', true);
+  assert.equal(SJ.state.fishTag, '');
+  assert.equal(SJ.state.layoutEasyOnly, false);
+  SJ.state.fishTag = 'beginner';   // chosen by the visitor: stays
+  SJ.applySetupPreset('starter', true);
+  assert.equal(SJ.state.fishTag, 'beginner');
+  assert.deepEqual(errors, []);
+});
+
+test('r595: plant balance: dimming against algae stops before the plants go dark', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('beginner', true);
+  Object.assign(SJ.state, { lightId: 'wrgb_plant', lightBrightness: 60, co2Mode: 'off', liquidFert: false, algaeLevel: 50 });
+  let taps = 0;
+  for (; taps < 12; taps++) {
+    SJ.calculateEcosystem();
+    const f = SJ.calcPlantBalance().fixes[0];
+    if (!f) break;
+    const [k, v] = f.act.split(':');
+    if (k === 'dim') SJ.state.lightBrightness = +v; else if (k === 'fert') SJ.state.liquidFert = v === '1'; else break;
+  }
+  const end = SJ.calcPlantBalance();
+  assert.equal(end.fixes.length, 0);
+  assert.ok(end.lightScore >= 35, 'light ' + end.lightScore);
+  assert.match(end.tip, /이미 세지 않아요/);
+  assert.deepEqual(errors, []);
+});

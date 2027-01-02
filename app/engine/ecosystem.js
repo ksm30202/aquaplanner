@@ -2961,8 +2961,9 @@
     }
     const gear = e.target.closest('[data-guide-gear]');
     if (gear) { openGearFor(gear.dataset.guideGear); return; }
-    if (e.target.closest('[data-guide-off]')) { state.guided = false; renderGuide(); return; }
+    if (e.target.closest('[data-guide-off]')) { SJ.easyOver?.(); state.guided = false; renderGuide(); return; }
     if (e.target.closest('[data-guide-done]')) {
+      SJ.easyOver?.();   // the tank is done: from here the lists show everything again
       state.guided = false;
       goHome();
       const miss = guideMissing();
@@ -4369,9 +4370,14 @@
         '栄養過多に対し光量が弱めです。茶ゴケ・藍藻を防ぐため液肥を半分にするか換水を増やしましょう。');
     } else if (state.algaeLevel >= 40) {
       status = 'warn'; risk = 'hair';
-      const sugBright = dimTo(0.85), crew = turtleStock().length ? [] : algaeCrew();
-      if (curB > 20) fixes.push({ act: `dim:${sugBright}`, label: L(`☀️ 밝기 ${sugBright}%`, `☀️ Dim to ${sugBright}%`, `☀️ 明るさ${sugBright}%`) });
-      tip = L('수조 내 이끼 지수가 올라가는 중이에요. 조명 밝기 10~20% 낮추기 + 환수 30%' + (crew.length ? ' + ' + crew.join('·') + ' 투입이' : '가') + ' 효과적입니다.',
+      // algae takes days to go: the same advice stays up meanwhile, and dimming again at every tap left the plants in the dark. Already modest light is left alone
+      const sugBright = dimTo(0.85), crew = turtleStock().length ? [] : algaeCrew(), dimmable = curB > 20 && lightScore >= 50;
+      if (dimmable) fixes.push({ act: `dim:${sugBright}`, label: L(`☀️ 밝기 ${sugBright}%`, `☀️ Dim to ${sugBright}%`, `☀️ 明るさ${sugBright}%`) });
+      tip = !dimmable
+        ? L('이끼가 많지만 조명은 이미 세지 않아요. 더 어둡게 하면 수초가 먼저 약해지니, 환수 30%와 이끼 닦기를 하고 먹이를 줄여 보세요' + (crew.length ? '. ' + crew.join('·') + ' 투입도 도움이 돼요.' : '.'),
+          'There is a lot of algae, but the light is already modest. Dimming further would weaken the plants first: change 30% of the water, wipe the algae and feed less' + (crew.length ? '. ' + crew.join(' / ') + ' can help too.' : '.'),
+          'コケは多めですが、照明はすでに強くありません。さらに暗くすると水草が先に弱るので、30%換水とコケ取りをして餌を減らしましょう' + (crew.length ? '。' + crew.join('・') + 'の投入も役立ちます。' : '。'))
+        : L('수조 내 이끼 지수가 올라가는 중이에요. 조명 밝기 10~20% 낮추기 + 환수 30%' + (crew.length ? ' + ' + crew.join('·') + ' 투입이' : '가') + ' 효과적입니다.',
         'Algae pressure is rising. Dim light by 10–20% and do a 30% water change' + (crew.length ? ', and enlist ' + crew.join(' / ') : '') + '.',
         'コケの勢いが上がっています。明るさを10〜20%下げる＋30%換水' + (crew.length ? '＋' + crew.join('・') + 'の投入' : '') + 'が効果的です。');
     }

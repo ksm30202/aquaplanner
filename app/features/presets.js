@@ -284,6 +284,7 @@
     if (!quiet) window.sjTrack?.('preset_apply', { preset: String(id) });
     const p = SETUP_PRESETS.find(x => x.id === id);
     if (!p) return;
+    SJ.easyOver?.();
     SJ.detachActiveSlot?.();
     if (!opts.skipPreCheckpoint) historyCheckpoint();
     state.baskLampId = 'none';
