@@ -394,7 +394,7 @@
   // the categories of recommended setups, in the order the picker lists them
   const PRESET_GROUPS = [
     { id: 'fish', icon: '🐠', name: { ko: '열대어항', en: 'Tropical tank', ja: '熱帯魚水槽' } },
-    { id: 'value', icon: '💰', name: { ko: '가성비 세팅', en: 'Budget-friendly', ja: 'コスパ重視' } },
+    { id: 'value', icon: '💰', name: { ko: '가성비 세팅', en: 'Budget-friendly', ja: 'コスパ重視' }, words: '저렴한 싼 저가 절약 예산 가격 cheap low-cost inexpensive affordable 安い 格安 節約 予算' },
     { id: 'native', icon: '🏞️', name: { ko: '한국 토종어항', en: 'Korean natives', ja: '韓国の在来魚水槽' } },
     { id: 'world', icon: '🌏', name: { ko: '해외 토종어항', en: 'World natives', ja: '海外の在来魚水槽' } },
     { id: 'biotope', icon: '🌍', name: { ko: '비오톱', en: 'Biotope', ja: 'ビオトープ' } },

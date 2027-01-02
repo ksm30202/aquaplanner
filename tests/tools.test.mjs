@@ -1948,3 +1948,11 @@ test('budget-friendly setups: their own group, cheaper than the usual ones, and 
   assert.ok(low.v_neon < low.beginner && low.v_betta < low.beginner_betta && low.v_shrimp < low.beginner_shrimp && low.v_guppy < low.intermediate_guppy, JSON.stringify(low));
   assert.deepEqual(errors, []);
 });
+
+test('budget-friendly setups are found by the words people use for cheap', () => {
+  for (const [lang, words] of [['ko', ['저렴', '싼', '가성비', '절약']], ['en', ['cheap', 'budget']], ['ja', ['安い', 'コスパ']]]) {
+    const { SJ } = bootAppInVm({ lang });
+    const ids = SJ.SETUP_PRESETS.filter(p => p.group === 'value').map(p => p.id);
+    for (const w of words) { SJ.presetQuery = w; const h = SJ.renderPresetResultsHTML(); for (const id of ids) assert.ok(h.includes(`data-preset-apply="${id}"`), `${lang} ${w} ${id}`); }
+  }
+});

@@ -86,7 +86,7 @@
     if (!q) return true;
     const s = presetSummary(p);
     const grp = PRESET_GROUPS.find(g => g.id === (p.group || 'fish'));
-    const grpTxt = grp ? `${grp.id} ${grp.name?.ko || ''} ${grp.name?.en || ''} ${grp.name?.ja || ''}` : '';
+    const grpTxt = grp ? `${grp.id} ${grp.name?.ko || ''} ${grp.name?.en || ''} ${grp.name?.ja || ''} ${grp.words || ''}` : '';
     const fishNames = Object.keys(p.fish || {}).map(id => {
       const sp = (SJ.SPECIES || []).find(x => x.id === id);
       return sp ? `${sp.name?.ko || ''} ${sp.name?.en || ''} ${sp.name?.ja || ''}` : id;
