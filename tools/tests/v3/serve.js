@@ -10,6 +10,8 @@ module.exports = async function attach(ctx) {
   if (process.env.SJ_HOME !== 'simple') await ctx.addInitScript(() => { try { if (location.hostname === 'sj.test' && !localStorage.getItem('aq_home')) localStorage.setItem('aq_home', 'full'); } catch (_) {} });
   // the first-time tours are away unless a check asks for them (SJ_TOUR=1)
   if (process.env.SJ_TOUR !== '1') await ctx.addInitScript(() => { try { if (location.hostname === 'sj.test') for (const k of ['done', 'sim', 'shop', 'more', 'prep', 'find', 'save', 'preset', 'list', 'tools', 'findm', 'slots', 'share', 'full', 'v3', 'tab_tank', 'tab_substrate', 'tab_gear', 'tab_layout', 'tab_fish']) localStorage.setItem('aq_tour_' + k, '1'); } catch (_) {} });
+  // r600: the app draws lighter when the browser has no graphics acceleration, as here. The 3D checks look at the full view: the name is hidden unless SJ_SOFT=1
+  if (process.env.SJ_SOFT !== '1') await ctx.addInitScript(() => { const P = window.WebGL2RenderingContext?.prototype; if (!P) return; const g = P.getParameter; P.getParameter = function (k) { return k === 37446 ? 'GPU' : g.call(this, k); }; });
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url());
     if (u.hostname !== 'sj.test') return route.fulfill({ status: 204, body: '' });   // ads, analytics, fonts: offline
