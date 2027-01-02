@@ -1984,3 +1984,20 @@ test('notes kept for a tank before it was saved can be brought into its own note
   assert.ok(!card.innerHTML.includes('data-care-move'));
   assert.deepEqual(errors, []);
 });
+
+test('a backup of a tank with thousands of animals is read back; damaged ones are still refused', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const s = SJ.state;
+  SJ.applySetupPreset('beginner', true);
+  for (const x of SJ.SPECIES.slice(0, 10)) s.stockCounts[x.id] = 200;
+  SJ.recalcAndRenderAll(true); SJ.saveToSlot('큰 어항');
+  const text = JSON.stringify(SJ.buildBackupPayload()), o = JSON.parse(text);
+  assert.ok(Object.keys(o.data.fishAge).length > 1500, 'every animal has an entry of its own');
+  SJ.applySetupPreset('v_betta', true);
+  assert.equal(SJ.importBackupText(text), true);
+  for (const x of SJ.SPECIES.slice(0, 10)) assert.equal(s.stockCounts[x.id], 200);
+  const many = { ...o.data, fishAge: Object.fromEntries(Array.from({ length: 20001 }, (_, i) => ['a_' + i, 1])) };
+  assert.equal(SJ.backupDataOk(many), false);
+  assert.equal(SJ.backupDataOk({ ...o.data, heaterId: '<b>' }), false);
+  assert.deepEqual(errors, []);
+});

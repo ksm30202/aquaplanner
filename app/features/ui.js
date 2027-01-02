@@ -4499,12 +4499,12 @@
     const KEY = /^[A-Za-z0-9_.-]{1,64}$/, STR = /^[A-Za-z0-9_ .:+#%,()\/-]{0,80}$/, BAD = new Set(['__proto__', 'constructor', 'prototype']);
     let count = 0;
     const ok = (v, depth) => {
-      if (++count > 20000 || depth > 6) return false;
+      if (++count > 200000 || depth > 6) return false;   // (far above any real tank; each animal has a few entries of its own, and a tank may hold thousands)
       if (v === null || typeof v === 'boolean') return true;
       if (typeof v === 'number') return Number.isFinite(v);
       if (typeof v === 'string') return STR.test(v);
       if (Array.isArray(v)) return v.length <= 1000 && v.every(x => ok(x, depth + 1));
-      if (typeof v === 'object') { const ks = Object.keys(v); return ks.length <= 1000 && ks.every(k => KEY.test(k) && !BAD.has(k) && ok(v[k], depth + 1)); }
+      if (typeof v === 'object') { const ks = Object.keys(v); return ks.length <= 20000 && ks.every(k => KEY.test(k) && !BAD.has(k) && ok(v[k], depth + 1)); }
       return false;
     };
     return keys.every(k => !BAD.has(k) && ok(data[k], 0));
