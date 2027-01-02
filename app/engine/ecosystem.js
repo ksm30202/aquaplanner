@@ -2887,7 +2887,7 @@
       const c = state.computed;
       const gaps = getTankGearGaps().filter(g => g.level !== 'ok');
       noticeEl.innerHTML = `
-        <div class="shop-summary tank-line"><span class="tl-lead">${L('현재 수조', 'Current tank', '現在の水槽')}: </span>${fmtTemp(c.temp)} · pH ${c.ph} · ${c.turnover}x/h · ${L('수용률', 'Stocking', '収容率')} ${stockingText(c)}<span class="tl-lead"> (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</span></div>
+        <div class="shop-summary tank-line"><span class="tl-lead">${L('현재 수조', 'Current tank', '現在の水槽')}: </span>${L('수온', 'Water', '水温')} ${fmtTemp(c.temp)} · pH ${c.ph} ${c.ph < 6.5 ? L('약산성', '(acidic)', '弱酸性') : c.ph > 7.5 ? L('약알칼리성', '(alkaline)', '弱アルカリ性') : L('중성', '(neutral)', '中性')} · ${L(`여과 시간당 ${c.turnover}회`, `filter ${c.turnover}×/h`, `ろ過 毎時${c.turnover}回`)} · ${L('수용률', 'Stocking', '収容率')} ${stockingText(c)}<span class="tl-lead"> (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</span></div>
         ${renderDangerList(stockDangers())}
         ${renderNeedList(gaps)}`;
     } else {

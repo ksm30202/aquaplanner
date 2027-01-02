@@ -2001,3 +2001,25 @@ test('a backup of a tank with thousands of animals is read back; damaged ones ar
   assert.equal(SJ.backupDataOk({ ...o.data, heaterId: '<b>' }), false);
   assert.deepEqual(errors, []);
 });
+
+test('r594: a stocked betta is judged as it is, and the home card offers a new tank, power and cycling', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const betta = SJ.SPECIES.find(s => s.id === 'tr_betta');
+  const fights = o => SJ.checkSpeciesCompat(betta, o).reasons.some(r => r.level === 'bad' && /수컷 베타/.test(r.text));
+  SJ.state.stockCounts = { tr_betta: 1 };
+  assert.equal(fights({ forAdd: false }), false, 'one betta is fine as it is');
+  assert.equal(fights(), true, 'one more is not');
+  SJ.state.stockCounts = { tr_betta: 2 };
+  assert.equal(fights({ forAdd: false }), true);
+  const ui = read('app/features/ui.js');
+  assert.match(ui, /forAdd: !\(state\.stockCounts\[sp\.id\] > 0\)/);
+  for (const a of ['data-view="new"', 'data-sh="power"', 'data-sh="cycle"']) assert.ok(ui.includes(a), a);
+  const ids = ui.match(/EASY_LAYOUT = new Set\(\[([^\]]+)/)[1].match(/[a-z]+_[a-z_]+/g);
+  for (const id of ids) {
+    const it = SJ.PLANTS.find(p => p.id === id) || SJ.HARDSCAPES.find(h => h.id === id);
+    assert.ok(it, id);
+    if (it.co2Need) assert.equal(it.co2Need.ko, '불필요', id);
+  }
+  assert.deepEqual(errors, []);
+});

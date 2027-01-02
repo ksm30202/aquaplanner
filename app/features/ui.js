@@ -348,9 +348,9 @@
       chem.push(chip(`🌡️ ${fmtTemp(c.temp)}`, tempTone));
       chem.push(chip(`pH ${c.ph}`, phTone));
       if (c.totalAnimals > 0) chem.push(chip(`${L('수용', 'Stock', '収容')} ${c.stockingPctAdult - c.stockingPct >= 5 ? `${c.stockingPct}→${c.stockingPctAdult}` : c.stockingPct}%`, lv(c.stockingPct, 80, 105)));
-      if (state.ammonia >= 0.05) chem.push(chip(`NH₃ ${state.ammonia.toFixed(2)}`, lv(state.ammonia, 0.25, 1)));
-      if (state.nitrite >= 0.05) chem.push(chip(`NO₂ ${state.nitrite.toFixed(2)}`, lv(state.nitrite, 0.25, 1)));
-      chem.push(chip(`NO₃ ${Math.round(state.nitrate)}`, lv(state.nitrate, 40, 80)));
+      if (state.ammonia >= 0.05) chem.push(chip(`${L('암모니아', 'Ammonia', 'アンモニア')} ${state.ammonia.toFixed(2)}`, lv(state.ammonia, 0.25, 1)));
+      if (state.nitrite >= 0.05) chem.push(chip(`${L('아질산', 'Nitrite', '亜硝酸')} ${state.nitrite.toFixed(2)}`, lv(state.nitrite, 0.25, 1)));
+      chem.push(chip(`${L('질산염', 'Nitrate', '硝酸塩')} ${Math.round(state.nitrate)}`, lv(state.nitrate, 40, 80)));
       chem.push(chip(`${L('이끼', 'Algae', 'コケ')} ${Math.round(state.algaeLevel)}%`, lv(state.algaeLevel, 30, 60)));
       { const nS = sickCount(); if (nS) chem.push(chip(`🤒 ${nS}`, Object.values(state.fishSick).some(x => x.sev >= 0.6) ? 'bad' : 'warn')); }
       if ((state.detritus || 0) >= 15) chem.push(chip(`${L('찌꺼기', 'Waste', '汚れ')} ${Math.round(state.detritus)}%`, lv(state.detritus, 45, 75)));
@@ -933,6 +933,7 @@
         <div class="filter-bar">
           <label class="sr-only" for="selLayoutCat">${L('분류', 'Category', '分類')}</label>
           <select id="selLayoutCat" class="filter-select">${cats.map(c => `<option value="${c.id}" ${state.layoutCat === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}</select>
+          <button type="button" class="filter-toggle ${state.layoutEasyOnly ? 'on' : ''}" data-layout-easy="1" aria-pressed="${state.layoutEasyOnly ? 'true' : 'false'}">⭐ ${L('초보 추천', 'Beginner', '初心者向け')}</button>
           ${isHardCat ? '' : `<button type="button" class="filter-toggle ${state.plantNoCo2Only ? 'on' : ''}" data-plant-noco2="1" aria-pressed="${state.plantNoCo2Only ? 'true' : 'false'}">${state.plantNoCo2Only ? '✅' : '🌱'} ${L('CO₂ 불필요', 'No CO₂', 'CO₂不要')}</button>
           <button type="button" class="filter-toggle ${state.plantLightOkOnly ? 'on' : ''}" data-plant-lightok="1" aria-pressed="${state.plantLightOkOnly ? 'true' : 'false'}">${state.plantLightOkOnly ? '✅' : '💡'} ${L('내 조명 적합', 'Fits light', '照明に適合')}</button>`}
           <button type="button" class="filter-toggle ${state.layoutFavOnly ? 'on' : ''}" data-layout-fav="1" aria-pressed="${state.layoutFavOnly ? 'true' : 'false'}">${state.layoutFavOnly ? '⭐' : '☆'} ${L('찜', 'Fav', 'お気に入り')}</button>
@@ -1065,6 +1066,8 @@
     const favFishSet = new Set(favs.fish), favLayoutSet = new Set(favs.layout);
     const emptyHTML = `<div class="diag-item" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>${L('조건에 맞는 항목이 없습니다.', 'No matching items.', '該当する項目がありません。')}</span><button type="button" class="btn btn-sm" data-reset-filters="1">${L('필터 초기화', 'Reset filters', '条件をリセット')}</button></div>`;
     const BEGINNER_SPECIES = new Set(['tr_neon', 'tr_cardinal', 'tr_ember', 'tr_guppy', 'tr_guppy_fancy', 'tr_platy', 'tr_zebra_danio', 'tr_white_cloud', 'tr_harlequin', 'tr_cory_panda', 'tr_cory_bronze', 'tr_cory_sterbai', 'tr_cherry_barb', 'tr_black_molly', 'tr_betta', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_amano', 'sh_nerite', 'sh_horn_snail', 'kr_medaka', 'wn_jp_medaka_youkihi']);
+    // wood and stones that go anywhere, and plants that grow without CO₂ in modest light
+    const EASY_LAYOUT = new Set(['dw_branch', 'dw_root', 'dw_log', 'st_lava', 'st_river', 'st_slate', 'dc_shrimp_tube', 'pl_moss', 'pl_christmas_moss', 'pl_anubias', 'pl_anubias_petite', 'pl_anubias_barteri', 'pl_javafern', 'pl_javafern_windelov', 'pl_crypto', 'pl_crypto_green', 'pl_sagittaria', 'pl_vallisneria', 'pl_hygrophila', 'pl_hornwort', 'pl_egeria', 'pl_water_sprite', 'pl_salvinia', 'pl_frogbit']);
     const ALGAE_SPECIES = new Set(['tr_otocinclus', 'tr_ancistrus', 'tr_sae', 'tr_hillstream', 'tr_clown_pleco', 'sh_amano', 'sh_cherry', 'sh_yellow', 'sh_blue_velvet', 'sh_kr_shrimp', 'sh_nerite', 'sh_horn_snail', 'sh_apple_snail', 'sh_kr_snail', 'sh_kr_mud_snail']);
 
     if (state.mainTab === 'layout') {
@@ -1082,6 +1085,7 @@
           const cnt = item.kind === 'hardscape' ? state.hardscapeItems.filter(x => x.id === item.id).length : (state.plantCounts[item.id] || 0);
           if (cnt <= 0) return false;
         }
+        if (state.layoutEasyOnly && !EASY_LAYOUT.has(item.id)) return false;
         if (state.layoutSearch) {
           const catTag = { wood: '유목 wood 流木', stone: '수석 돌 stone 石', decor: '장식 은신처 decor 装飾', bio: '비오톱 재료 biotope ビオトープ', turtle: '거북이 육지 turtle カメ', fg: '전경 수초 foreground 前景', mg: '중경 수초 midground 中景', bg: '후경 수초 background 後景', fl: '부상 수초 floating 浮草' }[item.catKey] || '';
           const hay = [item.id, catTag, item.name?.ko, item.name?.en, item.name?.ja, item.desc?.ko, item.desc?.en, item.desc?.ja].filter(Boolean).join(' ');
@@ -1094,7 +1098,7 @@
         allEntries.sort((a, b) => fits.get(a) - fits.get(b));
       }
 
-      listEl.innerHTML = pageSlice(allEntries, 'layout:' + state.layoutCat + ':' + state.layoutSearch + ':' + !!state.plantNoCo2Only + ':' + !!state.plantLightOkOnly + ':' + !!state.layoutFavOnly + ':' + !!state.layoutInTankOnly).map(item => {
+      listEl.innerHTML = pageSlice(allEntries, 'layout:' + state.layoutCat + ':' + state.layoutSearch + ':' + !!state.layoutEasyOnly + ':' + !!state.plantNoCo2Only + ':' + !!state.plantLightOkOnly + ':' + !!state.layoutFavOnly + ':' + !!state.layoutInTankOnly).map(item => {
         const count = item.kind === 'hardscape'
           ? state.hardscapeItems.filter(x => x.id === item.id).length
           : (state.plantCounts[item.id] || 0);
@@ -1143,7 +1147,7 @@
         }
         return true;
       })
-        .map(sp => ({ sp, compat: checkSpeciesCompat(sp) }))
+        .map(sp => ({ sp, compat: checkSpeciesCompat(sp, { forAdd: !(state.stockCounts[sp.id] > 0) }) }))   // one that is in the tank is judged as it is, not as if one more went in
         .filter(r => !state.fishCompatOnly || r.compat.level === 'ok' || (state.stockCounts[r.sp.id] || 0) > 0);
       // Snapshot stocked IDs & initial compat sort ranks when entering this view/filter so tapping + (0 -> 1) on self-conflicting fish (e.g. Betta/Shark) never teleports the card
       const fishPageKey = 'fish:' + state.fishCat + ':' + state.fishSearch + ':' + state.fishCompatOnly + ':' + (state.fishTag || '') + ':' + (state.fishZone || '') + ':' + (state.fishSort || '') + ':' + !!state.fishFavOnly + ':' + !!state.fishInTankOnly;
@@ -1165,6 +1169,7 @@
         const count = state.stockCounts[sp.id] || 0;
         const issue = compat.reasons.find(r => r.level === compat.level) || compat.reasons.find(r => r.level === 'info');
         const fav = favFishSet.has(sp.id);
+        const more = count > 0 && compat.level !== 'bad' ? checkSpeciesCompat(sp).reasons.find(r => r.level === 'bad') : null;   // what one more would bring
         return `
           <div class="catalog-item ${count > 0 ? 'has-count' : ''} ${compat.level === 'bad' ? 'compat-bad' : ''}" data-detail-kind="fish" data-detail-id="${sp.id}" tabindex="0">
             <div class="item-left">
@@ -1173,6 +1178,7 @@
                 <div class="item-name"><button type="button" class="fav-btn ${fav ? 'on' : ''}" data-fav-group="fish" data-fav-id="${sp.id}" aria-pressed="${fav}" title="${L('즐겨찾기(찜)', 'Favorite', 'お気に入り')}">${fav ? '★' : '☆'}</button><span class="compat-badge ${compat.level}">${COMPAT_LABEL[compat.level]()}</span>${loc(sp.name)}</div>
                 <div class="item-spec">${sp.sizeCm}cm · ${sp.temp[0]}~${sp.temp[1]}°C · pH ${sp.ph[0]}~${sp.ph[1]}</div>
                 ${issue ? `<div class="item-compat ${issue.level}">${issue.text}</div>` : ''}
+                ${more ? `<div class="item-compat info">${L('더 넣으면', 'If you add more', 'さらに入れると')}: ${more.text}</div>` : ''}
               </div>
             </div>
             <div class="counter-col">
@@ -1384,6 +1390,14 @@
   // Kept for the tab (undo also survives a reload); dropped once the example itself is taken as their own tank
   let exampleSig0 = null; try { exampleSig0 = sessionStorage.getItem('sj_ex0') || null; } catch (_) {}
   const ownExample = () => { exampleSig = null; if (exampleSig0 && exampleSig0 === exampleSigNow()) { exampleSig0 = null; try { sessionStorage.removeItem('sj_ex0'); } catch (_) {} } };
+  let exKept = null; try { exKept = localStorage.getItem('aq_ex_kept') || null; } catch (_) {}   // "look at the example first" was chosen: how that tank was
+  // building from nothing: the long lists open on the beginner picks. Another category, a search or a tap on the chip shows everything
+  function easyStart() { state.fishCat = 'all'; state.layoutCat = 'all'; state.fishTag = 'beginner'; state.layoutEasyOnly = true; state._autoEasy = true; }
+  function easyOver() {
+    if (!state._autoEasy) return;
+    state._autoEasy = false; state.fishTag = ''; state.layoutEasyOnly = false;
+    document.querySelectorAll('[data-fish-tag="beginner"], [data-layout-easy]').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+  }
   SJ.clearExampleFlag = () => { ownExample(); };
   SJ.isExampleTank = () => isExampleTank();
   function exampleSigNow() {
@@ -1464,7 +1478,8 @@
     if (wasStart && mode !== 'start') setTimeout(() => window.dispatchEvent(new Event('resize')), 0);   // the tank was hidden: let it take its size
     const step = mode === 'build' ? SJ.guideResumeStep() : 0;
     const miss = mode === 'done' ? (SJ.guideMissing?.() || []) : [];   // a filter or a light still not chosen: said on the card, as the status row is put away here
-    const key = [state.lang, mode, step, fish, state.plantItems.length, state.hardscapeItems.length, example, shView, miss.map(m => m.step).join()].join('|');
+    const sample = mode === 'done' && !!exKept && exKept === exampleSigNow();   // the example, looked at but not changed yet: called what it is
+    const key = [state.lang, mode, sample, step, fish, state.plantItems.length, state.hardscapeItems.length, example, shView, miss.map(m => m.step).join()].join('|');
     if (el.dataset.k !== key) {
       el.dataset.k = key;
       const nums = ['①', '②', '③', '④', '⑤'];
@@ -1480,12 +1495,19 @@
           <button type="button" class="sh-btn primary" data-sh="resume" data-step="${step}"><b>🌿 ${L('이어서 꾸미기', 'Carry on', '続きから作る')} · ${nums[step]} ${SJ.GUIDE_STEPS[step].label()}</b>${flow}</button>
           <button type="button" class="sh-btn" data-sh="presets"><b>🎯 ${L('추천 세팅으로 바꾸기', 'Use a ready-made setup instead', 'おすすめセットに替える')}</b><small>${L('종류·난이도만 고르면 어항이 완성돼요', 'Choose a kind and a level, and the tank is done', '種類とレベルを選ぶだけで完成')}</small></button>
         </div>`;
-      else if (!shView) el.innerHTML = `<h2>🐠 ${L('내 어항', 'My tank', 'マイ水槽')} <small>${L(`생물 ${fish} · 수초 ${state.plantItems.length} · 구조물 ${state.hardscapeItems.length}`, `${fish} animal${fish === 1 ? '' : 's'} · ${state.plantItems.length} plant${state.plantItems.length === 1 ? '' : 's'} · ${state.hardscapeItems.length} decor`, `生体${fish}・水草${state.plantItems.length}・素材${state.hardscapeItems.length}`)}</small></h2>
+      else if (shView === 'new') el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="home">‹ ${sample ? L('예시 어항', 'Example', '見本の水槽') : L('내 어항', 'My tank', 'マイ水槽')}</button><h2>➕ ${L('새 어항 만들기', 'Start a new tank', '新しい水槽を作る')}</h2></div>
+        <div class="sh-grid">
+          <button type="button" class="sh-btn primary" data-sh="lv1"><b>🎯 ${L('추천 세팅으로 시작', 'Start from a ready-made setup', 'おすすめセットで始める')}</b><small>${L('고르기만 하면 어항이 완성돼요', 'Just pick one and the tank is done', '選ぶだけで水槽が完成')}</small></button>
+          <button type="button" class="sh-btn" data-sh="lv2"><b>🌿 ${L('직접 꾸미기', 'Build it myself', '自分で作る')}</b>${flow}</button>
+        </div>`;
+      else if (!shView) el.innerHTML = `<h2>${sample ? `👀 ${L('예시 어항', 'Example tank', '見本の水槽')}` : `🐠 ${L('내 어항', 'My tank', 'マイ水槽')}`} <small>${L(`생물 ${fish} · 수초 ${state.plantItems.length} · 구조물 ${state.hardscapeItems.length}`, `${fish} animal${fish === 1 ? '' : 's'} · ${state.plantItems.length} plant${state.plantItems.length === 1 ? '' : 's'} · ${state.hardscapeItems.length} decor`, `生体${fish}・水草${state.plantItems.length}・素材${state.hardscapeItems.length}`)}</small></h2>
         <div class="sh-grid three">
           <button type="button" class="sh-btn" data-sh="layout"><b>✏️ ${L('꾸미기', 'Edit', '編集')}</b></button>
           <button type="button" class="sh-btn" data-sh="view" data-view="sim"><b>🧪 ${L('시뮬레이션', 'Simulation', 'シミュレーション')}</b></button>
           <button type="button" class="sh-btn" data-sh="view" data-view="more"><b>☰ ${L('더 보기', 'More', 'その他')}</b></button>
-        </div>${miss.length ? `<div class="sh-opt sh-miss"><span><b>⚙️ ${(t => L(`${t}${miss[miss.length - 1].step === 'light' ? '이' : '가'} 아직 없어요`, `No ${t} yet`, `${t}がまだありません`))(miss.map(m => m.label).join(L('·', ' or ', '・')))}</b><small>${miss[0].step === 'filter' ? L('여과기가 없으면 생물이 오래 살기 어려워요', 'Without a filter animals do not do well for long', 'ろ過器がないと生体は長く暮らせません') : L('조명이 없으면 어항이 어둡고 수초가 자라지 못해요', 'Without a light the tank is dark and plants cannot grow', '照明がないと水槽が暗く、水草が育ちません')}</small></span><button type="button" class="btn btn-sm btn-teal" data-sh="gear" data-step="${miss[0].step}">${L('고르기', 'Choose', '選ぶ')}</button></div>` : ''}`;
+        </div>
+        <div class="sh-facts"><button type="button" class="sh-fact" data-sh="power">⚡ <span id="shPower"></span> ›</button><button type="button" class="sh-fact" data-sh="cycle">🧫 <span id="shCycle"></span> ›</button></div>
+        <button type="button" class="sh-opt sh-new" data-sh="view" data-view="new"><span><b>➕ ${L('새 어항 만들기', 'Start a new tank', '新しい水槽を作る')}</b><small>${sample ? L('지금 보이는 건 예시예요. 추천 세팅을 고르거나 직접 꾸며 보세요', 'This one is an example. Pick a setup or build your own', '今のは見本です。おすすめを選ぶか自分で作ってみましょう') : L('추천 세팅을 고르거나 처음부터 꾸며요', 'Pick a setup or build one from scratch', 'おすすめを選ぶか、最初から作ります')}</small></span><i aria-hidden="true">›</i></button>${miss.length ? `<div class="sh-opt sh-miss"><span><b>⚙️ ${(t => L(`${t}${miss[miss.length - 1].step === 'light' ? '이' : '가'} 아직 없어요`, `No ${t} yet`, `${t}がまだありません`))(miss.map(m => m.label).join(L('·', ' or ', '・')))}</b><small>${miss[0].step === 'filter' ? L('여과기가 없으면 생물이 오래 살기 어려워요', 'Without a filter animals do not do well for long', 'ろ過器がないと生体は長く暮らせません') : L('조명이 없으면 어항이 어둡고 수초가 자라지 못해요', 'Without a light the tank is dark and plants cannot grow', '照明がないと水槽が暗く、水草が育ちません')}</small></span><button type="button" class="btn btn-sm btn-teal" data-sh="gear" data-step="${miss[0].step}">${L('고르기', 'Choose', '選ぶ')}</button></div>` : ''}`;
       else if (shView === 'more') el.innerHTML = `<div class="sh-head"><button type="button" class="btn btn-sm" data-sh="home">‹ ${L('내 어항', 'My tank', 'マイ水槽')}</button><h2>☰ ${L('더 보기', 'More', 'その他')}</h2></div>
         <div class="sh-grid">${SH_CATS().filter(c => c.id !== 'sim').map(c => `<button type="button" class="sh-btn" data-sh="view" data-view="${c.id}"><b>${c.ico} ${c.name}</b><small>${c.sub}</small></button>`).join('')}</div>
         <button type="button" class="sh-link" data-sh="replay">❓ ${L('버튼 안내 다시 보기', 'Show the button tour again', 'ボタンの案内をもう一度見る')}</button>
@@ -1498,6 +1520,11 @@
       }
     }
     if (el.hidden) el.hidden = false;
+    if (mode === 'done' && !shView) {   // the two things people come looking for, on the first screen (kept up to date without redrawing the card)
+      const put = (id, tx) => { const x = document.getElementById(id); if (x && x.textContent !== tx) x.textContent = tx; };
+      put('shPower', L(`전기세 월 ${monthlyCostText()}`, `Power ${monthlyCostText()}/mo`, `電気代 月${monthlyCostText()}`));
+      put('shCycle', SJ.isCycling() ? L(`물잡이 중 ${Math.round(state.cycleMaturity)}%`, `Cycling ${Math.round(state.cycleMaturity)}%`, `立ち上げ中 ${Math.round(state.cycleMaturity)}%`) : L('물잡이 해 보기', 'Try cycling', '立ち上げを試す'));
+    }
     if (mode === 'done') tourMaybeDone();
   }
   // watching the tank in fullscreen or 3D, or a running acclimation timer: the phone keeps its screen on. It is let go of when the view is left; the browser lets go of it itself
@@ -1525,13 +1552,25 @@
     if (!b) return;
     const act = b.dataset.sh;
     window.sjTrack?.('simple_home', { act });
-    if (act === 'presets' || act === 'lv1') { SJ.presetGroup = 'fish'; SJ.presetQuery = ''; SJ.presetLevel = 0; SJ.presetSize = 'all'; openPresetModal(); return; }
+    if (act === 'presets' || act === 'lv1') { if (shView) setShView(''); SJ.presetGroup = 'fish'; SJ.presetQuery = ''; SJ.presetLevel = 0; SJ.presetSize = 'all'; openPresetModal(); return; }
     if (act === 'lv2') {
+      if (shView === 'new') {   // a tank is there already: asked first (with the offer to keep it in a slot), and ↶ brings it back
+        const go = () => {
+          SJ.detachActiveSlot?.(); setEmptyTank(); state.cycleMaturity = 100; syncWiringAuto();
+          startDismissed = true; shView = ''; document.body.classList.remove('tools-open'); easyStart(); renderSelectionBar(); recalcAndRenderAll(true); historyCheckpoint();
+          state.guided = true; openShop('layout', 'tank'); tourSoon('shop', 700);
+        };
+        if (exKept && exKept === exampleSigNow()) go(); else SJ.confirmReplace('reset', go);
+        return;
+      }
+      easyStart();
       if (!isTankEmpty()) { historyCheckpoint(); setEmptyTank(); state.cycleMaturity = 100; if (typeof syncWiringAuto === 'function') syncWiringAuto(); }
       exampleSig = null; startDismissed = true; recalcAndRenderAll(true); historyCheckpoint();
       state.guided = true; openShop('layout', 'tank'); tourSoon('shop', 700); return;
     }
-    if (act === 'keep') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } ownExample(); recalcAndRenderAll(true); return; }
+    if (act === 'keep') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } exKept = exampleSigNow(); try { localStorage.setItem('aq_ex_kept', exKept); } catch (_) {} ownExample(); recalcAndRenderAll(true); return; }
+    if (act === 'power') { document.getElementById('btnTankInfo')?.click(); setTimeout(() => document.getElementById('txtPowerTitle')?.scrollIntoView({ block: 'start' }), 120); /* an opening window goes to its top first */ return; }
+    if (act === 'cycle') { setShView('sim'); SJ.openCarePanel('timeBar'); const b2 = document.getElementById('btnNewCycle'); b2?.scrollIntoView({ block: 'center' }); b2?.classList.add('look-here'); setTimeout(() => b2?.classList.remove('look-here'), 4000); return; }
     if (act === 'resume') { const st = SJ.GUIDE_STEPS[+b.dataset.step || 0]; state.guided = true; openShop(st.mode, st.tab); tourSoon('shop', 700); return; }
     if (act === 'layout') { openShop('layout', 'layout'); tourSoon('shop', 700); return; }
     if (act === 'gear') { SJ.openGearFor?.(b.dataset.step); tourSoon('shop', 700); return; }
@@ -1555,6 +1594,7 @@
     if (c.contains('tank-full')) return 'full';
     if (c.contains('in-shop')) { const t = 'tab_' + state.mainTab; return !tourSeen('shop') || !TOURS[t] ? 'shop' : t; }   // the shop as a whole first, then each tab the first time it is opened
     if (!c.contains('sh-on') || c.contains('sh-start')) return '';
+    if (shView === 'sim' && ['timeBar', 'previewBar', 'lightBar'].some(id => document.getElementById(id)?.hidden === false)) return '';   // a panel is being used: not over it
     return shView || (document.querySelector('#simpleCard [data-view="sim"]') ? 'done' : '');
   }
   const tourBusy = (key) => tourContext() !== key;
@@ -1622,7 +1662,11 @@
     if (tour || !simpleOn() || tourSeen(key) || tourBusy(key) || !steps) return false;
     const el = document.createElement('div'); el.className = 'tour-tip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite');
     el.innerHTML = `<span class="tour-hand" aria-hidden="true">👆</span><div class="tour-text"></div><div class="tour-foot"><span class="tour-n"></span><button type="button" class="tour-skip" data-tour="skip">${L('건너뛰기', 'Skip', 'スキップ')}</button><button type="button" class="btn btn-teal btn-sm" data-tour="next"></button></div>`;
-    el.addEventListener('click', (e) => { const b = e.target.closest('[data-tour]'); if (!b || !tour) return; if (b.dataset.tour === 'skip') tourEnd(); else tourShow(tour.i + 1); });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-tour]'); if (!b || !tour) return; if (b.dataset.tour !== 'skip') { tourShow(tour.i + 1); return; }
+      tourEnd();
+      if (TOUR_KEYS.some(k => !tourSeen(k))) showToast(L('이 화면 안내를 건너뛰었어요', 'Skipped the tips for this screen', 'この画面の案内をスキップしました'), '', { label: L('안내 모두 끄기', 'Turn off all tips', '案内をすべてオフ'), epoch: false,
+        fn: () => { try { TOUR_KEYS.forEach(k => localStorage.setItem('aq_tour_' + k, '1')); } catch (_) {} showToast(L('안내를 껐어요 · [더 보기]에서 다시 볼 수 있어요', 'Tips are off · see them again under More', '案内をオフにしました ·「その他」からもう一度見られます'), 'ok'); } });
+    });
     // a see-through sheet under the tip: while the tour is up, taps elsewhere do nothing, so it ends only by Next / Skip / Esc
     const veil = document.createElement('div'); veil.className = 'tour-veil';
     veil.addEventListener('click', () => { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); });
@@ -1767,7 +1811,7 @@
   let tourWait = 0;
   function tourMaybeDone() {   // the finished tank is on the simple home for the first time
     if (tour || tourWait || tourSeen('done')) return;
-    tourWait = setTimeout(() => { tourWait = 0; if (document.body.classList.contains('sh-on') && !document.body.classList.contains('sh-start') && document.querySelector('#simpleCard [data-view="sim"]')?.offsetParent) startTour('done', TOURS.done()); }, 900);
+    tourWait = setTimeout(() => { tourWait = 0; if (document.body.classList.contains('sh-on') && !document.body.classList.contains('sh-start') && document.querySelector('#simpleCard [data-view="sim"]')?.offsetParent) startTour('done', TOURS.done()); }, 500);
   }
   function updateExampleBar() {
     updateResume();
@@ -2490,6 +2534,7 @@
       }
       const compatToggle = e.target.closest('[data-fish-compat-toggle]');
       if (compatToggle) { state.fishCompatOnly = !state.fishCompatOnly; renderControlTab(); return; }
+      if (e.target.closest('[data-layout-easy]')) { state.layoutEasyOnly = !state.layoutEasyOnly; state._autoEasy = false; renderControlTab(); return; }
       if (e.target.closest('[data-plant-noco2]')) { state.plantNoCo2Only = !state.plantNoCo2Only; renderControlTab(); return; }
       if (e.target.closest('[data-plant-lightok]')) { state.plantLightOkOnly = !state.plantLightOkOnly; renderControlTab(); return; }
       if (e.target.closest('[data-layout-fav]')) { state.layoutFavOnly = !state.layoutFavOnly; renderControlTab(); return; }
@@ -2497,7 +2542,7 @@
       if (e.target.closest('[data-fish-fav]')) { state.fishFavOnly = !state.fishFavOnly; renderControlTab(); return; }
       if (e.target.closest('[data-fish-intank]')) { state.fishInTankOnly = !state.fishInTankOnly; renderControlTab(); return; }
       const fTag = e.target.closest('[data-fish-tag]');
-      if (fTag) { state.fishTag = state.fishTag === fTag.dataset.fishTag ? '' : fTag.dataset.fishTag; renderControlTab(); return; }
+      if (fTag) { state._autoEasy = false; state.fishTag = state.fishTag === fTag.dataset.fishTag ? '' : fTag.dataset.fishTag; renderControlTab(); return; }
       const fZone = e.target.closest('[data-fish-zone]');
       if (fZone) { state.fishZone = state.fishZone === fZone.dataset.fishZone ? '' : fZone.dataset.fishZone; renderControlTab(); return; }
       if (e.target.closest('[data-fish-sort]')) {
@@ -2517,7 +2562,7 @@
         if (state.mainTab === 'fish') {
           state.fishCat = 'all'; state.fishSearch = ''; state.fishCompatOnly = false; state.fishTag = ''; state.fishZone = ''; state.fishSort = ''; state.fishFavOnly = false; state.fishInTankOnly = false;
         } else {
-          state.layoutCat = 'all'; state.layoutSearch = ''; state.plantNoCo2Only = false; state.plantLightOkOnly = false; state.layoutFavOnly = false; state.layoutInTankOnly = false;
+          state.layoutCat = 'all'; state.layoutSearch = ''; state.layoutEasyOnly = false; state.plantNoCo2Only = false; state.plantLightOkOnly = false; state.layoutFavOnly = false; state.layoutInTankOnly = false;
         }
         renderControlTab();
         return;
@@ -2871,8 +2916,8 @@
         document.getElementById('selTankSize')?.focus?.({ preventScroll: true });
         return;
       }
-      if (e.target.id === 'selFishCat') { state.fishCat = e.target.value; renderControlTab(); document.getElementById('selFishCat')?.focus?.({ preventScroll: true }); return; }
-      if (e.target.id === 'selLayoutCat') { state.layoutCat = e.target.value; renderControlTab(); document.getElementById('selLayoutCat')?.focus?.({ preventScroll: true }); return; }
+      if (e.target.id === 'selFishCat') { easyOver(); state.fishCat = e.target.value; renderControlTab(); document.getElementById('selFishCat')?.focus?.({ preventScroll: true }); return; }
+      if (e.target.id === 'selLayoutCat') { easyOver(); state.layoutCat = e.target.value; renderControlTab(); document.getElementById('selLayoutCat')?.focus?.({ preventScroll: true }); return; }
       if (['inpCustomW', 'inpCustomD', 'inpCustomH'].includes(e.target.id)) {
         const raw = String(e.target.value ?? '').trim();
         const num = Number(raw);
@@ -2938,8 +2983,8 @@
         const cn = document.getElementById('co2Notes'); if (cn) cn.innerHTML = SJ.co2NotesHTML();
       }
       // Search: only refresh the list so the input keeps focus (and Korean IME composition)
-      if (e.target.id === 'inpLayoutSearch') { state.layoutSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
-      if (e.target.id === 'inpFishSearch') { state.fishSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
+      if (e.target.id === 'inpLayoutSearch') { easyOver(); state.layoutSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
+      if (e.target.id === 'inpFishSearch') { easyOver(); state.fishSearch = e.target.value; const cb = e.target.parentElement?.querySelector('.search-clear'); if (cb) cb.hidden = !e.target.value; renderCatalogList(); }
     };
     tabContent.addEventListener('input', handlePanelInput);
 
