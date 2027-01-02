@@ -1166,6 +1166,9 @@
       });
     }
 
+    if (stockingPct > 100 && stockingPct <= 110) {   // the chip says overcrowded from 100% on: opening the report from it must find the reason
+      diagnostics.push({ level: 'warn', text: L(`🐟 수용률이 ${stockingPct}%로 한도를 조금 넘었어요(과밀). 더 넣지 말고, 마릿수를 조금 줄이거나 여과 용량을 늘려 주세요.`, `🐟 Stocking is ${stockingPct}%, a little over the limit (overcrowded). Add no more; keep a few less or add filtration.`, `🐟 収容率が${stockingPct}%で、上限を少し超えています（過密）。これ以上増やさず、少し減らすかろ過を強化してください。`) });
+    }
     if (stockingPct > 110) {
       diagnostics.push({
         level: 'bad',
@@ -2771,8 +2774,8 @@
           : (dims.w < minW * 0.7 ? 'bad' : 'warn');
       lines.push([lv, L(`지금 생물 중 공간 요구가 가장 큰 ${loc(big.name).split(' (')[0]}(${big.sizeCm}cm) 기준 가로 ${minW}cm 이상 권장 · 현재 ${dims.w}cm`, `Most space-demanding resident ${loc(big.name).split(' (')[0]} (${big.sizeCm}cm) → ${minW}cm+ wide recommended · now ${dims.w}cm`, `最もスペースが必要な ${loc(big.name).split('（')[0]}（${big.sizeCm}cm）基準で幅${minW}cm以上推奨・現在${dims.w}cm`)]);
     }
-    const pct = state.computed.stockingPct;
-    lines.push([pct > 100 ? 'bad' : (pct > 80 ? 'warn' : 'ok'), L(`생물 수용률 ${stockingText()} (${state.computed.totalAnimals}마리)`, `Stocking ${stockingText()} (${state.computed.totalAnimals} animal${state.computed.totalAnimals === 1 ? '' : 's'})`, `収容率 ${stockingText()}（${state.computed.totalAnimals}匹）`)]);
+    const sl = stockLevel();
+    lines.push([{ bad: 'bad', warn: 'warn', full: 'info' }[sl.lv] || 'ok', `${sl.lv === 'ok' ? '' : sl.label + ' · '}` + L(`생물 수용률 ${stockingText()} (${state.computed.totalAnimals}마리)`, `Stocking ${stockingText()} (${state.computed.totalAnimals} animal${state.computed.totalAnimals === 1 ? '' : 's'})`, `収容率 ${stockingText()}（${state.computed.totalAnimals}匹）`)]);
     lines.push(['info', L('수조를 바꿔도 수초·구조물 위치는 비율대로 유지되고, 바닥재 필요량은 바닥재 탭에서 다시 계산돼요.', 'Changing the tank keeps plant/hardscape positions proportionally; substrate amounts update in the Substrate tab.', '水槽を変えても配置は比率で維持され、底床量は底床タブで再計算されます。')]);
     return `<div class="section-block tank-advice">${lines.map(([lv, tx]) => `<div class="compat-reason ${lv}">• ${tx}</div>`).join('')}</div>`;
   }
@@ -3160,7 +3163,7 @@
     const rows = short ? `<div class="fs-row wrap"><span>${kinds.concat([['🌿', (state.plantItems || []).length]]).map(r => `<i>${r[0].split(' ')[0]} <b>${r[1]}</b></i>`).join('')}</span></div>`
       : kinds.map(r => `<div class="fs-row"><span>${r[0]}</span><b>${r[1]}${unit}</b></div>`).join('');
     const d = getTankDims();
-    const sp = Number(c.stockingPct) || 0;
+    const sp = Number(c.stockingPct) || 0, spLv = { bad: 'bad', warn: 'warn' }[stockLevel(c).lv] || '', spTx = (c.stockingPctAdult || 0) - sp >= 5 ? `${sp}→${c.stockingPctAdult}%` : `${sp}%`;
     const panel = hud.classList.contains('panel');
     const open = panel || fsInfoOpen();
     document.getElementById('fsInfo').classList.toggle('open', open);
@@ -3179,8 +3182,8 @@
         <div class="fs-row" data-fs-act="detail"><span>📐 ${state.lang === 'en' ? `${Math.round(d.w / 2.54)}×${Math.round(d.d / 2.54)}×${Math.round(d.h / 2.54)} in` : `${d.w}×${d.d}×${d.h}cm`}</span><b>${state.lang === 'en' ? `${(c.netL / 3.785).toFixed(1)} gal` : `${c.netL}L`}</b></div>
         ${rows || `<div class="fs-row"><span>🐟 ${L('생물', 'Livestock', '生体')}</span><b>0</b></div>`}
         ${short ? '' : `<div class="fs-row"><span>🌿 ${L('수초', 'Plants', '水草')}</span><b>${(state.plantItems || []).length}</b></div>`}
-        ${short ? `<div class="fs-row"><span>📊 ${L('수용률', 'Stocking', '収容率')} <b class="${sp > 100 ? 'bad' : (sp > 75 ? 'warn' : '')}">${sp}%</b></span><button type="button" class="fs-more inline" data-fs-act="detail">${L('상세 ›', 'Details ›', '詳細 ›')}</button></div>`
-        : `<div class="fs-row"><span>📊 ${L('수용률', 'Stocking', '収容率')}</span><b class="${sp > 100 ? 'bad' : (sp > 75 ? 'warn' : '')}">${sp}%</b></div>
+        ${short ? `<div class="fs-row"><span>📊 ${L('수용률', 'Stocking', '収容率')} <b class="${spLv}">${spTx}</b></span><button type="button" class="fs-more inline" data-fs-act="detail">${L('상세 ›', 'Details ›', '詳細 ›')}</button></div>`
+        : `<div class="fs-row"><span>📊 ${L('수용률', 'Stocking', '収容率')}</span><b class="${spLv}">${spTx}</b></div>
         <div class="fs-row"><span>⚡ ${L('지금 전력', 'Power now', '今の電力')}</span><b>${c.totalWatts}W</b></div>
         <button type="button" class="fs-more" data-fs-act="detail">${L('상세 보기 ›', 'Details ›', '詳細 ›')}</button>`}
       </div>`);

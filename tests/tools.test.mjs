@@ -2068,3 +2068,18 @@ test('r596: one stocking scale, judged full-grown; words explained where they st
   for (const w of ['수용률', 'pH', 'GH', 'NH₃', '80%까지 여유']) assert.ok(h.includes(w), w);
   assert.deepEqual(errors, []);
 });
+
+test('r597: whenever the chip says overcrowded, the report says why', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  SJ.applySetupPreset('beginner', true);
+  const seen = { over: 0, little: 0 };
+  for (let n = 10; n <= 60; n++) {
+    SJ.state.stockCounts = { tr_neon: n }; SJ.state.fishAge = {};
+    SJ.calculateEcosystem();
+    const c = SJ.state.computed, told = c.diagnostics.filter(d => d.level !== 'info' && /수용률|과밀/.test(d.text)).length;
+    if (/^(warn|bad)$/.test(SJ.stockLevel(c).lv)) { seen.over++; if (c.stockingPct <= 110) seen.little++; assert.ok(told >= 1, n + ' fish, ' + c.stockingPct + '%'); }
+    else assert.equal(told, 0, n + ' fish');
+  }
+  assert.ok(seen.over > 5 && seen.little > 0);
+  assert.deepEqual(errors, []);
+});
