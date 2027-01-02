@@ -638,7 +638,7 @@ test('User-audit fixes (r287): cooler preset reset & summary, preset keyword sea
   const sum = SJ.buildSummaryText();
   assert.ok(sum.includes('냉각팬·쿨러') && sum.includes('예상 증발'), 'Summary text should include active cooler & daily evaporation');
 
-  // 2. Preset modal keyword search finds matching setups across all 30 presets regardless of active group
+  // 2. Preset modal keyword search finds matching setups across all presets regardless of active group
   SJ.presetGroup = 'fish';
   SJ.presetQuery = '거북이';
   const psHtml = SJ.renderPresetModalHTML();
@@ -992,14 +992,14 @@ test('Optimization & resilience (r294): 100% WebP photoreal sprites, full offlin
   assert.deepEqual(errors, [], `Unexpected errors in r294 test: ${JSON.stringify(errors)}`);
 });
 
-test('Recommended setups quality audit (r296): all 30 presets have 0 bad/warn diagnostics, 0 gear gaps, 0 BBA/GSA risk & dimmed lightLevelFor physics', () => {
+test('Recommended setups quality audit (r296): all presets have 0 bad/warn diagnostics, 0 gear gaps, 0 BBA/GSA risk & dimmed lightLevelFor physics', () => {
   const { SJ, errors } = bootAppInVm({ lang: 'ko', search: '?real=1' });
   // 1. Dimming brightness genuinely lowers lightLevelFor() effective W/L
   SJ.applySetupPreset('beginner', true);
   const lt = SJ.LIGHTS.find(l => l.id === 'wrgb_plant');
   assert.ok(SJ.lightLevelFor(lt, 100) > SJ.lightLevelFor(lt, 40), 'lightLevelFor(light, brightness) should drop light tier when dimmed');
 
-  // 2. Every single one of the 30 recommended setups applies cleanly with zero warnings, zero gear gaps, and balanced light/CO2/nutrients
+  // 2. Every single one of the recommended setups applies cleanly with zero warnings, zero gear gaps, and balanced light/CO2/nutrients
   for (const p of SJ.SETUP_PRESETS) {
     SJ.applySetupPreset(p.id, true);
     const c = SJ.state.computed;

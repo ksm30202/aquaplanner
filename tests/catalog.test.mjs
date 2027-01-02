@@ -63,8 +63,8 @@ test('Life catalogs (226 species, 81 plants, 39 hardscapes) have valid ranges an
   }
 });
 
-test('All 30 SETUP_PRESETS reference valid tank, substrate, gear, hardscape, plant, and species IDs', () => {
-  assert.equal(SETUP_PRESETS.length, 30);
+test('All 34 SETUP_PRESETS reference valid tank, substrate, gear, hardscape, plant, and species IDs', () => {
+  assert.equal(SETUP_PRESETS.length, 34);
   const tankIds = new Set(equipment.TANK_PRESETS.map(x => x.id));
   const subIds = new Set(equipment.SUBSTRATES.map(x => x.id));
   const filterIds = new Set(equipment.FILTERS.map(x => x.id));

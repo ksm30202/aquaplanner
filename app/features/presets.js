@@ -60,6 +60,16 @@
     return { bask, heater, netVol, estPower, tank: p.cfg.tankPresetId === 'custom' ? customDim : loc(tk?.name), filter, light: loc(lt?.name), sub: loc(sub?.name).split(' (')[0].split('（')[0], co2, fishN, plantN: presetPlantRows(p).length, hardN: p.hard.length };
   }
 
+  // what the setup costs to start with, from the same list the shopping checklist shows once it is applied
+  function presetBudget(p) {
+    return SJ.estimateSetupBudget ? SJ.estimateSetupBudget({
+      ...p.cfg,
+      hardscapeItems: (p.hard || []).map(([id, size]) => ({ id, size })),
+      plantItems: presetPlantRows(p).map(([id, size]) => ({ id, size })),
+      stockCounts: p.fish || {}
+    }) : '';
+  }
+
   SJ.presetGroup = 'fish';
   SJ.presetLevel = 0;   // 0 = all levels
   SJ.presetSize = 'all';   // 'all' | 's' (<=45cm) | 'm' (46~75cm) | 'l' (>=76cm)
@@ -134,6 +144,7 @@
       </div>
       ${!q && SJ.presetGroup === 'fish' ? `<div class="ps-levels">${[[0, L('전체', 'All', 'すべて')], [1, L('🌱 입문', '🌱 First', '🌱 入門')], [2, L('🌿 초보', '🌿 Beginner', '🌿 初心者')], [3, L('🪨 중수', '🪨 Intermediate', '🪨 中級')], [4, L('👑 고수', '👑 Advanced', '👑 上級')]].map(([v, t]) => `<button type="button" class="btn btn-sm ${SJ.presetLevel === v ? 'btn-teal active' : ''}" data-preset-level="${v}">${t} <small>${v ? all.filter(p => p.stars === v).length : all.length}</small></button>`).join('')}</div>
       <p class="ps-level-note">${[L('입문 → 고수로 갈수록 수질 적응력·먹이 반응·합사·번식·장비 요구가 까다로워져요.', 'From First to Advanced, water tolerance, feeding, tankmates, breeding and gear get more demanding.', '入門→上級になるほど水質適応・餌・混泳・繁殖・機材の要求が厳しくなります。'), L('물잡이 직후에도 잘 버티고 기본 사료에 빨리 적응하는 강한 어종', 'Tough fish that cope with a just-cycled tank and take ordinary food', '立ち上げ直後でも丈夫で、普通の餌にすぐ慣れる魚'), L('24~26°C 유지와 주기적인 부분 환수만 지키면 건강한 대중 어종', 'Popular fish that thrive with 24–26°C and regular partial water changes', '24〜26°Cと定期的な部分換水で元気に育つ定番魚'), L('약산성 연수 등 수질 조건, 까다로운 식성·영역 다툼을 다뤄야 하는 어종', 'Fish that need specific water, picky feeding or territory management', '弱酸性の軟水など水質条件、難しい食性や縄張りを扱う魚'), L('대형 수조·정교한 여과·RO수·생먹이·자연 번식 유도 등 깊은 노하우가 필요한 어종', 'Big tanks, precise filtration, RO water, live food and breeding know-how', '大型水槽・精密なろ過・RO水・生餌・繁殖誘導など深いノウハウが必要')][SJ.presetLevel]}</p>` : ''}
+      ${!q && SJ.presetGroup === 'value' ? `<p class="ps-level-note">${L('꼭 필요한 장비와 잘 자라는 수초만 담은 세팅이에요. 금액은 대략의 추정치이고, 생물 값은 빠져 있어요. 이미 있는 물건은 적용한 뒤 준비물 목록에서 체크하면 빼고 계산해요.', 'Only the gear you need and plants that grow easily. Prices are rough estimates without livestock. After applying one, tick what you already own in the shopping list and it is left out of the total.', '必要な機材とよく育つ水草だけのセットです。金額はおおよその目安で、生体代は含みません。適用後に準備リストで持っている物にチェックすると、その分を除いて計算します。')}</p>` : ''}
       ${!q && SJ.presetGroup === 'native' ? `<div class="ps-legal">⚠️ ${L('멸종위기 야생생물과 포획 금지 기간·구역의 물고기는 잡거나 기를 수 없어요. 기르던 물고기는 하천에 풀어 주지 마세요.', 'Protected species, and fish from closed seasons or protected waters, may not be caught or kept. Never release kept fish into a river.', '絶滅危惧種や、禁漁期・保護区域の魚は捕ったり飼ったりできません。飼っていた魚を川に放さないでください。')} <a href="${state.lang === 'ko' ? '' : state.lang + '/'}article-native.html" target="_blank" rel="noopener" style="color: inherit; font-weight: 700;">${L('토종 민물고기 가이드', 'Native fish guide', '在来魚ガイド')} →</a></div>` : ''}
       ${!q && SJ.presetGroup === 'world' ? `<div class="ps-legal">🌏 ${L('다른 나라의 토종어로 꾸민 세팅이에요. 국내에서 정식으로 분양되는 개체만 들이고, 어떤 물고기도 하천이나 저수지에 풀어 주지 마세요.', 'Setups built from the native fish of other countries. Only buy fish legally sold where you live, and never release any fish into rivers or ponds.', '他の国の在来魚でつくったセットです。国内で正式に販売されている個体だけを迎え、どの魚も川や池に放さないでください。')}</div>` : ''}
       ${!q && SJ.presetGroup === 'biotope' ? `<div class="ps-legal">🌍 ${L('한 지역의 자연 서식지를 본뜬 세팅이에요. 그 지역의 물고기를 중심으로 바닥 재료와 물색, 물살까지 맞췄어요. 수초와 이끼 청소 생물 일부는 다른 지역 종이에요.', 'Each setup copies one natural habitat: fish from that region, with matching floor materials, water colour and current. Some plants and algae eaters come from elsewhere.', '一つの地域の自然の生息地を再現したセットです。その地域の魚を中心に、底の素材・水の色・流れを合わせました。水草とコケ取り生体の一部は別の地域の種です。')}</div>` : ''}
@@ -145,7 +156,7 @@
           <div class="ps-title">${loc(p.title)}</div>
           <div class="ps-desc">${loc(p.desc)}</div>
           <div class="ps-spec">
-            <span>📏 ${s.tank}</span><span>💧 ${s.netVol}</span><span>🧽 ${s.filter}</span>${p.group === 'turtle' ? `<span>☀️ ${s.bask}</span>` : `<span>💡 ${s.light}</span>`}<span>🟫 ${s.sub}${p.cfg.substrateId === 'bare' ? '' : ` ${p.cfg.substrateDepthCm}cm`}</span>${s.heater ? `<span>🌡️ ${s.heater}</span>` : ''}${p.cfg.co2Mode && p.cfg.co2Mode !== 'none' ? `<span>🫧 ${s.co2}</span>` : ''}${s.estPower ? `<span>⚡ ~${s.estPower}</span>` : ''}
+            <span>📏 ${s.tank}</span><span>💧 ${s.netVol}</span><span>🧽 ${s.filter}</span>${p.group === 'turtle' ? `<span>☀️ ${s.bask}</span>` : `<span>💡 ${s.light}</span>`}<span>🟫 ${s.sub}${p.cfg.substrateId === 'bare' ? '' : ` ${p.cfg.substrateDepthCm}cm`}</span>${s.heater ? `<span>🌡️ ${s.heater}</span>` : ''}${p.cfg.co2Mode && p.cfg.co2Mode !== 'none' ? `<span>🫧 ${s.co2}</span>` : ''}${s.estPower ? `<span>⚡ ~${s.estPower}</span>` : ''}${(b => b ? `<span>💰 ${b} ${L('(생물 별도)', '(excl. livestock)', '（生体別）')}</span>` : '')(presetBudget(p))}
           </div>
           <div class="ps-thumbs">${ids(p).map(k => { const [kind, id] = k.split(':'); const nm = itemShortName(kind, id); return `<canvas class="pa-thumb" width="102" height="81" data-thumb-kind="${kind}" data-thumb-id="${id}" data-detail-kind="${kind}" data-detail-id="${id}" title="${escAttr(nm)}" role="button" tabindex="0" aria-label="${escAttr(nm)}"></canvas>`; }).join('')}</div>
           <div class="ps-roster">${Object.entries(p.fish || {}).filter(([, n]) => n > 0).map(([fid, n]) => `<button type="button" class="ps-chip ps-chip-fish" data-detail-kind="fish" data-detail-id="${fid}">🐟 ${escAttr(itemShortName('fish', fid))} ×${n}</button>`).join('')}${[...new Set((p.plants || []).map(x => x[0]))].slice(0, 5).map(pid => `<button type="button" class="ps-chip ps-chip-plant" data-detail-kind="plant" data-detail-id="${pid}">🌿 ${escAttr(itemShortName('plant', pid))}</button>`).join('')}${[...new Set((p.plants || []).map(x => x[0]))].length > 5 ? `<span class="ps-chip-more">+${[...new Set((p.plants || []).map(x => x[0]))].length - 5}</span>` : ''}</div>

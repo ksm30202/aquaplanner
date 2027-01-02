@@ -343,12 +343,58 @@
       hard: [['tt_topper', 'L', 0.76], ['st_white', 'M', 0.36, null, 0.42]],
       plants: [],
       fish: { tt_terrapin: 1 }
+    },
+    // ---- value: common inexpensive gear, a few fast-growing plants, and animals that live well with just that
+    {
+      id: 'v_shrimp', group: 'value', icon: '🦐', color: '#34d399', stars: 1,
+      level: { ko: '입문', en: 'First tank', ja: '入門' },
+      title: { ko: '30큐브 체리새우 — 히터 없이', en: '30cm cube of cherry shrimp — no heater', ja: '30キューブのチェリーシュリンプ — ヒーターなし' },
+      desc: { ko: '작은 수조, 스펀지 여과기, 기본 LED만으로 시작해요. 체리새우는 실내 온도(18~26°C)에서 지내고 이끼와 남은 먹이를 먹어 먹이 값도 거의 안 들어요.', en: 'A small tank, a sponge filter and a basic LED are all it takes. Cherry shrimp live at room temperature (18–26°C) and graze algae and leftovers, so food costs next to nothing.', ja: '小さな水槽、スポンジフィルター、基本のLEDだけで始められます。チェリーシュリンプは室温（18〜26°C）で暮らし、コケや残り餌を食べるので餌代もほとんどかかりません。' },
+      tips: { ko: ['10마리로 시작해도 금방 늘어나요', '물잡이가 끝난 뒤(4주 이상) 넣어요', '겨울에 방이 18°C 아래로 내려가면 히터가 필요해요'], en: ['Start with 10 — they multiply quickly', 'Add them once the tank has cycled (4+ weeks)', 'If the room drops below 18°C in winter, a heater is needed'], ja: ['10匹から始めてもすぐ増える', '立ち上げが済んでから（4週間以上）入れる', '冬に部屋が18°Cを下回るならヒーターが必要'] },
+      cfg: { tankPresetId: 'nano30', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'none', lightId: 'basic_led', lightBrightness: 45, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
+      hard: [['dw_cholla', 'S', 0.6, null, 0.55]],
+      plants: [['pl_moss', 'S', 0.6], ['pl_hornwort', 'M', 0.14], ['pl_egeria', 'M', 0.3, null, 0.14], ['pl_crypto', 'M', 0.84, null, 0.4], ['pl_frogbit', 'S', 0.4]],
+      fish: { sh_cherry: 10 }
+    },
+    {
+      id: 'v_betta', group: 'value', icon: '🐠', color: '#34d399', stars: 1,
+      level: { ko: '입문', en: 'First tank', ja: '入門' },
+      title: { ko: '30큐브 베타 한 마리', en: '30cm cube for a single betta', ja: '30キューブにベタ1匹' },
+      desc: { ko: '베타 한 마리는 작은 수조와 약한 물살이면 충분해요. 돈은 히터에 쓰고, 여과기·조명·수초는 기본으로 줄였어요.', en: 'One betta is happy with a small tank and gentle water. The money goes into the heater; filter, light and plants are kept basic.', ja: 'ベタ1匹なら小さな水槽と弱い水流で十分。お金はヒーターにかけ、フィルター・照明・水草は基本だけにしました。' },
+      tips: { ko: ['뛰어오르니 뚜껑을 덮어 주세요', '수컷은 한 수조에 한 마리만', '쉴 수 있게 잎이 넓은 수초를 하나는 넣어 주세요'], en: ['They jump — use a lid', 'Only one male per tank', 'Keep at least one broad-leaved plant as a resting place'], ja: ['飛び出すのでフタを', 'オスは1水槽に1匹だけ', '休めるように葉の広い水草を1つは入れて'] },
+      cfg: { tankPresetId: 'nano30', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'right', substrateShapeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 45, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
+      hard: [['st_river', 'S', 0.36, null, 0.6]],
+      plants: [['pl_anubias', 'M', 0.64, null, 0.5], ['pl_hornwort', 'M', 0.88], ['pl_water_sprite', 'M', 0.14, null, 0.2], ['pl_frogbit', 'S', 0.5]],
+      fish: { tr_betta: 1 }
+    },
+    {
+      id: 'v_guppy', group: 'value', icon: '🐟', color: '#34d399', stars: 1,
+      level: { ko: '입문', en: 'First tank', ja: '入門' },
+      title: { ko: '45cm 구피 어항', en: '45cm guppy tank', ja: '45cm グッピー水槽' },
+      desc: { ko: '값이 싸고 튼튼한 구피로 꾸민 어항이에요. 몇 줄기만 사도 금방 무성해지는 붕어마름과 아나카리스를 심어, 수초 값도 아꼈어요.', en: 'Guppies are inexpensive and hardy. Hornwort and egeria fill in from just a few stems, which saves on plants too.', ja: '安くて丈夫なグッピーの水槽。数本買うだけですぐ茂るマツモとアナカリスで、水草代も節約しました。' },
+      tips: { ko: ['암수를 함께 두면 금방 늘어나요 — 수컷만 기르면 수가 그대로예요', '웃자란 수초는 잘라서 다시 심으면 돼요', '주 1회 1/4 환수'], en: ['Males and females together multiply fast — males only keeps the number steady', 'Trim overgrown stems and replant the cuttings', 'Change 1/4 of the water weekly'], ja: ['雌雄一緒だとすぐ増える — オスだけなら数は増えない', '伸びすぎた水草は切って挿し戻せばOK', '週1回1/4換水'] },
+      cfg: { tankPresetId: 'tank45', substrateId: 'river_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 2, selectedFilterIds: ['sponge_twin'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 55, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
+      hard: [['st_river', 'M', 0.36, null, 0.5]],
+      plants: [['pl_hornwort', 'M', 0.06, 0.16], ['pl_egeria', 'M', 0.8, 0.92, 0.14], ['pl_vallisneria', 'M', 0.62, null, 0.12], ['pl_crypto', 'M', 0.52, null, 0.45], ['pl_frogbit', 'S', 0.3]],
+      fish: { tr_guppy_fancy: 6 }
+    },
+    {
+      id: 'v_neon', group: 'value', icon: '🌿', color: '#34d399', stars: 2,
+      level: { ko: '초보', en: 'Beginner', ja: '初心者' },
+      title: { ko: '60cm 네온테트라 + 코리도라스', en: '60cm neon tetras & Corydoras', ja: '60cm ネオンテトラ＋コリドラス' },
+      desc: { ko: '가장 흔한 규격인 2자 수조에 스펀지 여과기와 기본 LED를 달았어요. 수초 전용 조명과 걸이식 여과기를 쓴 초보 세팅보다 비용을 줄이면서 군영은 그대로 즐겨요.', en: 'The common 60cm tank with a sponge filter and a basic LED. It costs less than the beginner setup with its plant light and hang-on filter, and the school is just as lovely.', ja: '最も一般的な60cm規格水槽にスポンジフィルターと基本のLED。水草用ライトと外掛けフィルターを使う初心者セットより費用を抑えつつ、群泳はそのまま楽しめます。' },
+      tips: { ko: ['네온테트라는 10마리 이상 모여야 안정돼요', '흔한 규격이라 중고 수조도 구하기 쉬워요', '주 1회 1/3 환수, 바닥 먹이도 조금'], en: ['Neons settle in groups of 10 or more', 'A common size, so second-hand tanks are easy to find', 'Change 1/3 of the water weekly; add a little bottom food'], ja: ['ネオンは10匹以上で落ち着く', '一般的なサイズなので中古水槽も見つけやすい', '週1回1/3換水、沈下性の餌も少し'] },
+      cfg: { tankPresetId: 'tank60', substrateId: 'black_sand', substrateDepthCm: 3, substrateSlopeCm: 0, substrateShape: 'left', substrateShapeCm: 3, selectedFilterIds: ['sponge_large'], heaterId: 'heater_25', lightId: 'basic_led', lightBrightness: 70, co2Mode: 'none', co2Bps: 1.5, airPumpId: 'none', liquidFert: false },
+      hard: [['dw_branch', 'M', 0.382, null, 0.47]],
+      plants: [['pl_vallisneria', 'M', 0.05, 0.13], ['pl_egeria', 'M', 0.84, 0.95, 0.14], ['pl_javafern', 'M', 0.4], ['pl_crypto', 'M', 0.24, null, 0.5], ['pl_crypto', 'M', 0.68, null, 0.42], ['pl_hornwort', 'M', 0.56, null, 0.1], ['pl_frogbit', 'S', 0.7]],
+      fish: { tr_neon: 12, tr_cory_bronze: 5 }
     }
   ];
 
   // the categories of recommended setups, in the order the picker lists them
   const PRESET_GROUPS = [
     { id: 'fish', icon: '🐠', name: { ko: '열대어항', en: 'Tropical tank', ja: '熱帯魚水槽' } },
+    { id: 'value', icon: '💰', name: { ko: '가성비 세팅', en: 'Budget-friendly', ja: 'コスパ重視' } },
     { id: 'native', icon: '🏞️', name: { ko: '한국 토종어항', en: 'Korean natives', ja: '韓国の在来魚水槽' } },
     { id: 'world', icon: '🌏', name: { ko: '해외 토종어항', en: 'World natives', ja: '海外の在来魚水槽' } },
     { id: 'biotope', icon: '🌍', name: { ko: '비오톱', en: 'Biotope', ja: 'ビオトープ' } },

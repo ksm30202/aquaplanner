@@ -1930,3 +1930,21 @@ test('shopping budget: a costly lamp, blower or pump is not priced like the chea
   for (const m of src.matchAll(/(\w+): \[(\d+), (\d+)\]/g)) { assert.ok(known.has(m[1]), m[1]); assert.ok(+m[2] < +m[3], m[1]); }
   assert.deepEqual(errors, []);
 });
+
+test('budget-friendly setups: their own group, cheaper than the usual ones, and every card shows the price its shopping list will show', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const low = {};
+  for (const p of SJ.SETUP_PRESETS) {
+    SJ.applySetupPreset(p.id, true);
+    const live = SJ.buyBudgetRange(SJ.buyListGroups());
+    low[p.id] = live.krwHi;
+    SJ.presetQuery = ''; SJ.presetLevel = 0; SJ.presetSize = 'all'; SJ.presetGroup = p.group || 'fish';
+    const before = SJ.tankSig(), card = SJ.renderPresetResultsHTML().split('<div class="ps-card"').find(c => c.includes(`data-preset-apply="${p.id}"`));
+    assert.ok(card.includes(`💰 ${live.text}`), `${p.id}: ${live.text}`);
+    assert.equal(SJ.tankSig(), before, 'showing prices must not touch the tank');
+  }
+  const value = SJ.SETUP_PRESETS.filter(p => p.group === 'value');
+  assert.equal(value.length, 4);
+  assert.ok(low.v_neon < low.beginner && low.v_betta < low.beginner_betta && low.v_shrimp < low.beginner_shrimp && low.v_guppy < low.intermediate_guppy, JSON.stringify(low));
+  assert.deepEqual(errors, []);
+});
