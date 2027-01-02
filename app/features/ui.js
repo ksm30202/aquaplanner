@@ -294,7 +294,7 @@
       : `${dims.w} × ${dims.d} × ${dims.h} cm`;
     document.getElementById('kpiTempPh').textContent = `${fmtTemp(c.temp)} · pH ${c.ph}`;
     document.getElementById('kpiHardness').textContent = `GH ${c.gh} · KH ${c.kh}`;
-    [['kpiHardness', 'gh'], ['kpiTurnover', 'flow'], ['kpiStock', 'stock'], ['kpiCycleSub', 'cycle'], ['kpiTempPh', 'ph']].forEach(([id, k]) => { const x = document.getElementById(id); if (x) { x.dataset.term = k; x.tabIndex = 0; } });
+    [['kpiHardness', 'gh'], ['kpiTurnover', 'flow'], ['kpiStock', 'stock'], ['kpiCycleSub', 'cycle'], ['kpiTempPh', 'ph']].forEach(([id, k]) => { const x = document.getElementById(id); if (x) { x.dataset.term = k; x.tabIndex = 0; x.setAttribute('role', 'button'); } });
     document.getElementById('kpiTurnover').textContent = `${c.turnover}x / h`;
     document.getElementById('kpiFlowSub').textContent = isEn
       ? `Flow ${c.totalFlowLph} L/h · Bio ${c.bioCapacity}`
@@ -364,7 +364,7 @@
     document.getElementById('chemNh3').textContent = isEn ? `NH₃: ${state.ammonia.toFixed(2)} ppm` : (isJa ? `NH₃ アンモニア: ${state.ammonia.toFixed(2)} ppm` : `NH₃ 암모니아: ${state.ammonia.toFixed(2)} ppm`);
     document.getElementById('chemNo2').textContent = isEn ? `NO₂: ${state.nitrite.toFixed(2)} ppm` : (isJa ? `NO₂ 亜硝酸: ${state.nitrite.toFixed(2)} ppm` : `NO₂ 아질산: ${state.nitrite.toFixed(2)} ppm`);
     document.getElementById('chemNo3').textContent = isEn ? `NO₃: ${state.nitrate.toFixed(1)} ppm` : (isJa ? `NO₃ 硝酸塩: ${state.nitrate.toFixed(1)} ppm` : `NO₃ 질산염: ${state.nitrate.toFixed(1)} ppm`);
-    [['chemNh3', 'n'], ['chemNo2', 'n'], ['chemNo3', 'no3']].forEach(([id, k]) => { const x = document.getElementById(id); x.dataset.term = k; x.tabIndex = 0; });
+    [['chemNh3', 'n'], ['chemNo2', 'n'], ['chemNo3', 'no3']].forEach(([id, k]) => { const x = document.getElementById(id); x.dataset.term = k; x.tabIndex = 0; x.setAttribute('role', 'button'); });
     document.getElementById('chemAlgae').textContent = isEn ? `🟢 Algae: ${Math.round(state.algaeLevel)}%` : (isJa ? `🟢 コケ: ${Math.round(state.algaeLevel)}%` : `🟢 이끼: ${Math.round(state.algaeLevel)}%`);
 
     document.getElementById('stageZoomBadge').textContent = t('zoomLabel')(state.zoom);
@@ -1390,10 +1390,12 @@
   // the kept example, also after days have passed in it: plants that spread and young that were born are not the visitor's own changes
   function tankName() {
     const slot = SJ.activeSlotKept?.(); if (slot) return slot.name;
-    const p = state.setupId && SJ.SETUP_PRESETS.find(x => x.id === state.setupId); return p ? loc(p.title).split(' — ')[0] : '';
+    const p = state.setupId && SJ.SETUP_PRESETS.find(x => x.id === state.setupId); if (!p) return '';
+    const main = Object.entries(p.fish || {}).sort((a, b) => b[1] - a[1])[0];   // a guppy tank is one while its guppies are in it
+    return !main || state.stockCounts[main[0]] > 0 ? loc(p.title).split(' — ')[0] : '';
   }
   function keptExample() {
-    if (!exKept) return false;
+    if (!exKept || state.setupId) return false;   // a setup they picked is theirs, by button or by link, even the one the example shows
     const now = exampleSigNow();
     if (exKept === now) return true;
     try {
@@ -1476,6 +1478,7 @@
   function setShView(v) { shView = v || ''; if (shView !== 'sim' && document.body.classList.contains('care-panel')) SJ.openCarePanel?.(null);   /* the time / light panel belongs to the simulation */ document.body.classList.toggle('tools-open', shView === 'sim'); updateSimpleHome(); window.__syncCompact?.(); window.dispatchEvent(new Event('resize')); window.scrollTo({ top: 0 }); }
   const simpleOn = () => { const v = homeChoice(); return v === 'simple' || (v !== 'full' && SIMPLE_DEFAULT); };
   function setSimpleHome(on) { try { localStorage.setItem('aq_home', on ? 'simple' : 'full'); } catch (_) {} updateSimpleHome(); updateStartOverlay(); window.__syncCompact?.(); }
+  SJ.refreshHomeCard = () => updateSimpleHome();
   function updateSimpleHome() {
     const el = document.getElementById('simpleCard'), back = document.getElementById('btnSimpleHome');
     if (!el) return;

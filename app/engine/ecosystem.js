@@ -2897,11 +2897,13 @@
     if (state.shopMode === 'fish') {
       const c = state.computed;
       const gaps = getTankGearGaps().filter(g => g.level !== 'ok');
+      const openTerm = noticeEl.querySelector('.term-pop')?.dataset.for;   // a meaning being read stays while the numbers change
       noticeEl.innerHTML = `
         <div class="shop-summary tank-line"><span class="tl-lead">${L('현재 수조', 'Current tank', '現在の水槽')}: </span>${L('수온', 'Water', '水温')} ${fmtTemp(c.temp)} · ${termWord('ph', 'pH')} ${c.ph} ${c.ph < 6.5 ? L('약산성', '(acidic)', '弱酸性') : c.ph > 7.5 ? L('약알칼리성', '(alkaline)', '弱アルカリ性') : L('중성', '(neutral)', '中性')} · ${termWord('flow', L(`여과 시간당 ${c.turnover}회`, `filter ${c.turnover}×/h`, `ろ過 毎時${c.turnover}回`))} · ${termWord('stock', L('수용률', 'Stocking', '収容率'))} ${stockingText(c)}${c.totalAnimals > 0 ? ` <b class="stk-${stockLevel(c).lv}">${stockLevel(c).label}</b>` : ''}<span class="tl-lead"> (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</span></div>
         ${renderTermHelp()}
         ${renderDangerList(stockDangers())}
         ${renderNeedList(gaps)}`;
+      if (openTerm) { const w = noticeEl.querySelector(`[data-term="${openTerm}"]`); if (w) toggleTerm(w); }
     } else {
       noticeEl.innerHTML = '';
     }

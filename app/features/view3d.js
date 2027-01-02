@@ -1400,6 +1400,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
 
   // the browser draws 3D on the processor itself (remote desktop, acceleration switched off): many cores, yet far slower than a phone
   let softGL = false;
+  const lookHint = () => (matchMedia('(pointer: coarse)').matches ? L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大') : L('끌어서 돌려 보기 · 휠로 확대', 'Drag to look around · scroll to zoom', 'ドラッグで回転 · ホイールで拡大'));
   function webgl2() { try { const g = document.createElement('canvas').getContext('webgl2'); const x = g?.getExtension('WEBGL_debug_renderer_info'); softGL = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '')); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch (_) { return false; } }
 
   async function open3D() {
@@ -1410,7 +1411,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     ov.id = 'view3d'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('3D로 보기', '3D view', '3Dで見る'));
     ov.innerHTML = `<div class="v3-stage"></div>
       <div class="v3-top"><b>🧊 ${L('3D로 보기', '3D view', '3Dで見る')} <small>${L('미리보기', 'preview', 'プレビュー')}</small></b><span class="v3-btns"><button type="button" class="v3-move" aria-pressed="false">${L('✋ 배치', '✋ Arrange', '✋ 配置')}</button><button type="button" class="v3-undo" hidden disabled title="${L('되돌리기', 'Undo', '元に戻す')}" aria-label="${L('되돌리기', 'Undo', '元に戻す')}">↶</button><button type="button" class="v3-shot" title="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}" aria-label="${L('사진 저장·공유', 'Save or share a picture', '写真を保存・共有')}">📷</button><button type="button" class="v3-close" aria-label="${L('닫기', 'Close', '閉じる')}">✕</button></span></div>
-      <div class="v3-hint">${L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大')}</div>
+      <div class="v3-hint">${lookHint()}</div>
       <div class="v3-bar"><button type="button" class="v3-feed">🍖 ${L('먹이', 'Feed', '餌やり')}</button><button type="button" class="v3-light" aria-pressed="false"></button><button type="button" class="v3-ride" aria-pressed="false">🐟 ${L('물고기 시점', 'Fish view', '魚の目線')}</button><button type="button" class="v3-eye" aria-pressed="false" hidden></button><button type="button" class="v3-next" hidden>${L('다른 물고기', 'Next fish', '次の魚')} ›</button><button type="button" class="v3-turn" aria-pressed="false">⟳ ${turnText()}</button></div>
       <div class="v3-load">${L('3D 어항을 준비하고 있어요…', 'Building your tank in 3D…', '3D水槽を準備しています…')}${softGL ? `<br>${L('그래픽 가속이 꺼진 기기라 가볍게 보여 드려요. 몇 초 걸릴 수 있어요', 'No graphics acceleration here, so a lighter view is shown. It can take a few seconds', 'グラフィック加速が使えないため軽い表示にします。数秒かかることがあります')}` : ''}</div>`;
     document.body.appendChild(ov); document.body.classList.add('v3-open');
@@ -1464,7 +1465,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
     const rideB = ov.querySelector('.v3-ride'), nextB = ov.querySelector('.v3-next'), eyeB = ov.querySelector('.v3-eye'), hintE = ov.querySelector('.v3-hint');
     let eyeOn = false, last = null;
     const riding = (r) => { last = r; if (!r) eyeOn = false; if (eyeB) { eyeB.hidden = !r; eyeB.setAttribute('aria-pressed', eyeOn ? 'true' : 'false'); eyeB.textContent = eyeOn ? `🐟 ${L('따라가기', 'Follow', 'ついていく')}` : `👁 ${L('물고기 되기', 'Be the fish', '魚になる')}`; } rideB.setAttribute('aria-pressed', r ? 'true' : 'false'); rideB.textContent = r ? `↩ ${L('전체 보기', 'Whole tank', '全体へ')}` : `🐟 ${L('물고기 시점', 'Fish view', '魚の目線')}`; ov.classList.toggle('v3-riding', !!r); nextB.hidden = !(r && r.kinds > 1);
-      hintE.textContent = r ? `🐟 ${eyeOn ? L('지금 나는', 'You are now:', 'いまのあなた：') + ' ' : ''}${r.name} · ${L('끌어서 둘러보기', 'drag to look around', 'ドラッグで見回す')}` : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); showHint(3500); };
+      hintE.textContent = r ? `🐟 ${eyeOn ? L('지금 나는', 'You are now:', 'いまのあなた：') + ' ' : ''}${r.name} · ${L('끌어서 둘러보기', 'drag to look around', 'ドラッグで見回す')}` : lookHint(); showHint(3500); };
     rideB?.addEventListener('click', () => {
       if (!live?.ride) return;
       if (live.riding()) { live.rideOff(); if (ov.classList.contains('v3-rot')) live.view.zoom = 0.84; riding(null); return; }
@@ -1483,7 +1484,7 @@ transformed.y += min(uAmp, 0.006) * smoothstep(0.36, 0.5, position.x) * sin(uT *
       if (on && live?.riding?.()) { live.rideOff(); riding(null); }
       b.setAttribute('aria-pressed', on ? 'true' : 'false'); live?.setEdit?.(on); undoB.hidden = !on;
       const hint = ov.querySelector('.v3-hint');
-      if (hint) { hint.textContent = on ? L('수초·유목·돌·장비를 끌어서 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood, stones or equipment · drag empty water to turn', '水草・流木・石・機材をドラッグで移動 · 何もない所で回転') : L('끌어서 돌려 보기 · 두 손가락으로 확대', 'Drag to look around · pinch to zoom', 'ドラッグで回転 · ピンチで拡大'); showHint(on ? 5000 : 3500); }
+      if (hint) { hint.textContent = on ? L('수초·유목·돌·장비를 끌어서 옮기세요 · 빈 곳을 끌면 회전', 'Drag plants, wood, stones or equipment · drag empty water to turn', '水草・流木・石・機材をドラッグで移動 · 何もない所で回転') : lookHint(); showHint(on ? 5000 : 3500); }
     });
     ov.addEventListener('v3slow', () => SJ.showToast?.(L('이 기기에서는 3D가 느려요', '3D is slow on this device', 'この端末では3Dが遅いです'), 'warn', { label: L('2D로 보기', 'Back to 2D', '2Dで見る'), fn: () => { if (ov.isConnected) close(); } }));
     document.addEventListener('keydown', onKey, true);

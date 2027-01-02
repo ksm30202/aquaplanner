@@ -1170,7 +1170,7 @@
         state.selectedFilterIds = ['eheim_2217'];
       }
       state.tankGroup = (SJ.TANK_PRESETS || []).find(x => x.id === state.tankPresetId)?.group || state.tankGroup;
-      state.stockCounts = {};
+      state.stockCounts = {}; state.setupId = '';
       targets.forEach(f => { state.stockCounts[f.id] = (state.stockCounts[f.id] || 0) + Math.min(30, Math.max(1, f.n || 1)); });
       SJ.notifyFishChange?.();
       SJ.syncWiringAuto?.();

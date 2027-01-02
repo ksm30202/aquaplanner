@@ -241,6 +241,7 @@
     b.title = active
       ? L(`현재 슬롯: ${active.name} · 최대 6개 어항 슬롯 전환·관리`, `Active slot: ${active.name} · Switch & manage up to 6 tank slots`, `使用中スロット: ${active.name}・最大6つの水槽を切替・管理`)
       : L('최대 6개 어항 슬롯 저장·전환·백업', 'Save, switch & back up up to 6 tank slots', '最大6つの水槽スロットを保存・切替・バックアップ');
+    SJ.refreshHomeCard?.();   // the home card calls the tank by its slot's name
   }
   let _slotCompareId = null;
   let _slotRenameId = null;

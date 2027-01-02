@@ -2134,3 +2134,13 @@ test('r600: what the pages say about the first visit and about contact is what a
   }
   assert.match(read('app/features/view3d.js'), /const lowEnd = softGL \|\|/);
 });
+
+test('r601: a tank keeps its setup name only while the setup\'s main animal lives in it', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.match(read('app/features/ui.js'), /state\.stockCounts\[main\[0\]\] > 0/);
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  for (const p of SJ.SETUP_PRESETS) assert.ok(Object.values(p.fish || {}).some(n => n > 0), p.id + ' has an animal to be known by');
+  assert.equal(typeof SJ.refreshHomeCard, 'function');
+  assert.match(read('app/features/ui.js'), /if \(!exKept \|\| state\.setupId\) return false;/);
+  assert.deepEqual(errors, []);
+});
