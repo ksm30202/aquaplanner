@@ -2890,7 +2890,7 @@
       else if (fp && fp.loop === 'one') add('ok', L('물줄기가 한 방향으로 도는 순환', 'The streams circulate one way round', '水流が一方向に回る循環'));
 
       if (c.stockingPct > 100) add('bad', L(`생물 여과 용량 초과 (${c.stockingPct}%) → 여과재가 많은 여과기 추가`, `Bio-filter overloaded (${c.stockingPct}%)`, `生物ろ過の容量超過（${c.stockingPct}%）`));
-      else if (c.stockingPct > 75) add('warn', L(`생물 여과 여유 ${100 - c.stockingPct}% → 추가 입수는 신중하게`, `Only ${100 - c.stockingPct}% bio headroom left`, `生物ろ過の余裕 ${100 - c.stockingPct}%`));
+      else if (c.stockingPct > 80) add('warn', L(`생물 여과 여유 ${100 - c.stockingPct}% → 추가 입수는 신중하게`, `Only ${100 - c.stockingPct}% bio headroom left`, `生物ろ過の余裕 ${100 - c.stockingPct}%`));
       else add('ok', L(`생물 여과 여유 ${100 - c.stockingPct}%`, `${100 - c.stockingPct}% bio headroom`, `生物ろ過の余裕 ${100 - c.stockingPct}%`));
 
       if (c.dissolvedO2 < 5.5) add('warn', L(`용존산소 ${c.dissolvedO2}mg/L → 수면 흔들림·기포기 필요`, `DO ${c.dissolvedO2}mg/L → add surface agitation`, `溶存酸素 ${c.dissolvedO2}mg/L → 水面攪拌が必要`));
@@ -2988,7 +2988,7 @@
         </div>
         <div class="gauge">
           <div class="gauge-label"><span>${L('생물 여과 사용률', 'Bio-filter load', '生物ろ過の負荷')}</span><strong>${c.stockingPct}%</strong></div>
-          <div class="gauge-track"><div class="gauge-fill ${c.stockingPct > 100 ? 'bad' : (c.stockingPct > 75 ? 'warn' : '')}" style="width:${bioPct}%"></div></div>
+          <div class="gauge-track"><div class="gauge-fill ${c.stockingPct > 100 ? 'bad' : (c.stockingPct > 80 ? 'warn' : '')}" style="width:${bioPct}%"></div></div>
         </div>
         ${noPickYet
           ? `<div class="compat-box info"><div class="compat-reason info">• ${L(`실수량 ${c.netL}L 수조예요. 👍 표시된 여과기는 혼자서 권장 순환(시간당 4~10회)을 맞춰요.`, `This tank holds ${c.netL} L net. Filters marked 👍 reach the ideal 4–10 turnovers per hour on their own.`, `実水量${c.netL}Lの水槽です。👍の付いたろ過器は単体で推奨循環（1時間に4〜10回）を満たします。`)}</div></div>`

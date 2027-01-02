@@ -3308,3 +3308,21 @@ button.ps-chip { min-height: 26px; }
 .ts-chip::before { content: ''; position: absolute; inset: -3px 0; }   /* pressed a little above and below what is seen, so the row stays as low as it was */
 :lang(ja) .ta-btn { padding-left: 1px; padding-right: 1px; font-size: 11px; letter-spacing: -0.03em; }
 #listModal .nm { overflow-wrap: anywhere; }
+
+/* r596: the small buttons are easy to hit, and the words on screen are explained where they stand */
+.cnt-btn { width: 36px; height: 36px; font-size: 17px; }
+.fav-btn { min-width: 32px; min-height: 32px; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0; margin: -6px 2px -6px -6px; vertical-align: middle; }
+.cat-sz-btn { min-width: 34px; min-height: 30px; font-size: 12px; }
+@media (pointer: coarse), (max-width: 720px) {
+  .cnt-btn, .counter-box .cnt-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .fav-btn { min-width: 44px; min-height: 44px; font-size: 20px; margin: -10px 0 -10px -8px; }
+  .cat-sz-btn { min-width: 44px; min-height: 40px; }
+  .counter-col .cnt-more { min-height: 40px; }
+}
+.term-help { margin: 6px 0; font-size: 12.5px; }
+.term-help summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-weight: 700; color: var(--teal); }
+.term-help dl { margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; line-height: 1.55; }
+.term-help dt { font-weight: 800; } .term-help dd { margin: 0 0 8px; } .term-help dd:last-child { margin: 0; }
+.stk-ok { color: #34d399; } .stk-full { color: #fbbf24; } .stk-warn, .stk-bad, .kpi-sub.kpi-warn { color: #f87171; }
+:root[data-theme="light"] .stk-ok { color: #0b7a55; } :root[data-theme="light"] .stk-full { color: #8a5a00; } :root[data-theme="light"] :is(.stk-warn, .stk-bad, .kpi-sub.kpi-warn) { color: #b91c1c; }
+.shop-notice .term-help, #infoTerms .term-help { margin: 0; }

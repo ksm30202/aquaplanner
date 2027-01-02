@@ -2058,3 +2058,13 @@ test('r595: plant balance: dimming against algae stops before the plants go dark
   assert.match(end.tip, /이미 세지 않아요/);
   assert.deepEqual(errors, []);
 });
+
+test('r596: one stocking scale, judged full-grown; words explained where they stand', () => {
+  const { SJ, errors } = bootAppInVm({ lang: 'ko' });
+  const lv = (stockingPct, stockingPctAdult) => SJ.stockLevel({ stockingPct, stockingPctAdult }).lv;
+  assert.deepEqual([lv(20, 80), lv(37, 81), lv(37, 100), lv(37, 103), lv(101, 120)], ['ok', 'full', 'full', 'warn', 'bad']);
+  assert.equal(SJ.stockLevel({ stockingPct: 37, stockingPctAdult: 103 }).label, '다 자라면 과밀');
+  const h = SJ.renderTermHelp();
+  for (const w of ['수용률', 'pH', 'GH', 'NH₃', '80%까지 여유']) assert.ok(h.includes(w), w);
+  assert.deepEqual(errors, []);
+});

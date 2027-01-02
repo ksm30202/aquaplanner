@@ -304,15 +304,9 @@
       ? `${c.dissolvedO2 >= 5.5 ? 'O₂ Good' : 'O₂ Low'} · Algae ${Math.round(state.algaeLevel)}%`
       : (isJa ? `${c.dissolvedO2 >= 5.5 ? '酸素良好' : '酸素不足'} · コケ ${Math.round(state.algaeLevel)}%` : `${c.dissolvedO2 >= 5.5 ? '산소 양호' : '산소 부족'} · 이끼 ${Math.round(state.algaeLevel)}%`);
 
-    document.getElementById('kpiStock').textContent = isEn
-      ? `${c.stockingPct}% (${c.totalAnimals})`
-      : (isJa ? `${c.stockingPct}% (${c.totalAnimals}匹)` : `${c.stockingPct}% (${c.totalAnimals}마리)`);
-
-    document.getElementById('kpiStockSub').textContent = c.stockingPct > 100
-      ? (isEn ? 'Overstocked' : (isJa ? '過密注意' : '과밀 주의'))
-      : (c.stockingPct > 75
-        ? (isEn ? 'Near limit' : (isJa ? '適正上限' : '적정 상한'))
-        : (isEn ? 'Comfortable density' : (isJa ? 'ゆとりある生体密度' : '여유로운 생태 밀도')));
+    document.getElementById('kpiStock').textContent = `${SJ.stockingText(c)} (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})`;
+    { const sl = SJ.stockLevel(c), sub = document.getElementById('kpiStockSub');
+      sub.textContent = `${sl.label} · ${L('80%까지 여유, 100% 넘으면 과밀', 'roomy to 80%, overcrowded above 100%', '80%まで余裕、100%超は過密')}`; sub.classList.toggle('kpi-warn', sl.lv === 'warn' || sl.lv === 'bad'); }
 
     document.getElementById('kpiPower').textContent = `${L('지금', 'Now', '今')} ${c.totalWatts}W · ${L(`월 ${monthlyCostText()}`, `${monthlyCostText()}/mo`, `月${monthlyCostText()}`)}`;
 
@@ -347,7 +341,7 @@
       }
       chem.push(chip(`🌡️ ${fmtTemp(c.temp)}`, tempTone));
       chem.push(chip(`pH ${c.ph}`, phTone));
-      if (c.totalAnimals > 0) chem.push(chip(`${L('수용', 'Stock', '収容')} ${c.stockingPctAdult - c.stockingPct >= 5 ? `${c.stockingPct}→${c.stockingPctAdult}` : c.stockingPct}%`, lv(c.stockingPct, 80, 105)));
+      if (c.totalAnimals > 0) chem.push(chip(`${L('수용', 'Stock', '収容')} ${c.stockingPctAdult - c.stockingPct >= 5 ? `${c.stockingPct}→${c.stockingPctAdult}` : c.stockingPct}%`, { bad: 'bad', warn: 'warn' }[SJ.stockLevel(c).lv] || 'ok'));
       if (state.ammonia >= 0.05) chem.push(chip(`${L('암모니아', 'Ammonia', 'アンモニア')} ${state.ammonia.toFixed(2)}`, lv(state.ammonia, 0.25, 1)));
       if (state.nitrite >= 0.05) chem.push(chip(`${L('아질산', 'Nitrite', '亜硝酸')} ${state.nitrite.toFixed(2)}`, lv(state.nitrite, 0.25, 1)));
       chem.push(chip(`${L('질산염', 'Nitrate', '硝酸塩')} ${Math.round(state.nitrate)}`, lv(state.nitrate, 40, 80)));
@@ -1584,7 +1578,7 @@
       exampleSig = null; startDismissed = true; recalcAndRenderAll(true); historyCheckpoint();
       state.guided = true; openShop('layout', 'tank'); tourSoon('shop', 700); return;
     }
-    if (act === 'keep') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } exKept = exampleSigNow(); try { localStorage.setItem('aq_ex_kept', exKept); } catch (_) {} ownExample(); recalcAndRenderAll(true); return; }
+    if (act === 'keep') { if (isTankEmpty()) { try { showExampleTank(); } catch (_) {} } ownExample(); exKept = exampleSigNow(); try { localStorage.setItem('aq_ex_kept', exKept); } catch (_) {} recalcAndRenderAll(true); return; }
     if (act === 'power') { document.getElementById('btnTankInfo')?.click(); setTimeout(() => document.getElementById('txtPowerTitle')?.scrollIntoView({ block: 'start' }), 120); /* an opening window goes to its top first */ return; }
     if (act === 'cycle') { setShView('sim'); SJ.openCarePanel('timeBar'); const b2 = document.getElementById('btnNewCycle'); b2?.scrollIntoView({ block: 'center' }); b2?.classList.add('look-here'); setTimeout(() => b2?.classList.remove('look-here'), 4000); return; }
     if (act === 'resume') { const st = SJ.GUIDE_STEPS[+b.dataset.step || 0]; state.guided = true; openShop(st.mode, st.tab); tourSoon('shop', 700); return; }
@@ -2319,7 +2313,7 @@
     const pickPhoto = () => { const inp = document.getElementById('inpPhoto'); inp.value = ''; inp.click(); };
     document.getElementById('presetModal').addEventListener('click', (e) => {
       const a = e.target.closest('[data-preset-apply]');
-      if (a) { const pid = a.dataset.presetApply; confirmReplace('tank', () => { applySetupPreset(pid); ownExample(); updateExampleBar(); }); return; }   // chosen by hand: it is their tank now, even if it is the one the example showed
+      if (a) { const pid = a.dataset.presetApply; confirmReplace('tank', () => { applySetupPreset(pid); ownExample(); if (keptExample()) { exKept = null; try { localStorage.removeItem('aq_ex_kept'); } catch (_) {} recalcAndRenderAll(true); } /* the very setup the example shows, picked by hand: theirs now */ updateExampleBar(); }); return; }   // chosen by hand: it is their tank now, even if it is the one the example showed
       const det = e.target.closest('[data-detail-kind]');
       if (det) {
         document.getElementById('presetModal').classList.remove('open');
@@ -2501,6 +2495,7 @@
       document.getElementById('tankInfoModal').classList.add('open');
       renderTankSizeSection();
       renderGearGaps();
+      { const th = document.getElementById('infoTerms'); if (th) th.innerHTML = SJ.renderTermHelp(); }
     });
     document.getElementById('btnCloseTankInfo').addEventListener('click', () => {
       document.getElementById('tankInfoModal').classList.remove('open');

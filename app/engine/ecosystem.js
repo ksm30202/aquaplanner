@@ -2887,7 +2887,8 @@
       const c = state.computed;
       const gaps = getTankGearGaps().filter(g => g.level !== 'ok');
       noticeEl.innerHTML = `
-        <div class="shop-summary tank-line"><span class="tl-lead">${L('현재 수조', 'Current tank', '現在の水槽')}: </span>${L('수온', 'Water', '水温')} ${fmtTemp(c.temp)} · pH ${c.ph} ${c.ph < 6.5 ? L('약산성', '(acidic)', '弱酸性') : c.ph > 7.5 ? L('약알칼리성', '(alkaline)', '弱アルカリ性') : L('중성', '(neutral)', '中性')} · ${L(`여과 시간당 ${c.turnover}회`, `filter ${c.turnover}×/h`, `ろ過 毎時${c.turnover}回`)} · ${L('수용률', 'Stocking', '収容率')} ${stockingText(c)}<span class="tl-lead"> (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</span></div>
+        <div class="shop-summary tank-line"><span class="tl-lead">${L('현재 수조', 'Current tank', '現在の水槽')}: </span>${L('수온', 'Water', '水温')} ${fmtTemp(c.temp)} · pH ${c.ph} ${c.ph < 6.5 ? L('약산성', '(acidic)', '弱酸性') : c.ph > 7.5 ? L('약알칼리성', '(alkaline)', '弱アルカリ性') : L('중성', '(neutral)', '中性')} · ${L(`여과 시간당 ${c.turnover}회`, `filter ${c.turnover}×/h`, `ろ過 毎時${c.turnover}回`)} · ${L('수용률', 'Stocking', '収容率')} ${stockingText(c)}${c.totalAnimals > 0 ? ` <b class="stk-${stockLevel(c).lv}">${stockLevel(c).label}</b>` : ''}<span class="tl-lead"> (${L(`${c.totalAnimals}마리`, `${c.totalAnimals}`, `${c.totalAnimals}匹`)})</span></div>
+        ${renderTermHelp()}
         ${renderDangerList(stockDangers())}
         ${renderNeedList(gaps)}`;
     } else {
@@ -2912,6 +2913,31 @@
     const now = c.stockingPct, ad = c.stockingPctAdult;
     return ad - now >= 5 ? L(`지금 ${now}% · 다 자라면 ${ad}%`, `${now}% now · ${ad}% full-grown`, `今 ${now}%・成長後 ${ad}%`) : `${now}%`;
   }
+  // how full the tank is, in one scale everywhere: up to 80% there is room (what the guide's tables aim at), up to 100% it is about full, over that overcrowded.
+  // Judged full-grown: "31% now" looked roomy in a tank its own young would outgrow
+  function stockLevel(c = state.computed) {
+    const now = Number(c.stockingPct) || 0, ad = Math.max(now, Number(c.stockingPctAdult) || 0);
+    if (now > 100) return { lv: 'bad', label: L('과밀', 'overcrowded', '過密') };
+    if (ad > 100) return { lv: 'warn', label: L('다 자라면 과밀', 'overcrowded when grown', '成長後は過密') };
+    if (ad > 80) return { lv: 'full', label: L('거의 참', 'about full', 'ほぼ満杯') };
+    return { lv: 'ok', label: L('여유', 'roomy', '余裕あり') };
+  }
+  const stockScaleText = () => L('80%까지 여유 · 100%까지 거의 참 · 넘으면 과밀', 'to 80% roomy · to 100% about full · above: overcrowded', '80%まで余裕・100%までほぼ満杯・超えると過密');
+  // the words on these screens in plain language, folded away right where they appear. It stays as the visitor left it when the line is redrawn
+  let termsOpen = false;
+  function renderTermHelp() {
+    const rows = [
+      [L('수용률', 'Stocking', '収容率'), L('물의 양과 여과기가 감당할 수 있는 물고기 양 중 지금 찬 비율이에요. ', 'How much of what the water and filter can carry is in use. ', '水量とろ過器が支えられる量のうち、今使っている割合です。') + stockScaleText() + L('. 어린 물고기는 자라므로 다 자랐을 때로 판단해요.', '. Judged full-grown, since young fish grow.', '。幼魚は育つので成長後で判断します。')],
+      ['pH', L('물이 산성인지 알칼리성인지예요. 7이 중성이고, 대부분의 열대어는 6.5~7.5에서 잘 지내요.', 'Acidic or alkaline. 7 is neutral; most tropical fish do well at 6.5–7.5.', '酸性かアルカリ性か。7が中性で、多くの熱帯魚は6.5〜7.5で元気です。')],
+      ['GH · KH', L('GH는 물속 칼슘·마그네슘 양(물의 세기), KH는 pH가 갑자기 변하지 않게 잡아 주는 힘이에요.', 'GH is the calcium and magnesium in the water (hardness); KH keeps the pH from swinging.', 'GHは水中のカルシウム・マグネシウム量（硬さ）、KHはpHの急変を抑える力です。')],
+      [L('여과 시간당 N회', 'Filter N×/h', 'ろ過 毎時N回'), L('어항 물이 한 시간에 여과기를 몇 번 지나가는지예요. 보통 4~10회가 알맞아요.', 'How many times an hour the tank\'s water passes the filter. 4–10 suits most tanks.', '水槽の水が1時間に何回ろ過器を通るか。普通は4〜10回が目安です。')],
+      [L('암모니아(NH₃) · 아질산(NO₂)', 'Ammonia (NH₃) · Nitrite (NO₂)', 'アンモニア(NH₃)・亜硝酸(NO₂)'), L('먹이 찌꺼기와 배설물에서 나오는 독이에요. 둘 다 0이어야 안전해요.', 'Poisons from waste and leftover food. Both should be 0.', '餌の残りやフンから出る毒です。どちらも0が安全です。')],
+      [L('질산염(NO₃)', 'Nitrate (NO₃)', '硝酸塩(NO₃)'), L('박테리아가 독을 분해하고 남은 것이에요. 환수로 줄이고 40 아래로 지켜 주세요.', 'What is left once bacteria break the poisons down. Water changes lower it; keep it under 40.', 'バクテリアが毒を分解した残りです。換水で減らし、40未満を保ちます。')],
+      [L('물잡이', 'Cycling', '立ち上げ'), L('그 박테리아가 여과기에 자리 잡도록 물고기를 넣기 전에 3~5주 기다리는 일이에요.', 'Waiting 3–5 weeks before adding fish while those bacteria settle in the filter.', 'そのバクテリアがろ過器に定着するまで、魚を入れる前に3〜5週間待つことです。')]
+    ];
+    return `<details class="term-help"${termsOpen ? ' open' : ''}><summary>❓ ${L('용어·기준 쉽게 보기', 'What do these mean?', '用語と目安をやさしく')}</summary><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></details>`;
+  }
+  document.addEventListener?.('toggle', (e) => { if (e.target?.classList?.contains('term-help') && e.target.isConnected) termsOpen = e.target.open; }, true);
   // the step to carry on from: the one after the last that has something in it
   function guideResumeStep() {
     const has = [true, state.substrateId !== 'bare', state.selectedFilterIds.length > 0, state.hardscapeItems.length + state.plantItems.length > 0];
@@ -4586,6 +4612,6 @@
 
   Object.assign(SJ, {
     jpBanned, isCycling, tankSizeFit, tempLeftText, waveFit, refreshWaveFit, co2NotesHTML, eatsSoftPlants, isSoftPlant,
-    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, guideMissing, openGearFor, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, depthFollow, depthReset, COMPACT_HOME, getItemCm, GROW_BASE, growClass, GROW_MAX, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
+    FIRST_LOOK, state, nextUid, lightSpotsOf, loc, L, t, photo, getWavePump, getAirPump, surfNy, getBaskLamp, getTankDims, getSubstrate, getHeater, getCooler, powerRate, money, monthlyCostText, fmtVol, fmtTemp, fmtKg, rateNote, ROOM_CHIPS, roomTempC, heatCalc, heaterDutyLabel, heaterHours, coolerHours, coolerDutyLabel, renderHeatHTML, renderHeaterCardsHTML, renderCoolerCardsHTML, LIGHT_SPOTS_MAX, getLight, ensureCanisterPosKey, addLog, showToast, notifyLayoutChange, trackOnce, notifyFishChange, calculateEcosystem, stockLoad, stockingText, stockLevel, renderTermHelp, tankShownLit, stockDangers, GUIDE_STEPS, guideResumeStep, guideMissing, openGearFor, COMPAT_LABEL, getOtherStock, joinNames, checkSpeciesCompat, renderCompatDetailHTML, planSpeciesFix, applySpeciesFix, applyGearAction, renderWavePumpHTML, renderAirPumpHTML, renderGearGaps, getTankGearGaps, fixableGearGaps, autoFixAllGearGaps, renderTankSizeHTML, renderTankAdviceHTML, renderTankSizeSection, renderShopChrome, handleGuideClick, CARE_PANELS, openCarePanel, pinnedHeight, revealCare, toolsLoose, isSplitLayout, scrollUnderPinned, fsScrollTo, fsLayout, fsInfoOpen, renderFsHud, fsOpen, fsClose, fsEnter, fsExit, openShop, goHome, ITEM_CM, SIZE_VARIANTS, sizeFactor, reorderPlaced, depthFollow, depthReset, COMPACT_HOME, getItemCm, GROW_BASE, growClass, GROW_MAX, plantDef, ATTACHED_PLANTS, isRootedPlant, isCarpetPlant, polyTopAt, groundY, floatingCover, plantGrowthPerDay, plantGrowScale, plantsNeedingTrim, growPlants, previewPlants, trimPlants, isInvert, fishMatureDays, FRY_DAYS, fishSizeFrac, fishAgeOf, stockingAt, FIT_LABEL, checkItemFit, renderFitDetailHTML, renderLayoutSpaceHTML, tri, predictWaterFor, checkSubstrateCompat, drawSubstrateSwatches, SUB_CALC, substrateCalc, renderSubstrateHTML, compAdvice, SCAPE_TPL, applyScapeTemplate, renderCompHTML, drawCompGuide, renderSubstrateCalcHTML, calcPlantBalance, renderPlantBalanceHTML, speciesZone, calcZoneBalance, renderZoneBalanceHTML, buildTankCarePlan
   });
 })(typeof window !== 'undefined' ? (window.__SJ = window.__SJ || {}) : (globalThis.__SJ = globalThis.__SJ || {}));
